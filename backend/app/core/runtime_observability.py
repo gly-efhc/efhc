@@ -6,18 +6,22 @@ bodies, query strings, Telegram init data, wallet proofs, or secrets.
 
 from __future__ import annotations
 
-import re
 from collections import Counter, deque
 from dataclasses import dataclass
 from threading import Lock
 from typing import Any
 
 from app.lib.time import utcnow
+from starlette.routing import Route
 
-_ID_SEGMENT = re.compile(
-    r"^(?:\d+|[0-9a-f]{16,}|[0-9a-f-]{32,})$",
-    re.IGNORECASE,
-)
+_UNKNOWN_ROUTE = "<unknown>"
+_UNKNOWN_ROUTE_KEY = f"UNKNOWN {_UNKNOWN_ROUTE}"
+_OVERFLOW_ROUTE_KEY = "OTHER <overflow>"
+_MAX_ROUTE_KEYS = 1024
+_HTTP_METHODS = frozenset({
+    "GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS",
+    "TRACE", "CONNECT",
+})
 
 
 @dataclass(frozen=True)
@@ -30,15 +34,9 @@ class RequestObservation:
     duration_ms: float
 
 
-def normalize_route(path: str) -> str:
-    """Collapse identifier-like path segments into ``:id``."""
-    clean = str(path or "/").split("?", 1)[0]
-    segments = []
-    for part in clean.split("/"):
-        if not part:
-            continue
-        segments.append(":id" if _ID_SEGMENT.match(part) else part)
-    return "/" + "/".join(segments)
+def normalize_route(route: Route | None) -> str:
+    """Accept only server-owned route templates, never a request URL."""
+    return route.path if isinstance(route, Route) else _UNKNOWN_ROUTE
 
 
 def _percentile(values: list[float], ratio: float) -> float:
@@ -69,19 +67,36 @@ class RuntimeObservabilityRegistry:
         self,
         *,
         method: str,
-        route: str,
+        route: Route | None,
         status_code: int,
         duration_ms: float,
     ) -> None:
+        template = normalize_route(route)
+        normalized_method = method.upper()
+        if template == _UNKNOWN_ROUTE:
+            normalized_method = "UNKNOWN"
+        elif normalized_method not in _HTTP_METHODS:
+            normalized_method = "OTHER"
         observation = RequestObservation(
-            method=str(method or "GET").upper()[:12],
-            route=normalize_route(route),
+            method=normalized_method,
+            route=template,
             status_code=int(status_code),
             duration_ms=max(0.0, round(float(duration_ms), 2)),
         )
-        status_class = f"{observation.status_code // 100}xx"
+        status_class = (
+            f"{observation.status_code // 100}xx"
+            if 100 <= observation.status_code < 600 else "other"
+        )
         route_key = f"{observation.method} {observation.route}"
         with self._lock:
+            # Reserve two keys for unknown and overflow independently of
+            # how many registered route/method pairs have been observed.
+            if (
+                route_key != _UNKNOWN_ROUTE_KEY
+                and route_key not in self._route_counts
+                and len(self._route_counts) >= _MAX_ROUTE_KEYS - 2
+            ):
+                route_key = _OVERFLOW_ROUTE_KEY
             self._samples.append(observation)
             self._status_counts[status_class] += 1
             self._route_counts[route_key] += 1

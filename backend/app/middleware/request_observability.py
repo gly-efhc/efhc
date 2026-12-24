@@ -33,7 +33,7 @@ class RequestObservabilityMiddleware(BaseHTTPMiddleware):
             duration_ms = (time.perf_counter() - started) * 1000.0
             runtime_observability.record(
                 method=request.method,
-                route=request.url.path,
+                route=request.scope.get("route"),
                 status_code=status_code,
                 duration_ms=duration_ms,
             )

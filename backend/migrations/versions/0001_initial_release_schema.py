@@ -114,8 +114,8 @@ def _build_release_metadata() -> sa.MetaData:
     # Снимок источника: admin_models.py:AdminWhitelist
     sa.Table('admin_whitelist', metadata,
         sa.Column('id', sa.BigInteger, primary_key=True, autoincrement=True, comment='PK записи', nullable=False),
-        sa.Column('tg_id', sa.BigInteger, nullable=True, index=True, comment='Telegram provider subject; не actor owner'),
-        sa.Column('global_id', sa.BigInteger, sa.ForeignKey("efhc_core.users.global_id", name='fk_admin_whitelist_global_users_global_id', onupdate='RESTRICT', ondelete='RESTRICT'), nullable=False, index=True, comment='Канонический account/actor owner администратора.'),
+        sa.Column('tg_id', sa.BigInteger, nullable=True, comment='Telegram provider subject; не actor owner'),
+        sa.Column('global_id', sa.BigInteger, sa.ForeignKey("efhc_core.users.global_id", name='fk_admin_whitelist_global_users_global_id', onupdate='RESTRICT', ondelete='RESTRICT'), nullable=False, comment='Канонический account/actor owner администратора.'),
         sa.Column('ton_wallet_id', sa.String(128), nullable=True, comment='ton_wallet_id: адрес TON-кошелька как provider subject'),
         sa.Column('is_active', sa.Boolean, nullable=False, server_default=sa.text('true'), comment='Статус: активен/заблокирован'),
         sa.Column('note', sa.String(255), nullable=True, comment='Комментарий'),
@@ -221,7 +221,7 @@ def _build_release_metadata() -> sa.MetaData:
     # Снимок источника: ads_models.py:AdProviderConfig
     sa.Table('ad_provider_configs', metadata,
         sa.Column('id', sa.BigInteger, primary_key=True, autoincrement=True, nullable=False),
-        sa.Column('code', sa.String(48), nullable=False, index=True),
+        sa.Column('code', sa.String(48), nullable=False),
         sa.Column('display_name', sa.String(128), nullable=False),
         sa.Column('enabled', sa.Boolean, nullable=False),
         sa.Column('priority', sa.Integer, nullable=False),
@@ -498,7 +498,7 @@ def _build_release_metadata() -> sa.MetaData:
     # Снимок источника: hub_links_models.py:HubLink
     sa.Table('hub_links', metadata,
         sa.Column('id', sa.BigInteger, primary_key=True, autoincrement=True, nullable=False),
-        sa.Column('code', sa.String(64), nullable=False, index=True),
+        sa.Column('code', sa.String(64), nullable=False),
         sa.Column('title', sa.String(128), nullable=False),
         sa.Column('subtitle', sa.Text, nullable=True),
         sa.Column('url', sa.String(1024), nullable=False),
@@ -595,7 +595,7 @@ def _build_release_metadata() -> sa.MetaData:
         sa.Column('global_id', sa.BigInteger, nullable=False),
         sa.Column('is_active', sa.Boolean, nullable=False, server_default='true', index=True),
         sa.Column('is_archived', sa.Boolean, nullable=False, server_default='false', index=True),
-        sa.Column('public_id', sa.String(12), nullable=False, index=True),
+        sa.Column('public_id', sa.String(12), nullable=False),
         sa.Column('created_at', postgresql.TIMESTAMP(timezone=True), server_default=sa.func.now(), nullable=False),
         sa.Column('activated_at', postgresql.TIMESTAMP(timezone=True), nullable=True, index=True),
         sa.Column('expires_at', postgresql.TIMESTAMP(timezone=True), nullable=True, index=True),
@@ -657,7 +657,7 @@ def _build_release_metadata() -> sa.MetaData:
     sa.Table('referral_links', metadata,
         sa.Column('id', sa.BigInteger, primary_key=True, autoincrement=True, nullable=False),
         sa.Column('inviter_global_id', sa.BigInteger, nullable=False, index=True),
-        sa.Column('invitee_global_id', sa.BigInteger, nullable=False, index=True),
+        sa.Column('invitee_global_id', sa.BigInteger, nullable=False),
         sa.Column('created_at', postgresql.TIMESTAMP(timezone=True), server_default=sa.func.now(), nullable=False),
         sa.Column('activated_at', postgresql.TIMESTAMP(timezone=True), nullable=True, index=True),
         sa.Column('unit_reward_no', sa.Integer, nullable=True, comment='Номер monetary slot 1..10000 для direct referral reward.'),
@@ -717,7 +717,7 @@ def _build_release_metadata() -> sa.MetaData:
     # Снимок источника: shop_models.py:ShopItem
     sa.Table('shop_items', metadata,
         sa.Column('id', sa.BigInteger, primary_key=True, autoincrement=True, nullable=False),
-        sa.Column('sku', sa.String(64), nullable=False, index=True),
+        sa.Column('sku', sa.String(64), nullable=False),
         sa.Column('title', sa.String(128), nullable=False),
         sa.Column('description', sa.String(512), nullable=True),
         sa.Column('quantity_efhc', sa.Numeric(30, 8), nullable=True),
@@ -736,7 +736,7 @@ def _build_release_metadata() -> sa.MetaData:
         sa.Column('status', sa.String(24), nullable=False, index=True),
         sa.Column('quantity_efhc', sa.Numeric(30, 8), nullable=True),
         sa.Column('expected_amount', sa.Numeric(30, 8), nullable=True, comment='Ожидаемая сумма оплаты (TON и т.п.)'),
-        sa.Column('tx_hash', sa.String(128), nullable=True, index=True),
+        sa.Column('tx_hash', sa.String(128), nullable=True),
         sa.Column('memo', sa.String(256), nullable=True),
         sa.Column('payment_error_log', sa.Text, nullable=True, comment='Последняя текстовая ошибка реконсиляции/оплаты'),
         sa.Column('idempotency_key', sa.String(128), nullable=True, index=True),
@@ -788,7 +788,6 @@ def _build_release_metadata() -> sa.MetaData:
         sa.Column('active_skin_id', sa.Integer, nullable=False),
         sa.Column('updated_at', postgresql.TIMESTAMP(timezone=True), nullable=False, server_default=sa.func.now()),
         sa.UniqueConstraint('global_id', name='uq_user_cosmetics_global_id'),
-        sa.Index('ix_user_cosmetics_global_id', 'global_id'),
         sa.CheckConstraint('global_id BETWEEN 1 AND 9999999999', name='ck_user_cosmetics_global_id_range'),
         schema='efhc_core',
     )
@@ -804,7 +803,7 @@ def _build_release_metadata() -> sa.MetaData:
     # Снимок источника: tasks_models.py:Task
     sa.Table('tasks', metadata,
         sa.Column('id', sa.BigInteger, primary_key=True, autoincrement=True, comment='Идентификатор задания.', nullable=False),
-        sa.Column('code', sa.String(64), nullable=False, index=True, comment='Код задания, уникален в рамках таблицы.'),
+        sa.Column('code', sa.String(64), nullable=False, comment='Код задания, уникален в рамках таблицы.'),
         sa.Column('title', sa.String(255), nullable=False, comment='Короткий заголовок задания.'),
         sa.Column('description', sa.Text, nullable=True, comment='Описание задания, инструкции для пользователя.'),
         sa.Column('type', sa.String(50), nullable=False, index=True, comment='Тип задания: subscribe/join/visit/custom/watch_ad/...'),
@@ -890,7 +889,7 @@ def _build_release_metadata() -> sa.MetaData:
     # Снимок источника: ton_logs_models.py:TonInboxLog
     sa.Table('ton_inbox_logs', metadata,
         sa.Column('id', sa.BigInteger, primary_key=True, autoincrement=True, nullable=False),
-        sa.Column('tx_hash', sa.String(128), nullable=False, index=True),
+        sa.Column('tx_hash', sa.String(128), nullable=False),
         sa.Column('from_address', sa.String(128), nullable=True, index=True),
         sa.Column('to_address', sa.String(128), nullable=True, index=True),
         sa.Column('amount', sa.Numeric(30, 8), nullable=False, server_default='0'),
@@ -915,7 +914,7 @@ def _build_release_metadata() -> sa.MetaData:
     # Снимок источника: ton_logs_models.py:UnmatchedIncoming
     sa.Table('unmatched_incoming', metadata,
         sa.Column('id', sa.BigInteger, primary_key=True, autoincrement=True, nullable=False),
-        sa.Column('tx_hash', sa.String(128), nullable=False, index=True),
+        sa.Column('tx_hash', sa.String(128), nullable=False),
         sa.Column('asset', sa.String(16), nullable=False, server_default='TON'),
         sa.Column('amount_asset_d8', sa.Numeric(30, 8), nullable=False, server_default='0'),
         sa.Column('from_address', sa.String(128), nullable=True),
@@ -939,7 +938,7 @@ def _build_release_metadata() -> sa.MetaData:
         sa.Column('direction', sa.String(24), nullable=False, index=True),
         sa.Column('balance_type', sa.String(8), nullable=False, index=True),
         sa.Column('reason', sa.String(64), nullable=False, index=True),
-        sa.Column('idempotency_key', sa.String(128), nullable=False, index=True),
+        sa.Column('idempotency_key', sa.String(128), nullable=False),
         sa.Column('meta', sa.Text, nullable=True),
         sa.Column('created_at', postgresql.TIMESTAMP(timezone=True), server_default=sa.func.now(), nullable=False),
         sa.Column('updated_at', postgresql.TIMESTAMP(timezone=True), server_default=sa.func.now(), nullable=False),
@@ -1080,8 +1079,6 @@ def _build_release_metadata() -> sa.MetaData:
     sa.Index('ix_ad_sessions_global_task_started', metadata.tables['efhc_core.ad_sessions'].c.global_id, metadata.tables['efhc_core.ad_sessions'].c.task_code, metadata.tables['efhc_core.ad_sessions'].c.started_at)
     # Снимок внешнего индекса: bank_balance_models.py:ix_bank_balance_updated
     sa.Index('ix_bank_balance_updated', metadata.tables['efhc_core.bank_balance'].c.updated_at, postgresql_using='btree')
-    # Снимок внешнего индекса: external_events_models.py:ix_processed_external_events_provider_event
-    sa.Index('ix_processed_external_events_provider_event', metadata.tables['efhc_core.processed_external_events'].c.provider, metadata.tables['efhc_core.processed_external_events'].c.event_id)
     # Снимок внешнего индекса: panels_models.py:ix_panels_created_id
     sa.Index('ix_panels_created_id', metadata.tables['efhc_core.panels'].c.created_at, metadata.tables['efhc_core.panels'].c.id, postgresql_using='btree')
     # Снимок внешнего индекса: panels_models.py:ix_panels_global_id

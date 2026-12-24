@@ -75,7 +75,6 @@ class HubLink(Base, TimestampMixin):
     code: Mapped[str] = mapped_column(
         String(64),
         nullable=False,
-        index=True,
     )
     title: Mapped[str] = mapped_column(
         String(128),

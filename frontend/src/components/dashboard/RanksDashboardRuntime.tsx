@@ -194,32 +194,6 @@ function visualItemFromRankItem(
   });
 }
 
-function RanksRuntimeLeaderCard(props: {
-  item: RanksRuntimeItem;
-  labels: RanksDashboardRuntimeLabels;
-  mine?: boolean;
-}) {
-  return (
-    <SimLeaderboardList
-      items={[
-        visualItemFromRankItem(
-          props.item,
-          props.labels,
-          props.mine ? props.item : null,
-        ),
-      ]}
-      labels={{
-        mine: props.labels.meBadge,
-        vip: props.labels.vipBadge,
-        podium: props.labels.leaderboardPodium,
-        list: props.labels.leaderboardList,
-        empty: props.labels.leaderboardEmpty,
-        usernameOnly: props.labels.usernameOnly,
-      }}
-    />
-  );
-}
-
 export function RanksDashboardRuntime(props: RanksDashboardRuntimeProps) {
   const labels = props.labels;
   const me = props.me;

@@ -93,7 +93,6 @@ class ReferralLink(Base):
     invitee_global_id: Mapped[int] = mapped_column(
         BigInteger,
         nullable=False,
-        index=True,
     )
     created_at: Mapped[datetime] = mapped_column(
         TIMESTAMP(timezone=True),

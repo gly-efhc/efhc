@@ -294,33 +294,6 @@ function ToggleRow(
   );
 }
 
-function SelectRow(
-  props: React.PropsWithChildren<{
-    title: string;
-    desc?: string;
-    value: string;
-    onChange: (value: string) => void;
-  }>,
-) {
-  return (
-    <div className="efhc-settings-row efhc-settings-row--static">
-      <div className="efhc-settings-row_copy">
-        <div className="efhc-settings-row_title">{props.title}</div>
-        {props.desc ? (
-          <div className="efhc-settings-row_desc">{props.desc}</div>
-        ) : null}
-      </div>
-      <select
-        value={props.value}
-        onChange={(event) => props.onChange(event.target.value)}
-        className="efhc-settings-select"
-      >
-        {props.children}
-      </select>
-    </div>
-  );
-}
-
 function NavRow(
   props: {
     title: string;

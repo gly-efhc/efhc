@@ -14,7 +14,6 @@ from app.core.sql_aliases_core import canon_schema
 from sqlalchemy import (
     BigInteger,
     ForeignKey,
-    Index,
     String,
     UniqueConstraint,
 )
@@ -70,9 +69,3 @@ class ProcessedExternalEvent(Base, TimestampMixin):
         comment="Будущий resolved owner; provider/event_id неизменны.",
     )
 
-
-Index(
-    "ix_processed_external_events_provider_event",
-    ProcessedExternalEvent.provider,
-    ProcessedExternalEvent.event_id,
-)
