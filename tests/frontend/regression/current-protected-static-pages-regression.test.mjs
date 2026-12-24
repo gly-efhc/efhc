@@ -22,7 +22,6 @@ const protectedPages = [
   "admin/panels.tsx",
   "admin/referrals.tsx",
   "admin/reports.tsx",
-  "admin/sale-packages.tsx",
   "admin/shop.tsx",
   "admin/system.tsx",
   "admin/tasks.tsx",

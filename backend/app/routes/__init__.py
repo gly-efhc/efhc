@@ -83,7 +83,6 @@ ROUTERS_EXPECTED: tuple[str, ...] = (
     "admin_withdrawals_routes",
     "admin_shop_routes",
     "admin_hub_routes",
-    "admin_sale_packages_routes",
     "admin_ads_routes",
     "admin_referral_routes",
     "admin_tasks_routes",

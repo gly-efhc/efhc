@@ -133,12 +133,6 @@ export const ADMIN_REPORTS_USERS_PATH =
   "/admin/reports/users" as const;
 export const ADMIN_REPORTS_WITHDRAWALS_PATH =
   "/admin/reports/withdrawals" as const;
-export const ADMIN_SALE_PACKAGES_PATH =
-  "/admin/sale-packages/" as const;
-export const ADMIN_SALE_PACKAGES_PACKAGE_ID_PATH =
-  "/admin/sale-packages/{package_id}" as const;
-export const ADMIN_SALE_PACKAGES_PACKAGE_ID_TOGGLE_PATH =
-  "/admin/sale-packages/{package_id}/toggle" as const;
 export const ADMIN_SHOP_ITEMS_PATH =
   "/admin/shop/items" as const;
 export const ADMIN_SHOP_ITEMS_DELETE_PATH =

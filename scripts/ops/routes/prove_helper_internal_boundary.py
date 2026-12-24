@@ -19,8 +19,8 @@ CHECKS = [
         "APIRouter",
     ),
     (
-        "admin_sale_packages",
-        "backend/app/routes/admin_sale_packages_routes.py",
+        "admin_shop",
+        "backend/app/routes/admin_shop_routes.py",
         "APIRouter",
     ),
     (

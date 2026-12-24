@@ -212,22 +212,6 @@
       "productionSelectorExact": ".efhc-admin-shell:has([data-admin-api-workbench-surface=\"v352\"])"
     },
     {
-      "route": "/admin/sale-packages",
-      "marker": "ADM-14",
-      "standaloneId": "adminDetailPage",
-      "portalSelectors": [
-        ".efhc-modal-overlay:has([data-admin-prompt-marker=\"sale-packages-editor-v352\"])",
-        ".efhc-modal-overlay:has([data-admin-prompt-marker=\"sale-packages-toggle-v352\"])"
-      ],
-      "eam": [
-        "EAM-ADMIN-001",
-        "EAM-ADMIN-002",
-        "EAM-ADMIN-004",
-        "EAM-ADMIN-005",
-        "EAM-ADMIN-026"
-      ]
-    },
-    {
       "route": "/admin/diagnostics",
       "marker": "ADM-15",
       "standaloneId": "adminDetailPage",
