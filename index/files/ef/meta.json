@@ -1,1 +1,1 @@
-{"pages":[{"bytes":36682,"max":"tests/frontend/regression/telegram-viewport-resume.test.mjs","min":"backend/app/crud/hub_shop_write_crud.py","name":"page-0000.json","records":108,"sha256":"1a402a03fdeae356b1fd94bdb2a3e50076895f173a0b30527b68e5c5533c7113"}]}
+{"pages":[{"bytes":33672,"max":"tests/frontend/regression/telegram-viewport-resume.test.mjs","min":"backend/app/crud/hub_shop_write_crud.py","name":"page-0000.json","records":99,"sha256":"6d2d837b758b958392fa7eaaf55362b6485274a67d4630c78e4ad927f74c76cc"}]}

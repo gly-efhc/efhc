@@ -1,1 +1,1 @@
-{"pages":[{"bytes":30185,"max":"tests/frontend/reconstruction/verify-css-minifier.test.mjs","min":"frontend/src/demo/index.ts","name":"page-0000.json","records":88,"sha256":"3211fbc1f124659c0fad1213b2e6f4bb85b09a8112c9c8355cf92d0701cbfa59"}]}
+{"pages":[{"bytes":18488,"max":"tests/frontend/reconstruction/verify-css-minifier.test.mjs","min":"frontend/src/demo/index.ts","name":"page-0000.json","records":57,"sha256":"240aa4ddc60508c1b289c85159499b5cc5609a53b8a9742454428013c026051e"}]}

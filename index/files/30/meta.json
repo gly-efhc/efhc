@@ -1,1 +1,1 @@
-{"pages":[{"bytes":29025,"max":"tests/integration/test_vip_wallet_binding_history_postgresql.py","min":"backend/app/crud/vip_registry_crud.py","name":"page-0000.json","records":90,"sha256":"eaaa5f91fd2f13c50374fd390293ad402e53424b611a1e05518b1d3419db7d3e"}]}
+{"pages":[{"bytes":29025,"max":"tests/integration/test_vip_wallet_binding_history_postgresql.py","min":"backend/app/crud/vip_registry_crud.py","name":"page-0000.json","records":90,"sha256":"92a15aa2597363b775e45a1e3b7eda9c314a8985a052fea649d25676425c2efa"}]}
