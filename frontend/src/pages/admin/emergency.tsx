@@ -5,6 +5,7 @@ import { AdminPromptModal } from "../../components/admin/AdminPromptModal";
 import { AdminSectionCard } from "../../components/admin/AdminSectionCard";
 import { AdminStatCard } from "../../components/admin/AdminStatCard";
 import { Button } from "../../components/ui/Button";
+import { TelegramStatusBadge } from "../../components/ui/telegram/TelegramStatusBadge";
 import { useT } from "../../hooks/useT";
 import { adminUiErrorMessage } from "../../lib/adminError";
 import {
@@ -112,22 +113,21 @@ export default function AdminEmergencyPage() {
   }
 
   return (
-    <AdminPage
-      title="Аварийные операции Банка EFHC"
-      subtitle="Mint/Burn вынесены из обычной страницы Банка. Использовать только для подтверждённой аварийной корректировки."
-      backHref="/admin/bank"
-      surfaceBadges={[
-        { label: "SUPERADMIN", tone: "warning" },
-        { label: "Аварийный контур", tone: "warning" },
-      ]}
-    >
+    <AdminPage title="Аварийные операции Банка EFHC" compactNavigation backHref="/admin/bank">
       <AdminSectionCard
         title="Важно"
         subtitle="Это не обычный перевод пользователю и не способ исправлять пользовательские балансы. Для операций по Global ID используйте раздел «Пользователи»."
       >
-        <div className="flex flex-wrap gap-2">
+        <div className="grid gap-2">
+          <div className="flex flex-wrap gap-2">
+            <TelegramStatusBadge label="SUPERADMIN" tone="warning" />
+            <TelegramStatusBadge label="Аварийный контур" tone="warning" />
+          </div>
+          <p className="text-xs efhc-text-muted">Mint/Burn — только для подтверждённой аварийной корректировки.</p>
+          <div className="flex flex-wrap gap-2">
           <Button href="/admin/bank" variant="secondary">Вернуться в Банк</Button>
           <Button href="/admin/users" variant="secondary">Операции пользователя</Button>
+          </div>
         </div>
       </AdminSectionCard>
 

@@ -377,14 +377,13 @@ export default function AdminAdsPage() {
   const periodRevenue = dashboard?.overall.confirmed_revenue_usd || dashboard?.overall.estimated_revenue_usd || "0";
 
   return (
-    <AdminPage title={t("admin.ads")} backHref="/admin">
+    <AdminPage title={t("admin.ads")} compactNavigation backHref="/admin">
       <div className="space-y-4" data-eam-family="EAM-ADMIN-023" data-admin-ads-surface="tasks-simple-v192" data-admin-ads-owner-correction="v354">
         {errorMessage ? <TelegramEmptyState notification title="Не удалось обновить данные рекламных сервисов." detail={errorMessage} /> : null}
         {message ? <TelegramInfoBlock title="Результат">{message}</TelegramInfoBlock> : null}
 
         <AdminSectionCard
           title="Карта рекламы"
-          subtitle="Короткая сводка. Настройка конкретного сервиса находится ниже."
           actions={<Button variant="secondary" onClick={() => void load()} disabled={loading}>{loading ? "Обновление…" : "Обновить"}</Button>}
         >
           <div className="grid gap-2 sm:grid-cols-2" data-admin-ads-map="v192" data-admin-ads-period-metrics="v387">
@@ -403,7 +402,7 @@ export default function AdminAdsPage() {
           </div>
         </AdminSectionCard>
 
-        <AdminSectionCard title="Рекламные сервисы" subtitle="Как в Заданиях: выберите сервис слева — настройте выбранный справа.">
+        <AdminSectionCard title="Рекламные сервисы">
           <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(20rem,1fr)]">
             <div className="efhc-admin-ads-provider-cards space-y-2" data-admin-ads-position-layout="withdrawal-cards-v354">
               {providers.map((provider) => (

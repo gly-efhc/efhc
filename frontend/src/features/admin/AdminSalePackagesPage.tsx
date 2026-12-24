@@ -1,12 +1,6 @@
 import { displayCoinSymbol } from "../../lib/coinDisplay";
 import React, { useEffect, useMemo, useState } from "react";
 
-import {
-  AdminActionGrid,
-} from "../../components/admin/AdminActionGrid";
-import {
-  AdminDetailShell,
-} from "../../components/admin/AdminDetailShell";
 import { AdminListShell } from "../../components/admin/AdminListShell";
 import { AdminListExpandControl, useAdminListWindow } from "../../components/admin/AdminListWindow";
 import { AdminPage } from "../../components/admin/AdminPage";
@@ -116,7 +110,6 @@ export default function AdminSalePackagesPage() {
       );
       const nextItems = Array.isArray(out?.items) ? out.items : [];
       setItems(nextItems);
-      setSelectedId((prev) => prev ?? nextItems[0]?.id ?? null);
     } catch (e: any) {
       setError(adminSafeLoadError(e));
     } finally {
@@ -145,17 +138,10 @@ export default function AdminSalePackagesPage() {
 
   const packageWindow = useAdminListWindow(filteredItems, filter);
 
-  const selectedItem = useMemo(() => {
-    return (
-      filteredItems.find((item) => item.id === selectedId) ||
-      items.find((item) => item.id === selectedId) ||
-      filteredItems[0] ||
-      items[0] ||
-      null
-    );
-  }, [filteredItems, items, selectedId]);
+  const selectedItem = useMemo(() => items.find((item) => item.id === selectedId) ?? null, [items, selectedId]);
 
   function openCreateModal() {
+    setSelectedId(null);
     setMutationForm(emptyPackageForm);
     setMutationMode("create");
   }
@@ -169,6 +155,11 @@ export default function AdminSalePackagesPage() {
 
   async function submitPackageMutation() {
     if (!hasRequiredFormValues(mutationForm)) return;
+    // An edit must remain attached to the exact selected package, never a fallback row.
+    if (mutationMode === "edit" && !selectedItem) {
+      setError("Выбранный пакет недоступен. Обновите список.");
+      return;
+    }
     setMutationBusy(true);
     setError(null);
     try {
@@ -237,128 +228,61 @@ export default function AdminSalePackagesPage() {
   }
 
   return (
-    <AdminPage
-      title="Магазин · Пакеты EFHC"
-      subtitle="Пакеты EFHC — отдельная серверная сущность продажи, но управляются внутри общего модуля Магазин."
-      backHref="/admin/shop"
-    >
+    <AdminPage title="Магазин · Пакеты EFHC" compactNavigation backHref="/admin/shop">
       <div className="contents" data-admin-sale-packages-surface="v352" data-eam-family="EAM-ADMIN-026">
-      <AdminActionGrid
-        title="Административные действия"
-        subtitle={
-          "Создавайте пакеты, обновляйте список и фильтруйте записи по состоянию."
-        }
-        items={[
-          {
-            label: "Создать пакет",
-            note: "Открыть форму создания пакета.",
-            onClick: () => openCreateModal(),
-            disabled: mutationBusy || loading,
-          },
-          {
-            label: "Обновить список",
-            note: "Обновить список пакетов.",
-            onClick: () => {
-              void load();
-            },
-            disabled: mutationBusy || loading,
-            variant: "secondary",
-          },
-          {
-            label: "Показать активные",
-            note: "Показать только активные пакеты.",
-            onClick: () => setFilter("active"),
-          },
-          {
-            label: "Показать неактивные",
-            note: "Показать только неактивные пакеты.",
-            onClick: () => setFilter("inactive"),
-            variant: "ghost",
-          },
-          {
-            label: "Показать всё",
-            note: "Показать все пакеты.",
-            onClick: () => setFilter("all"),
-            variant: "secondary",
-          },
-        ]}
-      />
+        {error ? (
+          <TelegramInfoBlock title="Статус раздела">{error}</TelegramInfoBlock>
+        ) : null}
 
-      {error ? (
-        <TelegramInfoBlock title="Статус раздела">
-          {error || null}
-        </TelegramInfoBlock>
-      ) : null}
+        <div className="grid grid-cols-2 gap-2 md:grid-cols-3">
+          <AdminStatCard label="Всего пакетов" value={loading || error ? "—" : String(items.length)} />
+          <AdminStatCard label="Активных" value={loading || error ? "—" : String(activeCount)} tone={activeCount > 0 ? "success" : "neutral"} />
+          <AdminStatCard label="Выключено" value={loading || error ? "—" : String(items.length - activeCount)} />
+        </div>
 
-      <div className="grid gap-3 md:grid-cols-3">
-        <AdminStatCard
-          label="Всего пакетов"
-          value={items.length}
-          hint={
-            "Количество пакетов в текущем списке."
-          }
-        />
-        <AdminStatCard
-          label="Активных"
-          value={activeCount}
-          hint="Количество активных пакетов."
-          tone={activeCount > 0 ? "success" : "neutral"}
-        />
-        <AdminStatCard
-          label="Текущий фильтр"
-          value={filter}
-          hint="Текущий фильтр списка."
-          tone="neutral"
-        />
-      </div>
-
-      <div className="grid gap-4 xl:grid-cols-[0.95fr_1.05fr]">
         <AdminListShell
-          title="Список пакетов"
-          subtitle={
-            "Выберите пакет, чтобы посмотреть и изменить его параметры."
-          }
+          title="Пакеты EFHC"
+          actions={<Button onClick={openCreateModal} disabled={mutationBusy || loading}>Добавить пакет</Button>}
         >
-          {loading ? (
-            <TelegramSectionRow
-              title="Загрузка"
-              subtitle="Загрузка пакетов..."
-              rightSlot={
-                <TelegramStatusBadge label="Загрузка" tone="neutral" />
-              }
-            />
+          <div className="grid grid-cols-3 gap-2" aria-label="Фильтр пакетов">
+            {([
+              ["all", "Все"],
+              ["active", "Активные"],
+              ["inactive", "Выключенные"],
+            ] as Array<[PackageFilter, string]>).map(([value, label]) => (
+              <Button key={value} variant={filter === value ? "primary" : "secondary"} onClick={() => setFilter(value)}>
+                {label}
+              </Button>
+            ))}
+          </div>
+          <Button variant="secondary" onClick={() => void load()} disabled={mutationBusy || loading}>
+            {loading ? "Обновление…" : "Обновить список"}
+          </Button>
+
+          {loading ? <TelegramSectionRow title="Загрузка" rightSlot={<TelegramStatusBadge label="Загрузка" tone="neutral" />} /> : null}
+          {!loading && !error && filteredItems.length === 0 ? (
+            <TelegramSectionRow title="Пакетов нет" subtitle="По выбранному фильтру пакеты не найдены." rightSlot={<TelegramStatusBadge label="Нет данных" tone="neutral" />} />
           ) : null}
-          {!loading && filteredItems.length === 0 ? (
-            <TelegramSectionRow
-              title="Пакетов нет"
-              subtitle="По выбранному фильтру пакеты не найдены."
-              rightSlot={
-                <TelegramStatusBadge label="Нет данных" tone="neutral" />
-              }
-            />
-          ) : null}
+
           {packageWindow.visibleItems.map((item) => (
-            <TelegramSectionRow
-              key={item.id}
-              title={item.title}
-              subtitle={
-                `ID ${item.id} • ${displayCoinSymbol(item.asset)} • ` +
-                `${item.price_asset_d8}`
-              }
-              rightSlot={
-                <TelegramStatusBadge
-                  label={item.is_active ? "Активен" : "Неактивен"}
-                  tone={item.is_active ? "connected" : "warning"}
-                />
-              }
-              onClick={() => setSelectedId(item.id)}
-              className={
-                selectedItem?.id === item.id
-                  ? "border-[color:var(--tg-link-color)]/40"
-                  : undefined
-              }
-            />
+            <article key={item.id} className="grid gap-3 rounded-2xl border border-[color:var(--tg-hint)]/20 p-3" data-admin-primitive="card">
+              <div className="min-w-0">
+                <strong className="block break-words">{item.title}</strong>
+                <div className="mt-1 text-xs efhc-text-muted break-words tabular-nums">
+                  {displayCoinSymbol(item.asset)} · {item.price_asset_d8} → {item.efhc_amount_d8} EFHCm
+                </div>
+              </div>
+              <TelegramStatusBadge label={item.is_active ? "Активен" : "Выключен"} tone={item.is_active ? "connected" : "warning"} />
+              <div className="grid grid-cols-2 gap-2">
+                <Button variant="secondary" onClick={() => openEditModal(item)} disabled={mutationBusy || loading}>Редактировать</Button>
+                <Button variant={item.is_active ? "ghost" : "secondary"} disabled={mutationBusy || loading} onClick={() => {
+                  setConfirmPhrase("");
+                  setConfirmAction({ kind: "toggle", item });
+                }}>{item.is_active ? "Выключить" : "Включить"}</Button>
+              </div>
+            </article>
           ))}
+
           <AdminListExpandControl
             shown={packageWindow.visibleCount}
             total={packageWindow.totalCount}
@@ -366,110 +290,6 @@ export default function AdminSalePackagesPage() {
             onCollapse={packageWindow.collapse}
           />
         </AdminListShell>
-
-        <AdminDetailShell
-          title="Детали пакета"
-          subtitle={
-            "Параметры и действия для выбранного пакета."
-          }
-          actions={
-            selectedItem ? (
-              <div className="flex flex-wrap gap-2">
-                <Button
-                  variant="secondary"
-                  disabled={mutationBusy || loading}
-                  onClick={() => openEditModal(selectedItem)}
-                >
-                  Редактировать
-                </Button>
-                <Button
-                  variant={
-                    selectedItem.is_active ? "ghost" : "secondary"
-                  }
-                  disabled={mutationBusy || loading}
-                  onClick={() => {
-                    setConfirmPhrase("");
-                    setConfirmAction({
-                      kind: "toggle",
-                      item: selectedItem,
-                    });
-                  }}
-                >
-                  {selectedItem.is_active
-                    ? "Деактивировать"
-                    : "Активировать"}
-                </Button>
-              </div>
-            ) : null
-          }
-        >
-          {!selectedItem ? (
-            <TelegramInfoBlock title="Детали пакета">
-              Выберите пакет слева, чтобы увидеть его детали.
-            </TelegramInfoBlock>
-          ) : (
-            <>
-              <TelegramSectionRow
-                title="Название"
-                subtitle={selectedItem.title}
-                rightSlot={
-                  <TelegramStatusBadge
-                    label="Выбран"
-                    tone="primary"
-                  />
-                }
-              />
-              <TelegramSectionRow
-                title="Актив"
-                subtitle={displayCoinSymbol(selectedItem.asset)}
-                rightSlot={
-                  <TelegramStatusBadge label="Пакет" tone="neutral" />
-                }
-              />
-              <TelegramSectionRow
-                title="Цена"
-                subtitle={selectedItem.price_asset_d8}
-                rightSlot={
-                  <TelegramStatusBadge
-                    label="Текущие данные"
-                    tone="neutral"
-                  />
-                }
-              />
-              <TelegramSectionRow
-                title="EFHC"
-                subtitle={selectedItem.efhc_amount_d8}
-                rightSlot={
-                  <TelegramStatusBadge label="Неактивен" tone="warning" />
-                }
-              />
-              <TelegramSectionRow
-                title="Состояние"
-                subtitle={
-                  selectedItem.is_active
-                    ? "Пакет активен и доступен."
-                    : "Пакет неактивен."
-                }
-                rightSlot={
-                  <TelegramStatusBadge
-                    label={
-                      selectedItem.is_active ? "Активен" : "Неактивен"
-                    }
-                    tone={
-                      selectedItem.is_active ? "connected" : "warning"
-                    }
-                  />
-                }
-              />
-              <TelegramInfoBlock title="Действия администратора">
-                Создание, редактирование, активация и деактивация выполняются после подтверждения администратора. После успешного действия список обновляется.</TelegramInfoBlock>
-              <TelegramInfoBlock title="Управление пакетами">
-                Используйте этот раздел для обслуживания пакетов EFHC. Товарные карточки магазина управляются в разделе «Магазин».</TelegramInfoBlock>
-            </>
-          )}
-        </AdminDetailShell>
-      </div>
-
       </div>
 
       <AdminPromptModal
@@ -484,7 +304,7 @@ export default function AdminSalePackagesPage() {
           mutationMode === "create" ? "Создать" : "Сохранить"
         }
         busy={mutationBusy}
-        submitDisabled={!hasRequiredFormValues(mutationForm)}
+        submitDisabled={!hasRequiredFormValues(mutationForm) || (mutationMode === "edit" && !selectedItem)}
         values={mutationForm}
         fields={[
           { key: "title", label: "Название" },

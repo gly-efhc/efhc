@@ -18,7 +18,9 @@ test("ordinary reads share 60/300-second freshness without background polling", 
   assert.equal(opt.refetchInterval,false);
   assert.equal(opt.retry,0);
   assert.equal(pageReadFreshnessMs(["accountBalance",owner],"/wallet"),60_000);
-  assert.equal(pageReadFreshnessMs(["accountBalance",owner],"/"),300_000);
+  assert.equal(pageReadFreshnessMs(["accountBalance",owner],"/"),900_000);
+  assert.equal(pageReadFreshnessMs(["panels",owner],"/panels"),900_000);
+  assert.equal(pageReadFreshnessMs(["panels",owner],"/panels/portfolio"),900_000);
   assert.equal(pageReadFreshnessMs(["accountBalance",owner],"/admin/users"),0);
   h.window.location = {pathname:"/wallet"};
   assert.equal(pageReadFreshnessMs(["accountBalance",owner]),60_000);

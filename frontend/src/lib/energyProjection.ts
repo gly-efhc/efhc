@@ -35,7 +35,10 @@ export function energyElapsedSinceSnapshotMs(
   const clientReceivedAtMs = updatedAtValid ? snapshotUpdatedAtMs : serverNowMs;
   // When the client's clock and server clock do not agree, measure elapsed
   // time from the cached receipt instead of generating imaginary past hours.
-  const anchorMs = updatedAtValid && Math.abs(clientReceivedAtMs - serverNowMs) > 10_000
+  // Even a small future server stamp must not freeze the local display until
+  // the client wall clock catches up. The verified snapshot receipt is the
+  // local anchor in that case; preserve the existing large-skew guard.
+  const anchorMs = updatedAtValid && (clientReceivedAtMs < serverNowMs || Math.abs(clientReceivedAtMs - serverNowMs) > 10_000)
     ? clientReceivedAtMs
     : serverNowMs;
   return Math.max(0, Math.floor(clientNowMs - anchorMs));
@@ -71,7 +74,8 @@ export function continuationElapsedUs(boundary: string, receiptMs: number | null
   const start = BigInt(boundary);
   const received = receiptMs && Number.isSafeInteger(receiptMs) ? BigInt(receiptMs) * 1000n : start;
   const skew = received - start;
-  const anchor = skew > 10000000n || skew < -10000000n ? received : start;
+  // A future server boundary is mapped to the time it was received locally.
+  const anchor = skew > 10000000n || skew < 0n ? received : start;
   const elapsed = BigInt(Math.floor(nowMs)) * 1000n - anchor;
   return elapsed > 0n ? elapsed : 0n;
 }

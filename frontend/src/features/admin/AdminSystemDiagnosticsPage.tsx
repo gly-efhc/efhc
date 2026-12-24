@@ -7,7 +7,7 @@ import { AdminTechnicalDiagnosticsEvidence } from "../../components/admin/AdminT
 
 export function AdminSystemDiagnosticsPage(props: { routeScope: "/admin/system" | "/admin/diagnostics" }) {
   return (
-    <AdminPage title="Система и диагностика" backHref="/admin">
+    <AdminPage title="Система и диагностика" compactNavigation backHref="/admin">
       <div
         className="space-y-4"
         data-admin-system-simple="v192"
@@ -16,11 +16,10 @@ export function AdminSystemDiagnosticsPage(props: { routeScope: "/admin/system" 
       >
         <AdminSystemHealthDashboardRuntime />
         <AdminActionGrid
-          title="Следующий шаг"
-          subtitle="Для обычной проверки достаточно журнала. Технический Workbench нужен только разработчику."
+          title="Инструменты"
           items={[
-            { href: "/admin/reports", label: "Отчёты и журналы", note: "Скачать системные журналы и посмотреть сводные показатели." },
-            { href: "/admin/api-workbench", label: "Admin API Workbench", note: "Точечная техническая проверка конкретного Admin API.", variant: "ghost" },
+            { href: "/admin/reports", label: "Отчёты и журналы" },
+            { href: "/admin/api-workbench", label: "Admin API Workbench", variant: "ghost" },
           ]}
         />
         <AdminTechnicalDiagnosticsEvidence />

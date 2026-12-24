@@ -11,6 +11,7 @@ import {
 // One shared request policy. These are freshness thresholds, not storage TTLs.
 export const FAST_READ_MS = 60_000;
 export const SLOW_READ_MS = 300_000;
+export const VISUAL_ENERGY_READ_MS = 900_000;
 
 function currentPageReadPathname(): string {
   const pathname = typeof window === "undefined" ? "/" : (window.location?.pathname ?? "/");
@@ -29,6 +30,8 @@ export function pageReadFreshnessMs(key: QueryKey, pathname = currentPageReadPat
   if (scope === "admin-linked") return 0;
   if (pathname === "/admin" || pathname.startsWith("/admin/")) return 0;
   if (["syncSnapshot", "accountBalance", "exchangePreview", "panels"].includes(String(scope))) {
+    // Energy and Panels are display-only here; actual settlement pages keep their fast reads.
+    if (pathname === "/" || /^\/panels(?:\/|$)/.test(pathname)) return VISUAL_ENERGY_READ_MS;
     return /^\/(panels|exchange|withdraw|shop|browser-shop|orders|balance|wallet|wallets)(\/|$)/.test(pathname) ? FAST_READ_MS : SLOW_READ_MS;
   }
   if (["wallets_me", "withdrawals", "withdrawal", "browser-shop", "shop-launcher"].includes(String(scope))) return FAST_READ_MS;
