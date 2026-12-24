@@ -200,7 +200,8 @@ def _count(value: Decimal | int) -> str:
 
 def _date_range(start: datetime | None, end: datetime) -> str:
     if start is None:
-        return f"{end.date().isoformat()} · 13:00 UTC"
+        clock = "13:00" if end.time() == time(13) else end.strftime("%H:%M:%S")
+        return f"{end.date().isoformat()} · {clock} UTC"
     return f"{start.date().isoformat()} → {end.date().isoformat()} · 13:00 UTC"
 
 
@@ -208,6 +209,7 @@ def _metric_line(
     label: str, fact: QualifiedMetric, *,
     report_end: datetime, interval: bool, energy: bool,
     details: bool, source_label: str, stale_label: str,
+    actual_observation: bool = False,
 ) -> str:
     if fact.value is None:
         if fact.source_end is not None or fact.source_start is not None:
@@ -215,9 +217,14 @@ def _metric_line(
         return f"{label}: —"
     if fact.source_end is None:
         raise ValueError("Confirmed daily report value requires source boundary")
-    end = _boundary(fact.source_end)
-    if end > report_end:
-        raise ValueError("A report may not include future data")
+    if actual_observation:
+        if fact.source_end.utcoffset() is None:
+            raise ValueError("Aware observation timestamp required")
+        end = fact.source_end.astimezone(UTC)
+    else:
+        end = _boundary(fact.source_end)
+        if end > report_end:
+            raise ValueError("A report may not include future interval data")
     start: datetime | None = None
     if interval:
         if fact.source_start is None:
@@ -229,7 +236,7 @@ def _metric_line(
     # Telegram controls text wrapping: separate labels and long exact numbers,
     # preserving every digit (including trailing D8 zeroes).
     line = f"{label}: " + ("\n" if len(value) > 20 else "") + value
-    if end < report_end or details:
+    if actual_observation or end < report_end or details:
         kind = stale_label if end < report_end else source_label
         line += f"\n[{kind}: {_date_range(start, end)}]"
     return line
@@ -268,6 +275,7 @@ def render_daily_caption(
     def row(
         label: str, fact: QualifiedMetric, *,
         interval: bool = False, energy: bool = False,
+        actual_observation: bool = False,
     ) -> str:
         return _metric_line(
             copy[label], fact, report_end=end, interval=interval, energy=energy,
@@ -275,12 +283,13 @@ def render_daily_caption(
                 DailyReportView.ENERGY if energy else DailyReportView.REFERRALS
             ),
             source_label=copy["source"], stale_label=copy["stale"],
+            actual_observation=actual_observation,
         )
 
     caption = "\n".join((
         f"⚡ EFHC · {copy['title']}", _date_range(start, end), "",
         row("energy_period", facts.generated_period_kwh, interval=True, energy=True),
-        row("energy_total", facts.generated_total_kwh, energy=True), "",
+        row("energy_total", facts.generated_total_kwh, energy=True, actual_observation=True), "",
         f"{copy['referrals']}:",
         row("active", facts.referrals_active),
         row("inactive", facts.referrals_inactive),

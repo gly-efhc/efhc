@@ -142,6 +142,12 @@ class UserDailyReportState(Base):
             name="ck_daily_report_referrals_source",
         ),
         CheckConstraint(
+            "(delivery_status = 'idle' AND telegram_chat_id IS NULL) OR "
+            "(delivery_status <> 'idle' AND telegram_chat_id > 0 "
+            "AND telegram_chat_id IS NOT NULL)",
+            name="ck_daily_report_chat_shape",
+        ),
+        CheckConstraint(
             "(delivery_status = 'sent' AND telegram_message_id IS NOT NULL "
             "AND telegram_message_id > 0) OR (delivery_status <> 'sent' "
             "AND telegram_message_id IS NULL)",
@@ -225,6 +231,10 @@ class UserDailyReportState(Base):
     delivery_status: Mapped[str] = mapped_column(
         String(16), nullable=False,
         server_default=text("'idle'"),
+    )
+    # The Telegram message id is scoped to its actual verified private chat.
+    telegram_chat_id: Mapped[int | None] = mapped_column(
+        BigInteger, nullable=True,
     )
     telegram_message_id: Mapped[int | None] = mapped_column(
         BigInteger, nullable=True,

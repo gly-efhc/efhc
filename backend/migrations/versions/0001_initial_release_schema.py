@@ -1287,6 +1287,8 @@ def _build_release_metadata() -> sa.MetaData:
                   nullable=True),
         sa.Column('delivery_status', sa.String(16),
                   nullable=False, server_default=sa.text("'idle'")),
+        sa.Column('telegram_chat_id', sa.BigInteger,
+                  nullable=True),
         sa.Column('telegram_message_id', sa.BigInteger,
                   nullable=True),
         sa.Column('updated_at', sa.DateTime(timezone=True),
@@ -1368,6 +1370,12 @@ def _build_release_metadata() -> sa.MetaData:
             "referrals_source_start < referrals_source_end AND "
             "referrals_source_end <= period_end)",
             name='ck_daily_report_referrals_source',
+        ),
+        sa.CheckConstraint(
+            "(delivery_status = 'idle' AND telegram_chat_id IS NULL) OR "
+            "(delivery_status <> 'idle' AND telegram_chat_id > 0 "
+            "AND telegram_chat_id IS NOT NULL)",
+            name='ck_daily_report_chat_shape',
         ),
         sa.CheckConstraint(
             "(delivery_status = 'sent' AND telegram_message_id "
