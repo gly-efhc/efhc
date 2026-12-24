@@ -303,6 +303,8 @@ export type AdminWithdrawPayoutReservation = {
   request_id: DbId;
   idempotency_key?: string;
   payout_ref?: string;
+  external_message_hash?: string | null;
+  tx_hash?: string | null;
   sender_wallet_address?: string;
   wallet_provider?: string | null;
   recipient_external_address?: string;
@@ -384,6 +386,7 @@ export type AdminBankMutationResponse = {
 export type AdminWithdrawApproveRequest = {
   tx_hash?: string | null;
   payout_ref?: string | null;
+  external_message_boc?: string | null;
   wallet_send_confirmed?: boolean;
   wallet_provider?: string | null;
   sender_wallet_address?: string | null;

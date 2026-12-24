@@ -89,6 +89,7 @@ export type LayoutContextValue = {
   openProfile: (section?: "wallet" | "history") => void;
   openDeposit: () => void;
   openWalletConnect: (mode?: "binding" | "execution_fallback") => void;
+  openAdminPayoutWallet: () => Promise<void>;
   openWalletLogin: () => void;
   disconnectWalletSession: () => void;
   walletConnectionPhase: WalletConnectionPhase;
@@ -153,6 +154,7 @@ export const LayoutContext = React.createContext<LayoutContextValue>({
   openProfile: () => undefined,
   openDeposit: () => undefined,
   openWalletConnect: () => undefined,
+  openAdminPayoutWallet: async () => { throw new Error("ADMIN_PAYOUT_WALLET_UNAVAILABLE"); },
   openWalletLogin: () => undefined,
   disconnectWalletSession: () => undefined,
   walletConnectionPhase: "disconnected",
@@ -285,6 +287,7 @@ export function Layout(
   >("restoring");
   const [walletModalOpened, setWalletModalOpened] = useState(false);
   const bindingAttemptRef = useRef("");
+  const transientAdminPayout = useRef(false);
   const [toasts, setToasts] = useState<
     {
       id: string;
@@ -313,6 +316,7 @@ export function Layout(
     listWallets,
     prepareProof,
     beginTonAccountLogin,
+    beginAdminPayoutConnection,
     connect: connectWallet,
     bindWallet,
     disconnect: disconnectWallet,
@@ -473,7 +477,7 @@ export function Layout(
   // same-tab, same-owner, still-valid server challenge before attempting to
   // cryptographically bind the SDK-restored wallet; never trust this as proof.
   useEffect(() => {
-    if (accountLogin || accountLoginPreparation.current) return;
+    if (accountLogin || accountLoginPreparation.current || (transientAdminPayout.current && router.pathname === "/admin/withdrawals")) return;
     if (!globalId || !restoreSettled || !walletSession || hasBoundWallet
       || proofState || activeAdapterId !== "tonconnect") return;
     const recovered = loadPendingTonProof(
@@ -491,6 +495,7 @@ export function Layout(
   useEffect(() => {
     if (
       accountLogin || accountLoginPreparation.current
+      || (transientAdminPayout.current && router.pathname === "/admin/withdrawals")
       || !walletSession
       || !proofState
       || hasBoundWallet
@@ -778,6 +783,22 @@ export function Layout(
     void router.push({ pathname: "/web-profile", query });
   }
 
+  async function openAdminPayoutWallet() {
+    const authorization = getAuthAuthorizationHeader();
+    const stillCurrent = () => Boolean(authorization && getAuthAuthorizationHeader() === authorization
+      && router.pathname === "/admin/withdrawals");
+    if (!props.isAdmin || authSession.status !== "authenticated" || !authSession.context
+      || authSession.context.global_id !== globalId || !stillCurrent()
+      || accountLogin || accountLoginPreparation.current) {
+      throw new Error("ADMIN_PAYOUT_WALLET_UNAVAILABLE");
+    }
+    transientAdminPayout.current = true;
+    // An explicit payout transport must not consume a stale binding challenge.
+    clearPendingTonProof(browserTonProofStorage());
+    setProofState(null);
+    await beginAdminPayoutConnection(stillCurrent);
+  }
+
   async function openWalletConnect(mode: "binding" | "execution_fallback" = "binding", allowSessionReplacement = true, showNotices = allowSessionReplacement) {
     if (accountLogin || accountLoginPreparation.current) return;
     // Display identity can survive offline; it is not an API credential.
@@ -796,6 +817,7 @@ export function Layout(
     }
     // Only an explicitly selected execution fallback may skip TON Proof.
     const bindingMode = mode !== "execution_fallback";
+    if (bindingMode) transientAdminPayout.current = false;
     reconcileTelegramNativeButtons();
     setWalletModalOpened(true);
     setConnectionPhase("connecting");
@@ -944,6 +966,7 @@ export function Layout(
         openWalletConnect: (mode) => {
           void openWalletConnect(mode);
         },
+        openAdminPayoutWallet,
         openWalletLogin: () => { void openWalletLogin(); },
         disconnectWalletSession: () => {
           void disconnectWalletSession();

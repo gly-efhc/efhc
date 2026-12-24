@@ -23,11 +23,13 @@ def _withdraw_paid_request(
     raw: dict[str, Any] | None,
     *,
     idempotency_key: str,
+    evidence_request: bool = False,
 ) -> WithdrawalApproveRequest:
     data = raw or {}
     return WithdrawalApproveRequest(
         tx_hash=data.get("tx_hash"),
         payout_ref=data.get("payout_ref"),
+        external_message_boc=data.get("external_message_boc") if evidence_request else None,
         wallet_send_confirmed=bool(
             data.get("wallet_send_confirmed", False)
         ),
@@ -90,7 +92,7 @@ async def admin_payout_reservation_operation(db: AsyncSession, *, request_id: in
 async def admin_payout_evidence_operation(db: AsyncSession, *, request_id: int, admin: AdminUser, payload: dict | None, idempotency_key: str) -> dict:
     try:
         req = _withdraw_paid_request(
-            payload, idempotency_key=str(idempotency_key)
+            payload, idempotency_key=str(idempotency_key), evidence_request=True
         )
         out = await WithdrawalsService.record_payout_evidence(
             db, withdrawal_id=int(request_id), req=req, admin=admin
@@ -99,9 +101,13 @@ async def admin_payout_evidence_operation(db: AsyncSession, *, request_id: int, 
     except EfhcConflictError as exc:
         await db.rollback()
         raise WithdrawOperationError(status_code=409, detail=str(exc)) from exc
+    except ValueError as exc:
+        await db.rollback()
+        # Do not log a Pydantic input error: it may contain a signed BOC.
+        raise WithdrawOperationError(status_code=400, detail="WITHDRAW_PAYOUT_EVIDENCE_INVALID") from exc
     except Exception as exc:
         await db.rollback()
-        logger.exception("withdraw payout evidence failed")
+        logger.error("withdraw payout evidence failed (%s)", type(exc).__name__)
         raise WithdrawOperationError(
             status_code=500, detail="WITHDRAW_PAYOUT_EVIDENCE_UNAVAILABLE"
         ) from exc

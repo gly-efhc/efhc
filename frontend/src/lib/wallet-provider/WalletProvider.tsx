@@ -17,6 +17,7 @@ import {
 } from "@tonconnect/ui-react";
 
 import type { TonConnectUI } from "@tonconnect/ui";
+import { GENESIS_WALLET_CHAIN, requireGenesisWalletNetwork } from "../ton/testnet-guard";
 import { OFFICIAL_WALLET_ROOT_ID } from "./officialOverlay";
 import type { Lang } from "../i18n";
 import { tonConnectLanguage, tonConnectTheme } from "../tonconnect";
@@ -89,6 +90,7 @@ type WalletProviderValue = {
   listWallets(adapterId?: WalletAdapterId): Promise<WalletView[]>;
   prepareProof(): Promise<PreparedWalletProof | null>;
   beginTonAccountLogin(stillCurrent: () => boolean): Promise<TonAccountLoginChallenge>;
+  beginAdminPayoutConnection(stillCurrent: () => boolean): Promise<void>;
   connect(wallet?: WalletView): Promise<void>;
   bindWallet(
     proofState: PreparedWalletProof | null,
@@ -134,6 +136,7 @@ const DISCONNECTED_WALLET_CONTEXT: WalletProviderValue = {
   listWallets: async () => [],
   prepareProof: async () => null,
   beginTonAccountLogin: async () => { throw new WalletAdapterUnavailableError("tonconnect"); },
+  beginAdminPayoutConnection: async () => { throw new WalletAdapterUnavailableError("tonconnect"); },
   connect: async () => { throw new WalletAdapterUnavailableError("tonconnect"); },
   bindWallet: async () => null,
   disconnect: async () => undefined,
@@ -418,6 +421,25 @@ function WalletProviderRuntime(
     return challenge;
   }, [tonConnectUI, restoreSettled]);
 
+  const beginAdminPayoutConnection = useCallback(async (stillCurrent: () => boolean) => {
+    if (!tonConnectUI || !restoreSettled || !stillCurrent()) {
+      throw new WalletAdapterUnavailableError("tonconnect");
+    }
+    // A payout transport is not an account login or binding.
+    setActiveAdapterId("tonconnect");
+    if (tonConnectUI.connected && tonConnectUI.wallet) {
+      requireGenesisWalletNetwork(tonConnectUI.wallet.account.chain);
+      return;
+    }
+    if (typeof tonConnectUI.setConnectionNetwork !== "function") {
+      throw new Error("TON_WALLET_NETWORK_GUARD_UNAVAILABLE");
+    }
+    tonConnectUI.setConnectRequestParameters(null);
+    tonConnectUI.setConnectionNetwork(GENESIS_WALLET_CHAIN);
+    if (!stillCurrent()) throw new Error("AUTH_SESSION_REPLACED");
+    await tonConnectUI.openModal();
+  }, [tonConnectUI, restoreSettled]);
+
   const connect = useCallback(
     async (wallet?: WalletView) => {
       const target = wallet?.adapterId
@@ -479,6 +501,7 @@ function WalletProviderRuntime(
     listWallets,
     prepareProof,
     beginTonAccountLogin,
+    beginAdminPayoutConnection,
     connect,
     bindWallet,
     disconnect,
@@ -492,6 +515,7 @@ function WalletProviderRuntime(
     activeSnapshot.session,
     bindWallet,
     beginTonAccountLogin,
+    beginAdminPayoutConnection,
     connect,
     descriptors,
     disconnect,
