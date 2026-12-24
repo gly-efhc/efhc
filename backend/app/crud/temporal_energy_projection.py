@@ -417,6 +417,122 @@ async def read_reporting_boundary_evidence(
     return evidence
 
 
+
+@dataclass(frozen=True)
+class ReportingIntervalEvidence:
+    """Exact read-only interval from independently qualified panel endpoints."""
+
+    global_id: int
+    period_start: datetime
+    period_end: datetime
+    generated_kwh: Decimal
+    proof: str
+
+
+# Use the existing current owner/checkpoint guards, but project historical
+# endpoints from immutable anchors independently of a previous report.
+# Ordinary archival preserves generation; protected mutations are not
+# treated as ordinary generation when their history cannot be qualified.
+_REPORT_INTERVAL_OWNER_CTES = _TEMPORAL_SETTLEMENT_CTES.split(
+    ", projection_input AS (", 1,
+)[0].replace("CAST(:as_of AS timestamptz) AS as_of", "statement_timestamp() AS as_of", 1)
+
+_REPORT_INTERVAL_SQL = text(f"""
+WITH {_REPORT_INTERVAL_OWNER_CTES},
+interval_panels AS (
+    SELECT p.*,
+           LEAST(p.expires_at,GREATEST(CAST(:report_start AS timestamptz),
+                                      p.activated_at)) AS start_at,
+           LEAST(p.expires_at,CAST(:report_end AS timestamptz)) AS end_at,
+           (p.baseline_valid AND NOT p.voided AND (p.is_active OR p.is_archived)
+            AND COALESCE(p.meta->'protective_events','[]'::jsonb)='[]'::jsonb
+            AND p.created_at<=p.activated_at
+            AND p.anchor_at<=GREATEST(CAST(:report_start AS timestamptz),p.activated_at)
+            AND (p.activated_at<CAST(:report_start AS timestamptz) OR
+                 (p.anchor_at=p.activated_at AND p.anchor_kwh=0))) AS qualified
+    FROM checked_panels p
+    WHERE p.created_at<CAST(:report_end AS timestamptz)
+      AND p.activated_at<CAST(:report_end AS timestamptz)
+      AND p.expires_at>CAST(:report_start AS timestamptz)
+), projection_input AS (
+    SELECT p.id,p.global_id,p.anchor_at AS baseline_at,p.anchor_kwh AS baseline_kwh,
+           CASE WHEN z.kind='start' THEN p.start_at ELSE p.end_at END AS end_at,
+           z.kind
+    FROM interval_panels p CROSS JOIN (VALUES ('start'),('end')) z(kind)
+    WHERE p.qualified
+), {_PROJECTION_CTES}, deltas AS (
+    SELECT global_id,id,
+           SUM(CASE WHEN kind='end' THEN kwh ELSE -kwh END) AS delta,
+           COUNT(*)=2 AND bool_and(vip_us>=0 AND vip_us<=elapsed_us
+                          AND remainder>=0 AND remainder<1000000) AS valid,
+           jsonb_agg(jsonb_build_array(kind,baseline_at,baseline_kwh,end_at,
+                                       vip_us,remainder,kwh) ORDER BY kind) AS endpoints
+    FROM projection_result GROUP BY global_id,id
+), interval_totals AS (
+    SELECT p.global_id,
+           SUM(d.delta) AS generated_kwh,
+           bool_and(COALESCE(p.qualified AND d.valid AND d.delta>=0,false)) AS valid,
+           jsonb_agg(jsonb_build_array(p.id,p.created_at,p.activated_at,p.expires_at,
+                                       d.endpoints) ORDER BY p.id) AS evidence
+    FROM interval_panels p LEFT JOIN deltas d USING(global_id,id)
+    GROUP BY p.global_id
+)
+SELECT u.global_id,COALESCE(t.generated_kwh,0),
+       u.temporal_enabled AND COALESCE(p.valid,true) AND COALESCE(t.valid,true)
+         AND u.total_generated_kwh=COALESCE(p.stored_panel_kwh,0)
+         AND u.exchanged_kwh_total>=0 AND u.total_generated_kwh>=0
+         AND EXISTS (SELECT 1 FROM efhc_core.users a
+                     WHERE a.global_id=u.global_id AND a.created_at<CAST(:report_end AS timestamptz))
+         AND CAST(:report_end AS timestamptz)<=statement_timestamp() AS valid,
+       encode(sha256(convert_to(jsonb_build_array(
+           'efhc-daily-direct-interval-proof',u.global_id,
+           CAST(:report_start AS timestamptz),CAST(:report_end AS timestamptz),
+           CAST(:base_units AS text),CAST(:vip_units AS text),
+           COALESCE(t.evidence,'[]'::jsonb)
+       )::text,'UTF8')),'hex') AS proof
+FROM owner_scope u LEFT JOIN panel_totals p USING(global_id)
+LEFT JOIN interval_totals t USING(global_id)
+ORDER BY u.global_id
+""")
+
+
+async def read_reporting_interval_evidence(
+    db: AsyncSession, *, global_ids: list[int],
+    period_start: datetime, period_end: datetime,
+) -> dict[int, ReportingIntervalEvidence]:
+    """One bounded historical read; absent proof is not zero generation."""
+    from datetime import UTC, time, timedelta
+
+    ids = sorted(set(global_ids))
+    if not ids:
+        return {}
+    if len(ids)>1000 or any(type(gid) is not int or gid<=0 for gid in ids):
+        raise ValueError("invalid reporting owner batch")
+    if period_start.utcoffset() is None or period_end.utcoffset() is None:
+        raise ValueError("aware reporting boundary required")
+    start, end = period_start.astimezone(UTC), period_end.astimezone(UTC)
+    if start.time()!=time(13) or end-start!=timedelta(days=1):
+        raise ValueError("exact 13:00 UTC reporting interval required")
+    rows = await db.execute(_REPORT_INTERVAL_SQL, {
+        "global_ids": ids, "report_start": start, "report_end": end, **_rate_params(),
+    })
+    evidence: dict[int, ReportingIntervalEvidence] = {}
+    owners = set(ids)
+    for gid, amount, valid, proof in rows:
+        owner = int(gid)
+        if owner not in owners or owner in evidence:
+            raise ValueError("unexpected reporting interval result")
+        if not valid:
+            continue
+        value = Decimal(amount)
+        if not value.is_finite() or value<0 or 100_000_000 % value.as_integer_ratio()[1]:
+            continue
+        if not isinstance(proof,str) or len(proof)!=64:
+            continue
+        evidence[owner] = ReportingIntervalEvidence(owner,start,end,value,proof)
+    return evidence
+
+
 # Immutable per-panel anchor is stored in existing JSONB only after a
 # protected owner cutover. Later settlements do not move this anchor;
 # late proven VIP and fractional D8 tails are therefore never discarded.
