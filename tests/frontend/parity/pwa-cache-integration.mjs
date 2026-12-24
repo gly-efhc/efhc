@@ -2543,6 +2543,14 @@ try {
     try {
       const writes=[];
       let blockedGuestBootstraps=0;
+      const handoff="synthetic-pwa-shop-handoff", scope="synthetic-pwa-shop-scope", globalId="8000007351";
+      let exchanges=0;
+      const profile={global_id:globalId,wallets:[],orders:[],access_mode:"telegram_handoff",profile_mode:"web_profile",
+        bot_open_url:null,wallet_sync_url:null,telegram_sync_url:null,intent_history:[]};
+      const bootstrap={mode:"handoff_bound",tg_linked:true,global_id:globalId,wallet_linked:false,
+        active_wallet_address:null,wallets:[],wallet_sync_required:false,bot_open_url:null,telegram_sync_url:null,
+        wallet_sync_url:null,storefront_mode:"browser_shop_mvp",access_mode:"telegram_handoff",
+        future_game_entry_enabled:false,available_modules:["catalog","checkout"],flow_truth:null,active_payment:null,intent_history:[]};
       const vipItem=(sku,item_type,title,status="live",price="100.00")=>({
         sku,item_type,title,status,description:null,ton_enabled:true,usdt_enabled:true,
         methods:{TON:{price},USDT:{price:"150.00"}},action_mode:"checkout",delivery_mode:"manual",
@@ -2550,17 +2558,34 @@ try {
       await isolated.route("**/*",route=>{
         const request=route.request();
         const u=new URL(request.url());
+        const shopPath=/\/(?:api\/)?shopfront\/([^?]+)\/?$/.exec(u.pathname);
+        const headers={"access-control-allow-origin":origin,"access-control-allow-credentials":"true",
+          "access-control-allow-methods":"GET,POST,OPTIONS",
+          "access-control-allow-headers":request.headers()["access-control-request-headers"]||"X-EFHC-Handoff, Content-Type"};
+        if(shopPath && request.method()==="OPTIONS")return route.fulfill({status:204,headers});
+        if(shopPath && request.method()==="POST" && u.pathname.endsWith("/shopfront/session/exchange")){
+          const h=request.headers();
+          assert.equal(exchanges,0,"Only one synthetic authenticated exchange");
+          assert.equal(h["x-efhc-handoff"],handoff);
+          assert.ok(!h.authorization && !h["x-efhc-test-csrf"],"Handoff is not a native account credential");
+          exchanges++;
+          return route.fulfill({status:200,headers,json:{token:scope,global_id:globalId,expires_at:new Date(Date.now()+900000).toISOString()}});
+        }
         if(!["GET","HEAD","OPTIONS"].includes(request.method())){
           // Public TEST guest bootstrap is unrelated to checkout. Still abort it.
           if(request.method()==="POST" && u.pathname==="/api/staging/guest") blockedGuestBootstraps++;
           else writes.push(`${request.method()} ${u.pathname}`);
           return route.abort();
         }
-        if(/\/(?:api\/)?shopfront\/catalog\/?$/.test(u.pathname)){
-          const headers={"access-control-allow-origin":origin,"access-control-allow-credentials":"true","access-control-allow-methods":"GET,OPTIONS",
-            "access-control-allow-headers":request.headers()["access-control-request-headers"]||"*"};
-          if(request.method()==="OPTIONS")return route.fulfill({status:204,headers});
-          assert.equal(request.method(),"GET","Fixture serves read-only product catalog");
+        if(shopPath){
+          const h=request.headers();
+          assert.equal(request.method(),"GET","Fixture serves read-only scoped shop data");
+          assert.equal(exchanges,1);
+          assert.equal(h["x-efhc-handoff"],scope);
+          assert.ok(!h.authorization && !h["x-efhc-test-csrf"],"Scoped reads must not use native credentials");
+          if(u.pathname.endsWith("/shopfront/profile"))return route.fulfill({status:200,headers,json:profile});
+          if(u.pathname.endsWith("/shopfront/bootstrap"))return route.fulfill({status:200,headers,json:bootstrap});
+          if(!u.pathname.endsWith("/shopfront/catalog"))return route.abort();
           return route.fulfill({status:200,headers,json:{items:[{
             sku:"EFHC_PACKAGE_10",title:"10 EFHCm",description:null,item_type:"EFHC_PACKAGE",
             ton_enabled:true,usdt_enabled:true,methods:{TON:{price:"2.00"},USDT:{price:"3.00"}},
@@ -2580,13 +2605,16 @@ try {
         return u.origin===origin ? route.continue() : route.abort();
       });
       const page=await isolated.newPage();
-      await page.goto(base+"browser-shop/",{waitUntil:"domcontentloaded"});
+      await page.goto(base+"browser-shop/#token="+handoff,{waitUntil:"domcontentloaded"});
       const product=page.locator('button[data-browser-shop-package-slot="10"]');
       const modal=page.locator(".efhc-shop-checkout-modal");
       const anyVip=page.locator('[data-shop-vip-buy="any"]');
       const selectedVip=page.locator('[data-shop-vip-buy="selected"]');
       const indicator=selectedVip.locator("[data-shop-vip-selection]");
       const buyAction=".efhc-shop-product-buy-action";
+      await product.locator(buyAction).waitFor({state:"visible"});
+      await page.waitForFunction(()=>["any","selected"].every(mode=>{const b=document.querySelector('[data-shop-vip-buy="'+mode+'"]');return b && !b.disabled;}));
+      assert.equal(exchanges,1);
       const dimensions=async()=>page.locator(".efhc-shop-vip-modes").evaluate(root=>{
         const any=root.querySelector('[data-shop-vip-buy="any"]').getBoundingClientRect();
         const selected=root.querySelector('[data-shop-vip-buy="selected"]').getBoundingClientRect();
@@ -2703,7 +2731,7 @@ try {
       assert.equal(await option("0030").isDisabled(),true);
       await anyVip.locator(buyAction).tap();
       await modal.waitFor({state:"visible"});
-      assert.equal(await modal.locator("#checkoutTitle").textContent(),"VIP Any");
+      assert.equal(await modal.locator("#checkoutTitle").textContent(),"EFHC VIP NFT");
       const close=async()=>{await modal.locator(".efhc-shop-modal-close").tap();await modal.waitFor({state:"hidden"});};
       await close();
       const beforePickerUrl=page.url();
@@ -2740,6 +2768,8 @@ try {
       assert.equal(await option("0012").getAttribute("aria-selected"),"true");
       await page.reload({waitUntil:"domcontentloaded"});
       await option("0012").waitFor({state:"visible"});
+      await page.waitForFunction(()=>{const b=document.querySelector('[data-shop-vip-buy="selected"]');return b && !b.disabled;});
+      assert.equal(exchanges,1,"Reload must reuse the verified scoped session");
       assert.equal(await indicator.textContent(),"—");
       assert.equal(await selectedVip.isEnabled(),true);
       assert.deepEqual(writes,[],"Shop selection must not issue payment or other writes");
