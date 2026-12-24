@@ -1,4 +1,4 @@
-"""One TEST maintenance lifecycle: optional energy, collection and personal report.
+"""One TEST maintenance lifecycle: optional energy, collection and authorized daily report.
 
 The collection job only reads the public blockchain and stores raw evidence.
 It cannot start transaction watchers or alter financial VIP state.
@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+from datetime import UTC, datetime, timedelta
 
 log = logging.getLogger("efhc.demo_backend.scheduler")
 
@@ -33,13 +34,19 @@ async def periodic_maintenance(
     stop: asyncio.Event, *, energy_enabled: bool,
     energy_period: int, collection_period: int | None,
     personal_report_owner: int | None = None,
+    mass_report_start: datetime | None = None,
 ) -> None:
     loop = asyncio.get_running_loop()
     never = float("inf")
     energy_due = loop.time() + energy_period if energy_enabled else never
     collection_due = loop.time() if collection_period is not None else never
     ranks_due = loop.time() if collection_period is not None else never
-    report_due = loop.time() if personal_report_owner is not None else never
+    if personal_report_owner is not None and mass_report_start is not None:
+        raise ValueError("Conflicting daily report modes")
+    report_due = (
+        loop.time() + max(0.0, (mass_report_start - datetime.now(UTC)).total_seconds())
+        if mass_report_start is not None else loop.time() if personal_report_owner is not None else never
+    )
     while not stop.is_set():
         now = loop.time()
         if ranks_due <= now:
@@ -69,6 +76,22 @@ async def periodic_maintenance(
             energy_due = loop.time() + energy_period
         if stop.is_set():
             break
+        if mass_report_start is not None and report_due <= loop.time():
+            try:
+                from app.services.daily_report_delivery import latest_daily_period, run_daily_reports_once
+                result = await run_daily_reports_once()
+                log.info("DEMO_DAILY_REPORT %s", result)
+                # Coalesce completed periods; use the existing bounded tick for
+                # remaining recipients. An empty qualified pass sleeps to the next boundary.
+                wall_now = datetime.now(UTC)
+                next_boundary = latest_daily_period(wall_now)[1] + timedelta(days=1)
+                delay = max(0.0, (next_boundary - wall_now).total_seconds())
+                if result.get("status") != "complete" or result.get("processed", 0):
+                    delay = min(delay, 600.0)
+                report_due = loop.time() + delay
+            except Exception as exc:
+                log.warning("DEMO_DAILY_REPORT_FAILED %s", type(exc).__name__)
+                report_due = loop.time() + 600
         if personal_report_owner is not None and report_due <= loop.time():
             try:
                 from app.services.daily_report_delivery import run_daily_reports_once

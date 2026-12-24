@@ -140,6 +140,37 @@ def daily_delivery_enabled() -> bool:
     return os.getenv("EFHC_DAILY_REPORT_DELIVERY_ENABLED", "").strip().lower() == "true"
 
 
+
+def test_daily_delivery_start_period() -> datetime | None:
+    """Explicit Genesis TEST fan-out authorization, never retroactive."""
+    if (
+        not daily_delivery_enabled()
+        or os.getenv("ENV", "").strip().lower() != "local"
+        or os.getenv("EFHC_DEMO_ENABLED", "").strip().lower() not in {"1", "true", "yes", "on"}
+        or os.getenv("DEMO_DATASET", "").strip().lower() != "genesis"
+        or os.getenv("ALLOW_REAL_FUNDS", "").strip().lower() not in {"0", "false"}
+    ):
+        return None
+    raw = os.getenv("EFHC_DAILY_REPORT_TEST_START_PERIOD_END", "").strip()
+    try:
+        start = datetime.strptime(raw, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=UTC)
+    except ValueError:
+        return None
+    if start.strftime("%Y-%m-%dT%H:%M:%SZ") != raw or (start.hour, start.minute, start.second) != (13, 0, 0):
+        return None
+    return start
+
+
+def daily_delivery_allowed_for_period(period_end: datetime) -> bool:
+    """Preserve production gate; fail closed in TEST before the authorized boundary."""
+    if not daily_delivery_enabled() or period_end.utcoffset() is None:
+        return False
+    if os.getenv("EFHC_DEMO_ENABLED", "").strip().lower() in {"1", "true", "yes", "on"}:
+        start = test_daily_delivery_start_period()
+        return start is not None and start <= period_end.astimezone(UTC) <= datetime.now(UTC)
+    return True
+
+
 def personal_test_owner_for_period(period_end: datetime) -> int | None:
     """One nominated native owner in one completed isolated Genesis TEST period.
 
@@ -177,5 +208,6 @@ def personal_test_owner_for_period(period_end: datetime) -> int | None:
 
 __all__ = [
     "SchedulerSettings", "tasks_lock_retention_days", "daily_delivery_enabled",
-    "personal_test_owner_for_period",
+    "personal_test_owner_for_period", "test_daily_delivery_start_period",
+    "daily_delivery_allowed_for_period",
 ]

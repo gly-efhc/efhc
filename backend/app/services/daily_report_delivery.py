@@ -18,7 +18,7 @@ from app.bot.daily_report import (
 from app.bot.keyboards import _webapp_url
 from app.core.database_core import get_session_factory
 from app.core.logging_core import get_logger
-from app.core.scheduler_config import daily_delivery_enabled, personal_test_owner_for_period
+from app.core.scheduler_config import daily_delivery_allowed_for_period, personal_test_owner_for_period
 from app.crud.daily_reporting_projection import (
     PreparedDailyReport, VerifiedDailySources, prepare_daily_report, qualify_forward_boundary,
     read_daily_report_metrics, read_prior_verified_sources,
@@ -66,7 +66,7 @@ def configured_personal_test_owner(now: datetime | None = None) -> int | None:
 
 def _delivery_allowed(*, personal_test_owner: int | None, period_end: datetime) -> bool:
     if personal_test_owner is None:
-        return daily_delivery_enabled()
+        return daily_delivery_allowed_for_period(period_end) and latest_daily_period(datetime.now(UTC))[1] == period_end
     now = datetime.now(UTC)
     return (
         configured_personal_test_owner(now) == personal_test_owner
