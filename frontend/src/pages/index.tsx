@@ -7,7 +7,7 @@ import React, {
   useState,
 } from "react";
 
-import { EnergyGenerationFlowContext, EnergyVariantIcon } from
+import { EnergyVariantIcon } from
   "../components/icons/EnergyVariantIcon";
 import { emptyOwnerSnapshot } from "../lib/browserFallback";
 import { useVisualClock } from "../hooks/useVisualClock";
@@ -442,22 +442,12 @@ export default function EnergyPage(props: {
     : snapshotPanels != null ? String(snapshotPanels)
     : props.snapshotMode === "browser-preview" ? "0" : "—";
 
-  // The context adds no DOM or geometry to the frozen Energy stage.
-  const motionSource = useMemo(() => ({
-    active: Boolean(s.meta.server_now_iso) && toScaled(s.meta.gen_per_sec_effective) > 0n
-      && activePanels !== "0",
-    serverNowIso: s.meta.generation_checkpoint_at_iso ?? s.meta.server_now_iso,
-    nearestExpiryIso: s.panels.nearest_expire_at ?? null,
-    receiptMs: props.snapshotUpdatedAt ?? null,
-  }), [s.meta.server_now_iso, s.meta.generation_checkpoint_at_iso, s.meta.gen_per_sec_effective,
-    s.panels.nearest_expire_at, props.snapshotUpdatedAt, activePanels]);
   return (
     <div
       className="efhc-energy-page"
       data-energy-mobile-proof="390px"
       data-energy-state="content"
     >
-      <EnergyGenerationFlowContext.Provider value={motionSource}>
       <LiveEnergyHeroAndProgress
         key={s.profile.global_id}
         confirmed={Boolean(s.meta.server_now_iso)}
@@ -486,7 +476,6 @@ export default function EnergyPage(props: {
           available_kwh_chip: t("energy.available_kwh_chip"),
         }}
       />
-      </EnergyGenerationFlowContext.Provider>
     </div>
   );
 }
