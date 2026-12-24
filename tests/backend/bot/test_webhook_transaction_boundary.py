@@ -322,8 +322,8 @@ async def test_start_invalid_referral_opens_normal_application(
     )
     message = FakeMessage(text="/start ref_invalid")
     message.chat = SimpleNamespace(type="private", id=message.from_user.id)
-    message.answer_photo = AsyncMock()
+    message.answer_animation = AsyncMock()
     result = await start_handlers.cmd_start(message, db=SimpleNamespace())
     assert result is None
     assert onboard.await_args.kwargs["start_param"] == "ref_invalid"
-    message.answer_photo.assert_awaited_once()
+    message.answer_animation.assert_awaited_once()
