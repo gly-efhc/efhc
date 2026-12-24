@@ -4,7 +4,7 @@
   "cycle": 1842,
   "purpose": "Fail-closed контроль публичных, операционных, фоновых, Admin и compatibility capabilities; следующий GitHub CI должен выявлять их случайное удаление без исполнения production-модулей.",
   "identity_canon": "provider + subject -> global_id -> business runtime",
-  "openapi_path_count": 175,
+  "openapi_path_count": 172,
   "required_openapi_paths": [
     "/admin/access",
     "/admin/ads/dashboard",
@@ -52,9 +52,6 @@
     "/admin/reports/panels",
     "/admin/reports/users",
     "/admin/reports/withdrawals",
-    "/admin/sale-packages/",
-    "/admin/sale-packages/{package_id}",
-    "/admin/sale-packages/{package_id}/toggle",
     "/admin/shop/items",
     "/admin/shop/items/delete",
     "/admin/shop/items/set-price",
@@ -182,7 +179,7 @@
     "/withdraw/{request_id}",
     "/withdraw/{request_id}/cancel"
   ],
-  "frontend_page_count": 41,
+  "frontend_page_count": 40,
   "required_frontend_pages": [
     "frontend/src/pages/404.tsx",
     "frontend/src/pages/500.tsx",
@@ -201,7 +198,6 @@
     "frontend/src/pages/admin/panels.tsx",
     "frontend/src/pages/admin/referrals.tsx",
     "frontend/src/pages/admin/reports.tsx",
-    "frontend/src/pages/admin/sale-packages.tsx",
     "frontend/src/pages/admin/shop.tsx",
     "frontend/src/pages/admin/system.tsx",
     "frontend/src/pages/admin/tasks.tsx",
@@ -862,7 +858,7 @@
     "Не заменяет runtime/integration/CI проверки.",
     "Не разрешает возвращать tg_id как business owner или transition-only migration infrastructure."
   ],
-  "openapi_operation_count": 182,
+  "openapi_operation_count": 178,
   "required_openapi_operations": [
     "DELETE /admin/tasks/{task_id}",
     "DELETE /wallets/{wallet_id}",
@@ -894,7 +890,6 @@
     "GET /admin/reports/panels",
     "GET /admin/reports/users",
     "GET /admin/reports/withdrawals",
-    "GET /admin/sale-packages/",
     "GET /admin/shop/items",
     "GET /admin/shop/nft-requests",
     "GET /admin/shop/order/{order_id}",
@@ -987,8 +982,6 @@
     "POST /admin/hub/support-links",
     "POST /admin/hub/support-links/reorder",
     "POST /admin/hub/support-links/{link_id}/toggle",
-    "POST /admin/sale-packages/",
-    "POST /admin/sale-packages/{package_id}/toggle",
     "POST /admin/shop/items/delete",
     "POST /admin/shop/items/set-price",
     "POST /admin/shop/items/status",
@@ -1044,7 +1037,6 @@
     "PUT /admin/ads/providers/{code}",
     "PUT /admin/hub/links/{link_id}",
     "PUT /admin/hub/support-links/{link_id}",
-    "PUT /admin/sale-packages/{package_id}",
     "PUT /admin/templates/{key}"
   ],
   "required_text_markers": {
@@ -1276,5 +1268,5 @@
     "POST /hub/browser-shop-create-intent",
     "POST /tg/webhook"
   ],
-  "mounted_http_operation_count": 188
+  "mounted_http_operation_count": 184
 }

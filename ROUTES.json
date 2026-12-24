@@ -13,7 +13,6 @@
     "/admin/panels",
     "/admin/referrals",
     "/admin/reports",
-    "/admin/sale-packages",
     "/admin/shop",
     "/admin/system",
     "/admin/tasks",
@@ -190,16 +189,6 @@
     ],
     "/admin/reports/withdrawals": [
       "GET"
-    ],
-    "/admin/sale-packages/": [
-      "GET",
-      "POST"
-    ],
-    "/admin/sale-packages/{package_id}": [
-      "PUT"
-    ],
-    "/admin/sale-packages/{package_id}/toggle": [
-      "POST"
     ],
     "/admin/shop/items": [
       "GET"

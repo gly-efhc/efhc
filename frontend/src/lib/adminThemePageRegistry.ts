@@ -13,7 +13,6 @@ export const ADMIN_THEME_PAGE_MARKERS = Object.freeze({
   "/admin/hub": "ADM-10",
   "/admin/efhc-deposits": "ADM-12",
   "/admin/ads": "ADM-13",
-  "/admin/sale-packages": "ADM-14",
   "/admin/diagnostics": "ADM-15",
   "/admin/system": "ADM-15",
   "/admin/vip-nft": "ADM-11",

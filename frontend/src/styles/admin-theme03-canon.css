@@ -1030,11 +1030,6 @@
   box-shadow:none;
 }
 
-/* Admin Theme03 Canon — Cycle0170 / /admin/sale-packages / ADM-14 + OWNER visual corrections v352. */
-/* EAM chain: EAM-ADMIN-001 → EAM-ADMIN-002 → EAM-ADMIN-004/005 → EAM-ADMIN-026.
-   Material migration only. Sale-package API/idempotency/confirmation/precision remain protected. */
-.efhc-modal-overlay:has([data-admin-prompt-marker="sale-packages-editor-v352"]), .efhc-modal-overlay:has([data-admin-prompt-marker="sale-packages-toggle-v352"]) { --tg-bg:var(--efhc-admin-canon-page);--tg-secondary-bg:var(--efhc-admin-canon-card);--tg-text:var(--efhc-admin-canon-text);--tg-hint:var(--efhc-admin-canon-text-muted);--tg-link:var(--efhc-admin-canon-accent);--tg-button:var(--efhc-admin-canon-accent);--tg-button-text:var(--efhc-admin-canon-text); }
-
 /* OWNER v352 — API Workbench decorative success/coverage/selection is violet, not green. */
 .efhc-profile-page.efhc-admin-user-profile[data-admin-page-marker="ADM-01"] .efhc-profile-status--on,
 .efhc-independent-shell[data-interface-app-mode="admin"] #adminApiWorkbenchPage[data-admin-page-marker="ADM-16"] .admin-api-workbench_badge,
@@ -1051,7 +1046,6 @@
 .efhc-admin-shell[data-admin-page-marker="ADM-13"],
 .efhc-admin-shell:has([data-admin-system-route="/admin/system"]),
 .efhc-admin-shell:has([data-admin-api-workbench-surface="v352"]),
-.efhc-admin-shell[data-admin-page-marker="ADM-14"],
 .efhc-admin-shell:has([data-admin-system-route="/admin/diagnostics"]) {
   --efhc-theme-accent:var(--efhc-admin-canon-accent);
   --efhc-theme-accent-soft:var(--efhc-admin-canon-accent-soft);
@@ -1083,7 +1077,6 @@
 .efhc-admin-shell[data-admin-page-marker="ADM-13"] .efhc-admin-header,
 .efhc-admin-shell:has([data-admin-system-route="/admin/system"]) .efhc-admin-header,
 .efhc-admin-shell:has([data-admin-api-workbench-surface="v352"]) .efhc-admin-header,
-.efhc-admin-shell[data-admin-page-marker="ADM-14"] .efhc-admin-header,
 .efhc-admin-shell:has([data-admin-system-route="/admin/diagnostics"]) .efhc-admin-header {
   border-color:var(--efhc-admin-canon-border-strong);
   background-image:none;
@@ -1104,7 +1097,6 @@
 .efhc-independent-shell[data-interface-app-mode="admin"] #adminDetailPage[data-admin-page-marker="ADM-13"] .source-profile-topbar,
 .efhc-independent-shell[data-interface-app-mode="admin"] #adminDetailPage[data-admin-route="/admin/system"] .source-profile-topbar,
 .efhc-independent-shell[data-interface-app-mode="admin"] #adminApiWorkbenchPage[data-admin-page-marker="ADM-16"] .source-profile-topbar,
-.efhc-independent-shell[data-interface-app-mode="admin"] #adminDetailPage[data-admin-route="/admin/sale-packages"] .source-profile-topbar,
 .efhc-independent-shell[data-interface-app-mode="admin"] #adminDetailPage[data-admin-route="/admin/diagnostics"] .source-profile-topbar {
   border-color:var(--efhc-admin-canon-border-strong);
   background:var(--efhc-admin-canon-chrome);
@@ -1113,7 +1105,6 @@
 .efhc-independent-shell[data-interface-app-mode="admin"] #adminDetailPage[data-admin-page-marker="ADM-12"] .source-button:not(.secondary):not(.danger),
 .efhc-independent-shell[data-interface-app-mode="admin"] #adminDetailPage[data-admin-page-marker="ADM-13"] .source-button:not(.secondary):not(.danger),
 .efhc-independent-shell[data-interface-app-mode="admin"] #adminDetailPage[data-admin-route="/admin/system"] .source-button:not(.secondary):not(.danger),
-.efhc-independent-shell[data-interface-app-mode="admin"] #adminDetailPage[data-admin-route="/admin/sale-packages"] .source-button:not(.secondary):not(.danger),
 .efhc-independent-shell[data-interface-app-mode="admin"] #adminDetailPage[data-admin-route="/admin/diagnostics"] .source-button:not(.secondary):not(.danger),
 .efhc-admin-shell[data-admin-page-marker="ADM-04"] .efhc-admin-compact-operation-row[data-active="true"] { background:var(--efhc-admin-canon-active); }
 
@@ -1138,7 +1129,6 @@
 .efhc-admin-shell:has([data-admin-system-route="/admin/system"]) .efhc-admin-eyebrow,
 .efhc-admin-shell:has([data-admin-api-workbench-surface="v352"]) .efhc-admin-eyebrow,
 .efhc-independent-shell[data-interface-app-mode="admin"] #adminApiWorkbenchPage[data-admin-page-marker="ADM-16"] .admin-api-method,
-.efhc-admin-shell[data-admin-page-marker="ADM-14"] .efhc-admin-eyebrow,
 .efhc-admin-shell:has([data-admin-system-route="/admin/diagnostics"]) .efhc-admin-eyebrow {
   color:var(--efhc-admin-canon-accent);
 }
@@ -1615,7 +1605,6 @@
 .efhc-admin-shell[data-admin-page-marker="ADM-13"] :is(.efhc-admin-section-card,.efhc-card,.efhc-admin-ads-analytics-card),
 .efhc-admin-shell:has([data-admin-system-route="/admin/system"]) :is(.efhc-admin-section-card,.efhc-admin-action-grid,.efhc-admin-system-technical-details),
 .efhc-admin-shell:has([data-admin-api-workbench-surface="v352"]) .efhc-admin-section-card,
-.efhc-admin-shell[data-admin-page-marker="ADM-14"] :is(.efhc-admin-section-card,.efhc-card,.efhc-admin-action-grid),
 .efhc-admin-shell:has([data-admin-system-route="/admin/diagnostics"]) :is(.efhc-admin-section-card,.efhc-admin-action-grid,.efhc-admin-system-technical-details),
 .efhc-admin-shell[data-admin-theme-surface="true"] [data-admin-primitive="section"],
 .efhc-admin-shell[data-admin-theme-surface="true"] .efhc-admin-section-card {
@@ -1709,8 +1698,6 @@
 .efhc-independent-shell[data-interface-app-mode="admin"] #adminDetailPage[data-admin-route="/admin/system"] :is(.source-button:not(.danger),select,input),
 .efhc-admin-shell:has([data-admin-api-workbench-surface="v352"]) :is(.efhc-input,.efhc-btn-secondary,.efhc-btn-ghost),
 .efhc-independent-shell[data-interface-app-mode="admin"] #adminApiWorkbenchPage[data-admin-page-marker="ADM-16"] :is(.admin-api-toolbar button,.admin-api-route button),
-.efhc-admin-shell[data-admin-page-marker="ADM-14"] :is(.efhc-btn-secondary,.efhc-btn-ghost,.efhc-input),
-.efhc-independent-shell[data-interface-app-mode="admin"] #adminDetailPage[data-admin-route="/admin/sale-packages"] :is(.source-button:not(.danger),select,input),
 .efhc-admin-shell:has([data-admin-system-route="/admin/diagnostics"]) [data-admin-system-overall-summary],
 .efhc-admin-shell:has([data-admin-system-route="/admin/diagnostics"]) :is(.efhc-btn-secondary,.efhc-btn-ghost),
 .efhc-independent-shell[data-interface-app-mode="admin"] #adminDetailPage[data-admin-route="/admin/diagnostics"] .admin-v132-callout,
@@ -1741,7 +1728,6 @@
 .efhc-admin-shell[data-admin-page-marker="ADM-13"] .efhc-btn-primary,
 .efhc-admin-shell:has([data-admin-system-route="/admin/system"]) .efhc-btn-primary,
 .efhc-admin-shell:has([data-admin-api-workbench-surface="v352"]) .efhc-btn-primary,
-.efhc-admin-shell[data-admin-page-marker="ADM-14"] .efhc-btn-primary,
 .efhc-admin-shell:has([data-admin-system-route="/admin/diagnostics"]) .efhc-btn-primary,
 .efhc-admin-shell[data-admin-theme-surface="true"] .efhc-btn-primary:not(.danger) {
   border-color:var(--efhc-admin-canon-border-strong);
@@ -1849,7 +1835,6 @@
 .efhc-independent-shell[data-interface-app-mode="admin"] #adminDetailPage[data-admin-page-marker="ADM-13"],
 .efhc-independent-shell[data-interface-app-mode="admin"] #adminDetailPage[data-admin-route="/admin/system"],
 .efhc-independent-shell[data-interface-app-mode="admin"] #adminApiWorkbenchPage[data-admin-page-marker="ADM-16"],
-.efhc-independent-shell[data-interface-app-mode="admin"] #adminDetailPage[data-admin-route="/admin/sale-packages"],
 .efhc-independent-shell[data-interface-app-mode="admin"] #adminDetailPage[data-admin-route="/admin/diagnostics"],
 .efhc-independent-shell[data-interface-app-mode="admin"] :is(
   #adminPage,
@@ -1949,7 +1934,6 @@
   .source-muted
 ) { color:var(--efhc-admin-canon-text-muted); }
 .efhc-admin-shell:has([data-admin-api-workbench-surface="v352"]) .efhc-admin-api-route-row:hover,
-.efhc-admin-shell[data-admin-page-marker="ADM-14"] .efhc-telegram-section-row:has([aria-label="Выбран"]),
 .efhc-admin-shell:has([data-admin-api-workbench-surface="v352"]) .efhc-admin-stat-card,
 .efhc-admin-shell:has([data-admin-api-workbench-surface="v352"]) .efhc-admin-api-route-row[data-selected="true"],
 .efhc-admin-shell:has([data-admin-system-route="/admin/system"]) [data-admin-system-overall-summary],
@@ -2021,7 +2005,6 @@
 .efhc-admin-shell:has([data-admin-api-workbench-surface="v352"]) .efhc-admin-api-route-row,
 .efhc-admin-shell:has([data-admin-api-workbench-surface="v352"]) .efhc-admin-api-result,
 .efhc-independent-shell[data-interface-app-mode="admin"] #adminApiWorkbenchPage[data-admin-page-marker="ADM-16"] .admin-api-group,
-.efhc-admin-shell[data-admin-page-marker="ADM-14"] :is(.efhc-admin-stat-card,.efhc-telegram-section-row),
 .efhc-admin-shell:has([data-admin-system-route="/admin/diagnostics"]) .efhc-admin-system-health-row,
 .efhc-independent-shell[data-interface-app-mode="admin"] #adminDetailPage[data-admin-route="/admin/diagnostics"] .admin-panels-map-v188-row,
 .efhc-admin-shell[data-admin-theme-surface="true"] :is(
@@ -2144,7 +2127,6 @@
 .efhc-independent-shell[data-interface-app-mode="admin"] #adminDetailPage[data-admin-page-marker="ADM-12"] .source-card,
 .efhc-independent-shell[data-interface-app-mode="admin"] #adminDetailPage[data-admin-page-marker="ADM-13"] .source-card,
 .efhc-independent-shell[data-interface-app-mode="admin"] #adminDetailPage[data-admin-route="/admin/system"] .source-card,
-.efhc-independent-shell[data-interface-app-mode="admin"] #adminDetailPage[data-admin-route="/admin/sale-packages"] :is(.source-card,.source-stat,.admin-shop-v150-row),
 .efhc-independent-shell[data-interface-app-mode="admin"] #adminDetailPage[data-admin-route="/admin/diagnostics"] .source-card,
 .efhc-admin-shell[data-admin-page-marker="ADM-19"] .efhc-admin-emergency-action[data-admin-primitive="card"],
 .efhc-independent-shell[data-interface-app-mode="admin"] #adminDetailPage[data-admin-page-marker="ADM-19"] :is(

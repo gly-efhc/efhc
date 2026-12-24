@@ -14,12 +14,12 @@ def _db_calls(path):
             and isinstance(n.func.value, ast.Name) and n.func.value.id == "db"]
 
 
-@pytest.mark.parametrize("module", ["reports_service","ads/analytics_service","ads/config_service","ads/revenue_optimizer","admin/admin_vip_nft_service","admin/admin_sale_packages_service","admin/admin_templates_service","admin/admin_log_export_service"])
+@pytest.mark.parametrize("module", ["reports_service","ads/analytics_service","ads/config_service","ads/revenue_optimizer","admin/admin_vip_nft_service","admin/admin_templates_service","admin/admin_log_export_service"])
 def test_service_persistence_boundary(module):
     assert not METHODS.intersection(_db_calls(ROOT / "services" / f"{module}.py"))
 
 
-@pytest.mark.parametrize("module,count", [["reports_crud",18],["ads_analytics_crud",7],["ads_config_crud",2],["admin/admin_vip_nft_crud",3],["admin/admin_sale_packages_crud",4],["admin/admin_templates_crud",3],["admin/admin_log_export_crud",2]])
+@pytest.mark.parametrize("module,count", [["reports_crud",18],["ads_analytics_crud",7],["ads_config_crud",2],["admin/admin_vip_nft_crud",3],["admin/admin_templates_crud",3],["admin/admin_log_export_crud",2]])
 def test_crud_owns_persistence_not_transactions(module, count):
     calls = _db_calls(ROOT / "crud" / f"{module}.py")
     assert sum(c in METHODS for c in calls) == count

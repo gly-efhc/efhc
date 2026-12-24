@@ -299,7 +299,7 @@ test("Admin overview page reads refresh each entry and deduplicate concurrent re
     "./adminViewState":sessionView,
     "../lib/auth-session":{getAuthSessionRevision:()=>revision},
     "../lib/queryClient":{FAST_READ_MS:60_000},
-    "../lib/api/generated/adminSeams":{ADMIN_REPORTS_OVERVIEW_PATH:path,ADMIN_HUB_LINKS_PATH:"/admin/hub/links",ADMIN_SALE_PACKAGES_PATH:"/admin/sale-packages/",ADMIN_TASKS_PATH:"/admin/tasks/"},
+    "../lib/api/generated/adminSeams":{ADMIN_REPORTS_OVERVIEW_PATH:path,ADMIN_HUB_LINKS_PATH:"/admin/hub/links",ADMIN_TASKS_PATH:"/admin/tasks/"},
     "../services/adminLinked.service":{
       readAdminDisplay:async(id,p,fetchConfirmed)=>fetchConfirmed(),
       adminLinkedRequest:async()=>({calls:++calls})
@@ -330,7 +330,7 @@ test("Admin overview page reads refresh each entry and deduplicate concurrent re
 
 test("Admin display catalogs refresh on each entry but task pre-command checks remain separate",async()=>{
   const client=new QueryClient({defaultOptions:{queries:{retry:0}}});
-  const overview="/admin/reports/overview",hub="/admin/hub/links",sale="/admin/sale-packages/",tasks="/admin/tasks/";
+  const overview="/admin/reports/overview",hub="/admin/hub/links",tasks="/admin/tasks/";
   let calls=0;
   const sessionView={cachedAdminView:id=>id===owner?"allowed":null,getAdminViewEpoch:()=>1};
   const runtime=sourceRuntime({overrides:{
@@ -340,12 +340,12 @@ test("Admin display catalogs refresh on each entry but task pre-command checks r
     "../lib/adminViewState":sessionView,"./adminViewState":sessionView,
     "../lib/auth-session":{getAuthSessionRevision:()=>1},
     "../lib/queryClient":{FAST_READ_MS:60_000},
-    "../lib/api/generated/adminSeams":{ADMIN_REPORTS_OVERVIEW_PATH:overview,ADMIN_HUB_LINKS_PATH:hub,ADMIN_SALE_PACKAGES_PATH:sale,ADMIN_TASKS_PATH:tasks},
+    "../lib/api/generated/adminSeams":{ADMIN_REPORTS_OVERVIEW_PATH:overview,ADMIN_HUB_LINKS_PATH:hub,ADMIN_TASKS_PATH:tasks},
     "../services/adminLinked.service":{readAdminDisplay:async(id,p,fn)=>fn(),adminLinkedRequest:async()=>({calls:++calls})}
   }});
   const request=runtime.load("queries/useAdminLinkedTransport.ts").useAdminLinkedTransport();
   try {
-    for(const p of [hub,sale,tasks+"?limit=25",tasks+"?limit=25&cursor=next"]){
+    for(const p of [hub,tasks+"?limit=25",tasks+"?limit=25&cursor=next"]){
       const before=calls;
       await request(p,"GET",{},"page");await request(p,"GET",{},"page");
       assert.equal(calls,before+2);
@@ -473,7 +473,7 @@ test("Admin history and analytical reads revalidate per entry without sharing tr
     "../lib/adminViewState":sessionView,"./adminViewState":sessionView,
     "../lib/auth-session":{getAuthSessionRevision:()=>1},
     "../lib/queryClient":{FAST_READ_MS:60_000},
-    "../lib/api/generated/adminSeams":{ADMIN_REPORTS_OVERVIEW_PATH:"/admin/reports/overview",ADMIN_HUB_LINKS_PATH:"/admin/hub/links",ADMIN_SALE_PACKAGES_PATH:"/admin/sale-packages/",ADMIN_TASKS_PATH:"/admin/tasks/"},
+    "../lib/api/generated/adminSeams":{ADMIN_REPORTS_OVERVIEW_PATH:"/admin/reports/overview",ADMIN_HUB_LINKS_PATH:"/admin/hub/links",ADMIN_TASKS_PATH:"/admin/tasks/"},
     "../services/adminLinked.service":{readAdminDisplay:async(id,p,fn)=>fn(),adminLinkedRequest:async()=>({calls:++calls})}
   }});
   const request=runtime.load("queries/useAdminLinkedTransport.ts").useAdminLinkedTransport();
@@ -517,7 +517,7 @@ test("Admin panels display list refreshes on entry without caching lifecycle rea
     "../lib/adminViewState":sessionView,"./adminViewState":sessionView,
     "../lib/auth-session":{getAuthSessionRevision:()=>1},
     "../lib/queryClient":{FAST_READ_MS:60_000},
-    "../lib/api/generated/adminSeams":{ADMIN_REPORTS_OVERVIEW_PATH:"/admin/reports/overview",ADMIN_HUB_LINKS_PATH:"/admin/hub/links",ADMIN_SALE_PACKAGES_PATH:"/admin/sale-packages/",ADMIN_TASKS_PATH:"/admin/tasks/"},
+    "../lib/api/generated/adminSeams":{ADMIN_REPORTS_OVERVIEW_PATH:"/admin/reports/overview",ADMIN_HUB_LINKS_PATH:"/admin/hub/links",ADMIN_TASKS_PATH:"/admin/tasks/"},
     "../services/adminLinked.service":{readAdminDisplay:async(id,p,fn)=>fn(),adminLinkedRequest:async()=>({calls:++calls})}
   }});
   const request=runtime.load("queries/useAdminLinkedTransport.ts").useAdminLinkedTransport();

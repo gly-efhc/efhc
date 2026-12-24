@@ -656,7 +656,7 @@ function AppInner(props: {
       "/admin", "/admin/ads", "/admin/api-workbench", "/admin/bonuses", "/admin/bank",
       "/admin/diagnostics", "/admin/efhc-deposits", "/admin/emergency", "/admin/hub",
       "/admin/logs", "/admin/panels", "/admin/referrals",
-      "/admin/reports", "/admin/sale-packages", "/admin/shop",
+      "/admin/reports", "/admin/shop",
       "/admin/system", "/admin/tasks", "/admin/users",
       "/admin/vip-nft", "/admin/user-history", "/admin/withdrawals",
     ]);
@@ -688,7 +688,7 @@ function AppInner(props: {
       "/admin", "/admin/ads", "/admin/api-workbench", "/admin/bonuses",
       "/admin/bank", "/admin/diagnostics", "/admin/efhc-deposits",
       "/admin/emergency", "/admin/hub", "/admin/logs", "/admin/panels",
-      "/admin/referrals", "/admin/reports", "/admin/sale-packages",
+      "/admin/referrals", "/admin/reports",
       "/admin/shop", "/admin/system", "/admin/tasks", "/admin/users",
       "/admin/vip-nft", "/admin/user-history", "/admin/withdrawals",
     ].includes(router.pathname)

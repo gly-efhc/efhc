@@ -40,9 +40,6 @@ const ADMIN_PROOF_COMPONENTS: Record<string, AdminPageComponent> = {
   "/admin/reports": proofPage(
     () => import("../pages/admin/reports"),
   ),
-  "/admin/sale-packages": proofPage(
-    () => import("../pages/admin/sale-packages"),
-  ),
   "/admin/shop": proofPage(() => import("../pages/admin/shop")),
   "/admin/system": proofPage(
     () => import("../pages/admin/system"),

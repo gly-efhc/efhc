@@ -582,17 +582,12 @@ class IdempotencyKey(Base):
 
 
 # ----------------------------------------------------------------------
-# EFHC sale packages (pricing для deposit_efhc)
+# Историческая таблица пакетов EFHC (сохраняется в единой 0001)
 # ----------------------------------------------------------------------
 
 
 class EFHCSalePackage(Base):
-    """Админ-таблица прайс-пакетов продажи EFHC.
-
-    Требуется сервисом:
-    backend/app/services/admin/admin_sale_packages_service.py
-    (SELECT/INSERT/UPDATE в efhc_admin.efhc_sale_packages).
-    """
+    """Историческая таблица пакетов EFHC. Сохранена для совместимости данных и схемы 0001; действующий каталог принадлежит ShopItem."""
 
     __tablename__ = "efhc_sale_packages"
     __table_args__ = ({"schema": ADMIN_SCHEMA},)
