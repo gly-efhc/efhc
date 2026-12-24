@@ -11,7 +11,7 @@ from app.deps import d8
 from app.crud.admin import admin_log_export_crud as crud
 
 AdminLogExportScope = Literal["bank", "panels"]
-ADMIN_LOG_EXPORT_BATCH_SIZE = 500
+ADMIN_LOG_EXPORT_BATCH_SIZE = 5_000
 ADMIN_LOG_EXPORT_ALLOWED_ROWS = frozenset({100, 1_000, 100_000, 1_000_000})
 
 BANK_EXPORT_HEADERS = [

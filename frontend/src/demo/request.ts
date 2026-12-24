@@ -1,4 +1,13 @@
-/** A stalled TEST API must finish as an operation error, never stall the UI. */
+/** A stalled TEST API must finish as an operation error, never stall the UI.
+ * The two Admin file routes build a bounded export before sending headers.
+ * Keep the ordinary request timeout intact, matching only exact GET exports.
+ */
+export function demoRequestTimeoutMs(url: string, method = "GET"): number {
+  const path = new URL(url, "https://invalid.example").pathname;
+  return method.toUpperCase() === "GET" && (
+    path === "/api/admin/logs/export.csv" || path === "/api/admin/logs/export.xlsx"
+  ) ? 930_000 : 15_000;
+}
 export async function demoFetch(url: string, options: RequestInit = {}): Promise<Response> {
   const controller = new AbortController();
   const abort = () => controller.abort(options.signal?.reason);
@@ -6,7 +15,7 @@ export async function demoFetch(url: string, options: RequestInit = {}): Promise
   if (options.signal?.aborted) abort();
   const timer = setTimeout(() => {
     controller.abort(Object.assign(new Error("DEMO_API_TIMEOUT"), { name: "TimeoutError" }));
-  }, 15_000);
+  }, demoRequestTimeoutMs(url, options.method));
   try {
     return await fetch(url, { ...options, signal: controller.signal });
   } finally {
