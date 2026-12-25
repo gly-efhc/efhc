@@ -25,7 +25,10 @@ test("Admin Header payout transport is role/session/route bound and cannot bind 
  assert.ok(transport.indexOf("if (tonConnectUI.connected && tonConnectUI.wallet)") < transport.indexOf("await tonConnectUI.openModal()"));
  const payout=read("pages/admin/withdrawals.tsx").split("async function payWithWallet")[1].split("async function submitAction")[0];
  const recover=payout.indexOf("await recoverPayout(item, reservation)");
- const restore=payout.indexOf("if (!restoreSettled || payoutWalletModalOpened) return;");
+ const restore=payout.indexOf("if (!restoreSettled || payoutWalletModalOpened) {");
  assert.ok(recover >= 0 && restore > recover && restore < payout.indexOf("await openAdminPayoutWallet()"), "recovery remains available without SDK; no new payment prompts before restore");
  assert.match(payout,/if \(payoutBusy\.current \|\| !restoreSettled \|\| payoutWalletModalOpened\) return;/);
+ assert.match(payout,/awaitingRestore: true/);
+ assert.match(payout,/pending\.awaitingRestore \|\| \(activeAdapterId === "tonconnect" && walletSession\?\.address\)/);
+ assert.match(payout,/pending\.authorization !== getAuthAuthorizationHeader\(\) \|\| Date\.now\(\) > pending\.expiresAt/);
 });
