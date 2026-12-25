@@ -278,26 +278,43 @@ async def test_user_vip_force_refresh_is_local(monkeypatch):
 @pytest.mark.asyncio
 async def test_collection_inventory_is_central_and_preserves_number_metadata(monkeypatch):
     db = AsyncMock()
-    wallet, item, collection = ("0:"+x*64 for x in ("a","1","c"))
-    monkeypatch.setattr(nft,"TON_NFT_COLLECTION",collection)
-    monkeypatch.setattr(nft.crud,"read_collection_number_candidates",AsyncMock(
-        return_value=SimpleNamespace(fetchall=lambda:[SimpleNamespace(nft_address=item,wallet_address=wallet)])))
-    provider = AsyncMock(return_value={"nft_items":[{
-        "address":item,"index":7,"verified":True,"collection":{"address":collection},
-        "owner":{"address":wallet},"metadata":{"attributes":[{"trait_type":"NFT Number","value":"0912"}]}
-    }]})
-    monkeypatch.setattr(nft,"_http_get_json",provider)
-    mark = AsyncMock(return_value=1)
-    monkeypatch.setattr(nft.vip_number_inventory_crud,"mark_occupied",mark)
-    assert await nft.refresh_collection_number_inventory(db)==1
-    mark.assert_awaited_once_with(db,["0912"])
-    assert provider.await_count==1
-    assert provider.await_args.args[0].endswith("/nfts/collections/"+collection+"/items")
-    provider.return_value={"nft_items":[]}
-    with pytest.raises(nft.NftCheckError,match="Incomplete collection number"):
+    wallet = nft.vip_number_inventory_crud.CUSTODY_WALLET
+    external, collection = ("0:" + x * 64 for x in ("a", "c"))
+    item, sold, admin, listed = ("0:" + x * 64 for x in ("1", "2", "3", "4"))
+    monkeypatch.setattr(nft, "TON_NFT_COLLECTION", collection)
+    candidates = [
+        SimpleNamespace(nft_address=address, wallet_address=owner, tx_lt=7, on_sale=on_sale)
+        for address, owner, on_sale in [
+            (item, wallet, False), (sold, external, False),
+            (admin, wallet, False), (listed, wallet, True),
+        ]
+    ]
+    monkeypatch.setattr(nft.crud, "read_collection_number_candidates", AsyncMock(
+        return_value=SimpleNamespace(fetchall=lambda: candidates)))
+    observation = '{"kind":"observation_only","items":4}'
+    monkeypatch.setattr(nft.progress_crud, "read_ton_provider_progress", AsyncMock(
+        return_value=SimpleNamespace(scalar_one_or_none=lambda: observation)))
+    monkeypatch.setattr(nft.vip_registry_crud, "try_collection_lock", AsyncMock(return_value=True))
+    monkeypatch.setattr(nft.vip_number_inventory_crud, "admin_nft_addresses", lambda: {admin})
+    provider = AsyncMock(return_value={"nft_items": [
+        {"address": row.nft_address, "index": index, "verified": True,
+         "collection": {"address": collection}, "owner": {"address": row.wallet_address},
+         "metadata": {"attributes": [{"trait_type": "NFT Number", "value": number}]}}
+        for index, (row, number) in enumerate(zip(candidates, ["0912", "0913", "0914", "0915"]))
+    ]})
+    monkeypatch.setattr(nft, "_http_get_json", provider)
+    publish = AsyncMock(return_value=1)
+    monkeypatch.setattr(nft.vip_number_inventory_crud, "publish_stock", publish)
+    assert await nft.refresh_collection_number_inventory(db) == 1
+    publish.assert_awaited_once_with(
+        db, observation=observation, stock={"0912": item}, occupied={"0913", "0914", "0915"},
+    )
+    assert provider.await_count == 1
+    assert provider.await_args.args[0].endswith("/nfts/collections/" + collection + "/items")
+    provider.return_value = {"nft_items": []}
+    with pytest.raises(nft.NftCheckError, match="Incomplete collection number"):
         await nft.refresh_collection_number_inventory(db)
-    assert mark.await_count==1
-
+    assert publish.await_count == 1
 
 @pytest.mark.asyncio
 async def test_admin_credential_rejects_non_owner_before_network(monkeypatch):

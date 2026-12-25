@@ -121,7 +121,7 @@ export function AdminBonusesCompactOverview(props: {
       subtitle={`Всего ${props.summary.total_count.toLocaleString("ru-RU")} событий · точные суммы EFHCb`}
     >
       <div className="efhc-bonuses-bank-map" data-eam-family="EAM-ADMIN-012">
-        <div className="efhc-admin-bank-map-v154_toggles" aria-label="Источники карты начислений" data-admin-bonuses-checkboxes="admin-bank-parity">
+        <div className="efhc-admin-bank-map-v154_toggles" data-admin-map-toggles="neutral" aria-label="Источники карты начислений" data-admin-bonuses-checkboxes="admin-bank-parity">
           {rows.map((row) => (
             <label key={row.id}>
               <input

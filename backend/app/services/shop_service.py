@@ -789,7 +789,8 @@ async def _lock_selected_vip_number_for_checkout(
             raise ValueError("VIP_NUMBER_RESERVED")
 
     if not isinstance(claim, dict) and reservation is None:
-        if await vip_number_inventory_crud.is_occupied(db, number):
+        stock = await vip_number_inventory_crud.read_stock(db)
+        if number not in stock.available:
             raise ValueError("VIP_NUMBER_NOT_AVAILABLE")
 
     return {
@@ -1401,8 +1402,15 @@ async def _fetch_items(db: AsyncSession) -> list[ShopItemDTO]:
         items.append(item)
     if not any(_is_selected_vip_number_item(item) for item in items):
         return items
-    occupied = await vip_number_inventory_crud.read_occupied(db)
-    return [item for item in items if _vip_number_from_item(item) not in occupied]
+    stock = await vip_number_inventory_crud.read_stock(db)
+    return [
+        item for item in items
+        if not _is_selected_vip_number_item(item) or (
+            _vip_number_from_item(item) in stock.available
+            and not isinstance(item.extra_json.get(VIP_NUMBER_CLAIM_KEY), dict)
+            and _active_vip_reservation(item.extra_json) is None
+        )
+    ]
 
 
 # ---- Витрина магазина для пользователя
@@ -2047,9 +2055,7 @@ async def purchase_with_efhc(
 async def admin_list_items(db: AsyncSession) -> list[dict[str, Any]]:
     """Вернуть полный canonical каталог для Admin Shop Editor."""
     rows = (await crud.read_admin_items(db)).mappings().all()
-    occupied = await vip_number_inventory_crud.read_occupied(db) if any(
-        _extra_obj(row).get("item_type") == ITEM_TYPE_NFT_VIP_NUMBER for row in rows
-    ) else set()
+    stock = await vip_number_inventory_crud.read_stock(db)
     context = _catalog_price_context(rows)
     out: list[dict[str, Any]] = []
     for row in rows:
@@ -2065,12 +2071,21 @@ async def admin_list_items(db: AsyncSession) -> list[dict[str, Any]]:
             extra.get("status")
             or ("live" if bool(row.get("is_active")) else "hidden")
         )
-        confirmed_occupied = extra.get("item_type") == ITEM_TYPE_NFT_VIP_NUMBER and (
+        number = (
             _vip_number_from_catalog_fields(str(row.get("sku") or ""), str(row.get("title") or ""))
-            in occupied
+            if extra.get("item_type") == ITEM_TYPE_NFT_VIP_NUMBER else None
         )
-        if confirmed_occupied:
-            status = "occupied"
+        if number is not None:
+            if isinstance(extra.get(VIP_NUMBER_CLAIM_KEY), dict) or status in {
+                "sold", "owned", "issued", "occupied",
+            }:
+                status = "occupied"
+            elif _active_vip_reservation(extra) is not None:
+                status = "reserved"
+            elif number in stock.occupied:
+                status = "occupied"
+            elif number not in stock.available:
+                status = "not-listed" if stock.fresh else "unverified"
         history = extra.get("history") or []
         if not isinstance(history, list):
             history = []
@@ -2084,7 +2099,9 @@ async def admin_list_items(db: AsyncSession) -> list[dict[str, Any]]:
                 "item_type": str(
                     extra.get("item_type") or ITEM_TYPE_VIRTUAL
                 ),
-                "is_active": bool(row.get("is_active", True)) and not confirmed_occupied,
+                "is_active": bool(row.get("is_active", True)) and (
+                    number is None or status == "live"
+                ),
                 "status": status,
                 "quantity_efhc": (
                     str(row.get("quantity_efhc"))
@@ -2153,8 +2170,11 @@ async def _require_vip_number_unoccupied(db: AsyncSession, number: str | None) -
     if number is None:
         return
     await vip_number_inventory_crud.lock_number(db, number)
-    if await vip_number_inventory_crud.is_occupied(db, number):
+    stock = await vip_number_inventory_crud.read_stock(db)
+    if number in stock.occupied:
         raise ValueError("VIP_NUMBER_ALREADY_SOLD")
+    if number not in stock.available:
+        raise ValueError("VIP_NUMBER_NOT_AVAILABLE")
 
 
 def _admin_item_snapshot(row: Any) -> dict[str, Any]:
@@ -2344,6 +2364,13 @@ async def admin_upsert_item(
     before_row = await _admin_get_item_row(db, code=sku, for_update=True)
     before = _admin_item_snapshot(before_row) if before_row else None
     extra = _extra_obj(before_row) if before_row else {}
+    if item_type_value.upper() == ITEM_TYPE_NFT_VIP_NUMBER:
+        if isinstance(extra.get(VIP_NUMBER_CLAIM_KEY), dict) or str(
+            extra.get("status") or ""
+        ).lower() in {"sold", "owned", "issued", "occupied"}:
+            raise ValueError("VIP_NUMBER_ALREADY_SOLD")
+        if _active_vip_reservation(extra) is not None:
+            raise ValueError("VIP_NUMBER_RESERVED")
     history = extra.get("history") or []
     if not isinstance(history, list):
         history = []
@@ -2542,8 +2569,15 @@ async def _apply_locked_admin_prices(
         extra["pay_currencies"] = configured
     active = bool(row.get("is_active", True)) if is_active is None else bool(is_active)
     if is_active is not None:
-        if active:
-            await _require_vip_number_unoccupied(db, _vip_number_from_item(_item_to_dto(row)))
+        number = _vip_number_from_item(_item_to_dto(row))
+        if number is not None:
+            if isinstance(original.get(VIP_NUMBER_CLAIM_KEY), dict) or str(
+                original.get("status") or ""
+            ).lower() in {"sold", "owned", "issued", "occupied"}:
+                raise ValueError("VIP_NUMBER_ALREADY_SOLD")
+            if _active_vip_reservation(original) is not None:
+                raise ValueError("VIP_NUMBER_RESERVED")
+            await _require_vip_number_unoccupied(db, number)
         extra["status"] = "live" if active else "hidden"
     if extra != original or active != bool(row.get("is_active", True)):
         await crud.write_item_price(db,
@@ -3227,9 +3261,11 @@ async def get_catalog(
     )).mappings().all()
     context = _catalog_price_context(rows)
     items = []
-    occupied = await vip_number_inventory_crud.read_occupied(db) if any(
-        _extra_obj(row).get("item_type") == ITEM_TYPE_NFT_VIP_NUMBER for row in rows
-    ) else set()
+    available = (
+        (await vip_number_inventory_crud.read_stock(db)).available
+        if any(_extra_obj(row).get("item_type") == ITEM_TYPE_NFT_VIP_NUMBER for row in rows)
+        else set()
+    )
     for r in rows:
         if bool(r.get("alias_collision")):
             continue
@@ -3244,7 +3280,9 @@ async def get_catalog(
         extra = item.extra_json
         status = "live" if live else "hidden"
         if _is_selected_vip_number_item(item) and (
-            _active_vip_reservation(extra) or _vip_number_from_item(item) in occupied
+            _active_vip_reservation(extra)
+            or isinstance(extra.get(VIP_NUMBER_CLAIM_KEY), dict)
+            or _vip_number_from_item(item) not in available
         ):
             continue
 

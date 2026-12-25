@@ -78,6 +78,20 @@ async def test_signed_shop_lifecycle(db_clean,integration_session_factory,monkey
    if kind=='NFT_VIP_NUMBER':
     await db.execute(text('INSERT INTO efhc_core.shop_items(sku,title,is_active,extra,created_at,updated_at) VALUES(:s,:s,TRUE,CAST(:e AS jsonb),NOW(),NOW())'),{'s':'EFHC_VIP_NFT_ANY','e':json.dumps(dict(item_type='NFT_VIP',price_ton='2.00',price_usdt='3.00',pay_currencies=['TON','USDT'],status='live'))})
     await db.execute(text('INSERT INTO efhc_core.shop_items(sku,title,is_active,extra,created_at,updated_at) VALUES(:s,:s,TRUE,CAST(:e AS jsonb),NOW(),NOW())'),{'s':'EFHC_VIP_NFT_ANY_SELECTED_PRICE','e':json.dumps(dict(item_type='NFT_VIP_SELECTED_PRICE',price_ton='2.00',price_usdt='3.00',pay_currencies=['TON','USDT'],status='live'))})
+    from app.crud import vip_number_inventory_crud as inventory
+    nft_address='0:'+'71'*32
+    observation=json.dumps({"kind":"observation_only","items":1})
+    await db.execute(text("""INSERT INTO efhc_core.vip_nft_owners
+        (nft_address,nft_index,wallet_address,on_sale,source,tx_lt,observed_at)
+        VALUES(:nft,7351,:wallet,FALSE,'snapshot',7,NOW())"""),
+        {"nft":nft_address,"wallet":inventory.CUSTODY_WALLET})
+    await db.execute(text("""INSERT INTO efhc_core.app_settings (key,value)
+        VALUES(:key,:value) ON CONFLICT(key) DO UPDATE
+        SET value=EXCLUDED.value,updated_at=NOW()"""),
+        {"key":inventory.OBSERVATION_KEY,"value":observation})
+    await inventory.publish_stock(
+        db,observation=observation,stock={"7351":nft_address},occupied=set())
+
    await db.commit()
   signed=[]
   scoped=[]

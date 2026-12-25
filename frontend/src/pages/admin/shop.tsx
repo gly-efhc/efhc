@@ -26,7 +26,6 @@ import {
   ADMIN_SHOP_ORDERS_ORDER_ID_FORCE_FULFILL_PATH,
   ADMIN_SHOP_ITEMS_PATH,
   ADMIN_SHOP_ORDER_ORDER_ID_PATH,
-  ADMIN_SHOP_ITEMS_UPSERT_PATH,
   ADMIN_SHOP_ITEMS_SET_PRICE_PATH,
   ADMIN_SHOP_ITEMS_STATUS_PATH,
   ADMIN_SHOP_VIP_NUMBERS_OWNED_PATH,
@@ -656,7 +655,6 @@ export default function AdminShopPage() {
   async function saveVipNumberLists() {
     if (!catalogReady || !vipProduct?.id || !occupiedVipNumbers || saving) return;
     const baseCode = catalogCode(vipProduct);
-    const selectedTier = ["EFHC_VIP_NFT_ANY", "EFHC_VIP_NFT"].map(parent => catalog.find(item => catalogCode(item) === parent + VIP_SELECTED_PRICE_SUFFIX)).find(Boolean);
     const available = parseVipNumbers(vipInventory.available);
     const unavailable = parseVipNumbers(vipInventory.unavailable);
     const invalid = [...available.invalid, ...unavailable.invalid];
@@ -676,26 +674,17 @@ export default function AdminShopPage() {
         const aliases = catalog.filter(item => item.item_type.trim().toUpperCase() === "NFT_VIP_NUMBER" && vipNumberFromCatalog(item, baseCode) === number);
         if (aliases.length > 1) { excluded++; continue; }
         const existing = aliases[0];
-        const code = existing ? catalogCode(existing) : baseCode + VIP_NUMBER_MARKER + number;
+        if (!existing || !["live", "hidden"].includes(statusOf(existing))) { excluded++; continue; }
+        const code = catalogCode(existing);
         try {
-          if (existing) {
-            if (statusOf(existing) !== status) await adminApiRequest(ADMIN_SHOP_ITEMS_STATUS_PATH, "POST", { idempotencyKey: newIdempotencyKey(), body: { code, status } });
-          } else {
-            await adminApiRequest(ADMIN_SHOP_ITEMS_UPSERT_PATH, "POST", {
-              idempotencyKey: newIdempotencyKey(),
-              body: { code, title: "EFHC VIP NFT #" + number, description: "Четырёхзначный номер EFHC VIP NFT.", item_type: "NFT_VIP_NUMBER",
-                quantity_efhc: null, image_url: null, status,
-                price_efhc: selectedTier?.price_efhc || null, price_ton: vipProduct.price_ton || null, price_usdt: vipProduct.price_usdt || null,
-                pay_currencies: ["TON","USDT","EFHC"], category: "vip_number", badge: number, action_mode: "checkout", external_url: null, delivery_mode: "manual", sort_order: 2100 + Number(number) },
-            });
-          }
+          if (statusOf(existing) !== status) await adminApiRequest(ADMIN_SHOP_ITEMS_STATUS_PATH, "POST", { idempotencyKey: newIdempotencyKey(), body: { code, status } });
         } catch (e: unknown) {
-          if (!(e instanceof ApiError) || (e.payload as {detail?: string})?.detail !== "VIP_NUMBER_ALREADY_SOLD") throw e;
+          if (!(e instanceof ApiError) || !["VIP_NUMBER_ALREADY_SOLD", "VIP_NUMBER_NOT_AVAILABLE", "VIP_NUMBER_RESERVED"].includes((e.payload as {detail?: string})?.detail || "")) throw e;
           excluded++;
         }
       }
       await loadCatalog("live");
-      setMessage("Списки номеров сохранены. Исключено занятых: " + excluded + ".");
+      setMessage("Списки номеров сохранены. Исключено недоступных: " + excluded + ".");
     } catch (e: unknown) {
       setMessage(adminUiErrorMessage(e, t));
       // Earlier separately saved inventory rows may have completed; show actual server state.
@@ -741,7 +730,7 @@ export default function AdminShopPage() {
         ? "occupied" as const
         : collisions.has(number)
         ? "unavailable" as const
-        : !item
+        : !item || statusOf(item) === "not-listed"
         ? "not-listed" as const
         : isOwnedVipNumberItem(item)
           ? "occupied" as const
@@ -875,7 +864,7 @@ export default function AdminShopPage() {
     for (const row of catalog) {
       if (row.item_type.trim().toUpperCase() !== "NFT_VIP_NUMBER") continue;
       const number = vipNumberFromCatalog(row, baseCode);
-      if (!number || isOwnedVipNumberItem(row)) continue;
+      if (!number || !["live", "hidden"].includes(statusOf(row))) continue;
       (statusOf(row) === "live" ? inStock : outOfStock).push(number);
     }
     setVipInventory({available: inStock.sort().join("\n"), unavailable: outOfStock.sort().join("\n")});

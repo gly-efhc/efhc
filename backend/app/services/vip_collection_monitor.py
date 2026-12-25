@@ -233,6 +233,18 @@ async def run_once() -> dict[str, Any]:
                     result["positive_periods"] = {
                         "status": "unqualified", "error": type(exc).__name__,
                     }
+            if result.get("status") == "observed":
+                # This common path serves both TEST and RELEASE. A metadata
+                # failure cannot undo ownership or financial qualification.
+                from app.services.nft_check_service import refresh_collection_number_inventory
+
+                try:
+                    created = await refresh_collection_number_inventory(db)
+                    await db.commit()
+                    result["inventory"] = {"status": "observed", "created_rows": created}
+                except Exception as exc:
+                    await db.rollback()
+                    result["inventory"] = {"status": "unavailable", "error": type(exc).__name__}
             return result
         except BaseException:
             await db.rollback()
