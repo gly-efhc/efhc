@@ -11,3 +11,12 @@ test("Admin selected user has all four canonical profile destinations in a singl
  assert.match(css,/\.tab\[data-active="true"\]/);
  assert.match(source,/selected && balances && activeTab === "funds"/);
 });
+
+test("Admin exact provider lookup is available before user selection and requires live access",()=>{
+ assert.match(source,/!selected && activeTab !== "providers" \? \([\s\S]*?onClick=\{\(\) => setTab\("providers"\)\}/);
+ assert.match(source,/!selected && !uiError && activeTab !== "providers"/);
+ assert.match(source,/ADMIN_USERS_RESOLVE_PROVIDER_PATH\}\?\$\{query\.toString\(\)\}`,\s*"GET",\s*\{\},\s*"live",/);
+ assert.match(source,/value=\{providerSubject\}\s*maxLength=\{512\}\s*disabled=\{providerLoading\}/);
+ assert.match(source,/disabled=\{!providerSubject\.trim\(\) \|\| providerLoading\}/);
+ assert.match(source,/function resetUserSelection\(\) \{[\s\S]*?setProviderSubject\(""\)/);
+});

@@ -3,8 +3,10 @@ from __future__ import annotations
 from types import SimpleNamespace
 
 import pytest
+from app.lib.ton_address import to_friendly_ton_address
 from app.routes.admin_users_routes import admin_users_resolve_provider
 from fastapi import HTTPException
+from sqlalchemy import text
 
 pytestmark = pytest.mark.asyncio
 
@@ -43,10 +45,13 @@ async def test_проверка_provider_resolver_возвращает_один_
         "subject": "provider-subject-6",
         "username": "provider-subject-6",
         "global_id_value": None,
+        "ton_wallet": None,
     }
-    assert "u.global_id = :global_id_value" in db.sql
+    assert "u.global_id = CAST(:global_id_value AS BIGINT)" in db.sql
     assert "LOWER(u.username) = LOWER(:username)" in db.sql
     assert "ui.provider_subject = :subject" in db.sql
+    assert "ui.provider = 'ton' AND ui.provider_subject = :ton_wallet" in db.sql
+    assert "wb.wallet_address = :ton_wallet" in db.sql
     assert "wb.wallet_address = :subject" in db.sql
     assert "ui.status = 'active'" in db.sql
     assert "ui.is_verified = TRUE" in db.sql
@@ -91,3 +96,95 @@ async def test_проверка_provider_resolver_нормализует_global_
     await admin_users_resolve_provider(q="@user_0007", ctx=object(), db=username_db)
     assert username_db.params["global_id_value"] is None
     assert username_db.params["username"] == "user_0007"
+
+async def test_provider_resolver_postgres_all_exact_parameters(db_session) -> None:
+    owner = 8000000061
+    other = 8000000062
+    identity_ton = "0:" + "ab" * 32
+    binding_ton = "0:" + "cd" * 32
+    inactive_ton = "0:" + "ef" * 32
+    unverified_ton = "0:" + "12" * 32
+
+    for gid in (owner, other):
+        await db_session.execute(
+            text("""
+                INSERT INTO efhc_core.users (
+                    global_id, username, is_vip, is_active, main_balance, bonus_balance,
+                    total_generated_kwh, exchanged_kwh_total, created_at, updated_at
+                ) VALUES (:gid, :username, FALSE, TRUE, 0, 0, 0, 0, NOW(), NOW())
+            """),
+            {"gid": gid, "username": f"resolver_{gid}"},
+        )
+
+    identities = [
+        ("telegram", "7812345678123", owner, "active", True),
+        ("ton", identity_ton, owner, "active", True),
+        ("google", "google-exact-fixture", owner, "active", True),
+        ("apple", "apple-exact-fixture", owner, "active", True),
+        ("facebook", "facebook-exact-fixture", owner, "active", True),
+        ("discord", "discord-exact-fixture", owner, "active", True),
+        ("github", "github-exact-fixture", owner, "active", True),
+        ("google", "disabled-fixture", owner, "disabled", True),
+        ("apple", "revoked-fixture", owner, "revoked", True),
+        ("facebook", "unverified-fixture", owner, "active", False),
+        ("discord", "conflict-fixture", owner, "active", True),
+        ("github", "conflict-fixture", other, "active", True),
+    ]
+    for provider, subject, gid, state, verified in identities:
+        await db_session.execute(
+            text("""
+                INSERT INTO efhc_core.user_identities
+                    (global_id, provider, provider_subject, status, is_verified, verified_at)
+                VALUES (:gid, :provider, :subject, :state, :verified,
+                        CASE WHEN CAST(:verified AS BOOLEAN) THEN NOW() ELSE NULL END)
+            """),
+            {"gid": gid, "provider": provider, "subject": subject,
+             "state": state, "verified": verified},
+        )
+
+    bindings = [
+        (90161, binding_ton, True, True),
+        (90162, inactive_ton, False, True),
+        (90163, unverified_ton, True, False),
+    ]
+    for wallet_id, wallet, active, verified in bindings:
+        await db_session.execute(
+            text("""
+                INSERT INTO efhc_core.wallet_bindings
+                    (id, global_id, wallet_address, is_active, proof_verified, proof_verified_at)
+                VALUES (:id, :gid, :wallet, :active, :verified,
+                        CASE WHEN CAST(:verified AS BOOLEAN) THEN NOW() ELSE NULL END)
+            """),
+            {"id": wallet_id, "gid": owner, "wallet": wallet,
+             "active": active, "verified": verified},
+        )
+
+    queries = [
+        str(owner),
+        f"@RESOLVER_{owner}",
+        *(subject for _, subject, _, _, _ in identities[:7]),
+        binding_ton,
+        identity_ton.upper(),
+        binding_ton.upper(),
+        to_friendly_ton_address(identity_ton),
+        to_friendly_ton_address(identity_ton, bounceable=False),
+        to_friendly_ton_address(binding_ton),
+        to_friendly_ton_address(binding_ton, bounceable=False),
+    ]
+    for query in queries:
+        found = await admin_users_resolve_provider(q=query, ctx=object(), db=db_session)
+        assert found.global_id == str(owner), query
+
+    for query in (
+        "google-exact", "GOOGLE-EXACT-FIXTURE", "disabled-fixture",
+        "revoked-fixture", "unverified-fixture", inactive_ton,
+        to_friendly_ton_address(inactive_ton), unverified_ton,
+        to_friendly_ton_address(unverified_ton), "unknown-fixture",
+    ):
+        with pytest.raises(HTTPException) as excinfo:
+            await admin_users_resolve_provider(q=query, ctx=object(), db=db_session)
+        assert excinfo.value.status_code == 404, query
+
+    with pytest.raises(HTTPException) as excinfo:
+        await admin_users_resolve_provider(q="conflict-fixture", ctx=object(), db=db_session)
+    assert excinfo.value.status_code == 409
