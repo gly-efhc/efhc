@@ -45,8 +45,9 @@ class ExportCapacityError(RuntimeError):
 _DISK_RESERVE = 64 * 1024 * 1024
 _BUILD_GATE = asyncio.Semaphore(1)
 _BUILD_TIMEOUT = 900
+_DOWNLOAD_TTL = 120
 DOWNLOADS = ProfileExportDownloadStore(
-    ttl=120,
+    ttl=_DOWNLOAD_TTL,
     max_entries=4,
     max_bytes=shutil.disk_usage(tempfile.gettempdir()).total,
     max_requests=3,
@@ -121,6 +122,16 @@ class _SpaceBudget:
             _ensure_space(max(anticipated, 1024 * 1024))
             self.remaining = max(anticipated, 1024 * 1024)
         self.remaining -= anticipated
+
+
+def _sweep_stale_native_files(now: datetime) -> None:
+    cutoff = now.timestamp() - _BUILD_TIMEOUT - _DOWNLOAD_TTL - 60
+    for path in Path(tempfile.gettempdir()).glob("efhc_admin_native_*"):
+        try:
+            if not path.is_symlink() and path.is_file() and path.stat().st_mtime < cutoff:
+                path.unlink(missing_ok=True)
+        except OSError:
+            continue
 
 
 def _path(suffix: str) -> Path:
@@ -203,6 +214,8 @@ async def _ledger_rows(request: AdminNativeExportRequest) -> AsyncIterator[list[
     selected = int(request.global_id) if request.global_id is not None else None
     async for batch in iter_admin_log_export(request.scope, row_limit=row_limit, global_id=selected):
         for row in batch:
+            if request.global_id is not None and row[2] != request.global_id:
+                raise RuntimeError("ADMIN_LOG_EXPORT_SCOPE_VIOLATION")
             yield [_safe_cell(value) for value in row]
 
 async def _read_report_spool(path: Path) -> AsyncIterator[list[Any]]:
@@ -308,7 +321,14 @@ async def _write_xlsx(path: Path, request: AdminNativeExportRequest, headers: li
                          if request.scope == "reports" else row)
             row_count += 1
         sheet.close()
-        _ensure_space()
+        # The compressed archive is bounded by its existing XML sheet spools
+        # plus a small packaging reserve. Check before writing the final ZIP.
+        uncompressed_bytes = 0
+        for current in workbook.worksheets:
+            writer = getattr(current, "_writer", None)
+            if writer is not None:
+                uncompressed_bytes += Path(writer.out).stat().st_size
+        _ensure_space(uncompressed_bytes + 64 * 1024)
         # The XLSX library writes the ZIP in a thread. Do not unlink its file
         # or sheet spools while that thread still owns them if timeout/cancel fires.
         saving = asyncio.create_task(asyncio.to_thread(workbook.save, path))
@@ -348,6 +368,7 @@ async def build_native_admin_export(request: AdminNativeExportRequest) -> tuple[
     async with _BUILD_GATE:
         try:
             async with asyncio.timeout(_BUILD_TIMEOUT):
+                _sweep_stale_native_files(now)
                 path = _path("." + request.format)
                 count = 0
                 if request.scope == "reports":

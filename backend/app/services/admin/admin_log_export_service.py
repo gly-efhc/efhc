@@ -61,7 +61,12 @@ def _iso(value: object) -> str:
 
 async def _bank_batch(before_id: int | None, *, batch_limit: int, global_id: int | None = None) -> list[list[str]]:
     async with db_session() as db:
-        rows = (await crud.read_bank_export_batch(db, before_id, batch_limit, global_id=global_id)).all()
+        result = (
+            await crud.read_bank_export_batch(db, before_id, batch_limit)
+            if global_id is None
+            else await crud.read_bank_export_batch(db, before_id, batch_limit, global_id=global_id)
+        )
+        rows = result.all()
     return [
         [
             str(int(row.id)),
@@ -84,7 +89,12 @@ async def _bank_batch(before_id: int | None, *, batch_limit: int, global_id: int
 
 async def _panels_batch(before_id: int | None, *, batch_limit: int, global_id: int | None = None) -> list[list[str]]:
     async with db_session() as db:
-        rows = (await crud.read_panel_export_batch(db, before_id, batch_limit, global_id=global_id)).all()
+        result = (
+            await crud.read_panel_export_batch(db, before_id, batch_limit)
+            if global_id is None
+            else await crud.read_panel_export_batch(db, before_id, batch_limit, global_id=global_id)
+        )
+        rows = result.all()
     return [
         [
             str(int(row.id)),
@@ -135,7 +145,10 @@ async def iter_admin_log_export(
             break
         yield batch
         exported += len(batch)
-        before_id = int(batch[-1][0])
+        next_id = int(batch[-1][0])
+        if before_id is not None and next_id >= before_id:
+            raise RuntimeError("ADMIN_LOG_EXPORT_CURSOR_LOOP")
+        before_id = next_id
         if len(batch) < batch_limit:
             break
 
