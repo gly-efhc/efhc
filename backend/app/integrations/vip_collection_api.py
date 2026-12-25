@@ -4,6 +4,7 @@ from __future__ import annotations
 import asyncio
 import base64
 import binascii
+import re
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any
@@ -50,6 +51,8 @@ class SnapshotItem:
     reported_real_owner: str | None
     on_sale: bool
     tx_lt: int
+    number: str | None = None
+    number_status: str = "missing"
 
 
 @dataclass(frozen=True)
@@ -60,6 +63,74 @@ class Transfer:
     tx_lt: int
     tx_hash: str
     effective_at: datetime
+
+
+def _explicit_number(attributes: Any) -> tuple[str | None, str]:
+    if attributes is None:
+        return None, "missing"
+    if not isinstance(attributes, list):
+        return None, "invalid"
+    numbers = [
+        attr.get("value") for attr in attributes
+        if isinstance(attr, dict) and attr.get("trait_type") == "NFT Number"
+    ]
+    if not numbers:
+        return None, "missing"
+    if (
+        len(numbers) != 1 or not isinstance(numbers[0], str)
+        or re.fullmatch(r"[0-9]{4}", numbers[0]) is None
+    ):
+        return None, "invalid"
+    return numbers[0], "explicit"
+
+
+def _item_number(row: dict[str, Any], metadata: Any) -> tuple[str | None, str]:
+    """Only an explicit NFT Number attribute, never the collection index."""
+    content = row.get("content")
+    direct = _explicit_number(content.get("attributes") if isinstance(content, dict) else None)
+    indexed: tuple[str | None, str] = (None, "missing")
+    if isinstance(metadata, dict) and metadata.get("is_indexed") is True:
+        infos = metadata.get("token_info")
+        if not isinstance(infos, list):
+            return None, "invalid"
+        items = [
+            info for info in infos if isinstance(info, dict) and info.get("type") == "nft_items"
+        ]
+        if len(items) > 1:
+            return None, "invalid"
+        if items:
+            if items[0].get("valid") is False:
+                return None, "invalid"
+            extra = items[0].get("extra")
+            indexed = _explicit_number(extra.get("attributes") if isinstance(extra, dict) else None)
+    if direct[1] == "invalid" or indexed[1] == "invalid":
+        return None, "invalid"
+    if direct[0] is not None and indexed[0] is not None and direct[0] != indexed[0]:
+        return None, "invalid"
+    return direct if direct[0] is not None else indexed
+
+
+def _numbered_rows(rows: list[dict[str, Any]], metadata: Any) -> list[dict[str, Any]]:
+    """Associate page metadata by exact canonical item address only."""
+    by_address: dict[str, Any] = {}
+    ambiguous: set[str] = set()
+    if isinstance(metadata, dict):
+        for key, value in metadata.items():
+            try:
+                address = canonicalize_ton_address(key)
+            except (TypeError, ValueError):
+                continue
+            if address in by_address:
+                ambiguous.add(address)
+            by_address[address] = value
+    enriched = []
+    for row in rows:
+        address = canonicalize_ton_address(row["address"])
+        number, status = (None, "invalid") if address in ambiguous else _item_number(
+            row, by_address.get(address),
+        )
+        enriched.append({**row, "_inventory_number": number, "_inventory_number_status": status})
+    return enriched
 
 
 def parse_snapshot(rows: list[dict[str, Any]]) -> tuple[SnapshotItem, ...]:
@@ -88,6 +159,7 @@ def parse_snapshot(rows: list[dict[str, Any]]) -> tuple[SnapshotItem, ...]:
             canonicalize_ton_address(row["real_owner"]) if row.get("real_owner") else None,
             row["on_sale"],
             _uint(row["last_transaction_lt"], 64),
+            row.get("_inventory_number"), row.get("_inventory_number_status", "missing"),
         )
         if item.nft_address in found or item.nft_index in indices:
             raise ValueError("duplicate collection item")
@@ -158,7 +230,7 @@ async def _pages(
             raise ValueError("unexpected TON Center page")
         if not all(isinstance(row, dict) for row in rows):
             raise ValueError("invalid TON Center row")
-        result.extend(rows)
+        result.extend(_numbered_rows(rows, payload.get("metadata")) if key == "nft_items" else rows)
         if len(rows) < PAGE_SIZE:
             return result
     raise ValueError("collection pagination budget exhausted")
