@@ -19702,8 +19702,7 @@ html body .efhc-referrals-shell .efhc-referrals-share-grid button[data-referral-
   .efhc-admin-ui-action-table_row,
 .efhc-admin-shell .efhc-bonuses-kpi-grid,
 .efhc-admin-shell .efhc-bonuses-filter-grid,
-.efhc-admin-shop-guide-v150,
-.efhc-admin-bank-integrity-v153_columns{grid-template-columns:1fr}
+.efhc-admin-shop-guide-v150{grid-template-columns:1fr}
   .efhc-admin-bank-integrity-v153_total{grid-template-columns:auto auto;gap:.25rem .45rem}
   .efhc-admin-bank-integrity-v153_total>small{grid-column:1/-1;text-align:left}
 }
@@ -19722,6 +19721,9 @@ html body .efhc-referrals-shell .efhc-referrals-share-grid button[data-referral-
 .efhc-admin-shell .efhc-admin-bank-map-v179_amount em{font-style:normal}
 .efhc-admin-shell .efhc-admin-bank-map-v179_amount-whole{color:var(--tg-text-color);font-weight:800}
 .efhc-admin-shell .efhc-admin-bank-map-v179_amount-fraction{color:var(--tg-hint);font-weight:500}
+.efhc-admin-shell [data-admin-bank-amount="exact"] em{font-style:normal}
+.efhc-admin-shell [data-admin-bank-exact-part="whole"]{color:var(--tg-text-color);font-weight:800}
+.efhc-admin-shell [data-admin-bank-exact-part="fraction"]{color:var(--tg-hint);font-weight:500}
 .efhc-admin-shell .efhc-admin-bank-map-v180_indicator>b{min-width:3.4rem;color:var(--tg-text-color);font-size:.69rem;font-weight:850;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 /* FRONTEND_v180 — Bank Balance Map category colors: system blue, user green, generation gold. */
 .efhc-admin-shell .efhc-admin-user-profile-data-static strong{text-align:right;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
@@ -19950,6 +19952,9 @@ html body .efhc-referrals-shell .efhc-referrals-share-grid button[data-referral-
 .efhc-admin-shell .efhc-admin-panels-summary-v170{display:grid;gap:.62rem;min-width:0}
 .efhc-admin-bank-integrity-v153_columns,
 .efhc-admin-shell .efhc-admin-panels-summary-v170_grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.55rem;min-width:0}
+@media(max-width:640px){
+  .efhc-admin-bank-integrity-v153_columns{grid-template-columns:1fr}
+}
 .efhc-admin-shell .efhc-admin-panels-summary-v170_cell{display:grid;grid-template-columns:minmax(0,1fr);gap:.14rem;min-width:0;padding:.72rem .78rem;border:1px solid rgba(148,163,184,.18);border-radius:.74rem;background:rgba(15,23,42,.56)}
 .efhc-admin-bank-integrity-v153_total>span,
 .efhc-admin-shell .efhc-admin-panels-summary-v170_cell>span{color:var(--tg-hint);font-size:.7rem}
