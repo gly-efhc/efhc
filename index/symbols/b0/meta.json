@@ -1,1 +1,1 @@
-{"pages":[{"bytes":9228,"max":"списать bonus в банк без commit; db transaction принадлежит caller.","min":".from_global_id()","name":"page-0000.json","records":36,"sha256":"071184f3615f42ad2fd386cd0fe1dd698a321ec92b20f81f8547aea5daeb433f"}]}
+{"pages":[{"bytes":9228,"max":"списать bonus в банк без commit; db transaction принадлежит caller.","min":".from_global_id()","name":"page-0000.json","records":36,"sha256":"b1a7a713f6bc8e0a5423cd634dcfd592584b81dfd24db1736861a9cc7b65774d"}]}
