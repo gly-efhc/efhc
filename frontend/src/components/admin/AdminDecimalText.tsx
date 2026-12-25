@@ -17,5 +17,6 @@ export function AdminDecimalText({ value }: { value: string }) {
 }
 
 export function renderAdminDecimal(value: ReactNode, enabled: boolean | undefined): ReactNode {
-  return enabled && typeof value === "string" ? <AdminDecimalText value={value} /> : value;
+  return enabled && (typeof value === "string" || (typeof value === "number" && Number.isFinite(value)))
+    ? <AdminDecimalText value={String(value)} /> : value;
 }
