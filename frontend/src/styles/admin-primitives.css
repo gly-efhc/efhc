@@ -344,3 +344,29 @@ body:has(.efhc-independent-shell[data-interface-app-mode="admin"]) > .efhc-modal
   padding:var(--efhc-admin-ui-gap) 0!important;
   overflow-wrap:anywhere;
 }
+
+.efhc-independent-shell[data-interface-app-mode="admin"] [data-admin-module-root="true"] :is([data-admin-shop-navigation],[data-admin-shop-currency-switch]) button:is(.efhc-btn-primary,.efhc-btn-secondary) {
+  min-block-size:34px!important;
+  padding:4px 6px!important;
+  font-size:var(--efhc-admin-ui-label)!important;
+}
+.efhc-independent-shell[data-interface-app-mode="admin"] [data-admin-module-root="true"] [data-admin-shop-price-inline] input.efhc-input {
+  min-block-size:32px!important;
+  block-size:32px!important;
+  min-inline-size:0!important;
+  padding:2px 5px!important;
+  outline-offset:-2px!important;
+  font-size:var(--efhc-admin-ui-label)!important;
+}
+.efhc-independent-shell[data-interface-app-mode="admin"] [data-admin-module-root="true"] [data-admin-shop-price-inline] .efhc-admin-shop-price-action {
+  min-inline-size:28px;
+  block-size:32px;
+  padding:0;
+  border:0;
+  color:var(--efhc-admin-ui-copy);
+  background:transparent;
+  border-radius:var(--efhc-admin-ui-control-radius);
+}
+.efhc-independent-shell[data-interface-app-mode="admin"] [data-admin-shop-price-inline] .efhc-admin-shop-price-action:disabled {
+  opacity:.45;
+}

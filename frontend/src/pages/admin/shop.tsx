@@ -266,6 +266,7 @@ export default function AdminShopPage() {
   const [occupiedLookupFailed, setOccupiedLookupFailed] = useState(false);
   const [vipMapExporting, setVipMapExporting] = useState(false);
   const vipExportRequest = useRef<AbortController | null>(null);
+  const vipMapWriteInFlight = useRef(false);
   async function loadOrders(nextCursor?: string | null, mode: "page" | "display-refresh" = "display-refresh") {
     const append = Boolean(nextCursor);
     if (append) setOrdersLoadingMore(true);
@@ -728,6 +729,48 @@ export default function AdminShopPage() {
       return { number, state, owner: "", deliveryWallet: "" };
     });
   }, [catalog, vipProduct, occupiedVipNumbers]);
+  const editableVipMapRows = useMemo(() => {
+    const rows = new Map<string, CatalogItem | null>();
+    if (!vipProduct) return rows;
+    const baseCode = catalogCode(vipProduct);
+    for (const item of catalog) {
+      if (String(item.item_type || "").trim().toUpperCase() !== "NFT_VIP_NUMBER") continue;
+      const number = vipNumberFromCatalog(item, baseCode);
+      if (number) rows.set(number, rows.has(number) ? null : item);
+    }
+    return rows;
+  }, [catalog, vipProduct]);
+  function editableVipMapItem(entry: VipMapRow): CatalogItem | undefined {
+    if (selectedGlobalId || !catalogReady || !vipProduct || !occupiedVipNumbers || occupiedVipNumbers.has(entry.number)
+      || (entry.state !== "available" && entry.state !== "unavailable")) return undefined;
+    const item = editableVipMapRows.get(entry.number);
+    if (!item || item.id == null || isOwnedVipNumberItem(item)) return undefined;
+    if (statusOf(item) !== (entry.state === "available" ? "live" : "hidden")) return undefined;
+    return item;
+  }
+  async function toggleVipMapNumber(entry: VipMapRow) {
+    if (saving || loading || vipMapWriteInFlight.current) return;
+    const item = editableVipMapItem(entry);
+    if (!item) return;
+    vipMapWriteInFlight.current = true;
+    try {
+      if (!(await saveCatalogActivity(catalogCode(item), entry.state === "unavailable"))) {
+        // An occupancy or reservation may have changed since the previous read.
+        await loadCatalog("live");
+        setOccupiedVipNumbers(null);
+        setOccupiedLookupFailed(false);
+        try {
+          const result = await requestAdminLive<unknown>(ADMIN_SHOP_VIP_NUMBERS_OCCUPIED_PATH, "GET");
+          if (!Array.isArray(result) || result.some(number => typeof number !== "string" || !/^(?!0000)[0-9]{4}$/.test(number))) throw new Error("VIP_NUMBER_OCCUPANCY_UNAVAILABLE");
+          setOccupiedVipNumbers(new Set(result));
+        } catch {
+          setOccupiedLookupFailed(true);
+        }
+      }
+    } finally {
+      vipMapWriteInFlight.current = false;
+    }
+  }
   const vipNumberMap = (selectedGlobalId ? scopedVipMap?.rows ?? [] : allVipNumbers).filter(matchesVipMapFilter);
   const vipNumberMapPage = vipNumberMap.slice(vipMapPage * 100, vipMapPage * 100 + 100);
   const vipNumberStateCounts = useMemo(() => {
@@ -880,22 +923,15 @@ export default function AdminShopPage() {
 
       {activeTab === "catalog" ? (
         <div className="space-y-4" data-admin-shop-composition="15-fixed-plus-custom-plus-one-vip-owner-catalog">
-          <AdminSectionCard
-            title="Магазин"
-            
-            actions={
-              <Button variant="secondary" onClick={() => void loadCatalog()} disabled={loading}>
-                {loading ? "Обновляется" : "Обновить"}
-              </Button>
-            }
-          >
-            <div className="grid grid-cols-3 gap-2" role="navigation" aria-label="Подстраницы Магазина">
-              <Button variant={shopView === "products" ? undefined : "secondary"} onClick={() => openShopView("products")}><span className="efhc-admin-control-label" ref={fitAdminLabel}>Товары</span></Button>
-              <Button variant={shopView === "vip-input" ? undefined : "secondary"} onClick={() => openShopView("vip-input")}><span className="efhc-admin-control-label" ref={fitAdminLabel}>Управление номерами</span></Button>
-              <Button variant={shopView === "vip-map" ? undefined : "secondary"} onClick={() => openShopView("vip-map")}><span className="efhc-admin-control-label" ref={fitAdminLabel}>Карта номеров</span></Button>
+          <div className="space-y-2" data-admin-shop-navigation="true">
+            <div className="grid grid-cols-4 gap-2" role="navigation" aria-label="Подстраницы Магазина">
+              <Button variant={shopView === "products" ? undefined : "secondary"} onClick={() => openShopView("products")}>Товары</Button>
+              <Button variant={shopView === "vip-input" ? undefined : "secondary"} onClick={() => openShopView("vip-input")} aria-label="Управление номерами">Номера</Button>
+              <Button variant={shopView === "vip-map" ? undefined : "secondary"} onClick={() => openShopView("vip-map")} aria-label="Карта номеров">Карта</Button>
+              <Button variant="secondary" onClick={() => void loadCatalog()} disabled={loading || saving} aria-label="Обновить" title="Обновить">{loading ? "…" : "↻"}</Button>
             </div>
-            {message ? <div data-notification data-admin-feedback="notice" className="mt-3 text-sm" role="status">{message}</div> : null}
-          </AdminSectionCard>
+            {message ? <div data-notification data-admin-feedback="notice" className="text-sm" role="status">{message}</div> : null}
+          </div>
 
           {shopView === "products" ? (
             <AdminSectionCard title="Товары и цены">
@@ -964,7 +1000,7 @@ export default function AdminShopPage() {
                     </Button>
                   ))}
                 </div>
-                <div className="efhc-admin-vip-number-map_grid" role="list" aria-label="Карта номеров EFHC VIP NFT">{vipNumberMapPage.map((entry) => (<div key={entry.number} role="listitem" data-vip-number-state={entry.state} title={entry.owner ? `${adminGlobalIdCaption(entry.owner)}${entry.deliveryWallet ? ` · ${entry.deliveryWallet}` : ""}` : entry.state}><strong>{entry.number}</strong><small>{entry.state === "available" ? "доступен" : entry.state === "occupied" ? `занят${entry.owner ? ` · ${adminGlobalIdCaption(entry.owner)}` : ""}` : entry.state === "unavailable" ? "недоступен" : "не выставлен"}</small></div>))}</div>
+                <div className="efhc-admin-vip-number-map_grid" role="list" aria-label="Карта номеров EFHC VIP NFT">{vipNumberMapPage.map((entry) => (<div key={entry.number} role="listitem" data-vip-number-state={entry.state} title={entry.owner ? `${adminGlobalIdCaption(entry.owner)}${entry.deliveryWallet ? ` · ${entry.deliveryWallet}` : ""}` : entry.state}><button type="button" className="w-full min-w-0 flex flex-col items-center justify-center" disabled={saving || loading || !editableVipMapItem(entry)} aria-label={`${entry.number} — ${entry.state === "available" ? "доступен" : entry.state === "unavailable" ? "недоступен" : entry.state === "occupied" ? "занят" : "не выставлен"}`} onClick={() => void toggleVipMapNumber(entry)}><strong>{entry.number}</strong><small>{entry.state === "available" ? "✓" : entry.state === "occupied" ? `занят${entry.owner ? ` · ${adminGlobalIdCaption(entry.owner)}` : ""}` : entry.state === "unavailable" ? "✕" : "—"}</small></button></div>))}</div>
                 <div className="efhc-admin-vip-number-map_pager"><Button variant="secondary" disabled={vipMapPage <= 0} onClick={() => setVipMapPage((page) => Math.max(0, page - 1))}>Предыдущие 100</Button><span>{vipNumberMap.length ? `${vipMapPage * 100 + 1}–${Math.min(vipNumberMap.length, vipMapPage * 100 + 100)} из ${vipNumberMap.length}` : "Нет номеров"}</span><Button variant="secondary" disabled={(vipMapPage + 1) * 100 >= vipNumberMap.length} onClick={() => setVipMapPage((page) => page + 1)}>Следующие 100</Button></div>
               </div>
             </AdminSectionCard>
