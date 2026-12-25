@@ -11,7 +11,13 @@ test("Admin feedback, inactive user badges and every checkbox use the active ten
  for(const name of [".efhc-user-empty-block",".efhc-user-info-block",".efhc-admin-ui-error",".efhc-admin-task-toast","[data-admin-feedback]",".efhc-profile-status--off","[data-admin-recent-global-id]","[data-admin-selected-avatar]","input[type=\"checkbox\"]:checked::before","input[type=\"checkbox\"]:indeterminate::before","input[type=\"checkbox\"]:disabled","input[type=\"checkbox\"]:focus-visible"]) assert.ok(block.includes(name),name);
  assert.match(block,/\[data-admin-module-root="true"\]/);
  assert.match(block,/\.efhc-modal-overlay:has\(/);
- assert.match(block,/border:1px solid var\(--efhc-admin-canon-accent\) !important/);
+ assert.match(block,/border:1px solid var\(--efhc-admin-canon-border\) !important/);
+ assert.doesNotMatch(block,/border:1px solid var\(--efhc-admin-canon-accent\) !important/);
+ for(const selector of [".efhc-user-empty-block",".efhc-admin-task-minimal-empty",".efhc-safe-error-inline","[data-admin-layout-toast]"]) {
+   assert.ok(block.includes(selector),selector);
+ }
+ assert.match(block,/box-shadow:none !important/);
+ assert.match(block,/filter:none !important/);
  assert.match(block,/color:#fff !important/);
  assert.match(block,/font-weight:400 !important/);
  assert.match(block,/accent-color:var\(--efhc-admin-canon-accent\)/);
