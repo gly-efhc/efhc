@@ -298,19 +298,19 @@
   margin-block-start:var(--efhc-admin-ui-gap);
 }
 
-/* Shared USER Modal geometry for Admin Tasks and Hub editors: keep every
+/* Shared USER Modal geometry for all identified Admin dialogs: keep every
    text baseline inside its padded surface and leave list functions unchanged. */
-body:has(.efhc-independent-shell[data-interface-app-mode="admin"]) > .efhc-modal-overlay[data-modal-portal="body"]:has([data-admin-workbench-request],[data-admin-gram-reconcile],[data-admin-panel-lifecycle-confirmation]) > .efhc-modal-sheet > .efhc-modal-header,
+body:has(.efhc-independent-shell[data-interface-app-mode="admin"]) > .efhc-modal-overlay[data-modal-portal="body"]:has([data-admin-primitive="modal"],[data-admin-prompt-marker],[data-admin-hub-editor-modal],[data-admin-vip-decision-modal],[data-admin-shop-editor-modal],[data-withdraw-decision-modal]) > .efhc-modal-sheet > .efhc-modal-header,
 body:has(.efhc-independent-shell[data-interface-app-mode="admin"]) > .efhc-modal-overlay[data-modal-portal="body"]:has([data-admin-hub-editor-modal],[data-admin-task-editor-portal]) > .efhc-modal-sheet > .efhc-modal-header {
   padding:var(--efhc-admin-ui-card-inset)!important;
   gap:var(--efhc-admin-ui-gap);
 }
-body:has(.efhc-independent-shell[data-interface-app-mode="admin"]) > .efhc-modal-overlay[data-modal-portal="body"]:has([data-admin-workbench-request],[data-admin-gram-reconcile],[data-admin-panel-lifecycle-confirmation]) > .efhc-modal-sheet > .efhc-modal-body,
+body:has(.efhc-independent-shell[data-interface-app-mode="admin"]) > .efhc-modal-overlay[data-modal-portal="body"]:has([data-admin-primitive="modal"],[data-admin-prompt-marker],[data-admin-hub-editor-modal],[data-admin-vip-decision-modal],[data-admin-shop-editor-modal],[data-withdraw-decision-modal]) > .efhc-modal-sheet > .efhc-modal-body,
 body:has(.efhc-independent-shell[data-interface-app-mode="admin"]) > .efhc-modal-overlay[data-modal-portal="body"]:has([data-admin-hub-editor-modal],[data-admin-task-editor-portal]) > .efhc-modal-sheet > .efhc-modal-body {
   padding:var(--efhc-admin-ui-card-inset)!important;
   min-inline-size:0;
 }
-body:has(.efhc-independent-shell[data-interface-app-mode="admin"]) > .efhc-modal-overlay[data-modal-portal="body"]:has([data-admin-workbench-request],[data-admin-gram-reconcile],[data-admin-panel-lifecycle-confirmation]) .efhc-modal-close,
+body:has(.efhc-independent-shell[data-interface-app-mode="admin"]) > .efhc-modal-overlay[data-modal-portal="body"]:has([data-admin-primitive="modal"],[data-admin-prompt-marker],[data-admin-hub-editor-modal],[data-admin-vip-decision-modal],[data-admin-shop-editor-modal],[data-withdraw-decision-modal]) .efhc-modal-close,
 body:has(.efhc-independent-shell[data-interface-app-mode="admin"]) > .efhc-modal-overlay[data-modal-portal="body"]:has([data-admin-hub-editor-modal],[data-admin-task-editor-portal]) .efhc-modal-close {
   flex:0 0 auto;
   inline-size:var(--efhc-admin-ui-action-height);
