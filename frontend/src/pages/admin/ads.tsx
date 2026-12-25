@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/router";
 
 import { AdminPage } from "../../components/admin/AdminPage";
 import { AdminSectionCard } from "../../components/admin/AdminSectionCard";
@@ -91,6 +92,7 @@ type Optimizer = {
 };
 
 type ProviderEdit = {
+  providerCode: string;
   enabled: boolean;
   priority: string;
   miniappEnabled: boolean;
@@ -131,6 +133,7 @@ function editFromProvider(provider: ProviderRow): ProviderEdit {
     if (!field.secret) publicConfig[field.name] = String(provider.public_config?.[field.name] ?? "");
   }
   return {
+    providerCode: provider.code,
     enabled: provider.enabled,
     priority: String(provider.priority ?? 100),
     miniappEnabled: provider.miniapp_enabled,
@@ -169,7 +172,8 @@ export default function AdminAdsPage() {
   const adminApiRequest = useAdminLinkedTransport();
   const t = useT();
   const [providers, setProviders] = useState<ProviderRow[]>([]);
-  const [selectedCode, setSelectedCode] = useState<string | null>(null);
+  const router = useRouter();
+  const selectedCode = typeof router.query.provider === "string" ? router.query.provider : null;
   const [edit, setEdit] = useState<ProviderEdit | null>(null);
   const [secretValues, setSecretValues] = useState<Record<string, string>>({});
   const [dashboard, setDashboard] = useState<Dashboard | null>(null);
@@ -192,12 +196,7 @@ export default function AdminAdsPage() {
     const rows = await adminApiRequest<ProviderRow[]>(ADMIN_ADS_PROVIDERS_PATH, "GET");
     const sorted = [...(Array.isArray(rows) ? rows : [])].sort((a, b) => a.priority - b.priority);
     setProviders(sorted);
-    const nextCode = selectedCode && sorted.some((row) => row.code === selectedCode)
-      ? selectedCode
-      : sorted[0]?.code || null;
-    setSelectedCode(nextCode);
-    const next = sorted.find((row) => row.code === nextCode) || null;
-    setEdit(next ? editFromProvider(next) : null);
+
   }
 
   const dashboardRequest = useRef(0);
@@ -243,10 +242,11 @@ export default function AdminAdsPage() {
 
   useEffect(() => { void load("page"); }, []);
 
+  useEffect(() => { setEdit(selected ? editFromProvider(selected) : null); }, [selected]);
   useEffect(() => {
-    if (!selected) return;
-    setEdit(editFromProvider(selected));
     setSecretValues({});
+    setMessage(null);
+    setErrorMessage(null);
   }, [selectedCode]);
 
   async function action(name: string, fn: () => Promise<void>): Promise<void> {
@@ -264,7 +264,7 @@ export default function AdminAdsPage() {
   }
 
   async function saveProvider(): Promise<void> {
-    if (!selected || !edit) return;
+    if (!selected || !edit || edit.providerCode !== selected.code) return;
     await action(`save:${selected.code}`, async () => {
       const priority = Number(edit.priority);
       if (!Number.isInteger(priority) || priority < 0) throw new Error("Укажите корректный приоритет.");
@@ -375,72 +375,83 @@ export default function AdminAdsPage() {
 
   const periodViews = dashboard?.overall.completed_rewarded_views || 0;
   const periodRevenue = dashboard?.overall.confirmed_revenue_usd || dashboard?.overall.estimated_revenue_usd || "0";
+  const revenueLabel = /^[+-]?0+(?:\.0*)?(?:e[+-]?\d+)?$/i.test(String(periodRevenue)) ? "$0.00" : "$" + periodRevenue;
+  const periodLabel = period === "24h" ? "24 часа" : period === "7d" ? "7 дней" : period === "30d" ? "30 дней" : "выбранный период";
+  function openProvider(provider: ProviderRow) {
+    if (busyAction !== null) return;
+    void router.push({ pathname: "/admin/ads", query: { provider: provider.code } }, undefined, { shallow: true });
+  }
 
   return (
-    <AdminPage title={t("admin.ads")} compactNavigation backHref="/admin">
+    <AdminPage title={selected?.title || t("admin.ads")} compactNavigation backHref={selectedCode ? "/admin/ads" : "/admin"}>
       <div className="space-y-4" data-eam-family="EAM-ADMIN-023" data-admin-ads-surface="tasks-simple-v192" data-admin-ads-owner-correction="v354">
         {errorMessage ? <TelegramEmptyState notification title="Не удалось обновить данные рекламных сервисов." detail={errorMessage} /> : null}
         {message ? <TelegramInfoBlock title="Результат">{message}</TelegramInfoBlock> : null}
 
-        <AdminSectionCard
+        {!selectedCode ? <AdminSectionCard
           title="Карта рекламы"
           actions={<Button variant="secondary" onClick={() => void load()} disabled={loading}>{loading ? "Обновление…" : "Обновить"}</Button>}
         >
-          <div className="grid gap-2 sm:grid-cols-2" data-admin-ads-map="v192" data-admin-ads-period-metrics="v387">
+          <div className="grid grid-cols-2 gap-2" data-admin-ads-map="v192" data-admin-ads-period-metrics="v387">
             {[
-              ["Успешных просмотров", String(periodViews), `За период ${period}`],
-              ["Доход", `$${periodRevenue}`, `За период ${period}`],
+              ["Успешных просмотров", String(periodViews), periodLabel],
+              ["Доход", revenueLabel, periodLabel],
             ].map(([label, value, note]) => (
               <div
                 key={String(label)}
-                className="efhc-admin-ads-summary-secondary-v354 grid gap-1 rounded-xl border px-3 py-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center"
+                data-admin-ads-metric="true"
+                className="efhc-admin-ads-summary-secondary-v354 grid gap-1 rounded-xl border border-[color:var(--efhc-admin-canon-border)] px-3 py-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center"
               >
                 <div><strong className="text-sm">{label}</strong><div className="text-xs efhc-text-muted">{note}</div></div>
                 <strong className="efhc-admin-ads-summary-value-v354 text-sm tabular-nums sm:text-right">{value}</strong>
               </div>
             ))}
           </div>
-        </AdminSectionCard>
+        </AdminSectionCard> : null}
 
-        <AdminSectionCard title="Рекламные сервисы">
-          <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(20rem,1fr)]">
-            <div className="efhc-admin-ads-provider-cards space-y-2" data-admin-ads-position-layout="withdrawal-cards-v354">
-              {providers.map((provider) => (
+        <AdminSectionCard title={selectedCode ? "Подключение сервиса" : "Рекламные сервисы"}>
+          <div className="grid gap-4">
+            {!selectedCode ? <div className="efhc-admin-ads-provider-cards space-y-2" data-admin-ads-position-layout="withdrawal-cards-v354">
+              {providers.filter(provider => provider.code !== "builtin_timer").map((provider) => (
                 <TelegramSectionRow
                   key={provider.code}
                   compact
                   title={provider.title}
                   subtitle={`${provider.enabled ? "Включён" : "Выключен"} · ${provider.is_configured ? "настроен" : "нужна настройка"} · приоритет ${provider.priority}`}
-                  onClick={() => setSelectedCode(provider.code)}
+                  onClick={() => openProvider(provider)}
                   className={`efhc-admin-ads-provider-row ${selected?.code === provider.code ? "efhc-admin-ads-provider-row-active-v354" : ""}`}
                   rightSlot={<span className="text-xs efhc-text-muted">{healthLabel(provider.health)}</span>}
                 />
               ))}
               {!providers.length && !loading ? <TelegramEmptyState title="Рекламные сервисы не найдены" /> : null}
-            </div>
+              {providers.filter(provider => provider.code === "builtin_timer").map(provider => <div key={provider.code} className="pt-3" data-admin-ads-diagnostics="true"><span className="text-xs efhc-text-muted">Диагностика</span><TelegramSectionRow compact title={provider.title} subtitle={provider.enabled ? "Включён" : "Выключен"} onClick={() => openProvider(provider)} /></div>)}
+            </div> : null}
 
-            <div className="efhc-admin-ads-editor-card rounded-2xl border p-3">
-              {selected && edit ? (
+            {selectedCode ? <div className="efhc-admin-ads-editor-card rounded-2xl border border-[color:var(--efhc-admin-canon-border)] p-3">
+              {selected && edit && edit.providerCode === selected.code ? (
                 <div className="space-y-4" data-admin-ads-provider-editor={selected.code}>
                   <div>
                     <strong className="block">{selected.title}</strong>
                     <div className="text-xs efhc-text-muted">Состояние: {healthLabel(selected.health)} · приоритет {selected.priority}</div>
                   </div>
 
-                  <div className="grid gap-3 md:grid-cols-2">
-                    <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={edit.enabled} onChange={(e) => setEdit({ ...edit, enabled: e.target.checked })} />Включить сервис</label>
+                  <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={edit.enabled} onChange={(e) => setEdit({ ...edit, enabled: e.target.checked })} />Включить сервис</label>
+                  <details className="efhc-admin-ads-inset rounded-xl border border-[color:var(--efhc-admin-canon-border)] p-3">
+                    <summary className="cursor-pointer text-sm font-semibold">Настройки показа</summary>
+                    <div className="mt-3 grid gap-3 md:grid-cols-2">
                     <label className="space-y-1 text-sm"><span>Порядок показа</span><input className={fieldClass()} inputMode="numeric" value={edit.priority} onChange={(e) => setEdit({ ...edit, priority: e.target.value })} /></label>
                     <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={edit.miniappEnabled} onChange={(e) => setEdit({ ...edit, miniappEnabled: e.target.checked })} />Разрешить в мини-приложении</label>
                     <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={edit.botEnabled} onChange={(e) => setEdit({ ...edit, botEnabled: e.target.checked })} />Разрешить в Telegram-боте</label>
                     <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={edit.rewardedEnabled} onChange={(e) => setEdit({ ...edit, rewardedEnabled: e.target.checked })} />Разрешить показы с наградой</label>
                     <label className="space-y-1 text-sm"><span>Статус аккаунта или модерации</span><input className={fieldClass()} value={edit.moderationStatus} onChange={(e) => setEdit({ ...edit, moderationStatus: e.target.value })} placeholder="например: одобрен" /></label>
-                  </div>
+                    </div>
+                  </details>
 
                   {publicFields.length ? <div className="grid gap-3 md:grid-cols-2">{publicFields.map((field) => (
                     <label key={field.name} className="space-y-1 text-sm"><span>{FIELD_LABELS[field.name] || field.name}{field.required ? " *" : ""}</span><input className={fieldClass()} value={edit.publicConfig[field.name] || ""} onChange={(e) => setEdit({ ...edit, publicConfig: { ...edit.publicConfig, [field.name]: e.target.value } })} /></label>
                   ))}</div> : null}
 
-                  <details className="efhc-admin-ads-inset rounded-xl border p-3">
+                  <details className="efhc-admin-ads-inset rounded-xl border border-[color:var(--efhc-admin-canon-border)] p-3">
                     <summary className="cursor-pointer text-sm font-semibold">Страны, языки и дополнительные настройки</summary>
                     <div className="mt-3 grid gap-3 md:grid-cols-2">
                       <label className="space-y-1 text-sm"><span>Разрешённые страны, ISO-2</span><input className={fieldClass()} value={edit.countriesAllow} onChange={(e) => setEdit({ ...edit, countriesAllow: e.target.value })} placeholder="пусто = все" /></label>
@@ -464,11 +475,11 @@ export default function AdminAdsPage() {
                     </div>
 
                     <div className="mt-3 grid gap-2 md:grid-cols-2">
-                      <div className="efhc-admin-ads-status-inset rounded-xl border p-2 text-xs">
+                      <div className="efhc-admin-ads-status-inset rounded-xl border border-[color:var(--efhc-admin-canon-border)] p-2 text-xs">
                         <span className="efhc-text-muted">Последнее успешное подтверждение</span>
                         <strong className="mt-1 block">{selected.last_success_at || "ещё не было"}</strong>
                       </div>
-                      <div className="efhc-admin-ads-status-inset rounded-xl border p-2 text-xs">
+                      <div className="efhc-admin-ads-status-inset rounded-xl border border-[color:var(--efhc-admin-canon-border)] p-2 text-xs">
                         <span className="efhc-text-muted">Последняя ошибка</span>
                         <strong className="mt-1 block">{selected.last_error_at || "нет"}</strong>
                         {selected.last_error_code ? <span className="mt-1 block efhc-text-muted">{selected.last_error_code}</span> : null}
@@ -478,7 +489,7 @@ export default function AdminAdsPage() {
                     {secretFields.length ? (
                       <div className="mt-3 space-y-3">
                         {secretFields.map((field) => (
-                          <div key={field.name} className="efhc-admin-ads-secret-inset rounded-xl border p-3">
+                          <div key={field.name} className="efhc-admin-ads-secret-inset rounded-xl border border-[color:var(--efhc-admin-canon-border)] p-3">
                             <div className="text-sm">
                               <b>{FIELD_LABELS[field.name] || field.name}</b> · сохранено: {selected.secret_masks[field.name] || "нет"}
                             </div>
@@ -516,12 +527,12 @@ export default function AdminAdsPage() {
                     <Button variant="secondary" onClick={() => void resetErrors()} disabled={busyAction !== null}>Сбросить ошибку</Button>
                   </div>
                 </div>
-              ) : <TelegramEmptyState title="Выберите рекламный сервис" />}
-            </div>
+               ) : <TelegramEmptyState title={loading ? "Загрузка…" : "Рекламный сервис не найден"} />}
+            </div> : null}
           </div>
         </AdminSectionCard>
 
-        <details
+        {!selectedCode ? <details
           ref={analytics}
           onToggle={event => {
             if (event.currentTarget.open) void loadOptimizer("page").catch(error => setErrorMessage(adminSafeLoadError(error, t)));
@@ -540,7 +551,7 @@ export default function AdminAdsPage() {
 
             <Card title="Страны, языки и задания"><div className="grid gap-4 lg:grid-cols-3"><div><h3 className="mb-2 font-semibold">Страны</h3>{(dashboard?.geo || []).slice(0,20).map((row) => <div key={String(row.country)} className="mb-1 text-sm">{String(row.country)} · просмотров {String(row.successful_views || 0)} · лучший по статистике {String(row.best_provider || "—")}</div>)}</div><div><h3 className="mb-2 font-semibold">Языки</h3>{(dashboard?.languages || []).map((row) => <div key={String(row.language)} className="mb-1 text-sm">{String(row.language)} · просмотров {String(row.successful_views || 0)}</div>)}</div><div><h3 className="mb-2 font-semibold">Задания</h3>{(dashboard?.tasks || []).slice(0,20).map((row,index) => <div key={`${String(row.task)}:${index}`} className="mb-1 text-sm">{String(row.task)} · основной {String(row.primary_provider || "авто")} → фактический {String(row.actual_provider || "—")} · выполнено {String(row.completions || 0)}</div>)}</div></div></Card>
           </div>
-        </details>
+        </details> : null}
       </div>
     </AdminPage>
   );
