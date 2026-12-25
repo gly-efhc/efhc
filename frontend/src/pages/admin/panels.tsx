@@ -5,7 +5,7 @@ import { AdminPage } from "../../components/admin/AdminPage";
 import { AdminPanelsObligationsRuntime } from "../../components/admin/AdminPanelsObligationsRuntime";
 import { AdminSectionCard } from "../../components/admin/AdminSectionCard";
 import { Button } from "../../components/ui/Button";
-import { TelegramEmptyState } from "../../components/ui/telegram/TelegramEmptyState";
+import { Modal } from "../../components/ui/Modal";
 import { useT } from "../../hooks/useT";
 import {
   ADMIN_PANELS_PANEL_ID_ACTIVATE_PATH,
@@ -121,7 +121,7 @@ function AdminPanelCard(props: {
       <div className="efhc-admin-panel-row-v188_head" data-panel-card-field="panel-id">
         <div className="min-w-0">
           <strong className="tabular-nums" data-notification={publicLabel !== panel.public_id || undefined}>{publicLabel}</strong>
-          <span>Panel ID {String(panel.id)} · Global ID {adminGlobalIdValue(panel.global_id)}</span>
+          <span>Global ID {adminGlobalIdValue(panel.global_id)}</span>
         </div>
         {dead ? (
           <span className="efhc-admin-panel-dead-status-v183" data-panel-state="dead">Мёртвая</span>
@@ -159,23 +159,18 @@ function AdminPanelCard(props: {
         </div>
       </div>
 
-      {dead ? (
-        <div className="efhc-admin-panel-dead-note-v183">
-          Исключена из обычных списков и агрегатов; Panel ID и история сохранены.
-        </div>
-      ) : null}
 
       <div className="efhc-admin-panel-search-card-v170_action">
         {active ? (
-          <Button variant="secondary" className="efhc-admin-panel-deactivate-v170" disabled={props.busy} onClick={() => props.onDeactivate(panel)}>
+          <Button variant="secondary" className="efhc-admin-panel-deactivate-v170" disabled={props.busy || publicLabel !== panel.public_id} onClick={() => props.onDeactivate(panel)}>
             {props.busy ? "Деактивация…" : "Защитно деактивировать"}
           </Button>
         ) : dead ? (
-          <Button variant="secondary" className="efhc-admin-panel-reactivate-v183" disabled={props.busy} onClick={() => props.onReactivate(panel)}>
+          <Button variant="secondary" className="efhc-admin-panel-reactivate-v183" disabled={props.busy || publicLabel !== panel.public_id} onClick={() => props.onReactivate(panel)}>
             {props.busy ? "Активация…" : "Повторно активировать"}
           </Button>
         ) : (
-          <span className="text-xs efhc-text-muted2">Обычная архивная Панель · восстановление не применяется</span>
+          <span className="text-xs efhc-text-muted2">Архивная панель</span>
         )}
       </div>
     </article>
@@ -191,12 +186,15 @@ export default function AdminPanelsPage() {
   const [searchContour, setSearchContour] = useState<SearchContour>("operational");
   const [results, setResults] = useState<PanelItem[]>([]);
   const [searchLoading, setSearchLoading] = useState(false);
+  const [searchCompleted, setSearchCompleted] = useState(false);
   const [searchError, setSearchError] = useState("");
   const [operationNotice, setOperationNotice] = useState("");
   const [exportError, setExportError] = useState("");
   const [exporting, setExporting] = useState<AdminLogExportFormat | null>(null);
   const [exportRows, setExportRows] = useState<AdminLogExportRows>("100000");
   const [operationPending, setOperationPending] = useState(false);
+  const [decision, setDecision] = useState<{ panel: PanelItem; activate: boolean; reason: string; retry: boolean } | null>(null);
+  const [decisionError, setDecisionError] = useState("");
   const operationLock = useRef(false);
   const pendingOperations = useRef(new Map<string, { reason: string; idempotencyKey: string }>());
 
@@ -215,6 +213,7 @@ export default function AdminPanelsPage() {
   async function searchPanels(event?: FormEvent, contourOverride?: SearchContour, rawTerm?: string, readMode: "page" | "display-refresh" = "display-refresh") {
     event?.preventDefault();
     if (operationLock.current) return;
+    setSearchCompleted(false);
     const parsed = parseSearch(rawTerm ?? searchTerm);
     const contour = contourOverride ?? searchContour;
     if (!parsed) {
@@ -250,15 +249,15 @@ export default function AdminPanelsPage() {
           if (cursor) seenCursors.add(cursor);
         } while (cursor);
         setResults(loaded);
-        if (loaded.length === 0) {
-          setSearchError(`У Global ID ${parsed.value} Панели не найдены.`);
-        } else {
+        setSearchCompleted(true);
+        if (loaded.length > 0) {
           rememberGlobalId(parsed.value);
         }
       } else {
         const item = await loadPanelById(parsed.value, contour);
-        if (!item) throw new Error(contour === "dead" ? "Мёртвая Панель не найдена в Admin dead contour." : "Панель не найдена в обычном contour.");
+        if (!item) { setSearchCompleted(true); return; }
         setResults([item]);
+        setSearchCompleted(true);
         rememberGlobalId(String(item.global_id));
       }
     } catch (error: unknown) {
@@ -280,36 +279,53 @@ export default function AdminPanelsPage() {
   function resetSearch() {
     clearGlobalId();
     setSearchTerm("");
+    setSearchCompleted(false);
     setResults([]);
     setSearchError("");
     setOperationNotice("");
   }
 
-  async function changePanelLifecycle(panel: PanelItem, activate: boolean) {
+  function openPanelDecision(panel: PanelItem, activate: boolean) {
     if (operationLock.current || searchLoading) return;
+    const publicId = panelPublicId(panel);
+    if (publicId !== panel.public_id || !/^PNL-\d{8}$/.test(publicId)) return;
+    const path = (activate ? ADMIN_PANELS_PANEL_ID_ACTIVATE_PATH : ADMIN_PANELS_PANEL_ID_DEACTIVATE_PATH)
+      .replace("{panel_id}", String(panel.id));
+    const prior = pendingOperations.current.get(path);
+    setDecision({ panel, activate, reason: prior?.reason ?? "", retry: Boolean(prior) });
+    setDecisionError("");
+  }
+
+  async function changePanelLifecycle() {
+    if (!decision || operationLock.current || searchLoading) return;
+    const { panel, activate } = decision;
     const panelId = String(panel.id);
     const actionPath = (activate ? ADMIN_PANELS_PANEL_ID_ACTIVATE_PATH : ADMIN_PANELS_PANEL_ID_DEACTIVATE_PATH)
       .replace("{panel_id}", panelId);
+    const reason = decision.reason.trim();
+    if (!reason || [...reason].length > 500) {
+      setDecisionError("Укажите причину (до 500 символов).");
+      return;
+    }
     let request = pendingOperations.current.get(actionPath);
+    if (request && request.reason !== reason) {
+      setDecisionError("Для повторной попытки сохранена первоначальная причина.");
+      return;
+    }
     if (!request) {
-      const action = activate ? "Повторная активация" : "Защитная деактивация";
-      const reason = window.prompt(`${action} ${panelPublicId(panel)} за 100 EFHC. Укажите причину.`)?.trim();
-      if (!reason) return;
-      if ([...reason].length > 500) {
-        setSearchError("Причина должна содержать не более 500 символов.");
-        return;
-      }
       request = { reason, idempotencyKey: newIdempotencyKey() };
       pendingOperations.current.set(actionPath, request);
     }
     operationLock.current = true;
     setOperationPending(true);
+    setDecisionError("");
     setOperationNotice("");
     setSearchError("");
     try {
       const panelPath = ADMIN_PANELS_PANEL_ID_PATH.replace("{panel_id}", panelId);
       if (!(await supportsPanelLifecycleReason(panelId))) {
-        setSearchError("Сервер пока не поддерживает запись причины для этой операции.");
+        setDecisionError("Сервер пока не поддерживает запись причины для этой операции.");
+        setDecision((current) => current ? { ...current, retry: true } : current);
         return;
       }
       await adminApiRequest(actionPath, "PATCH", {
@@ -317,17 +333,21 @@ export default function AdminPanelsPage() {
         idempotencyKey: request.idempotencyKey,
       });
       pendingOperations.current.delete(actionPath);
+      setDecision(null);
+      setDecisionError("");
       setOperationNotice(`${panelPublicId(panel)}: операция выполнена.`);
       const updated = await adminLinkedRequest<PanelItem>({ path: panelPath, method: "GET" });
       setSearchContour(isProtectivelyVoided(updated) ? "dead" : "operational");
       setSearchTerm(updated.public_id);
       setResults([updated]);
+      setSearchCompleted(true);
     } catch (error: unknown) {
       if (!pendingOperations.current.has(actionPath)) {
         setResults((items) => items.filter((item) => String(item.id) !== panelId));
         setSearchError("Операция выполнена. Найдите Панель снова, чтобы увидеть текущее состояние.");
       } else {
-        setSearchError(adminUiErrorMessage(error, t));
+        setDecisionError(adminUiErrorMessage(error, t));
+        setDecision((current) => current ? { ...current, retry: true } : current);
       }
     } finally {
       operationLock.current = false;
@@ -365,26 +385,14 @@ export default function AdminPanelsPage() {
       <AdminSectionCard
         title="Панели"
       >
-        <div
-          className="mb-3 flex flex-wrap items-center justify-between gap-x-5 gap-y-1 rounded-xl border px-3 py-2 text-sm"
-          data-admin-panels-result-line="v190"
-        >
-          <span>
-            <span className="efhc-text-muted">Контур:</span>{" "}
-            <strong>{searchContour === "dead" ? "Мёртвые" : "Панели"}</strong>
-          </span>
-          <span>
-            <span className="efhc-text-muted">Результат:</span>{" "}
-            <strong>{searchLoading ? "поиск…" : `найдено ${results.length}`}</strong>
-          </span>
-        </div>
-        <div className="efhc-admin-panels-control-v442">
-        <div className="efhc-admin-panels-contour-v183 efhc-admin-panels-contour-v442" role="group" aria-label="Контур поиска Панелей">
+        <div className="grid gap-3 min-w-0">
+        <div className="grid grid-cols-2 gap-2 min-w-0" role="group" aria-label="Контур поиска Панелей">
           <Button
             variant={searchContour === "operational" ? "primary" : "secondary"}
             disabled={operationPending || searchLoading}
             onClick={() => {
               setSearchContour("operational");
+              setSearchCompleted(false);
               setResults([]);
               setSearchError("");
               setOperationNotice("");
@@ -397,6 +405,7 @@ export default function AdminPanelsPage() {
             disabled={operationPending || searchLoading}
             onClick={() => {
               setSearchContour("dead");
+              setSearchCompleted(false);
               setResults([]);
               setSearchError("");
               setOperationNotice("");
@@ -407,7 +416,7 @@ export default function AdminPanelsPage() {
         </div>
 
         <form
-          className="efhc-admin-panels-search-v170 grid grid-cols-2 gap-2"
+          className="grid grid-cols-2 gap-2 min-w-0" data-admin-panels-flat-form
           data-eam-family="EAM-ADMIN-021"
           data-admin-selected-global-id={selectedGlobalId || "none"}
           data-admin-search-geometry="v425-v430"
@@ -415,15 +424,14 @@ export default function AdminPanelsPage() {
           onSubmit={(event) => void searchPanels(event)}
           style={{ gridTemplateColumns: "repeat(2,minmax(0,1fr))", gap: ".45rem" }}
         >
-          <label style={{ gridColumn: "1 / -1" }}>
-            <span className="efhc-admin-panels-global-id-label-v442">Global ID или Panel ID</span>
-            <input
+          <label className="col-span-2 grid gap-1 min-w-0">
+            <span className="efhc-admin-control-label">Global ID или Panel ID</span>
+            <input className="efhc-input w-full min-w-0"
               value={searchTerm}
               onChange={(event) => setSearchTerm(event.target.value)}
               placeholder="0000000001 или PNL-00000001"
               autoComplete="off"
               disabled={operationPending}
-              style={{ minHeight: "2.25rem", padding: ".52rem .62rem", borderRadius: ".68rem" }}
             />
           </label>
           <Button
@@ -432,7 +440,6 @@ export default function AdminPanelsPage() {
             variant="secondary"
             disabled={operationPending || searchLoading || (!searchTerm && !selectedGlobalId)}
             onClick={resetSearch}
-            style={{ minHeight: "2.25rem", padding: ".52rem .68rem", borderRadius: ".68rem" }}
           >
             Сбросить
           </Button>
@@ -440,21 +447,17 @@ export default function AdminPanelsPage() {
             className="w-full min-w-0"
             type="submit"
             disabled={operationPending || searchLoading}
-            style={{ minHeight: "2.25rem", padding: ".52rem .68rem", borderRadius: ".68rem" }}
           >
             {searchLoading ? "Поиск…" : "Найти"}
           </Button>
         </form>
         </div>
 
-        <div className="efhc-admin-panels-protection-note-v170">
-          {searchContour === "dead"
-            ? "Мёртвая Панель сохраняет Panel ID и историю, имеет generated_kwh = 0.00000000 и не участвует в обычных списках и сводках. Повторная активация: списание 100 EFHC по порядку EFHCb → EFHCm → конвертация недостающих kWh в EFHCm → списание EFHCm."
-            : "Защитная деактивация: новая проводка списания ровно 100 EFHC. Порядок EFHCb → EFHCm → конвертация недостающих kWh в EFHCm → списание EFHCm; без долга и возврата задним числом. Сервер аннулирует генерацию Панели, сохраняет прежние проводки и историю; браузер не пересчитывает суммы."}
-        </div>
+        {searchCompleted && !searchLoading ? <p role="status" className="text-sm" data-admin-panels-search-result>Найдено: {results.length}</p> : null}
 
         {operationNotice ? <div role="status" data-admin-feedback="notice" className="efhc-admin-panel-operation-notice-v183">{operationNotice}</div> : null}
-        {searchError ? <TelegramEmptyState title="Проверка Панели" detail={searchError} /> : null}
+        {searchError ? <div role="alert" data-admin-feedback="error" className="text-sm">{searchError}</div> : null}
+      </AdminSectionCard>
         {results.length > 0 ? (
           <div className="efhc-admin-panels-results-v188" data-admin-panel-search-results="real-panel-cards">
             {results.map((panel) => (
@@ -462,13 +465,12 @@ export default function AdminPanelsPage() {
                 key={String(panel.id)}
                 panel={panel}
                 busy={operationPending || searchLoading}
-                onDeactivate={(item) => void changePanelLifecycle(item, false)}
-                onReactivate={(item) => void changePanelLifecycle(item, true)}
+                onDeactivate={(item) => openPanelDecision(item, false)}
+                onReactivate={(item) => openPanelDecision(item, true)}
               />
             ))}
           </div>
         ) : null}
-      </AdminSectionCard>
 
       <AdminSectionCard
         title="Логи Панелей"
@@ -496,8 +498,29 @@ export default function AdminPanelsPage() {
             ))}
           </div>
         </div>
-        {exportError ? <TelegramEmptyState notification title="Не удалось скачать журнал панелей." detail={exportError || undefined} /> : null}
+        {exportError ? <div role="alert" data-admin-feedback="error" className="text-sm">{exportError}</div> : null}
       </AdminSectionCard>
+      <Modal open={Boolean(decision)} title={decision?.activate ? "Повторная активация" : "Защитная деактивация"} closeDisabled={operationPending}
+        onClose={() => { if (!operationLock.current) { setDecision(null); setDecisionError(""); } }}>
+        {decision ? <div className="grid gap-3 min-w-0" data-admin-primitive="modal" data-admin-panel-lifecycle-confirmation>
+          <div className="grid gap-1 text-sm">
+            <p>Панель: <strong>{panelPublicId(decision.panel)}</strong></p>
+            <p>Списание: <strong>100 EFHC</strong></p>
+            {!decision.activate ? <p>Генерация Панели будет аннулирована. История операций сохранится.</p> : null}
+          </div>
+          <label className="grid gap-1 min-w-0">
+            <span className="efhc-admin-control-label">Причина</span>
+            <textarea className="efhc-input w-full min-w-0 min-h-24" value={decision.reason} disabled={operationPending || decision.retry}
+              onChange={(event) => setDecision((current) => current ? { ...current, reason: event.target.value } : current)} />
+          </label>
+          {decisionError ? <p role="alert" data-admin-feedback="error" className="text-sm">{decisionError}</p> : null}
+          <div className="grid grid-cols-2 gap-2">
+            <Button variant="secondary" disabled={operationPending} onClick={() => { setDecision(null); setDecisionError(""); }}>Отмена</Button>
+            <Button variant="secondary" disabled={operationPending || !decision.reason.trim() || [...decision.reason.trim()].length > 500}
+              onClick={() => void changePanelLifecycle()}>{operationPending ? "Обработка…" : "Подтвердить"}</Button>
+          </div>
+        </div> : null}
+      </Modal>
     </AdminPage>
   );
 }
