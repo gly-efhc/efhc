@@ -50,7 +50,7 @@ export function exchangeBrowserShopSession(handoff: string): Promise<BrowserShop
   // The backend consumes the challenge once; no automatic exchange replay.
   const pending = sessionExchanges.get(handoff);
   if (pending) return pending;
-  const flight = apiRequest<unknown>("/shopfront/session/exchange", "POST", shopScopeOptions(handoff))
+  const flight = apiRequest<unknown>("/shopfront/session/exchange", "POST", { ...shopScopeOptions(handoff), idempotencyKey: newIdempotencyKey() })
     .then(raw => {
       if (!raw || typeof raw !== "object") throw new Error("SHOP_SESSION_INVALID");
       const row = raw as Record<string, unknown>;
@@ -70,7 +70,7 @@ export function exchangeBrowserShopSession(handoff: string): Promise<BrowserShop
 
 export async function selectBrowserShopPrimaryWallet(token: string, walletId: DbId): Promise<void> {
   await apiRequest<void>("/shopfront/primary-wallet", "POST", {
-    ...shopScopeOptions(token), body: { wallet_id: walletId },
+    ...shopScopeOptions(token), idempotencyKey: newIdempotencyKey(), body: { wallet_id: walletId },
   });
 }
 
@@ -125,7 +125,7 @@ export async function createBrowserShopIntent(
   const raw = await apiRequest<unknown>(
     SHOPFRONT_CREATE_INTENT_PATH,
     "POST",
-    { ...shopScopeOptions(String(body.token || "")), body },
+    { ...shopScopeOptions(String(body.token || "")), idempotencyKey: body.client_nonce || newIdempotencyKey(), body },
   );
   return parseBrowserShopCreateIntentResponse(raw);
 }
