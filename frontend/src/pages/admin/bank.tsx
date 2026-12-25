@@ -163,6 +163,10 @@ export default function AdminBankPage() {
   const circulationRaw = facts.bank_metrics_circulation_efhc || "0.00000000";
   const expectedRaw = facts.bank_metrics_expected_supply_efhc || "0.00000000";
   const integrityDeltaRaw = facts.bank_metrics_integrity_delta_efhc || "0.00000000";
+  const reserveAmount = amountParts(reserveRaw);
+  const circulationAmount = amountParts(circulationRaw);
+  const totalMassAmount = amountParts(expectedRaw);
+  const deltaAmount = amountParts(integrityDeltaRaw);
   const integrityPercentRaw = facts.bank_metrics_integrity_pct || "0.00000000";
   const reservePercentRaw = facts.bank_metrics_reserve_pct || "0.00000000";
   const circulationPercentRaw = facts.bank_metrics_circulation_pct || "0.00000000";
@@ -285,12 +289,12 @@ export default function AdminBankPage() {
           <div className="efhc-admin-bank-integrity-v153_columns">
             <div className="efhc-admin-bank-integrity-v153_side" data-side="reserve">
               <span>Резерв Банка</span>
-              <strong data-admin-bank-exact-amount="true" ref={fitAdminLabel}>{integrityReady ? formatD8ToHuman(reserveRaw) : "—"} EFHC</strong>
+              <strong data-admin-bank-exact-amount="true" ref={fitAdminLabel} className="efhc-admin-bank-map-v179_amount"><em className="efhc-admin-bank-map-v179_amount-whole">{integrityReady ? reserveAmount.whole : "—"}</em><em className="efhc-admin-bank-map-v179_amount-fraction">{integrityReady ? reserveAmount.fraction : ""}</em> EFHC</strong>
               <b>{integrityReady ? percentTextFromSnapshot(reservePercentRaw, 2) : "—"}</b>
             </div>
             <div className="efhc-admin-bank-integrity-v153_side" data-side="circulation">
               <span>В обороте</span>
-              <strong data-admin-bank-exact-amount="true" ref={fitAdminLabel}>{integrityReady ? formatD8ToHuman(circulationRaw) : "—"} EFHC</strong>
+              <strong data-admin-bank-exact-amount="true" ref={fitAdminLabel} className="efhc-admin-bank-map-v179_amount"><em className="efhc-admin-bank-map-v179_amount-whole">{integrityReady ? circulationAmount.whole : "—"}</em><em className="efhc-admin-bank-map-v179_amount-fraction">{integrityReady ? circulationAmount.fraction : ""}</em> EFHC</strong>
               <b>{integrityReady ? percentTextFromSnapshot(circulationPercentRaw, 2) : "—"}</b>
               <small>EFHCm + EFHCb пользователей</small>
             </div>
@@ -314,8 +318,8 @@ export default function AdminBankPage() {
               {!integrityReady
                 ? "Проверка общей массы..."
                 : integrityOk
-                  ? `Общая масса ${formatD8ToHuman(expectedRaw)} EFHC`
-                  : `Отклонение ${formatD8ToHuman(integrityDeltaRaw)} EFHC`}
+                  ? <>Общая масса <span className="efhc-admin-bank-map-v179_amount"><em className="efhc-admin-bank-map-v179_amount-whole">{totalMassAmount.whole}</em><em className="efhc-admin-bank-map-v179_amount-fraction">{totalMassAmount.fraction}</em> EFHC</span></>
+                  : <>Отклонение <span className="efhc-admin-bank-map-v179_amount"><em className="efhc-admin-bank-map-v179_amount-whole">{deltaAmount.whole}</em><em className="efhc-admin-bank-map-v179_amount-fraction">{deltaAmount.fraction}</em> EFHC</span></>}
             </small>
           </div>
         </div>
