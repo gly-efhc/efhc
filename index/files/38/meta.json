@@ -1,1 +1,1 @@
-{"pages":[{"bytes":35560,"max":"tests/frontend/regression/current-profile-wallet-balance-source-parity.test.mjs","min":"backend/app/services/hub_shop_read_service.py","name":"page-0000.json","records":107,"sha256":"84f0988845ddad6218c0cb1ecba059df73ce3b978f11356fa0e469fc30d59cdf"}]}
+{"pages":[{"bytes":35548,"max":"tests/frontend/regression/current-profile-wallet-balance-source-parity.test.mjs","min":"backend/app/services/hub_shop_read_service.py","name":"page-0000.json","records":107,"sha256":"acdd0de8488de4c5097dab150cb63c95368d2d614b6bde93e5d1abeaad3d0235"}]}
