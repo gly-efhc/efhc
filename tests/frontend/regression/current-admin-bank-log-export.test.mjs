@@ -1,0 +1,28 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {readFileSync} from "node:fs";
+import {createRequire} from "node:module";
+import vm from "node:vm";
+const require=createRequire(process.env.EFHC_FRONTEND_DEPENDENCIES || new URL("../../../frontend/package.json",import.meta.url));
+const ts=require("typescript");
+const read=p=>readFileSync(new URL("../../../frontend/src/"+p,import.meta.url),"utf8");
+test("only exact GET log exports wait for file preparation; Bank reports export errors locally",()=>{
+ const code=ts.transpileModule(read("demo/request.ts"),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText;
+ const ctx={exports:{},URL};vm.runInNewContext(code,ctx);
+ const timeout=ctx.exports.demoRequestTimeoutMs;
+ assert.equal(timeout("https://api.example/api/admin/logs/export.csv?scope=bank&rows=100000","GET"),930000);
+ assert.equal(timeout("https://api.example/api/admin/logs/export.xlsx?scope=bank&rows=all","GET"),930000);
+ assert.equal(timeout("https://api.example/api/admin/logs/export.csv","POST"),15000);
+ assert.equal(timeout("https://api.example/api/admin/reports/overview","GET"),15000);
+ assert.equal(timeout("https://api.example/api/admin/logs/export.csv/other","GET"),15000);
+ const bank=read("pages/admin/bank.tsx");
+ const handler=bank.split("async function exportBankLogs")[1].split("useEffect")[0];
+ assert.match(handler,/setExportError\(adminUiErrorMessage\(error, t\)\)/);
+ assert.doesNotMatch(handler,/setMsg\(/);
+ assert.match(handler,/exportInFlight\.current/);
+ assert.match(bank,/Не удалось скачать журнал Банка/);
+ const download=read("services/adminLogExport.service.ts");
+ assert.match(download,/const adminSession = captureAdminSession\(\)/);
+ assert.match(download,/await response\.blob\(\);\s*confirmSession\(\);\s*downloadBlob/);
+ assert.match(download,/parseCsvTable\(await response\.text\(\)\);\s*confirmSession\(\)/);
+});

@@ -109,6 +109,8 @@ export default function AdminBankPage() {
   const [exporting, setExporting] = useState<AdminLogExportFormat | null>(null);
   const [exportRows, setExportRows] = useState<AdminLogExportRows>("100000");
   const [msg, setMsg] = useState<string | null>(null);
+  const [exportError, setExportError] = useState<string | null>(null);
+  const exportInFlight = useRef(false);
 
   const inFlight=useRef(false);
   const alive=useRef(true);
@@ -134,15 +136,17 @@ export default function AdminBankPage() {
   },[adminApiRequest,t]);
 
   async function exportBankLogs(format: AdminLogExportFormat) {
-    if (exporting) return;
+    if (exportInFlight.current) return;
+    exportInFlight.current = true;
     setExporting(format);
-    setMsg(null);
+    setExportError(null);
     try {
       await adminLogExport.mutateAsync({ scope: "bank", format, rows: exportRows });
     } catch (error: unknown) {
-      setMsg(adminUiErrorMessage(error, t));
+      if (alive.current) setExportError(adminUiErrorMessage(error, t));
     } finally {
-      setExporting(null);
+      exportInFlight.current = false;
+      if (alive.current) setExporting(null);
     }
   }
 
@@ -389,6 +393,8 @@ export default function AdminBankPage() {
             <Button variant="secondary" onClick={() => void exportBankLogs("csv")} disabled={Boolean(exporting)} aria-busy={exporting === "csv"}>CSV</Button>
             <Button variant="secondary" onClick={() => void exportBankLogs("xlsx")} disabled={Boolean(exporting)} aria-busy={exporting === "xlsx"}>XLSX</Button>
           </div>
+          {exporting ? <p role="status" data-admin-feedback="notice">Подготовка файла {exporting.toUpperCase()}…</p> : null}
+          {exportError ? <p role="alert" data-admin-feedback="error">Не удалось скачать журнал Банка. {exportError}</p> : null}
         </div>
       </AdminSectionCard>
     </AdminPage>
