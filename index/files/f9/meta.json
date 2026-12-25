@@ -1,1 +1,1 @@
-{"pages":[{"bytes":28721,"max":"tests/frontend/regression/current-tasks-read-contract.test.mjs","min":"backend/app/crud/bank_metrics_snapshot_crud.py","name":"page-0000.json","records":94,"sha256":"bfba153fbf376cedc1720a8a14972cd902610555072f988aa8061726138a7a51"}]}
+{"pages":[{"bytes":29194,"max":"tests/frontend/regression/current-tasks-read-contract.test.mjs","min":"backend/app/crud/bank_metrics_snapshot_crud.py","name":"page-0000.json","records":95,"sha256":"9e15318aa0316b9ce06e936ea086b54a603af8d8ab5196d996e0b9f7b38bb370"}]}
