@@ -513,7 +513,7 @@ export function AdminLogsEventsDashboardRuntime({
     <section
       className="efhc-admin-logs-events-dashboard efhc-admin-section-card rounded-3xl border p-4 grid gap-3 min-w-0"
       data-admin-primitive="section"
-      data-admin-reports-list-mode="global-id-only-v431"
+      data-admin-reports-list-mode="global-id-only"
       data-admin-logs-events-dashboard-runtime="1490"
       data-admin-reports-black-violet="v435"
       data-admin-logs-events-truth="read-only-transfer-log-snapshot"
@@ -536,7 +536,7 @@ export function AdminLogsEventsDashboardRuntime({
           onClick={applyPendingFilters}
         >Применить фильтры</Button>
       </div>
-      <div className="grid grid-cols-2 gap-2" data-admin-log-export-filters="v440">
+      <div className="grid grid-cols-2 gap-2" data-admin-log-export-filters="active">
         <label className="grid gap-1 min-w-0">
           <span className="efhc-admin-control-label">Источник</span>
           <select className="efhc-input w-full min-w-0" value={pendingSource} onChange={(e) => setPendingSource(e.target.value as SourceFilter)}>
@@ -556,7 +556,7 @@ export function AdminLogsEventsDashboardRuntime({
           </select>
         </label>
       </div>
-      <div className="efhc-admin-log-export-strip efhc-admin-reports-export-v440" data-admin-safe-log-export="json-csv-txt-xlsx" data-admin-safe-log-export-filtered="v440">
+      <div className="efhc-admin-log-export-strip" data-admin-safe-log-export="json-csv-txt-xlsx" data-admin-safe-log-export-filtered="v440">
         {(["json", "csv", "txt", "xlsx"] as const).map((format) => (
           <Button key={format} variant="secondary" className="w-full min-w-0" disabled={Boolean(exporting) || !selectionRestored}
             aria-busy={exporting === format} data-admin-safe-log-export={format}
