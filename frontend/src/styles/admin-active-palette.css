@@ -191,7 +191,7 @@ html[data-admin-active-color-theme-id] :is([data-admin-module-root="true"], .efh
 
 /* OWNER: map series toggles retain the small neutral native material from the
    canonical Bank/Bonuses map; ordinary Admin checkboxes keep the active hue. */
-html[data-admin-active-color-theme-id] [data-admin-module-root="true"] .efhc-admin-bank-map-v154_toggles input[type="checkbox"] {
+html[data-admin-active-color-theme-id] [data-admin-module-root="true"] [data-admin-map-toggles="neutral"] input[type="checkbox"] {
   appearance:auto;
   display:inline-block;
   accent-color:#64748b;
@@ -203,18 +203,18 @@ html[data-admin-active-color-theme-id] [data-admin-module-root="true"] .efhc-adm
   opacity:.24 !important;
   filter:grayscale(1) !important;
 }
-html[data-admin-active-color-theme-id] [data-admin-module-root="true"] .efhc-admin-bank-map-v154_toggles input[type="checkbox"]::before {
+html[data-admin-active-color-theme-id] [data-admin-module-root="true"] [data-admin-map-toggles="neutral"] input[type="checkbox"]::before {
   content:none;
 }
-html[data-admin-active-color-theme-id] [data-admin-module-root="true"] .efhc-admin-bank-map-v154_toggles label:hover input[type="checkbox"]:not(:disabled),
-html[data-admin-active-color-theme-id] [data-admin-module-root="true"] .efhc-admin-bank-map-v154_toggles input[type="checkbox"]:focus-visible:not(:disabled) {
+html[data-admin-active-color-theme-id] [data-admin-module-root="true"] [data-admin-map-toggles="neutral"] label:hover input[type="checkbox"]:not(:disabled),
+html[data-admin-active-color-theme-id] [data-admin-module-root="true"] [data-admin-map-toggles="neutral"] input[type="checkbox"]:focus-visible:not(:disabled) {
   opacity:.48 !important;
 }
-html[data-admin-active-color-theme-id] [data-admin-module-root="true"] .efhc-admin-bank-map-v154_toggles input[type="checkbox"]:focus-visible {
+html[data-admin-active-color-theme-id] [data-admin-module-root="true"] [data-admin-map-toggles="neutral"] input[type="checkbox"]:focus-visible {
   outline-color:#64748b;
 }
 @media (forced-colors:active) {
-  html[data-admin-active-color-theme-id] [data-admin-module-root="true"] .efhc-admin-bank-map-v154_toggles input[type="checkbox"] {
+  html[data-admin-active-color-theme-id] [data-admin-module-root="true"] [data-admin-map-toggles="neutral"] input[type="checkbox"] {
     accent-color:auto;
     opacity:1 !important;
     filter:none !important;
