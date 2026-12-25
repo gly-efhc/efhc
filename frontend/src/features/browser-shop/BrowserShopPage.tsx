@@ -278,7 +278,7 @@ function priceAmountOnly(item: BrowserShopCatalogItem, method: PayMethod): strin
 }
 // Display-only comparison uses the same decimal scale as the payable amount.
 // No floating point, no implied former purchase price, no change to checkout.
-function referencePriceAmount(item: BrowserShopCatalogItem, method: PayMethod): string | null {
+function referencePriceAmount(item: BrowserShopCatalogItem, method: PayMethod): { amount: string; discount: string } | null {
   if (!(isVipAnyItem(item) || (itemType(item) === "EFHC_PACKAGE" && !isCustomEfhcPackage(item) && fixedEfhcPackageSlot(item)))) return null;
   if (!isPublished(item) || !methodAllowed(item, method)) return null;
   const decimals = method === "EFHC" ? 8 : 2;
@@ -293,7 +293,7 @@ function referencePriceAmount(item: BrowserShopCatalogItem, method: PayMethod): 
   const referenceText = item.methods?.[method]?.reference_price;
   const reference = parse(referenceText);
   return actual !== null && actual > 0n && reference !== null && reference > actual && referenceText
-    ? referenceText.trim()
+    ? { amount: referenceText.trim(), discount: (((reference - actual) * 100n + reference / 2n) / reference).toString() }
     : null;
 }
 function customRateLabel(item: BrowserShopCatalogItem, method: PayMethod): string {
@@ -451,7 +451,8 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
     if (reference === null) return null;
     return <small className="efhc-shop-reference-price">{t(isVipAnyItem(item)
       ? "portal.browser_shop.base_reference_price"
-      : "portal.browser_shop.calculated_reference_price")}: <s>{reference}</s></small>;
+      : "portal.browser_shop.price_label")}: <s>{reference.amount}</s>
+      {reference.discount !== "0" ? <strong className="efhc-shop-discount"> −{reference.discount}%</strong> : null}</small>;
   }
   const router = useRouter();
   const activeTab: ShopPageView = view;
@@ -823,7 +824,7 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
     : auth.authenticated && linkedGlobalId && accountBalances.data?.global_id === linkedGlobalId
       ? accountBalances.data.main_balance
       : snapshot.snap?.profile.global_id === linkedGlobalId ? snapshot.snap?.profile.main_balance || "—" : "—";
-  const username = visualProof ? "EFHC Player" : (snapshot.snap?.profile.global_id === linkedGlobalId ? snapshot.snap?.profile.username : null) || (linkedGlobalId ? `ID ${linkedGlobalId}` : "EFHC");
+  const username = visualProof ? "EFHC Player" : (snapshot.snap?.profile.global_id === linkedGlobalId ? snapshot.snap?.profile.username : null) || (linkedGlobalId ? "" : "EFHC");
   const linkedWalletChoices = useMemo(
     () => (verifiedCheckoutOwner ? profileQ.data?.wallets || [] : []).filter((wallet: BrowserShopProfileWallet) => wallet.is_active && wallet.proof_verified && Boolean(String(wallet.wallet_address || "").trim())),
     [verifiedCheckoutOwner, profileQ.data?.wallets],
@@ -1643,7 +1644,7 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
 
         {loading ? <LoadingIndicator /> : null}
         <section className="efhc-shop-landing_account" data-account-linked={accountLinked ? "true" : "false"} data-browser-shop-profile={accountLinked ? "connected" : "guest"} data-profile-global-id={linkedGlobalId || "none"} data-wallet-linked={walletLinked ? "true" : "false"}>
-          <div className="efhc-shop-landing_account-copy"><span>{accountLinked ? t("portal.browser_shop.linked") : t("portal.browser_shop.guest")}</span><strong>{username} {linkedGlobalId ? `· Global ID ${linkedGlobalId}` : ""}</strong><small>EFHCm {mainBalance}</small></div>
+          <div className="efhc-shop-landing_account-copy"><span>{accountLinked ? t("portal.browser_shop.linked") : t("portal.browser_shop.guest")}</span><strong>{username}{linkedGlobalId ? `${username ? " · " : ""}Global ID ${linkedGlobalId}` : ""}</strong><small>EFHCm {mainBalance}</small></div>
           <div className="efhc-shop-landing_account-actions">
             {!accountLinked ? <Button onClick={openWebProfile}>{t("portal.browser_shop.login_or_create_profile")}</Button> : null}
             {accountLinked && !token ? <Button onClick={() => void linkWebAccount()} disabled={accessKey.isPending}>{t("portal.browser_shop.connect_web_profile")}</Button> : null}
@@ -1703,7 +1704,7 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
 
         {activeTab === "orders" ? <section className="efhc-shop-account-panel" aria-labelledby="ordersTitle"><header><span>EFHC</span><h1 id="ordersTitle">{t("portal.browser_shop.nav_orders")}</h1><p>{t("portal.browser_shop.orders_detail")}</p></header><div className="efhc-shop-order-list">{paidOrders.slice(0, ordersVisibleCount).map((order) => { const vipMatch = String(order.sku || "").match(/_NUMBER_(\d{4})$/); const vipAny = /VIP.*(?:ANY|NFT)$/i.test(String(order.sku || "")); return <article key={String(order.id)} data-order-detail="true" data-order-detail-id={String(order.id)} tabIndex={0} role="button" onClick={(event) => openOrderDetail(order, event.currentTarget)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); openOrderDetail(order, event.currentTarget); } }}><div><strong>#{String(order.id)}{orderProductLabel(order.sku) ? ` · ${orderProductLabel(order.sku)}` : ""}</strong><small>{vipMatch ? `VIP NFT #${vipMatch[1]}` : vipAny ? t("portal.browser_shop.vip_number_admin_assigns") : new Date(order.created_at).toLocaleString(portugueseLocale ?? undefined)}</small></div><span>{orderStatusLabel(order.status, t)}</span></article>; })}{!paidOrders.length ? <p className="efhc-shop-catalog-empty">{t("portal.browser_shop.orders_empty")}</p> : null}</div>{ordersVisibleCount < paidOrders.length ? <div className="efhc-shop-profile-actions"><Button variant="secondary" onClick={() => setOrdersVisibleCount((count) => count + ORDERS_PAGE)}>{t("portal.browser_shop.show_more_20")}</Button></div> : null}</section> : null}
 
-        {activeTab === "profile" ? <section className="efhc-shop-account-panel" aria-labelledby="profileTitle"><header><span>EFHC</span><h1 id="profileTitle">{t("portal.browser_shop.nav_profile")}</h1><p>{t("portal.browser_shop.profile_detail")}</p></header><div className="efhc-shop-profile-grid"><article><small>{t("portal.browser_shop.name_label")}</small><strong>{username}</strong></article><article><small>Global ID</small><strong>{linkedGlobalId || "—"}</strong></article><article><small>{t("portal.browser_shop.main_balance_label")}</small><strong>{mainBalance} EFHCm</strong></article><article><small>{t("portal.browser_shop.payment_wallet_label")}</small><strong>{paymentWalletAddress ? t("portal.browser_shop.payment_wallet_selected") : t("portal.browser_shop.not_connected")}</strong></article></div><div className="efhc-shop-profile-wallets">{(profileQ.data?.wallets || []).map((wallet, index) => <article key={String(wallet.id)} data-wallet-private-label={String(wallet.id)}><div><strong>{wallet.is_primary ? t("portal.browser_shop.primary_wallet") : `${t("portal.browser_shop.additional_wallet")} ${index + 1}`}</strong><small>{walletPrivateSuffix(wallet.wallet_address) ? `•••• ${walletPrivateSuffix(wallet.wallet_address)}` : t("portal.browser_shop.wallet_address_private")}</small></div></article>)}{!profileQ.data?.wallets?.length ? <p className="efhc-shop-catalog-empty">{t("portal.browser_shop.linked_wallets_empty")}</p> : null}</div><div className="efhc-shop-profile-actions"><Button onClick={openWebProfile}>{t("portal.browser_shop.open_web_profile")}</Button><Button variant="secondary" onClick={() => openWalletChooser(null)}>{paymentWalletAddress ? t("portal.browser_shop.change_wallet") : t("portal.browser_shop.choose_wallet")}</Button></div></section> : null}
+        {activeTab === "profile" ? <section className="efhc-shop-account-panel" aria-labelledby="profileTitle"><header><span>EFHC</span><h1 id="profileTitle">{t("portal.browser_shop.nav_profile")}</h1><p>{t("portal.browser_shop.profile_detail")}</p></header><div className="efhc-shop-profile-grid"><article><small>{t("portal.browser_shop.name_label")}</small><strong>{username || "—"}</strong></article><article><small>Global ID</small><strong>{linkedGlobalId || "—"}</strong></article><article><small>{t("portal.browser_shop.main_balance_label")}</small><strong>{mainBalance} EFHCm</strong></article><article><small>{t("portal.browser_shop.payment_wallet_label")}</small><strong>{paymentWalletAddress ? t("portal.browser_shop.payment_wallet_selected") : t("portal.browser_shop.not_connected")}</strong></article></div><div className="efhc-shop-profile-wallets">{(profileQ.data?.wallets || []).map((wallet, index) => <article key={String(wallet.id)} data-wallet-private-label={String(wallet.id)}><div><strong>{wallet.is_primary ? t("portal.browser_shop.primary_wallet") : `${t("portal.browser_shop.additional_wallet")} ${index + 1}`}</strong><small>{walletPrivateSuffix(wallet.wallet_address) ? `•••• ${walletPrivateSuffix(wallet.wallet_address)}` : t("portal.browser_shop.wallet_address_private")}</small></div></article>)}{!profileQ.data?.wallets?.length ? <p className="efhc-shop-catalog-empty">{t("portal.browser_shop.linked_wallets_empty")}</p> : null}</div><div className="efhc-shop-profile-actions"><Button onClick={openWebProfile}>{t("portal.browser_shop.open_web_profile")}</Button><Button variant="secondary" onClick={() => openWalletChooser(null)}>{paymentWalletAddress ? t("portal.browser_shop.change_wallet") : t("portal.browser_shop.choose_wallet")}</Button></div></section> : null}
 
       </div>
 
@@ -1775,6 +1776,11 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
         }
         .efhc-shop-reference-price s {
           text-decoration: line-through;
+        }
+        .efhc-shop-discount {
+          margin-inline-start: .3rem;
+          white-space: nowrap;
+          font-weight: 600;
         }
         .efhc-shop-catalog-view-toggle {
           display: flex;
