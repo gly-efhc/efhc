@@ -1,1 +1,1 @@
-{"pages":[{"bytes":26776,"max":"tests/frontend/regression/current-admin-user-profile-tabs.test.mjs","min":"backend/app/services/profile_history_service.py","name":"page-0000.json","records":85,"sha256":"ef3ba6ad23514c6f68ac898644d39aec93049428fa054e24cfae9614228854e2"}]}
+{"pages":[{"bytes":26776,"max":"tests/frontend/regression/current-admin-user-profile-tabs.test.mjs","min":"backend/app/services/profile_history_service.py","name":"page-0000.json","records":85,"sha256":"05a5badff3dd3f62516d3578254a04b33d4583974ca46ee04e900a2e737ce7d8"}]}
