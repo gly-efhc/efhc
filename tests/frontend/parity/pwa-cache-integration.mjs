@@ -1758,7 +1758,7 @@ try {
               const stack=document.createElement("div"),list=document.createElement("div");
               const probe=document.createElement("span");
               stack.className="efhc-user-toast-stack";list.className="efhc-user-toast-list";
-              probe.style.borderTopColor="rgba(var(--efhc-ct-accent-rgb), .30)";
+              probe.style.borderTopColor="var(--efhc-ct-border)";
               stack.append(list);shell.append(stack,probe);
               try {
                 const expected=getComputedStyle(probe).borderTopColor;
@@ -1883,7 +1883,7 @@ try {
               fixture.className="efhc-user-toast";
               fixture.dataset.toastKind="success";
               fixture.dataset.toastFrame="theme-border";
-              expected.style.borderColor="rgba(var(--efhc-ct-accent-rgb), .30)";
+              expected.style.borderColor="var(--efhc-ct-border)";
               shell.append(fixture,expected);
               try{return [getComputedStyle(fixture).borderTopColor,getComputedStyle(expected).borderTopColor];}
               finally{fixture.remove();expected.remove();}
