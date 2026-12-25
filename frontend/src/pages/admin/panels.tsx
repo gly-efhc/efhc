@@ -1,4 +1,5 @@
 import React, { FormEvent, useEffect, useRef, useState } from "react";
+import { AdminDecimalText } from "../../components/admin/AdminDecimalText";
 import { adminGlobalIdValue } from "../../lib/adminGlobalIdDisplay";
 import type { GlobalId } from "../../types/identity";
 import { AdminPage } from "../../components/admin/AdminPage";
@@ -149,7 +150,7 @@ function AdminPanelCard(props: {
         </div>
         <div className="efhc-admin-panel-row-v188_metric" data-panel-card-field="generated-kwh">
           <span>Сгенерировано</span>
-          <strong className="tabular-nums">{format8(panel.generated_kwh)} kWh</strong>
+          <strong className="tabular-nums"><AdminDecimalText value={format8(panel.generated_kwh)} /> kWh</strong>
         </div>
         <div className="efhc-admin-panel-row-v188_metric" data-panel-card-field="remaining-countdown">
           <span>Осталось</span>

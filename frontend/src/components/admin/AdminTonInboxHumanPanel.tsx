@@ -470,9 +470,9 @@ export function AdminTonInboxHumanPanel() {
       >
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-2 xl:grid-cols-4" data-admin-efhc-deposits-summary="v394">
           <AdminKpiCard instanceId="deposits-summary-shown" eamFamily="EAM-ADMIN-022" visualPrimitive="ADMIN_SUMMARY_KPI" label="Всего операций" value={(summaryLoading && !summary) || summary?.credited_efhc_operations_count == null ? "—" : String(summary.credited_efhc_operations_count).replace(/\B(?=(\d{3})+(?!\d))/g, " ")} tone="neutral" />
-          <AdminKpiCard instanceId="deposits-summary-attention" eamFamily="EAM-ADMIN-022" visualPrimitive="ADMIN_SUMMARY_KPI" label="Всего EFHC" value={summaryAmount(summary?.credited_efhc_total)} tone="neutral" />
-          <AdminKpiCard instanceId="deposits-summary-next" eamFamily="EAM-ADMIN-022" visualPrimitive="ADMIN_SUMMARY_KPI" label="30 дней" value={summaryAmount(summary?.credited_efhc_30d)} tone="neutral" />
-          <AdminKpiCard instanceId="deposits-summary-state" eamFamily="EAM-ADMIN-022" visualPrimitive="ADMIN_SUMMARY_KPI" label="24 часа EFHC" value={summaryAmount(summary?.credited_efhc_24h)} tone="neutral" />
+          <AdminKpiCard instanceId="deposits-summary-attention" eamFamily="EAM-ADMIN-022" visualPrimitive="ADMIN_SUMMARY_KPI" label="Всего EFHC" value={summaryAmount(summary?.credited_efhc_total)} decimal tone="neutral" />
+          <AdminKpiCard instanceId="deposits-summary-next" eamFamily="EAM-ADMIN-022" visualPrimitive="ADMIN_SUMMARY_KPI" label="30 дней" value={summaryAmount(summary?.credited_efhc_30d)} decimal tone="neutral" />
+          <AdminKpiCard instanceId="deposits-summary-state" eamFamily="EAM-ADMIN-022" visualPrimitive="ADMIN_SUMMARY_KPI" label="24 часа EFHC" value={summaryAmount(summary?.credited_efhc_24h)} decimal tone="neutral" />
         </div>
       </AdminSectionCard>
 

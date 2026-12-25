@@ -390,11 +390,13 @@ export function AdminPanelsDashboardRuntime(
               {
                 label: "Сгенерировано",
                 value: `${generatedTotal} kWh`,
+                decimal: true,
                 hint: "Сумма генерации по текущей выборке.",
               },
               {
                 label: "Базовая скорость",
                 value: `${baseRateTotal} kWh/с`,
+                decimal: true,
                 hint: "Суммарная базовая скорость генерации.",
               },
             ]}

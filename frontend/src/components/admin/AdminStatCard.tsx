@@ -1,9 +1,11 @@
 import { fitAdminLabel } from "./fitAdminLabel";
+import { renderAdminDecimal } from "./AdminDecimalText";
 import React from "react";
 
 export function AdminStatCard(props: {
   label: string;
   value: React.ReactNode;
+  decimal?: boolean;
   hint?: React.ReactNode;
   icon?: React.ReactNode;
   meta?: React.ReactNode;
@@ -23,9 +25,15 @@ export function AdminStatCard(props: {
           <div ref={fitAdminLabel} className="text-xs uppercase tracking-wide text-[color:var(--tg-hint)]">
             {props.label}
           </div>
-          <div className="mt-2 text-2xl font-semibold leading-none" ref={typeof props.value === "string" ? fitAdminLabel : undefined}>
-            {props.value}
-          </div>
+          {props.decimal && typeof props.value === "string" ? (
+            <div className="mt-2 text-2xl font-semibold leading-none" ref={fitAdminLabel}>
+              {renderAdminDecimal(props.value, true)}
+            </div>
+          ) : (
+            <div className="mt-2 text-2xl font-semibold leading-none" ref={typeof props.value === "string" ? fitAdminLabel : undefined}>
+              {props.value}
+            </div>
+          )}
           {props.meta ? (
             <div className="mt-2 text-[11px] font-medium text-[color:var(--tg-text)]/80">
               {props.meta}
