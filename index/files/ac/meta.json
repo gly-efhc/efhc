@@ -1,1 +1,1 @@
-{"pages":[{"bytes":54403,"max":"tests/frontend/regression/current-ordinary-actions-and-tasks-window.test.mjs","min":"backend/app/crud/shop_balance_read_crud.py","name":"page-0000.json","records":158,"sha256":"735db89c09403def676aa3a3013a6bdf3c9956b29a0c4a279344e6701efe6568"}]}
+{"pages":[{"bytes":54368,"max":"tests/frontend/regression/current-ordinary-actions-and-tasks-window.test.mjs","min":"backend/app/crud/shop_balance_read_crud.py","name":"page-0000.json","records":158,"sha256":"89c9a9b62847856b70355242e71e4bb6b372b6606cbebb2e02a13b6bf39346fc"}]}

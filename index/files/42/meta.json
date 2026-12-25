@@ -1,1 +1,1 @@
-{"pages":[{"bytes":28036,"max":"tests/frontend/regression/current-compact-user-actions.test.mjs","min":"backend/app/services/profile_photo_sources_service.py","name":"page-0000.json","records":84,"sha256":"1c5693e35e8edf2b3da2f249019fd9e1fdcba6403dc5db8acc0ea7d3edabcb1a"}]}
+{"pages":[{"bytes":26915,"max":"tests/frontend/regression/current-compact-user-actions.test.mjs","min":"backend/app/services/profile_photo_sources_service.py","name":"page-0000.json","records":82,"sha256":"03e4cc3772cb7d24094ae733e2efaa77afae033aab9a251813039d089b776463"}]}
