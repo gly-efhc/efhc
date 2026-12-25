@@ -385,8 +385,10 @@ body:has(.efhc-independent-shell[data-interface-app-mode="admin"]) > .efhc-modal
   color:inherit;
 }
 .efhc-independent-shell[data-interface-app-mode="admin"] [data-admin-decimal-text="true"] > [data-admin-decimal-part="whole"],
-.efhc-modal-overlay:has([data-admin-decimal-text="true"]) [data-admin-decimal-text="true"] > [data-admin-decimal-part="whole"] {
-  color:var(--efhc-admin-canon-text,var(--tg-text));
+.efhc-modal-overlay:has([data-admin-decimal-text="true"]) [data-admin-decimal-text="true"] > [data-admin-decimal-part="whole"],
+.efhc-independent-shell[data-interface-app-mode="admin"] [data-admin-bank-exact-part="whole"],
+.efhc-independent-shell[data-interface-app-mode="admin"] [data-admin-module-root="true"] [data-admin-summary-layout="compact-stack"] [data-admin-summary-part="value"] {
+  color:#fff8e8;
 }
 .efhc-independent-shell[data-interface-app-mode="admin"] [data-admin-decimal-text="true"] > [data-admin-decimal-part="fraction"],
 .efhc-modal-overlay:has([data-admin-decimal-text="true"]) [data-admin-decimal-text="true"] > [data-admin-decimal-part="fraction"] {

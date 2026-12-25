@@ -356,7 +356,7 @@ export default function AdminBankPage() {
                     <div className="efhc-admin-bank-map-v154_copy">
                       <strong>{row.label}</strong>
                       <span className="efhc-admin-bank-map-v179_amount">
-                        <em className="efhc-admin-bank-map-v179_amount-whole">{integrityReady ? amount.whole : "—"}</em>
+                        <em className="efhc-admin-bank-map-v179_amount-whole" data-admin-bank-exact-part="whole">{integrityReady ? amount.whole : "—"}</em>
                         <em className="efhc-admin-bank-map-v179_amount-fraction">{integrityReady ? amount.fraction : ""}</em>{" "}
                         {row.unit}
                       </span>
