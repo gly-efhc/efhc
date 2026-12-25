@@ -44,7 +44,6 @@ async def run_check_vip_nft_once(
         db,
         batch_size=int(batch_limit),
         force_refresh=bool(force),
-        record_occupied_numbers=collection.get("status") == "observed",
     )
     try:
         await nft_check_service.refresh_admin_credential(db, force=bool(force))
