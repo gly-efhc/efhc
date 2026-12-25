@@ -1046,10 +1046,12 @@ export default function AdminShopPage() {
                     onExpand={selectedUserOrdersWindow.expand}
                     onCollapse={selectedUserOrdersWindow.collapse}
                   />
+                </>
+              ) : null}
                   <div className="flex flex-wrap gap-2" data-admin-orders-selected-global-export={searchedGlobalId}>
                     <Button
                       variant="secondary"
-                      disabled={Boolean(userOrdersExporting)}
+                      disabled={Boolean(userOrdersExporting) || !selectedUserOrders.length || !isExactGlobalId(searchedGlobalId) || searchedGlobalId !== String(selectedGlobalId || "")}
                       onClick={() => void exportSelectedUserOrders("json")}
                       data-admin-orders-export-filter="global-id-json"
                     >
@@ -1057,7 +1059,7 @@ export default function AdminShopPage() {
                     </Button>
                     <Button
                       variant="secondary"
-                      disabled={Boolean(userOrdersExporting)}
+                      disabled={Boolean(userOrdersExporting) || !selectedUserOrders.length || !isExactGlobalId(searchedGlobalId) || searchedGlobalId !== String(selectedGlobalId || "")}
                       onClick={() => void exportSelectedUserOrders("csv")}
                       data-admin-orders-export-filter="global-id-csv"
                     >
@@ -1065,15 +1067,13 @@ export default function AdminShopPage() {
                     </Button>
                     <Button
                       variant="secondary"
-                      disabled={Boolean(userOrdersExporting)}
+                      disabled={Boolean(userOrdersExporting) || !selectedUserOrders.length || !isExactGlobalId(searchedGlobalId) || searchedGlobalId !== String(selectedGlobalId || "")}
                       onClick={() => void exportSelectedUserOrders("xlsx")}
                       data-admin-orders-export-filter="global-id-xlsx"
                     >
                       {userOrdersExporting === "xlsx" ? "Скачивание…" : "Скачать XLSX по Global ID"}
                     </Button>
                   </div>
-                </>
-              ) : null}
               {!selectedOrder && userSearchState === "idle" ? (
                 <TelegramEmptyState
                   title="Поиск заказа"

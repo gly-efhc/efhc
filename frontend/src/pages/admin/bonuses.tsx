@@ -321,7 +321,6 @@ export default function AdminBonusesPage() {
           title="Начисления по Global ID"
           data-admin-bonuses-list-mode="global-id-only-v205"
         >
-          {validGlobalId ? (
             <div className="mb-3 flex flex-wrap gap-2" data-admin-bonuses-filtered-export="global-id-json-csv-xlsx-v434">
               <Button variant="secondary" disabled={Boolean(exporting) || !selectedExportGlobalId} onClick={() => void exportFilteredRows("json")} data-admin-bonuses-export-scope={selectedExportGlobalId || "fail-closed"}>
                 {exporting === "json" ? "Подготовка JSON…" : "Скачать JSON по фильтрам"}
@@ -333,7 +332,6 @@ export default function AdminBonusesPage() {
                 {exporting === "xlsx" ? "Подготовка XLSX…" : "Скачать XLSX по фильтрам"}
               </Button>
             </div>
-          ) : null}
 
           {loadMessage ? (
             <TelegramEmptyState

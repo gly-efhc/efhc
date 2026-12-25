@@ -164,12 +164,11 @@ export default function AdminReferralsPage() {
           <TelegramEmptyState title={`Для Global ID ${searchedId} реферальная сводка не найдена`} />
         ) : null}
 
-        {result ? (
-          <AdminSectionCard title={`Global ID ${result.inviter_global_id}`}>
+          <AdminSectionCard title={`Global ID ${result?.inviter_global_id || "—"}`}>
             <div className="divide-y divide-[color:var(--tg-hint)]/15" data-admin-referrals-search-result="v207">
-              <div className="grid gap-1 py-3 sm:grid-cols-[minmax(0,1fr)_auto]"><strong>Пригласил всего</strong><b>{Number(result.active_count || 0) + Number(result.inactive_count || 0)}</b></div>
-              <div className="grid gap-1 py-3 sm:grid-cols-[minmax(0,1fr)_auto]"><strong>Реферальный уровень</strong><b><span data-i18n-fixed-token="Lvl">Lvl</span> {referralLevelForActive(Number(result.active_count || 0))}</b></div>
-              <div className="grid gap-1 py-3 sm:grid-cols-[minmax(0,1fr)_auto]"><strong>Получил бонусов</strong><b className="tabular-nums">{result.total_bonus_efhc} EFHCb</b></div>
+              <div className="grid gap-1 py-3 sm:grid-cols-[minmax(0,1fr)_auto]"><strong>Пригласил всего</strong><b>{result ? Number(result.active_count || 0) + Number(result.inactive_count || 0) : "—"}</b></div>
+              <div className="grid gap-1 py-3 sm:grid-cols-[minmax(0,1fr)_auto]"><strong>Реферальный уровень</strong><b><span data-i18n-fixed-token="Lvl">Lvl</span> {result ? referralLevelForActive(Number(result.active_count || 0)) : "—"}</b></div>
+              <div className="grid gap-1 py-3 sm:grid-cols-[minmax(0,1fr)_auto]"><strong>Получил бонусов</strong><b className="tabular-nums">{result?.total_bonus_efhc || "—"} EFHCb</b></div>
             </div>
             <div className="mt-3 grid grid-cols-4 gap-2" data-admin-referrals-export-strip="equal-width-v451">
               {(["json", "csv", "txt", "xlsx"] as const).map((format) => (
@@ -177,7 +176,7 @@ export default function AdminReferralsPage() {
                   key={format}
                   className="w-full min-w-0"
                   variant="secondary"
-                  disabled={Boolean(exporting) || !searchedId || result.inviter_global_id !== searchedId || String(selectedGlobalId || "") !== searchedId}
+                  disabled={Boolean(exporting) || !result || !searchedId || result.inviter_global_id !== searchedId || String(selectedGlobalId || "") !== searchedId}
                   aria-busy={exporting === format}
                   onClick={() => void exportSelected(format)}
                   data-admin-referrals-single-user-export={`server-scoped-owner-proof-v451-${format}`}
@@ -187,7 +186,6 @@ export default function AdminReferralsPage() {
               ))}
             </div>
           </AdminSectionCard>
-        ) : null}
 
         {!searchedId && !error ? (
           <TelegramEmptyState title="Введите Global ID" />
