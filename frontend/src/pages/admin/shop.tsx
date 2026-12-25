@@ -65,6 +65,9 @@ type CatalogItem = {
   reference_price_ton?: string;
   reference_price_usdt?: string;
   reference_price_efhc?: string;
+  discount_percent_ton?: number | null;
+  discount_percent_usdt?: number | null;
+  discount_percent_efhc?: number | null;
   pay_currencies?: string[];
   category?: string;
   badge?: string;
@@ -612,6 +615,25 @@ export default function AdminShopPage() {
     }
   }
 
+  async function saveCatalogDiscount(code: string, currency: "GRAM" | "USDT" | "EFHC", percent: number): Promise<boolean> {
+    if (!catalogReady || saving) return false;
+    setSaving(true);
+    setMessage(null);
+    try {
+      const result = await adminApiRequest<{updated?: number}>(ADMIN_SHOP_ITEMS_SET_PRICE_PATH, "POST", {
+        idempotencyKey: newIdempotencyKey(), body: { code, discount_currency: currency, discount_percent: percent },
+      });
+      if (result?.updated !== 1) throw new Error("SHOP_ITEM_PRICE_UNAVAILABLE");
+      await loadCatalog("live");
+      return true;
+    } catch (e: unknown) {
+      setMessage(adminUiErrorMessage(e, t));
+      return false;
+    } finally {
+      setSaving(false);
+    }
+  }
+
   async function saveCatalogActivity(code: string | null, active: boolean): Promise<boolean> {
     if (!catalogReady || saving) return false;
     setSaving(true);
@@ -939,6 +961,7 @@ export default function AdminShopPage() {
                 rows={[...ownerCatalog, ...catalog.filter(item => ["EFHC_VIP_NFT_ANY", "EFHC_VIP_NFT"].some(parent => catalogCode(item) === parent + VIP_SELECTED_PRICE_SUFFIX))]}
                 busy={!catalogReady || saving || loading}
                 onPrice={saveCatalogPrice}
+                onDiscount={saveCatalogDiscount}
                 onActivity={saveCatalogActivity}
               />
             </AdminSectionCard>
