@@ -540,11 +540,11 @@ export function AdminVipNftRequestsPanel() {
       data-admin-vip-audit-export="json-csv-txt-xlsx-v442"
       data-admin-vip-auto-open-next="true"
       data-admin-vip-unpaid-orders="nonexistent"
-      data-admin-vip-waiting-tone="subtle-neon-outline"
       data-admin-vip-search-mode="partial-substring"
     >
       <div
-        className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4"
+        className="grid gap-2"
+        data-admin-summary-layout="compact-stack"
         data-admin-vip-nft-map="v211-top-summary"
         data-admin-vip-summary-position="top-v211"
         data-admin-vip-owner-correction="v354"
@@ -555,9 +555,9 @@ export function AdminVipNftRequestsPanel() {
           ["Выдано", counts.issued],
           ["Отклонено", counts.rejected],
         ].map(([label, value], index) => (
-          <div key={String(label)} className="efhc-admin-vip-summary-tile-v354 rounded-xl border p-3" data-owner-violet="true" data-admin-visual-primitive="ADMIN_SUMMARY_KPI" data-eam-family="EAM-ADMIN-017" data-admin-instance={`vip-nft-summary-${["total", "waiting", "issued", "rejected"][index]}`}>
-            <div className="text-xs efhc-text-muted">{label}</div>
-            <strong className="mt-1 block text-xl tabular-nums">{String(value)}</strong>
+          <div key={String(label)} data-admin-visual-primitive="ADMIN_SUMMARY_KPI" data-eam-family="EAM-ADMIN-017" data-admin-instance={`vip-nft-summary-${["total", "waiting", "issued", "rejected"][index]}`}>
+            <div data-admin-summary-part="label" ref={fitAdminLabel}>{label}</div>
+            <strong data-admin-summary-part="value" ref={fitAdminLabel}>{String(value)}</strong>
           </div>
         ))}
       </div>
@@ -606,7 +606,7 @@ export function AdminVipNftRequestsPanel() {
           </Button>
         </div>
 
-        <div className="mb-3 grid grid-cols-2 gap-2" role="group" aria-label="Статус заявки VIP NFT">
+        <div className="mb-3 grid min-w-0 gap-1" data-admin-status-filter-layout="segmented-four" role="group" aria-label="Статус заявки VIP NFT">
           {([
             ["waiting", "Ожидают выдачи"],
             ["issued", "Выдано"],
@@ -616,6 +616,7 @@ export function AdminVipNftRequestsPanel() {
             <Button
               key={key}
               variant={!searchActive && filter === key ? "primary" : "secondary"}
+              aria-pressed={!searchActive && filter === key}
               disabled={busy}
               onClick={() => {
                 closeDecision();
@@ -649,7 +650,7 @@ export function AdminVipNftRequestsPanel() {
         </div>
 
         {items.length ? (
-          <div className="space-y-2" data-admin-vip-request-list="fifo-oldest-first-v211">
+          <div className="space-y-2" data-admin-list-density="compact-framed" data-admin-vip-request-list="fifo-oldest-first-v211">
             <AdminCompactOperationList
               className="efhc-admin-vip-nft-issuance-list"
               rows={requestWindow.visibleItems.map((item) => ({
@@ -661,7 +662,6 @@ export function AdminVipNftRequestsPanel() {
                 onClick: () => openDecision(item),
                 active: decisionOpen && selectedId === item.id,
                 ariaLabel: `Открыть заявку VIP NFT ${item.id}`,
-                tone: normalizedStatus(item) === "PAID_PENDING_MANUAL" ? "neon" : undefined,
               }))}
             />
             <AdminListExpandControl
@@ -706,7 +706,7 @@ export function AdminVipNftRequestsPanel() {
                   : effectiveDeliveryWallet || "Криптокошелёк назначения не определён"}
               </div>
               <div className="mt-2 text-xs efhc-text-muted">
-                Отправляйте NFT только на этот адрес. Это единственный owner-visible wallet в карточке выдачи.
+                Отправляйте NFT только на этот адрес.
               </div>
               <div className="mt-3 flex flex-wrap gap-2">
                 <Button
