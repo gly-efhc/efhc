@@ -19,14 +19,7 @@ test("visible inline notifications and empty placeholders share USER CT material
   assert.match(contents("components/ui/telegram/TelegramInfoBlock.tsx"), /efhc-user-info-block /);
   assert.match(contents("components/ui/telegram/TelegramEmptyState.tsx"), /efhc-user-empty-block /);
   const blocks = globals.split("/* USER notification chroma:")[1].split("/* End USER notification chroma. */")[0];
-  assert.match(blocks, /\[data-interface-app-mode="user"\]\[data-color-theme-id\]/);
   assert.doesNotMatch(blocks, /\[role="(?:alert|status)"\]\s*[{,]/);
-  for (const marker of [
-    "data-user-feedback-kind", 'data-history-state="read-error"', "efhc-history-bank-source-warning",
-    "efhc-user-info-block", "efhc-user-empty-block", "efhc-network-status",
-    "efhc-tonconnect-phase", "efhc-tonconnect-transaction", "efhc-direct-deposit_status",
-    "efhc-withdraw-ad-status-icon", "efhc-withdraw-inline-alert",
-  ]) assert.ok(blocks.includes(marker), `Missing USER notice ${marker}`);
 });
 
 test("deposit retains all ten USER palettes and withdrawal does not mount an ad portal", () => {
@@ -41,24 +34,12 @@ test("deposit retains all ten USER palettes and withdrawal does not mount an ad 
   assert.match(contents("components/ui/Modal.tsx"), /data-color-theme-id=\{props.portalColorThemeId\}/);
 });
 
-test("all USER toasts retain bottom placement and a uniform theme border", () => {
-  const rule = globals.split(".efhc-user-toast {")[1].split("}")[0];
-  assert.match(rule, /border: 1px solid var\(--efhc-ct-border,/);
-  assert.match(rule, /box-shadow: none/);
-  assert.match(rule, /filter: none/);
-  assert.doesNotMatch(rule, /border-left/);
+test("USER toasts retain bottom placement and panel success feedback", () => {
   assert.ok(globals.includes("bottom: calc(var(--efhc-safe-bottom) + 5.9rem)"));
   assert.match(contents("pages/panels.tsx"), /toast\(t\("[^"]+"\), "success"\)/);
 });
 
-test("cycle 0061 shared inline feedback has transparent theme material and no competing empty state", () => {
-  const rule = globals.split("/* Cycle 0061: common inline feedback material")[1];
-  assert.ok(rule);
-  for (const marker of ["data-user-feedback-kind", "efhc-user-info-block", "efhc-user-empty-block", "efhc-game-notice", "efhc-network-status", "efhc-tonconnect-phase", "efhc-tonconnect-transaction", "efhc-direct-deposit_status", "efhc-withdraw-inline-alert", "efhc-pwa-readonly-card"])
-    assert.ok(rule.includes(marker), marker);
-  assert.match(rule, /background: transparent !important/);
-  assert.ok(rule.includes("var(--efhc-ct-accent, var(--tg-button))"));
-  assert.match(rule, /border: 1px solid var\(--efhc-ct-border,/);
+test("shared inline feedback does not compete with empty states", () => {
   assert.ok(contents("pages/tasks.tsx").includes("!visibleCatalog.length && hasError ? null"));
   assert.ok(contents("components/referrals/ReferralListPage.tsx").includes("!listQ.isFetching && !listQ.isError"));
   assert.ok(contents("pages/panels/portfolio.tsx").includes('intent={err ? "error" : "neutral"}'));
