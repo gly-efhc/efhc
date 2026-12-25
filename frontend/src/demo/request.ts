@@ -4,9 +4,11 @@
  */
 export function demoRequestTimeoutMs(url: string, method = "GET"): number {
   const path = new URL(url, "https://invalid.example").pathname;
-  return method.toUpperCase() === "GET" && (
+  const operation = method.toUpperCase();
+  return (operation === "GET" && (
     path === "/api/admin/logs/export.csv" || path === "/api/admin/logs/export.xlsx"
-  ) ? 930_000 : 15_000;
+  )) || (operation === "POST" && path === "/api/admin/logs/export-ticket")
+    ? 930_000 : 15_000;
 }
 export async function demoFetch(url: string, options: RequestInit = {}): Promise<Response> {
   const controller = new AbortController();

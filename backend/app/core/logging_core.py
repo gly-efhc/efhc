@@ -265,7 +265,9 @@ class RedactingFilter(logging.Filter):
         """Возвращает текст с замещёнными секретами."""
         if not text:
             return text
-        redacted = text
+        redacted = re.sub(
+            r"(?i)([?&]download_token=)[^&\s\x22\x27]+", r"\1****", text,
+        )
         redacted = self._secret_assignment_re.sub(
             lambda m: f"{m.group(1)}{m.group(2)}{self.MASK}",
             redacted,

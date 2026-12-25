@@ -8,7 +8,8 @@ import {
 import { AdminCompactOperationList } from "./AdminCompactOperationList";
 import { Button } from "../ui/Button";
 import { adminSafeLoadError } from "../../lib/adminError";
-import { useAdminFirstPage, useAdminLinkedTransport } from "../../queries/useAdminLinkedTransport";
+import { useAdminFirstPage } from "../../queries/useAdminLinkedTransport";
+import { downloadNativeAdminLog } from "../../services/adminLogExport.service";
 import { isAdminVisualProofMode } from "../../proof/visualProofMode";
 import { formatFixedDown } from "../../lib/format";
 import { buildSimpleXlsx, downloadBlob } from "../../lib/export/simpleXlsx";
@@ -391,7 +392,6 @@ export function AdminLogsEventsDashboardRuntime({
   selectionRestored = true,
 }: AdminLogsEventsDashboardRuntimeProps = {}) {
   const visualProof = isAdminVisualProofMode();
-  const adminApiRequest = useAdminLinkedTransport();
   const params = new URLSearchParams({ limit: "20" });
   if (selectedGlobalId) params.set("global_id", selectedGlobalId);
   const page = useAdminFirstPage<TransferLogsOut>(
@@ -472,42 +472,16 @@ export function AdminLogsEventsDashboardRuntime({
         downloadSafeLogs(visibleEvents, format, { source, severity, time });
         return;
       }
-      const collected: TransferLogItem[] = [];
-      const seenIds = new Set<string>();
-      const seenCursors = new Set<string>();
-      let cursor: string | null = null;
-      do {
-        const params = new URLSearchParams({ limit: "80" });
-        if (scopedGlobalId) params.set("global_id", scopedGlobalId);
-        if (cursor) params.set("cursor", cursor);
-        const page = await adminApiRequest<TransferLogsOut>(
-          `${ADMIN_LOGS_TRANSFERS_PATH}?${params.toString()}`,
-          "GET", {}, "live",
-        );
-        if (!page.ok || !Array.isArray(page.items)) throw new Error("admin_logs_export_invalid_page");
-        for (const item of page.items) {
-          if (scopedGlobalId && String(item.global_id || "").trim() !== scopedGlobalId) {
-            throw new Error("admin_logs_export_scope_violation");
-          }
-          const id = String(item.id);
-          if (!seenIds.has(id)) {
-            seenIds.add(id);
-            collected.push(item);
-          }
-        }
-        const next = page.next_cursor || null;
-        if (!next || seenCursors.has(next)) break;
-        seenCursors.add(next);
-        cursor = next;
-      } while (cursor);
-      const exportEvents = collected.map(toEvent).filter(syncEventFilter);
-      downloadSafeLogs(exportEvents, format, { source, severity, time }, scopedGlobalId);
+      await downloadNativeAdminLog({
+        scope: "reports", format, rows: "all", global_id: scopedGlobalId || undefined,
+        source, severity, time,
+      });
     } catch (err: unknown) {
       setExportError(scopedLogErrorMessage(err));
     } finally {
       setExporting(null);
     }
-  }, [adminApiRequest, exporting, selectedGlobalId, severity, source, syncEventFilter, time, visualProof, visibleEvents]);
+  }, [exporting, selectedGlobalId, severity, source, time, visualProof, visibleEvents]);
 
   return (
     <section

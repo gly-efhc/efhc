@@ -19,6 +19,7 @@ import asyncio
 import csv
 import os
 import tempfile
+from collections.abc import AsyncIterator
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Literal
@@ -30,8 +31,14 @@ from app.services.admin.admin_log_export_service import (
     export_headers,
     iter_admin_log_export,
 )
-from fastapi import APIRouter, Depends, HTTPException, Query, status
-from fastapi.responses import FileResponse
+from app.services.admin.admin_native_log_export import (
+    AdminNativeExportRequest,
+    DOWNLOADS,
+    ExportCapacityError,
+    build_native_admin_export,
+)
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
+from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
 from app.schemas.admin.admin_transfer_log_schemas import TransferLogItem, TransferLogsOut
 from app.services.admin.admin_transfer_log_service import list_transfers
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -104,7 +111,7 @@ def _make_export_path(suffix: str) -> Path:
     return Path(name)
 
 
-async def _build_admin_csv(scope: AdminLogExportScope, *, row_limit: int | None) -> Path:
+async def _build_admin_csv(scope: AdminLogExportScope, *, row_limit: int | None, global_id: int | None = None) -> Path:
     path: Path | None = None
     async with _ADMIN_EXPORT_CONCURRENCY:
         try:
@@ -118,7 +125,7 @@ async def _build_admin_csv(scope: AdminLogExportScope, *, row_limit: int | None)
                     csv.writer(handle, lineterminator="\r\n").writerow(
                         export_headers(scope)
                     )
-                async for batch in iter_admin_log_export(scope, row_limit=row_limit):
+                async for batch in iter_admin_log_export(scope, row_limit=row_limit, global_id=global_id):
                     safe_batch = [
                         [_csv_safe(value) for value in row]
                         for row in batch
@@ -149,7 +156,7 @@ def _create_admin_xlsx(scope: AdminLogExportScope) -> tuple[Any, Any]:
     return workbook, sheet
 
 
-async def _build_admin_xlsx(scope: AdminLogExportScope, *, row_limit: int | None) -> Path:
+async def _build_admin_xlsx(scope: AdminLogExportScope, *, row_limit: int | None, global_id: int | None = None) -> Path:
     path: Path | None = None
     async with _ADMIN_EXPORT_CONCURRENCY:
         try:
@@ -160,7 +167,7 @@ async def _build_admin_xlsx(scope: AdminLogExportScope, *, row_limit: int | None
                 workbook, sheet = await asyncio.to_thread(
                     _create_admin_xlsx, scope
                 )
-                async for batch in iter_admin_log_export(scope, row_limit=row_limit):
+                async for batch in iter_admin_log_export(scope, row_limit=row_limit, global_id=global_id):
                     for row in batch:
                         sheet.append(
                             [_csv_safe(value) for value in row]
@@ -180,10 +187,12 @@ async def _build_admin_xlsx(scope: AdminLogExportScope, *, row_limit: int | None
 async def admin_logs_export_csv(
     scope: Literal["bank", "panels"] = Query(...),
     rows: AdminLogExportRows = Query(default="100000"),
+    global_id: ApiExternalGlobalId | None = Query(default=None),
     ctx=Depends(require_admin),
 ) -> FileResponse:
     try:
-        path = await _build_admin_csv(scope, row_limit=_export_row_limit(rows))
+        path = await _build_admin_csv(scope, row_limit=_export_row_limit(rows),
+                                      global_id=int(global_id) if global_id is not None else None)
     except Exception as exc:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
@@ -193,7 +202,8 @@ async def admin_logs_export_csv(
     return FileResponse(
         path=path,
         media_type="text/csv; charset=utf-8",
-        filename=f"EFHC_{scope}_log_{day}.csv",
+        filename=(f"EFHC_{scope}_global_{global_id}_{day}.csv" if global_id is not None
+                  else f"EFHC_{scope}_log_{day}.csv"),
         background=BackgroundTask(_delete_export, str(path)),
     )
 
@@ -205,10 +215,12 @@ async def admin_logs_export_csv(
 async def admin_logs_export_xlsx(
     scope: Literal["bank", "panels"] = Query(...),
     rows: AdminLogExportRows = Query(default="100000"),
+    global_id: ApiExternalGlobalId | None = Query(default=None),
     ctx=Depends(require_admin),
 ) -> FileResponse:
     try:
-        path = await _build_admin_xlsx(scope, row_limit=_export_row_limit(rows))
+        path = await _build_admin_xlsx(scope, row_limit=_export_row_limit(rows),
+                                       global_id=int(global_id) if global_id is not None else None)
     except Exception as exc:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
@@ -221,6 +233,75 @@ async def admin_logs_export_xlsx(
             "application/vnd.openxmlformats-officedocument."
             "spreadsheetml.sheet"
         ),
-        filename=f"EFHC_{scope}_log_{day}.xlsx",
+        filename=(f"EFHC_{scope}_global_{global_id}_{day}.xlsx" if global_id is not None
+                  else f"EFHC_{scope}_log_{day}.xlsx"),
         background=BackgroundTask(_delete_export, str(path)),
     )
+
+@router.post("/export-ticket", summary="Prepare one protected Admin journal download")
+async def admin_logs_export_ticket(
+    body: AdminNativeExportRequest,
+    ctx=Depends(require_admin),
+) -> JSONResponse:
+    path: Path | None = None
+    if body.scope != "reports" and (body.source != "all" or body.severity != "all" or body.time != "latest"):
+        raise HTTPException(status_code=422, detail="ADMIN_LOG_EXPORT_FILTER_INVALID")
+    try:
+        path, filename, media_type = await build_native_admin_export(body)
+        ticket = DOWNLOADS.issue(path, filename, media_type)
+    except (ExportCapacityError, ValueError) as exc:
+        if path is not None:
+            path.unlink(missing_ok=True)
+        raise HTTPException(status_code=503, detail="ADMIN_LOG_EXPORT_CAPACITY") from exc
+    except asyncio.CancelledError:
+        if path is not None:
+            path.unlink(missing_ok=True)
+        raise
+    except Exception as exc:
+        if path is not None:
+            path.unlink(missing_ok=True)
+        raise HTTPException(status_code=503, detail="ADMIN_LOG_EXPORT_UNAVAILABLE") from exc
+    return JSONResponse(
+        {"ticket": ticket, "filename": filename},
+        headers={"Cache-Control": "private, no-store", "Referrer-Policy": "no-referrer"},
+    )
+
+
+@router.get("/export-download", summary="Redeem a prepared Admin journal capability")
+@router.head("/export-download", include_in_schema=False)
+async def admin_logs_export_download(
+    request: Request,
+    download_token: str = Query(..., min_length=43, max_length=43),
+) -> Response:
+    # This opaque short-lived capability authorizes only one already-built
+    # immutable file. It cannot create an export, change filters or read data.
+    grant = DOWNLOADS.lookup(download_token) if request.method == "HEAD" else DOWNLOADS.redeem(download_token)
+    if grant is None:
+        raise HTTPException(status_code=404, detail="ADMIN_LOG_DOWNLOAD_UNAVAILABLE",
+                            headers={"Cache-Control": "private, no-store"})
+    headers = {
+        "Content-Disposition": f'attachment; filename="{grant.filename}"',
+        "Content-Length": str(grant.size),
+        "Content-Type": grant.media_type,
+        "Cache-Control": "private, no-store",
+        "Referrer-Policy": "no-referrer",
+        "X-Content-Type-Options": "nosniff",
+        "Access-Control-Allow-Origin": "https://web.telegram.org",
+        "Accept-Ranges": "none",
+    }
+    if request.method == "HEAD":
+        return Response(headers=headers)
+    try:
+        handle = grant.path.open("rb")
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail="ADMIN_LOG_DOWNLOAD_UNAVAILABLE",
+                            headers={"Cache-Control": "private, no-store"}) from exc
+
+    async def stream() -> AsyncIterator[bytes]:
+        try:
+            while chunk := await asyncio.to_thread(handle.read, 65536):
+                yield chunk
+        finally:
+            handle.close()
+
+    return StreamingResponse(stream(), headers=headers, background=BackgroundTask(handle.close))
