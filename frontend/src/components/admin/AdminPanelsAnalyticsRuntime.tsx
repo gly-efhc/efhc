@@ -156,7 +156,7 @@ export function AdminPanelsAnalyticsRuntime() {
         <AdminKpiCard label={`Созданы · ${rangeLabel(rangeHours)}`} value={metricLabel(created, 0)} hint="Новые панели за выбранный период." tone="info" />
         <AdminKpiCard label="Завершатся ≤7 дней" value={metricLabel(expiring7, 0)} hint="Активные панели рядом с окончанием срока." tone={expiring7 ? "warning" : "success"} />
         <AdminKpiCard label="Завершатся ≤30 дней" value={metricLabel(expiring30, 0)} hint="Планируемое завершение в ближайшие 30 дней." tone={expiring30 ? "warning" : "success"} />
-        <AdminKpiCard label="Сгенерировано" value={`${metricLabel(generated, 4)} kWh`} hint="Суммарная генерация всех панелей." tone="info" />
+        <AdminKpiCard label="Сгенерировано" value={`${metricLabel(generated, 4)} kWh`} decimal hint="Суммарная генерация всех панелей." tone="info" />
       </AdminDashboardGrid>
 
       <div className="grid gap-4 lg:grid-cols-2">

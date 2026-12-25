@@ -305,6 +305,7 @@ export function AdminDomainReportsDashboardRuntime() {
                       key={kpi.key}
                       label={kpi.label}
                       value={formatMetric(report?.snapshot?.[kpi.key])}
+                      decimal
                       hint={kpi.hint}
                       tone={kpi.tone}
                     />

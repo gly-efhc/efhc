@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from "react";
+import { AdminDecimalText } from "./AdminDecimalText";
 import type { GlobalId } from "../../types/identity";
 
 import { formatD8ToHuman, sumScaledDown } from "../../lib/format";
@@ -400,7 +401,7 @@ export function AdminTasksDashboardRuntime(
         />
         <AdminKpiCard
           label="Начисления"
-          value={`${traceCreditAmount} EFHCb`}
+          value={`${traceCreditAmount} EFHCb`} decimal
           meta={`${approvedTraceCredits} начислений`}
           hint="Последние начисления за задания."
           tone="success"
@@ -557,6 +558,7 @@ export function AdminTasksDashboardRuntime(
             {
               label: "5. Начисление бонуса",
               value: `${formatD8ToHuman(selectedBonusTotal)} EFHCb`,
+              decimal: true,
               hint: "Начисления выбранной очереди",
               active: approvedTraceCredits > 0,
             },
@@ -586,7 +588,7 @@ export function AdminTasksDashboardRuntime(
                       #{task.id} · {task.title}
                     </strong>
                     <div className="mt-1 text-xs efhc-text-muted">
-                      {taskKindLabel(task.kind)} · {formatD8ToHuman(task.bonus_efhc || "0")}{" "}
+                      {taskKindLabel(task.kind)} · <AdminDecimalText value={formatD8ToHuman(task.bonus_efhc || "0")} />{" "}
                       EFHCb
                     </div>
                   </div>
@@ -747,7 +749,7 @@ export function AdminReferralsDashboardRuntime(
         />
         <AdminKpiCard
           label="Реферальные бонусы"
-          value={`${totalBonus} EFHCb`}
+          value={`${totalBonus} EFHCb`} decimal
           meta={`${withBonus} пригласивших с бонусом`}
           hint="Сводка не изменяет начисления."
           tone="success"
@@ -879,7 +881,7 @@ export function AdminReferralsDashboardRuntime(
                   <div className="mt-1 text-xs efhc-text-muted">
                     Активные: {item.active_count} · Неактивные:{" "}
                     {item.inactive_count} · Бонус:{" "}
-                    {formatD8ToHuman(item.total_bonus_efhc)} EFHCb
+                    <AdminDecimalText value={formatD8ToHuman(item.total_bonus_efhc)} /> EFHCb
                   </div>
                 </div>
                 <AdminStatusBadge

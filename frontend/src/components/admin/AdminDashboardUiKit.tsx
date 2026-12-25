@@ -1,4 +1,5 @@
 import { fitAdminLabel } from "./fitAdminLabel";
+import { renderAdminDecimal } from "./AdminDecimalText";
 import React from "react";
 import { LoadingIndicator } from "../ui/LoadingIndicator";
 
@@ -74,6 +75,7 @@ type AdminSingleFilterProps = {
 type FlowNode = {
   label: string;
   value: React.ReactNode;
+  decimal?: boolean;
   hint?: React.ReactNode;
   active?: boolean;
   onClick?: () => void;
@@ -82,6 +84,7 @@ type FlowNode = {
 type ActionRow = {
   label: string;
   value: React.ReactNode;
+  decimal?: boolean;
   hint?: React.ReactNode;
 };
 
@@ -148,6 +151,7 @@ type AdminActivityStripProps = React.ComponentProps<
 type AdminStatusCardProps = {
   label: React.ReactNode;
   value: React.ReactNode;
+  decimal?: boolean;
   status?: DashboardPanelStatus;
   tone?: AdminUiTone;
   hint?: React.ReactNode;
@@ -156,7 +160,9 @@ type AdminStatusCardProps = {
 type AdminTrendCardProps = {
   label: React.ReactNode;
   value: React.ReactNode;
+  decimal?: boolean;
   delta?: React.ReactNode;
+  deltaDecimal?: boolean;
   hint?: React.ReactNode;
   tone?: AdminUiTone;
 };
@@ -369,7 +375,7 @@ export function AdminStatusCard(props: AdminStatusCardProps) {
       data-status={props.status ?? "success"}
     >
       <span ref={typeof props.label === "string" ? fitAdminLabel : undefined}>{props.label}</span>
-      <strong ref={typeof props.value === "string" || typeof props.value === "number" ? fitAdminLabel : undefined}>{props.value}</strong>
+      <strong ref={typeof props.value === "string" || typeof props.value === "number" ? fitAdminLabel : undefined}>{renderAdminDecimal(props.value, props.decimal)}</strong>
       {props.hint ? <small>{props.hint}</small> : null}
     </article>
   );
@@ -382,8 +388,8 @@ export function AdminTrendCard(props: AdminTrendCardProps) {
       data-admin-trend-card="1461"
     >
       <span ref={typeof props.label === "string" ? fitAdminLabel : undefined}>{props.label}</span>
-      <strong ref={typeof props.value === "string" || typeof props.value === "number" ? fitAdminLabel : undefined}>{props.value}</strong>
-      {props.delta ? <b>{props.delta}</b> : null}
+      <strong ref={typeof props.value === "string" || typeof props.value === "number" ? fitAdminLabel : undefined}>{renderAdminDecimal(props.value, props.decimal)}</strong>
+      {props.delta ? <b>{renderAdminDecimal(props.delta, props.deltaDecimal)}</b> : null}
       {props.hint ? <small>{props.hint}</small> : null}
     </article>
   );
@@ -463,7 +469,9 @@ export function AdminKpiCard(props: {
   visualPrimitive?: string;
   label: React.ReactNode;
   value: React.ReactNode;
+  decimal?: boolean;
   meta?: React.ReactNode;
+  decimalMeta?: boolean;
   hint?: React.ReactNode;
   tone?: AdminUiTone;
 }) {
@@ -483,9 +491,9 @@ export function AdminKpiCard(props: {
       data-admin-tone={props.tone ?? "primary"}
     >
       <div className="efhc-admin-ui-kpi_label" ref={typeof props.label === "string" ? fitAdminLabel : undefined}>{props.label}</div>
-      <div className="efhc-admin-ui-kpi_value" ref={typeof props.value === "string" || typeof props.value === "number" ? fitAdminLabel : undefined}>{props.value}</div>
+      <div className="efhc-admin-ui-kpi_value" ref={typeof props.value === "string" || typeof props.value === "number" ? fitAdminLabel : undefined}>{renderAdminDecimal(props.value, props.decimal)}</div>
       {props.meta ? (
-        <div className="efhc-admin-ui-kpi_meta">{props.meta}</div>
+        <div className="efhc-admin-ui-kpi_meta">{renderAdminDecimal(props.meta, props.decimalMeta)}</div>
       ) : null}
       {props.hint ? (
         <div className="efhc-admin-ui-kpi_hint">{props.hint}</div>
@@ -659,7 +667,7 @@ export function AdminFlowMapCard(props: {
           const content = (
             <>
               <span ref={fitAdminLabel}>{node.label}</span>
-              <strong ref={typeof node.value === "string" || typeof node.value === "number" ? fitAdminLabel : undefined}>{node.value}</strong>
+              <strong ref={typeof node.value === "string" || typeof node.value === "number" ? fitAdminLabel : undefined}>{renderAdminDecimal(node.value, node.decimal)}</strong>
               {node.hint ? <small>{node.hint}</small> : null}
             </>
           );
@@ -707,7 +715,7 @@ export function AdminActionTable(props: {
       {props.rows.map((row) => (
         <div className="efhc-admin-ui-action-table_row" key={row.label}>
           <span ref={fitAdminLabel}>{row.label}</span>
-          <b ref={typeof row.value === "string" || typeof row.value === "number" ? fitAdminLabel : undefined}>{row.value}</b>
+          <b ref={typeof row.value === "string" || typeof row.value === "number" ? fitAdminLabel : undefined}>{renderAdminDecimal(row.value, row.decimal)}</b>
           {row.hint ? <small>{row.hint}</small> : null}
         </div>
       ))}

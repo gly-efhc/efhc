@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { AdminDecimalText } from "../../components/admin/AdminDecimalText";
 import { useRouter } from "next/router";
 
 import { AdminPage } from "../../components/admin/AdminPage";
@@ -405,7 +406,7 @@ export default function AdminAdsPage() {
                 className="efhc-admin-ads-summary-secondary-v354 grid gap-1 rounded-xl border border-[color:var(--efhc-admin-canon-border)] px-3 py-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center"
               >
                 <div><strong className="text-sm">{label}</strong><div className="text-xs efhc-text-muted">{note}</div></div>
-                <strong className="efhc-admin-ads-summary-value-v354 text-sm tabular-nums sm:text-right">{value}</strong>
+                <strong className="efhc-admin-ads-summary-value-v354 text-sm tabular-nums sm:text-right"><AdminDecimalText value={value} /></strong>
               </div>
             ))}
           </div>
@@ -547,7 +548,7 @@ export default function AdminAdsPage() {
               {period === "custom" ? <div className="mt-3 flex flex-wrap gap-2"><input className={fieldClass()} type="date" value={customFrom} onChange={(e) => setCustomFrom(e.target.value)} aria-label="Начало периода" /><input className={fieldClass()} type="date" value={customTo} onChange={(e) => setCustomTo(e.target.value)} aria-label="Окончание периода" /><Button onClick={() => void selectPeriod("custom")}>Применить период</Button></div> : null}
             </Card>
 
-            <Card title="Эффективность по сервисам"><div className="efhc-admin-table-wrap"><table className="efhc-admin-table"><thead><tr><th>Сервис</th><th>Запросы</th><th>Заполнение</th><th>Показы</th><th>Завершение</th><th>Учтено</th><th>Клики</th><th>Доход</th><th>Доход на 1000</th><th>Нет рекламы</th><th>Резервные переходы</th></tr></thead><tbody>{(dashboard?.providers || []).map((row) => <tr key={String(row.provider)}><td>{String(row.provider)}</td><td>{String(row.requests || 0)}</td><td>{(number(row.fill_rate) * 100).toFixed(1)}%</td><td>{String(row.shows || 0)}</td><td>{(number(row.completion_rate) * 100).toFixed(1)}%</td><td>{(number(row.valued_rate) * 100).toFixed(1)}%</td><td>{String(row.clicks || 0)}</td><td>${String(row.confirmed_revenue_usd || row.estimated_revenue_usd || "0")}</td><td>${String(row.ecpm_usd || "0")} / ${String(row.erpm_usd || "0")}</td><td>{String(row.no_fill || 0)}</td><td>{String(row.fallback_out || 0)}</td></tr>)}</tbody></table></div></Card>
+            <Card title="Эффективность по сервисам"><div className="efhc-admin-table-wrap"><table className="efhc-admin-table"><thead><tr><th>Сервис</th><th>Запросы</th><th>Заполнение</th><th>Показы</th><th>Завершение</th><th>Учтено</th><th>Клики</th><th>Доход</th><th>Доход на 1000</th><th>Нет рекламы</th><th>Резервные переходы</th></tr></thead><tbody>{(dashboard?.providers || []).map((row) => <tr key={String(row.provider)}><td>{String(row.provider)}</td><td>{String(row.requests || 0)}</td><td><AdminDecimalText value={(number(row.fill_rate) * 100).toFixed(1)} />%</td><td>{String(row.shows || 0)}</td><td><AdminDecimalText value={(number(row.completion_rate) * 100).toFixed(1)} />%</td><td><AdminDecimalText value={(number(row.valued_rate) * 100).toFixed(1)} />%</td><td>{String(row.clicks || 0)}</td><td>$<AdminDecimalText value={String(row.confirmed_revenue_usd || row.estimated_revenue_usd || "0")} /></td><td>$<AdminDecimalText value={String(row.ecpm_usd || "0")} /> / $<AdminDecimalText value={String(row.erpm_usd || "0")} /></td><td>{String(row.no_fill || 0)}</td><td>{String(row.fallback_out || 0)}</td></tr>)}</tbody></table></div></Card>
 
             <Card title="Автоматическая оптимизация дохода"><p className="text-sm efhc-text-muted">Рекомендация строится по фактическому доходу на рекламный запрос. Это общий порядок сервисов, а не персональный рейтинг по стране или языку.</p><div className="mt-3 rounded-xl border p-3 text-sm">Рекомендуемый порядок: <b>{optimizer?.recommended_order?.join(" → ") || "пока недостаточно данных"}</b></div><div className="mt-3 flex flex-wrap gap-2"><Button variant="secondary" onClick={() => void loadOptimizer()} disabled={busyAction !== null}>Пересчитать</Button><Button onClick={() => void applyOptimizer()} disabled={!optimizer?.recommended_order?.length || busyAction !== null}>Применить порядок</Button></div></Card>
 

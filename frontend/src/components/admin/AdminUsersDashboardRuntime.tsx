@@ -1,4 +1,5 @@
 import React, { useCallback, useMemo, useState } from "react";
+import { AdminDecimalText } from "./AdminDecimalText";
 
 import { useLargeAdminFilter } from "../../hooks/admin/useLargeAdminFilter";
 import { format8, formatD8ToHuman, sumScaledDown } from "../../lib/format";
@@ -306,27 +307,27 @@ export function AdminUsersDashboardRuntime(
           <div className="efhc-admin-users-dashboard-balance-grid">
             <span>
               <b>Основной баланс</b>
-              <strong>{formatD8ToHuman(usersMainTotal)}</strong>
+              <strong><AdminDecimalText value={formatD8ToHuman(usersMainTotal)} /></strong>
             </span>
             <span>
               <b>Бонусный баланс</b>
-              <strong>{formatD8ToHuman(usersBonusTotal)}</strong>
+              <strong><AdminDecimalText value={formatD8ToHuman(usersBonusTotal)} /></strong>
             </span>
             <span>
               <b>Общий баланс EFHC</b>
-              <strong>{formatD8ToHuman(usersTotalBalance)}</strong>
+              <strong><AdminDecimalText value={formatD8ToHuman(usersTotalBalance)} /></strong>
             </span>
             <span>
               <b>Доступно kWh</b>
-              <strong>{format8(availableKwh)}</strong>
+              <strong><AdminDecimalText value={format8(availableKwh)} /></strong>
             </span>
             <span>
               <b>Сгенерировано kWh</b>
-              <strong>{format8(generatedKwh)}</strong>
+              <strong><AdminDecimalText value={format8(generatedKwh)} /></strong>
             </span>
             <span>
               <b>Баланс выбранного пользователя</b>
-              <strong>{formatD8ToHuman(selectedBalance)}</strong>
+              <strong><AdminDecimalText value={formatD8ToHuman(selectedBalance)} /></strong>
             </span>
           </div>
         </AdminPanelChrome>

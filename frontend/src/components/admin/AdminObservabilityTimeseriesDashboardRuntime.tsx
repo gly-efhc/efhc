@@ -257,7 +257,7 @@ export function AdminObservabilityTimeseriesDashboardRuntime() {
         />
         <AdminKpiCard
           label="Оборот EFHC"
-          value={summaryValue(snapshot.summary, "efhc_transfer_amount_total")}
+          value={summaryValue(snapshot.summary, "efhc_transfer_amount_total")} decimal
           meta="Зачисления + списания"
           hint="Это оборот, не чистый баланс."
           tone="warning"

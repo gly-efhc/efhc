@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { AdminDecimalText } from "./AdminDecimalText";
 
 import { AdminSectionCard } from "./AdminSectionCard";
 import { ADMIN_REPORTS_OVERVIEW_PATH } from "../../lib/api/generated/adminSeams";
@@ -45,13 +46,13 @@ function PanelMapRow(props: {
     <div className="efhc-admin-panels-map-v188_row" data-series={props.tone}>
       <div className="efhc-admin-panels-map-v188_copy">
         <strong>{props.label}</strong>
-        <span>{props.value.toString()}</span>
+        <span><AdminDecimalText value={props.value.toString()} /></span>
       </div>
       <div className="efhc-admin-panels-map-v188_indicator">
         <div className="efhc-admin-panels-map-v188_track" data-admin-progress-track="panel-map" aria-hidden="true">
           <span style={{ width: percent.width }} />
         </div>
-        <b>{percent.label}</b>
+        <b><AdminDecimalText value={percent.label} /></b>
       </div>
     </div>
   );

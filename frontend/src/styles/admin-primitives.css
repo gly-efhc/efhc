@@ -370,3 +370,51 @@ body:has(.efhc-independent-shell[data-interface-app-mode="admin"]) > .efhc-modal
 .efhc-independent-shell[data-interface-app-mode="admin"] [data-admin-shop-price-inline] .efhc-admin-shop-price-action:disabled {
   opacity:.45;
 }
+
+/* OWNER: numeric value material is independent of the selected Admin hue.
+   This only styles the explicitly entered amount spans; no sizing or format changes. */
+.efhc-independent-shell[data-interface-app-mode="admin"] :is([data-admin-decimal-text="true"], [data-admin-decimal-part]),
+.efhc-modal-overlay:has([data-admin-decimal-text="true"]) :is([data-admin-decimal-text="true"], [data-admin-decimal-part]) {
+  display:inline;
+  font:inherit;
+  font-variant-numeric:inherit;
+  letter-spacing:inherit;
+  white-space:inherit;
+  overflow-wrap:inherit;
+  word-break:inherit;
+  color:inherit;
+}
+.efhc-independent-shell[data-interface-app-mode="admin"] [data-admin-decimal-text="true"] > [data-admin-decimal-part="whole"],
+.efhc-modal-overlay:has([data-admin-decimal-text="true"]) [data-admin-decimal-text="true"] > [data-admin-decimal-part="whole"] {
+  color:var(--efhc-admin-canon-text,var(--tg-text));
+}
+.efhc-independent-shell[data-interface-app-mode="admin"] [data-admin-decimal-text="true"] > [data-admin-decimal-part="fraction"],
+.efhc-modal-overlay:has([data-admin-decimal-text="true"]) [data-admin-decimal-text="true"] > [data-admin-decimal-part="fraction"] {
+  color:var(--efhc-admin-canon-text-muted,var(--tg-hint));
+}
+
+/* ADM-00: restore the physical reference home type scale without changing card layout. */
+.efhc-independent-shell[data-interface-app-mode="admin"] .efhc-admin-shell[data-admin-page-marker="ADM-00"] {
+  --efhc-admin-ui-heading:1.18rem;
+}
+.efhc-independent-shell[data-interface-app-mode="admin"] .efhc-admin-shell[data-admin-page-marker="ADM-00"] [data-admin-business-summary="true"] .efhc-admin-stat-card .text-xs.uppercase {
+  font-size:.58rem;
+  line-height:1.2;
+}
+.efhc-independent-shell[data-interface-app-mode="admin"] .efhc-admin-shell[data-admin-page-marker="ADM-00"] [data-admin-business-summary="true"] .efhc-admin-stat-card .font-semibold.leading-none {
+  font-size:.9rem;
+  line-height:1.1;
+  color:var(--efhc-admin-canon-text);
+}
+.efhc-independent-shell[data-interface-app-mode="admin"] .efhc-admin-shell[data-admin-page-marker="ADM-00"] .efhc-admin-home-bank-charts article > span {
+  font-size:.58rem;
+  line-height:1.2;
+}
+.efhc-independent-shell[data-interface-app-mode="admin"] .efhc-admin-shell[data-admin-page-marker="ADM-00"] .efhc-admin-home-bank-charts article > strong {
+  font-size:.86rem;
+  line-height:1.1;
+}
+.efhc-independent-shell[data-interface-app-mode="admin"] .efhc-admin-shell[data-admin-page-marker="ADM-00"] .efhc-admin-home-bank-charts article > b {
+  font-size:.58rem;
+  line-height:1.2;
+}
