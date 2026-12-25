@@ -5,6 +5,7 @@ import { AdminSectionCard } from "../../components/admin/AdminSectionCard";
 import { TelegramInfoBlock } from "../../components/ui/telegram/TelegramInfoBlock";
 import { Button } from "../../components/ui/Button";
 import { Modal } from "../../components/ui/Modal";
+import { AdminConfirmContent } from "../../components/admin/AdminConfirmDialog";
 import {
   adminPath,
   ADMIN_HUB_LINKS_LINK_ID_PATH,
@@ -61,6 +62,7 @@ export default function AdminHubPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [mode, setMode] = useState<HubMutationMode>(null);
+  const [removePending, setRemovePending] = useState<AdminHubLink | null>(null);
   const [selectedId, setSelectedId] = useState<DbId | null>(null);
   const [form, setForm] = useState<HubForm>(EMPTY_FORM);
 
@@ -98,12 +100,16 @@ export default function AdminHubPage() {
   );
 
   function openCreate() {
+    setError(null);
+    setRemovePending(null);
     setSelectedId(null);
     setForm(EMPTY_FORM);
     setMode("create");
   }
 
   function openEdit(item: AdminHubLink) {
+    setError(null);
+    setRemovePending(null);
     setSelectedId(item.id);
     setForm({ title: isFixedHub(item) ? FIXED_HUB_TITLES[item.code] : item.title, url: item.url });
     setMode("edit");
@@ -162,7 +168,7 @@ export default function AdminHubPage() {
   }
 
   async function remove(item: AdminHubLink) {
-    if (typeof window !== "undefined" && !window.confirm(`Удалить «${item.title}» из HUB?`)) return;
+    if (busy || !removePending || removePending.id !== item.id || selected?.id !== item.id || isFixedHub(item)) return;
     setBusy(true);
     setError(null);
     try {
@@ -172,6 +178,7 @@ export default function AdminHubPage() {
         "DELETE",
         { idempotencyKey: newIdempotencyKey() },
       );
+      setRemovePending(null);
       setMode(null);
       await load();
     } catch (e: any) {
@@ -234,7 +241,7 @@ export default function AdminHubPage() {
             </Button>
           )}
         >
-          {error ? <TelegramInfoBlock title="Статус раздела">{error}</TelegramInfoBlock> : null}
+          {!mode && error ? <TelegramInfoBlock title="Статус раздела">{error}</TelegramInfoBlock> : null}
 
           <div className="efhc-admin-hub-list-v252" data-admin-hub-active-list="true">
             {activeItems.map((item, index) => (
@@ -282,11 +289,13 @@ export default function AdminHubPage() {
 
       <Modal
         open={mode !== null}
-        onClose={() => { if (!busy) setMode(null); }}
+        onClose={() => { if (!busy) { setRemovePending(null); setMode(null); } }}
         closeDisabled={busy}
-        title={mode === "create" ? "Добавить ссылку" : selected ? `Редактор: ${selected.title}` : "Редактор ссылки"}
+        title={removePending ? "Удалить ссылку" : mode === "create" ? "Добавить ссылку" : selected ? `Редактор: ${selected.title}` : "Редактор ссылки"}
       >
         <div className="grid gap-3" data-admin-hub-editor-modal="v252">
+          {removePending ? <AdminConfirmContent description={<>Удалить «{removePending.title}» из HUB?{error ? <p role="alert" data-admin-feedback="error" className="mt-2">{error}</p> : null}</>} confirmLabel="Удалить" busy={busy} onCancel={() => setRemovePending(null)} onConfirm={async () => { await remove(removePending); }} /> : <>
+          {error ? <p role="alert" data-admin-feedback="error" className="text-sm">{error}</p> : null}
           <label className="grid gap-1">
             <span className="text-xs text-[color:var(--tg-hint)]">Название</span>
             <input className="efhc-input" readOnly={Boolean(selected && isFixedHub(selected))} value={form.title} onChange={(event) => setForm((prev) => ({ ...prev, title: event.target.value }))} placeholder="Название кнопки" />
@@ -300,10 +309,11 @@ export default function AdminHubPage() {
               {mode === "create" ? "Добавить" : "Сохранить"}
             </Button>
             {mode === "edit" && selected && !isFixedHub(selected) ? (
-              <Button variant="secondary" onClick={() => { void remove(selected); }} disabled={busy}>Удалить</Button>
+              <Button variant="secondary" onClick={() => { setError(null); setRemovePending(selected); }} disabled={busy}>Удалить</Button>
             ) : null}
             <Button variant="secondary" onClick={() => setMode(null)} disabled={busy}>Закрыть</Button>
           </div>
+          </>}
         </div>
       </Modal>
     </AdminPage>

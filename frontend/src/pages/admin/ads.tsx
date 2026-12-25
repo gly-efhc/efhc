@@ -4,6 +4,7 @@ import { useRouter } from "next/router";
 import { AdminPage } from "../../components/admin/AdminPage";
 import { AdminSectionCard } from "../../components/admin/AdminSectionCard";
 import { Button } from "../../components/ui/Button";
+import { AdminConfirmDialog } from "../../components/admin/AdminConfirmDialog";
 import { Card } from "../../components/ui/Card";
 import { TelegramEmptyState } from "../../components/ui/telegram/TelegramEmptyState";
 import { TelegramInfoBlock } from "../../components/ui/telegram/TelegramInfoBlock";
@@ -184,6 +185,7 @@ export default function AdminAdsPage() {
   const [customTo, setCustomTo] = useState("");
   const [loading, setLoading] = useState(false);
   const [busyAction, setBusyAction] = useState<string | null>(null);
+  const [secretDeletePending, setSecretDeletePending] = useState<{ code: string; field: string; title: string } | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -311,8 +313,7 @@ export default function AdminAdsPage() {
   }
 
   async function deleteSecret(field: string): Promise<void> {
-    if (!selected) return;
-    if (!window.confirm("Удалить сохранённый секрет этого рекламного сервиса?")) return;
+    if (!selected || !secretDeletePending || selected.code !== secretDeletePending.code || field !== secretDeletePending.field || busyAction !== null) return;
     await action(`delete-secret:${selected.code}:${field}`, async () => {
       await adminApiRequest(
         adminPath(ADMIN_ADS_PROVIDER_SECRET_DELETE_PATH, { code: selected.code }),
@@ -321,6 +322,7 @@ export default function AdminAdsPage() {
       );
       setMessage("Секрет удалён.");
     });
+    setSecretDeletePending(null);
   }
 
   async function testProvider(mode: "configuration" | "sdk" | "request"): Promise<void> {
@@ -505,7 +507,7 @@ export default function AdminAdsPage() {
                               <Button onClick={() => void replaceSecret(field.name)} disabled={busyAction !== null}>Заменить</Button>
                               <Button
                                 variant="secondary"
-                                onClick={() => void deleteSecret(field.name)}
+                                onClick={() => setSecretDeletePending({ code: selected.code, field: field.name, title: selected.title })}
                                 disabled={!selected.secret_masks[field.name] || busyAction !== null}
                               >
                                 Удалить
@@ -553,6 +555,11 @@ export default function AdminAdsPage() {
           </div>
         </details> : null}
       </div>
+      <AdminConfirmDialog open={Boolean(secretDeletePending && selected?.code === secretDeletePending.code)}
+        title="Удалить сохранённый секрет" busy={busyAction !== null}
+        description={<><p>{secretDeletePending?.title}</p><p className="mt-2">Удалить сохранённые данные поля «{secretDeletePending ? (FIELD_LABELS[secretDeletePending.field] || secretDeletePending.field) : ""}»?</p></>}
+        confirmLabel="Удалить" onCancel={() => { if (busyAction === null) setSecretDeletePending(null); }}
+        onConfirm={async () => { if (secretDeletePending) await deleteSecret(secretDeletePending.field); }} />
     </AdminPage>
   );
 }

@@ -11,6 +11,7 @@ import {
 } from "../../components/admin/AdminTasksEditorPanel";
 import { Button } from "../../components/ui/Button";
 import { Modal } from "../../components/ui/Modal";
+import { AdminConfirmDialog } from "../../components/admin/AdminConfirmDialog";
 import { TelegramEmptyState } from "../../components/ui/telegram/TelegramEmptyState";
 import { TelegramStatusBadge } from "../../components/ui/telegram/TelegramStatusBadge";
 import {
@@ -80,6 +81,7 @@ export default function AdminTasksPage() {
   const [queryText, setQueryText] = useState("");
   const [activeFilter, setActiveFilter] = useState<"all" | "active" | "inactive">("all");
   const [saving, setSaving] = useState(false);
+  const [deletePending, setDeletePending] = useState<{ id: DbId; title: string } | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const taskWindow = useAdminListWindow(tasks, "admin-tasks");
@@ -246,12 +248,21 @@ export default function AdminTasksPage() {
     setEditorMode(null);
   }
 
-  async function confirmDelete(taskId: DbId): Promise<void> {
-    if (!window.confirm("Удалить задание? Если у задания уже есть история, backend запретит удаление — тогда оставьте его выключенным.")) return;
+  function confirmDelete(taskId: DbId): void {
+    if (saving) return;
+    const task = tasks.find((item) => item.id === taskId);
+    if (!task) return;
+    setDeletePending({ id: task.id, title: adminTaskTemplateForRecord(task)?.adminLabel || task.title });
+  }
+
+  async function deleteConfirmedTask(): Promise<void> {
+    if (!deletePending || saving) return;
     try {
-      await deleteTask(taskId);
+      await deleteTask(deletePending.id);
     } catch {
       // deleteTask already exposes the backend-safe message.
+    } finally {
+      setDeletePending(null);
     }
   }
 
@@ -369,6 +380,10 @@ export default function AdminTasksPage() {
           />
         </div> : null}
       </Modal>
+
+      <AdminConfirmDialog open={Boolean(deletePending)} title="Удалить задание" busy={saving}
+        description={<><p>{deletePending?.title}</p><p className="mt-2">Задание с историей выполнения удалить нельзя. Его можно отключить.</p></>}
+        confirmLabel="Удалить" onCancel={() => { if (!saving) setDeletePending(null); }} onConfirm={deleteConfirmedTask} />
 
       {!editorMode && message ? <div className="efhc-admin-task-toast" role="status" aria-live="polite">{message}</div> : null}
     </AdminPage>

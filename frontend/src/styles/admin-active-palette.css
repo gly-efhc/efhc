@@ -211,14 +211,14 @@ html[data-admin-active-color-theme-id] .efhc-independent-shell[data-interface-ap
   box-shadow:none;
 }
 
-/* Hub and Tasks reuse the shared USER portal. Only its Admin material changes. */
-html[data-admin-active-color-theme-id] .efhc-modal-overlay:has([data-admin-workbench-request],[data-admin-gram-reconcile],[data-admin-panel-lifecycle-confirmation]) > .efhc-modal-sheet,
+/* Admin dialogs reuse the shared USER portal. Only its Admin material changes. */
+html[data-admin-active-color-theme-id] .efhc-modal-overlay:has([data-admin-primitive="modal"],[data-admin-prompt-marker],[data-admin-hub-editor-modal],[data-admin-vip-decision-modal],[data-admin-shop-editor-modal],[data-withdraw-decision-modal]) > .efhc-modal-sheet,
 html[data-admin-active-color-theme-id] .efhc-modal-overlay:has([data-admin-hub-editor-modal],[data-admin-task-editor-portal]) > .efhc-modal-sheet {
   background:var(--efhc-admin-active-plane)!important;
   border-color:var(--efhc-admin-canon-border-strong)!important;
   color:var(--efhc-admin-canon-text);
 }
-html[data-admin-active-color-theme-id] .efhc-modal-overlay:has([data-admin-workbench-request],[data-admin-gram-reconcile],[data-admin-panel-lifecycle-confirmation]) :is(.efhc-modal-header,.efhc-modal-close),
+html[data-admin-active-color-theme-id] .efhc-modal-overlay:has([data-admin-primitive="modal"],[data-admin-prompt-marker],[data-admin-hub-editor-modal],[data-admin-vip-decision-modal],[data-admin-shop-editor-modal],[data-withdraw-decision-modal]) :is(.efhc-modal-header,.efhc-modal-close),
 html[data-admin-active-color-theme-id] .efhc-modal-overlay:has([data-admin-hub-editor-modal],[data-admin-task-editor-portal]) :is(.efhc-modal-header,.efhc-modal-close) {
   background:var(--efhc-admin-active-plane)!important;
   border-color:var(--efhc-admin-canon-border)!important;
@@ -240,5 +240,19 @@ html[data-admin-active-color-theme-id] [data-admin-reports-list-mode="global-id-
 html[data-admin-active-color-theme-id] .efhc-admin-shell[data-admin-page-marker="ADM-09"] :is([data-admin-panels-flat-form],[data-panel-card-contract="date-countdown"] [data-panel-card-field]) {
   background:transparent!important;
   border-color:transparent!important;
+  box-shadow:none!important;
+}
+
+/* Shared Admin feedback may appear only on error or empty states. Keep all
+   control and notice material on the same inherited palette. */
+html[data-admin-active-color-theme-id] :is([data-admin-module-root="true"], .efhc-modal-overlay:has([data-admin-primitive="modal"],[data-admin-prompt-marker],[data-admin-hub-editor-modal],[data-admin-vip-decision-modal],[data-admin-shop-editor-modal],[data-withdraw-decision-modal])) :is(.efhc-user-empty-block,.efhc-user-info-block,.efhc-admin-ui-empty,.efhc-admin-ui-error,.efhc-admin-ui-confirmation,[data-admin-feedback]) {
+  text-shadow:none!important;
+  overflow-wrap:anywhere;
+}
+html[data-admin-active-color-theme-id] .efhc-modal-overlay:has([data-admin-primitive="modal"],[data-admin-prompt-marker],[data-admin-hub-editor-modal],[data-admin-vip-decision-modal],[data-admin-shop-editor-modal],[data-withdraw-decision-modal]) :is(.efhc-input,.efhc-btn-primary,.efhc-btn-secondary,.efhc-btn-ghost):not([data-tone]):not([data-admin-tone]) {
+  border-color:var(--efhc-admin-canon-border-strong)!important;
+  background-color:var(--efhc-admin-active-plane)!important;
+  background-image:none!important;
+  color:var(--efhc-admin-canon-text)!important;
   box-shadow:none!important;
 }
