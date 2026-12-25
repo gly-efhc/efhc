@@ -1,1 +1,1 @@
-{"pages":[{"bytes":48508,"max":"tests/backend/unit/test_admin_shop_rate_recalc.py","min":"backend/app/crud/admin/admin_templates_crud.py","name":"page-0000.json","records":151,"sha256":"a2c12e3af983f7f54ed7d8bed550b1f316ef4326ccfe026d8a573460a704d61e"}]}
+{"pages":[{"bytes":48506,"max":"tests/backend/unit/test_admin_shop_rate_recalc.py","min":"backend/app/crud/admin/admin_templates_crud.py","name":"page-0000.json","records":151,"sha256":"42b2fcd7d392c852530f05098b752b4a8e073da711b273c98431993ed2ef8607"}]}

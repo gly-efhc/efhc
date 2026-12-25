@@ -1,1 +1,1 @@
-{"pages":[{"bytes":20239,"max":"tests/integration/test_ton_provider_progress_postgresql.py","min":"backend/app/services/admin/admin_deposit_read_service.py","name":"page-0000.json","records":59,"sha256":"fdba1c032560614d3a9cc96edcf66344ed40a141e787f753cebfcd93c66f15c0"}]}
+{"pages":[{"bytes":20239,"max":"tests/integration/test_ton_provider_progress_postgresql.py","min":"backend/app/services/admin/admin_deposit_read_service.py","name":"page-0000.json","records":59,"sha256":"8dde98fb3d99cc6487fbc34f48f26955bcce72f47c605e062e6798e6286c8a2f"}]}
