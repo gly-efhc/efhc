@@ -716,6 +716,44 @@
         "x-efhc-admin-route": true
       }
     },
+    "/admin/logs/export-download": {
+      "get": {
+        "tags": [
+          "admin:logs"
+        ],
+        "summary": "Admin logs export download",
+        "operationId": "admin_logs_export_download",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "x-efhc-ssot-handler": "admin_logs_export_download",
+        "x-efhc-ssot-file": "backend/app/routes/admin_logs_routes.py",
+        "x-efhc-ssot-line": "270",
+        "x-efhc-generated-from": "backend route source static scan",
+        "x-efhc-admin-route": true
+      }
+    },
+    "/admin/logs/export-ticket": {
+      "post": {
+        "tags": [
+          "admin:logs"
+        ],
+        "summary": "Admin logs export ticket",
+        "operationId": "admin_logs_export_ticket",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "x-efhc-ssot-handler": "admin_logs_export_ticket",
+        "x-efhc-ssot-file": "backend/app/routes/admin_logs_routes.py",
+        "x-efhc-ssot-line": "241",
+        "x-efhc-generated-from": "backend route source static scan",
+        "x-efhc-admin-route": true
+      }
+    },
     "/admin/logs/export.csv": {
       "get": {
         "tags": [

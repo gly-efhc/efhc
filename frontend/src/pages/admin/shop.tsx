@@ -37,7 +37,7 @@ import { ApiError } from "../../lib/api";
 import { useAdminPageGlobalIdSelection } from "../../hooks/admin/useAdminPageGlobalIdSelection";
 import { useAdminLinkedTransport } from "../../queries/useAdminLinkedTransport";
 import { dbIdFromApi, type DbId } from "../../types/db-id";
-import { buildJsonBlobFromTable, buildSimpleXlsx, downloadBlob } from "../../lib/export/simpleXlsx";
+import { downloadNativeAdminLog } from "../../services/adminLogExport.service";
 import type { AdminLogExportFormat, AdminLogExportRows } from "../../services/adminLogExport.service";
 
 type AdminOrdersResponse = {
@@ -207,23 +207,12 @@ function statusOf(item: CatalogItem): string {
 }
 
 function isPaidShopOrderRecord(row: Record<string, unknown>): boolean {
-  const status = String(row.status || "").trim().toUpperCase();
-  return !["", "PENDING", "UNPAID", "CREATED"].includes(status);
+  return typeof row.paid_at === "string" && row.paid_at.trim().length > 0;
 }
 
 function isExactGlobalId(value: string): boolean {
   return /^\d{10}$/.test(value.trim());
 }
-
-function csvCell(value: unknown): string {
-  const text = String(value ?? "");
-  return /[";,\n\r]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
-}
-
-function csvBlob(rows: Array<Array<unknown>>): Blob {
-  return new Blob([`\uFEFF${rows.map((row) => row.map(csvCell).join(";")).join("\r\n")}`], { type: "text/csv;charset=utf-8" });
-}
-
 
 export default function AdminShopPage() {
   const router = useRouter();
@@ -316,38 +305,10 @@ export default function AdminShopPage() {
     setOrdersExporting(format);
     setMessage(null);
     try {
-      const requested = ordersExportRows === "all" ? Number.MAX_SAFE_INTEGER : Number(ordersExportRows);
-      const table: Array<Array<unknown>> = [["ShopOrder ID", "Global ID", "Товар", "Тип", "Статус", "Способ оплаты", "Сумма", "Хэш транзакции", "Создан", "Оплачен", "Выполнен"]];
-      const seen = new Set<string>();
-      let cursor = "";
-      let collected = 0;
-      while (collected < requested) {
-        const params = new URLSearchParams({ limit: "200" });
-        if (cursor) params.set("cursor", cursor);
-        const page = await adminApiRequest<AdminOrdersResponse>(`${ADMIN_SHOP_ORDERS_PATH}?${params.toString()}`, "GET", {}, "live");
-        for (const row of (page.items || []).filter(isPaidShopOrderRecord)) {
-          if (collected >= requested) break;
-          table.push([row.order_id ?? row.id ?? "", row.global_id ?? "", row.item_code ?? row.sku ?? "", row.type ?? "", row.status ?? "", row.payment_method ?? "", row.expected_amount ?? row.quantity_efhc ?? "", row.tx_hash ?? "", row.created_at ?? "", row.paid_at ?? "", row.fulfilled_at ?? ""]);
-          collected += 1;
-        }
-        const next = String(page.next_cursor || "").trim();
-        if (!next || seen.has(next)) break;
-        seen.add(next);
-        cursor = next;
-      }
-      const date = new Date().toISOString().slice(0, 10);
-      const base = `efhc-shop-orders-${date}`;
-      if (format === "json") {
-        downloadBlob(buildJsonBlobFromTable(table, {
-          kind: "efhc_admin_shop_orders_export",
-          generated_at: new Date().toISOString(),
-          global_id: null,
-          rows: ordersExportRows,
-          paid_only: true,
-        }), `${base}.json`);
-      } else if (format === "csv") downloadBlob(csvBlob(table), `${base}.csv`);
-      else downloadBlob(buildSimpleXlsx(table, "Shop orders"), `${base}.xlsx`);
-      setMessage(`Журнал оплаченных заказов подготовлен: ${collected.toLocaleString("ru-RU")} записей.`);
+      const outcome = await downloadNativeAdminLog({
+        scope: "orders", format, rows: ordersExportRows,
+      });
+      if (outcome === "requested") setMessage("Файл журнала подготовлен. Запрос на скачивание передан.");
     } catch (e: any) {
       setMessage(adminUiErrorMessage(e, t));
     } finally {
@@ -552,38 +513,11 @@ export default function AdminShopPage() {
     setUserOrdersExporting(format);
     setMessage(null);
     try {
-      const res = await adminApiRequest<AdminOrder[]>(
-        adminPath(ADMIN_SHOP_ORDERS_USER_GLOBAL_ID_PATH, { global_id: globalId }),
-        "GET",
-      );
-      const paidRows = (res || []).filter((row) => isPaidShopOrderRecord(row as unknown as Record<string, unknown>));
-      if (paidRows.some((row) => String(row.global_id || "").trim() !== globalId)) {
-        throw new Error("admin_shop_selected_export_scope_violation");
-      }
-      const table: Array<Array<unknown>> = [[
-        "ShopOrder ID", "Global ID", "Товар", "Название", "Тип", "Статус", "Способ оплаты", "Сумма",
-        "Хэш транзакции", "Memo", "Fulfillment", "Создан", "Обновлён", "Оплачен", "Выполнен",
-      ]];
-      for (const row of paidRows) {
-        table.push([
-          row.order_id, row.global_id ?? "", row.item_code ?? "", row.item_title ?? "", row.type ?? "", row.status ?? "",
-          row.payment_method ?? "", row.expected_amount ?? row.quantity_efhc ?? "", row.tx_hash ?? "", row.memo ?? "",
-          row.fulfillment_state ?? "", row.created_at ?? "", row.updated_at ?? "", row.paid_at ?? "", row.fulfilled_at ?? "",
-        ]);
-      }
-      const date = new Date().toISOString().slice(0, 10);
-      const base = `efhc-shop-orders-global-${globalId}-${date}`;
-      if (format === "json") {
-        downloadBlob(buildJsonBlobFromTable(table, {
-          kind: "efhc_admin_shop_user_orders_export",
-          generated_at: new Date().toISOString(),
-          global_id: globalId,
-          paid_only: true,
-        }), `${base}.json`);
-      } else if (format === "csv") downloadBlob(csvBlob(table), `${base}.csv`);
-      else downloadBlob(buildSimpleXlsx(table, "User Shop orders"), `${base}.xlsx`);
-      setMessage(`Выгрузка оплаченных заказов Global ID ${globalId}: ${paidRows.length.toLocaleString("ru-RU")} записей.`);
-    } catch (e: any) {
+      const outcome = await downloadNativeAdminLog({
+        scope: "user_orders", format, rows: "all", global_id: globalId,
+      });
+      if (outcome === "requested") setMessage("Файл журнала подготовлен. Запрос на скачивание передан.");
+    } catch (e: unknown) {
       setMessage(adminUiErrorMessage(e, t));
     } finally {
       setUserOrdersExporting(null);
@@ -871,47 +805,22 @@ export default function AdminShopPage() {
   }
 
   async function exportVipNumberMap(format: "json" | "csv" | "xlsx") {
-    let entries = vipNumberMap;
-    if (selectedGlobalId) {
-      const controller = new AbortController();
-      vipExportRequest.current = controller;
-      setVipMapExporting(true);
-      setMessage(null);
-      try {
-        const rows = await readOwnedVipMap(selectedGlobalId, controller.signal);
-        if (controller.signal.aborted) return;
-        setOwnedVipMap({ globalId: selectedGlobalId, rows });
-        entries = rows.filter(matchesVipMapFilter);
-      } catch {
-        if (!controller.signal.aborted) {
-          setOwnedVipMap({ globalId: selectedGlobalId, rows: [], failed: true });
-          setMessage("Не удалось проверить владение VIP NFT. Повторите экспорт позже.");
-        }
-        return;
-      } finally {
-        vipExportRequest.current = null;
-        setVipMapExporting(false);
-      }
-    }
-    const rows: Array<Array<unknown>> = [["vip_number", "state", "global_id", "delivery_wallet"]];
-    for (const entry of entries) rows.push([entry.number, entry.state, entry.owner, entry.deliveryWallet]);
-    const date = new Date().toISOString().slice(0, 10);
-    const base = selectedGlobalId
-      ? `efhc-vip-number-map-global-${selectedGlobalId}-${date}`
-      : `efhc-vip-number-map-${date}`;
-    if (format === "json") {
-      downloadBlob(buildJsonBlobFromTable(rows, {
-        kind: "efhc_admin_vip_number_map_export",
-        generated_at: new Date().toISOString(),
-        ...(selectedGlobalId ? { global_id: selectedGlobalId } : {}),
-        filter: vipMapFilter,
-        search: vipMapSearch.trim(),
-      }), `${base}.json`);
-    } else if (format === "csv") {
-      const text = `\uFEFF${rows.map((row) => row.map(csvCell).join(";")).join("\r\n")}`;
-      downloadBlob(new Blob([text], { type: "text/csv;charset=utf-8" }), `${base}.csv`);
-    } else {
-      downloadBlob(buildSimpleXlsx(rows, "VIP number map"), `${base}.xlsx`);
+    if (vipMapExporting) return;
+    const controller = new AbortController();
+    vipExportRequest.current = controller;
+    setVipMapExporting(true);
+    setMessage(null);
+    try {
+      const outcome = await downloadNativeAdminLog({
+        scope: "vip_map", format, rows: "all", global_id: selectedGlobalId || undefined,
+        map_state: vipMapFilter, map_search: vipMapSearch.trim(),
+      }, { signal: controller.signal });
+      if (outcome === "requested") setMessage("Файл карты подготовлен. Запрос на скачивание передан.");
+    } catch (error: unknown) {
+      if (!controller.signal.aborted) setMessage(adminUiErrorMessage(error, t));
+    } finally {
+      vipExportRequest.current = null;
+      setVipMapExporting(false);
     }
   }
 

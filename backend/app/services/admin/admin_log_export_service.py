@@ -59,9 +59,14 @@ def _iso(value: object) -> str:
     return str(value)
 
 
-async def _bank_batch(before_id: int | None, *, batch_limit: int) -> list[list[str]]:
+async def _bank_batch(before_id: int | None, *, batch_limit: int, global_id: int | None = None) -> list[list[str]]:
     async with db_session() as db:
-        rows = (await crud.read_bank_export_batch(db, before_id, batch_limit)).all()
+        result = (
+            await crud.read_bank_export_batch(db, before_id, batch_limit)
+            if global_id is None
+            else await crud.read_bank_export_batch(db, before_id, batch_limit, global_id=global_id)
+        )
+        rows = result.all()
     return [
         [
             str(int(row.id)),
@@ -82,9 +87,14 @@ async def _bank_batch(before_id: int | None, *, batch_limit: int) -> list[list[s
     ]
 
 
-async def _panels_batch(before_id: int | None, *, batch_limit: int) -> list[list[str]]:
+async def _panels_batch(before_id: int | None, *, batch_limit: int, global_id: int | None = None) -> list[list[str]]:
     async with db_session() as db:
-        rows = (await crud.read_panel_export_batch(db, before_id, batch_limit)).all()
+        result = (
+            await crud.read_panel_export_batch(db, before_id, batch_limit)
+            if global_id is None
+            else await crud.read_panel_export_batch(db, before_id, batch_limit, global_id=global_id)
+        )
+        rows = result.all()
     return [
         [
             str(int(row.id)),
@@ -108,6 +118,7 @@ async def iter_admin_log_export(
     scope: AdminLogExportScope,
     *,
     row_limit: int | None = 100_000,
+    global_id: int | None = None,
 ) -> AsyncIterator[list[list[str]]]:
     """Читать Admin export keyset-порциями до выбранного owner-limit."""
     if row_limit is not None and int(row_limit) not in ADMIN_LOG_EXPORT_ALLOWED_ROWS:
@@ -124,16 +135,20 @@ async def iter_admin_log_export(
             if remaining is None
             else min(ADMIN_LOG_EXPORT_BATCH_SIZE, remaining)
         )
+        fetch = _bank_batch if scope == "bank" else _panels_batch
         batch = (
-            await _bank_batch(before_id, batch_limit=batch_limit)
-            if scope == "bank"
-            else await _panels_batch(before_id, batch_limit=batch_limit)
+            await fetch(before_id, batch_limit=batch_limit)
+            if global_id is None
+            else await fetch(before_id, batch_limit=batch_limit, global_id=global_id)
         )
         if not batch:
             break
         yield batch
         exported += len(batch)
-        before_id = int(batch[-1][0])
+        next_id = int(batch[-1][0])
+        if before_id is not None and next_id >= before_id:
+            raise RuntimeError("ADMIN_LOG_EXPORT_CURSOR_LOOP")
+        before_id = next_id
         if len(batch) < batch_limit:
             break
 

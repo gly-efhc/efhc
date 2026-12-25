@@ -2052,10 +2052,12 @@ async def purchase_with_efhc(
     }
 
 
-async def admin_list_items(db: AsyncSession) -> list[dict[str, Any]]:
+async def admin_list_items(
+    db: AsyncSession, *, verified_stock: vip_number_inventory_crud.VipNumberStock | None = None,
+) -> list[dict[str, Any]]:
     """Вернуть полный canonical каталог для Admin Shop Editor."""
     rows = (await crud.read_admin_items(db)).mappings().all()
-    stock = await vip_number_inventory_crud.read_stock(db)
+    stock = verified_stock if verified_stock is not None else await vip_number_inventory_crud.read_stock(db)
     context = _catalog_price_context(rows)
     out: list[dict[str, Any]] = []
     for row in rows:
@@ -2157,6 +2159,14 @@ async def admin_list_items(db: AsyncSession) -> list[dict[str, Any]]:
 
 async def list_occupied_vip_numbers(db: AsyncSession) -> list[str]:
     return sorted(await vip_number_inventory_crud.read_occupied(db))
+
+async def admin_verified_vip_map_stock(db: AsyncSession) -> tuple[Any, list[dict[str, Any]]]:
+    """Internal native export view from existing verified stock and catalog."""
+    stock = await vip_number_inventory_crud.read_stock(db)
+    if not stock.fresh:
+        raise ValueError("VIP_NUMBER_OWNERSHIP_UNAVAILABLE")
+    return stock, await admin_list_items(db, verified_stock=stock)
+
 
 
 def _admin_normalize_item_status(status: str | None) -> tuple[str, bool]:
@@ -3104,6 +3114,7 @@ async def admin_list_orders(
     status: str | None = None,
     item_type: str | None = None,
     global_id: int | None = None,
+    include_export_snapshot: bool = False,
 ) -> dict[str, Any]:
     """
     Админская витрина заказов с курсорной пагинацией.
@@ -3186,6 +3197,14 @@ async def admin_list_orders(
                 ),
             }
         )
+
+        if include_export_snapshot:
+            # Internal native file adapter only. Ordinary Admin API response
+            # remains unchanged and raw order extra never leaves this service.
+            items[-1].update({
+                "payer_wallet_address": str(extra.get("payer_wallet_address") or "") or None,
+                "delivery_wallet_address": str(extra.get("delivery_wallet_address") or "") or None,
+            })
 
     next_cursor: str | None = None
     if len(rows) > limit:
