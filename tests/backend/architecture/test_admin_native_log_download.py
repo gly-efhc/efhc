@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import csv
+from contextlib import asynccontextmanager
 import io
 import json
 from types import SimpleNamespace
@@ -13,6 +14,7 @@ from openpyxl import load_workbook
 from app import deps
 from app.routes import admin_logs_routes as routes
 from app.services.admin import admin_native_log_export as native
+from app.services.admin import admin_native_export_adapters as adapters
 from app.services.admin.admin_rbac import AdminRole, RBAC
 
 
@@ -130,6 +132,48 @@ def test_native_admin_ticket_protected_immutable_scoped_formats(monkeypatch):
                     store.release(ticket)
                     tickets.remove(ticket)
             assert calls == [(scope, 100, 42) for scope in ("bank", "panels") for _ in range(4)]
+            # The order journal has its own full scope, and payment evidence,
+            # not a status blacklist, determines membership.
+            @asynccontextmanager
+            async def no_database():
+                yield object()
+
+            async def orders(_db, *, limit, cursor, item_type, global_id, include_export_snapshot):
+                assert limit == 200 and cursor is None and item_type is None
+                assert include_export_snapshot is False
+                entries = [
+                    (6, selected_id, "CANCELED", "2026-12-25T01:00:00+00:00"),
+                    (5, wrong_id, "REJECTED", "2026-12-25T01:00:00+00:00"),
+                    (4, selected_id, "CANCELED", None),
+                    (3, wrong_id, "REJECTED", None),
+                    (2, selected_id, "PENDING", None),
+                ]
+                return {"items": [
+                    {"id": key, "global_id": gid, "status": state, "paid_at": paid,
+                     "created_at": f"2026-12-24T00:00:0{key}+00:00"}
+                    for key, gid, state, paid in entries
+                    if global_id is None or int(gid) == global_id
+                ], "next_cursor": None}
+
+            monkeypatch.setattr(adapters, "db_session", no_database)
+            monkeypatch.setattr(adapters, "admin_list_orders", orders)
+            for scope, gid, expected in (
+                ("orders", None, [("6", "CANCELED"), ("5", "REJECTED")]),
+                ("user_orders", selected_id, [("6", "CANCELED")]),
+            ):
+                response = client.post("/admin/logs/export-ticket", json={
+                    "scope": scope, "rows": "all", "format": "json", "global_id": gid,
+                }, headers=owner)
+                assert response.status_code == 200, response.text
+                ticket = response.json()["ticket"]
+                tickets.append(ticket)
+                file_data = client.get("/admin/logs/export-download", params={"download_token": ticket})
+                assert file_data.status_code == 200
+                assert [(item["ShopOrder ID"], item["Статус"])
+                        for item in file_data.json()["items"]] == expected
+                store.release(ticket)
+                tickets.remove(ticket)
+
             leak_wrong_owner = True
             assert client.post("/admin/logs/export-ticket", json=request, headers=owner).status_code == 503
             leak_wrong_owner = False

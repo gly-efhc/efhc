@@ -207,8 +207,7 @@ function statusOf(item: CatalogItem): string {
 }
 
 function isPaidShopOrderRecord(row: Record<string, unknown>): boolean {
-  const status = String(row.status || "").trim().toUpperCase();
-  return !["", "PENDING", "UNPAID", "CREATED"].includes(status);
+  return typeof row.paid_at === "string" && row.paid_at.trim().length > 0;
 }
 
 function isExactGlobalId(value: string): boolean {

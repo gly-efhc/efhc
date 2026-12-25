@@ -157,9 +157,9 @@ _VIP_NUMBER = re.compile(r"^(?!0000)[0-9]{4}$")
 _REASON_NUMBER = re.compile(r"(?:^|\s)\[VIP_NUMBER:([0-9]{4})\](?:\s|$)", re.IGNORECASE)
 
 def _paid_order(item: dict[str, Any]) -> bool:
-    # Preserve the existing predicate until the OWNER confirms the stricter
-    # paid_at evidence policy; never invent a historical payment.
-    return str(item.get("status") or "").strip().upper() not in {"", "PENDING", "UNPAID", "CREATED"}
+    # The server records confirmation at paid_at. A later rejection or
+    # cancellation does not erase that historical payment.
+    return item.get("paid_at") is not None
 
 def _price_d2(value: Any) -> str:
     raw = str(value or "").strip()
