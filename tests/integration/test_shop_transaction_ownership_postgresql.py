@@ -53,6 +53,19 @@ async def test_external_order_откатывается_если_intent_creation_
                 )
             },
         )
+        await db.execute(
+            text(
+                "INSERT INTO efhc_core.shop_items "
+                "(sku, title, quantity_efhc, is_active, extra, created_at, updated_at) "
+                "VALUES ('EFHC_PACKAGE_CUSTOM', 'Rate fixture', 1, TRUE, "
+                "CAST(:extra AS jsonb), NOW(), NOW())"
+            ),
+            {"extra": (
+                '{"item_type":"EFHC_PACKAGE","price_ton":"0.10",'
+                '"pay_currencies":["TON"],'
+                '"status":"live"}'
+            )},
+        )
         await db.commit()
 
         async def wallet_ok(*_args, **_kwargs) -> None:

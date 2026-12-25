@@ -95,6 +95,8 @@ async def admin_set_price(
     reference_price_usdt: Decimal | None = None,
     pay_currencies: list[str] | None = None,
     is_active: bool | None = None,
+    discount_currency: str | None = None,
+    discount_percent: int | None = None,
 ) -> dict[str, Any]:
     return cast(
         dict[str, Any],
@@ -109,6 +111,8 @@ async def admin_set_price(
             reference_price_usdt=reference_price_usdt,
             pay_currencies=pay_currencies,
             is_active=is_active,
+            discount_currency=discount_currency,
+            discount_percent=discount_percent,
         ),
     )
 

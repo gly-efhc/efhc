@@ -43,6 +43,9 @@ class AdminShopItemOut(BaseModel):
     reference_price_efhc: str = ""
     reference_price_ton: str = ""
     reference_price_usdt: str = ""
+    discount_percent_ton: int | None = None
+    discount_percent_usdt: int | None = None
+    discount_percent_efhc: int | None = None
     price_diagnostics: dict[str, str] = Field(default_factory=dict)
     pay_currencies: list[str] = Field(default_factory=list)
     category: str = "other"
@@ -97,6 +100,8 @@ class SetPriceIn(BaseModel):
     reference_price_usdt: Decimal | None = None
     pay_currencies: list[str] | None = None
     is_active: bool | None = None
+    discount_currency: Literal["GRAM", "USDT", "EFHC"] | None = None
+    discount_percent: int | None = Field(default=None, ge=0, le=20, strict=True)
 
     @field_validator("price_ton", "price_usdt", "reference_price_ton", "reference_price_usdt")
     @classmethod

@@ -436,6 +436,8 @@ async def admin_set_item_price(
                 reference_price_usdt=payload.reference_price_usdt,
                 pay_currencies=payload.pay_currencies,
                 is_active=payload.is_active,
+                discount_currency=payload.discount_currency,
+                discount_percent=payload.discount_percent,
             ),
         )
     except ValueError as exc:
