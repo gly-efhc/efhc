@@ -520,6 +520,24 @@ export default function AdminShopPage() {
       if (outcome === "requested") setMessage("Файл журнала подготовлен. Запрос на скачивание передан.");
     } catch (e: unknown) {
       setMessage(adminUiErrorMessage(e, t));
+    } finally {
+      setUserOrdersExporting(null);
+    }
+  }
+
+  async function saveCatalogPrice(code: string, field: PriceField, value: string): Promise<boolean> {
+    if (!catalogReady || saving) return false;
+    setSaving(true);
+    setMessage(null);
+    try {
+      const result = await adminApiRequest<{updated?: number}>(ADMIN_SHOP_ITEMS_SET_PRICE_PATH, "POST", {
+        idempotencyKey: newIdempotencyKey(), body: { code, [field]: value },
+      });
+      if (result?.updated !== 1) throw new Error("SHOP_ITEM_PRICE_UNAVAILABLE");
+      await loadCatalog("live");
+      return true;
+    } catch (e: unknown) {
+      setMessage(adminUiErrorMessage(e, t));
       return false;
     } finally {
       setSaving(false);

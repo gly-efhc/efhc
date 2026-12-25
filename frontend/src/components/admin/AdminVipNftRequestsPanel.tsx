@@ -424,7 +424,7 @@ export function AdminVipNftRequestsPanel() {
       const scopedGlobalId = /^\d{10}$/.test(String(selectedGlobalId || "")) ? String(selectedGlobalId) : "";
       const outcome = await downloadNativeAdminLog({
         scope: "vip_issuance", format, rows: "all", global_id: scopedGlobalId || undefined,
-        vip_status: filter,
+        vip_status: scopedGlobalId ? filter : "all",
       });
       if (outcome === "requested") setNotice("Файл подготовлен. Запрос на скачивание передан.");
     } catch (caught: unknown) {

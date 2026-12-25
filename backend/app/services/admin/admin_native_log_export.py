@@ -71,7 +71,7 @@ class AdminNativeExportRequest(BaseModel):
             raise ValueError("ADMIN_LOG_EXPORT_DATE_INVALID")
         if self.date_from is not None and self.date_to is not None and self.date_from > self.date_to:
             raise ValueError("ADMIN_LOG_EXPORT_DATE_INVALID")
-        if self.scope != "vip_issuance" and self.vip_status != "all":
+        if self.vip_status != "all" and (self.scope != "vip_issuance" or self.global_id is None):
             raise ValueError("ADMIN_LOG_EXPORT_FILTER_INVALID")
         if self.scope != "deposits" and self.wallet_search is not None:
             raise ValueError("ADMIN_LOG_EXPORT_FILTER_INVALID")

@@ -281,7 +281,7 @@ async def _deposit_rows(request: AdminNativeExportRequest) -> AsyncIterator[list
     cursor: int | None = None
     while True:
         async with db_session() as db:
-            page = await list_inbox(db, status=None, q=wallet or None, gid=_owner(request), cursor_id=cursor, safe_limit=100)
+            page = await list_inbox(db, status=None, q=None, gid=_owner(request), cursor_id=cursor, safe_limit=100)
         if not page.ok:
             raise RuntimeError("ADMIN_LOG_EXPORT_INVALID_PAGE")
         for item in page.items:
