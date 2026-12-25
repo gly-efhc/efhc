@@ -212,11 +212,13 @@ html[data-admin-active-color-theme-id] .efhc-independent-shell[data-interface-ap
 }
 
 /* Hub and Tasks reuse the shared USER portal. Only its Admin material changes. */
+html[data-admin-active-color-theme-id] .efhc-modal-overlay:has([data-admin-workbench-request],[data-admin-gram-reconcile]) > .efhc-modal-sheet,
 html[data-admin-active-color-theme-id] .efhc-modal-overlay:has([data-admin-hub-editor-modal],[data-admin-task-editor-portal]) > .efhc-modal-sheet {
   background:var(--efhc-admin-active-plane)!important;
   border-color:var(--efhc-admin-canon-border-strong)!important;
   color:var(--efhc-admin-canon-text);
 }
+html[data-admin-active-color-theme-id] .efhc-modal-overlay:has([data-admin-workbench-request],[data-admin-gram-reconcile]) :is(.efhc-modal-header,.efhc-modal-close),
 html[data-admin-active-color-theme-id] .efhc-modal-overlay:has([data-admin-hub-editor-modal],[data-admin-task-editor-portal]) :is(.efhc-modal-header,.efhc-modal-close) {
   background:var(--efhc-admin-active-plane)!important;
   border-color:var(--efhc-admin-canon-border)!important;
@@ -224,4 +226,13 @@ html[data-admin-active-color-theme-id] .efhc-modal-overlay:has([data-admin-hub-e
 }
 html[data-admin-active-color-theme-id] [data-admin-hub-link-card] :is(button,select,[data-admin-hub-position-field]) {
   border-color:var(--efhc-admin-canon-border)!important;
+}
+
+/* Compact, OWNER-approved Admin reports and Workbench surfaces. */
+html[data-admin-active-color-theme-id] [data-admin-api-workbench-surface] :is([data-admin-api-group],[data-admin-api-row],.efhc-admin-api-result),
+html[data-admin-active-color-theme-id] [data-admin-reports-list-mode="global-id-only"] {
+  border-color:var(--efhc-admin-canon-border)!important;
+  background:var(--efhc-admin-active-plane)!important;
+  color:var(--efhc-admin-canon-text)!important;
+  box-shadow:none;
 }
