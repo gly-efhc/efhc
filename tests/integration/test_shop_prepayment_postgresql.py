@@ -54,6 +54,19 @@ async def _prepare(factory, monkeypatch, key):
                 '"price_usdt":"3.00","pay_currencies":["TON","USDT"]}'
             )},
         )
+        await db.execute(
+            text(
+                "INSERT INTO efhc_core.shop_items "
+                "(sku, title, quantity_efhc, is_active, extra, created_at, updated_at) "
+                "VALUES ('EFHC_PACKAGE_CUSTOM', 'Rate fixture', 1, TRUE, "
+                "CAST(:extra AS jsonb), NOW(), NOW())"
+            ),
+            {"extra": (
+                '{"item_type":"EFHC_PACKAGE","price_ton":"0.20",'
+                '"price_usdt":"0.30","pay_currencies":["TON","USDT"],'
+                '"status":"live"}'
+            )},
+        )
         await db.commit()
 
     wire = f"{int(owner):010d}"
