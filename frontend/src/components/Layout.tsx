@@ -69,6 +69,7 @@ export type LayoutContextValue = {
   isAdmin: boolean;
   /** Presentation only; TEST API authorization remains server controlled. */
   canRenderAdminPage?: boolean;
+  adminHeaderNavigation?: boolean;
   appMode: InterfaceAppMode;
   settings: UserSettings;
   setLang: (l: Lang, edition?: PortugueseLocale) => void;
@@ -288,6 +289,9 @@ export function Layout(
   const [walletModalOpened, setWalletModalOpened] = useState(false);
   const bindingAttemptRef = useRef("");
   const transientAdminPayout = useRef(false);
+  const [adminWalletDialogOpen, setAdminWalletDialogOpen] = useState(false);
+  const [adminWalletError, setAdminWalletError] = useState<string | null>(null);
+  const adminWalletAction = useRef(false);
   const [toasts, setToasts] = useState<
     {
       id: string;
@@ -347,6 +351,17 @@ export function Layout(
   // A stored server binding alone is not a live TonConnect session.
   const walletConnected = Boolean(walletSession && boundSessionWallet);
   const isAdminRoute = router.pathname.startsWith("/admin");
+  const adminHeaderNavigation = isAdminRoute && canRenderAdminPage && authSession.status === "authenticated";
+  const adminPayoutWalletAllowed = (router.pathname === "/admin" || router.pathname.startsWith("/admin/")) && Boolean(props.isAdmin)
+    && authSession.status === "authenticated" && Boolean(authSession.context)
+    && authSession.context?.global_id === globalId;
+  const payoutWalletSessionRevision = getAuthSessionRevision();
+  const currentAdminPayoutContext = useRef({ route: router.pathname, allowed: adminPayoutWalletAllowed });
+  currentAdminPayoutContext.current = { route: router.pathname, allowed: adminPayoutWalletAllowed };
+  useEffect(() => {
+    setAdminWalletDialogOpen(false);
+    setAdminWalletError(null);
+  }, [router.pathname, globalId, adminPayoutWalletAllowed, payoutWalletSessionRevision]);
   // Admin palette owns only its explicitly scoped material, independent of USER attributes.
   useEffect(() => {
     if (!isAdminRoute) return;
@@ -477,7 +492,7 @@ export function Layout(
   // same-tab, same-owner, still-valid server challenge before attempting to
   // cryptographically bind the SDK-restored wallet; never trust this as proof.
   useEffect(() => {
-    if (accountLogin || accountLoginPreparation.current || (transientAdminPayout.current && router.pathname === "/admin/withdrawals")) return;
+    if (accountLogin || accountLoginPreparation.current || transientAdminPayout.current) return;
     if (!globalId || !restoreSettled || !walletSession || hasBoundWallet
       || proofState || activeAdapterId !== "tonconnect") return;
     const recovered = loadPendingTonProof(
@@ -495,7 +510,7 @@ export function Layout(
   useEffect(() => {
     if (
       accountLogin || accountLoginPreparation.current
-      || (transientAdminPayout.current && router.pathname === "/admin/withdrawals")
+      || transientAdminPayout.current
       || !walletSession
       || !proofState
       || hasBoundWallet
@@ -793,20 +808,57 @@ export function Layout(
     return prepared;
   };
 
-  async function openAdminPayoutWallet() {
+  async function openAdminPayoutWallet(replace = false) {
     const authorization = getAuthAuthorizationHeader();
+    const route = currentAdminPayoutContext.current.route;
     const stillCurrent = () => Boolean(authorization && getAuthAuthorizationHeader() === authorization
-      && router.pathname === "/admin/withdrawals");
+      && currentAdminPayoutContext.current.allowed
+      && currentAdminPayoutContext.current.route === route);
     if (!props.isAdmin || authSession.status !== "authenticated" || !authSession.context
       || authSession.context.global_id !== globalId || !stillCurrent()
-      || accountLogin || accountLoginPreparation.current) {
+      || accountLogin || accountLoginPreparation.current || connectionPhase === "verifying") {
       throw new Error("ADMIN_PAYOUT_WALLET_UNAVAILABLE");
     }
     transientAdminPayout.current = true;
     // An explicit payout transport must not consume a stale binding challenge.
+    // This protection survives a return to USER until an explicit binding proof.
     clearPendingTonProof(browserTonProofStorage());
     setProofState(null);
+    if (replace && activeAdapterId === "tonconnect" && walletSession) {
+      await disconnectWallet();
+      if (!stillCurrent()) throw new Error("ADMIN_PAYOUT_WALLET_UNAVAILABLE");
+    }
     await beginAdminPayoutConnection(stillCurrent);
+  }
+
+  async function connectHeaderPayoutWallet(replace = false) {
+    if (!adminPayoutWalletAllowed || adminWalletAction.current) return;
+    adminWalletAction.current = true;
+    const authorization = getAuthAuthorizationHeader();
+    const route = currentAdminPayoutContext.current.route;
+    setAdminWalletDialogOpen(false);
+    setAdminWalletError(null);
+    try {
+      await openAdminPayoutWallet(replace);
+    } catch (error) {
+      if (currentAdminPayoutContext.current.allowed && currentAdminPayoutContext.current.route === route
+          && authorization && getAuthAuthorizationHeader() === authorization) {
+        setAdminWalletError(t(isUserRejected(error) ? "wallet.connection_rejected" : "wallet.connection_failed"));
+        setAdminWalletDialogOpen(true);
+      }
+    } finally {
+      adminWalletAction.current = false;
+    }
+  }
+
+  function openHeaderAdminPayoutWallet() {
+    if (!adminPayoutWalletAllowed || adminWalletAction.current) return;
+    if (activeAdapterId === "tonconnect" && walletSession) {
+      setAdminWalletError(null);
+      setAdminWalletDialogOpen(true);
+    } else {
+      void connectHeaderPayoutWallet();
+    }
   }
 
   async function openWalletConnect(mode: "binding" | "execution_fallback" = "binding", allowSessionReplacement = true, showNotices = allowSessionReplacement) {
@@ -964,6 +1016,7 @@ export function Layout(
         isVip: props.isVip,
         isAdmin: props.isAdmin,
         canRenderAdminPage,
+        adminHeaderNavigation,
         appMode,
         settings: props.settings,
         setLang: props.setLang,
@@ -1049,6 +1102,9 @@ export function Layout(
             openProfile();
           }}
           onDeposit={() => openDeposit()}
+          adminNavigation={adminHeaderNavigation}
+          adminPayoutWalletEnabled={adminPayoutWalletAllowed && restoreSettled}
+          onOpenAdminPayoutWallet={openHeaderAdminPayoutWallet}
           onOpenWallet={openHeaderWallet}
         />
         <NetworkStatus t={t} />
@@ -1163,6 +1219,7 @@ export function Layout(
                   role={item.kind === "error" ? "alert" : "status"}
                   aria-live={item.kind === "error" ? "assertive" : "polite"}
                   aria-atomic="true"
+                  data-admin-layout-toast={isAdminRoute ? item.kind : undefined}
                   data-toast-kind={isAdminRoute ? undefined : item.kind}
                   data-toast-frame={isAdminRoute ? undefined : item.frame}
                   className={isAdminRoute
@@ -1207,6 +1264,21 @@ export function Layout(
                 onClick={() => void submitRegistrationName()}>{t("common.save")}</button>
             </div>
             {registrationError ? <div role="status" data-notification>{t("common.error")}</div> : null}
+          </div>
+        </Modal>
+
+        <Modal open={adminHeaderNavigation && adminPayoutWalletAllowed && adminWalletDialogOpen}
+          onClose={() => setAdminWalletDialogOpen(false)} title="Кошелёк выплат">
+          <div data-admin-primitive="modal" data-admin-payout-wallet-dialog="true" className="grid gap-3">
+            {activeAdapterId === "tonconnect" && walletSession ? (
+              <>
+                <p className="text-sm break-all">{walletSession.address}</p>
+                <button type="button" className="efhc-btn-secondary"
+                  onClick={() => void connectHeaderPayoutWallet(true)}>Сменить кошелёк</button>
+              </>
+            ) : <button type="button" className="efhc-btn-secondary"
+              onClick={() => void connectHeaderPayoutWallet()}>Подключить кошелёк</button>}
+            {adminWalletError ? <p role="alert" data-admin-feedback="error">{adminWalletError}</p> : null}
           </div>
         </Modal>
 
