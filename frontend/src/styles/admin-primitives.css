@@ -297,3 +297,31 @@
   justify-content:flex-end;
   margin-block-start:var(--efhc-admin-ui-gap);
 }
+
+/* Shared USER Modal geometry for Admin Tasks and Hub editors: keep every
+   text baseline inside its padded surface and leave list functions unchanged. */
+body:has(.efhc-independent-shell[data-interface-app-mode="admin"]) > .efhc-modal-overlay[data-modal-portal="body"]:has([data-admin-hub-editor-modal],[data-admin-task-editor-portal]) > .efhc-modal-sheet > .efhc-modal-header {
+  padding:var(--efhc-admin-ui-card-inset)!important;
+  gap:var(--efhc-admin-ui-gap);
+}
+body:has(.efhc-independent-shell[data-interface-app-mode="admin"]) > .efhc-modal-overlay[data-modal-portal="body"]:has([data-admin-hub-editor-modal],[data-admin-task-editor-portal]) > .efhc-modal-sheet > .efhc-modal-body {
+  padding:var(--efhc-admin-ui-card-inset)!important;
+  min-inline-size:0;
+}
+body:has(.efhc-independent-shell[data-interface-app-mode="admin"]) > .efhc-modal-overlay[data-modal-portal="body"]:has([data-admin-hub-editor-modal],[data-admin-task-editor-portal]) .efhc-modal-close {
+  flex:0 0 auto;
+  inline-size:var(--efhc-admin-ui-action-height);
+  block-size:var(--efhc-admin-ui-action-height);
+  border-radius:var(--efhc-admin-ui-control-radius)!important;
+}
+.efhc-independent-shell[data-interface-app-mode="admin"] [data-admin-hub-link-card] {
+  min-inline-size:0;
+  align-items:stretch;
+}
+.efhc-independent-shell[data-interface-app-mode="admin"] [data-admin-hub-link-copy] {
+  min-inline-size:0;
+}
+.efhc-independent-shell[data-interface-app-mode="admin"] [data-admin-hub-link-copy] :is(strong,small) {
+  overflow-wrap:anywhere;
+  white-space:normal;
+}

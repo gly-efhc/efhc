@@ -210,3 +210,18 @@ html[data-admin-active-color-theme-id] .efhc-independent-shell[data-interface-ap
   font-weight:400;
   box-shadow:none;
 }
+
+/* Hub and Tasks reuse the shared USER portal. Only its Admin material changes. */
+html[data-admin-active-color-theme-id] .efhc-modal-overlay:has([data-admin-hub-editor-modal],[data-admin-task-editor-portal]) > .efhc-modal-sheet {
+  background:var(--efhc-admin-active-plane)!important;
+  border-color:var(--efhc-admin-canon-border-strong)!important;
+  color:var(--efhc-admin-canon-text);
+}
+html[data-admin-active-color-theme-id] .efhc-modal-overlay:has([data-admin-hub-editor-modal],[data-admin-task-editor-portal]) :is(.efhc-modal-header,.efhc-modal-close) {
+  background:var(--efhc-admin-active-plane)!important;
+  border-color:var(--efhc-admin-canon-border)!important;
+  color:var(--efhc-admin-canon-text)!important;
+}
+html[data-admin-active-color-theme-id] [data-admin-hub-link-card] :is(button,select,[data-admin-hub-position-field]) {
+  border-color:var(--efhc-admin-canon-border)!important;
+}

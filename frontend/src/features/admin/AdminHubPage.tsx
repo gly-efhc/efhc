@@ -238,7 +238,7 @@ export default function AdminHubPage() {
 
           <div className="efhc-admin-hub-list-v252" data-admin-hub-active-list="true">
             {activeItems.map((item, index) => (
-              <div className="efhc-admin-hub-row-v252" key={String(item.id)}>
+              <div className="efhc-admin-hub-row-v252" data-admin-hub-link-card="true" key={String(item.id)}>
                 <button
                   type="button"
                   className="efhc-admin-hub-row-main-v252"
@@ -246,13 +246,13 @@ export default function AdminHubPage() {
                   disabled={busy}
                   aria-label={`Редактировать ${item.title}`}
                 >
-                  <span className="efhc-admin-hub-row-copy-v252">
+                  <span className="efhc-admin-hub-row-copy-v252" data-admin-hub-link-copy="true">
                     <strong>{isFixedHub(item) ? FIXED_HUB_TITLES[item.code] : item.title}{!item.is_active ? " (скрыта)" : ""}</strong>
                     <small>{item.url}</small>
                   </span>
                   <span aria-hidden="true" className="efhc-admin-hub-row-chevron-v252">›</span>
                 </button>
-                <label className="efhc-admin-hub-position-v252">
+                <label className="efhc-admin-hub-position-v252" data-admin-hub-position-field="true">
                   <span>Позиция</span>
                   <select
                     value={index + 1}
