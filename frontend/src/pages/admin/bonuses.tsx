@@ -20,7 +20,7 @@ import { useT } from "../../hooks/useT";
 import { adminUiErrorMessage } from "../../lib/adminError";
 import { ADMIN_BONUSES_PATH } from "../../lib/api/generated/adminSeams";
 import { formatD8ToHuman } from "../../lib/format";
-import { buildJsonBlobFromTable, buildSimpleXlsx, downloadBlob } from "../../lib/export/simpleXlsx";
+import { downloadNativeAdminLog } from "../../services/adminLogExport.service";
 import { useAdminPageGlobalIdSelection } from "../../hooks/admin/useAdminPageGlobalIdSelection";
 import { useAdminFirstPage, useAdminLinkedTransport } from "../../queries/useAdminLinkedTransport";
 
@@ -133,70 +133,17 @@ export default function AdminBonusesPage() {
     if (filterRestored && !invalidGlobalId) void first.refetch({ cancelRefetch: false });
   }
 
-  async function collectFilteredRowsForExport(): Promise<AdminBonusItem[]> {
-    if (!snapshot || !validGlobalId || invalidGlobalId) return [];
-    const collected: AdminBonusItem[] = [];
-    const seen = new Set<string>();
-    let offset = 0;
-    for (;;) {
-      const q = new URLSearchParams(snapshot.params);
-      q.set("limit", "200");
-      q.set("offset", String(offset));
-      const result = await adminApiRequest<BonusActivity>(
-        `${ADMIN_BONUSES_PATH}?${q.toString()}`,
-        "GET", {}, "live",
-      );
-      if (!result.ok || result.offset !== offset) throw new Error("admin_bonus_export_invalid_page");
-      for (const item of result.items) {
-        if (seen.has(item.event_key)) continue;
-        seen.add(item.event_key);
-        collected.push(item);
-      }
-      if (!hasNextPage(result, source)) break;
-      offset += result.items.length;
-    }
-    return collected;
-  }
-
   async function exportFilteredRows(format: "json" | "csv" | "xlsx") {
     if (!selectedExportGlobalId || !snapshot || exporting) return;
     setExporting(format);
     setLoadMessage("");
     try {
-      const rows = await collectFilteredRowsForExport();
-      if (current.current !== snapshot) return;
-      if (rows.some((item) => String(item.global_id || "").trim() !== selectedExportGlobalId)) {
-        throw new Error("admin_bonus_export_scope_violation");
-      }
-      const header = ["global_id", "created_at", "source", "amount_efhcb", "reason", "username", "admin_global_id"];
-      const table = [
-        header,
-        ...rows.map((item) => [
-          item.global_id,
-          item.created_at,
-          adminBonusSourceLabel(item.source),
-          item.amount,
-          item.reason,
-          item.username || "",
-          item.admin_global_id || "",
-        ]),
-      ];
-      const day = new Date().toISOString().slice(0, 10);
-      const base = `EFHC_bonus_${selectedExportGlobalId}_${day}`;
-      if (format === "json") {
-        const bounds = new URLSearchParams(snapshot.params);
-        downloadBlob(buildJsonBlobFromTable(table, {
-          kind: "efhc_admin_bonus_export",
-          generated_at: new Date().toISOString(),
-          global_id: selectedExportGlobalId,
-          filters: { source, period, date_from: bounds.get("date_from"), date_to: bounds.get("date_to") },
-        }), `${base}.json`);
-      } else if (format === "xlsx") {
-        downloadBlob(buildSimpleXlsx(table, "Начисления EFHCb"), `${base}.xlsx`);
-      } else {
-        const csv = table.map((row) => row.map((value) => `"${String(value ?? "").replace(/"/g, '""')}"`).join(",")).join("\n");
-        downloadBlob(new Blob([csv], { type: "text/csv;charset=utf-8" }), `${base}.csv`);
-      }
+      const bounds = new URLSearchParams(snapshot.params);
+      await downloadNativeAdminLog({
+        scope: "bonuses", format, rows: "all", global_id: selectedExportGlobalId,
+        bonus_source: source, bonus_period: period,
+        date_from: bounds.get("date_from"), date_to: bounds.get("date_to"),
+      }, { stillCurrent: () => current.current === snapshot });
     } catch (e: unknown) {
       setLoadMessage(adminUiErrorMessage(e, t));
     } finally {

@@ -528,6 +528,7 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
     catch { /* The in-page choice still works in privacy mode. */ }
   };
   const [globalMethod, setGlobalMethod] = useState<PayMethod>("TON");
+  const [shopContextRestored, setShopContextRestored] = useState(false);
   const [activeIntentId, setActiveIntentId] = useState<DbId | null>(null);
   const [createdExpiresAt, setCreatedExpiresAt] = useState("");
   const [localError, setLocalError] = useState("");
@@ -612,6 +613,7 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
       }
       setSelectedSku(restored.sku);
       setGlobalMethod(restored.method);
+      setShopContextRestored(true);
     };
     restoreContext();
     // A return to the same checkout URL with an issued token fragment does
@@ -768,7 +770,14 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
     if (!bootstrap?.active_payment || activeIntentId) return;
     setActiveIntentId(bootstrap.active_payment.id);
   }, [activeIntentId, bootstrap?.active_payment]);
-  useEffect(() => { rememberCheckout(token, selectedSku, globalMethod); }, [globalMethod, selectedSku, token]);
+  useEffect(() => {
+    // Next static-route hydration can restore its initial query after the first
+    // render. Synchronize technical checkout metadata only after that router
+    // state and the explicit Shop context have settled; never re-read a URL
+    // method as a currency choice.
+    if (!router.isReady || !shopContextRestored) return;
+    rememberCheckout(token, selectedSku, globalMethod);
+  }, [router.isReady, router.asPath, shopContextRestored, globalMethod, selectedSku, token]);
   useEffect(() => {
     if (!expiresAt || paymentWindowClosed || state === "done" || state === "error") return;
     const id = window.setInterval(() => setNowMs(Date.now()), 1000);

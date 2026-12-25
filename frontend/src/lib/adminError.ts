@@ -18,12 +18,19 @@ const FALLBACKS: Record<string, string> = {
   "admin.errors.action_failed": ACTION_FAILED,
   "admin.errors.load_failed": LOAD_FAILED,
   "admin.errors.data_unavailable_detail": SAFE_DETAIL,
+  "admin.errors.export_capacity": "Недостаточно временного места для полного файла. Выберите меньший объём и повторите.",
+  "admin.errors.export_busy": "Другой файл уже готовится. Дождитесь завершения скачивания.",
 };
 
 export function adminUiError(
   error: unknown,
   fallbackKey = "admin.errors.action_failed",
 ): UiError {
+  if (error instanceof Error && error.message === "ADMIN_LOG_EXPORT_CAPACITY") {
+    fallbackKey = "admin.errors.export_capacity";
+  } else if (error instanceof Error && error.message === "ADMIN_LOG_EXPORT_BUSY") {
+    fallbackKey = "admin.errors.export_busy";
+  }
   const ui = mapErrorToUi(error, fallbackKey);
   if (ui.kind === "auth" || ui.kind === "permission") {
     return ui;

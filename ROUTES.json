@@ -133,6 +133,12 @@
     "/admin/hub/support-links/{link_id}/toggle": [
       "POST"
     ],
+    "/admin/logs/export-download": [
+      "GET"
+    ],
+    "/admin/logs/export-ticket": [
+      "POST"
+    ],
     "/admin/logs/export.csv": [
       "GET"
     ],

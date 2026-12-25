@@ -10,7 +10,7 @@ import {
   ADMIN_SHOP_NFT_REQUESTS_PATH,
   ADMIN_USERS_GLOBAL_ID_PATH,
 } from "../../lib/api/generated/adminSeams";
-import { buildJsonBlobFromTable, buildSimpleXlsx, downloadBlob } from "../../lib/export/simpleXlsx";
+import { downloadNativeAdminLog } from "../../services/adminLogExport.service";
 import { useAdminPageGlobalIdSelection } from "../../hooks/admin/useAdminPageGlobalIdSelection";
 import { useAdminLinkedTransport } from "../../queries/useAdminLinkedTransport";
 import { Button } from "../ui/Button";
@@ -95,13 +95,6 @@ function matchesStatusFilter(item: VipNftRequest, filter: StatusFilter): boolean
   return true;
 }
 
-function issuanceExportStatus(item: VipNftRequest): string {
-  const status = normalizedStatus(item);
-  if (status === "PAID_PENDING_MANUAL") return "НЕ ВЫДАНО";
-  if (status === "APPROVED" || status === "FULFILLED") return "ВЫДАНО";
-  return "ОТКАЗ";
-}
-
 function stateLabel(status: string): string {
   if (status === "PAID_PENDING_MANUAL") return "Ожидает выдачи";
   if (status === "APPROVED" || status === "FULFILLED") return "NFT выдан";
@@ -161,16 +154,6 @@ function requestAgeLabel(item: VipNftRequest): string {
   const days = Math.floor(hours / 24);
   const restHours = hours % 24;
   return `ждёт ${days} д${restHours ? ` ${restHours} ч` : ""}`;
-}
-
-function csvCell(value: unknown): string {
-  const text = String(value ?? "");
-  return /[";,\n\r]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
-}
-
-function csvBlob(rows: Array<Array<unknown>>): Blob {
-  const body = `\uFEFF${rows.map((row) => row.map(csvCell).join(";")).join("\r\n")}`;
-  return new Blob([body], { type: "text/csv;charset=utf-8" });
 }
 
 function normalizedSearch(value: string): string {
@@ -439,84 +422,11 @@ export function AdminVipNftRequestsPanel() {
     setNotice("");
     try {
       const scopedGlobalId = /^\d{10}$/.test(String(selectedGlobalId || "")) ? String(selectedGlobalId) : "";
-      let exportItems: VipNftRequest[];
-      if (scopedGlobalId) {
-        const serverStatuses = filter === "waiting"
-          ? ["PAID_PENDING_MANUAL"]
-          : filter === "issued"
-            ? ["APPROVED", "FULFILLED"]
-            : filter === "rejected"
-              ? ["REJECTED"]
-              : [""];
-        const pages = await Promise.all(serverStatuses.map((status) => fetchAll(status, scopedGlobalId)));
-        const byId = new Map<string, VipNftRequest>();
-        for (const page of pages) {
-          for (const item of page.items) {
-            byId.set(String(item.id), item);
-          }
-        }
-        exportItems = sortVipQueueOldestFirst([...byId.values()]);
-      } else {
-        exportItems = (await fetchAll("", "")).items;
-      }
-      const fallbackWallets = await resolveAuditWallets(exportItems);
-      const rows: Array<Array<unknown>> = [[
-        "order_id",
-        "global_id",
-        "price_d2",
-        "payment_method",
-        "delivery_wallet",
-        "wallet_source",
-        "nft_number",
-        "status",
-        "created_at",
-        "paid_at",
-        "fulfilled_at",
-        "decided_at",
-        "delivery_tx_hash",
-        "decision_reason",
-      ]];
-      for (const item of exportItems) {
-        const orderWallet = String(item.delivery_wallet_address || "").trim();
-        const exactPayer = String(item.payer_wallet_address || "").trim();
-        const linkedWallet = fallbackWallets.get(String(item.global_id || "")) || "";
-        const wallet = orderWallet || exactPayer || linkedWallet;
-        const walletSource = orderWallet ? "order" : exactPayer ? "payer" : linkedWallet ? "linked-account" : "missing";
-        rows.push([
-          String(item.id),
-          item.global_id,
-          businessPriceD2(item.expected_amount),
-          paymentMethodLabel(item.payment_method),
-          wallet,
-          walletSource,
-          issuedVipNumber(item),
-          issuanceExportStatus(item),
-          item.created_at || "",
-          item.paid_at || "",
-          item.fulfilled_at || "",
-          item.nft_delivery?.decided_at || "",
-          item.nft_delivery?.delivery_tx_hash || "",
-          item.nft_delivery?.reason || "",
-        ]);
-      }
-      const date = new Date().toISOString().slice(0, 10);
-      const base = scopedGlobalId ? `efhc-vip-nft-issuance-global-${scopedGlobalId}-${date}` : `efhc-vip-nft-issuance-${date}`;
-      if (format === "json") {
-        downloadBlob(buildJsonBlobFromTable(rows, {
-          kind: "efhc_admin_vip_nft_issuance_export",
-          generated_at: new Date().toISOString(),
-          global_id: scopedGlobalId || null,
-          status_filter: filter,
-        }), `${base}.json`);
-      } else if (format === "csv") {
-        downloadBlob(csvBlob(rows), `${base}.csv`);
-      } else if (format === "txt") {
-        const body = rows.map((row) => row.map((value) => String(value ?? "")).join("\t")).join("\n");
-        downloadBlob(new Blob([body], { type: "text/plain;charset=utf-8" }), `${base}.txt`);
-      } else {
-        downloadBlob(buildSimpleXlsx(rows, "VIP NFT issuance"), `${base}.xlsx`);
-      }
-      setNotice(`Журнал выдачи VIP NFT подготовлен: ${exportItems.length} заявок.`);
+      const outcome = await downloadNativeAdminLog({
+        scope: "vip_issuance", format, rows: "all", global_id: scopedGlobalId || undefined,
+        vip_status: scopedGlobalId ? filter : "all",
+      });
+      if (outcome === "requested") setNotice("Файл подготовлен. Запрос на скачивание передан.");
     } catch (caught: unknown) {
       setNotice(adminUiErrorMessage(caught));
     } finally {

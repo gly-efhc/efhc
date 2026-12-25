@@ -6,7 +6,7 @@ from app.models.transactions_models import EfhcTransferLog
 from sqlalchemy import desc, select
 
 
-async def read_bank_export_batch(db: AsyncSession, before_id: int | None, batch_limit: int):
+async def read_bank_export_batch(db: AsyncSession, before_id: int | None, batch_limit: int, *, global_id: int | None = None):
     stmt = (
         select(
             EfhcTransferLog.id,
@@ -23,12 +23,14 @@ async def read_bank_export_batch(db: AsyncSession, before_id: int | None, batch_
         .order_by(desc(EfhcTransferLog.id))
         .limit(int(batch_limit))
     )
+    if global_id is not None:
+        stmt = stmt.where(EfhcTransferLog.global_id == global_id)
     if before_id is not None:
         stmt = stmt.where(EfhcTransferLog.id < before_id)
     return await db.execute(stmt)
 
 
-async def read_panel_export_batch(db: AsyncSession, before_id: int | None, batch_limit: int):
+async def read_panel_export_batch(db: AsyncSession, before_id: int | None, batch_limit: int, *, global_id: int | None = None):
     stmt = (
         select(
             Panel.id,
@@ -46,6 +48,8 @@ async def read_panel_export_batch(db: AsyncSession, before_id: int | None, batch
         .order_by(desc(Panel.id))
         .limit(int(batch_limit))
     )
+    if global_id is not None:
+        stmt = stmt.where(Panel.global_id == global_id)
     if before_id is not None:
         stmt = stmt.where(Panel.id < before_id)
     return await db.execute(stmt)

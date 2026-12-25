@@ -46,7 +46,7 @@ import {
 import { useT } from "../../hooks/useT";
 import { useAdminPageGlobalIdSelection } from "../../hooks/admin/useAdminPageGlobalIdSelection";
 import { formatD8ToHuman } from "../../lib/format";
-import { buildJsonBlobFromTable, buildSimpleXlsx, downloadBlob } from "../../lib/export/simpleXlsx";
+import { downloadNativeAdminLog } from "../../services/adminLogExport.service";
 import { isGlobalId, parseGlobalId, type GlobalId } from "../../types/identity";
 import {
   adminWithdrawOutcomeLabel,
@@ -160,27 +160,6 @@ function assertWithdrawalOwnerScope(rows: Withdrawal[], selectedGlobalId: string
     throw new Error("admin_withdrawals_global_id_scope_violation");
   }
   return rows;
-}
-
-function withdrawalExportTable(rows: Withdrawal[]): Array<Array<unknown>> {
-  return [
-    [
-      "request_id", "global_id", "amount_efhc", "status", "is_vip", "payout_asset",
-      "external_address", "tx_hash", "created_at", "processed_at", "error_message",
-      "tonconnect_transport_kind", "jetton_master_address", "jetton_decimals",
-      "fee_message_ton_amount",
-    ],
-    ...rows.map((item) => [
-      item.id, item.global_id, item.amount_efhc, item.status, item.is_vip, item.payout_asset,
-      item.external_address || "", item.tx_hash || "", item.created_at, item.processed_at || "",
-      item.error_message || "", item.tonconnect_transport_kind || "", item.jetton_master_address || "",
-      item.jetton_decimals ?? "", item.fee_message_ton_amount || "",
-    ]),
-  ];
-}
-
-function csvCell(value: unknown): string {
-  return `"${String(value ?? "").replace(/"/g, '""')}"`;
 }
 
 type WithdrawalInvestigation = { globalId: GlobalId; requestId: DbId };
@@ -419,65 +398,14 @@ function AdminWithdrawalsContent({ investigation }: { investigation?: Withdrawal
     setDecisionOpen(false);
   }
 
-  async function collectWithdrawalJournal(): Promise<Withdrawal[]> {
-    const collected: Withdrawal[] = [];
-    const seen = new Set<string>();
-    let offset = 0;
-    const pageSize = 500;
-    for (;;) {
-      const q = new URLSearchParams({ limit: String(pageSize), offset: String(offset) });
-      if (selectedGlobalIdText) q.set("global_id", selectedGlobalIdText);
-      const raw = await adminApiRequest<unknown>(
-        `${ADMIN_WITHDRAWALS_PATH}?${q.toString()}`,
-        "GET",
-      );
-      const page = assertWithdrawalOwnerScope(
-        parseAdminWithdrawalListResponse(raw),
-        selectedGlobalIdText,
-      );
-      let added = 0;
-      for (const item of page) {
-        const key = String(item.id);
-        if (seen.has(key)) continue;
-        seen.add(key);
-        collected.push(item);
-        added += 1;
-      }
-      if (page.length < pageSize) break;
-      if (!added) throw new Error("admin_withdrawals_export_pagination_stalled");
-      offset += page.length;
-    }
-    return collected;
-  }
-
   async function exportWithdrawalJournal(format: WithdrawalExportFormat) {
     if (exporting) return;
     setExporting(format);
     setExportError(null);
     try {
-      const rows = await collectWithdrawalJournal();
-      const table = withdrawalExportTable(rows);
-      const day = new Date().toISOString().slice(0, 10);
-      const base = selectedGlobalIdText
-        ? `EFHC_withdrawals_global_${selectedGlobalIdText}_${day}`
-        : `EFHC_withdrawals_log_${day}`;
-      if (format === "json") {
-        downloadBlob(buildJsonBlobFromTable(table, {
-          kind: "efhc_admin_withdrawals_log",
-          generated_at: new Date().toISOString(),
-          global_id: selectedGlobalIdText || null,
-          statuses: ["PENDING", "PAID", "REJECTED", "CANCELED"],
-          source: "GET /admin/withdrawals paginated server scope",
-        }), `${base}.json`);
-      } else if (format === "xlsx") {
-        downloadBlob(buildSimpleXlsx(table, "Выплаты"), `${base}.xlsx`);
-      } else if (format === "txt") {
-        const body = table.map((row) => row.map((value) => String(value ?? "")).join("\t")).join("\n");
-        downloadBlob(new Blob([body], { type: "text/plain;charset=utf-8" }), `${base}.txt`);
-      } else {
-        const body = table.map((row) => row.map(csvCell).join(",")).join("\n");
-        downloadBlob(new Blob([body], { type: "text/csv;charset=utf-8" }), `${base}.csv`);
-      }
+      await downloadNativeAdminLog({
+        scope: "withdrawals", format, rows: "all", global_id: selectedGlobalIdText || undefined,
+      });
     } catch (e: unknown) {
       setExportError(adminUiErrorMessage(e, t));
     } finally {

@@ -2449,7 +2449,17 @@ try {
       await page.getByRole("tab",{name:"Профиль",exact:true}).waitFor({state:"visible"});
       assert.equal(await page.locator(".efhc-shop-site_header a:is([href$='/browser-shop/profile/'],[href$='/browser-shop/profile'])").count(),0);
       const currency=page.getByRole("combobox",{name:"Валюта магазина",exact:true});
-      await page.waitForFunction(() => new URLSearchParams(location.search).get("method")==="TON");
+      const waitCurrency=async(expected,stage)=>{
+        try {
+          await page.waitForFunction(value=>new URLSearchParams(location.search).get("method")===value &&
+            document.querySelector(".efhc-shop-currency-select")?.value===value,expected);
+        } catch (error) {
+          const observed=await page.evaluate(()=>({method:new URLSearchParams(location.search).get("method"),
+            selected:document.querySelector(".efhc-shop-currency-select")?.value??null,path:location.pathname}));
+          throw Error(`Shop currency ${stage}: expected ${expected}, observed ${JSON.stringify(observed)}; ${String(error)}`);
+        }
+      };
+      await waitCurrency("TON","fresh entrance");
       assert.equal(await currency.inputValue(),"TON","Fresh Shop ignores a technical external currency query");
       assert.deepEqual(await currency.locator("option").allTextContents(),["GRAM","USDT","EFHC"]);
       const navGeometry=await page.locator('[data-shop-nav-layout="compact-row"]').evaluate(nav=>{
@@ -2460,7 +2470,7 @@ try {
       });
       assert.deepEqual(navGeometry,{count:3,oneRow:true,fits:true});
       await currency.selectOption("USDT");
-      await page.waitForFunction(() => new URLSearchParams(location.search).get("method")==="USDT");
+      await waitCurrency("USDT","explicit choice");
       assert.match(await page.locator("#packages p").first().innerText(),/Выберите номинал\./);
       assert.doesNotMatch(await page.locator("#packages").innerText(),/Admin\s*→/);
       assert.equal(await page.locator(".efhc-shop-landing_security").count(),0);
@@ -2480,8 +2490,9 @@ try {
         assert.ok(await page.evaluate(()=>scrollY>100),"Footer must begin below the phone fold");
         if(method==="tap") await arrow.tap();
         else { await arrow.focus(); await arrow.press("Enter"); }
-        await page.waitForFunction(()=>scrollY<2 &&
-          document.querySelector(".efhc-shop-site_header").getBoundingClientRect().top<2);
+        try { await page.waitForFunction(()=>scrollY<2 &&
+          document.querySelector(".efhc-shop-site_header").getBoundingClientRect().top<2); }
+        catch (error) { throw Error(`Shop footer return by ${method}: ${String(error)}`); }
         assert.equal(page.url(),originalUrl,"Scrolling cannot change checkout URL fragments");
         assert.equal(await page.evaluate(()=>document.activeElement?.id),"top");
       }
@@ -2494,12 +2505,13 @@ try {
       assert.equal(await page.locator(".efhc-shop-landing_account").count(),0,"Profile does not duplicate the catalog account summary");
       assert.equal(await page.locator('[data-shop-profile-orders="inline"]').evaluate(el=>
         Boolean(el.querySelector("#profileTitle").compareDocumentPosition(el.querySelector("#ordersTitle")) & Node.DOCUMENT_POSITION_FOLLOWING)),true);
+      await waitCurrency("USDT","Profile navigation");
       assert.equal(await currency.inputValue(),"USDT","Explicit choice survives opening Profile");
       await page.getByRole("tab",{name:"Магазин",exact:true}).click();
       await page.waitForURL(url => /\/browser-shop\/?$/.test(url.pathname));
-      await page.waitForFunction(() => document.querySelector(".efhc-shop-currency-select")?.value==="USDT");
+      await waitCurrency("USDT","return to Shop");
       await page.reload({waitUntil:"domcontentloaded"});
-      await page.waitForFunction(() => document.querySelector(".efhc-shop-currency-select")?.value==="USDT");
+      await waitCurrency("USDT","reload");
       await page.getByRole("tab",{name:"Профиль",exact:true}).click();
       await page.waitForURL(url => /\/browser-shop\/profile\/?$/.test(url.pathname));
       await page.locator("#profileTitle").waitFor({state:"visible"});
