@@ -1,1 +1,1 @@
-{"pages":[{"bytes":37371,"max":"tests/frontend/regression/current-error-style-retirement.test.mjs","min":"backend/app/crud/admin/admin_rbac_crud.py","name":"page-0000.json","records":116,"sha256":"5c30c64ca94da57812e6e72de6475b71cc7cdfe1dee351bc9007b5c6c8cfb170"}]}
+{"pages":[{"bytes":35194,"max":"tests/frontend/parity/persistent-pages.mjs","min":"backend/app/crud/admin/admin_rbac_crud.py","name":"page-0000.json","records":109,"sha256":"9000985af287164deeb5015b63f347aa2f2a83262a3224a30800a06147ef32ce"}]}
