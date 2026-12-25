@@ -77,7 +77,7 @@ async def test_signed_shop_lifecycle(db_clean,integration_session_factory,monkey
    await db.execute(text('INSERT INTO efhc_core.shop_items(sku,title,is_active,extra,created_at,updated_at) VALUES(:s,:s,TRUE,CAST(:e AS jsonb),NOW(),NOW())'),{'s':sku,'e':json.dumps(dict(item_type=kind,price_ton='2.00',price_usdt='3.00',pay_currencies=['TON','USDT'],status='live'))})
    if kind=='NFT_VIP_NUMBER':
     await db.execute(text('INSERT INTO efhc_core.shop_items(sku,title,is_active,extra,created_at,updated_at) VALUES(:s,:s,TRUE,CAST(:e AS jsonb),NOW(),NOW())'),{'s':'EFHC_VIP_NFT_ANY','e':json.dumps(dict(item_type='NFT_VIP',price_ton='2.00',price_usdt='3.00',pay_currencies=['TON','USDT'],status='live'))})
-    await db.execute(text('INSERT INTO efhc_core.shop_items(sku,title,is_active,extra,created_at,updated_at) VALUES(:s,:s,TRUE,CAST(:e AS jsonb),NOW(),NOW())'),{'s':'EFHC_VIP_NFT_ANY_SELECTED_PRICE','e':json.dumps(dict(item_type='NFT_VIP_SELECTED_PRICE',pay_currencies=['TON','USDT'],status='live'))})
+    await db.execute(text('INSERT INTO efhc_core.shop_items(sku,title,is_active,extra,created_at,updated_at) VALUES(:s,:s,TRUE,CAST(:e AS jsonb),NOW(),NOW())'),{'s':'EFHC_VIP_NFT_ANY_SELECTED_PRICE','e':json.dumps(dict(item_type='NFT_VIP_SELECTED_PRICE',price_ton='2.00',price_usdt='3.00',pay_currencies=['TON','USDT'],status='live'))})
    await db.commit()
   signed=[]
   scoped=[]

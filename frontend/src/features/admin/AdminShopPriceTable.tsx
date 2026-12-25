@@ -93,7 +93,6 @@ export function AdminShopPriceTable({ rows, busy, onPrice, onActivity, onDiscoun
   const [edit, setEdit] = useState<Editing | null>(null);
   const [currency, setCurrency] = useState<"GRAM" | "USDT" | "EFHC">("GRAM");
   const priceField: PriceField = currency === "GRAM" ? "price_ton" : currency === "USDT" ? "price_usdt" : "price_efhc";
-  const referenceField: PriceField = currency === "GRAM" ? "reference_price_ton" : currency === "USDT" ? "reference_price_usdt" : "reference_price_efhc";
   const inputRef = useRef<HTMLInputElement | null>(null);
   const editorRef = useRef<HTMLFormElement | null>(null);
   const allRef = useRef<HTMLInputElement | null>(null);
@@ -212,11 +211,10 @@ export function AdminShopPriceTable({ rows, busy, onPrice, onActivity, onDiscoun
         </> : null}
         <tr className="border-b border-[color:var(--tg-hint)]/25">
           <td className="text-center" rowSpan={2}>{activeCell(vipCode,"EFHC VIP NFT")}</td>
-          <th scope="row" className="px-2 text-left font-medium">VIP NFT<br/><small>Рыночная</small></th>
-          <td>{priceCell(vipCode, referenceField, "VIP NFT, рыночная " + currency)}</td>
+          <th scope="row" className="px-2 text-left font-medium">VIP NFT<br/><small>Обычная</small></th>
+          <td>{priceCell(vipCode, priceField, "VIP NFT, обычная " + currency)}</td>
         </tr>
-        <tr className="border-b border-[color:var(--tg-hint)]/15"><th scope="row" className="px-2 text-left font-medium">Акционная</th><td>{priceCell(vipCode, priceField, "VIP NFT, скидка " + currency, readPrice(byCode.get(vipCode), referenceField), currency)}</td></tr>
-        {currency === "EFHC" ? <tr><td/><th scope="row" className="px-2 text-left font-medium">Выбор номера</th><td>{priceCell(selectedCode,"price_efhc","Цена выбора номера EFHC")}</td></tr> : null}
+        <tr className="border-b border-[color:var(--tg-hint)]/15"><th scope="row" className="px-2 text-left font-medium">Привилегированная<br/><small>Выбор номера</small></th><td>{priceCell(selectedCode, priceField, "VIP NFT, привилегированная " + currency)}</td></tr>
       </tbody>
     </table>
   </div>;

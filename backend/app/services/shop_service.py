@@ -431,14 +431,34 @@ def _catalog_price_context(rows: Sequence[Any]) -> dict[str, ShopItemDTO]:
     }
 
 
+def _vip_selected_amount(
+    ordinary: Decimal | None, selected: Decimal | None,
+) -> Decimal | None:
+    """The selected number's independent final price; zero disables the method."""
+    if selected is None or selected <= 0 or ordinary is None:
+        return selected
+    return max(ordinary, selected)
+
+
+def _vip_price_raise_amounts(
+    selected: dict[str, Any], ordinary: dict[str, Decimal | None],
+) -> dict[str, Decimal]:
+    return {
+        field: amount for field, amount in ordinary.items()
+        if amount is not None
+        and (previous := _price_from_extra(selected, field)) is not None
+        and 0 < previous < amount
+    }
+
+
 def _catalog_effective_item(
     item: ShopItemDTO, context: dict[str, ShopItemDTO],
 ) -> ShopItemDTO | None:
     """One selected-number price authority; never rewrite inventory rows.
 
     The selected tier is configuration, not a purchasable SKU. The standard
-    VIP card controls availability and GRAM/USDT; the tier controls only
-    the selected-number EFHC price. Claims/reservations remain on the number.
+    VIP card controls availability; the tier controls all three independent
+    selected-number prices. Claims/reservations remain on the number.
     """
     item_type = item.item_type.upper()
     parent = _primary_vip_parent(context)
@@ -458,22 +478,25 @@ def _catalog_effective_item(
     parent = _cap_catalog_item(parent, context)
     extra = dict(item.extra_json)
     actual = {
-        "price_efhc": tier.price_efhc,
-        "price_ton": parent.price_ton,
-        "price_usdt": parent.price_usdt,
+        "price_efhc": _vip_selected_amount(parent.price_efhc, tier.price_efhc),
+        "price_ton": _vip_selected_amount(parent.price_ton, tier.price_ton),
+        "price_usdt": _vip_selected_amount(parent.price_usdt, tier.price_usdt),
     }
     extra.update({key: str(value) if value is not None else None
                   for key, value in actual.items()})
-    methods = [asset for asset in parent.pay_currencies if asset in {PAY_TON, PAY_USDT}]
-    if PAY_EFHC in tier.pay_currencies:
-        methods.append(PAY_EFHC)
+    methods = [
+        asset for asset, field in (
+            (PAY_TON, "price_ton"), (PAY_USDT, "price_usdt"), (PAY_EFHC, "price_efhc"),
+        )
+        if asset in tier.pay_currencies and actual[field] is not None and actual[field] > 0
+    ]
     extra["pay_currencies"] = methods
     if item_type == ITEM_TYPE_NFT_VIP_SELECTED_PRICE:
         # The canonical parent owns product activity; the tier is price data.
         extra["status"] = "live"
     return replace(
-        item, price_efhc=tier.price_efhc, price_ton=parent.price_ton,
-        price_usdt=parent.price_usdt, pay_currencies=methods,
+        item, price_efhc=actual["price_efhc"], price_ton=actual["price_ton"],
+        price_usdt=actual["price_usdt"], pay_currencies=methods,
         is_active=(item.is_active or item_type == ITEM_TYPE_NFT_VIP_SELECTED_PRICE),
         extra_json=extra,
     )
@@ -499,7 +522,7 @@ def _discount_reference_value(
     code: str, asset: str, extra: dict[str, Any],
     course: dict[str, Any] | None = None,
 ) -> Decimal | None:
-    """The approved ordinary price of a fixed package or the VIP parent."""
+    """The approved ordinary price of a fixed package only."""
     try:
         if code in CANONICAL_FIXED_PACKAGE_SKUS:
             if course is None or asset not in {PAY_TON, PAY_USDT}:
@@ -510,14 +533,7 @@ def _discount_reference_value(
             return normalize_shop_external_price_d2(
                 rate * Decimal(CANONICAL_FIXED_PACKAGE_SKUS[code])
             )
-        if code not in VIP_PARENT_SKUS:
-            return None
-        raw = extra.get(f"reference_price_{asset.lower()}")
-        if raw is None:
-            return None
-        if asset == PAY_EFHC:
-            return _normalize_shop_internal_price(Decimal(str(raw)))
-        return normalize_shop_external_price_d2(str(raw))
+        return None
     except (ArithmeticError, TypeError, ValueError):
         return None
 
@@ -554,21 +570,16 @@ def _cap_catalog_item(
     item: ShopItemDTO, context: dict[str, ShopItemDTO],
 ) -> ShopItemDTO:
     """Authoritative price from the ordinary price and individual stored discount."""
-    if item.code not in CANONICAL_FIXED_PACKAGE_SKUS and item.code not in VIP_PARENT_SKUS:
+    if item.code not in CANONICAL_FIXED_PACKAGE_SKUS:
         return item
     extra = dict(item.extra_json)
     actuals = {
         PAY_EFHC: item.price_efhc, PAY_TON: item.price_ton, PAY_USDT: item.price_usdt,
     }
     methods = list(item.pay_currencies)
-    assets = (PAY_TON, PAY_USDT) if item.code in CANONICAL_FIXED_PACKAGE_SKUS else (
-        PAY_EFHC, PAY_TON, PAY_USDT,
-    )
+    assets = (PAY_TON, PAY_USDT)
     for asset in assets:
         reference = _catalog_reference_price(item, asset, context)
-        if reference is None and item.code in VIP_PARENT_SKUS:
-            # Legacy VIP without a configured ordinary price is not a promotion.
-            continue
         percent = _discount_percent(extra, asset, actuals[asset], reference)
         value = _discount_price(reference, percent, asset) if reference is not None else None
         actuals[asset] = value
@@ -2293,6 +2304,30 @@ async def admin_upsert_item(
         raise ValueError("SHOP_ITEM_EXTERNAL_URL_REQUIRED")
 
     item_type_value = str(item_type or ITEM_TYPE_VIRTUAL).strip()
+    vip_tier_to_raise = None
+    if sku in VIP_PARENT_SKUS or sku in VIP_PRICE_TIER_SKUS:
+        editing_parent = sku in VIP_PARENT_SKUS
+        expected_type = ITEM_TYPE_NFT_VIP if editing_parent else ITEM_TYPE_NFT_VIP_SELECTED_PRICE
+        if item_type_value.upper() != expected_type:
+            raise ValueError("SHOP_CANONICAL_CATALOG_INVALID")
+        parent = await _admin_lock_vip_family(
+            db, VIP_PARENT_SKUS, requested=sku if editing_parent else CANONICAL_VIP_SKU,
+        )
+        tier = await _admin_lock_vip_family(
+            db, VIP_PRICE_TIER_SKUS, requested=CANONICAL_VIP_SELECTED_PRICE_SKU if editing_parent else sku,
+        )
+        physical = parent if editing_parent else tier
+        if physical is not None and str(physical["sku"]) != sku:
+            raise ValueError("SHOP_ITEM_ALIAS_STALE")
+        if editing_parent:
+            vip_tier_to_raise = tier
+        else:
+            if parent is None or _infer_item_type(parent).upper() != ITEM_TYPE_NFT_VIP:
+                raise ValueError("SHOP_ITEM_NOT_FOUND")
+            ordinary = _extra_obj(parent)
+            pe = _vip_selected_amount(_price_from_extra(ordinary, "price_efhc"), pe)
+            pt = _vip_selected_amount(_price_from_extra(ordinary, "price_ton"), pt)
+            pu = _vip_selected_amount(_price_from_extra(ordinary, "price_usdt"), pu)
     if item_type_value.upper() == ITEM_TYPE_NFT_VIP_NUMBER:
         number = _vip_number_from_catalog_fields(sku, str(title))
         if number is None:
@@ -2373,6 +2408,15 @@ async def admin_upsert_item(
         before=before,
         after=_admin_item_snapshot(after_row) if after_row else None,
     )
+    if vip_tier_to_raise is not None:
+        raises = _vip_price_raise_amounts(
+            _extra_obj(vip_tier_to_raise),
+            {"price_efhc": pe, "price_ton": pt, "price_usdt": pu},
+        )
+        if raises:
+            await _apply_locked_admin_prices(
+                db, vip_tier_to_raise, **raises, enable_price_methods=False,
+            )
     await db.commit()
     return {"ok": True, "id": int(row[0]) if row else None, "code": sku}
 
@@ -2425,6 +2469,7 @@ async def _apply_locked_admin_prices(
     is_active: bool | None = None,
     course: dict[str, Any] | None = None,
     discounts: dict[str, int] | None = None,
+    enable_price_methods: bool = True,
 ) -> None:
     """Apply a price edit and history within the caller's transaction."""
     references = references or {}
@@ -2451,14 +2496,10 @@ async def _apply_locked_admin_prices(
         reference_edit = references.get(f"reference_{field}") is not None
         if proposed is None and not reference_edit and asset not in discounts:
             continue
-        if code not in CANONICAL_FIXED_PACKAGE_SKUS and code not in VIP_PARENT_SKUS:
+        if code not in CANONICAL_FIXED_PACKAGE_SKUS:
             continue
         reference = _discount_reference_value(code, asset, extra, course)
         old_reference = _discount_reference_value(code, asset, original, course)
-        if reference is None and code in VIP_PARENT_SKUS:
-            if asset in discounts:
-                raise ValueError("SHOP_PRICE_INVALID")
-            continue
         if asset in discounts:
             percent = discounts[asset]
         elif proposed is not None:
@@ -2488,8 +2529,8 @@ async def _apply_locked_admin_prices(
     elif code in VIP_PARENT_SKUS:
         allowed = {PAY_EFHC, PAY_TON, PAY_USDT}
     elif code in VIP_PRICE_TIER_SKUS:
-        allowed = {PAY_EFHC}
-    if any(asset in allowed and value is not None for asset, value in price_edits.items()):
+        allowed = {PAY_EFHC, PAY_TON, PAY_USDT}
+    if enable_price_methods and any(asset in allowed and value is not None for asset, value in price_edits.items()):
         configured = _pay_methods_from_item({"extra": extra})
         for asset, value in price_edits.items():
             if asset not in allowed or value is None:
@@ -2567,6 +2608,75 @@ async def _admin_save_course_with_discount_limit(
     return {"updated": 1, "code": CUSTOM_EFHC_PACKAGE_SKU}
 
 
+async def _admin_set_vip_prices(
+    db: AsyncSession, *, code: str,
+    price_efhc: Decimal | None, price_ton: Decimal | None, price_usdt: Decimal | None,
+    pay_currencies: list[str] | None, is_active: bool | None,
+) -> dict[str, Any]:
+    """Update one independent VIP price; raise a configured selected price to the minimum."""
+    editing_parent = code in VIP_PARENT_SKUS
+    try:
+        parent = await _admin_lock_vip_family(
+            db, VIP_PARENT_SKUS, requested=code if editing_parent else CANONICAL_VIP_SKU,
+        )
+        if parent is None or _infer_item_type(parent).upper() != ITEM_TYPE_NFT_VIP:
+            return {"updated": 0}
+        tier = await _admin_lock_vip_family(
+            db, VIP_PRICE_TIER_SKUS, requested=CANONICAL_VIP_SELECTED_PRICE_SKU if editing_parent else code,
+        )
+        if tier is not None and _infer_item_type(tier).upper() != ITEM_TYPE_NFT_VIP_SELECTED_PRICE:
+            raise ValueError("SHOP_CANONICAL_CATALOG_INVALID")
+        supplied = {
+            "price_efhc": _normalize_shop_internal_price(price_efhc) if price_efhc is not None else None,
+            "price_ton": normalize_shop_external_price_d2(price_ton) if price_ton is not None else None,
+            "price_usdt": normalize_shop_external_price_d2(price_usdt) if price_usdt is not None else None,
+        }
+        ordinary = _extra_obj(parent)
+        if editing_parent:
+            await _apply_locked_admin_prices(
+                db, parent, **supplied, pay_currencies=pay_currencies, is_active=is_active,
+            )
+            if tier is not None:
+                raises = _vip_price_raise_amounts(_extra_obj(tier), supplied)
+                if raises:
+                    await _apply_locked_admin_prices(
+                        db, tier, **raises, enable_price_methods=False,
+                    )
+            code = str(parent["sku"])
+        else:
+            adjusted = {
+                field: _vip_selected_amount(_price_from_extra(ordinary, field), amount)
+                for field, amount in supplied.items()
+            }
+            if tier is None:
+                if not any(amount is not None for amount in adjusted.values()):
+                    return {"updated": 0}
+                code = f"{parent['sku']}_SELECTED_PRICE"
+                methods = [
+                    asset for asset, field in (
+                        (PAY_EFHC, "price_efhc"), (PAY_TON, "price_ton"), (PAY_USDT, "price_usdt"),
+                    )
+                    if adjusted[field] is not None and adjusted[field] > 0
+                ]
+                await admin_upsert_item(
+                    db, code=code, title="EFHC VIP NFT · выбор номера",
+                    description="Ценовая ступень для выбора конкретного доступного четырёхзначного номера.",
+                    item_type=ITEM_TYPE_NFT_VIP_SELECTED_PRICE, status="hidden",
+                    **adjusted, pay_currencies=methods, category="vip_price",
+                    delivery_mode="manual", sort_order=int(ordinary.get("sort_order") or 2000) + 1,
+                )
+                return {"updated": 1, "code": code}
+            await _apply_locked_admin_prices(
+                db, tier, **adjusted, pay_currencies=pay_currencies, is_active=is_active,
+            )
+            code = str(tier["sku"])
+        await db.commit()
+    except Exception:
+        await db.rollback()
+        raise
+    return {"updated": 1, "code": code}
+
+
 async def admin_set_price(
     db: AsyncSession,
     *,
@@ -2600,7 +2710,7 @@ async def admin_set_price(
         if code in CANONICAL_FIXED_PACKAGE_SKUS:
             if asset not in {PAY_TON, PAY_USDT}:
                 raise ValueError("PAYMENT_METHOD_NOT_SUPPORTED")
-        elif code not in VIP_PARENT_SKUS:
+        else:
             raise ValueError("SHOP_REFERENCE_PRICE_NOT_ALLOWED")
         discounts[asset] = discount_percent
 
@@ -2609,14 +2719,15 @@ async def admin_set_price(
         "reference_price_ton": reference_price_ton,
         "reference_price_usdt": reference_price_usdt,
     }
-    if code not in VIP_PARENT_SKUS and any(
-        value is not None for value in references.values()
-    ):
+    if any(value is not None for value in references.values()):
         raise ValueError("SHOP_REFERENCE_PRICE_NOT_ALLOWED")
     if (code in CANONICAL_FIXED_PACKAGE_SKUS or code == CUSTOM_EFHC_PACKAGE_SKU) and price_efhc is not None:
         raise ValueError("PAYMENT_METHOD_NOT_SUPPORTED")
-    if code in VIP_PRICE_TIER_SKUS and (price_ton is not None or price_usdt is not None):
-        raise ValueError("PAYMENT_METHOD_NOT_SUPPORTED")
+    if code in VIP_PARENT_SKUS or code in VIP_PRICE_TIER_SKUS:
+        return await _admin_set_vip_prices(
+            db, code=code, price_efhc=price_efhc, price_ton=price_ton, price_usdt=price_usdt,
+            pay_currencies=pay_currencies, is_active=is_active,
+        )
 
     if code == CUSTOM_EFHC_PACKAGE_SKU and (price_ton is not None or price_usdt is not None):
         return await _admin_save_course_with_discount_limit(
@@ -2624,15 +2735,6 @@ async def admin_set_price(
             pay_currencies=pay_currencies, is_active=is_active,
         )
 
-    # Parent first, then selected price tier. This also serializes explicit
-    # first-time creation of the technical tier without touching inventory.
-    parent = None
-    if code in VIP_PRICE_TIER_SKUS:
-        parent = await _admin_lock_vip_family(
-            db, VIP_PARENT_SKUS, requested=CANONICAL_VIP_SKU,
-        )
-        if parent is None or _infer_item_type(parent).upper() != ITEM_TYPE_NFT_VIP:
-            raise ValueError("SHOP_ITEM_NOT_FOUND")
     course = None
     if code in CANONICAL_FIXED_PACKAGE_SKUS and (price_ton is not None or price_usdt is not None or discounts):
         rows = (await crud.read_canonical_items(
@@ -2646,21 +2748,6 @@ async def admin_set_price(
     else:
         row = await _admin_lock_item(db, code)
     if row is None:
-        if code in VIP_PRICE_TIER_SKUS and price_efhc is not None:
-            normalized = _normalize_shop_internal_price(price_efhc)
-            if parent is None:
-                raise ValueError("SHOP_ITEM_NOT_FOUND")
-            code = f"{parent['sku']}_SELECTED_PRICE"
-            await admin_upsert_item(
-                db, code=code, title="EFHC VIP NFT · выбор номера",
-                description="Ценовая ступень для выбора конкретного доступного четырёхзначного номера.",
-                item_type=ITEM_TYPE_NFT_VIP_SELECTED_PRICE,
-                status="hidden", price_efhc=normalized,
-                pay_currencies=[PAY_EFHC] if normalized > 0 else [], category="vip_price",
-                delivery_mode="manual",
-                sort_order=int(_extra_obj(parent).get("sort_order") or 2000) + 1,
-            )
-            return {"updated": 1, "code": str(code)}
         return {"updated": 0}
 
     await _apply_locked_admin_prices(
