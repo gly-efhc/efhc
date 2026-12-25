@@ -292,3 +292,34 @@ html[data-admin-active-color-theme-id] .efhc-modal-overlay:has([data-admin-primi
   color:var(--efhc-admin-canon-text)!important;
   box-shadow:none!important;
 }
+
+/* Compact Admin summary/filter/list material follows the active USER hue.
+   Geometry and typography live in the canonical geometry stylesheet. */
+html[data-admin-active-color-theme-id] [data-admin-module-root="true"] [data-admin-summary-layout="compact-stack"] > [data-admin-visual-primitive="ADMIN_SUMMARY_KPI"] {
+  border:1px solid var(--efhc-admin-canon-border);
+  background:var(--efhc-admin-active-plane);
+  box-shadow:none!important;
+}
+html[data-admin-active-color-theme-id] [data-admin-module-root="true"] [data-admin-summary-layout="compact-stack"] :is([data-admin-summary-part="label"],[data-admin-summary-part="value"]) {
+  color:var(--efhc-admin-canon-text);
+}
+html[data-admin-active-color-theme-id] [data-admin-module-root="true"] [data-admin-status-filter-layout="segmented-four"] > button {
+  border:1px solid var(--efhc-admin-canon-border);
+  background:var(--efhc-admin-active-plane);
+  color:var(--efhc-admin-canon-text);
+  box-shadow:none!important;
+  text-shadow:none!important;
+}
+html[data-admin-active-color-theme-id] [data-admin-module-root="true"] [data-admin-status-filter-layout="segmented-four"] > button[aria-pressed="true"] {
+  background:var(--efhc-admin-canon-active);
+  color:var(--efhc-admin-canon-accent);
+}
+html[data-admin-active-color-theme-id] [data-admin-module-root="true"] [data-admin-list-density="compact-framed"] [data-admin-primitive="list-row"] {
+  border:1px solid var(--efhc-admin-canon-border);
+  background:transparent;
+  box-shadow:none!important;
+  text-shadow:none!important;
+}
+html[data-admin-active-color-theme-id] [data-admin-module-root="true"] [data-admin-list-density="compact-framed"] [data-admin-primitive="list-row"]:is(:hover,[data-active="true"]) {
+  background:var(--efhc-admin-canon-active);
+}
