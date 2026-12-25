@@ -1,6 +1,7 @@
 import asyncio
 import copy
 import json
+import inspect
 from decimal import Decimal
 from types import SimpleNamespace
 
@@ -8,6 +9,7 @@ from app.services import shop_service as shop
 
 
 def test_fixed_shop_rate_recalculation_is_atomic_and_currency_scoped(monkeypatch):
+    assert "discount_percent" in inspect.signature(shop.admin_set_price).parameters
     async def run():
         custom = shop.CUSTOM_EFHC_PACKAGE_SKU
         fixed = shop.CANONICAL_FIXED_PACKAGE_SKUS
@@ -73,68 +75,36 @@ def test_fixed_shop_rate_recalculation_is_atomic_and_currency_scoped(monkeypatch
         monkeypatch.setattr(shop, "_admin_get_item_row", get_row)
         monkeypatch.setattr(shop, "_admin_append_item_history", history)
 
-        # A manual promotion below the 20% cap is raised to the minimum.
-        await shop.admin_set_price(
-            db, code="EFHC_PACKAGE_50", price_ton=Decimal("0.50"),
+        # Individual discount uses the stored reference, rounded upwards.
+        result = await shop.admin_set_price(
+            db, code="EFHC_PACKAGE_50", discount_currency="GRAM", discount_percent=15,
         )
-        assert rows["EFHC_PACKAGE_50"]["extra"]["price_ton"] == "14.00"
+        assert result["updated"] == 1
+        assert rows["EFHC_PACKAGE_50"]["extra"]["price_ton"] == "14.88"
+        assert rows["EFHC_PACKAGE_50"]["extra"]["discount_percent_ton"] == 15
         assert not rows["EFHC_PACKAGE_50"]["is_active"]
         assert rows["EFHC_PACKAGE_50"]["extra"]["price_usdt"] == "7.00"
-        # A new rate raises existing low prices, but not an unrelated currency.
-        await shop.admin_set_price(db, code=custom, price_ton=Decimal("0.40"))
+        # Legacy low prices become at most 20% discounted; zero gets base price.
+        rows["EFHC_PACKAGE_100"]["extra"]["price_ton"] = "0.00"
+        pending["EFHC_PACKAGE_100"]["extra"]["price_ton"] = "0.00"
+        result = await shop.admin_set_price(db, code=custom, price_ton=Decimal("0.40"))
+        assert result["updated"] == 1
         assert rows[custom]["extra"]["price_ton"] == "0.40"
         assert rows["EFHC_PACKAGE_10"]["extra"]["price_ton"] == "3.20"
-        assert rows["EFHC_PACKAGE_50"]["extra"]["price_ton"] == "16.00"
-        assert rows["EFHC_PACKAGE_50"]["extra"]["price_usdt"] == "7.00"
-        assert rows[shop.CANONICAL_VIP_SKU] == original[shop.CANONICAL_VIP_SKU]
-        assert shop._discount_limited_price(
-            Decimal("0.01"), Decimal("3.51"), shop.PAY_TON,
-        ) == Decimal("2.81")
-        assert shop._discount_limited_price(
-            Decimal("0.00000001"), Decimal("1.00000001"), shop.PAY_EFHC,
-        ) == Decimal("0.80000001")
-        assert shop._discount_limited_price(
-            Decimal("0.00"), Decimal("3.51"), shop.PAY_TON,
-        ) == Decimal("0.00")
-        # Existing price rows are limited on read without changing old orders
-        # or touching the database; the same helper feeds fresh checkout quotes.
-        vip = shop.ShopItemDTO(
-            id=1, code=shop.CANONICAL_VIP_SKU, title="VIP NFT",
-            item_type=shop.ITEM_TYPE_NFT_VIP, is_active=True,
-            price_ton=Decimal("1.00"), price_usdt=Decimal("0.00"),
-            price_efhc=Decimal("0.10000000"),
-            pay_currencies=["TON", "EFHC"],
-            extra_json={"reference_price_ton": "10.00",
-                        "reference_price_usdt": "10.00",
-                        "reference_price_efhc": "1.00000001"},
-        )
-        limited = shop._cap_catalog_item(vip, {})
-        assert limited.price_ton == Decimal("8.00")
-        assert limited.price_usdt == Decimal("0.00")
-        assert limited.price_efhc == Decimal("0.80000001")
-        assert vip.price_ton == Decimal("1.00")
-        assert limited.pay_currencies == vip.pay_currencies
-        # Reset only the isolated fixture before the original bulk scenarios.
-        rows.clear()
-        rows.update(copy.deepcopy(original))
-        pending.clear()
-        pending.update(copy.deepcopy(original))
-        committed_events.clear()
-        result = await shop.admin_set_price(db, code="RECALCULATE_FIXED_GRAM")
-        assert result["updated"] == 15
-        for code, nominal in fixed.items():
-            assert rows[code]["extra"]["price_ton"] == str(Decimal("0.35") * nominal)
+        assert rows["EFHC_PACKAGE_10"]["extra"]["discount_percent_ton"] == 20
+        assert rows["EFHC_PACKAGE_50"]["extra"]["price_ton"] == "17.00"
+        assert rows["EFHC_PACKAGE_50"]["extra"]["discount_percent_ton"] == 15
+        assert rows["EFHC_PACKAGE_100"]["extra"]["price_ton"] == "40.00"
+        for code in fixed:
             assert rows[code]["extra"]["price_usdt"] == "7.00"
             assert rows[code]["is_active"] == original[code]["is_active"]
             assert rows[code]["extra"]["status"] == original[code]["extra"]["status"]
             assert rows[code]["extra"]["marker"] == code
-        assert rows[custom] == original[custom]
         assert rows[shop.CANONICAL_VIP_SKU] == original[shop.CANONICAL_VIP_SKU]
-        assert set(committed_events) == set(fixed)
         baseline = copy.deepcopy(rows)
         fail_after = 3
         try:
-            await shop.admin_set_price(db, code="RECALCULATE_FIXED_USDT")
+            await shop.admin_set_price(db, code=custom, price_ton=Decimal("0.50"))
         except RuntimeError as exc:
             assert str(exc) == "simulated persistence failure"
         else:
@@ -142,20 +112,41 @@ def test_fixed_shop_rate_recalculation_is_atomic_and_currency_scoped(monkeypatch
         assert rows == baseline == pending
         assert not events
         fail_after = None
-        result = await shop.admin_set_price(db, code="RECALCULATE_FIXED_USDT")
-        assert result["updated"] == 15
-        for code, nominal in fixed.items():
-            assert rows[code]["extra"]["price_usdt"] == str(Decimal("0.30") * nominal)
-            assert rows[code]["extra"]["price_ton"] == baseline[code]["extra"]["price_ton"]
-        rows[custom]["extra"]["price_ton"] = "0.00"
-        pending[custom]["extra"]["price_ton"] = "0.00"
-        baseline = copy.deepcopy(rows)
-        try:
-            await shop.admin_set_price(db, code="RECALCULATE_FIXED_GRAM")
-        except ValueError:
-            pass
-        else:
-            raise AssertionError("zero rate must be rejected")
-        assert rows == baseline == pending
+        await shop.admin_set_price(db, code=custom, price_ton=Decimal("0.00"))
+        assert rows["EFHC_PACKAGE_50"]["extra"]["price_ton"] == "0.00"
+        assert rows["EFHC_PACKAGE_50"]["extra"]["discount_percent_ton"] == 15
+        await shop.admin_set_price(db, code=custom, price_ton=Decimal("0.50"))
+        assert rows["EFHC_PACKAGE_50"]["extra"]["price_ton"] == "21.25"
+        assert rows["EFHC_PACKAGE_50"]["extra"]["discount_percent_ton"] == 15
+        for currency, discount in [("GRAM", 21), ("EFHC", 10)]:
+            try:
+                await shop.admin_set_price(
+                    db, code="EFHC_PACKAGE_50", discount_currency=currency,
+                    discount_percent=discount,
+                )
+            except ValueError:
+                pass
+            else:
+                raise AssertionError("invalid discount accepted")
+        vip = shop.ShopItemDTO(
+            id=1, code=shop.CANONICAL_VIP_SKU, title="VIP NFT",
+            item_type=shop.ITEM_TYPE_NFT_VIP, is_active=True,
+            price_ton=Decimal("1.00"), price_usdt=Decimal("0.00"),
+            price_efhc=Decimal("0.10000000"), pay_currencies=["TON", "EFHC"],
+            extra_json={"reference_price_ton": "10.00",
+                        "reference_price_usdt": "10.00",
+                        "reference_price_efhc": "1.00000001"},
+        )
+        limited = shop._cap_catalog_item(vip, {})
+        assert limited.price_ton == Decimal("8.00")
+        assert limited.price_usdt == Decimal("10.00")
+        assert limited.price_efhc == Decimal("0.80000001")
+        assert vip.price_ton == Decimal("1.00")
+        assert limited.extra_json["discount_percent_ton"] == 20
+        assert limited.extra_json["discount_percent_usdt"] == 0
+        assert limited.extra_json["discount_percent_efhc"] == 20
+        assert shop._discount_price(
+            Decimal("3.51"), 20, shop.PAY_TON,
+        ) == Decimal("2.81")
 
     asyncio.run(run())
