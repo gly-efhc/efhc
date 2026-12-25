@@ -229,6 +229,7 @@ function AdminWithdrawalsContent({ investigation }: { investigation?: Withdrawal
     activeAdapterId,
     session: walletSession,
     address: walletAddress,
+    restoreSettled,
     providerName: walletProviderName,
     modalOpened: payoutWalletModalOpened,
     sendTransaction,
@@ -908,6 +909,8 @@ function AdminWithdrawalsContent({ investigation }: { investigation?: Withdrawal
         throw new Error("WITHDRAWAL_CONFIRMED_ATTEMPT_WITHOUT_SERVER_RESERVATION");
       }
       if (!item.external_address) throw new Error("WITHDRAWAL_RECIPIENT_ADDRESS_REQUIRED");
+      // Recovery above is read-only and does not require a live wallet transport.
+      if (!restoreSettled || payoutWalletModalOpened) return;
 
       if (activeAdapterId !== "tonconnect" || !walletSession || !walletAddress) {
         pendingWalletPayout.current = { id: item.id, authorization, expiresAt: Date.now() + 90_000, opened: false };
@@ -935,7 +938,7 @@ function AdminWithdrawalsContent({ investigation }: { investigation?: Withdrawal
       return;
     }
     if (payoutWalletModalOpened) pending.opened = true;
-    if (payoutBusy.current) return;
+    if (payoutBusy.current || !restoreSettled || payoutWalletModalOpened) return;
     if (activeAdapterId === "tonconnect" && walletSession?.address) {
       const item = items.find((entry) => entry.id === pending.id && String(entry.status).toUpperCase() === "PENDING");
       pendingWalletPayout.current = null;
@@ -944,7 +947,7 @@ function AdminWithdrawalsContent({ investigation }: { investigation?: Withdrawal
       pendingWalletPayout.current = null;
       setWalletRouteNotice(null);
     }
-  }, [activeAdapterId, walletSession, payoutWalletModalOpened, payingId, items]);
+  }, [activeAdapterId, walletSession, restoreSettled, payoutWalletModalOpened, payingId, items]);
 
   async function submitAction() {
     if (!pending) return;
@@ -1177,7 +1180,7 @@ function AdminWithdrawalsContent({ investigation }: { investigation?: Withdrawal
                 action: (
                   <span className="flex flex-wrap gap-2">
                     {String(w.status).toUpperCase() === "PENDING" ? (
-                      <Button onClick={() => void payWithWallet(w)} disabled={loading || payingId !== null}>
+                      <Button onClick={() => void payWithWallet(w)} disabled={loading || payingId !== null || (!restoreSettled && !serverReservedIds[String(w.id)] && !walletPayoutAttemptFor(w.id))}>
                         {payingId === w.id ? "Оплата…" : (serverReservedIds[String(w.id)] || walletPayoutAttemptFor(w.id)) ? "Проверить оплату" : "Оплатить"}
                       </Button>
                     ) : null}
@@ -1361,7 +1364,7 @@ function AdminWithdrawalsContent({ investigation }: { investigation?: Withdrawal
                 <div className="grid gap-2 sm:grid-cols-2" data-withdraw-primary-actions="v403">
                   <Button
                     onClick={() => void payWithWallet(selected)}
-                    disabled={loading || payingId !== null}
+                    disabled={loading || payingId !== null || (!restoreSettled && !serverReservedIds[String(selected.id)] && !walletPayoutAttemptFor(selected.id))}
                   >
                     {payingId === selected.id ? "Оплата…" : (serverReservedIds[String(selected.id)] || walletPayoutAttemptFor(selected.id)) ? "Проверить оплату" : "Оплатить"}
                   </Button>

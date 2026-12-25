@@ -21,4 +21,11 @@ test("Admin Header payout transport is role/session/route bound and cannot bind 
  assert.match(transport,/setConnectRequestParameters\(null\)/);
  assert.match(transport,/requireGenesisWalletNetwork/);
  assert.doesNotMatch(transport,/sendTransaction\(|bindWallet\(/);
+ assert.match(transport,/if \(tonConnectUI\.connected && tonConnectUI\.wallet\) \{[\s\S]*?return;\s*\}/);
+ assert.ok(transport.indexOf("if (tonConnectUI.connected && tonConnectUI.wallet)") < transport.indexOf("await tonConnectUI.openModal()"));
+ const payout=read("pages/admin/withdrawals.tsx").split("async function payWithWallet")[1].split("async function submitAction")[0];
+ const recover=payout.indexOf("await recoverPayout(item, reservation)");
+ const restore=payout.indexOf("if (!restoreSettled || payoutWalletModalOpened) return;");
+ assert.ok(recover >= 0 && restore > recover && restore < payout.indexOf("await openAdminPayoutWallet()"), "recovery remains available without SDK; no new payment prompts before restore");
+ assert.match(payout,/if \(payoutBusy\.current \|\| !restoreSettled \|\| payoutWalletModalOpened\) return;/);
 });

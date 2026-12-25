@@ -95,7 +95,7 @@ test("Profile Wallet click cannot pass React event as a non-binding TonConnect m
   const wallet = source("../../../frontend/src/components/profile/ProfileWalletSection.tsx");
   const layout = source("../../../frontend/src/components/Layout.tsx");
   const profile = source("../../../frontend/src/features/profile/WebProfilePage.tsx");
-  assert.match(wallet, /onClick=\{\(\) => props\.onConnect\(\)\}/);
+  assert.match(wallet, /onClick=\{\(\) => props\.onConnect\("binding"\)\}/);
   assert.doesNotMatch(wallet, /onClick=\{props\.onConnect\}/);
   assert.match(profile, /onConnect=\{ctx\.openWalletConnect\}/);
   assert.match(layout, /const bindingMode = mode !== "execution_fallback";/);
@@ -116,8 +116,9 @@ test("failed wallet proof preflight and deposit action preserve existing live SD
   const code = layout.slice(begin, end);
   const calls = [];
   const compiled = ts.transpileModule(code, {compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;
-  const make = (proof, accountLogin = null, preparing = false) => new Function("scope", `with(scope){${compiled}; return openWalletConnect;}`)({
-    accountLogin, accountLoginPreparation:{current:preparing},
+  const make = (proof, accountLogin = null, preparing = false, restoring = false) => new Function("scope", `with(scope){${compiled}; return openWalletConnect;}`)({
+    accountLogin, accountLoginPreparation:{current:preparing},restoreSettled:!restoring,providerModalOpened:false,
+    openProfile:()=>calls.push("wallet-profile"),
     authSession:{status:"authenticated",context:{global_id:"0000003288"}},globalId:"0000003288",
     getAuthAuthorizationHeader:()=>"Bearer fixture",walletSession:{address:"live"},
     setWalletHint:()=>{},toast:()=>{},t:key=>key,reconcileTelegramNativeButtons:()=>{},
@@ -131,6 +132,9 @@ test("failed wallet proof preflight and deposit action preserve existing live SD
   await make({value:"proof"}, {challenge:"login"})("binding");
   await make({value:"proof"}, null, true)("binding");
   assert.deepEqual(calls,[], "account login must exclude concurrent wallet binding");
+  await make({value:"proof"}, null, false, true)("binding");
+  assert.deepEqual(calls,["wallet-profile"], "restoration does not trigger new proof or disconnect");
+  calls.length=0;
   await make(null)("binding");
   assert.deepEqual(calls,["prepare"]);
   await make({value:"proof"})("binding",false);

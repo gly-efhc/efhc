@@ -8,7 +8,7 @@ assert.ok(withdraw);
 
 const execute = new Function("env", `
   return async () => {
-    const { globalId, primaryWallet, approved, amountOk, latestAmount, beforeSend, recordRequest, connectWallet } = env;
+    const { globalId, primaryWallet, walletBindingReady, approved, amountOk, latestAmount, beforeSend, recordRequest, connectWallet } = env;
     const amount = "10.00000000", withdrawAmountOk = amountOk, withdrawMinOk = true;
     const amountInputRef = { current: { value: amount } }, amountRevision = { current: 0 };
     const createWithdrawMutation = { mutateAsync: recordRequest }, createAttempt = env.createAttempt;
@@ -31,7 +31,7 @@ async function scenario(overrides = {}) {
   let connectCount = 0;
   const beforeSend = () => !overrides.deniedBeforeSend;
   await execute({
-    globalId: "1", primaryWallet: { id: "2", wallet_address: "mock" },
+    globalId: "1", primaryWallet: { id: "2", wallet_address: "mock" }, walletBindingReady: true,
     approved: true, amountOk: true, latestAmount: "10.00000000", beforeSend, createAttempt,
     async recordRequest(x) { requests.push(x); },
     connectWallet() { connectCount++; },
@@ -63,6 +63,12 @@ for (const [label, overrides] of [
     assert.equal(result.createAttempt.current, null);
   });
 }
+
+test("unknown wallet binding never opens a connection or submits", async () => {
+  const { requests, connectCount } = await scenario({ primaryWallet: null, walletBindingReady: false });
+  assert.deepEqual(requests, []);
+  assert.equal(connectCount, 0);
+});
 
 test("missing primary wallet still requires connection and cannot submit", async () => {
   const { requests, connectCount } = await scenario({ primaryWallet: null });
