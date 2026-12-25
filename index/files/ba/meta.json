@@ -1,1 +1,1 @@
-{"pages":[{"bytes":21801,"max":"tests/frontend/regression/current-portfolio-list-footer.test.mjs","min":"backend/app/domain/finance/ton_assets.py","name":"page-0000.json","records":68,"sha256":"822784c1dfa579e926108e60e9abb7de77d48b288d17dbe707f474f909f717da"}]}
+{"pages":[{"bytes":22253,"max":"tests/frontend/regression/current-portfolio-list-footer.test.mjs","min":"backend/app/domain/finance/ton_assets.py","name":"page-0000.json","records":69,"sha256":"205bb99e804f1a18bd546a7d199038168cba21b2f7e8a6c9006ddeb432962cbc"}]}

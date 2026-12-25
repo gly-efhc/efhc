@@ -1,1 +1,1 @@
-{"pages":[{"bytes":24830,"max":"tests/frontend/regression/current-withdraw-ad-nonblocking.test.mjs","min":"backend/app/services/tonconnect_proof_service.py","name":"page-0000.json","records":81,"sha256":"32ed0c8d85cf87972028946fa977107d47c258af6b089e421ed0af5e15b00ad7"}]}
+{"pages":[{"bytes":25343,"max":"tests/frontend/regression/current-withdraw-ad-nonblocking.test.mjs","min":"backend/app/services/tonconnect_proof_service.py","name":"page-0000.json","records":82,"sha256":"4c6ec612a3d2d1654855bf0440bfb045c97908bcd2cc186e1e06e657ac7a88e1"}]}
