@@ -300,17 +300,17 @@
 
 /* Shared USER Modal geometry for Admin Tasks and Hub editors: keep every
    text baseline inside its padded surface and leave list functions unchanged. */
-body:has(.efhc-independent-shell[data-interface-app-mode="admin"]) > .efhc-modal-overlay[data-modal-portal="body"]:has([data-admin-workbench-request],[data-admin-gram-reconcile]) > .efhc-modal-sheet > .efhc-modal-header,
+body:has(.efhc-independent-shell[data-interface-app-mode="admin"]) > .efhc-modal-overlay[data-modal-portal="body"]:has([data-admin-workbench-request],[data-admin-gram-reconcile],[data-admin-panel-lifecycle-confirmation]) > .efhc-modal-sheet > .efhc-modal-header,
 body:has(.efhc-independent-shell[data-interface-app-mode="admin"]) > .efhc-modal-overlay[data-modal-portal="body"]:has([data-admin-hub-editor-modal],[data-admin-task-editor-portal]) > .efhc-modal-sheet > .efhc-modal-header {
   padding:var(--efhc-admin-ui-card-inset)!important;
   gap:var(--efhc-admin-ui-gap);
 }
-body:has(.efhc-independent-shell[data-interface-app-mode="admin"]) > .efhc-modal-overlay[data-modal-portal="body"]:has([data-admin-workbench-request],[data-admin-gram-reconcile]) > .efhc-modal-sheet > .efhc-modal-body,
+body:has(.efhc-independent-shell[data-interface-app-mode="admin"]) > .efhc-modal-overlay[data-modal-portal="body"]:has([data-admin-workbench-request],[data-admin-gram-reconcile],[data-admin-panel-lifecycle-confirmation]) > .efhc-modal-sheet > .efhc-modal-body,
 body:has(.efhc-independent-shell[data-interface-app-mode="admin"]) > .efhc-modal-overlay[data-modal-portal="body"]:has([data-admin-hub-editor-modal],[data-admin-task-editor-portal]) > .efhc-modal-sheet > .efhc-modal-body {
   padding:var(--efhc-admin-ui-card-inset)!important;
   min-inline-size:0;
 }
-body:has(.efhc-independent-shell[data-interface-app-mode="admin"]) > .efhc-modal-overlay[data-modal-portal="body"]:has([data-admin-workbench-request],[data-admin-gram-reconcile]) .efhc-modal-close,
+body:has(.efhc-independent-shell[data-interface-app-mode="admin"]) > .efhc-modal-overlay[data-modal-portal="body"]:has([data-admin-workbench-request],[data-admin-gram-reconcile],[data-admin-panel-lifecycle-confirmation]) .efhc-modal-close,
 body:has(.efhc-independent-shell[data-interface-app-mode="admin"]) > .efhc-modal-overlay[data-modal-portal="body"]:has([data-admin-hub-editor-modal],[data-admin-task-editor-portal]) .efhc-modal-close {
   flex:0 0 auto;
   inline-size:var(--efhc-admin-ui-action-height);
@@ -327,4 +327,20 @@ body:has(.efhc-independent-shell[data-interface-app-mode="admin"]) > .efhc-modal
 .efhc-independent-shell[data-interface-app-mode="admin"] [data-admin-hub-link-copy] :is(strong,small) {
   overflow-wrap:anywhere;
   white-space:normal;
+}
+
+/* ADM-09: structural search and metric wrappers never become cards. */
+.efhc-independent-shell[data-interface-app-mode="admin"] .efhc-admin-shell[data-admin-page-marker="ADM-09"] [data-admin-panels-flat-form] {
+  border:0!important;
+  border-radius:0!important;
+  padding:0!important;
+  margin:0!important;
+  min-inline-size:0;
+}
+.efhc-independent-shell[data-interface-app-mode="admin"] .efhc-admin-shell[data-admin-page-marker="ADM-09"] [data-panel-card-contract="date-countdown"] [data-panel-card-field] {
+  border:0!important;
+  border-radius:0!important;
+  min-inline-size:0;
+  padding:var(--efhc-admin-ui-gap) 0!important;
+  overflow-wrap:anywhere;
 }
