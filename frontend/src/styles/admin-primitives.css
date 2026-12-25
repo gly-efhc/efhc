@@ -253,6 +253,48 @@
   font-variant-numeric:tabular-nums;
 }
 
+/* OWNER: queue shortcut in the top row with the coloured Admin eyebrow;
+   the page heading keeps its entire width below. Legacy exit navigation is
+   unchanged when the independent Admin header is not available. */
+.efhc-admin-shell[data-admin-page-marker="ADM-00"] .efhc-admin-header:has([data-admin-queue]):not(:has([data-app-navigation="exit-admin"])) {
+  grid-template-columns:max-content minmax(0,1fr);
+  align-items:center;
+  column-gap:.5rem;
+  row-gap:.35rem;
+}
+.efhc-admin-shell[data-admin-page-marker="ADM-00"] .efhc-admin-header:has([data-admin-queue]):not(:has([data-app-navigation="exit-admin"])) > .min-w-0 {
+  display:contents;
+}
+.efhc-admin-shell[data-admin-page-marker="ADM-00"] .efhc-admin-header:has([data-admin-queue]):not(:has([data-app-navigation="exit-admin"])) > .min-w-0 > .efhc-admin-eyebrow {
+  grid-row:1;
+  grid-column:1;
+  margin:0;
+}
+.efhc-admin-shell[data-admin-page-marker="ADM-00"] .efhc-admin-header:has([data-admin-queue]):not(:has([data-app-navigation="exit-admin"])) > .min-w-0 > :not(.efhc-admin-eyebrow) {
+  grid-column:1/-1;
+  min-inline-size:0;
+}
+.efhc-admin-shell[data-admin-page-marker="ADM-00"] .efhc-admin-actions[data-admin-exit-actions="true"]:has([data-admin-queue]):not(:has([data-app-navigation="exit-admin"])) {
+  grid-row:1;
+  grid-column:2;
+  display:flex;
+  flex-direction:row-reverse;
+  flex-wrap:nowrap;
+  align-items:center;
+  justify-content:flex-start;
+  gap:.35rem;
+  inline-size:auto;
+  min-inline-size:0;
+}
+.efhc-independent-shell[data-interface-app-mode="admin"] [data-admin-module-root="true"]
+.efhc-admin-shell[data-admin-page-marker="ADM-00"] .efhc-admin-actions[data-admin-exit-actions="true"]:has([data-admin-queue]):not(:has([data-app-navigation="exit-admin"])) > :is(button,a).efhc-btn-secondary {
+  flex:0 1 auto;
+  inline-size:auto;
+  max-inline-size:100%;
+  min-inline-size:0;
+  justify-content:center;
+}
+
 /* OWNER 23.12.2026: preserve standard title case and exact unit symbols in Admin only.
    EFHCm, EFHCb, EFHCj, kWh must not be transformed into upper-case UI strings. */
 .efhc-independent-shell[data-interface-app-mode="admin"] [data-admin-module-root="true"] :is(
