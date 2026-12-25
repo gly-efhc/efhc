@@ -6,24 +6,19 @@ import { Button } from "../../components/ui/Button";
 import { TelegramEmptyState } from "../../components/ui/telegram/TelegramEmptyState";
 import { useT } from "../../hooks/useT";
 import {
-  ADMIN_REFERRAL_LOGS_PATH,
   ADMIN_REFERRAL_SUMMARY_PATH,
-  type AdminReferralLogItem,
-  type AdminReferralLogResponse,
   type AdminReferralSummaryItem,
 } from "../../lib/api/generated/adminSeams";
 import {
-  parseAdminReferralLogResponse,
   parseAdminReferralSummaryResponse,
 } from "../../lib/api/generated/adminSeamValidators";
 import { adminSafeLoadError } from "../../lib/adminError";
-import { buildJsonBlobFromTable, buildSimpleXlsx, downloadBlob } from "../../lib/export/simpleXlsx";
+import { downloadNativeAdminLog } from "../../services/adminLogExport.service";
 import { useAdminPageGlobalIdSelection } from "../../hooks/admin/useAdminPageGlobalIdSelection";
 import { useAdminLinkedTransport } from "../../queries/useAdminLinkedTransport";
 import { parseGlobalId, type GlobalId } from "../../types/identity";
 
 type SummaryItem = AdminReferralSummaryItem;
-type ReferralLogItem = AdminReferralLogItem;
 type ReferralExportFormat = "json" | "csv" | "txt" | "xlsx";
 
 function referralLevelForActive(activeCount: number): number {
@@ -33,10 +28,6 @@ function referralLevelForActive(activeCount: number): number {
   if (activeCount >= 100) return 2;
   if (activeCount >= 10) return 1;
   return 0;
-}
-
-function csvCell(value: unknown): string {
-  return `"${String(value ?? "").replace(/"/g, '""')}"`;
 }
 
 export default function AdminReferralsPage() {
@@ -57,43 +48,6 @@ export default function AdminReferralsPage() {
     if (page.items.some((item) => item.inviter_global_id !== globalId)) {
       throw new Error("admin_referrals_selected_summary_owner_mismatch");
     }
-  }
-
-  function assertLogScope(page: AdminReferralLogResponse, globalId: GlobalId) {
-    if (page.global_id !== globalId) {
-      throw new Error("admin_referrals_selected_log_owner_mismatch");
-    }
-    if (page.items.some((item) => item.inviter_global_id !== globalId)) {
-      throw new Error("admin_referrals_selected_log_foreign_row");
-    }
-  }
-
-  async function requestDetailPage(globalId: GlobalId, cursor: string | null, limit = 200) {
-    const params = new URLSearchParams({ global_id: globalId, limit: String(limit) });
-    if (cursor) params.set("cursor", cursor);
-    const raw = await adminApiRequest<unknown>(
-      `${ADMIN_REFERRAL_LOGS_PATH}?${params.toString()}`,
-      "GET",
-    );
-    const page = parseAdminReferralLogResponse(raw);
-    assertLogScope(page, globalId);
-    return page;
-  }
-
-  async function collectAllDetails(globalId: GlobalId): Promise<ReferralLogItem[]> {
-    const rows: ReferralLogItem[] = [];
-    const seenCursors = new Set<string>();
-    let cursor: string | null = null;
-    for (;;) {
-      const page = await requestDetailPage(globalId, cursor);
-      rows.push(...page.items);
-      const next = page.next_cursor;
-      if (!next) break;
-      if (seenCursors.has(next)) throw new Error("admin_referrals_selected_log_cursor_loop");
-      seenCursors.add(next);
-      cursor = next;
-    }
-    return rows;
   }
 
   async function search(rawInput?: string, readMode: "page" | "display-refresh" = "display-refresh") {
@@ -136,74 +90,9 @@ export default function AdminReferralsPage() {
     setExporting(format);
     setError(null);
     try {
-      const rows = await collectAllDetails(searchedId);
-      if (rows.some((item) => item.inviter_global_id !== searchedId)) {
-        throw new Error("admin_referrals_selected_export_foreign_row");
-      }
-      const active = Number(result.active_count || 0);
-      const inactive = Number(result.inactive_count || 0);
-      const table: Array<Array<unknown>> = [
-        [
-          "row_type",
-          "global_id",
-          "active_count",
-          "inactive_count",
-          "invited_total",
-          "referral_level",
-          "total_bonus_efhcb",
-          "invitee_global_id",
-          "status",
-          "invited_at",
-          "activated_at",
-          "reward_recorded",
-        ],
-        [
-          "summary",
-          searchedId,
-          active,
-          inactive,
-          active + inactive,
-          referralLevelForActive(active),
-          result.total_bonus_efhc,
-          "",
-          "",
-          "",
-          "",
-          "",
-        ],
-        ...rows.map((item) => [
-          "detail",
-          searchedId,
-          "",
-          "",
-          "",
-          "",
-          "",
-          item.invitee_global_id,
-          item.status,
-          item.invited_at,
-          item.activated_at || "",
-          item.reward_recorded ? "yes" : "no",
-        ]),
-      ];
-      const day = new Date().toISOString().slice(0, 10);
-      const base = `EFHC_referrals_${searchedId}_${day}`;
-      if (format === "json") {
-        downloadBlob(buildJsonBlobFromTable(table, {
-          kind: "efhc_admin_referrals_selected",
-          generated_at: new Date().toISOString(),
-          global_id: searchedId,
-          scope: "selected_global_id",
-        }), `${base}.json`);
-      } else if (format === "xlsx") {
-        downloadBlob(buildSimpleXlsx(table, "Referrals"), `${base}.xlsx`);
-      } else if (format === "txt") {
-        const text = table.map((row) => row.map((value) => String(value ?? "")).join("\t")).join("\n");
-        downloadBlob(new Blob([text], { type: "text/plain;charset=utf-8" }), `${base}.txt`);
-      } else {
-        const csv = `\uFEFF${table.map((row) => row.map(csvCell).join(",")).join("\r\n")}`;
-        downloadBlob(new Blob([csv], { type: "text/csv;charset=utf-8" }), `${base}.csv`);
-      }
+      await downloadNativeAdminLog({
+        scope: "referrals", format, rows: "all", global_id: searchedId,
+      });
     } catch (e: unknown) {
       setError(adminSafeLoadError(e, t));
     } finally {

@@ -13,7 +13,7 @@ import { adminSafeLoadError, adminUiErrorMessage } from "../../lib/adminError";
 import { useT } from "../../hooks/useT";
 import { newIdempotencyKey } from "../../lib/idempotency";
 import { Modal } from "../ui/Modal";
-import { buildJsonBlobFromTable, buildSimpleXlsx, downloadBlob } from "../../lib/export/simpleXlsx";
+import { downloadNativeAdminLog } from "../../services/adminLogExport.service";
 import { useAdminPageGlobalIdSelection } from "../../hooks/admin/useAdminPageGlobalIdSelection";
 import { useAdminLinkedTransport } from "../../queries/useAdminLinkedTransport";
 import type { AdminLogExportFormat, AdminLogExportRows } from "../../services/adminLogExport.service";
@@ -140,16 +140,6 @@ function summaryAmount(value: string | number | null | undefined): string {
   const whole = wholeRaw.replace(/\B(?=(\d{3})+(?!\d))/g, " ");
   const fraction = fractionRaw.replace(/0+$/, "");
   return `${sign}${whole}${fraction ? `,${fraction}` : ""}`;
-}
-
-function csvCell(value: unknown): string {
-  const text = String(value ?? "");
-  return /[";,\n\r]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
-}
-
-function csvBlob(rows: Array<Array<unknown>>): Blob {
-  const body = `\uFEFF${rows.map((row) => row.map(csvCell).join(";")).join("\r\n")}`;
-  return new Blob([body], { type: "text/csv;charset=utf-8" });
 }
 
 function searchKind(query: string): "none" | "global_id" | "wallet" {
@@ -365,60 +355,12 @@ export function AdminTonInboxHumanPanel() {
     setExporting(format);
     setError(null);
     try {
-      const requested = exportRows === "all" ? Number.MAX_SAFE_INTEGER : Number(exportRows);
       const scopedGlobalId = /^\d{10}$/.test(String(selectedGlobalId || "")) ? String(selectedGlobalId) : "";
       const exportSearch = appliedSearch.trim();
-      const exportSearchKind = searchKind(exportSearch);
-      const rows: Array<Array<unknown>> = [[
-        "ID", "Хэш транзакции", "Сумма EFHC", "Статус", "Global ID", "Отправитель", "Получатель", "Назначение", "Получено", "Обработано",
-      ]];
-      const seenCursors = new Set<string>();
-      let cursor: DbId | null = null;
-      let collected = 0;
-      while (collected < requested) {
-        const params = new URLSearchParams({ limit: "200" });
-        if (scopedGlobalId) params.set("global_id", scopedGlobalId);
-        if (exportSearchKind === "wallet") params.set("q", exportSearch);
-        if (cursor) params.set("cursor_id", String(cursor));
-        const page = await adminApiRequest<TonInboxResponse>(`${ADMIN_EFHC_DEPOSITS_INBOX_PATH}?${params.toString()}`, "GET", {}, "live");
-        for (const item of (page.items || []).filter(isDirectEfhcDeposit)) {
-          if (scopedGlobalId) {
-            const returnedOwner = String(item.resolved_global_id || "").trim();
-            if (returnedOwner !== scopedGlobalId) {
-              throw new Error("admin_deposit_export_scope_violation");
-            }
-          }
-          if (exportSearchKind === "wallet" && !walletAddressMatches(item.from_address, exportSearch) && !walletAddressMatches(item.to_address, exportSearch)) continue;
-          if (collected >= requested) break;
-          rows.push([item.id, item.tx_hash, item.amount, statusLabel(item.status), item.resolved_global_id || "", item.from_address || "", item.to_address || "", item.memo || "", item.created_at, item.processed_at || ""]);
-          collected += 1;
-        }
-        const next = page.next_cursor_id;
-        const key = next == null ? "" : String(next);
-        if (!key || seenCursors.has(key)) break;
-        seenCursors.add(key);
-        cursor = next ?? null;
-      }
-      const date = new Date().toISOString().slice(0, 10);
-      const base = scopedGlobalId
-        ? `efhc-direct-deposits-global-${scopedGlobalId}-${date}`
-        : `efhc-direct-deposits-${date}`;
-      if (format === "json") {
-        downloadBlob(buildJsonBlobFromTable(rows, {
-          kind: "efhc_admin_direct_deposits_export",
-          generated_at: new Date().toISOString(),
-          global_id: scopedGlobalId || null,
-          search: exportSearch || null,
-          rows: exportRows,
-        }), `${base}.json`);
-      } else if (format === "csv") {
-        downloadBlob(csvBlob(rows), `${base}.csv`);
-      } else if (format === "txt") {
-        const body = rows.map((row) => row.map((value) => String(value ?? "")).join("\t")).join("\n");
-        downloadBlob(new Blob([body], { type: "text/plain;charset=utf-8" }), `${base}.txt`);
-      } else {
-        downloadBlob(buildSimpleXlsx(rows, "Direct EFHC deposits"), `${base}.xlsx`);
-      }
+      await downloadNativeAdminLog({
+        scope: "deposits", format, rows: exportRows, global_id: scopedGlobalId || undefined,
+        wallet_search: searchKind(exportSearch) === "wallet" ? exportSearch : undefined,
+      });
     } catch (caught: unknown) {
       setError(adminSafeLoadError(caught));
     } finally {
