@@ -1,1 +1,1 @@
-{"pages":[{"bytes":33844,"max":"tests/frontend/parity/localized-label-audit.mjs","min":"backend/app/services/admin/admin_hub_write_service.py","name":"page-0000.json","records":107,"sha256":"2a93a6f8a60e1449452bbf8212b197baa8f64b12ee4bae968724034788efed93"}]}
+{"pages":[{"bytes":36133,"max":"tests/frontend/regression/current-admin-task-hub-editors.test.mjs","min":"backend/app/services/admin/admin_hub_write_service.py","name":"page-0000.json","records":114,"sha256":"57b659b3adcb8918a6fdaeb1d3a9814a3f5854978f83c62b169cc27180ab6eec"}]}
