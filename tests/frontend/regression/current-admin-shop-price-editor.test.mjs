@@ -39,7 +39,14 @@ test("Price editor follows Username, updates one discount and shows real discoun
   item.methods.TON.reference_price = "3.50";
   item.methods.TON.price = "3.50";
   assert.equal(referencePriceAmount(item, "TON"), null);
-  assert.match(browser, /: "portal\.browser_shop\.price_label"/);
+  assert.match(browser, /t\("portal\.browser_shop\.price_label"\)/);
+  assert.match(table, /priceCell\(vipCode, priceField, "VIP NFT, обычная " \+ currency\)/);
+  assert.match(table, /priceCell\(selectedCode, priceField, "VIP NFT, привилегированная " \+ currency\)/);
+  assert.doesNotMatch(table, /Рыночная|Акционная/);
+  const vipContext = { isVipAnyItem: () => true, itemType: () => "NFT_VIP", isCustomEfhcPackage: () => false,
+    fixedEfhcPackageSlot: () => false, isPublished: () => true, methodAllowed: () => true };
+  const vipReference = runInNewContext(stripTypeScriptTypes(source) + "\n({ referencePriceAmount });", vipContext).referencePriceAmount;
+  assert.equal(vipReference({ methods: { EFHC: { price: "750.00000000", reference_price: "800.00000000" } } }, "EFHC"), null);
   assert.doesNotMatch(browser, /linkedGlobalId \? `ID /);
   assert.match(browser, /username \? " · " : ""/);
 });

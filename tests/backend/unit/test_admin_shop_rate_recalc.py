@@ -128,23 +128,64 @@ def test_fixed_shop_rate_recalculation_is_atomic_and_currency_scoped(monkeypatch
                 pass
             else:
                 raise AssertionError("invalid discount accepted")
+        # VIP NFT is not a package discount. The two sale modes use their
+        # own final prices and ignore obsolete reference/discount metadata.
         vip = shop.ShopItemDTO(
             id=1, code=shop.CANONICAL_VIP_SKU, title="VIP NFT",
             item_type=shop.ITEM_TYPE_NFT_VIP, is_active=True,
-            price_ton=Decimal("1.00"), price_usdt=Decimal("0.00"),
-            price_efhc=Decimal("0.10000000"), pay_currencies=["TON", "EFHC"],
-            extra_json={"reference_price_ton": "10.00",
-                        "reference_price_usdt": "10.00",
-                        "reference_price_efhc": "1.00000001"},
+            price_ton=Decimal("100.00"), price_usdt=Decimal("150.00"),
+            price_efhc=Decimal("750.00000000"), pay_currencies=["TON", "EFHC"],
+            extra_json={"reference_price_efhc": "800.00000000",
+                        "discount_percent_efhc": 20},
         )
-        limited = shop._cap_catalog_item(vip, {})
-        assert limited.price_ton == Decimal("8.00")
-        assert limited.price_usdt == Decimal("10.00")
-        assert limited.price_efhc == Decimal("0.80000001")
-        assert vip.price_ton == Decimal("1.00")
-        assert limited.extra_json["discount_percent_ton"] == 20
-        assert limited.extra_json["discount_percent_usdt"] == 0
-        assert limited.extra_json["discount_percent_efhc"] == 20
+        tier = shop.ShopItemDTO(
+            id=2, code=shop.CANONICAL_VIP_SELECTED_PRICE_SKU, title="VIP Number",
+            item_type=shop.ITEM_TYPE_NFT_VIP_SELECTED_PRICE, is_active=True,
+            price_ton=Decimal("200.00"), price_usdt=Decimal("200.00"),
+            price_efhc=Decimal("1000.00000000"), pay_currencies=["TON", "EFHC"],
+            extra_json={},
+        )
+        context = {vip.code: vip, tier.code: tier}
+        ordinary = shop._catalog_effective_item(vip, context)
+        selected = shop._catalog_effective_item(tier, context)
+        assert ordinary.price_efhc == Decimal("750.00000000")
+        assert selected.price_ton == Decimal("200.00")
+        assert selected.price_usdt == Decimal("200.00")
+        assert selected.price_efhc == Decimal("1000.00000000")
+        assert selected.pay_currencies == ["TON", "EFHC"]
+        assert shop._catalog_reference_price(vip, "EFHC", context) is None
+
+        rows[vip.code] = {"id": 1, "sku": vip.code, "title": vip.title,
+            "is_active": True, "extra": {"item_type": vip.item_type,
+            "price_ton": "100.00", "price_usdt": "150.00", "price_efhc": "750.00000000",
+            "pay_currencies": ["TON", "EFHC"], "reference_price_efhc": "800.00000000"}}
+        rows[tier.code] = {"id": 2, "sku": tier.code, "title": tier.title,
+            "is_active": True, "extra": {"item_type": tier.item_type,
+            "price_ton": "200.00", "price_usdt": "200.00", "price_efhc": "1000.00000000",
+            "pay_currencies": ["TON", "EFHC"]}}
+        pending.update(copy.deepcopy(rows))
+        async def read_vip(_db, *, skus, for_update):
+            assert for_update
+            return SimpleNamespace(mappings=lambda: SimpleNamespace(
+                all=lambda: [pending[code] for code in skus if code in pending],
+            ))
+        monkeypatch.setattr(shop.crud, "read_canonical_items", read_vip)
+        await shop.admin_set_price(db, code=vip.code, price_usdt=Decimal("250.00"))
+        assert rows[vip.code]["extra"]["price_usdt"] == "250.00"
+        assert rows[tier.code]["extra"]["price_usdt"] == "250.00"
+        assert "USDT" not in rows[tier.code]["extra"]["pay_currencies"]
+        assert rows[tier.code]["extra"]["price_efhc"] == "1000.00000000"
+        await shop.admin_set_price(db, code=tier.code, price_ton=Decimal("90.00"))
+        assert rows[tier.code]["extra"]["price_ton"] == "100.00"
+        await shop.admin_set_price(db, code=tier.code, price_ton=Decimal("0.00"))
+        assert rows[tier.code]["extra"]["price_ton"] == "0.00"
+        assert "TON" not in rows[tier.code]["extra"]["pay_currencies"]
+        try:
+            await shop.admin_set_price(db, code=vip.code, discount_currency="EFHC", discount_percent=10)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("VIP discount accepted")
         assert shop._discount_price(
             Decimal("3.51"), 20, shop.PAY_TON,
         ) == Decimal("2.81")
