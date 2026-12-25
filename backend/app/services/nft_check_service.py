@@ -27,6 +27,7 @@ from app.core.logging_core import get_logger
 from app.core.sql_aliases_core import canon_admin_table, canon_schema
 from app.domain.finance.ton_assets import EFHC_VIP_NFT_COLLECTION_ADDRESS
 from app.integrations.ton_api_urls import ton_api_v2
+from app.integrations.vip_collection_api import SnapshotItem
 from app.lib.time import utcnow
 from app.lib.ton_address import TonAddressError, parse_ton_address
 from app.crud import vip_registry_crud
@@ -941,10 +942,10 @@ async def refresh_admin_credential(db: AsyncSession, *, force: bool = False) -> 
     return result
 
 
-async def refresh_collection_number_inventory(db: AsyncSession) -> int:
-    """Verify current collection metadata once, materialize only confirmed custody."""
-    collection = parse_ton_address(TON_NFT_COLLECTION).raw
-
+async def refresh_collection_number_inventory(
+    db: AsyncSession, *, snapshots: tuple[SnapshotItem, ...], observation: str,
+) -> int:
+    """Publish stock from the same complete collection observation, without new I/O."""
     async def read_candidates() -> dict[str, tuple[str, int, bool]]:
         return {
             row.nft_address: (row.wallet_address, int(row.tx_lt), bool(row.on_sale))
@@ -956,66 +957,49 @@ async def refresh_collection_number_inventory(db: AsyncSession) -> int:
             db, vip_number_inventory_crud.OBSERVATION_KEY,
         )).scalar_one_or_none()
 
-    observation = await read_observation()
-    candidates = await read_candidates()
-    if observation is None:
-        raise NftCheckError("Collection observation missing")
     try:
         proof = json.loads(observation)
-        if proof.get("kind") != "observation_only" or proof.get("items") != len(candidates):
+        if (
+            proof.get("kind") != "observation_only" or proof.get("event_feed_checked") is not True
+            or not snapshots or proof.get("items") != len(snapshots)
+        ):
             raise NftCheckError("Incomplete collection observation")
     except (TypeError, ValueError, AttributeError) as exc:
         raise NftCheckError("Invalid collection observation") from exc
-    # Dedicated scheduler session: no write transaction across network I/O.
-    await db.rollback()
+    candidates = {
+        item.nft_address: (item.wallet_address, item.tx_lt, item.on_sale)
+        for item in snapshots
+    }
+    if len(candidates) != len(snapshots):
+        raise NftCheckError("Duplicate collection metadata item")
+    if await read_observation() != observation or await read_candidates() != candidates:
+        raise NftCheckError("Collection number candidates changed")
     admin = vip_number_inventory_crud.admin_nft_addresses()
-    headers = {"Authorization": f"Bearer {TON_API_KEY}"} if TON_API_KEY else {}
-    headers["Cache-Control"] = "no-cache"
     numbers: set[str] = set()
     stock: dict[str, str] = {}
     occupied: set[str] = set()
-    seen: set[str] = set()
-    page_size = 1000
-    for offset in range(0, 32_000, page_size):
-        payload = await _http_get_json(
-            f"{TON_API_BASE.rstrip('/')}/nfts/collections/{collection}/items",
-            headers=headers, params={"limit": page_size, "offset": offset},
-        )
-        rows = payload.get("nft_items") if isinstance(payload, dict) else None
-        if not isinstance(rows, list) or len(rows) > page_size:
-            raise NftCheckError("Invalid collection number metadata page")
-        for item in rows:
-            if not isinstance(item, dict):
-                raise NftCheckError("Invalid collection metadata item")
-            item_address = parse_ton_address(item.get("address")).raw
-            if item_address in seen:
-                raise NftCheckError("Duplicate collection metadata item")
-            seen.add(item_address)
-            candidate = candidates.get(item_address)
-            if candidate is None:
-                raise NftCheckError("Collection number candidates changed")
-            wallet, _, on_sale = candidate
-            number, _ = _read_owned_vip_number(item, collection=collection, wallet=wallet)
-            if number in numbers:
-                raise NftCheckError("Ambiguous VIP number ownership")
-            numbers.add(number)
-            if number == "0000":
-                continue
-            if (
-                wallet == vip_number_inventory_crud.CUSTODY_WALLET
-                and not on_sale and item_address not in admin
-            ):
-                stock[number] = item_address
-            else:
-                occupied.add(number)
-        if len(rows) < page_size:
-            break
-    else:
-        raise NftCheckError("Collection metadata pagination budget exhausted")
-    if seen != set(candidates):
-        raise NftCheckError("Incomplete collection number metadata")
-    # Keep the cursor, complete numbered metadata and newly listed rows atomic.
-    # The shared collection lock is acquired only after external I/O.
+    for item in snapshots:
+        number = item.number
+        if (
+            item.number_status != "explicit" or not isinstance(number, str)
+            or re.fullmatch(r"[0-9]{4}", number) is None
+        ):
+            raise NftCheckError("VIP NFT Number metadata is missing or ambiguous")
+        if number in numbers:
+            raise NftCheckError("Ambiguous VIP number ownership")
+        numbers.add(number)
+        if number == "0000":
+            continue
+        if (
+            item.wallet_address == vip_number_inventory_crud.CUSTODY_WALLET
+            and not item.on_sale and item.nft_address not in admin
+        ):
+            stock[number] = item.nft_address
+        else:
+            occupied.add(number)
+    # Release the read transaction before taking the collection lock and
+    # recheck the exact observation, ownership facts, and configured Admin set.
+    await db.rollback()
     if not await vip_registry_crud.try_collection_lock(db):
         raise NftCheckError("Collection number observation busy")
     if await read_observation() != observation or await read_candidates() != candidates:
@@ -1025,6 +1009,7 @@ async def refresh_collection_number_inventory(db: AsyncSession) -> int:
     return await vip_number_inventory_crud.publish_stock(
         db, observation=observation, stock=stock, occupied=occupied,
     )
+
 
 async def check_users_subset(
     db: AsyncSession,

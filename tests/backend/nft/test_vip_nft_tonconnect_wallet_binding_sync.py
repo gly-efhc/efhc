@@ -277,44 +277,66 @@ async def test_user_vip_force_refresh_is_local(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_collection_inventory_is_central_and_preserves_number_metadata(monkeypatch):
+    from dataclasses import replace
+    from app.integrations.vip_collection_api import SnapshotItem
+
     db = AsyncMock()
     wallet = nft.vip_number_inventory_crud.CUSTODY_WALLET
-    external, collection = ("0:" + x * 64 for x in ("a", "c"))
-    item, sold, admin, listed = ("0:" + x * 64 for x in ("1", "2", "3", "4"))
-    monkeypatch.setattr(nft, "TON_NFT_COLLECTION", collection)
+    external = "0:" + "a" * 64
+    item, sold, admin, listed, zero = ("0:" + x * 64 for x in ("1", "2", "3", "4", "5"))
     candidates = [
         SimpleNamespace(nft_address=address, wallet_address=owner, tx_lt=7, on_sale=on_sale)
         for address, owner, on_sale in [
             (item, wallet, False), (sold, external, False),
-            (admin, wallet, False), (listed, wallet, True),
+            (admin, wallet, False), (listed, wallet, True), (zero, wallet, False),
         ]
     ]
     monkeypatch.setattr(nft.crud, "read_collection_number_candidates", AsyncMock(
         return_value=SimpleNamespace(fetchall=lambda: candidates)))
-    observation = '{"kind":"observation_only","items":4}'
+    observation = '{"kind":"observation_only","event_feed_checked":true,"items":5}'
     monkeypatch.setattr(nft.progress_crud, "read_ton_provider_progress", AsyncMock(
         return_value=SimpleNamespace(scalar_one_or_none=lambda: observation)))
     monkeypatch.setattr(nft.vip_registry_crud, "try_collection_lock", AsyncMock(return_value=True))
     monkeypatch.setattr(nft.vip_number_inventory_crud, "admin_nft_addresses", lambda: {admin})
-    provider = AsyncMock(return_value={"nft_items": [
-        {"address": row.nft_address, "index": index, "verified": True,
-         "collection": {"address": collection}, "owner": {"address": row.wallet_address},
-         "metadata": {"attributes": [{"trait_type": "NFT Number", "value": number}]}}
-        for index, (row, number) in enumerate(zip(candidates, ["0912", "0913", "0914", "0915"]))
-    ]})
+    provider = AsyncMock(side_effect=AssertionError("unexpected second provider call"))
     monkeypatch.setattr(nft, "_http_get_json", provider)
+    snapshots = tuple(
+        SnapshotItem(
+            row.nft_address, index, row.wallet_address, None, row.on_sale, 7, number, "explicit",
+        )
+        for index, (row, number) in enumerate(
+            zip(candidates, ["0912", "0913", "0914", "0915", "0000"]),
+        )
+    )
     publish = AsyncMock(return_value=1)
     monkeypatch.setattr(nft.vip_number_inventory_crud, "publish_stock", publish)
-    assert await nft.refresh_collection_number_inventory(db) == 1
+    assert await nft.refresh_collection_number_inventory(
+        db, snapshots=snapshots, observation=observation,
+    ) == 1
     publish.assert_awaited_once_with(
         db, observation=observation, stock={"0912": item}, occupied={"0913", "0914", "0915"},
     )
-    assert provider.await_count == 1
-    assert provider.await_args.args[0].endswith("/nfts/collections/" + collection + "/items")
-    provider.return_value = {"nft_items": []}
-    with pytest.raises(nft.NftCheckError, match="Incomplete collection number"):
-        await nft.refresh_collection_number_inventory(db)
+    provider.assert_not_awaited()
+    with pytest.raises(nft.NftCheckError, match="Incomplete collection observation"):
+        await nft.refresh_collection_number_inventory(db, snapshots=(), observation=observation)
+    with pytest.raises(nft.NftCheckError, match="missing or ambiguous"):
+        await nft.refresh_collection_number_inventory(
+            db, observation=observation,
+            snapshots=(replace(snapshots[0], number=None, number_status="missing"), *snapshots[1:]),
+        )
+    with pytest.raises(nft.NftCheckError, match="Ambiguous VIP number ownership"):
+        await nft.refresh_collection_number_inventory(
+            db, snapshots=(replace(snapshots[0], number="0913"), *snapshots[1:]),
+            observation=observation,
+        )
+    with pytest.raises(nft.NftCheckError, match="candidates changed"):
+        await nft.refresh_collection_number_inventory(
+            db, snapshots=(replace(snapshots[0], wallet_address=external), *snapshots[1:]),
+            observation=observation,
+        )
     assert publish.await_count == 1
+    provider.assert_not_awaited()
+
 
 @pytest.mark.asyncio
 async def test_admin_credential_rejects_non_owner_before_network(monkeypatch):

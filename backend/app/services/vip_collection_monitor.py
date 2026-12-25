@@ -15,7 +15,7 @@ from app.core.config_core import get_settings
 from app.crud import scheduler_maintenance_crud as progress_crud
 from app.crud import vip_registry_crud as crud
 from app.domain.finance.ton_assets import TON_MAINNET
-from app.integrations.vip_collection_api import read_collection
+from app.integrations.vip_collection_api import SnapshotItem, read_collection
 
 PROGRESS_KEY = "scheduler.vip_collection.observation"
 BINDING_BOOTSTRAP_KEY = "scheduler.vip_binding_history.bootstrap"
@@ -34,7 +34,10 @@ def _progress(raw: str | None) -> int:
     return value
 
 
-async def observe_collection(db: AsyncSession) -> dict[str, Any]:
+async def observe_collection(
+    db: AsyncSession, *,
+    inventory_evidence: list[tuple[tuple[SnapshotItem, ...], str]] | None = None,
+) -> dict[str, Any]:
     settings = get_settings()
     if settings.TON_NETWORK != TON_MAINNET:
         raise RuntimeError("collection monitoring requires TON mainnet")
@@ -193,6 +196,8 @@ async def observe_collection(db: AsyncSession) -> dict[str, Any]:
     )
     if not await progress_crud.compare_set_ton_provider_progress(db, PROGRESS_KEY, raw, next_raw):
         raise RuntimeError("collection observation progress conflict")
+    if inventory_evidence is not None:
+        inventory_evidence.append((snapshots, next_raw))
     return {"status": "observed", "items": len(snapshots),
             "transfers": len(events), "new_transfers": event_count,
             "changed_wallets": len(changed_wallets),
@@ -257,7 +262,8 @@ async def run_once() -> dict[str, Any]:
 
     async with db_session() as db:
         try:
-            result = await observe_collection(db)
+            inventory_evidence: list[tuple[tuple[SnapshotItem, ...], str]] = []
+            result = await observe_collection(db, inventory_evidence=inventory_evidence)
             result["unbound_vip_revoked"] = revoked
             if result.get("status") == "observed":
                 result["registry_status_changed"] = await crud.reconcile_registry_vip_status(db)
@@ -279,12 +285,24 @@ async def run_once() -> dict[str, Any]:
                 from app.services.nft_check_service import refresh_collection_number_inventory
 
                 try:
-                    created = await refresh_collection_number_inventory(db)
+                    snapshots, observation = inventory_evidence[0]
+                    created = await refresh_collection_number_inventory(
+                        db, snapshots=snapshots, observation=observation,
+                    )
                     await db.commit()
                     result["inventory"] = {"status": "observed", "created_rows": created}
                 except Exception as exc:
                     await db.rollback()
                     result["inventory"] = _inventory_failure(exc)
+                if inventory_evidence:
+                    snapshot = inventory_evidence[0][0]
+                    numbers = [item.number for item in snapshot if item.number is not None]
+                    result["inventory"].update({
+                        "explicit_numbers": len(numbers),
+                        "missing_numbers": sum(i.number_status == "missing" for i in snapshot),
+                        "invalid_numbers": sum(i.number_status == "invalid" for i in snapshot),
+                        "duplicate_numbers": len(numbers) - len(set(numbers)),
+                    })
             return result
         except BaseException:
             await db.rollback()

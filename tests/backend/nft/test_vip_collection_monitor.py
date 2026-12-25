@@ -96,3 +96,79 @@ async def test_collection_pacing_retries_only_throttle(monkeypatch):
     with pytest.raises(ToncenterTooManyRequestsError):
         await api.paced_collection_read(read)
     assert read.await_count == 4
+
+
+def test_collection_metadata_preserves_explicit_number_not_index():
+    from app.integrations.vip_collection_api import _numbered_rows
+
+    rows = [item(0), item(1)]
+    def attrs(n):
+        return [{"trait_type": "NFT Number", "value": n}]
+
+    page_metadata = {
+        addr("1").upper(): {
+            "is_indexed": True, "token_info": [
+                {"type": "nft_items", "extra": {"attributes": attrs("0912")}},
+            ],
+        },
+        addr("2"): {
+            "is_indexed": True, "token_info": [
+                {"type": "nft_items", "extra": {"attributes": attrs("0913")}},
+            ],
+        },
+    }
+    snapshot = parse_snapshot(_numbered_rows(rows, page_metadata))
+    assert [(x.nft_index, x.number, x.number_status) for x in snapshot] == [
+        (0, "0912", "explicit"), (1, "0913", "explicit"),
+    ]
+    assert snapshot[0].wallet_address == addr("a")
+
+
+@pytest.mark.parametrize("metadata, content, expected", [
+    ({}, {}, "missing"),
+    ({"is_indexed": False, "token_info": [{"type": "nft_items", "extra": {"attributes": [
+        {"trait_type": "NFT Number", "value": "0912"},
+    ]}}]}, {}, "missing"),
+    ({"is_indexed": True, "token_info": [{"type": "nft_items", "extra": {"attributes": [
+        {"trait_type": "NFT Number", "value": 912},
+    ]}}]}, {}, "invalid"),
+    ({"is_indexed": True, "token_info": [{"type": "nft_items", "extra": {"attributes": [
+        {"trait_type": "NFT Number", "value": "0912"},
+        {"trait_type": "NFT Number", "value": "0912"},
+    ]}}]}, {}, "invalid"),
+    ({"is_indexed": True, "token_info": [{"type": "nft_items", "extra": {"attributes": [
+        {"trait_type": "NFT Number", "value": "0912"},
+    ]}}]}, {"attributes": [{"trait_type": "NFT Number", "value": "0913"}]}, "invalid"),
+])
+def test_missing_or_ambiguous_metadata_does_not_erase_ownership(metadata, content, expected):
+    from app.integrations.vip_collection_api import _numbered_rows
+
+    rows = [item(0) | {"content": content}, item(1)]
+    snapshot = parse_snapshot(_numbered_rows(rows, {addr("1"): metadata}))
+    assert snapshot[0].number is None
+    assert snapshot[0].number_status == expected
+    assert snapshot[0].wallet_address == addr("a")
+
+
+@pytest.mark.asyncio
+async def test_collection_snapshot_reuses_metadata_from_existing_page(monkeypatch):
+    from unittest.mock import AsyncMock
+    from app.integrations import vip_collection_api as api
+
+    page = {
+        "nft_items": [item(0), item(1)],
+        "metadata": {
+            addr("1"): {"is_indexed": True, "token_info": [{
+                "type": "nft_items", "extra": {"attributes": [
+                    {"trait_type": "NFT Number", "value": "0920"},
+                ]},
+            }]},
+        },
+    }
+    read = AsyncMock(return_value=page)
+    monkeypatch.setattr(api, "paced_collection_read", read)
+    rows = await api._pages(AsyncMock(), "nft_items")
+    result = parse_snapshot(rows)
+    assert result[0].number == "0920"
+    assert result[1].number_status == "missing"
+    assert read.await_count == 1
