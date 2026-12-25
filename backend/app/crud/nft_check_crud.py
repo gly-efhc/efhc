@@ -253,10 +253,8 @@ async def read_collection_vip_assets(db: AsyncSession, params: dict[str, Any]):
 
 async def read_collection_number_candidates(db: AsyncSession):
     return await db.execute(text("""
-        SELECT DISTINCT n.nft_address,n.wallet_address
+        SELECT n.nft_address,n.wallet_address,n.tx_lt,n.on_sale
           FROM efhc_core.vip_nft_owners n
-          JOIN efhc_core.wallet_bindings w ON w.wallet_address=n.wallet_address
          WHERE n.source='snapshot' AND n.superseded_at IS NULL
-           AND w.is_active AND w.proof_verified
          ORDER BY n.nft_address
     """))

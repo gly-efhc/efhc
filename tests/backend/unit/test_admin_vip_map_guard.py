@@ -1,6 +1,8 @@
 import asyncio
+import json
 from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
+from unittest.mock import AsyncMock
 
 import pytest
 
@@ -11,12 +13,16 @@ def test_vip_map_status_transitions_protect_claims_and_reservations(monkeypatch)
     async def run():
         writes = []
         occupied = False
+        fresh = True
 
         async def lock(*args, **kwargs):
             return None
 
-        async def is_occupied(*args, **kwargs):
-            return occupied
+        async def read_stock(*args, **kwargs):
+            return shop.vip_number_inventory_crud.VipNumberStock(
+                fresh, {"0001"} if fresh and not occupied else set(),
+                {"0001"} if occupied else set(),
+            )
 
         async def write(_db, params):
             writes.append(params["active"])
@@ -25,7 +31,7 @@ def test_vip_map_status_transitions_protect_claims_and_reservations(monkeypatch)
             return None
 
         monkeypatch.setattr(shop.vip_number_inventory_crud, "lock_number", lock)
-        monkeypatch.setattr(shop.vip_number_inventory_crud, "is_occupied", is_occupied)
+        monkeypatch.setattr(shop.vip_number_inventory_crud, "read_stock", read_stock)
         monkeypatch.setattr(shop.crud, "write_item_status", write)
         monkeypatch.setattr(shop, "_admin_get_item_row", read)
         monkeypatch.setattr(shop, "_admin_append_item_history", lock)
@@ -60,6 +66,12 @@ def test_vip_map_status_transitions_protect_claims_and_reservations(monkeypatch)
                     None, row(previous), status=target, active=target == "live",
                 )
         occupied = False
+        fresh = False
+        with pytest.raises(ValueError, match="VIP_NUMBER_NOT_AVAILABLE"):
+            await shop._set_locked_item_status(
+                None, row("hidden"), status="live", active=True,
+            )
+        fresh = True
         with pytest.raises(ValueError, match="VIP_NUMBER_ALREADY_SOLD"):
             await shop._set_locked_item_status(
                 None, row("live", **{shop.VIP_NUMBER_CLAIM_KEY: {"global_id": "0000016003"}}),
@@ -72,5 +84,54 @@ def test_vip_map_status_transitions_protect_claims_and_reservations(monkeypatch)
                 }}), status="hidden", active=False,
             )
         assert writes == [False, True]
+
+    asyncio.run(run())
+
+
+def test_verified_stock_projection_excludes_admin_and_stale_snapshot(monkeypatch):
+    async def run():
+        inventory = shop.vip_number_inventory_crud
+        admin = "0:" + "2" * 64
+        configured = {admin}
+        observation = '{"kind":"observation_only","items":3}'
+        monkeypatch.setattr(inventory, "admin_nft_addresses", lambda: configured)
+        assert inventory.parse_ton_address(
+            "UQBHlWFpWf9cPqwdrn23zFbuVe7DTDrJC6UvgIakDXmg4As2"
+        ).raw == inventory.CUSTODY_WALLET
+        all_numbers = {f"{index:04d}" for index in range(1, 10000)}
+        assert inventory._decode_numbers(inventory._encode_numbers(all_numbers)) == all_numbers
+        available = inventory._encode_numbers({"0001"})
+        occupied = inventory._encode_numbers({"0002", "0003", "9999"})
+        assert len(available) == len(occupied) == 1668
+        row = {
+            "stock_value": json.dumps({
+                "observation": observation,
+                "admin_sha256": inventory._address_fingerprint(configured),
+                "bitsets_sha256": inventory._bitset_digest(available, occupied),
+            }),
+            "available_value": available, "occupied_value": occupied,
+            "observation_value": observation,
+            "age_seconds": 0,
+        }
+        db = SimpleNamespace(execute=AsyncMock(return_value=SimpleNamespace(
+            mappings=lambda: SimpleNamespace(first=lambda: row),
+        )))
+        stock = await inventory.read_stock(db)
+        assert stock.fresh and stock.available == {"0001"}
+        assert stock.occupied == {"0002", "0003", "9999"}
+        assert "0004" not in stock.available and "0004" not in stock.occupied
+        configured.add("0:" + "3" * 64)
+        assert not (await inventory.read_stock(db)).fresh
+        configured.remove("0:" + "3" * 64)
+        row["occupied_value"] = available
+        assert not (await inventory.read_stock(db)).fresh
+        row["occupied_value"] = occupied
+        row["observation_value"] = "different observation"
+        stock = await inventory.read_stock(db)
+        assert not stock.fresh and not stock.available
+        row["observation_value"] = observation
+        row["age_seconds"] = 9999999
+        stock = await inventory.read_stock(db)
+        assert not stock.fresh and not stock.available
 
     asyncio.run(run())
