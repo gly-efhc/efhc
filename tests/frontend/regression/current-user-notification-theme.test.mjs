@@ -5,7 +5,7 @@ import { test } from "node:test";
 const contents = (path) => readFileSync(new URL(`../../../frontend/src/${path}`, import.meta.url), "utf8");
 const globals = contents("styles/globals.css");
 
-test("shared USER toasts use the ten-theme accent even for errors and retain alert kind", () => {
+test("shared USER toasts use the ordinary ten-theme outline and retain alert kind", () => {
   assert.match(globals, /--efhc-toast-color:\s*var\(--efhc-ct-accent, var\(--tg-button\)\)/);
   assert.doesNotMatch(globals, /efhc-user-toast\[data-toast-kind="error"\][^{]*\{[^}]*--efhc-toast-color:\s*#/);
   assert.match(globals, /\.efhc-user-toast-close:focus-visible\s*\{[^}]*var\(--efhc-ct-focus,/);
@@ -43,7 +43,9 @@ test("deposit retains all ten USER palettes and withdrawal does not mount an ad 
 
 test("all USER toasts retain bottom placement and a uniform theme border", () => {
   const rule = globals.split(".efhc-user-toast {")[1].split("}")[0];
-  assert.ok(rule.includes("border: 1px solid var(--efhc-toast-color)"));
+  assert.match(rule, /border: 1px solid var\(--efhc-ct-border,/);
+  assert.match(rule, /box-shadow: none/);
+  assert.match(rule, /filter: none/);
   assert.doesNotMatch(rule, /border-left/);
   assert.ok(globals.includes("bottom: calc(var(--efhc-safe-bottom) + 5.9rem)"));
   assert.match(contents("pages/panels.tsx"), /toast\(t\("[^"]+"\), "success"\)/);
@@ -56,6 +58,7 @@ test("cycle 0061 shared inline feedback has transparent theme material and no co
     assert.ok(rule.includes(marker), marker);
   assert.match(rule, /background: transparent !important/);
   assert.ok(rule.includes("var(--efhc-ct-accent, var(--tg-button))"));
+  assert.match(rule, /border: 1px solid var\(--efhc-ct-border,/);
   assert.ok(contents("pages/tasks.tsx").includes("!visibleCatalog.length && hasError ? null"));
   assert.ok(contents("components/referrals/ReferralListPage.tsx").includes("!listQ.isFetching && !listQ.isError"));
   assert.ok(contents("pages/panels/portfolio.tsx").includes('intent={err ? "error" : "neutral"}'));

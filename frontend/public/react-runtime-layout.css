@@ -355,7 +355,7 @@ html body .efhc-modal-overlay[data-modal-portal="body"][data-modal-surface="conf
    Keyboard focus remains a separate accessibility indicator. */
 html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id]
 :is(.efhc-user-toast, .efhc-user-toast .efhc-user-toast-close) {
-  border: 1px solid color-mix(in srgb, var(--efhc-ct-accent, var(--tg-button)) 30%, transparent) !important;
+  border: 1px solid var(--efhc-ct-border, color-mix(in srgb, var(--efhc-ct-accent, var(--tg-button)) 24%, transparent)) !important;
   box-shadow: none !important;
   filter: none !important;
 }

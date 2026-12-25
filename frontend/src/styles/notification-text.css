@@ -43,3 +43,24 @@ html[data-interface-app-mode="user"][data-color-theme-id] body :is(
 ) {
   color: #fff !important;
 }
+
+/* Framed USER notice copy is white in each active palette, including neutral
+   placeholders and portaled settings feedback. Keep controls and semantic
+   icons independent. */
+:is(.efhc-independent-shell,.efhc-user-direct-deposit-portal,.efhc-withdraw-ad-overlay)[data-interface-app-mode="user"][data-color-theme-id]
+:is([data-user-feedback-kind],.efhc-user-info-block,.efhc-user-empty-block,
+    .efhc-game-notice,.efhc-history-bank-source-warning,.efhc-network-status,
+    .efhc-tonconnect-phase,.efhc-tonconnect-transaction,.efhc-direct-deposit_status,
+    .efhc-withdraw-inline-alert,.efhc-exchange-helper--warning,.efhc-pwa-readonly-card,
+    .efhc-user-inline-notice,.efhc-public-panels-preview_empty,
+    .efhc-panels-dashboard-runtime__empty,.efhc-tasks-dashboard-runtime__empty) {
+  color: #fff !important;
+  text-shadow: none !important;
+}
+:is(.efhc-independent-shell,.efhc-user-direct-deposit-portal,.efhc-withdraw-ad-overlay)[data-interface-app-mode="user"][data-color-theme-id]
+:is([data-user-feedback-kind],.efhc-user-info-block,.efhc-user-empty-block,.efhc-game-notice)
+> :is(.font-semibold,[data-user-prose],.text-sm:not(:has(button,input,select,textarea)),.efhc-game-notice_title,.efhc-game-notice_detail) {
+  color: #fff !important;
+  font-weight: 400 !important;
+  text-shadow: none !important;
+}
