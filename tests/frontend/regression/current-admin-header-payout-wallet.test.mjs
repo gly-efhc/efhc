@@ -1,0 +1,24 @@
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import test from "node:test";
+const read=p=>readFileSync(new URL("../../../frontend/src/"+p,import.meta.url),"utf8");
+test("Admin Header payout transport is role/session/route bound and cannot bind or send funds",()=>{
+ const layout=read("components/Layout.tsx");
+ assert.match(layout,/const adminPayoutWalletAllowed = \(router\.pathname === "\/admin" \|\| router\.pathname\.startsWith\("\/admin\/"\)\) && Boolean\(props\.isAdmin\)/);
+ const action=layout.split("async function openAdminPayoutWallet(replace = false)")[1].split("async function connectHeaderPayoutWallet")[0];
+ assert.match(action,/getAuthAuthorizationHeader\(\) === authorization/);
+ assert.match(action,/currentAdminPayoutContext\.current\.allowed/);
+ assert.match(action,/currentAdminPayoutContext\.current\.route === route/);
+ assert.match(action,/transientAdminPayout\.current = true/);
+ assert.match(action,/clearPendingTonProof\(browserTonProofStorage\(\)\)/);
+ assert.match(action,/await beginAdminPayoutConnection\(stillCurrent\)/);
+ assert.doesNotMatch(action,/bindWallet\(|sendTransaction\(|prepareBindingProof\(/);
+ assert.match(layout,/accountLoginPreparation\.current \|\| transientAdminPayout\.current/);
+ assert.match(layout,/\|\| transientAdminPayout\.current\s*\|\| !walletSession/);
+ assert.match(layout,/if \(prepared && authorization && getAuthAuthorizationHeader\(\) === authorization\) \{\s*transientAdminPayout\.current = false/);
+ assert.match(layout,/connectHeaderPayoutWallet\(true\)/);
+ const transport=read("lib/wallet-provider/WalletProvider.tsx").split("const beginAdminPayoutConnection = ")[1].split("const connect = ")[0];
+ assert.match(transport,/setConnectRequestParameters\(null\)/);
+ assert.match(transport,/requireGenesisWalletNetwork/);
+ assert.doesNotMatch(transport,/sendTransaction\(|bindWallet\(/);
+});

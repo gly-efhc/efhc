@@ -7,6 +7,7 @@ import React, {
   useState,
 } from "react";
 import { useRouter } from "next/router";
+import { navigateHomeWithinApp } from "../lib/appBackNavigation";
 import { useT } from "../hooks/useT";
 import { useInterfaceCustomization } from "../hooks/useInterfaceCustomization";
 import { getColorThemeDefinition } from "../lib/colorThemeRegistry";
@@ -39,10 +40,13 @@ type Props = {
   onAvatar: () => void;
   onDeposit: () => void;
   onOpenWallet: () => void;
+  adminNavigation?: boolean;
+  adminPayoutWalletEnabled?: boolean;
+  onOpenAdminPayoutWallet?: () => void;
 };
 
 function HeaderActionIcon(props: {
-  kind: "faq" | "wallet" | "deposit" | "hub";
+  kind: "faq" | "wallet" | "deposit" | "hub" | "user" | "menu";
 }) {
   const common = {
     width: 18,
@@ -55,6 +59,12 @@ function HeaderActionIcon(props: {
     strokeLinejoin: "round" as const,
     "aria-hidden": true,
   };
+  if (props.kind === "user") {
+    return <svg {...common}><path d="M10 5H5v14h5M10 12h11m-4-4 4 4-4 4" /></svg>;
+  }
+  if (props.kind === "menu") {
+    return <svg {...common}><path d="M4 6h16M4 12h16M4 18h16" /></svg>;
+  }
   if (props.kind === "faq") {
     return (
       <svg {...common}>
@@ -403,6 +413,23 @@ export const GlobalHeader = memo(function GlobalHeader(props: Props) {
           data-action-count="4"
           data-admin-entry-owner="profile-only"
         >
+          {props.adminNavigation ? <>
+            <button type="button" className="efhc-header-action efhc-btn-secondary"
+              data-action="AdminUser" data-app-navigation="exit-admin"
+              aria-label="USER" title="В приложение" onClick={() => void navigateHomeWithinApp(router)}>
+              <HeaderActionIcon kind="user" /><span>USER</span>
+            </button>
+            <button type="button" className="efhc-header-action efhc-btn-secondary"
+              data-action="AdminWallet" aria-label={t("wallet.title")} title="Кошелёк выплат"
+              disabled={!props.adminPayoutWalletEnabled} onClick={props.onOpenAdminPayoutWallet}>
+              <HeaderActionIcon kind="wallet" /><span>{t("wallet.title")}</span>
+            </button>
+            <button type="button" className="efhc-header-action efhc-btn-secondary"
+              data-action="AdminMenu" data-app-navigation="admin-menu" aria-label="Меню" title="Меню"
+              onClick={() => void router.push("/admin")}>
+              <HeaderActionIcon kind="menu" /><span>Меню</span>
+            </button>
+          </> : <>
           <button
             type="button"
             onClick={onFaq}
@@ -436,6 +463,7 @@ export const GlobalHeader = memo(function GlobalHeader(props: Props) {
             <HeaderActionIcon kind="deposit" />
             <span>+ EFHC</span>
           </button>
+          </>}
           <button
             type="button"
             onClick={onHub}

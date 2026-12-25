@@ -552,7 +552,7 @@ export default function AdminUsersPage() {
         </button>
         <strong>Пользователь</strong>
         <div className="efhc-profile-topbar_actions">
-          <button type="button" onClick={() => void router.push("/admin")}>☰ Меню</button>
+          {!ctx.adminHeaderNavigation ? <button type="button" onClick={() => void router.push("/admin")}>☰ Меню</button> : null}
         </div>
       </div>
 

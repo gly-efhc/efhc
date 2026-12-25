@@ -93,7 +93,7 @@ export function AdminPage(
             <span ref={fitAdminLabel}>← Назад</span>
           </Button>
           <h1 ref={fitAdminLabel}>{props.title}</h1>
-          <Button href="/admin" variant="secondary" data-app-navigation="admin-menu"><span ref={fitAdminLabel}>☰ Меню</span></Button>
+          {ctx.adminHeaderNavigation ? <span aria-hidden="true" /> : <Button href="/admin" variant="secondary" data-app-navigation="admin-menu"><span ref={fitAdminLabel}>☰ Меню</span></Button>}
         </div>
       ) : <div className="efhc-admin-header" data-admin-primitive="chrome" data-admin-instance="page-chrome">
         <div className="min-w-0">
@@ -129,14 +129,14 @@ export function AdminPage(
               <span className="efhc-admin-control-label" ref={fitAdminLabel}>← Назад</span>
             </Button>
           ) : null}
-          {router.pathname !== "/admin" ? (
+          {!ctx.adminHeaderNavigation && router.pathname !== "/admin" ? (
             <Button href="/admin" variant="secondary" data-app-navigation="admin-menu">
               <span className="efhc-admin-control-label" ref={fitAdminLabel}>☰ Меню</span>
             </Button>
           ) : null}
-          <Button variant="secondary" data-app-navigation="exit-admin" onClick={() => void navigateHomeWithinApp(router)}>
+          {!ctx.adminHeaderNavigation ? <Button variant="secondary" data-app-navigation="exit-admin" onClick={() => void navigateHomeWithinApp(router)}>
             <span className="efhc-admin-control-label" ref={fitAdminLabel}>В приложение</span>
-          </Button>
+          </Button> : null}
           {props.exitActions}
         </div>
       </div>}
