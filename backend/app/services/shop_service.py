@@ -2459,8 +2459,17 @@ async def _set_locked_item_status(
         return
     before = _admin_item_snapshot(row)
     extra = dict(original)
-    if active:
-        await _require_vip_number_unoccupied(db, _vip_number_from_item(_item_to_dto(row)))
+    number = _vip_number_from_item(_item_to_dto(row))
+    if number is not None:
+        if (
+            isinstance(original.get(VIP_NUMBER_CLAIM_KEY), dict)
+            or str(original.get("status") or "").lower()
+            in {"sold", "owned", "issued", "occupied"}
+        ):
+            raise ValueError("VIP_NUMBER_ALREADY_SOLD")
+        if _active_vip_reservation(original) is not None:
+            raise ValueError("VIP_NUMBER_RESERVED")
+        await _require_vip_number_unoccupied(db, number)
     extra["status"] = status
     await crud.write_item_status(db,
         {"code": code, "active": active, "extra": json.dumps(extra)},
