@@ -15,7 +15,7 @@ from app.core.config_core import get_settings
 from app.lib.ton_address import parse_ton_address
 
 PREFIX = "shop.vip_nft.occupied."  # Preserve the existing per-number lock namespace.
-STOCK_KEY = "shop.vip_nft.custody_stock.v1"
+STOCK_KEY = "shop.vip_nft.custody_stock"
 AVAILABLE_KEY = STOCK_KEY + ".available"
 OCCUPIED_KEY = STOCK_KEY + ".occupied"
 BITSET_BYTES = 1250  # 10,000 bits; base64 is 1668 chars, within varchar(2048).
