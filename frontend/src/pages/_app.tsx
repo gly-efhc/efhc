@@ -254,7 +254,7 @@ function GameApplication({ Component, pageProps }: AppProps) {
   const [uiDictLoaded, setUiDictLoaded] = useState(true);
   const [ruDictLoaded, setRuDictLoaded] = useState(true);
   const [descDictLoaded, setDescDictLoaded] = useState(true);
-  const [preferredLang, setLang] = useState<Lang>("en");
+  const [storedPreferredLang, setLang] = useState<Lang>("en");
   const [shopEntryLocale, setShopEntryLocale] = useState<ShopEntryLocale | null>(null);
   const shopEntryLocaleDismissed = useRef(false);
   const shopEntryLocaleActive = useRef(false);
@@ -292,15 +292,17 @@ function GameApplication({ Component, pageProps }: AppProps) {
   }, []);
   const entry = isBrowserShop ? shopEntryLocale : null;
   const inheritedShopLocale = parsePortugueseShopLocale(entry);
-  const lang = useTelegramFaqEntryLang(router.pathname) ?? (entry === "pt-PT" || entry === "pt-BR" ? "pt" : entry ?? preferredLang);
+  // Keep the native preference intact; the incoming Shop hint is presentation-only.
+  const preferredLang: Lang = entry && entry !== "pt-PT" && entry !== "pt-BR" ? entry : storedPreferredLang;
+  const lang = useTelegramFaqEntryLang(router.pathname) ?? (entry === "nl" ? "nl" : inheritedShopLocale ? "pt" : preferredLang);
   const countryHint = useSyncExternalStore(subscribeCountryHint, currentOwnerCountryHint, noCountryHint);
   const countryPortugueseLocale = resolvePortugueseUiLocale(
     lang, settings.preferred_country, settings.preferred_country_manually_set, countryHint,
   );
   // The Shop link carries the app's selected edition. Country is only a fallback.
   const shopVariant = inheritedShopLocale;
-  const portugueseLocale = lang === "pt"
-    ? (shopVariant ?? settings.portuguese_locale ?? countryPortugueseLocale) : null;
+  const preferredPortugueseLocale = settings.portuguese_locale ?? shopVariant ?? countryPortugueseLocale;
+  const portugueseLocale = lang === "pt" ? (shopVariant ?? preferredPortugueseLocale) : null;
   const [uiDict, setUiDict] = useState<Dict>(() =>
     getEmbeddedDict("en"),
   );

@@ -1658,7 +1658,8 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
           {nftPaymentConfirmed ? <section className="efhc-shop-landing_notice is-success"><div><strong>{t("portal.browser_shop.nft_waiting_delivery_short")}</strong><p>{reservedVipNumber ? `VIP NFT #${reservedVipNumber}. ` : ""}{t("portal.browser_shop.nft_waiting_delivery")}</p></div></section> : null}
           {confirmedOrderId ? <section className="efhc-shop-landing_notice is-success" data-browser-shop-confirmed-order-id={confirmedOrderId}><div><strong>{t("portal.browser_shop.order_id_title")}</strong><p>#{confirmedOrderId}</p></div><Button variant="secondary" onClick={() => void copyConfirmedOrderId()}>{t("portal.browser_shop.copy_order_id")}</Button></section> : null}
           {walletTxPhase === "signing" ? <section className="efhc-shop-landing_notice"><div><strong>{t("wallet.transaction_signing")}</strong><p>{t("wallet.transaction_signing_detail")}</p></div></section> : null}
-          {!checkout && (handoffErrorKey || localError) ? <section className="efhc-shop-landing_notice is-error"><div><strong>{t("common.error")}</strong><p>{handoffErrorKey ? t(handoffErrorKey) : localError}</p></div></section> : null}
+          {!checkout && handoffErrorKey && !localError ? <section className="efhc-shop-landing_notice is-error"><div><strong>{t("common.error")}</strong><p>{t(handoffErrorKey)}</p></div></section> : null}
+          {!checkout && localError ? <section className="efhc-shop-landing_notice is-error"><div><strong>{t("common.error")}</strong><p>{localError}</p></div></section> : null}
           {localNotice || terminalNotice ? <section className="efhc-shop-landing_notice is-success"><strong>{localNotice || terminalNotice}</strong></section> : null}
         </div>
 

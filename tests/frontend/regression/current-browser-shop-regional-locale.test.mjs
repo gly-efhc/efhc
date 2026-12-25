@@ -20,9 +20,9 @@ test("regional Shop handoff preserves checkout location, original query bytes, a
   const app = readFileSync(new URL("pages/_app.tsx", root), "utf8");
   const page = readFileSync(new URL("features/browser-shop/BrowserShopPage.tsx", root), "utf8");
   assert.match(launcher, /lang === "pt" \? portugueseLocale \?\? "pt-PT" : lang/);
-  assert.match(app, /entry === "pt-PT" \|\| entry === "pt-BR" \? "pt" : entry \?\? preferredLang/);
-  assert.match(app, /shopVariant \?\? settings\.portuguese_locale/);
-  assert.match(page, /handoffErrorKey \? t\(handoffErrorKey\) : localError/);
+  assert.match(app, /const preferredLang: Lang = entry && entry !== "pt-PT" && entry !== "pt-BR" \? entry : storedPreferredLang/);
+  assert.match(app, /shopVariant \?\? preferredPortugueseLocale/);
+  assert.match(page, /!checkout && handoffErrorKey && !localError \? <section[^\n]+t\(handoffErrorKey\)/);
   assert.equal(appendShopPresentationLocale(url, "nl"),
     "https://shop.example/efhc/browser-shop/?sku=x&method=TON&name=a%20b&shopLocale=nl#token=original%2Bid");
   assert.equal(parsePortugueseShopLocale("nl"), null);
