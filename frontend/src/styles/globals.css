@@ -1421,12 +1421,13 @@ html[data-theme="light"]{
   align-items: center;
   gap: .75rem;
   padding: .78rem .9rem;
-  border: 1px solid var(--efhc-toast-color);
+  border: 1px solid var(--efhc-ct-border, color-mix(in srgb, var(--efhc-toast-color) 24%, transparent));
   border-radius: .95rem;
   color: var(--tg-text);
   background: color-mix(in srgb, var(--tg-secondary-bg) 94%, var(--efhc-toast-color));
-  box-shadow: 0 8px 28px rgba(0, 0, 0, .25);
-  backdrop-filter: blur(14px);
+  box-shadow: none;
+  filter: none;
+  backdrop-filter: none;
   overflow-wrap: anywhere;
   pointer-events: auto;
 }
@@ -1447,7 +1448,7 @@ html[data-theme="light"]{
   place-items: center;
   min-width: 2rem;
   min-height: 2rem;
-  border: 1px solid color-mix(in srgb, var(--tg-hint) 28%, transparent);
+  border: 1px solid var(--efhc-ct-border, color-mix(in srgb, var(--tg-button) 24%, transparent));
   border-radius: .6rem;
   background: transparent;
   color: var(--tg-text);
@@ -1461,10 +1462,9 @@ html[data-theme="light"]{
 /* Existing USER error-state geometry; palette material is assigned below. */
 .efhc-independent-shell[data-interface-app-mode="user"] [data-user-feedback-kind="error"],
 .efhc-independent-shell[data-interface-app-mode="user"] [data-history-state="read-error"] {
-  border: 1px solid transparent;
-  border-left-width: 3px;
+  border: 1px solid var(--efhc-ct-border, color-mix(in srgb, var(--tg-button) 24%, transparent));
   border-radius: .9rem;
-  box-shadow: 0 6px 20px rgba(0,0,0,.12);
+  box-shadow: none;
   padding: .8rem;
 }
 [data-interface-app-mode="user"] [role="alert"].efhc-exchange-helper--warning,
@@ -23353,7 +23353,7 @@ html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-sh
 }
 html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"] .efhc-faq-shell[data-public-surface="faq"][data-fq-family="global-theme"][data-fq] .efhc-user-empty-block {
   background: transparent !important;
-  border-color: rgba(var(--efhc-ct-accent-rgb, 148, 163, 184), .30) !important;
+  border-color: var(--efhc-ct-border, rgba(var(--efhc-ct-accent-rgb, 148, 163, 184), .24)) !important;
   color: var(--efhc-color-text) !important;
 }
 html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"] .efhc-faq-shell[data-public-surface="faq"][data-fq-family="global-theme"][data-fq] .efhc-user-empty-block > :first-child {
@@ -23427,8 +23427,7 @@ html body :is(.efhc-independent-shell,.efhc-user-direct-deposit-portal,.efhc-wit
     .efhc-tasks-dashboard-runtime__empty) {
   background: var(--efhc-inline-feedback-surface, transparent) !important;
   background-image: none !important;
-  border: 1px solid rgba(var(--efhc-ct-accent-rgb, 148, 163, 184), .30) !important;
-  border: 1px solid color-mix(in srgb, var(--efhc-ct-accent, var(--tg-button)) 30%, transparent) !important;
+  border: 1px solid var(--efhc-ct-border, color-mix(in srgb, var(--efhc-ct-accent, var(--tg-button)) 24%, transparent)) !important;
   border-radius: .86rem !important;
   box-shadow: none !important;
   filter: none !important;
@@ -23580,12 +23579,12 @@ body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id
     .efhc-user-info-block, .efhc-user-empty-block, .efhc-network-status,
     .efhc-history-bank-source-warning, .efhc-tonconnect-phase,
     .efhc-tonconnect-transaction, .efhc-direct-deposit_status) {
-  border-color: var(--efhc-ct-border-strong);
+  border-color: var(--efhc-ct-border);
   background-color: transparent;
 }
 .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id]
 :is([data-user-feedback-kind="error"], [data-history-state="read-error"]) {
-  border-left-color: var(--efhc-ct-accent);
+  border-left-color: var(--efhc-ct-border);
 }
 :is(.efhc-independent-shell,.efhc-user-direct-deposit-portal)[data-interface-app-mode="user"][data-color-theme-id]
 :is([data-user-feedback-kind="error"] > .font-semibold,
@@ -23608,7 +23607,7 @@ body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id
 }
 .efhc-withdraw-ad-overlay[data-interface-app-mode="user"][data-color-theme-id] .efhc-withdraw-ad-status-icon {
   color: var(--efhc-ct-focus);
-  border-color: var(--efhc-ct-border-strong);
+  border-color: var(--efhc-ct-border);
 }
 /* End USER notification chroma. */
 
@@ -23913,7 +23912,7 @@ body .efhc-independent-shell.efhc-frontend-shell[data-interface-app-mode="user"]
   html body [data-modal-portal="body"][data-interface-app-mode="user"][data-color-theme-id] :is(.efhc-user-info-block[data-user-feedback-kind="error"],div[data-user-feedback-kind="error"].border) {
     background-color:color-mix(in srgb,#000000 95%,var(--efhc-ct-accent) 5%)!important;
     background-image:none!important;
-    border:1px solid rgba(var(--efhc-ct-accent-rgb),.30)!important;
+    border:1px solid var(--efhc-ct-border, rgba(var(--efhc-ct-accent-rgb),.24))!important;
     box-shadow:none!important;
   }
   /* These are actual game dialogs, not the surrounding dimmer. */

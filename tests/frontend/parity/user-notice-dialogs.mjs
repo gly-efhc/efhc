@@ -149,18 +149,22 @@ export async function verifyUserNoticeDialogs(page,{artifacts}){
    const sample=document.createElement("span");shell.append(sample);created.push(sample);
    try{
     for(const theme of themes){
-     sample.style.borderColor="color-mix(in srgb, "+theme.accent+" 30%, transparent)";
-     const expectedFrame=getComputedStyle(sample).borderTopColor;
-     sample.style.borderColor="rgba("+[1,3,5].map(i=>parseInt(theme.accent.slice(i,i+2),16)).join(",")+", .30)";
-     const expectedOpaqueCardFrame=getComputedStyle(sample).borderTopColor;
      sample.style.backgroundColor="color-mix(in srgb,#000000 95%,"+theme.accent+" 5%)";
      const expectedOpaqueCardBackground=getComputedStyle(sample).backgroundColor;
      for(const host of hosts){host.dataset.colorThemeId=theme.id;host.dataset.globalThemeId=theme.id.slice(3)}
-     for(const box of probes)for(const el of box.children){
-      const s=getComputedStyle(el);
-      // History read errors are real framed USER cards; the same synthetic role in a portal remains a plain notice.
-      const historyCard=box.dataset.noticeProbeHost==="0"&&el.dataset.noticeProbe==="history";
-      rows.push({expectedBackground:historyCard?expectedOpaqueCardBackground:"rgba(0, 0, 0, 0)",host:box.dataset.noticeProbeHost,theme:theme.id,kind:el.dataset.noticeProbe,accent:s.getPropertyValue('--efhc-ct-accent').trim().toLowerCase(),expectedAccent:theme.accent.toLowerCase(),background:s.backgroundColor,image:s.backgroundImage,border:s.borderTopWidth,borderStyle:s.borderTopStyle,frame:s.borderTopColor,expectedFrame:historyCard?expectedOpaqueCardFrame:expectedFrame,shadow:s.boxShadow,filter:s.filter});
+     for(const box of probes){
+      const swatch=document.createElement("span");
+      swatch.style.borderColor="var(--efhc-ct-border)";
+      box.parentElement.append(swatch);
+      const expectedFrame=getComputedStyle(swatch).borderTopColor;
+      swatch.remove();
+      for(const el of box.children){
+       const s=getComputedStyle(el);
+       // History read errors are real framed USER cards; the same synthetic role in a portal remains a plain notice.
+       const historyCard=box.dataset.noticeProbeHost==="0"&&el.dataset.noticeProbe==="history";
+       const sides=["Top","Right","Bottom","Left"];
+       rows.push({expectedBackground:historyCard?expectedOpaqueCardBackground:"rgba(0, 0, 0, 0)",host:box.dataset.noticeProbeHost,theme:theme.id,kind:el.dataset.noticeProbe,accent:s.getPropertyValue('--efhc-ct-accent').trim().toLowerCase(),expectedAccent:theme.accent.toLowerCase(),background:s.backgroundColor,image:s.backgroundImage,borders:sides.map(side=>s["border"+side+"Width"]),borderStyles:sides.map(side=>s["border"+side+"Style"]),frames:sides.map(side=>s["border"+side+"Color"]),expectedFrame,shadow:s.boxShadow,filter:s.filter});
+      }
      }
     }
    }finally{
@@ -175,11 +179,11 @@ export async function verifyUserNoticeDialogs(page,{artifacts}){
     const host=document.createElement("div");host.className='efhc-independent-shell';host.dataset.interfaceAppMode='user';
     host.innerHTML=['success','info','error','receipt'].map(kind=>'<div class="efhc-user-toast" data-toast-kind="'+(kind==='receipt'?'success':kind)+'" '+(kind==='receipt'?'data-toast-frame="theme-border"':'')+'><span class="efhc-user-toast-icon">✓</span><span class="efhc-user-toast-message">Notice</span><button class="efhc-user-toast-close">×</button></div>').join('');
     const swatch=document.createElement("span");host.append(swatch);old.parentElement.append(host);
-    const frame=n=>{const s=getComputedStyle(n);return [s.borderTopWidth,s.borderTopStyle,s.borderTopColor,s.boxShadow,s.filter];};
+    const frame=n=>{const s=getComputedStyle(n);return ["Top","Right","Bottom","Left"].map(side=>[s["border"+side+"Width"],s["border"+side+"Style"],s["border"+side+"Color"],s.boxShadow,s.filter]);};
     try{
       for(const theme of themes){
         host.dataset.colorThemeId=theme.id;host.dataset.globalThemeId=theme.id.slice(3);
-        swatch.style.borderColor="rgba("+[1,3,5].map(i=>parseInt(theme.accent.slice(i,i+2),16)).join(",")+", .30)";
+        swatch.style.borderColor="var(--efhc-ct-border)";
         const expected=getComputedStyle(swatch).borderTopColor;
         for(const toast of host.querySelectorAll(".efhc-user-toast"))results.push({theme:theme.id,kind:toast.dataset.toastKind,expected,toast:frame(toast),close:frame(toast.querySelector("button"))});
       }
@@ -204,15 +208,16 @@ export async function verifyUserNoticeDialogs(page,{artifacts}){
   assert.equal(row.accent,row.expectedAccent,JSON.stringify(row));
   assert.equal(row.background,row.expectedBackground,JSON.stringify(row));
   assert.equal(row.image,'none',JSON.stringify(row));
-  assert.equal(row.border,'1px',JSON.stringify(row));
-  assert.equal(row.borderStyle,'solid',JSON.stringify(row));
-  assert.deepEqual([row.frame,row.shadow,row.filter],[row.expectedFrame,'none','none'],JSON.stringify(row));
+  assert.deepEqual(row.borders,Array(4).fill('1px'),JSON.stringify(row));
+  assert.deepEqual(row.borderStyles,Array(4).fill('solid'),JSON.stringify(row));
+  assert.deepEqual(row.frames,Array(4).fill(row.expectedFrame),JSON.stringify(row));
+  assert.deepEqual([row.shadow,row.filter],['none','none'],JSON.stringify(row));
  }
  assert.equal(floating.length,40);
  for(const row of floating){
   const expected=['1px','solid',row.expected,'none','none'];
-  assert.deepEqual(row.toast,expected,JSON.stringify(row));
-  assert.deepEqual(row.close,expected,JSON.stringify(row));
+  assert.deepEqual(row.toast,Array(4).fill(expected),JSON.stringify(row));
+  assert.deepEqual(row.close,Array(4).fill(expected),JSON.stringify(row));
  }
  assert.equal(new Set(floating.filter(x=>x.kind==='info').map(x=>x.expected)).size,10);
  assert.equal(surfaces.length,10);
