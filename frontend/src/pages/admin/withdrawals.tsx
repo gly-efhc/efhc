@@ -229,13 +229,14 @@ function AdminWithdrawalsContent({ investigation }: { investigation?: Withdrawal
     activeAdapterId,
     session: walletSession,
     address: walletAddress,
+    restoreSettled,
     providerName: walletProviderName,
     modalOpened: payoutWalletModalOpened,
     sendTransaction,
   } = useWalletProvider();
   const [payingId, setPayingId] = useState<DbId | null>(null);
   const payoutBusy = useRef(false);
-  const pendingWalletPayout = useRef<{ id: DbId; authorization: string; expiresAt: number; opened: boolean } | null>(null);
+  const pendingWalletPayout = useRef<{ id: DbId; authorization: string; expiresAt: number; opened: boolean; awaitingRestore?: boolean } | null>(null);
   const currentPayoutWallet = useRef(walletSession);
   currentPayoutWallet.current = walletSession;
   const [walletRouteNotice, setWalletRouteNotice] = useState<string | null>(null);
@@ -888,7 +889,7 @@ function AdminWithdrawalsContent({ investigation }: { investigation?: Withdrawal
   }
 
   async function payWithWallet(item: Withdrawal) {
-    if (payoutBusy.current || String(item.status).toUpperCase() !== "PENDING") return;
+    if (payoutBusy.current || pendingWalletPayout.current || String(item.status).toUpperCase() !== "PENDING") return;
     const authorization = getAuthAuthorizationHeader();
     if (!authorization) {
       setError("ADMIN_PAYOUT_WALLET_UNAVAILABLE");
@@ -908,6 +909,12 @@ function AdminWithdrawalsContent({ investigation }: { investigation?: Withdrawal
         throw new Error("WITHDRAWAL_CONFIRMED_ATTEMPT_WITHOUT_SERVER_RESERVATION");
       }
       if (!item.external_address) throw new Error("WITHDRAWAL_RECIPIENT_ADDRESS_REQUIRED");
+      // Recovery above is read-only and does not require a live wallet transport.
+      if (!restoreSettled || payoutWalletModalOpened) {
+        pendingWalletPayout.current = { id: item.id, authorization, expiresAt: Date.now() + 90_000, opened: false, awaitingRestore: true };
+        setWalletRouteNotice(t("wallet.connection_waiting"));
+        return;
+      }
 
       if (activeAdapterId !== "tonconnect" || !walletSession || !walletAddress) {
         pendingWalletPayout.current = { id: item.id, authorization, expiresAt: Date.now() + 90_000, opened: false };
@@ -932,19 +939,32 @@ function AdminWithdrawalsContent({ investigation }: { investigation?: Withdrawal
     if (!pending) return;
     if (pending.authorization !== getAuthAuthorizationHeader() || Date.now() > pending.expiresAt) {
       pendingWalletPayout.current = null;
+      setWalletRouteNotice(null);
       return;
     }
     if (payoutWalletModalOpened) pending.opened = true;
-    if (payoutBusy.current) return;
-    if (activeAdapterId === "tonconnect" && walletSession?.address) {
+    if (payoutBusy.current || !restoreSettled || payoutWalletModalOpened) return;
+    if (pending.awaitingRestore || (activeAdapterId === "tonconnect" && walletSession?.address)) {
       const item = items.find((entry) => entry.id === pending.id && String(entry.status).toUpperCase() === "PENDING");
       pendingWalletPayout.current = null;
       if (item) void payWithWallet(item);
+      else setWalletRouteNotice(null);
     } else if (pending.opened && !payoutWalletModalOpened) {
       pendingWalletPayout.current = null;
       setWalletRouteNotice(null);
     }
-  }, [activeAdapterId, walletSession, payoutWalletModalOpened, payingId, items]);
+  }, [activeAdapterId, walletSession, restoreSettled, payoutWalletModalOpened, payingId, items]);
+  // Expire an interrupted explicit wallet action without requiring another SDK event.
+  useEffect(() => {
+    const pending = pendingWalletPayout.current;
+    if (!pending) return;
+    const timer = window.setTimeout(() => {
+      if (pendingWalletPayout.current !== pending) return;
+      pendingWalletPayout.current = null;
+      setWalletRouteNotice(null);
+    }, Math.max(0, pending.expiresAt - Date.now()));
+    return () => window.clearTimeout(timer);
+  }, [walletRouteNotice]);
 
   async function submitAction() {
     if (!pending) return;
@@ -1177,7 +1197,7 @@ function AdminWithdrawalsContent({ investigation }: { investigation?: Withdrawal
                 action: (
                   <span className="flex flex-wrap gap-2">
                     {String(w.status).toUpperCase() === "PENDING" ? (
-                      <Button onClick={() => void payWithWallet(w)} disabled={loading || payingId !== null}>
+                      <Button onClick={() => void payWithWallet(w)} disabled={loading || payingId !== null || Boolean(pendingWalletPayout.current)}>
                         {payingId === w.id ? "Оплата…" : (serverReservedIds[String(w.id)] || walletPayoutAttemptFor(w.id)) ? "Проверить оплату" : "Оплатить"}
                       </Button>
                     ) : null}
@@ -1361,7 +1381,7 @@ function AdminWithdrawalsContent({ investigation }: { investigation?: Withdrawal
                 <div className="grid gap-2 sm:grid-cols-2" data-withdraw-primary-actions="v403">
                   <Button
                     onClick={() => void payWithWallet(selected)}
-                    disabled={loading || payingId !== null}
+                    disabled={loading || payingId !== null || Boolean(pendingWalletPayout.current)}
                   >
                     {payingId === selected.id ? "Оплата…" : (serverReservedIds[String(selected.id)] || walletPayoutAttemptFor(selected.id)) ? "Проверить оплату" : "Оплатить"}
                   </Button>

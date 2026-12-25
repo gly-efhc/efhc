@@ -27,7 +27,7 @@ type Props = {
   tonProofAccepted: boolean;
   connectionPhase: WalletConnectionPhase;
   availableWallets?: unknown[];
-  onConnect: () => void;
+  onConnect: (mode?: "binding") => void;
   onDisconnectSession: () => void;
   onMakePrimary: (id: DbId) => void;
   onRemove: (id: DbId) => void;
@@ -106,12 +106,12 @@ export function ProfileWalletSection(props: Props) {
           className="w-full efhc-wallet-connect-cta source-button wide secondary"
           data-wallet-provider-action="connect"
           data-linked-wallets={serverBoundWallets.length > 0 ? "present" : "empty"}
-          disabled={props.sessionRestoring || props.connectionPhase === "connecting" || props.connectionPhase === "verifying"}
-          onClick={() => props.onConnect()}
+          disabled={props.sessionRestoring || props.walletsLoading || Boolean(props.walletsError) || props.connectionPhase === "connecting" || props.connectionPhase === "verifying"}
+          onClick={() => props.onConnect("binding")}
         >
           {props.sessionRestoring || props.connectionPhase === "connecting" || props.connectionPhase === "verifying"
             ? t("wallet.connection_waiting")
-            : t("wallet.connect_button")}
+            : liveSessionWallet ? t("portal.browser_shop.change_wallet") : t("wallet.connect_button")}
         </Button>
         <span className="sr-only" role="status" aria-live="polite">
           {props.walletHint || ""}

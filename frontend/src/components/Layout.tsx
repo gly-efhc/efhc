@@ -862,7 +862,8 @@ export function Layout(
   }
 
   async function openWalletConnect(mode: "binding" | "execution_fallback" = "binding", allowSessionReplacement = true, showNotices = allowSessionReplacement) {
-    if (accountLogin || accountLoginPreparation.current) return;
+    if (accountLogin || accountLoginPreparation.current || providerModalOpened) return;
+    if (!restoreSettled) { openProfile("wallet"); return; }
     // Display identity can survive offline; it is not an API credential.
     // Do not disconnect an existing wallet or request proof during auth recovery.
     if (authSession.status !== "authenticated" || !authSession.context
@@ -1026,6 +1027,11 @@ export function Layout(
         openProfile,
         openDeposit,
         openWalletConnect: (mode) => {
+          // A generic connect action is not permission to replace a verified live transport.
+          if (mode === undefined && restoreSettled && walletConnected) {
+            openProfile("wallet");
+            return;
+          }
           void openWalletConnect(mode);
         },
         openAdminPayoutWallet,

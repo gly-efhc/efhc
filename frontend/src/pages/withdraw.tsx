@@ -67,6 +67,8 @@ export default function WithdrawPage(props: {
   }, [props.snap?.profile?.main_balance]);
   const mainBalanceHuman = mainBalance === null ? "—" : formatD8ToHuman(mainBalance);
   const walletsMe = useProfileWallets();
+  // A pending/failed server query is not evidence that a wallet must be linked.
+  const walletBindingReady = Boolean(walletsMe.data && !walletsMe.isError);
   const { confirm, openWalletConnect, settings, toast, lang } =
     useContext(LayoutContext);
   const withdrawSurface = useInterfaceVariantSurface<HTMLDivElement>("WD", {
@@ -241,6 +243,7 @@ export default function WithdrawPage(props: {
   async function createWithdraw() {
     if (!globalId) return;
     if (!primaryWallet) {
+      if (!walletBindingReady) return;
       openWalletConnect();
       return;
     }
@@ -320,7 +323,7 @@ export default function WithdrawPage(props: {
           <div className="efhc-withdraw-summary-row">
             <span ref={fitMetricLabel} className="efhc-withdraw-summary-label">{t("wallet.primary_wallet")}</span>
             <strong className="efhc-withdraw-summary-value">
-              {primaryWallet ? maskWallet(primaryWallet.wallet_address) : t("withdraw.not_connected")}
+              {primaryWallet ? maskWallet(primaryWallet.wallet_address) : walletBindingReady ? t("withdraw.not_connected") : t(walletsMe.isError ? "wallet.error_body" : "wallet.loading_wallets_body")}
             </strong>
           </div>
         </div>
@@ -379,7 +382,7 @@ export default function WithdrawPage(props: {
             messages={[invalidHint, balanceHint, unknownBalanceHint, ...createErrorMessages]} />
 
           {!primaryWallet ? (
-             <Button variant="secondary" className="w-full" data-withdraw-action="connect-wallet" onClick={() => openWalletConnect()}>
+             <Button variant="secondary" className="w-full" data-withdraw-action="connect-wallet" disabled={!walletBindingReady} onClick={() => { if (walletBindingReady) openWalletConnect(); }}>
                {t("withdraw.connect_wallet")}
              </Button>
            ) : null}
