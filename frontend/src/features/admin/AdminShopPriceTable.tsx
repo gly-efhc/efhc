@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { Button } from "../../components/ui/Button";
 
 export type PriceField = "price_ton" | "price_usdt" | "price_efhc" | "reference_price_ton" | "reference_price_usdt" | "reference_price_efhc";
 
@@ -66,9 +67,13 @@ type Props = {
 
 export function AdminShopPriceTable({ rows, busy, onPrice, onActivity }: Props) {
   const [edit, setEdit] = useState<Editing | null>(null);
+  const [currency, setCurrency] = useState<"GRAM" | "USDT" | "EFHC">("GRAM");
+  const priceField: PriceField = currency === "GRAM" ? "price_ton" : currency === "USDT" ? "price_usdt" : "price_efhc";
+  const referenceField: PriceField = currency === "GRAM" ? "reference_price_ton" : currency === "USDT" ? "reference_price_usdt" : "reference_price_efhc";
   const inputRef = useRef<HTMLInputElement | null>(null);
   const allRef = useRef<HTMLInputElement | null>(null);
   const [pending, setPending] = useState(false);
+  const pendingRef = useRef(false);
   const byCode = new Map(rows.map(row => [itemCode(row), row]));
   const legacyVip = byCode.get("EFHC_VIP_NFT");
   const legacyTier = byCode.get("EFHC_VIP_NFT_SELECTED_PRICE");
@@ -83,16 +88,18 @@ export function AdminShopPriceTable({ rows, busy, onPrice, onActivity }: Props) 
   useEffect(() => { if (allRef.current) allRef.current.indeterminate = activeCount > 0 && activeCount < canonicalCodes.length; }, [activeCount, canonicalCodes.length]);
   useEffect(() => { if (edit) inputRef.current?.focus(); }, [edit?.code, edit?.field]);
   async function submit() {
-    if (!edit || disabled || !decimalInput(edit.value, decimals(edit.field)) || edit.value.endsWith(".")) return;
+    if (!edit || disabled || pendingRef.current || !decimalInput(edit.value, decimals(edit.field)) || edit.value.endsWith(".")) return;
+    pendingRef.current = true;
     setPending(true);
     try { if (await onPrice(edit.code, edit.field, edit.value)) setEdit(null); }
-    finally { setPending(false); }
+    finally { pendingRef.current = false; setPending(false); }
   }
   async function toggle(code: string | null, active: boolean) {
-    if (disabled) return;
+    if (disabled || pendingRef.current) return;
+    pendingRef.current = true;
     setPending(true);
     try { await onActivity(code, active); }
-    finally { setPending(false); }
+    finally { pendingRef.current = false; setPending(false); }
   }
   function activeCell(code: string, label: string) {
     const row = byCode.get(code);
@@ -100,48 +107,58 @@ export function AdminShopPriceTable({ rows, busy, onPrice, onActivity }: Props) 
   }
   function priceCell(code: string, field: PriceField, label: string, reference?: string) {
     const row = byCode.get(code);
-    const value = readPrice(row, field);
+    const raw = readPrice(row, field);
+    const precision = decimals(field);
+    const exact = scaled(raw, precision);
+    const unit = 10n ** BigInt(precision);
+    const value = exact == null ? raw : `${exact / unit}.${(exact % unit).toString().padStart(precision, "0")}`;
+    const showReference = Boolean(reference) && scaled(reference || "", precision) !== exact;
     const selected = edit?.code === code && edit.field === field;
     return <div className="min-w-0">
-      {selected ? <div className="flex min-w-0 flex-col gap-1">
-        <input ref={inputRef} className="efhc-input !px-1 !py-1 min-w-0 text-right" aria-label={label} inputMode="decimal" value={edit.value} onChange={event => { const draft = event.target.value.replace(",", "."); if (draft === "" || decimalInput(draft, decimals(field))) setEdit(current => current ? {...current, value: draft} : null); }} onKeyDown={event => { if (event.key === "Enter") { event.preventDefault(); void submit(); } else if (event.key === "Escape" && !disabled) setEdit(null); }} disabled={disabled} />
-        <div className="flex justify-end gap-2">
-          <button type="button" className="efhc-admin-control-label px-2" aria-label="Сохранить цену" disabled={disabled || !decimalInput(edit.value, decimals(field)) || edit.value.endsWith(".")} onClick={() => void submit()}>✓</button>
+      {selected ? <div className="flex min-w-0 items-center gap-1" data-admin-shop-price-inline="true">
+        <input ref={inputRef} className="efhc-input !px-1 !py-1 min-w-0 flex-1 text-right" aria-label={label} inputMode="decimal" value={edit.value} onChange={event => { const draft = event.target.value.replace(",", "."); if (draft === "" || decimalInput(draft, decimals(field))) setEdit(current => current ? {...current, value: draft} : null); }} onKeyDown={event => { if (event.key === "Enter") { event.preventDefault(); void submit(); } else if (event.key === "Escape" && !disabled) setEdit(null); }} disabled={disabled} />
+        <div className="flex shrink-0 items-center gap-1">
+          <button type="button" className="efhc-admin-shop-price-action" aria-label="Сохранить цену" disabled={disabled || !decimalInput(edit.value, decimals(field)) || edit.value.endsWith(".")} onClick={() => void submit()}>✓</button>
           <button type="button" className="efhc-admin-control-label px-2" aria-label="Отмена" disabled={disabled} onClick={() => setEdit(null)}>×</button>
         </div>
       </div> : <button type="button" className="block w-full min-w-0 rounded-md px-1 py-2 text-right tabular-nums whitespace-nowrap" disabled={disabled || (row?.id == null && !(code === selectedCode && byCode.get(vipCode)?.id != null))} aria-label={label} onClick={() => setEdit({code, field, value, label})}>
-        {reference ? <small className="block text-[color:var(--tg-hint)] tabular-nums" title="Цена по общему курсу">{reference}</small> : null}
-        <span className="font-semibold">{value || "—"}</span>
+        {showReference && reference ? <small className="block text-[color:var(--tg-hint)] tabular-nums" style={reference.length > 13 ? { fontSize: "clamp(0.55rem, 2.3vw, 0.75rem)" } : undefined} title="Цена по общему курсу">{reference}</small> : null}
+        <span className="font-semibold" style={value.length > 13 ? { fontSize: "clamp(0.6rem, 2.5vw, 0.875rem)" } : undefined}>{value || "—"}</span>
       </button>}
     </div>;
   }
   const custom = byCode.get(customCode);
-  return <div className="w-full overflow-x-auto" data-admin-shop-price-table="canonical">
-    <table className="w-full border-collapse text-sm" aria-label="Цены товаров Магазина">
+  return <div className="w-full min-w-0 space-y-3" data-admin-shop-price-table="canonical">
+    <div className="grid grid-cols-3 gap-2" data-admin-shop-currency-switch="true" role="group" aria-label="Валюта цены">
+      {(["GRAM", "USDT", "EFHC"] as const).map(value => <Button key={value} variant={currency === value ? "primary" : "secondary"} aria-pressed={currency === value} disabled={disabled || edit != null} onClick={() => setCurrency(value)} className="min-w-0 !px-2">{value}</Button>)}
+    </div>
+    <table className="w-full border-collapse text-sm table-fixed" aria-label="Цены товаров Магазина">
       <thead><tr className="border-b border-[color:var(--tg-hint)]/25">
-        <th scope="col" className="w-8 text-center"><input ref={allRef} type="checkbox" checked={allActive} disabled={disabled || !complete} aria-label="Все товары активны" onChange={event => void toggle(null, event.target.checked)} /></th>
-        <th scope="col" className="px-1 text-left">Товар</th>
-        <th scope="col" className="px-1 text-right">GRAM</th>
-        <th scope="col" className="px-1 text-right">USDT</th>
+        <th scope="col" className="w-8 text-center"><input ref={allRef} type="checkbox" checked={allActive} disabled={disabled || !complete} aria-label="Все товары активны" title="Все 17 товаров" onChange={event => void toggle(null, event.target.checked)} /></th>
+        <th scope="col" className="px-2 text-left">Товар</th>
+        <th scope="col" className="w-[46%] px-2 text-right">{currency}</th>
       </tr></thead>
       <tbody>
+        {currency !== "EFHC" ? <>
+          <tr className="border-b border-[color:var(--tg-hint)]/25">
+            <td className="text-center">{activeCell(customCode, "Свободный выбор")}</td><th scope="row" className="px-2 text-left font-medium">Курс / 1 EFHCm</th>
+            <td>{priceCell(customCode, priceField, "Курс " + currency + " за 1 EFHCm")}</td>
+          </tr>
+          {fixedAmounts.map(amount => {
+            const code = "EFHC_PACKAGE_" + amount;
+            return <tr key={code} className="border-b border-[color:var(--tg-hint)]/15" data-admin-shop-fixed-product={code}>
+              <td className="text-center">{activeCell(code, amount + " EFHCm")}</td><th scope="row" className="px-2 font-medium text-left">{amount} EFHCm</th>
+              <td>{priceCell(code, priceField, amount + " EFHCm, цена " + currency, calculated(readPrice(custom, priceField), amount))}</td>
+            </tr>;
+          })}
+        </> : null}
         <tr className="border-b border-[color:var(--tg-hint)]/25">
-          <td className="text-center">{activeCell(customCode, "Свободный выбор")}</td><th scope="row" className="px-1 text-left font-medium">Курс / 1 EFHCm</th>
-          <td>{priceCell(customCode,"price_ton","Курс GRAM за 1 EFHCm")}</td>
-          <td>{priceCell(customCode,"price_usdt","Курс USDT за 1 EFHCm")}</td>
+          <td className="text-center" rowSpan={2}>{activeCell(vipCode,"EFHC VIP NFT")}</td>
+          <th scope="row" className="px-2 text-left font-medium">VIP NFT<br/><small>Рыночная</small></th>
+          <td>{priceCell(vipCode, referenceField, "VIP NFT, рыночная " + currency)}</td>
         </tr>
-        {fixedAmounts.map(amount => {
-          const code = "EFHC_PACKAGE_" + amount;
-          return <tr key={code} className="border-b border-[color:var(--tg-hint)]/15" data-admin-shop-fixed-product={code}>
-            <td className="text-center">{activeCell(code, amount + " EFHCm")}</td><th scope="row" className="px-1 font-medium text-left whitespace-nowrap">{amount} EFHCm</th>
-            <td>{priceCell(code,"price_ton",amount + " EFHCm, цена GRAM",calculated(readPrice(custom,"price_ton"),amount))}</td>
-            <td>{priceCell(code,"price_usdt",amount + " EFHCm, цена USDT",calculated(readPrice(custom,"price_usdt"),amount))}</td>
-          </tr>;
-        })}
-        <tr className="border-t border-[color:var(--tg-hint)]/40"><td className="text-center" rowSpan={3}>{activeCell(vipCode,"EFHC VIP NFT")}</td><th scope="row" className="px-1 text-left">VIP NFT<br/><small>Базовая</small></th><td>{priceCell(vipCode,"reference_price_ton","VIP NFT, базовая GRAM")}</td><td>{priceCell(vipCode,"reference_price_usdt","VIP NFT, базовая USDT")}</td></tr>
-        <tr className="border-b border-[color:var(--tg-hint)]/15"><th className="px-1 text-left font-medium">Акционная</th><td>{priceCell(vipCode,"price_ton","VIP NFT, акционная GRAM")}</td><td>{priceCell(vipCode,"price_usdt","VIP NFT, акционная USDT")}</td></tr>
-        <tr className="border-b border-[color:var(--tg-hint)]/15"><th className="px-1 text-left font-medium">EFHC</th><td>{priceCell(vipCode,"reference_price_efhc","VIP NFT, базовая EFHC")}</td><td>{priceCell(vipCode,"price_efhc","VIP NFT, акционная EFHC")}</td></tr>
-        <tr><td/><th scope="row" className="px-1 text-left font-medium">Выбор номера · EFHC</th><td colSpan={2}>{priceCell(selectedCode,"price_efhc","Цена выбора номера EFHC")}</td></tr>
+        <tr className="border-b border-[color:var(--tg-hint)]/15"><th scope="row" className="px-2 text-left font-medium">Акционная</th><td>{priceCell(vipCode, priceField, "VIP NFT, акционная " + currency)}</td></tr>
+        {currency === "EFHC" ? <tr><td/><th scope="row" className="px-2 text-left font-medium">Выбор номера</th><td>{priceCell(selectedCode,"price_efhc","Цена выбора номера EFHC")}</td></tr> : null}
       </tbody>
     </table>
   </div>;
