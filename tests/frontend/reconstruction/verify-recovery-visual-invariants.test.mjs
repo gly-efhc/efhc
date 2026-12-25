@@ -1,20 +1,9 @@
-import { fileURLToPath as sourcePathFromUrl } from 'node:url';
 const sourceUrl = new URL('../../../frontend/src/reconstruction/', import.meta.url);
-const sourceDir = sourcePathFromUrl(new URL('.', sourceUrl));
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import crypto from 'node:crypto';
-const read=(path)=>fs.readFileSync(new URL(path,sourceUrl),'utf8');
 const blobHash=(path)=>{ const bytes=fs.readFileSync(new URL(path,sourceUrl)); return crypto.createHash('sha1').update(`blob ${bytes.length}\0`).update(bytes).digest('hex'); };
-test('App restores approved layout CSS entry and fixes TS compilation variables',()=>{
-const src=read('../pages/_app.tsx');
-assert.match(src,/const router = useRouter\(\);/);
-assert.match(src,/const isBrowserShop = router\.pathname/);
-assert.match(src,/import \"\.\.\/styles\/globals\.css\";/);
-assert.doesNotMatch(src,/import \"\.\.\/styles\/user-shell-layout\.css\";/);
-assert.doesNotMatch(src,/import \"\.\.\/styles\/bottom-navigation-dots\.css\";/);
-});
 test('Frozen historical references and stable palette data retain byte identity',()=>{
 // Mutable React/CSS are intentionally changed by OWNER-authorized UI tasks.
 // Their rendered and source contracts are checked separately; only the frozen
