@@ -350,6 +350,7 @@ export default function AdminUsersPage() {
     inputOwner.current = "";
     setLoading(false);
     setProviderLoading(false);
+    setProviderSubject("");
     clearGlobalId();
     setGlobalIdInput("");
     setSelected(null);
@@ -495,7 +496,7 @@ export default function AdminUsersPage() {
 
   async function resolveProviderUser() {
     const subject = providerSubject.trim();
-    if (!subject) return;
+    if (!subject || providerLoading) return;
     const generation = beginUserSelection();
     confirmedOwner.current = null;
     requestedOwner.current = null;
@@ -508,6 +509,8 @@ export default function AdminUsersPage() {
       const resolved = await adminApiRequest<{ global_id: GlobalId }>(
         `${ADMIN_USERS_RESOLVE_PROVIDER_PATH}?${query.toString()}`,
         "GET",
+        {},
+        "live",
       );
       if (generation !== userRequestGeneration.current) return;
       setProviderSubject("");
@@ -592,7 +595,7 @@ export default function AdminUsersPage() {
             }}
           />
           <div className="grid grid-cols-2 gap-2">
-            <Button variant="secondary" className="w-full min-w-0" disabled={!globalIdInput && !selectedGlobalId && !loading && !providerLoading} onClick={resetUserSelection}>
+            <Button variant="secondary" className="w-full min-w-0" disabled={!globalIdInput && !selectedGlobalId && !providerSubject && !loading && !providerLoading} onClick={resetUserSelection}>
               Сбросить
             </Button>
             <Button variant="secondary" className="efhc-admin-user-search-button w-full min-w-0" disabled={!validGlobalId} onClick={() => void loadUser(globalId, "profile")}>
@@ -600,6 +603,11 @@ export default function AdminUsersPage() {
             </Button>
           </div>
         </div>
+        {!selected && activeTab !== "providers" ? (
+          <Button variant="secondary" className="mt-3 w-full min-w-0" onClick={() => setTab("providers")}>
+            Провайдеры
+          </Button>
+        ) : null}
         {recentGlobalIds.length ? (
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <span className="text-xs text-[color:var(--tg-hint)]">Недавние</span>
@@ -661,7 +669,7 @@ export default function AdminUsersPage() {
 
       {uiError ? <TelegramEmptyState notification title="Не удалось выполнить действие" detail={uiError} /> : null}
 
-      {!selected && !uiError ? (
+      {!selected && !uiError && activeTab !== "providers" ? (
         <TelegramEmptyState title="Выберите пользователя" detail="Введите Global ID." />
       ) : null}
 
@@ -852,6 +860,8 @@ export default function AdminUsersPage() {
             <input
               className="efhc-input w-full"
               value={providerSubject}
+              maxLength={512}
+              disabled={providerLoading}
               onChange={(e) => setProviderSubject(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === "Enter" && providerSubject.trim()) void resolveProviderUser();
@@ -862,7 +872,7 @@ export default function AdminUsersPage() {
             <Button
               variant="secondary"
               className="efhc-admin-user-search-button"
-              disabled={!providerSubject.trim()}
+              disabled={!providerSubject.trim() || providerLoading}
               onClick={() => void resolveProviderUser()}
             >
               <span ref={fitAdminLabel}>{providerLoading ? t("common.loading") : "Найти пользователя"}</span>

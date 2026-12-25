@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from app.lib.ton_address import TonAddressError, canonicalize_ton_address
 from sqlalchemy import text
 from sqlalchemy.engine import Result
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -62,13 +63,18 @@ async def search_rows(db: AsyncSession, *, q: str, limit: int):
 
 
 async def resolve_provider_rows(db: AsyncSession, *, subject: str, username: str, global_id_value: int | None) -> list[int]:
+    ton_wallet: str | None
+    try:
+        ton_wallet = canonicalize_ton_address(subject)
+    except TonAddressError:
+        ton_wallet = None
+
     sql = text(
         """
         WITH identity_matches AS (
             SELECT u.global_id
               FROM efhc_core.users u
-             WHERE :global_id_value IS NOT NULL
-               AND u.global_id = :global_id_value
+             WHERE u.global_id = CAST(:global_id_value AS BIGINT)
             UNION
             SELECT u.global_id
               FROM efhc_core.users u
@@ -77,14 +83,15 @@ async def resolve_provider_rows(db: AsyncSession, *, subject: str, username: str
             UNION
             SELECT ui.global_id
               FROM efhc_core.user_identities ui
-             WHERE ui.provider_subject = :subject
+             WHERE (ui.provider_subject = :subject
+                    OR (ui.provider = 'ton' AND ui.provider_subject = :ton_wallet))
                AND ui.status = 'active'
                AND ui.is_verified = TRUE
                AND ui.verified_at IS NOT NULL
             UNION
             SELECT wb.global_id
               FROM efhc_core.wallet_bindings wb
-             WHERE wb.wallet_address = :subject
+             WHERE (wb.wallet_address = :subject OR wb.wallet_address = :ton_wallet)
                AND wb.is_active = TRUE
                AND wb.proof_verified = TRUE
         )
@@ -100,6 +107,7 @@ async def resolve_provider_rows(db: AsyncSession, *, subject: str, username: str
             "subject": subject,
             "username": username,
             "global_id_value": global_id_value,
+            "ton_wallet": ton_wallet,
         },
     )
     rows = [int(row.global_id) for row in result.fetchall()]
