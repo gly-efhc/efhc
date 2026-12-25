@@ -10,10 +10,12 @@ import {
   type AdminTaskEditorPayload,
 } from "../../components/admin/AdminTasksEditorPanel";
 import { Button } from "../../components/ui/Button";
+import { Modal } from "../../components/ui/Modal";
 import { TelegramEmptyState } from "../../components/ui/telegram/TelegramEmptyState";
 import { TelegramStatusBadge } from "../../components/ui/telegram/TelegramStatusBadge";
 import {
   taskTemplateForRecord,
+  adminTaskTemplateForRecord,
   taskTemplateIdFromMeta,
   taskTemplateTarget,
 } from "../../lib/tasks/templates";
@@ -266,20 +268,6 @@ export default function AdminTasksPage() {
     return () => window.clearTimeout(timer);
   }, [message]);
 
-  useEffect(() => {
-    if (!editorMode) return;
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && !saving) setEditorMode(null);
-    };
-    document.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.removeEventListener("keydown", onKeyDown);
-      document.body.style.overflow = previous;
-    };
-  }, [editorMode, saving]);
-
   return (
     <AdminPage title="Задания" compactNavigation backHref="/admin">
       <div className="space-y-[14px]" data-admin-tasks-surface="minimal-v368" data-eam-family="EAM-ADMIN-018">
@@ -333,7 +321,7 @@ export default function AdminTasksPage() {
               return (
                 <article className="efhc-admin-task-minimal-row" key={String(task.id)} data-admin-task-row={String(task.id)} data-admin-primitive="card">
                   <div className="efhc-admin-task-minimal-copy">
-                    <div className="efhc-admin-task-minimal-name">{taskTemplateForRecord(task.kind, task.meta)?.adminLabel || task.title}</div>
+                    <div className="efhc-admin-task-minimal-name">{adminTaskTemplateForRecord(task)?.adminLabel || task.title}</div>
                     <div className="efhc-admin-task-minimal-meta">{task.bonus_efhc} EFHCb · выполнено {task.performed_count.toLocaleString("ru-RU")}</div>
                   </div>
                   <div className="efhc-admin-task-minimal-status">
@@ -368,32 +356,19 @@ export default function AdminTasksPage() {
         </section>
       </div>
 
-      {editorMode ? (
-        <div
-          className="efhc-admin-task-modal-overlay"
-          data-admin-task-modal-overlay
-          onMouseDown={(event) => { if (event.target === event.currentTarget) closeEditor(); }}
-          aria-hidden="false"
-        >
-          <section className="efhc-admin-task-modal" data-admin-primitive="modal" role="dialog" aria-modal="true" aria-labelledby="adminTaskModalTitle">
-            <header className="efhc-admin-task-modal-head">
-              <div className="efhc-admin-task-modal-title" id="adminTaskModalTitle">{editorMode === "create" ? "Новое задание" : "Изменить задание"}</div>
-              <button className="efhc-admin-task-modal-close" type="button" onClick={closeEditor} aria-label="Закрыть" disabled={saving}>×</button>
-            </header>
-            <div className="efhc-admin-task-modal-body">
-              <AdminTasksEditorPanel
-                key={`${editorMode}-${String(selectedTask?.id ?? "new")}`}
-                mode={editorMode}
-                task={editorMode === "edit" ? selectedTask : null}
-                busy={saving}
-                onCreate={createTask}
-                onUpdate={updateTask}
-                onDone={closeEditor}
-              />
-            </div>
-          </section>
-        </div>
-      ) : null}
+      <Modal open={editorMode !== null} onClose={closeEditor} closeDisabled={saving} title={editorMode === "create" ? "Новое задание" : "Изменить задание"}>
+        {editorMode ? <div data-admin-primitive="modal" data-admin-task-editor-portal="true">
+          <AdminTasksEditorPanel
+            key={`${editorMode}-${String(selectedTask?.id ?? "new")}`}
+            mode={editorMode}
+            task={editorMode === "edit" ? selectedTask : null}
+            busy={saving}
+            onCreate={createTask}
+            onUpdate={updateTask}
+            onDone={closeEditor}
+          />
+        </div> : null}
+      </Modal>
 
       {!editorMode && message ? <div className="efhc-admin-task-toast" role="status" aria-live="polite">{message}</div> : null}
     </AdminPage>

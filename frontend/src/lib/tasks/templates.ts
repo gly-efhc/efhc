@@ -134,6 +134,19 @@ const legacyTaskCodes: Record<TaskTemplateId, string> = {
   partner_bot: "demo_partner_bot",
 };
 
+// Admin can edit only the five exact pre-template catalogue records using their
+// known canonical form. Other records with the same kind remain legacy.
+export function adminTaskTemplateForRecord(item: {
+  code: string;
+  kind?: string | null;
+  meta?: Record<string, unknown> | null;
+}): TaskTemplateDefinition | null {
+  const explicit = taskTemplateForRecord(item.kind, item.meta);
+  if (explicit || item.meta?.template != null) return explicit;
+  const candidate = taskTemplateByKind(item.kind);
+  return candidate && legacyTaskCodes[candidate.id] === item.code ? candidate : null;
+}
+
 export function publicTaskTemplate(item: {
   code: string;
   kind?: string | null;

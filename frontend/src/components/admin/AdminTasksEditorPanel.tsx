@@ -6,6 +6,7 @@ import { ADMIN_ADS_PROVIDERS_PATH } from "../../lib/api/generated/adminSeams";
 import { fromScaledBigint, toScaledBigintDown } from "../../lib/format";
 import {
   TASK_TEMPLATES,
+  adminTaskTemplateForRecord,
   taskTemplateForRecord,
   taskTemplateTarget,
   type TaskTemplateDefinition,
@@ -100,7 +101,7 @@ const EMPTY_FORM: FormState = {
 };
 
 function fieldClass(): string {
-  return "efhc-admin-task-modal-control";
+  return "efhc-input";
 }
 
 function record(value: unknown): Record<string, unknown> {
@@ -173,7 +174,7 @@ function isoFromDatetimeLocal(value: string, label: string): string | null {
 }
 
 function formFromTask(task: AdminTaskEditorItem): FormState {
-  const template = taskTemplateForRecord(task.kind, task.meta);
+  const template = adminTaskTemplateForRecord(task);
   const ads = adsMeta(task.meta);
   return {
     templateId: template?.id || DEFAULT_TEMPLATE_ID,
@@ -220,7 +221,8 @@ export function AdminTasksEditorPanel(props: Props) {
     () => TASK_TEMPLATES.find((item) => item.id === form.templateId) || TASK_TEMPLATES[0],
     [form.templateId],
   );
-  const taskTemplate = props.task ? taskTemplateForRecord(props.task.kind, props.task.meta) : null;
+  const taskTemplate = props.task ? adminTaskTemplateForRecord(props.task) : null;
+  const exactLegacyTemplate = Boolean(props.mode === "edit" && props.task && taskTemplate && !taskTemplateForRecord(props.task.kind, props.task.meta));
   const legacyTask = Boolean(props.mode === "edit" && props.task && !taskTemplate);
   const isAdTask = selectedTemplate.advertising;
 
@@ -330,9 +332,48 @@ export function AdminTasksEditorPanel(props: Props) {
     };
   }
 
+  function legacyTemplatePatch(task: AdminTaskEditorItem): Partial<AdminTaskEditorPayload> {
+    const original = formFromTask(task);
+    const patch: Partial<AdminTaskEditorPayload> = {};
+    if (form.bonusEfhc !== original.bonusEfhc) patch.bonus_efhc = normalizeD8(form.bonusEfhc);
+    if (!selectedTemplate.advertising && form.totalLimit !== original.totalLimit) {
+      patch.total_limit = integerOrNull(form.totalLimit, "Общий лимит");
+    }
+    const changedConfig = selectedTemplate.advertising
+      ? (["adPrimaryProvider", "adDailyLimit", "adFallbackEnabled", "adPlacement", "adStartsAt", "adEndsAt"] as const).some(key => form[key] !== original[key])
+      : form.targetUrl !== original.targetUrl;
+    if (changedConfig) {
+      const configured = buildTemplateMeta(selectedTemplate);
+      const existing = task.meta || {};
+      const meta: Record<string, unknown> = { ...existing };
+      if (selectedTemplate.advertising) {
+        const ads = { ...record(existing.ads), ...record(configured.ads) };
+        for (const key of ["placement", "starts_at", "ends_at"]) {
+          if (!(key in record(configured.ads))) delete ads[key];
+        }
+        meta.ads = ads;
+      } else {
+        meta.automatic = { ...record(existing.automatic), ...record(configured.automatic) };
+        if (Array.isArray(configured.channels)) {
+          const additional = Array.isArray(existing.channels) ? existing.channels.slice(1) : [];
+          meta.channels = [...configured.channels, ...additional];
+        }
+      }
+      // No automatic metadata migration, title/description rewrite, proof change or activation.
+      patch.meta = meta;
+    }
+    return patch;
+  }
+
   async function submit(): Promise<void> {
     setLocalError(null);
     try {
+      if (exactLegacyTemplate && props.task) {
+        const patch = legacyTemplatePatch(props.task);
+        if (Object.keys(patch).length) await props.onUpdate(props.task.id, patch);
+        props.onDone?.();
+        return;
+      }
       const payload = payloadFromForm();
       if (props.mode === "create") await props.onCreate(payload);
       else if (props.task) await props.onUpdate(props.task.id, payload);
@@ -343,29 +384,29 @@ export function AdminTasksEditorPanel(props: Props) {
   }
 
   return (
-    <div className="efhc-admin-task-modal-editor" data-admin-task-editor="minimal-v368" data-eam-family="EAM-ADMIN-018">
+    <div className="grid gap-3 min-w-0" data-admin-task-editor="minimal-v368" data-eam-family="EAM-ADMIN-018">
       {legacyTask ? (
-        <div className="efhc-admin-task-modal-fields" data-admin-task-template-fields>
-          <label className="efhc-admin-task-modal-field efhc-admin-task-modal-field-wide">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 min-w-0" data-admin-task-template-fields>
+          <label className="grid min-w-0 gap-1 sm:col-span-2">
             <span>Тип задания</span>
             <input className={fieldClass()} value="Наследственное задание" disabled />
           </label>
-          <label className="efhc-admin-task-modal-field">
+          <label className="grid min-w-0 gap-1">
             <span>Награда · EFHCb</span>
             <input className={fieldClass()} inputMode="decimal" value={form.bonusEfhc} onChange={(event) => update("bonusEfhc", event.target.value)} />
           </label>
-          <label className="efhc-admin-task-modal-field">
+          <label className="grid min-w-0 gap-1">
             <span>Название</span>
             <input className={fieldClass()} value={form.legacyTitle} onChange={(event) => update("legacyTitle", event.target.value)} />
           </label>
-          <label className="efhc-admin-task-modal-field efhc-admin-task-modal-field-wide">
+          <label className="grid min-w-0 gap-1 sm:col-span-2">
             <span>Описание</span>
-            <textarea className={`${fieldClass()} efhc-admin-task-modal-textarea`} value={form.legacyDescription} onChange={(event) => update("legacyDescription", event.target.value)} />
+            <textarea className={`${fieldClass()} min-h-[96px]`} value={form.legacyDescription} onChange={(event) => update("legacyDescription", event.target.value)} />
           </label>
         </div>
       ) : (
-        <div className="efhc-admin-task-modal-fields" data-admin-task-template-fields>
-          <label className="efhc-admin-task-modal-field efhc-admin-task-modal-field-wide">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 min-w-0" data-admin-task-template-fields>
+          <label className="grid min-w-0 gap-1 sm:col-span-2">
             <span>Тип задания</span>
             <select
               className={fieldClass()}
@@ -377,52 +418,53 @@ export function AdminTasksEditorPanel(props: Props) {
             </select>
           </label>
 
-          <label className="efhc-admin-task-modal-field">
+          <label className="grid min-w-0 gap-1">
             <span>Награда · EFHCb</span>
             <input className={fieldClass()} inputMode="decimal" value={form.bonusEfhc} onChange={(event) => update("bonusEfhc", event.target.value)} />
           </label>
 
           {isAdTask ? (
             <>
-              <label className="efhc-admin-task-modal-field">
+              <label className="grid min-w-0 gap-1">
                 <span>Рекламный сервис</span>
                 <select className={fieldClass()} value={form.adPrimaryProvider} onChange={(event) => update("adPrimaryProvider", event.target.value)}>
                   <option value="">Выберите сервис</option>
-                  {providers.filter((provider) => provider.enabled).map((provider) => (
+                  {form.adPrimaryProvider && !providers.some(provider => provider.code === form.adPrimaryProvider) ? <option value={form.adPrimaryProvider}>{form.adPrimaryProvider} — недоступен</option> : null}
+                  {providers.filter((provider) => provider.enabled || provider.code === form.adPrimaryProvider).map((provider) => (
                     <option key={provider.code} value={provider.code}>
                       {providerLabel(provider)}{provider.code === "builtin_timer" ? " — только для проверки" : provider.is_configured ? "" : " — не настроен"}
                     </option>
                   ))}
                 </select>
               </label>
-              <label className="efhc-admin-task-modal-field">
+              <label className="grid min-w-0 gap-1">
                 <span>Просмотров в сутки</span>
                 <input className={fieldClass()} inputMode="numeric" value={form.adDailyLimit} onChange={(event) => update("adDailyLimit", event.target.value)} />
               </label>
-              <label className="efhc-admin-task-modal-field">
+              <label className="grid min-w-0 gap-1">
                 <span>Placement</span>
                 <input className={fieldClass()} value={form.adPlacement} onChange={(event) => update("adPlacement", event.target.value)} />
               </label>
-              <label className="efhc-admin-task-modal-field">
+              <label className="grid min-w-0 gap-1">
                 <span>Начало показа</span>
                 <input className={fieldClass()} type="datetime-local" value={form.adStartsAt} onChange={(event) => update("adStartsAt", event.target.value)} />
               </label>
-              <label className="efhc-admin-task-modal-field">
+              <label className="grid min-w-0 gap-1">
                 <span>Окончание показа</span>
                 <input className={fieldClass()} type="datetime-local" value={form.adEndsAt} onChange={(event) => update("adEndsAt", event.target.value)} />
               </label>
-              <label className="efhc-admin-task-modal-check efhc-admin-task-modal-field-wide">
+              <label className="flex gap-2 items-center sm:col-span-2">
                 <input type="checkbox" checked={form.adFallbackEnabled} onChange={(event) => update("adFallbackEnabled", event.target.checked)} />
                 <span>Резервные рекламные сервисы</span>
               </label>
             </>
           ) : (
             <>
-              <label className="efhc-admin-task-modal-field efhc-admin-task-modal-field-wide">
+              <label className="grid min-w-0 gap-1 sm:col-span-2">
                 <span>{selectedTemplate.targetLabel}</span>
                 <input className={fieldClass()} value={form.targetUrl} onChange={(event) => update("targetUrl", event.target.value)} placeholder={selectedTemplate.targetPlaceholder || ""} />
               </label>
-              <label className="efhc-admin-task-modal-field">
+              <label className="grid min-w-0 gap-1">
                 <span>Общий лимит</span>
                 <input className={fieldClass()} inputMode="numeric" value={form.totalLimit} onChange={(event) => update("totalLimit", event.target.value)} placeholder="Без лимита" />
               </label>
@@ -433,7 +475,7 @@ export function AdminTasksEditorPanel(props: Props) {
 
       {localError ? <div className="efhc-admin-task-modal-error" role="alert">{localError}</div> : null}
 
-      <div className="efhc-admin-task-modal-action">
+      <div className="flex justify-end gap-2 pt-2 border-t border-[color:var(--tg-hint)]/20">
         <Button onClick={() => void submit()} disabled={props.busy}>
           {props.busy ? "Сохранение…" : props.mode === "create" ? "Создать" : "Сохранить"}
         </Button>
