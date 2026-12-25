@@ -1,4 +1,5 @@
 import React from "react";
+import { renderAdminDecimal } from "./AdminDecimalText";
 
 export type AdminCompactOperationRow = {
   id: React.Key;
@@ -31,7 +32,7 @@ export function AdminCompactOperationList(props: {
               {row.operation}
             </strong>
             <b className="efhc-admin-compact-operation_amount">
-              {row.amount ?? "—"}
+              {renderAdminDecimal(row.amount ?? "—", true)}
             </b>
             <span className="efhc-admin-compact-operation_subject">
               {row.subject ?? "—"}

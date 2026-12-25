@@ -1,4 +1,5 @@
 import React from "react";
+import { AdminDecimalText } from "./AdminDecimalText";
 import { adminGlobalIdCaption } from "../../lib/adminGlobalIdDisplay";
 
 import { TelegramStatusBadge } from "../ui/telegram/TelegramStatusBadge";
@@ -139,11 +140,11 @@ export function AdminBonusesCompactOverview(props: {
           <div className="efhc-bonuses-bank-map-row is-total" data-source="total">
             <div className="efhc-bonuses-bank-map-copy">
               <strong>Всего начислено</strong>
-              <span>{formatD8ToHuman(props.summary.total_amount)} EFHCb</span>
+              <span><AdminDecimalText value={formatD8ToHuman(props.summary.total_amount)} /> EFHCb</span>
             </div>
             <div className="efhc-bonuses-bank-map-indicator">
               <div className="efhc-bonuses-bank-map-track" aria-hidden="true"><span style={{ width: totalAmount > 0n ? "100%" : "0%" }} /></div>
-              <b>{totalAmount > 0n ? "100,00%" : "0,00%"}</b>
+              <b><AdminDecimalText value={totalAmount > 0n ? "100,00%" : "0,00%"} /></b>
             </div>
             <small>{props.summary.total_count.toLocaleString("ru-RU")} событий</small>
           </div>
@@ -155,16 +156,16 @@ export function AdminBonusesCompactOverview(props: {
               <div className={`efhc-bonuses-bank-map-row is-${row.id}`} data-source={row.id} key={row.id}>
                 <div className="efhc-bonuses-bank-map-copy">
                   <strong>{row.label}</strong>
-                  <span>{formatD8ToHuman(row.amount)} EFHCb</span>
+                  <span><AdminDecimalText value={formatD8ToHuman(row.amount)} /> EFHCb</span>
                 </div>
                 <div className="efhc-bonuses-bank-map-indicator">
                   <div className="efhc-bonuses-bank-map-track" aria-label={`${row.label}: ${percentLabel(share)}`} role="img">
                     <span style={{ width: barWidth(share) }} />
                   </div>
-                  <b>{percentLabel(share)}</b>
+                  <b><AdminDecimalText value={percentLabel(share)} /></b>
                 </div>
                 <small>
-                  {row.count.toLocaleString("ru-RU")} событий · среднее {formatD8ToHuman(averageAmount(row.amount, row.count))} EFHCb
+                  {row.count.toLocaleString("ru-RU")} событий · среднее <AdminDecimalText value={formatD8ToHuman(averageAmount(row.amount, row.count))} /> EFHCb
                 </small>
               </div>
             );
@@ -192,7 +193,7 @@ export function AdminBonusHistoryCards(props: {
               label={adminBonusSourceLabel(item.source)}
               tone={adminBonusSourceTone(item.source)}
             />
-            <strong>{formatD8ToHuman(item.amount)} EFHCb</strong>
+            <strong><AdminDecimalText value={formatD8ToHuman(item.amount)} /> EFHCb</strong>
           </div>
           <div className="efhc-bonuses-mobile-identity">
             <span>{item.username ? `@${item.username}` : "Пользователь"}</span>

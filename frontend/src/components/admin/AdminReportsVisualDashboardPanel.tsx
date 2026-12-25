@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from "react";
+import { AdminDecimalText } from "./AdminDecimalText";
 
 import {
   AdminActionTable,
@@ -288,6 +289,7 @@ export function AdminReportsVisualDashboardPanel(props: Props) {
           label="Главная метрика"
           tone="success"
           value={primaryValue}
+          decimal
         />
         <AdminTrendCard
           hint="Ключевые показатели и факты."
@@ -357,11 +359,13 @@ export function AdminReportsVisualDashboardPanel(props: Props) {
                 {
                   label: "Значение",
                   value: selectedMetric?.display || "0",
+                  decimal: true,
                   hint: "Текущее значение",
                 },
                 {
                   label: "Доля",
                   value: `${selectedPercent}%`,
+                  decimal: true,
                   hint: "Расчётное отображение",
                 },
               ]}
@@ -391,7 +395,7 @@ export function AdminReportsVisualDashboardPanel(props: Props) {
                 type="button"
               >
                 <span>{item.label}</span>
-                <strong>{item.display}</strong>
+                <strong><AdminDecimalText value={item.display} /></strong>
               </button>
             ))}
           </div>

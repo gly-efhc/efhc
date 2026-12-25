@@ -202,6 +202,46 @@ async def observe_collection(db: AsyncSession) -> dict[str, Any]:
             "late_owners_reconciled": late_result["owners_changed"] if late_result else 0}
 
 
+def _inventory_failure(exc: Exception) -> dict[str, Any]:
+    """Report bounded failure codes only, never provider response data."""
+    from app.services.nft_check_service import NftCheckError
+
+    failure: dict[str, Any] = {
+        "status": "unavailable", "error": type(exc).__name__, "reason": "unknown",
+    }
+    if not isinstance(exc, NftCheckError):
+        return failure
+    reasons = {
+        "Collection observation missing": "observation_missing",
+        "Incomplete collection observation": "snapshot_incomplete",
+        "Invalid collection observation": "observation_invalid",
+        "Invalid collection number metadata page": "metadata_page",
+        "Invalid collection metadata item": "metadata_item",
+        "Duplicate collection metadata item": "duplicate_item",
+        "Collection number candidates changed": "candidates_changed",
+        "VIP collection membership is unverified": "membership_unverified",
+        "VIP item owner or collection is inconsistent": "owner_collection_mismatch",
+        "VIP NFT Number metadata is missing or ambiguous": "number_invalid",
+        "Ambiguous VIP number ownership": "number_duplicate",
+        "Collection metadata pagination budget exhausted": "pagination_budget",
+        "Incomplete collection number metadata": "metadata_incomplete",
+        "Collection number observation busy": "observation_busy",
+        "Collection Admin NFT configuration changed": "admin_config_changed",
+    }
+    message = str(exc)
+    if message in reasons:
+        failure["reason"] = reasons[message]
+    elif message.startswith("Ошибка TON API:"):
+        failure["reason"] = "provider_request"
+        response = getattr(exc.__cause__, "response", None)
+        status = getattr(response, "status_code", None)
+        if type(status) is int and 100 <= status <= 599:
+            failure["http_status"] = status
+    else:
+        failure["reason"] = "unclassified_nft_error"
+    return failure
+
+
 async def run_once() -> dict[str, Any]:
     from app.core.database_core import db_session
 
@@ -244,7 +284,7 @@ async def run_once() -> dict[str, Any]:
                     result["inventory"] = {"status": "observed", "created_rows": created}
                 except Exception as exc:
                     await db.rollback()
-                    result["inventory"] = {"status": "unavailable", "error": type(exc).__name__}
+                    result["inventory"] = _inventory_failure(exc)
             return result
         except BaseException:
             await db.rollback()

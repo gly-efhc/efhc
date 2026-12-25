@@ -135,6 +135,7 @@ export default function AdminEmergencyPage() {
         <AdminStatCard
           label="Текущий баланс Банка"
           value={balance}
+          decimal
           meta="EFHCm"
           hint="Отрицательный баланс Банка разрешён системной моделью."
           tone="neutral"
@@ -149,6 +150,7 @@ export default function AdminEmergencyPage() {
         <AdminStatCard
           label="Расчётный баланс"
           value={projected}
+          decimal
           meta="после подтверждения"
           hint="Показывается до отправки запроса."
           tone={mode ? "warning" : "neutral"}

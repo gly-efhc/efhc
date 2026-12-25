@@ -1,4 +1,5 @@
 import React from "react";
+import { AdminDecimalText } from "./AdminDecimalText";
 
 import {
   AdminAreaChart,
@@ -200,7 +201,7 @@ export function AdminOverviewDashboardRuntime(
             {factKeys.length ? factKeys.map((key) => (
               <div key={key}>
                 <span>{factLabel(key)}</span>
-                <strong>{facts[key]}</strong>
+                <strong><AdminDecimalText value={facts[key]} /></strong>
               </div>
             )) : (
               <div>

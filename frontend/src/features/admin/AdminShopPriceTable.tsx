@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { AdminDecimalText } from "../../components/admin/AdminDecimalText";
 import { Button } from "../../components/ui/Button";
 
 export type PriceField = "price_ton" | "price_usdt" | "price_efhc" | "reference_price_ton" | "reference_price_usdt" | "reference_price_efhc";
@@ -178,8 +179,8 @@ export function AdminShopPriceTable({ rows, busy, onPrice, onActivity, onDiscoun
         const draft = discount === null ? value : discount;
         setEdit({code, field, value: draft, original: draft, label, currency: discountCurrency});
       }}>
-        {showReference && reference ? <small className="block text-[color:var(--tg-hint)] tabular-nums" style={reference.length > 13 ? { fontSize: "clamp(0.55rem, 2.3vw, 0.75rem)" } : undefined} title="Цена по общему курсу">{reference}</small> : null}
-        <span className="font-semibold" style={value.length > 13 ? { fontSize: "clamp(0.6rem, 2.5vw, 0.875rem)" } : undefined}>{value || "—"}</span>
+        {showReference && reference ? <small className="block text-[color:var(--tg-hint)] tabular-nums" style={reference.length > 13 ? { fontSize: "clamp(0.55rem, 2.3vw, 0.75rem)" } : undefined} title="Цена по общему курсу"><AdminDecimalText value={reference} /></small> : null}
+        <span className="font-semibold" style={value.length > 13 ? { fontSize: "clamp(0.6rem, 2.5vw, 0.875rem)" } : undefined}><AdminDecimalText value={value || "—"} /></span>
         {discount !== null ? <small className="ml-2 text-[color:var(--tg-hint)] tabular-nums" title="Скидка">{discount}%</small> : null}
       </button>}
     </div>;
