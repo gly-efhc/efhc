@@ -31,7 +31,7 @@ export function useShopLauncher(lang: Lang) {
       // Product/catalog UI belongs exclusively to the separate browser document
       // served from the same VPS at canonical /browser-shop.
       const access = await createBrowserShopAccessKey();
-      openShopExternal(appendShopPresentationLocale(access.redirect_url, lang === "nl" ? "nl" : portugueseLocale));
+      openShopExternal(appendShopPresentationLocale(access.redirect_url, lang === "pt" ? portugueseLocale ?? "pt-PT" : lang));
       return "browser_shop_opened";
     },
     onSuccess: async () => {

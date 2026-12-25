@@ -292,7 +292,7 @@ function GameApplication({ Component, pageProps }: AppProps) {
   }, []);
   const entry = isBrowserShop ? shopEntryLocale : null;
   const inheritedShopLocale = parsePortugueseShopLocale(entry);
-  const lang = useTelegramFaqEntryLang(router.pathname) ?? (entry === "nl" ? "nl" : inheritedShopLocale ? "pt" : preferredLang);
+  const lang = useTelegramFaqEntryLang(router.pathname) ?? (entry === "pt-PT" || entry === "pt-BR" ? "pt" : entry ?? preferredLang);
   const countryHint = useSyncExternalStore(subscribeCountryHint, currentOwnerCountryHint, noCountryHint);
   const countryPortugueseLocale = resolvePortugueseUiLocale(
     lang, settings.preferred_country, settings.preferred_country_manually_set, countryHint,
@@ -300,7 +300,7 @@ function GameApplication({ Component, pageProps }: AppProps) {
   // The Shop link carries the app's selected edition. Country is only a fallback.
   const shopVariant = inheritedShopLocale;
   const portugueseLocale = lang === "pt"
-    ? (settings.portuguese_locale ?? shopVariant ?? countryPortugueseLocale) : null;
+    ? (shopVariant ?? settings.portuguese_locale ?? countryPortugueseLocale) : null;
   const [uiDict, setUiDict] = useState<Dict>(() =>
     getEmbeddedDict("en"),
   );

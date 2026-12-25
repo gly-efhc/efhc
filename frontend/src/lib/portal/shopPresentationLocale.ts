@@ -1,13 +1,17 @@
+import type { Lang } from "../i18n";
+
 export type PortugueseShopLocale = "pt-PT" | "pt-BR";
 
 export function parsePortugueseShopLocale(value: unknown): PortugueseShopLocale | null {
   return value === "pt-PT" || value === "pt-BR" ? value : null;
 }
 
-export type ShopEntryLocale = PortugueseShopLocale | "nl";
+export type ShopEntryLocale = PortugueseShopLocale | Exclude<Lang, "pt">;
+
+const SHOP_ENTRY_LANGS = ["en", "da", "nl", "fil", "fr", "de", "hi", "id", "it", "ja", "ko", "ms", "pl", "ru", "es", "sw", "th", "tr", "uk", "vi"] as const satisfies readonly Exclude<Lang, "pt">[];
 
 export function parseShopEntryLocale(value: unknown): ShopEntryLocale | null {
-  return value === "nl" ? value : parsePortugueseShopLocale(value);
+  return SHOP_ENTRY_LANGS.find(locale => locale === value) ?? parsePortugueseShopLocale(value);
 }
 
 /** Presentation-only opt-in for the existing canonical signed Shop link. */

@@ -3,6 +3,7 @@ import { paymentNotice } from "./paymentNotice";
 import { publicRuntimeValue } from "../../lib/public-runtime";
 import React, { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { LayoutContext } from "../../components/Layout";
+import { appendShopPresentationLocale } from "../../lib/portal/shopPresentationLocale";
 import { ShopPresentationLocale } from "../../components/ShopLayout";
 import { useRouter } from "next/router";
 import { Button } from "../../components/ui/Button";
@@ -470,6 +471,7 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
   const [visualProof, setVisualProof] = useState(process.env.NEXT_PUBLIC_EFHC_PAGES_PREVIEW !== "1" && process.env.NEXT_PUBLIC_EFHC_OBSERVABILITY_VISUAL_PROOF === "1");
   const [token, setToken] = useState("");
   const [incomingHandoff, setIncomingHandoff] = useState("");
+  const [handoffErrorKey, setHandoffErrorKey] = useState<string | null>(null);
   const pendingHandoff = useRef("");
   const [selectedSku, setSelectedSku] = useState("");
   const [catalogViewPreference, setCatalogViewPreference] = useState<"grid" | "list" | null>(null);
@@ -590,6 +592,7 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
     const grant = incomingHandoff;
     let current = true;
     setLocalError("");
+    setHandoffErrorKey(null);
     void exchangeBrowserShopSession(grant).then(session => {
       if (!current || pendingHandoff.current !== grant) return;
       try { window.sessionStorage.setItem(SCOPE_TOKEN_KEY, JSON.stringify(session)); }
@@ -601,10 +604,10 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
       if (!current || pendingHandoff.current !== grant) return;
       pendingHandoff.current = "";
       setIncomingHandoff("");
-      setLocalError(t(shopRequestErrorKey(caught)));
+      setHandoffErrorKey(shopRequestErrorKey(caught));
     });
     return () => { current = false; };
-  }, [incomingHandoff, t]);
+  }, [incomingHandoff]);
 
   const proofBootstrap = visualProof ? {
     mode: "handoff_bound" as const, tg_linked: true, global_id: "0000001568", wallet_linked: true,
@@ -932,6 +935,7 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
     void router.push(`/web-profile?return_to=${encodeURIComponent(returnTo)}`);
   }
   async function linkWebAccount(selection?: CheckoutSelection) {
+    setHandoffErrorKey(null);
     setLocalError(""); setLocalNotice("");
     if (selection) { setSelectedSku(selection.item.sku); setGlobalMethod(selection.method); }
     if (!auth.authenticated || isDemoGuestSession()) { openWebProfile(); return; }
@@ -939,7 +943,7 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
       const out = await accessKey.mutateAsync();
       const sku = selection?.item.sku || selectedSku;
       const method = selection?.method || globalMethod;
-      window.location.assign(checkoutReturnUrl(out.redirect_url, sku, method));
+      window.location.assign(checkoutReturnUrl(appendShopPresentationLocale(out.redirect_url, lang === "pt" ? portugueseLocale ?? "pt-PT" : lang), sku, method));
     } catch { setLocalError(t("portal.browser_shop.open_from_hub_detail")); }
   }
   function openTelegramLink() {
@@ -1625,7 +1629,7 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
       <div className="efhc-browser-shop-landing_container">
         {catalogLoadError ? <section className="efhc-shop-landing_notice is-error" role="status"><div><strong>{t("common.load_error")}</strong><p>{t(shopRequestErrorKey(catalogLoadError))}</p></div><Button onClick={() => void catalogQ.refetch({ cancelRefetch: false })} disabled={catalogQ.isFetching}>{t("common.refresh")}</Button></section> : null}
         {accountLoadError ? <section className="efhc-shop-landing_notice is-error" role="status"><div><strong>{t("portal.browser_shop.profile_label")}</strong><p>{t(shopRequestErrorKey(accountLoadError))}</p></div>{accountLoadError instanceof ApiError && accountLoadError.status === 401 && auth.authenticated && !isDemoGuestSession() ? <Button onClick={() => void linkWebAccount()} disabled={accessKey.isPending}>{t("portal.browser_shop.connect_web_profile")}</Button> : <Button onClick={() => void Promise.all([bootstrapQ.refetch(), profileQ.refetch()])} disabled={bootstrapQ.isFetching || profileQ.isFetching}>{t("common.refresh")}</Button>}</section> : null}
-        {readOnlyShopSession || paymentDenied ? <section className="efhc-shop-landing_notice" role="status"><strong>{t("error.fallback_permission")}</strong></section> : null}
+        {(readOnlyShopSession || paymentDenied) && !handoffErrorKey ? <section className="efhc-shop-landing_notice" role="status"><strong>{t("error.fallback_permission")}</strong></section> : null}
         <section className="efhc-shop-catalog-toolbar" aria-label={t("portal.browser_shop.shop_navigation")}>
           <div className="efhc-shop-catalog-tabs" role="tablist">
             <button type="button" role="tab" aria-selected={activeTab === "shop"} onClick={() => navigateShopPage("shop")}>{t("portal.browser_shop.nav_shop")}</button>
@@ -1654,7 +1658,7 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
           {nftPaymentConfirmed ? <section className="efhc-shop-landing_notice is-success"><div><strong>{t("portal.browser_shop.nft_waiting_delivery_short")}</strong><p>{reservedVipNumber ? `VIP NFT #${reservedVipNumber}. ` : ""}{t("portal.browser_shop.nft_waiting_delivery")}</p></div></section> : null}
           {confirmedOrderId ? <section className="efhc-shop-landing_notice is-success" data-browser-shop-confirmed-order-id={confirmedOrderId}><div><strong>{t("portal.browser_shop.order_id_title")}</strong><p>#{confirmedOrderId}</p></div><Button variant="secondary" onClick={() => void copyConfirmedOrderId()}>{t("portal.browser_shop.copy_order_id")}</Button></section> : null}
           {walletTxPhase === "signing" ? <section className="efhc-shop-landing_notice"><div><strong>{t("wallet.transaction_signing")}</strong><p>{t("wallet.transaction_signing_detail")}</p></div></section> : null}
-          {!checkout && localError ? <section className="efhc-shop-landing_notice is-error"><div><strong>{t("common.error")}</strong><p>{localError}</p></div></section> : null}
+          {!checkout && (handoffErrorKey || localError) ? <section className="efhc-shop-landing_notice is-error"><div><strong>{t("common.error")}</strong><p>{handoffErrorKey ? t(handoffErrorKey) : localError}</p></div></section> : null}
           {localNotice || terminalNotice ? <section className="efhc-shop-landing_notice is-success"><strong>{localNotice || terminalNotice}</strong></section> : null}
         </div>
 
