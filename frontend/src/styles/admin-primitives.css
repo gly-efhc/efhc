@@ -300,15 +300,15 @@
 
 /* Shared USER Modal geometry for Admin Tasks and Hub editors: keep every
    text baseline inside its padded surface and leave list functions unchanged. */
-body:has(.efhc-independent-shell[data-interface-app-mode="admin"]) > .efhc-modal-overlay[data-modal-portal="body"]:has([data-admin-hub-editor-modal],[data-admin-task-editor-portal]) > .efhc-modal-sheet > .efhc-modal-header {
+body:has(.efhc-independent-shell[data-interface-app-mode="admin"]) > .efhc-modal-overlay[data-modal-portal="body"]:has([data-admin-hub-editor-modal],[data-admin-task-editor-portal],[data-admin-workbench-request],[data-admin-gram-reconcile]) > .efhc-modal-sheet > .efhc-modal-header {
   padding:var(--efhc-admin-ui-card-inset)!important;
   gap:var(--efhc-admin-ui-gap);
 }
-body:has(.efhc-independent-shell[data-interface-app-mode="admin"]) > .efhc-modal-overlay[data-modal-portal="body"]:has([data-admin-hub-editor-modal],[data-admin-task-editor-portal]) > .efhc-modal-sheet > .efhc-modal-body {
+body:has(.efhc-independent-shell[data-interface-app-mode="admin"]) > .efhc-modal-overlay[data-modal-portal="body"]:has([data-admin-hub-editor-modal],[data-admin-task-editor-portal],[data-admin-workbench-request],[data-admin-gram-reconcile]) > .efhc-modal-sheet > .efhc-modal-body {
   padding:var(--efhc-admin-ui-card-inset)!important;
   min-inline-size:0;
 }
-body:has(.efhc-independent-shell[data-interface-app-mode="admin"]) > .efhc-modal-overlay[data-modal-portal="body"]:has([data-admin-hub-editor-modal],[data-admin-task-editor-portal]) .efhc-modal-close {
+body:has(.efhc-independent-shell[data-interface-app-mode="admin"]) > .efhc-modal-overlay[data-modal-portal="body"]:has([data-admin-hub-editor-modal],[data-admin-task-editor-portal],[data-admin-workbench-request],[data-admin-gram-reconcile]) .efhc-modal-close {
   flex:0 0 auto;
   inline-size:var(--efhc-admin-ui-action-height);
   block-size:var(--efhc-admin-ui-action-height);

@@ -12,7 +12,7 @@ import {
 import { adminSafeLoadError, adminUiErrorMessage } from "../../lib/adminError";
 import { useT } from "../../hooks/useT";
 import { newIdempotencyKey } from "../../lib/idempotency";
-import { AdminPromptModal } from "./AdminPromptModal";
+import { Modal } from "../ui/Modal";
 import { buildJsonBlobFromTable, buildSimpleXlsx, downloadBlob } from "../../lib/export/simpleXlsx";
 import { useAdminPageGlobalIdSelection } from "../../hooks/admin/useAdminPageGlobalIdSelection";
 import { useAdminLinkedTransport } from "../../queries/useAdminLinkedTransport";
@@ -157,6 +157,24 @@ function searchKind(query: string): "none" | "global_id" | "wallet" {
   return /^\d{10}$/.test(query) ? "global_id" : "wallet";
 }
 
+function parseReconcileHours(value: string): number | null {
+  if (!/^\d{1,3}$/.test(value)) return null;
+  const hours = Number(value);
+  return hours >= 1 && hours <= 168 ? hours : null;
+}
+
+type GramReconcileResult = { ok: boolean; processed: number; credited: number; errors: number };
+
+function reconcileResultMessage(result: GramReconcileResult, lastHours: number): { text: string; ok: boolean } {
+  if (!result || typeof result.ok !== "boolean" || ![result.processed, result.credited, result.errors].every((n) => Number.isInteger(n) && n >= 0)) {
+    return { text: "Не удалось подтвердить результат обновления.", ok: false };
+  }
+  return {
+    text: `${result.ok ? "Обновление завершено" : "Обновление не завершено"} · ${lastHours} ч. Обработано: ${result.processed}. Зачислено: ${result.credited}. Ошибок: ${result.errors}.`,
+    ok: result.ok,
+  };
+}
+
 export function AdminTonInboxHumanPanel() {
   const adminApiRequest = useAdminLinkedTransport();
   const t = useT();
@@ -164,7 +182,8 @@ export function AdminTonInboxHumanPanel() {
   const [reconcile, setReconcile] = useState<Record<string, string>>({ last_hours: "6" });
   const [reconcileBusy, setReconcileBusy] = useState(false);
   const reconcileInFlight = useRef(false);
-  const [reconcileMessage, setReconcileMessage] = useState<string | null>(null);
+  const [reconcileMessage, setReconcileMessage] = useState<{ text: string; ok: boolean } | null>(null);
+  const validReconcileHours = parseReconcileHours(reconcile.last_hours || "") !== null;
   const { selectedGlobalId, restored, rememberGlobalId, clearGlobalId } = useAdminPageGlobalIdSelection("efhc-deposits");
   const [items, setItems] = useState<TonInboxItem[]>([]);
   const [unmatched, setUnmatched] = useState<UnmatchedItem[]>([]);
@@ -289,21 +308,21 @@ export function AdminTonInboxHumanPanel() {
   }, [restored]);
 
   async function runReconcile() {
-    if (reconcileInFlight.current) return;
+    const lastHours = parseReconcileHours(reconcile.last_hours || "");
+    if (reconcileInFlight.current || lastHours === null) return;
     reconcileInFlight.current = true;
     setReconcileBusy(true);
     setReconcileMessage(null);
     try {
-      const lastHours = Math.max(1, Math.min(168, Number(reconcile.last_hours || "6")));
-      await adminApiRequest(ADMIN_TON_RECONCILE_PATH, "POST", {
+      const result = await adminApiRequest<GramReconcileResult>(ADMIN_TON_RECONCILE_PATH, "POST", {
         idempotencyKey: newIdempotencyKey(),
         body: { last_hours: lastHours, limit: 1000 },
       });
-      setReconcileMessage(`Проверены входящие GRAM-операции за последние ${lastHours} ч.`);
+      setReconcileMessage(reconcileResultMessage(result, lastHours));
       setReconcileOpen(false);
       await Promise.all([loadOperations(appliedSearch, "fresh"), loadSummary("fresh")]);
     } catch (error: unknown) {
-      setReconcileMessage(adminUiErrorMessage(error, t));
+      setReconcileMessage({ text: adminUiErrorMessage(error, t), ok: false });
     } finally {
       reconcileInFlight.current = false;
       setReconcileBusy(false);
@@ -426,21 +445,26 @@ export function AdminTonInboxHumanPanel() {
 
   return (
     <section className="space-y-4" data-admin-ton-inbox-human="true" data-admin-deposit-layout="kpi-search-logs-operations-v418">
-      <Button variant="secondary" className="w-full" onClick={() => setReconcileOpen(true)} disabled={reconcileBusy}>
-        Проверить входящие GRAM
+      <Button variant="secondary" className="w-full" onClick={() => { setReconcileMessage(null); setReconcileOpen(true); }} disabled={reconcileBusy}>
+        Обновить входящие GRAM
       </Button>
-      {reconcileMessage ? <p className="text-sm" role="status" data-admin-feedback="notice">{reconcileMessage}</p> : null}
-      <AdminPromptModal
-        open={reconcileOpen}
-        title="Проверить входящие GRAM"
-        submitLabel="Запустить проверку"
-        fields={[{ key: "last_hours", label: "Период проверки, часов", placeholder: "6", type: "number" }]}
-        values={reconcile}
-        busy={reconcileBusy}
-        onChange={(key, value) => setReconcile((previous) => ({ ...previous, [key]: value }))}
-        onClose={() => { if (!reconcileInFlight.current) setReconcileOpen(false); }}
-        onSubmit={() => { void runReconcile(); }}
-      />
+      {!reconcileOpen && reconcileMessage ? <p className="text-sm" role={reconcileMessage.ok ? "status" : "alert"} data-admin-feedback={reconcileMessage.ok ? "notice" : "error"}>{reconcileMessage.text}</p> : null}
+      <Modal open={reconcileOpen} title="Обновить входящие GRAM" closeDisabled={reconcileBusy}
+        onClose={() => { if (!reconcileInFlight.current) setReconcileOpen(false); }}>
+        <div className="grid gap-3 min-w-0" data-admin-primitive="modal" data-admin-gram-reconcile>
+          <label className="grid gap-1">
+            <span className="efhc-admin-control-label">Период обновления, часов (1–168)</span>
+            <input className="efhc-input w-full min-w-0" inputMode="numeric"
+              value={reconcile.last_hours} disabled={reconcileBusy}
+              onChange={(event) => setReconcile({ last_hours: event.target.value })} />
+          </label>
+          {reconcileMessage ? <p className="text-sm" role="alert" data-admin-feedback="error">{reconcileMessage.text}</p> : null}
+          <div className="grid grid-cols-2 gap-2">
+            <Button className="min-w-0 w-full" variant="secondary" disabled={reconcileBusy} onClick={() => setReconcileOpen(false)}>Отмена</Button>
+            <Button className="min-w-0 w-full" variant="secondary" disabled={!validReconcileHours || reconcileBusy} onClick={() => void runReconcile()}>{reconcileBusy ? "Обновление…" : "Обновить"}</Button>
+          </div>
+        </div>
+      </Modal>
       <AdminSectionCard
         title="Прямые пополнения EFHC"
       >

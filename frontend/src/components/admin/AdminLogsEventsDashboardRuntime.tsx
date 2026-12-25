@@ -5,29 +5,17 @@ import {
   ADMIN_LOGS_TRANSFERS_PATH,
 } from "../../lib/api/generated/adminSeams";
 
-import {
-  AdminActionTable,
-  AdminDashboardGrid,
-  AdminDashboardToolbar,
-  AdminFilterBar,
-  AdminFreshnessBadge,
-  AdminHeatStrip,
-  AdminKpiCard,
-  AdminMiniBarChart,
-  AdminPanelChrome,
-  AdminRefreshPicker,
-  AdminStatusBadge,
-} from "./AdminDashboardUiKit";
+import { AdminCompactOperationList } from "./AdminCompactOperationList";
+import { Button } from "../ui/Button";
 import { adminSafeLoadError } from "../../lib/adminError";
 import { useAdminFirstPage, useAdminLinkedTransport } from "../../queries/useAdminLinkedTransport";
 import { isAdminVisualProofMode } from "../../proof/visualProofMode";
-import { formatFixedDown, fromScaledBigint, toScaledBigintDown } from "../../lib/format";
+import { formatFixedDown } from "../../lib/format";
 import { buildSimpleXlsx, downloadBlob } from "../../lib/export/simpleXlsx";
 import type { DbId } from "../../types/db-id";
 import type { GlobalId } from "../../types/identity";
 
 
-type AdminLogTone = "success" | "warning" | "danger" | "neutral" | "info";
 type SeverityFilter = "all" | "attention" | "success" | "info";
 type SourceFilter =
   | "all"
@@ -57,13 +45,6 @@ type TransferLogsOut = {
   ok: boolean;
   items: TransferLogItem[];
   next_cursor: string | null;
-};
-
-type EventPoint = {
-  id: string;
-  label: string;
-  value: number;
-  tone: AdminLogTone;
 };
 
 type DashboardEvent = {
@@ -167,11 +148,6 @@ function amountLabel(value: string): string {
   return formatFixedDown(value, 8);
 }
 
-function absoluteD8(value: string): bigint {
-  const scaled = toScaledBigintDown(value, 8);
-  return scaled < 0n ? -scaled : scaled;
-}
-
 function balanceTypeLabel(value: string): string {
   if (value === "main") return "основной баланс";
   if (value === "bonus") return "бонусный баланс";
@@ -209,12 +185,6 @@ function eventSeverity(item: TransferLogItem): DashboardEvent["severity"] {
   if (reason.includes("reject") || reason.includes("fail")) return "attention";
   if (item.direction === "user_debit") return "attention";
   if (item.direction === "user_credit") return "success";
-  return "info";
-}
-
-function severityTone(severity: DashboardEvent["severity"]): AdminLogTone {
-  if (severity === "success") return "success";
-  if (severity === "attention") return "warning";
   return "info";
 }
 
@@ -266,36 +236,6 @@ function withinTimeFilter(event: DashboardEvent, filter: TimeFilter): boolean {
   return diffMs <= 365 * 24 * 60 * 60 * 1000;
 }
 
-function buildPoints(events: DashboardEvent[]): EventPoint[] {
-  const attention = events.filter((event) => event.severity === "attention").length;
-  const success = events.filter((event) => event.severity === "success").length;
-  const info = events.filter((event) => event.severity === "info").length;
-  const task = events.filter((event) => event.source === "task").length;
-  const bank = events.filter((event) => event.source === "bank").length;
-  const withdraw = events.filter((event) => event.source === "withdraw").length;
-  const deposit = events.filter((event) => event.source === "deposit").length;
-  const referral = events.filter((event) => event.source === "referral").length;
-  const ads = events.filter((event) => event.source === "ads").length;
-  const panel = events.filter((event) => event.source === "panel").length;
-  const exchange = events.filter((event) => event.source === "exchange").length;
-  const shop = events.filter((event) => event.source === "shop").length;
-  const adminManual = events.filter((event) => event.source === "admin_manual").length;
-  return [
-    { id: "attention", label: "Внимание", value: attention, tone: "warning" },
-    { id: "success", label: "Успех", value: success, tone: "success" },
-    { id: "info", label: "Инфо", value: info, tone: "info" },
-    { id: "task", label: "Задачи", value: task, tone: "neutral" },
-    { id: "bank", label: "Банк", value: bank, tone: "neutral" },
-    { id: "withdraw", label: "Выводы", value: withdraw, tone: "warning" },
-    { id: "deposit", label: "Депозиты", value: deposit, tone: "success" },
-    { id: "referral", label: "Рефералы", value: referral, tone: "neutral" },
-    { id: "ads", label: "Реклама", value: ads, tone: "neutral" },
-    { id: "panel", label: "Панели", value: panel, tone: "neutral" },
-    { id: "exchange", label: "Обмен", value: exchange, tone: "neutral" },
-    { id: "shop", label: "Магазин", value: shop, tone: "neutral" },
-    { id: "admin_manual", label: "Admin", value: adminManual, tone: "neutral" },
-  ];
-}
 
 
 
@@ -465,8 +405,6 @@ export function AdminLogsEventsDashboardRuntime({
   const error = exportError ?? (visualProof && selectedGlobalId
     ? "Scoped Global ID view недоступен в visual-proof режиме без server authority."
     : page.error ? scopedLogErrorMessage(page.error) : null);
-  const updatedAt = visualProof ? "2026-07-21T10:32:00Z"
-    : page.dataUpdatedAt ? new Date(page.dataUpdatedAt).toISOString() : null;
   const [source, setSource] = useState<SourceFilter>("all");
   const [severity, setSeverity] = useState<SeverityFilter>("all");
   const [time, setTime] = useState<TimeFilter>("latest");
@@ -571,23 +509,11 @@ export function AdminLogsEventsDashboardRuntime({
     }
   }, [adminApiRequest, exporting, selectedGlobalId, severity, source, syncEventFilter, time, visualProof, visibleEvents]);
 
-  const points = useMemo(() => buildPoints(events), [events]);
-  const visiblePoints = useMemo(() => buildPoints(visibleEvents), [visibleEvents]);
-  const attentionCount = events.filter((event) => event.severity === "attention").length;
-  const successCount = events.filter((event) => event.severity === "success").length;
-  const totalAmount = fromScaledBigint(
-    events.reduce((acc, event) => acc + absoluteD8(event.amountD8), 0n),
-    8,
-  );
-  const freshness = error ? "stale" : loading ? "unknown" : "fresh";
-  const redactedCount = events.reduce(
-    (total, event) => total + event.redactedFields,
-    0,
-  );
-
   return (
     <section
-      className="efhc-admin-logs-events-dashboard efhc-dashboard-surface"
+      className="efhc-admin-logs-events-dashboard efhc-admin-section-card rounded-3xl border p-4 grid gap-3 min-w-0"
+      data-admin-primitive="section"
+      data-admin-reports-list-mode="global-id-only-v431"
       data-admin-logs-events-dashboard-runtime="1490"
       data-admin-reports-black-violet="v435"
       data-admin-logs-events-truth="read-only-transfer-log-snapshot"
@@ -600,323 +526,61 @@ export function AdminLogsEventsDashboardRuntime({
       data-sandbox-reference-only="true"
       data-admin-worker-filter={largeFilter.workerActive ? "active" : "idle"}
     >
-      <div className="efhc-admin-reports-journals-head-v440">
-        <div className="min-w-0">
-          <h2 className="text-base font-semibold">Журналы</h2>
-          <p className="mt-1 text-xs efhc-text-muted">
-            Событийный журнал объединён с Отчётами как единый контур только для чтения просмотра и выгрузки. Отдельный модуль Журналы больше не нужен.
-          </p>
-        </div>
-        <button
-          type="button"
-          className={`efhc-btn-secondary efhc-admin-reports-filter-apply-v440${filterApplyPressed ? " is-pressed" : ""}`}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-base font-semibold">Журналы</h2>
+        <Button
+          variant="secondary"
+          className={filterApplyPressed ? "is-pressed" : ""}
           data-admin-log-filter-apply-v440
-          data-pressed={filterApplyPressed ? "true" : "false"}
           aria-pressed={filterApplyPressed}
           onClick={applyPendingFilters}
-        >
-          Применить фильтры
-        </button>
+        >Применить фильтры</Button>
       </div>
-
-      <div className="efhc-admin-logs-sticky-filters">
-      <AdminDashboardToolbar
-        title="Журнал событий"
-        subtitle="Операторская лента безопасных событий без исходного содержимого запросов и без секретов."
-        breadcrumb="Админ / Журналы"
-        refresh={(
-          <AdminRefreshPicker
-            label="Обновление журнала"
-            onRefresh={refresh}
-            refreshLabel="Обновить события"
-            value="manual"
-          />
-        )}
-        updatedAt={updatedAt || "снимок ожидается"}
-        freshness={(
-          <AdminFreshnessBadge
-            freshness={freshness}
-            label={loading ? "загрузка" : error ? "ошибка" : "снимок событий"}
-          />
-        )}
-        filters={(
-          <AdminFilterBar
-            groups={[
-              {
-                key: "log-source",
-                label: "Источник",
-                value: pendingSource,
-                options: SOURCE_OPTIONS,
-                onChange: (value) => setPendingSource(value as SourceFilter),
-                querySync: "disabled",
-              },
-              {
-                key: "log-severity",
-                label: "Статус",
-                value: pendingSeverity,
-                options: SEVERITY_OPTIONS,
-                onChange: (value) => setPendingSeverity(value as SeverityFilter),
-                querySync: "disabled",
-              },
-              {
-                key: "log-time",
-                label: "Период",
-                value: pendingTime,
-                options: TIME_OPTIONS,
-                onChange: (value) => setPendingTime(value as TimeFilter),
-                querySync: "disabled",
-              },
-            ]}
-            onReset={() => {
-              setPendingSource("all");
-              setPendingSeverity("all");
-              setPendingTime("latest");
-              setSource("all");
-              setSeverity("all");
-              setTime("latest");
-            }}
-            resetLabel="Сбросить"
-          />
-        )}
-      />
+      <div className="grid grid-cols-2 gap-2" data-admin-log-export-filters="v440">
+        <label className="grid gap-1 min-w-0">
+          <span className="efhc-admin-control-label">Источник</span>
+          <select className="efhc-input w-full min-w-0" value={pendingSource} onChange={(e) => setPendingSource(e.target.value as SourceFilter)}>
+            {SOURCE_OPTIONS.map((o) => <option key={o.key} value={o.key}>{o.label}</option>)}
+          </select>
+        </label>
+        <label className="grid gap-1 min-w-0">
+          <span className="efhc-admin-control-label">Статус</span>
+          <select className="efhc-input w-full min-w-0" value={pendingSeverity} onChange={(e) => setPendingSeverity(e.target.value as SeverityFilter)}>
+            {SEVERITY_OPTIONS.map((o) => <option key={o.key} value={o.key}>{o.label}</option>)}
+          </select>
+        </label>
+        <label className="grid gap-1 min-w-0 col-span-2">
+          <span className="efhc-admin-control-label">Период</span>
+          <select className="efhc-input w-full min-w-0" value={pendingTime} onChange={(e) => setPendingTime(e.target.value as TimeFilter)}>
+            {TIME_OPTIONS.map((o) => <option key={o.key} value={o.key}>{o.label}</option>)}
+          </select>
+        </label>
       </div>
-
-      <AdminDashboardGrid>
-        <AdminKpiCard
-          label="Всего событий"
-          value={String(events.length)}
-          meta="снимок журнала переводов"
-          hint="GET /admin/logs/transfers?limit=20 + cursor"
-          tone="neutral"
-        />
-        <AdminKpiCard
-          label="Внимание"
-          value={String(attentionCount)}
-          meta="расчётный статус"
-          hint="Списания, признаки отказа/ошибки и события, требующие внимания."
-          tone={attentionCount > 0 ? "warning" : "success"}
-        />
-        <AdminKpiCard
-          label="Успешные"
-          value={String(successCount)}
-          meta="расчётный статус"
-          hint="Зачисления и успешные события учёта."
-          tone="success"
-        />
-        <AdminKpiCard
-          label="Скрытые поля"
-          value={String(redactedCount)}
-          meta="безопасно скрытые поля"
-          hint="Исходные значения никогда не показываются."
-          tone={redactedCount ? "warning" : "success"}
-        />
-        <AdminKpiCard
-          label="Объём"
-          value={amountLabel(totalAmount)}
-          meta="абсолютная сумма EFHC"
-          hint="Сумма абсолютных значений только для видимого снимка."
-          tone="info"
-        />
-      </AdminDashboardGrid>
-
-      <AdminPanelChrome
-        title="Распределение событий"
-        subtitle="Сводка статусов без вымышленной истории: только текущий снимок."
-        status={error ? "error" : loading ? "loading" : "success"}
-        source="GET /admin/logs/transfers"
-      >
-        <AdminMiniBarChart
-          points={visiblePoints}
-          label="Видимый срез"
-          unit="событий"
-          source="расчёт по текущему снимку"
-          dataKind="derived"
-          ariaLabel="Распределение событий журнала администратора"
-        />
-        <div className="mt-3 flex flex-wrap gap-2">
-          {points.map((point) => (
-            <AdminStatusBadge
-              key={point.id}
-              label={`${point.label}: ${point.value}`}
-              tone={point.tone}
-            />
-          ))}
-        </div>
-      </AdminPanelChrome>
-
-      <AdminPanelChrome
-        title="Выгрузка журнала для анализа"
-        subtitle="Выгрузка дочитывает журнал по cursor и применяет текущие фильтры: источник, статус и период. Raw payload, секреты и данные идемпотентности не экспортируются."
-        status={visibleEvents.length === 0 ? "empty" : "success"}
-        source="GET /admin/logs/transfers + cursor; filtered safe export"
-      >
-        <div className="mb-2 text-xs text-slate-400" data-admin-log-export-filters="v207">
-          Текущие фильтры: {safeLogFilterLabels({ source, severity, time }).source} · {safeLogFilterLabels({ source, severity, time }).severity} · {safeLogFilterLabels({ source, severity, time }).time}
-        </div>
-        <div className="efhc-admin-log-export-strip" data-admin-safe-log-export="json-csv-txt-xlsx" data-admin-safe-log-export-filtered="v440">
-          <button
-            type="button"
-            className="efhc-admin-log-load-more w-full"
-            disabled={Boolean(exporting)}
-            onClick={() => void downloadAllSafeLogs("json")}
-          >
-            JSON
-          </button>
-          <button
-            type="button"
-            className="efhc-admin-log-load-more w-full"
-            disabled={Boolean(exporting)}
-            onClick={() => void downloadAllSafeLogs("csv")}
-          >
-            CSV
-          </button>
-          <button
-            type="button"
-            className="efhc-admin-log-load-more w-full"
-            disabled={Boolean(exporting)}
-            onClick={() => void downloadAllSafeLogs("txt")}
-          >
-            TXT
-          </button>
-          <button
-            type="button"
-            className="efhc-admin-log-load-more w-full"
-            disabled={Boolean(exporting)}
-            onClick={() => void downloadAllSafeLogs("xlsx")}
-          >
-            XLSX
-          </button>
-        </div>
-        <p className="mt-2 text-xs text-slate-400">
-          Admin API Workbench остаётся отдельным инструментом проверки API; журнал выгружается отсюда.
-        </p>
-      </AdminPanelChrome>
-
-      {selectedGlobalId ? (
-        <AdminPanelChrome
-          title={`Журнал Global ID ${selectedGlobalId}`}
-          subtitle="Экранный список использует тот же page-local Global ID scope, что и выгрузка журнала. Чужая или неподтверждённая строка блокирует выбранный scope целиком."
-          status={error ? "error" : loading ? "loading" : visibleEvents.length ? "success" : "empty"}
-          source="GET /admin/logs/transfers?global_id={selected_global_id}"
-        >
-          {selectedScopeProven && visibleEvents.length ? (
-            <AdminActionTable
-              rows={visibleEvents.map((event) => ({
-                label: event.title,
-                value: `${event.amountLabel} EFHC · ${event.directionLabel}`,
-                hint: `${event.createdAt} · ${event.description}`,
-              }))}
-            />
-          ) : loading ? null : (
-            <p className="text-sm text-slate-400" data-admin-logs-list-mode="selected-global-id-v431">
-              {error ? "Журнал выбранного Global ID не загружен." : "Для выбранного Global ID событий по текущим фильтрам не найдено."}
-            </p>
-          )}
-        </AdminPanelChrome>
+      <div className="efhc-admin-log-export-strip efhc-admin-reports-export-v440" data-admin-safe-log-export="json-csv-txt-xlsx" data-admin-safe-log-export-filtered="v440">
+        {(["json", "csv", "txt", "xlsx"] as const).map((format) => (
+          <Button key={format} variant="secondary" className="w-full min-w-0" disabled={Boolean(exporting) || !selectionRestored}
+            aria-busy={exporting === format} data-admin-safe-log-export={format}
+            onClick={() => void downloadAllSafeLogs(format)}>{format.toUpperCase()}</Button>
+        ))}
+      </div>
+      {error ? <div className="grid gap-2" role="alert" data-admin-feedback="error">
+        <p>{error}</p><Button variant="secondary" onClick={refresh} disabled={loading}>Обновить</Button>
+      </div> : null}
+      {selectedGlobalId && selectionRestored && !loading ? (
+        selectedScopeProven && visibleEvents.length ? (
+          <AdminCompactOperationList rows={visibleEvents.map((event) => ({
+            id: event.id,
+            operation: `${SOURCE_OPTIONS.find((o) => o.key === event.source)?.label ?? "Событие"} · ${SEVERITY_OPTIONS.find((o) => o.key === event.severity)?.label ?? "Инфо"}`,
+            amount: `${event.amountLabel} EFHC`,
+            subject: `Global ID ${selectedGlobalId}`,
+            time: new Date(event.createdAt).toLocaleString("ru-RU"),
+          }))} />
+        ) : !error ? (
+          <div data-admin-feedback="notice" data-admin-logs-list-mode="selected-global-id-v431">
+            {selectedScopeProven ? `Для Global ID ${selectedGlobalId} событий по текущим фильтрам не найдено.` : "Сервер не подтвердил выбранный Global ID."}
+          </div>
+        ) : null
       ) : null}
-
-      <AdminPanelChrome
-        title="Полоса состояний событий"
-        subtitle="Визуализация текущего снимка состояний, а не реальная временная история."
-        status="success"
-        source="расчёт по текущему снимку без заявления о временном ряде"
-      >
-        <AdminHeatStrip
-          points={visiblePoints}
-          ariaLabel="Текущие состояния событий журнала администратора"
-          dataKind="derived"
-        />
-      </AdminPanelChrome>
-
-      <AdminPanelChrome
-        title="Переходы к рабочим разделам"
-        subtitle="Сводка помогает перейти в нужный раздел, но сама не меняет данные."
-        status="success"
-        source="только навигация"
-      >
-        <AdminActionTable
-          rows={[
-            {
-              label: "Задачи",
-              value: "события бонусов заданий",
-              hint: "Рабочие действия выполняются только в /admin/tasks.",
-            },
-            {
-              label: "Банк",
-              value: "события учёта",
-              hint: "Mint/Burn остаются в защищённом банковском контуре.",
-            },
-            {
-              label: "Выводы",
-              value: "события выплат",
-              hint: "Решения по выплатам остаются в /admin/withdrawals.",
-            },
-            {
-              label: "Депозиты",
-              value: "события входящих платежей",
-              hint: "Повторная обработка и исключения остаются в /admin/efhc-deposits.",
-            },
-            {
-              label: "Рефералы",
-              value: "начисления и реферальные события",
-            },
-            {
-              label: "Реклама",
-              value: "рекламные начисления и события",
-            },
-            {
-              label: "Панели",
-              value: "активации и учёт панелей",
-            },
-            {
-              label: "Обмен",
-              value: "операции обмена EFHC",
-            },
-            {
-              label: "Магазин",
-              value: "покупки и связанные ledger-события",
-            },
-            {
-              label: "Ручные Admin-операции",
-              value: "ручные административные проводки",
-            },
-          ]}
-        />
-      </AdminPanelChrome>
-
-      <AdminPanelChrome
-        title="Границы достоверности и безопасности"
-        subtitle="Журналы предназначены для наблюдения и не меняют бизнес-состояние системы."
-        status={error ? "error" : "success"}
-        tone={error ? "danger" : "neutral"}
-        source="контракт журнала"
-      >
-        <AdminActionTable
-          rows={[
-            {
-              label: "Источник",
-              value: "журнал переводов только для чтения",
-              hint: "События берутся из существующего административного API-маршрута.",
-            },
-            {
-              label: "Данные",
-              value: "только безопасная сводка",
-              hint: "Исходные метаданные и отладочный JSON не показываются.",
-            },
-            {
-              label: "Действия",
-              value: "только навигация и поддержка",
-              hint: "Сводка не меняет состояние системы.",
-            },
-            {
-              label: "История",
-              value: "только текущий снимок",
-              hint: "Реальный временной ряд появится только после отдельного изменения серверного контракта.",
-            },
-          ]}
-        />
-        {error ? <p data-admin-feedback="error" role="alert" className="text-sm">{error || null}</p> : null}
-      </AdminPanelChrome>
     </section>
   );
 }

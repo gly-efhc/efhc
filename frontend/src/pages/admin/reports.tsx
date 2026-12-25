@@ -1,14 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { AdminPage } from "../../components/admin/AdminPage";
-import {
-  AdminDomainReportsDashboardRuntime,
-} from "../../components/admin/AdminDomainReportsDashboardRuntime";
-import {
-  AdminObservabilityTimeseriesDashboardRuntime,
-} from "../../components/admin/AdminObservabilityTimeseriesDashboardRuntime";
-import {
-  AdminReportsVisualDashboardPanel,
-} from "../../components/admin/AdminReportsVisualDashboardPanel";
+import { AdminStatCard } from "../../components/admin/AdminStatCard";
 import { AdminLogsEventsDashboardRuntime } from "../../components/admin/AdminLogsEventsDashboardRuntime";
 import { Button } from "../../components/ui/Button";
 import { useAdminPageGlobalIdSelection } from "../../hooks/admin/useAdminPageGlobalIdSelection";
@@ -90,12 +82,16 @@ export default function AdminReportsPage() {
       compactNavigation
       backHref="/admin"
     >
-      <AdminReportsVisualDashboardPanel
-        error={error}
-        loading={loading}
-        onRefresh={() => void load()}
-        overview={overview}
-      />
+      <div className="grid grid-cols-2 gap-3" data-admin-reports-compact-metrics>
+        <AdminStatCard label="Пользователей" value={overview?.ok ? String(overview.counters.users_total ?? "—") : "—"} />
+        <AdminStatCard label="Транзакций EFHC" value={overview?.ok ? String(overview.counters.efhc_transfers_total ?? "—") : "—"} />
+        <AdminStatCard label="Панелей" value={overview?.ok ? overview.facts?.panels_total_bought ?? "—" : "—"} />
+        <AdminStatCard label="Заявок на вывод · ожидают" value={overview?.ok ? String(overview.counters.withdrawals_waiting ?? "—") : "—"} />
+      </div>
+      {error ? <div role="alert" data-admin-feedback="error" className="grid gap-2">
+        <p>{error}</p>
+        <Button variant="secondary" disabled={loading} onClick={() => void load()}>Обновить</Button>
+      </div> : null}
 
       <div
         className="efhc-admin-reports-global-id-v440"
@@ -154,8 +150,6 @@ export default function AdminReportsPage() {
         />
       </section>
 
-      <AdminDomainReportsDashboardRuntime />
-      <AdminObservabilityTimeseriesDashboardRuntime />
     </AdminPage>
   );
 }
