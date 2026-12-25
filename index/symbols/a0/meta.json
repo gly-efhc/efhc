@@ -1,1 +1,1 @@
-{"pages":[{"bytes":14052,"max":"удалять history с created_at <= now - 370 days.","min":".begin()","name":"page-0000.json","records":60,"sha256":"96275ffb92ed1bb7dc07f140ad830cb348a14d7f04270c00db038301d49f2ddb"}]}
+{"pages":[{"bytes":14052,"max":"удалять history с created_at <= now - 370 days.","min":".begin()","name":"page-0000.json","records":60,"sha256":"8259be7ae7a5960d45f2771d7ecb050c07aa59b9040bad4c0369e225bd6f4318"}]}
