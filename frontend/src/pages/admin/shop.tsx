@@ -318,20 +318,15 @@ export default function AdminShopPage() {
     setMessage(null);
     try {
       const requested = ordersExportRows === "all" ? Number.MAX_SAFE_INTEGER : Number(ordersExportRows);
-      const scopedGlobalId = /^\d{10}$/.test(String(selectedGlobalId || "")) ? String(selectedGlobalId) : "";
       const table: Array<Array<unknown>> = [["ShopOrder ID", "Global ID", "Товар", "Тип", "Статус", "Способ оплаты", "Сумма", "Хэш транзакции", "Создан", "Оплачен", "Выполнен"]];
       const seen = new Set<string>();
       let cursor = "";
       let collected = 0;
       while (collected < requested) {
         const params = new URLSearchParams({ limit: "200" });
-        if (scopedGlobalId) params.set("global_id", scopedGlobalId);
         if (cursor) params.set("cursor", cursor);
         const page = await adminApiRequest<AdminOrdersResponse>(`${ADMIN_SHOP_ORDERS_PATH}?${params.toString()}`, "GET", {}, "live");
         for (const row of (page.items || []).filter(isPaidShopOrderRecord)) {
-          if (scopedGlobalId && String(row.global_id || "").trim() !== scopedGlobalId) {
-            throw new Error("admin_shop_export_scope_violation");
-          }
           if (collected >= requested) break;
           table.push([row.order_id ?? row.id ?? "", row.global_id ?? "", row.item_code ?? row.sku ?? "", row.type ?? "", row.status ?? "", row.payment_method ?? "", row.expected_amount ?? row.quantity_efhc ?? "", row.tx_hash ?? "", row.created_at ?? "", row.paid_at ?? "", row.fulfilled_at ?? ""]);
           collected += 1;
@@ -342,12 +337,12 @@ export default function AdminShopPage() {
         cursor = next;
       }
       const date = new Date().toISOString().slice(0, 10);
-      const base = scopedGlobalId ? `efhc-shop-orders-global-${scopedGlobalId}-${date}` : `efhc-shop-orders-${date}`;
+      const base = `efhc-shop-orders-${date}`;
       if (format === "json") {
         downloadBlob(buildJsonBlobFromTable(table, {
           kind: "efhc_admin_shop_orders_export",
           generated_at: new Date().toISOString(),
-          global_id: scopedGlobalId || null,
+          global_id: null,
           rows: ordersExportRows,
           paid_only: true,
         }), `${base}.json`);
