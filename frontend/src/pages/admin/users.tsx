@@ -1,7 +1,10 @@
-import React, { useContext, useEffect, useMemo, useRef, useState } from "react";
+import React, { useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/router";
 
 import { LayoutContext } from "../../components/Layout";
+import { useAuthSessionController } from "../../auth/AuthSessionProvider";
+import { cachedAdminView, captureAdminSession, isAdminSessionCurrent, subscribeAdminView } from "../../lib/adminViewState";
+import { adminRecentUsersKey, readRecentAdminUsers, rememberRecentAdminUser } from "../../lib/adminRecentUsers";
 import { AdminListExpandControl, useAdminListWindow } from "../../components/admin/AdminListWindow";
 import { AdminUserHistorySection, AdminBalanceSummaryRow } from "../../components/admin/AdminUserHistorySection";
 import { fitAdminLabel } from "../../components/admin/fitAdminLabel";
@@ -73,7 +76,6 @@ type TransferState = {
 };
 
 const ADMIN_USERS_LAST_GLOBAL_ID_KEY = "efhc:admin:users:last-global-id";
-const ADMIN_USERS_RECENT_GLOBAL_IDS_KEY = "efhc:admin:users:recent-global-ids";
 const PANEL_PRICE_EFHC = "100.00000000";
 
 function normalAmount(value: string): string {
@@ -107,11 +109,21 @@ function SectionCard(
 }
 
 export default function AdminUsersPage() {
+  const auth = useAuthSessionController();
+  const adminOwner = auth.status === "authenticated" ? auth.context?.global_id ?? null : null;
+  // Remount all selection state when the authenticated account changes. The
+  // navigation history must never restore another administrator’s selection.
+  return <AdminUsersContent key={adminOwner ?? "unbound"} adminOwner={adminOwner} />;
+}
+
+function AdminUsersContent({ adminOwner }: { adminOwner: GlobalId | null }) {
   const router = useRouter();
   const ctx = useContext(LayoutContext);
   const adminApiRequest = useAdminLinkedTransport();
   const t = useT();
-  const { selectedGlobalId, restored: selectionRestored, rememberGlobalId, clearGlobalId } = useAdminPageGlobalIdSelection("users", { storageKey: ADMIN_USERS_LAST_GLOBAL_ID_KEY });
+  const access = useSyncExternalStore(subscribeAdminView, () => cachedAdminView(adminOwner), () => null);
+  const recentOwner = access === "allowed" ? adminOwner : null;
+  const { selectedGlobalId, restored: selectionRestored, rememberGlobalId, clearGlobalId } = useAdminPageGlobalIdSelection("users", { storageKey: `${ADMIN_USERS_LAST_GLOBAL_ID_KEY}:${adminOwner ?? "unbound"}` });
   const [globalIdInput, setGlobalIdInput] = useState("");
   const [selected, setSelected] = useState<UserDetail | null>(null);
   const [loading, setLoading] = useState(false);
@@ -119,7 +131,8 @@ export default function AdminUsersPage() {
   const [busyAction, setBusyAction] = useState("");
   const [providerSubject, setProviderSubject] = useState("");
   const [providerLoading, setProviderLoading] = useState(false);
-  const [recentGlobalIds, setRecentGlobalIds] = useState<string[]>([]);
+  const [recentIds, setRecentIds] = useState<GlobalId[]>([]);
+  const recentGlobalIds = recentOwner ? recentIds : [];
   const [notice, setNotice] = useState("");
   const [transferConfirmed, setTransferConfirmed] = useState(false);
   const [transferIdempotencyKey, setTransferIdempotencyKey] = useState("");
@@ -153,15 +166,19 @@ export default function AdminUsersPage() {
   const globalId = globalIdInput.trim();
   const validGlobalId = /^\d{10}$/.test(globalId);
 
-  const rememberUser = (id: string) => {
-    if (typeof window === "undefined") return;
+  const rememberUser = (id: GlobalId, session: ReturnType<typeof captureAdminSession>) => {
+    // Record only a matching server-confirmed lookup in the original live
+    // Admin session. Offline detail snapshots must not add a recent entry.
+    if (!adminOwner || cachedAdminView(adminOwner) !== "allowed" || !isAdminSessionCurrent(session)) return;
     rememberGlobalId(id);
-    setRecentGlobalIds((current) => {
-      const next = [id, ...current.filter((value) => value !== id)].slice(0, 3);
-      window.sessionStorage.setItem(ADMIN_USERS_RECENT_GLOBAL_IDS_KEY, JSON.stringify(next));
-      return next;
-    });
+    setRecentIds(rememberRecentAdminUser(adminOwner, id, recentGlobalIds));
   };
+
+  function selectRecentUser(id: GlobalId) {
+    if (!recentOwner || cachedAdminView(recentOwner) !== "allowed") return;
+    // A saved ID is navigation metadata only, not cached details or access.
+    void loadUser(id, activeTab, "live");
+  }
 
   const showNotice = (message: string) => {
     setNotice(message);
@@ -195,11 +212,12 @@ export default function AdminUsersPage() {
     return generation;
   }
 
-  async function loadUser(id: string, nextTab: Tab = activeTab) {
+  async function loadUser(id: string, nextTab: Tab = activeTab, readMode: "fresh" | "live" = "live") {
     if (!/^\d{10}$/.test(id)) {
       setUiError("Global ID должен содержать ровно 10 цифр.");
       return;
     }
+    const session = captureAdminSession();
     const generation = beginUserSelection();
     requestedOwner.current = id;
     inputOwner.current = id;
@@ -215,7 +233,7 @@ export default function AdminUsersPage() {
       const requestedId = parseGlobalId(id);
       const data = await adminApiRequest<UserDetail>(
         adminPath(ADMIN_USERS_GLOBAL_ID_PATH, { global_id: requestedId }),
-        "GET",
+        "GET", {}, readMode,
       );
       if (generation !== userRequestGeneration.current) return;
       if (data.global_id !== requestedId) throw new Error("Unexpected Global ID in user response");
@@ -224,7 +242,7 @@ export default function AdminUsersPage() {
       const avatar = rankAvatarSchema.safeParse(data.avatar);
       setSelected({ ...data, avatar: avatar.success ? avatar.data : undefined });
       setGlobalIdInput(String(data.global_id));
-      rememberUser(String(data.global_id));
+      if (readMode === "live") rememberUser(data.global_id, session);
       setTransferConfirmed(false);
       setTransferIdempotencyKey("");
       setPanelConfirmed(false);
@@ -301,27 +319,34 @@ export default function AdminUsersPage() {
   }
 
   useEffect(() => {
-    if (!router.isReady || !selectionRestored || typeof window === "undefined") return;
-    try {
-      const stored = JSON.parse(
-        window.sessionStorage.getItem(ADMIN_USERS_RECENT_GLOBAL_IDS_KEY) || "[]",
-      );
-      if (Array.isArray(stored)) {
-        setRecentGlobalIds(
-          stored.filter((value): value is string => /^\d{10}$/.test(String(value))).slice(0, 3),
-        );
-      }
-    } catch {
-      setRecentGlobalIds([]);
+    // Hydrate independently of target selection, including after a fresh
+    // Telegram WebView session. Wait for confirmed access before reading IDs.
+    if (!recentOwner || typeof window === "undefined") {
+      setRecentIds([]);
+      return;
     }
+    const restore = () => {
+      if (cachedAdminView(recentOwner) === "allowed") setRecentIds(readRecentAdminUsers(recentOwner));
+    };
+    restore();
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === adminRecentUsersKey(recentOwner) || event.key === null) restore();
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, [recentOwner]);
 
+  useEffect(() => {
+    if (!adminOwner || !access || !router.isReady || !selectionRestored || typeof window === "undefined") return;
     const queryId = String(router.query.global_id || "").trim();
     const id = /^\d{10}$/.test(queryId) ? queryId : String(selectedGlobalId || "");
     if (/^\d{10}$/.test(id) && id !== String(confirmedOwner.current || "") && id !== requestedOwner.current) {
       setGlobalIdInput(id);
-      void loadUser(id);
+      // Preserve the existing same-session read-only display fallback, but
+      // only actual live searches enter the persistent navigation list.
+      void loadUser(id, activeTab, access === "allowed" ? "live" : "fresh");
     }
-  }, [router.isReady, router.query.global_id, selectionRestored]);
+  }, [router.isReady, router.query.global_id, selectionRestored, adminOwner, access]);
 
   useEffect(() => () => {
     ++userRequestGeneration.current;
@@ -603,16 +628,17 @@ export default function AdminUsersPage() {
             </Button>
           </div>
         </div>
-        {recentGlobalIds.length ? (
-          <div className="mt-3 flex flex-wrap items-center gap-2">
+        {recentOwner ? (
+          <div className="mt-3 flex flex-wrap items-center gap-2" data-admin-recent-users="true">
             <span className="text-xs text-[color:var(--tg-hint)]">Недавние</span>
+            {recentGlobalIds.length === 0 ? <span className="text-xs text-[color:var(--tg-hint)]">—</span> : null}
             {recentGlobalIds.map((id) => (
               <button
                 key={id}
                 type="button"
                 data-admin-recent-global-id="true"
                 className="rounded-full border border-[color:var(--tg-hint)]/20 px-2.5 py-1 text-xs font-semibold"
-                onClick={() => void loadUser(id)}
+                onClick={() => selectRecentUser(id)}
               >
                 {id}
               </button>
