@@ -638,7 +638,7 @@ async def test_counted_capacity_exact_cutover_expiry_deactivation_page_and_rank(
                 (global_id,public_id,is_active,is_archived,activated_at,expires_at,
                  last_generated_at,generated_kwh)
             SELECT :gid,'PNL-'||lpad((98000000+i)::text,8,'0'),true,false,
-                :t,CASE WHEN i=1 THEN :first_exit ELSE :expiry END,:t,0
+                :t,CASE WHEN i=1 THEN CAST(:first_exit AS timestamptz) ELSE CAST(:expiry AS timestamptz) END,:t,0
             FROM generate_series(1,1000) i ORDER BY i RETURNING id,public_id
         """), {"gid":gid,"t":t,"first_exit":at(3),"expiry":at(20)})).all()
         by_number = {int(public_id[-4:]): pid for pid,public_id in ids}

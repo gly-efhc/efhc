@@ -201,9 +201,12 @@ async def bootstrap_verified_bindings(db: AsyncSession) -> int:
 
 async def read_vip_capacity_cutover(db: AsyncSession) -> datetime | None:
     """Immutable prospective marker; absence means historical OR only."""
-    return (await db.execute(text(
+    value = (await db.execute(text(
         "SELECT CAST(value AS timestamptz) FROM efhc_core.app_settings WHERE key=:key"
     ), {"key": VIP_CAPACITY_CUTOVER_KEY})).scalar_one_or_none()
+    if value is not None and (not isinstance(value, datetime) or value.utcoffset() is None):
+        raise ValueError("invalid VIP capacity cutover")
+    return value
 
 
 async def persist_verified_vip_window(

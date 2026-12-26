@@ -115,3 +115,20 @@ export function projectContinuationRateD8(
       ? vipRate : baseRate);
   }, 0n);
 }
+
+/** Confirmed groups at the snapshot boundary, or original uniform cached status. */
+export function generationBreakdownD8(
+  activeCount: number, isVip: boolean, baseRate: bigint, vipRate: bigint,
+  continuation?: GenerationContinuation | null,
+) {
+  const vipCount = continuation && continuation.active_panels.every(p => p.vip_from_us !== undefined)
+    ? continuation.active_panels.filter(p => p.vip_from_us != null &&
+      BigInt(p.vip_from_us) <= BigInt(continuation.as_of_us)).length
+    : isVip ? activeCount : 0;
+  const baseCount = activeCount - vipCount;
+  if (baseCount < 0) return [];
+  return [
+    {tier: "VIP", count: vipCount, subtotal: vipRate * BigInt(vipCount)},
+    {tier: "BASE", count: baseCount, subtotal: baseRate * BigInt(baseCount)},
+  ].filter(row => row.count > 0 || (activeCount === 0 && row.tier === (isVip ? "VIP" : "BASE")));
+}

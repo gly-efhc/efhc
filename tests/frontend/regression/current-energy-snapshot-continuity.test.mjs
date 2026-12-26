@@ -13,6 +13,7 @@ const {
   panelDeltaD8,
   projectContinuationD8,
   projectContinuationRateD8,
+  generationBreakdownD8,
 } = h.load("lib/energyProjection.ts");
 const { levelProgressPct } = h.load("lib/energyLevelProgress.ts");
 
@@ -181,4 +182,23 @@ test("Confirmed per-panel schedule promotes only at expiry and preserves D8 rema
   assert.equal(projectContinuationRateD8(snapshot,6000000n,v,b,v),0n);
   const old = {...next, vip_from_us:undefined};
   assert.equal(panelDeltaD8(old,boundary,elapsed,v,b,v),delta(0n,4500000n));
+});
+
+test("Existing Panels generation windows show exact mixed group subtotals without changing VIP status", () => {
+  const snapshot = {as_of_us:"100", exchanged_kwh_total:"0.00000000", active_panels:
+    Array.from({length:130}, (_,i) => ({panel_id:String(i+1), generated_kwh:"0.00000000",
+      remainder:0, expires_at_us:"1000000", vip_from_us:i<100?"100":null}))};
+  const rows = generationBreakdownD8(130,true,692n,741n,snapshot);
+  assert.equal(JSON.stringify(rows,(_,v)=>typeof v==="bigint"?v.toString():v),
+    '[{"tier":"VIP","count":100,"subtotal":"74100"},{"tier":"BASE","count":30,"subtotal":"20760"}]');
+  assert.equal(rows.reduce((sum,row)=>sum+row.subtotal,0n),94860n);
+  assert.equal(projectContinuationRateD8(snapshot,0n,741n,692n,741n),94860n);
+  assert.equal(generationBreakdownD8(130,true,692n,741n,null).length,1);
+  assert.equal(generationBreakdownD8(130,false,692n,741n,null)[0].tier,"BASE");
+  const panels = source("pages/panels.tsx");
+  assert.match(panels,/\{row\.tier\} · \{row\.count\} =/);
+  assert.match(panels,/format8\(fromScaledBigint\(row\.subtotal, 8\)\)/);
+  assert.match(panels,/panels-stat-value panels-number">\{generationDisplay\}/);
+  assert.match(panels,/value=\{generationDisplay\}/);
+  assert.match(panels,/const generationTier = profile\?\.is_vip \? "VIP" : "BASE"/);
 });

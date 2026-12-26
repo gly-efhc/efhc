@@ -22,7 +22,8 @@ import {
   GameStat,
   GameStatsGrid,
 } from "../components/ui/GameShell";
-import { cmp8, format8, sumScaledDown } from "../lib/format";
+import { cmp8, format8, fromScaledBigint, sumScaledDown } from "../lib/format";
+import { exactD8, generationBreakdownD8 } from "../lib/energyProjection";
 import { telegramMainButtonSet } from "../lib/telegram";
 import { useInterfaceCustomization } from
   "../hooks/useInterfaceCustomization";
@@ -60,13 +61,29 @@ export default function PanelsPage(props: {
     8,
   );
 
-  const activePanels = summary?.active_count ?? null;
+  const continuation = props.snap?.generation_continuation;
+  // The active count, two subtotals and total must share one confirmed
+  // snapshot boundary; a separately refreshed count cannot change allocation.
+  const activePanels = continuation
+    ? props.snap?.panels.active_count ?? null
+    : summary?.active_count ?? null;
   const genPerSecEffective = meta?.gen_per_sec_effective ?? null;
-  const activeGenerationRate = profile
-    ? profile.is_vip
-      ? profile.gen_per_sec_vip
-      : profile.gen_per_sec_base
-    : null;
+  const generationRows = useMemo(() => {
+    if (!profile || activePanels === null) return [];
+    return generationBreakdownD8(activePanels, profile.is_vip,
+      exactD8(profile.gen_per_sec_base), exactD8(profile.gen_per_sec_vip), continuation,
+    );
+  }, [profile, activePanels, continuation]);
+  const generationDisplay = generationRows.length ? (
+    <span className="efhc-panels-generation-breakdown">
+      {generationRows.map(row => (
+        <span key={row.tier} className="efhc-panels-generation-breakdown-row">
+          <span className="efhc-panels-generation-group">{row.tier} · {row.count} =</span>
+          <span className="efhc-panels-generation-subtotal"><span>{format8(fromScaledBigint(row.subtotal, 8))}</span> kWh/s</span>
+        </span>
+      ))}
+    </span>
+  ) : "—";
   const generationTier = profile?.is_vip ? "VIP" : "BASE";
   const activating = activationMutation.isPending;
   const [pendingPurchaseKey, setPendingPurchaseKey] = useState<string | null>(null);
@@ -199,7 +216,7 @@ export default function PanelsPage(props: {
             </div>
             <div className="panels-stat">
               <div ref={fitMetricLabel} className="panels-stat-label">{t("panels.active_generation")}</div>
-              <div className="panels-stat-value panels-number">{activeGenerationRate === null ? "—" : `${format8(activeGenerationRate)} kWh/s`}</div>
+              <div className="panels-stat-value panels-number">{generationDisplay}</div>
             </div>
             <div className="panels-stat">
               <div ref={fitMetricLabel} className="panels-stat-label">{t("panels.effective_rate")}</div>
@@ -240,11 +257,7 @@ export default function PanelsPage(props: {
             />
             <GameStat
               label={t("panels.active_generation")}
-              value={
-                activeGenerationRate === null
-                  ? "—"
-                  : `${format8(activeGenerationRate)} kWh/s`
-              }
+              value={generationDisplay}
             />
             <GameStat
               label={t("panels.effective_rate")}
