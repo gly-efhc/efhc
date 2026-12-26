@@ -30,6 +30,12 @@ SUPPORTED_OUTCOME_LANGS = (
     "pt",
     "ko",
     "ja",
+    "vi",
+    "ms",
+    "th",
+    "fil",
+    "nl",
+    "pt-BR",
 )
 
 _WITHDRAW_COMMENT_DEFAULTS: dict[str, dict[str, str]] = {
@@ -57,59 +63,39 @@ _WITHDRAW_COMMENT_DEFAULTS: dict[str, dict[str, str]] = {
         "pt": "Levantamento confirmado. O seu pagamento EFHC está a caminho.",
         "ko": "출금이 확인되었습니다. EFHC 지급이 진행 중입니다.",
         "ja": "出金が確認されました。EFHCの支払いを処理しています。",
+        "vi": (
+            "Yêu cầu rút tiền đã được xác nhận. Khoản thanh toán EFHC của "
+            "bạn đang được chuyển."
+        ),
+        "ms": "Pengeluaran disahkan. Bayaran EFHC anda sedang dihantar.",
+        "th": "ยืนยันการถอนเงินแล้ว กำลังส่งการจ่าย EFHC ให้คุณ",
+        "fil": "Nakumpirma ang pag-withdraw. Ipinapadala na ang iyong EFHC.",
+        "nl": "Opname bevestigd. Je EFHC-uitbetaling is onderweg.",
+        "pt-BR": "Saque confirmado. Seu pagamento em EFHC está a caminho.",
     },
     "withdraw_reject_comment": {
-        "en": (
-            "Withdrawal was not approved. Please review the note below."
-        ),
-        "ru": (
-            "Вывод не был подтверждён. Пожалуйста, "
-            "ознакомьтесь с примечанием ниже."
-        ),
-        "uk": (
-            "Виведення не було підтверджено. Будь ласка, "
-            "ознайомтеся з приміткою нижче."
-        ),
-        "de": (
-            "Die Auszahlung wurde nicht bestätigt. "
-            "Bitte lesen Sie den Hinweis unten."
-        ),
-        "fr": (
-            "Le retrait n'a pas été confirmé. "
-            "Veuillez lire la note ci-dessous."
-        ),
-        "es": "El retiro no fue confirmado. Revise la nota de abajo.",
-        "it": (
-            "Il prelievo non è stato confermato. "
-            "Leggi la nota qui sotto."
-        ),
-        "tr": "Çekim onaylanmadı. Lütfen aşağıdaki notu inceleyin.",
-        "pl": (
-            "Wypłata nie została potwierdzona. "
-            "Proszę sprawdzić notatkę poniżej."
-        ),
-        "da": (
-            "Udbetalingen blev ikke bekræftet. "
-            "Se venligst noten nedenfor."
-        ),
-        "hi": (
-            "निकासी की पुष्टि नहीं हुई। "
-            "कृपया नीचे दी गई टिप्पणी देखें।"
-        ),
-        "id": (
-            "Penarikan tidak dikonfirmasi. "
-            "Silakan lihat catatan di bawah."
-        ),
-        "sw": (
-            "Utoaji haukuthibitishwa. "
-            "Tafadhali soma maelezo hapa chini."
-        ),
-        "pt": (
-            "O levantamento não foi confirmado. "
-            "Consulte a nota abaixo."
-        ),
-        "ko": "출금이 확인되지 않았습니다. 아래 안내를 확인하세요.",
-        "ja": "出金は確認されませんでした。以下の案内をご確認ください。",
+        "en": "The withdrawal request was not approved.",
+        "ru": "Заявка на вывод не одобрена.",
+        "uk": "Заявку на виведення не схвалено.",
+        "de": "Der Auszahlungsantrag wurde nicht genehmigt.",
+        "fr": "La demande de retrait n’a pas été approuvée.",
+        "es": "La solicitud de retiro no fue aprobada.",
+        "it": "La richiesta di prelievo non è stata approvata.",
+        "tr": "Çekim talebi onaylanmadı.",
+        "pl": "Wniosek o wypłatę nie został zatwierdzony.",
+        "da": "Anmodningen om udbetaling blev ikke godkendt.",
+        "hi": "निकासी का अनुरोध स्वीकृत नहीं हुआ।",
+        "id": "Permintaan penarikan tidak disetujui.",
+        "sw": "Ombi la kutoa fedha halijaidhinishwa.",
+        "pt": "O pedido de levantamento não foi aprovado.",
+        "pt-BR": "A solicitação de saque não foi aprovada.",
+        "ko": "출금 신청이 승인되지 않았습니다.",
+        "ja": "出金申請は承認されませんでした。",
+        "vi": "Yêu cầu rút tiền không được chấp thuận.",
+        "ms": "Permohonan pengeluaran tidak diluluskan.",
+        "th": "คำขอถอนเงินไม่ได้รับการอนุมัติ",
+        "fil": "Hindi naaprubahan ang kahilingan sa pag-withdraw.",
+        "nl": "De opnameaanvraag is niet goedgekeurd.",
     },
 }
 
@@ -131,6 +117,12 @@ _WITHDRAW_PROMO_DEFAULTS: dict[str, dict[str, str]] = {
         "pt": "Continue a aumentar a sua reserva EFHC",
         "ko": "EFHC 준비금을 계속 늘리세요",
         "ja": "EFHCリザーブを引き続き増やしましょう",
+        "vi": "Tiếp tục tích lũy dự trữ EFHC",
+        "ms": "Terus bina rizab EFHC anda",
+        "th": "สะสมเงินสำรอง EFHC ของคุณต่อไป",
+        "fil": "Patuloy na palaguin ang iyong reserbang EFHC",
+        "nl": "Blijf je EFHC-reserve opbouwen",
+        "pt-BR": "Continue aumentando sua reserva de EFHC",
     },
     "body": {
         "en": (
@@ -183,6 +175,18 @@ _WITHDRAW_PROMO_DEFAULTS: dict[str, dict[str, str]] = {
         ),
         "ko": "프로필로 돌아가 청정 에너지 여정을 계속하세요.",
         "ja": "プロフィールに戻り、クリーンエネルギーの歩みを続けましょう。",
+        "vi": "Quay lại hồ sơ và tiếp tục hành trình năng lượng sạch.",
+        "ms": "Kembali ke profil dan teruskan perjalanan tenaga bersih anda.",
+        "th": "กลับไปที่โปรไฟล์และเดินหน้าบนเส้นทางพลังงานสะอาดต่อไป",
+        "fil": (
+            "Bumalik sa profile at ipagpatuloy ang iyong paglalakbay tungo "
+            "sa malinis na enerhiya."
+        ),
+        "nl": (
+            "Ga terug naar je profiel en zet je reis naar schone energie "
+            "voort."
+        ),
+        "pt-BR": "Volte ao perfil e continue sua jornada pela energia limpa.",
     },
     "cta_label": {
         "en": "Open profile",
@@ -201,6 +205,12 @@ _WITHDRAW_PROMO_DEFAULTS: dict[str, dict[str, str]] = {
         "pt": "Abrir perfil",
         "ko": "프로필 열기",
         "ja": "プロフィールを開く",
+        "vi": "Mở hồ sơ",
+        "ms": "Buka profil",
+        "th": "เปิดโปรไฟล์",
+        "fil": "Buksan ang profile",
+        "nl": "Profiel openen",
+        "pt-BR": "Abrir perfil",
     },
 }
 
@@ -402,9 +412,11 @@ async def send_withdraw_outcome_telegram_notification(
 
 
 def normalize_outcome_lang(lang: str | None) -> str:
-    lc = str(lang or "").strip().lower()
+    lc = str(lang or "").strip().lower().replace("_", "-")
+    if lc == "pt-br" or lc.startswith("pt-br-"):
+        return "pt-BR"
     for code in SUPPORTED_OUTCOME_LANGS:
-        if lc.startswith(code):
+        if lc == code or lc.startswith(f"{code}-"):
             return code
     return "ru"
 
@@ -429,7 +441,11 @@ async def get_user_outcome_lang(
             {"global_id": int(global_id)},
         )
     ).first()
-    if not row or not isinstance(row[0], dict):
+    if not row:
+        return "ru"
+    if len(row) > 1 and row[1]:
+        return normalize_outcome_lang(str(row[1]))
+    if not isinstance(row[0], dict):
         return "ru"
     meta = row[0]
     for key in (
@@ -491,26 +507,14 @@ async def resolve_withdraw_comment(
         if locale
         else (await get_user_outcome_lang(db, global_id=int(global_id)))
     )
-    clean_override = str(manual_override or "").strip()
-    if clean_override:
-        return OutcomeCommentBlock(
-            text=clean_override,
-            template_key=None,
-            source="manual_override",
-            locale=lang,
-            manual_override_used=True,
-            auto_translated=bool(auto_translated),
-        )
+    # Legacy manual arguments remain accepted for compatibility. They are
+    # administrative audit data, not localized customer-facing comments.
     template_key = (
         "withdraw_success_comment"
         if outcome_kind == "success"
         else "withdraw_reject_comment"
     )
-    text_out = await get_system_template(
-        db,
-        key=template_key,
-        lang=lang,
-    )
+    text_out = _default_value(template_key, lang)
     return OutcomeCommentBlock(
         text=str(text_out or "").strip(),
         template_key=template_key,
@@ -671,20 +675,20 @@ async def get_withdraw_outcome_bundle(
             cta_url=row[14],
             source=row[15],
         )
+    # Keep historical event/audit data untouched. Render the prepared comment
+    # in the current authenticated user language instead of exposing raw notes.
+    comment = await resolve_withdraw_comment(
+        db,
+        global_id=int(row[18]),
+        outcome_kind=str(row[2]),
+    )
     return WithdrawOutcomeBundle(
         request_id=int(row[0]),
         global_id=int(row[18]),
         tg_id=int(row[1]) if row[1] is not None else None,
         outcome_kind=str(row[2]),
-        locale=str(row[3]),
-        comment=OutcomeCommentBlock(
-            text=str(row[5]),
-            template_key=row[4],
-            source=str(row[6]),
-            locale=str(row[3]),
-            manual_override_used=bool(row[7]),
-            auto_translated=bool(row[8]),
-        ),
+        locale=comment.locale,
+        comment=comment,
         promo=promo,
         top_zone_enabled=bool(row[9]),
         metadata=dict(row[16] or {}),
