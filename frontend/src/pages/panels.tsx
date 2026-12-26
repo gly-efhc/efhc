@@ -24,6 +24,7 @@ import {
 } from "../components/ui/GameShell";
 import { cmp8, format8, fromScaledBigint, sumScaledDown } from "../lib/format";
 import { exactD8, generationBreakdownD8 } from "../lib/energyProjection";
+import generationStyles from "../styles/panels-generation-breakdown.module.css";
 import { telegramMainButtonSet } from "../lib/telegram";
 import { useInterfaceCustomization } from
   "../hooks/useInterfaceCustomization";
@@ -75,11 +76,11 @@ export default function PanelsPage(props: {
     );
   }, [profile, activePanels, continuation]);
   const generationDisplay = generationRows.length ? (
-    <span className="efhc-panels-generation-breakdown">
+    <span className={generationStyles.breakdown}>
       {generationRows.map(row => (
-        <span key={row.tier} className="efhc-panels-generation-breakdown-row">
-          <span className="efhc-panels-generation-group">{row.tier} · {row.count} =</span>
-          <span className="efhc-panels-generation-subtotal"><span>{format8(fromScaledBigint(row.subtotal, 8))}</span> kWh/s</span>
+        <span key={row.tier} className={generationStyles.row}>
+          <span className={generationStyles.group}>{row.tier} · {row.count} =</span>
+          <span className={generationStyles.subtotal}><span>{format8(fromScaledBigint(row.subtotal, 8))}</span> kWh/s</span>
         </span>
       ))}
     </span>

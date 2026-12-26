@@ -78,8 +78,6 @@ type LiveBlockProps = {
   confirmed: boolean;
   continuation?: GenerationContinuation | null;
   panelRate: string;
-  baseRate: string;
-  vipRate: string;
   server_now_iso: string | null;
   nearest_expire_at: string | null;
   snapshot_updated_at_ms: number | null;
@@ -145,7 +143,7 @@ function LiveEnergyBlock(props: LiveBlockProps) {
     if (!clientNowMs || !props.server_now_iso) return confirmedScaled;
     if (props.continuation) return projectContinuationD8(confirmedScaled, props.continuation,
       continuationElapsedUs(props.continuation.as_of_us, props.snapshot_updated_at_ms, clientNowMs),
-      toScaled(props.panelRate), toScaled(props.baseRate), toScaled(props.vipRate));
+      toScaled(props.panelRate));
     const elapsedMs = energyElapsedSinceSnapshotMs(
       props.server_now_iso,
       props.snapshot_updated_at_ms,
@@ -154,7 +152,7 @@ function LiveEnergyBlock(props: LiveBlockProps) {
     // A missing full panel-expiry timeline must not invent post-expiry energy.
     const safeMs = Math.min(projectUntilMs, elapsedMs);
     return projectEnergyD8(confirmedScaled, vScaled, safeMs);
-  }, [e0ScaledRaw, props.server_now_iso, props.snapshot_updated_at_ms, projectUntilMs, clientNowMs, vScaled, props.continuation, props.panelRate, props.baseRate, props.vipRate]);
+  }, [e0ScaledRaw, props.server_now_iso, props.snapshot_updated_at_ms, projectUntilMs, clientNowMs, vScaled, props.continuation, props.panelRate]);
 
   const eLiveScaled = localEnergyScaled;
 
@@ -426,6 +424,14 @@ export default function EnergyPage(props: {
   const t = useT();
   const s = props.snap ?? emptyOwnerSnapshot();
 
+  // Keep the confirmed rates and their per-panel schedule in a single memoized input.
+  // A changed rate must invalidate the live projection, just like a changed schedule.
+  const continuation = useMemo(() => s.generation_continuation ? {
+    ...s.generation_continuation,
+    baseRateD8: toScaled(s.profile.gen_per_sec_base),
+    vipRateD8: toScaled(s.profile.gen_per_sec_vip),
+  } : s.generation_continuation, [s.generation_continuation, s.profile.gen_per_sec_base, s.profile.gen_per_sec_vip]);
+
   const thresholdsKwh = useMemo(
     () => USER_LEVEL_SKINS.map((item) => String(item.min_kwh)),
     [],
@@ -458,10 +464,8 @@ export default function EnergyPage(props: {
       <LiveEnergyHeroAndProgress
         key={s.profile.global_id}
         confirmed={Boolean(s.meta.server_now_iso)}
-        continuation={s.generation_continuation}
+        continuation={continuation}
         panelRate={s.profile.is_vip ? s.profile.gen_per_sec_vip : s.profile.gen_per_sec_base}
-        baseRate={s.profile.gen_per_sec_base}
-        vipRate={s.profile.gen_per_sec_vip}
         server_now_iso={s.meta.generation_checkpoint_at_iso ?? s.meta.server_now_iso}
         nearest_expire_at={s.panels.nearest_expire_at ?? null}
         snapshot_updated_at_ms={props.snapshotUpdatedAt ?? null}

@@ -60,7 +60,7 @@ export function projectEnergyD8(
 }
 
 export type PanelContinuation = {panel_id: string; generated_kwh: string; remainder: number; expires_at_us: string; vip_from_us?: string | null};
-export type GenerationContinuation = {as_of_us: string; active_panels: PanelContinuation[]; exchanged_kwh_total: string};
+export type GenerationContinuation = {as_of_us: string; active_panels: PanelContinuation[]; exchanged_kwh_total: string; baseRateD8?: bigint; vipRateD8?: bigint};
 export function exactD8(value: string): bigint {
   return BigInt(value.replace(".", ""));
 }
@@ -96,7 +96,7 @@ export function continuationElapsedUs(boundary: string, receiptMs: number | null
 }
 export function projectContinuationD8(
   confirmed: bigint, continuation: GenerationContinuation, elapsedUs: bigint, rate: bigint,
-  baseRate = rate, vipRate = rate,
+  baseRate = continuation.baseRateD8 ?? rate, vipRate = continuation.vipRateD8 ?? rate,
 ): bigint {
   const boundary = BigInt(continuation.as_of_us);
   return continuation.active_panels.reduce((total, panel) =>
@@ -105,7 +105,7 @@ export function projectContinuationD8(
 
 export function projectContinuationRateD8(
   continuation: GenerationContinuation, elapsedUs: bigint, rate: bigint,
-  baseRate = rate, vipRate = rate,
+  baseRate = continuation.baseRateD8 ?? rate, vipRate = continuation.vipRateD8 ?? rate,
 ): bigint {
   const now = BigInt(continuation.as_of_us) + (elapsedUs > 0n ? elapsedUs : 0n);
   return continuation.active_panels.reduce((total, panel) => {

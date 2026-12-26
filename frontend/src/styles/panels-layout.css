@@ -334,35 +334,3 @@ html[data-interface-app-mode="user"][data-color-theme-id] #panelsPortfolioPage .
 .efhc-panels-portfolio-shell .efhc-panels-card-surface[data-pc="PC-01"] .efhc-panel-countdown-live::before {
   content:none;
 }
-
-
-/* Q1313: in the existing generation metric, keep the exact group subtotals.
- * Narrow authored PH variants can flow the label/rate at word boundaries;
- * never clip the D8 digits, add a frame or change the theme. */
-.efhc-panels-generation-breakdown {
-  display: inline-flex;
-  flex-direction: column;
-  align-items: stretch;
-  max-width: 100%;
-  min-width: 0;
-  gap: .18rem;
-  font-size: clamp(.65rem, 2.5vw, .82rem);
-  line-height: 1.25;
-  font-variant-numeric: tabular-nums lining-nums;
-}
-.efhc-panels-generation-breakdown-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  flex-wrap: wrap;
-  min-width: 0;
-  gap: .12rem .36rem;
-}
-.efhc-panels-generation-group,
-.efhc-panels-generation-subtotal > span {
-  white-space: nowrap;
-}
-.efhc-panels-generation-subtotal {
-  min-width: 0;
-  white-space: normal;
-}

@@ -193,6 +193,10 @@ test("Existing Panels generation windows show exact mixed group subtotals withou
     '[{"tier":"VIP","count":100,"subtotal":"74100"},{"tier":"BASE","count":30,"subtotal":"20760"}]');
   assert.equal(rows.reduce((sum,row)=>sum+row.subtotal,0n),94860n);
   assert.equal(projectContinuationRateD8(snapshot,0n,741n,692n,741n),94860n);
+  const liveContinuation = {...snapshot, baseRateD8:692n, vipRateD8:741n};
+  assert.equal(projectContinuationRateD8(liveContinuation,0n,741n),94860n);
+  assert.equal(projectContinuationD8(0n,liveContinuation,1000n,741n),
+    projectContinuationD8(0n,snapshot,1000n,741n,692n,741n));
   assert.equal(generationBreakdownD8(130,true,692n,741n,null).length,1);
   assert.equal(generationBreakdownD8(130,false,692n,741n,null)[0].tier,"BASE");
   const panels = source("pages/panels.tsx");

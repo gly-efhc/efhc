@@ -1,0 +1,30 @@
+/* Q1313: in the existing generation metric, keep the exact group subtotals.
+ * Narrow authored PH variants can flow the label/rate at word boundaries;
+ * never clip the D8 digits, add a frame or change the theme. */
+.breakdown {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: stretch;
+  max-width: 100%;
+  min-width: 0;
+  gap: .18rem;
+  font-size: clamp(.65rem, 2.5vw, .82rem);
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+.row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  min-width: 0;
+  gap: .12rem .36rem;
+}
+.group,
+.subtotal > span {
+  white-space: nowrap;
+}
+.subtotal {
+  min-width: 0;
+  white-space: normal;
+}
