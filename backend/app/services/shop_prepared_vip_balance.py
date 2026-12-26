@@ -59,6 +59,10 @@ async def pay_prepared_vip_balance(
     if row["status"] == "SELECTED" and row["fresh"] and shop.PAY_EFHC in item.pay_currencies:
         extra = shop._order_extra(item, shop.PAY_EFHC, request_quantity=1,
                                   unit_amount=amount, expected_amount=amount)
+        try:
+            extra["delivery_wallet_address"] = await shop.verified_vip_delivery_wallet(db, global_id=owner_id)
+        except ValueError as exc:
+            raise ShopRequestError("SHOP_VERIFIED_WALLET_NOT_FOUND") from exc
         import json
         result = await crud.promote_prepared_vip_order(db, {**params, "id": order_id, "paid": paid, "amount": amount,
                  "quantity": quote.get("quantity_efhc"), "extra": json.dumps(extra)})

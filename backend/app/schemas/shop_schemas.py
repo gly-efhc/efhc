@@ -153,6 +153,7 @@ class ShopPurchaseByEFHCOut(EfhcBaseModel):
     """Результат покупки за EFHC (через банковский сервис)."""
 
     ok: bool = True
+    order_id: ApiLifetimeId
     sku: str
     quantity: int
     debited_bonus_efhc: Decimal = Field(Decimal("0"))

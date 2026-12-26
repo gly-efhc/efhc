@@ -256,6 +256,9 @@ export type WithdrawOutcomeBundle = {
 
 export type BrowserShopProfileResponse = {
   global_id: string;
+  username?: string | null;
+  main_balance?: string | null;
+  bonus_balance?: string | null;
   wallets: BrowserShopProfileWallet[];
   orders: BrowserShopProfileOrder[];
   access_mode: "telegram_handoff";

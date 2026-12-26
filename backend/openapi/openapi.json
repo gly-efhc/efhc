@@ -7450,6 +7450,39 @@
             "pattern": "^[0-9]{10}$",
             "title": "Global Id"
           },
+          "username": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Username"
+          },
+          "main_balance": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Main Balance"
+          },
+          "bonus_balance": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bonus Balance"
+          },
           "wallets": {
             "items": {
               "$ref": "#/components/schemas/WalletItemOut"
@@ -11584,6 +11617,18 @@
             "title": "Ok",
             "default": true
           },
+          "order_id": {
+            "type": "string",
+            "maxLength": 19,
+            "minLength": 1,
+            "pattern": "^[1-9][0-9]{0,18}$",
+            "format": "efhc-lifetime-id",
+            "title": "EFHC Lifetime ID",
+            "description": "Положительный PostgreSQL lifetime identifier. Canonical JSON representation — десятичная строка; legacy integer input временно принимается для обратной совместимости.",
+            "examples": [
+              "1"
+            ]
+          },
           "sku": {
             "type": "string",
             "title": "Sku"
@@ -11639,6 +11684,7 @@
         },
         "type": "object",
         "required": [
+          "order_id",
           "sku",
           "quantity",
           "bank_transfer_log_id",

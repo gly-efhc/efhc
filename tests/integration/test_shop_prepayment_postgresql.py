@@ -203,3 +203,70 @@ async def test_pay_rollback_and_parallel_replay_releases_payload_exactly_once(
     with pytest.raises(ShopRequestError, match="^SHOP_REQUEST_REVIEW_MISMATCH$"):
         await pay_external(wire, request, invalid_id, store=store, ops=CanonicalExternalPay())
     assert await _state(factory, owner) == committed
+
+
+async def test_internal_vip_receipt_replay_preserves_paid_at_and_recipient(
+    db_clean, integration_session_factory, monkeypatch,
+):
+    from app.services.shop_prepared_vip_balance import pay_prepared_vip_balance
+    from app.services.shop_prepayment import freeze_review, verify_review
+
+    factory = integration_session_factory
+    sku = "EFHC_VIP_NFT_ANY"
+    async with factory() as db:
+        owner = int((await db.execute(text(
+            "INSERT INTO efhc_core.users (main_balance, bonus_balance) "
+            "VALUES (100, 10) RETURNING global_id"
+        ))).scalar_one())
+        await db.execute(text(
+            "INSERT INTO efhc_core.shop_items "
+            "(sku,title,is_active,extra,created_at,updated_at) "
+            "VALUES (:sku,:sku,TRUE,CAST(:extra AS jsonb),NOW(),NOW())"
+        ), {"sku": sku, "extra": (
+            '{"item_type":"NFT_VIP","price_efhc":"30.00000000",'
+            '"pay_currencies":["EFHC"],"status":"live"}'
+        )})
+        await db.commit()
+    current_wallet = PAYER
+
+    async def fixture_wallets(_db, *, global_id):
+        assert global_id == f"{owner:010d}"
+        return [SimpleNamespace(wallet_address=current_wallet, is_primary=True,
+                                is_active=True, proof_verified=True)]
+
+    monkeypatch.setattr(wallets_service, "list_wallets", fixture_wallets)
+    store = PostgresCheckoutStore(factory, resolve_and_lock_financial_write_owner, text, _resolve_type)
+    request = ShopRequest("vip-balance-snapshot", sku, "EFHC", 1)
+    staged = await Checkout(store).prepare(f"{owner:010d}", request)
+    assert staged.outcome == Outcome.PREPARED and staged.review is not None
+    review_id = staged.review.review_id
+
+    async def pay():
+        async with factory.begin() as db:
+            return await pay_prepared_vip_balance(
+                db, verified_global_id=owner, request=request, review_id=review_id,
+                require_review=lambda snapshot, incoming: verify_review(
+                    freeze_review(owner, request, snapshot), incoming),
+            )
+
+    async def order_and_balances():
+        async with factory() as db:
+            order = (await db.execute(text(
+                "SELECT id,status,paid_at,tx_hash,extra FROM efhc_core.shop_orders "
+                "WHERE global_id=:owner AND idempotency_key=:key"
+            ), {"owner": owner, "key": request.key})).mappings().one()
+            balances = (await db.execute(text(
+                "SELECT main_balance,bonus_balance FROM efhc_core.users WHERE global_id=:owner"
+            ), {"owner": owner})).one()
+            return dict(order), tuple(balances)
+
+    receipt = await pay()
+    order, balances = await order_and_balances()
+    assert receipt["order_id"] == order["id"]
+    assert order["paid_at"] is not None and order["tx_hash"] is None
+    assert order["status"] == "PAID_PENDING_MANUAL"
+    assert order["extra"]["delivery_wallet_address"] == PAYER
+    assert balances == (Decimal("80"), Decimal("0"))
+    current_wallet = "0:" + "33" * 32
+    assert await pay() == receipt
+    assert await order_and_balances() == (order, balances)

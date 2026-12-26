@@ -14,7 +14,7 @@ function schedule() {
   if (!pending) pending = requestAnimationFrame(fit);
 }
 
-// Exact Admin financial and generation values retain one-line precision at every viewport.
+// Exact Admin values and the four compact payout labels retain one line at every viewport.
 function isHomeMetric(node: HTMLElement) {
   return node.matches(
     '.efhc-admin-shell[data-admin-page-marker="ADM-00"] [data-admin-business-summary="true"] .efhc-admin-stat-card .font-semibold.leading-none,' +
@@ -23,7 +23,8 @@ function isHomeMetric(node: HTMLElement) {
     '.efhc-admin-user-profile .efhc-admin-history-bank-operation-value > strong,' +
     '.efhc-admin-user-profile .efhc-admin-user-stat-grid > article > strong,' +
     '.efhc-admin-user-profile [data-admin-exact-amount="true"],' +
-    '.efhc-admin-shell[data-admin-page-marker="ADM-02"] [data-admin-bank-exact-amount="true"]'
+    '.efhc-admin-shell[data-admin-page-marker="ADM-02"] [data-admin-bank-exact-amount="true"],' +
+    '.efhc-admin-shell[data-admin-page-marker="ADM-03"] [data-admin-withdraw-status-label="true"]'
   );
 }
 

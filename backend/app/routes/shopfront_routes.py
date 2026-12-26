@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from app.services.shopfront_profile_service import get_latest_withdraw
+from app.services.shopfront_profile_service import get_latest_withdraw, read_shop_profile_account
 from app.core.database_core import new_session
 from app.identity.shopfront_session import ShopSessionError, exchange_shop_handoff, is_shop_session_claims
 from app.identity.types import (
@@ -93,6 +93,7 @@ async def shopfront_profile(
     )
     async with new_session() as db:
         global_id = await _resolve_handoff_owner(db, claims)
+        account = await read_shop_profile_account(db, global_id=global_id)
         wallets = await wallets_service.list_wallets(
             db, global_id=global_id
         )
@@ -172,6 +173,9 @@ async def shopfront_profile(
     )
     return BrowserShopProfileOut(
         global_id=global_id,
+        username=account["username"],
+        main_balance=account["main_balance"],
+        bonus_balance=account["bonus_balance"],
         wallets=wallet_items,
         orders=order_items,
         bot_open_url=_bot_open_url(),

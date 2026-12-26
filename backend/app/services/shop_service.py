@@ -54,6 +54,7 @@ from app.domain.finance.shop_prices import (
 )
 from app.identity.financial_owner import resolve_financial_read_owner
 from app.lib.time import utcnow
+from app.lib.ton_address import canonicalize_ton_address, TonAddressError
 from app.schemas.shop_schemas import (
     ShopCatalogItemOut,
     ShopCatalogOut,
@@ -62,7 +63,7 @@ from app.schemas.shop_schemas import (
     ShopPurchaseByEFHCIn,
     ShopPurchaseByEFHCOut,
 )
-from app.services import transactions_service as bank
+from app.services import transactions_service as bank, wallets_service
 from app.services.shop_prepayment_store import (
     require_no_active_legacy_shop_intent,
     require_no_active_shop_preparation,
@@ -1108,6 +1109,7 @@ async def _shop_spend_breakdown_from_ledger(
     request_quantity: int,
     expected_amount: Decimal,
     idempotency_key: str,
+    proof_paid_at: list[datetime] | None = None,
 ) -> tuple[Decimal, Decimal, int]:
     """Прочитать фактическое BONUS/MAIN списание и проверить fingerprint."""
     bonus_key = f"{idempotency_key}:bonus"
@@ -1171,6 +1173,10 @@ async def _shop_spend_breakdown_from_ledger(
 
     if d8(bonus_part + main_part) != d8(expected_amount):
         _raise_shop_idempotency_payload_conflict()
+    if proof_paid_at is not None:
+        timestamps = [row.get("created_at") for row in rows]
+        if timestamps and all(isinstance(value, datetime) for value in timestamps):
+            proof_paid_at.append(max(timestamps))
     return bonus_part, main_part, log_id
 
 
@@ -1893,6 +1899,19 @@ async def create_order_external(
 # ----------------------------------
 
 
+async def verified_vip_delivery_wallet(db: AsyncSession, *, global_id: int) -> str:
+    """Freeze the verified active primary recipient at a new VIP payment."""
+    bindings = await wallets_service.list_wallets(db, global_id=f"{int(global_id):010d}")
+    primary = [wallet for wallet in bindings
+               if wallet.is_primary and wallet.is_active and wallet.proof_verified]
+    if len(primary) != 1:
+        raise ValueError("SHOP_VERIFIED_WALLET_NOT_FOUND")
+    try:
+        return canonicalize_ton_address(str(primary[0].wallet_address))
+    except TonAddressError as exc:
+        raise ValueError("SHOP_VERIFIED_WALLET_NOT_FOUND") from exc
+
+
 async def purchase_with_efhc(
     db: AsyncSession,
     *,
@@ -1958,6 +1977,10 @@ async def purchase_with_efhc(
         async def guard_new_shop_balance_spend() -> None:
             await require_no_active_shop_preparation(db, global_id=owner.global_id)
             await require_no_active_legacy_shop_intent(db, global_id=owner.global_id)
+            if _is_vip_item(item) and existing is None:
+                order_extra["delivery_wallet_address"] = await verified_vip_delivery_wallet(
+                    db, global_id=owner.global_id,
+                )
 
         tx_result = await bank.spend_user_to_bank_bonus_then__main__nocommit(
             db,
@@ -1973,6 +1996,7 @@ async def purchase_with_efhc(
                 "shop_expected_amount": str(need),
             },
         )
+        ledger_paid_at: list[datetime] = []
         debited_bonus, debited_main, transfer_log_id = (
             await _shop_spend_breakdown_from_ledger(
                 db,
@@ -1981,6 +2005,7 @@ async def purchase_with_efhc(
                 request_quantity=int(qty),
                 expected_amount=need,
                 idempotency_key=str(idempotency_key),
+                proof_paid_at=ledger_paid_at,
             )
         )
 
@@ -1998,6 +2023,7 @@ async def purchase_with_efhc(
                             "expected_amount": str(need),
                             "idk": str(idempotency_key),
                             "extra": json.dumps(order_extra),
+                            "paid_at": ledger_paid_at[0] if ledger_paid_at else None,
                         },
                     )
                 )
@@ -2040,6 +2066,7 @@ async def purchase_with_efhc(
 
     return {
         "ok": True,
+        "order_id": int(row["id"]),
         "sku": str(item.code),
         "quantity": int(qty),
         "debited_bonus_efhc": debited_bonus,
@@ -3162,6 +3189,26 @@ async def admin_list_orders(
         item_code = extra.get("sku")
         item_title = extra.get("item_title") or item_code
         payment_method = extra.get("payment_method")
+        paid_at = r[12]
+        if (
+            paid_at is None and r[3] == "NFT" and payment_method == PAY_EFHC
+            and r[4] in {ORDER_STATUS_PAID_PENDING_MANUAL, "APPROVED", "FULFILLED", ORDER_STATUS_REJECTED}
+            and len(r) > 15 and r[15] and item_code and r[11] is not None
+        ):
+            # Legacy internal orders may omit paid_at. Only the authenticated
+            # owner/order key's exact financial ledger proves a paid timestamp.
+            proven: list[datetime] = []
+            try:
+                await _shop_spend_breakdown_from_ledger(
+                    db, global_id=int(r[1]), item_code=str(item_code),
+                    request_quantity=int(extra.get("request_quantity") or 1),
+                    expected_amount=d8(r[11]), idempotency_key=str(r[15]),
+                    proof_paid_at=proven,
+                )
+            except (RuntimeError, ValueError, TypeError, bank.IdempotencyPayloadConflictError):
+                pass
+            if proven:
+                paid_at = proven[0]
         items.append(
             {
                 "id": int(r[0]),
@@ -3187,7 +3234,7 @@ async def admin_list_orders(
                 "expected_amount": (
                     str(r[11]) if r[11] is not None else None
                 ),
-                "paid_at": r[12].isoformat() if r[12] else None,
+                "paid_at": paid_at.isoformat() if paid_at else None,
                 "fulfilled_at": r[13].isoformat() if r[13] else None,
                 "updated_at": r[14].isoformat() if r[14] else None,
                 "nft_delivery": (
@@ -3198,13 +3245,21 @@ async def admin_list_orders(
             }
         )
 
-        if include_export_snapshot:
-            # Internal native file adapter only. Ordinary Admin API response
-            # remains unchanged and raw order extra never leaves this service.
+        if include_export_snapshot or r[3] == "NFT":
+            # Only the two frozen delivery/payment snapshot fields are exposed
+            # to authorized Admin reads; never export raw order extra here.
             items[-1].update({
                 "payer_wallet_address": str(extra.get("payer_wallet_address") or "") or None,
                 "delivery_wallet_address": str(extra.get("delivery_wallet_address") or "") or None,
             })
+        if r[3] == "NFT":
+            stored_number = str(extra.get("vip_number") or extra.get("vip_number_reserved") or "")
+            items[-1]["nft_number"] = (
+                stored_number
+                if len(stored_number) == 4 and stored_number.isascii()
+                and stored_number.isdigit() and stored_number != "0000"
+                else None
+            )
 
     next_cursor: str | None = None
     if len(rows) > limit:

@@ -73,7 +73,7 @@ from app.services.transactions_service import (
     credit_user_from_bank_nocommit,
     debit_user_to_bank_nocommit,
 )
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 from app.crud.admin import admin_withdrawals_crud as crud
 from app.crud import scheduler_maintenance_crud as progress_crud
 from sqlalchemy.engine import Result
@@ -367,6 +367,22 @@ class WithdrawalApproveRequest(BaseModel):
         if not v:
             raise ValueError("idempotency_key обязателен")
         return v
+
+
+class WithdrawalPayoutRejectionRequest(BaseModel):
+    """Explicit TonConnect user refusal for one exact, current reservation.
+
+    This is an authenticated Admin client signal, not independent TON proof.
+    Timeout, transport failures and unsigned legacy claims cannot use it.
+    """
+
+    model_config = ConfigDict(extra="forbid", strict=True)
+    wallet_outcome: Literal["user_rejected"]
+    wallet_rejection_code: Literal[300]
+    query_id: str = Field(pattern=r"^[1-9][0-9]{0,19}$")
+    payout_ref: str = Field(min_length=1, max_length=128)
+    sender_wallet_address: str = Field(min_length=1, max_length=255)
+    idempotency_key: str = Field(min_length=1, max_length=128)
 
 
 class BonusAwardProcessRequest(BaseModel):
@@ -764,6 +780,12 @@ class WithdrawalsService:
                 }
             raise EfhcConflictError("WITHDRAWAL_PAYOUT_ALREADY_RESERVED")
 
+        # A retired attempt's request key is never fresh Send authority.
+        # Its immutable reservation audit survives an explicit refusal.
+        past = (await crud.read_payout_intent(db, {"target_id": str(withdrawal_id), "ik": ik},
+                    SCHEMA_ADMIN=SCHEMA_ADMIN)).fetchall()
+        if past:
+            raise EfhcConflictError("WITHDRAWAL_PAYOUT_ATTEMPT_ALREADY_USED")
         if not row.hold_done or row.refund_done:
             raise EfhcConflictError("WITHDRAWAL_PAYOUT_HOLD_REQUIRED")
         binding = _ReservedSender(
@@ -1414,6 +1436,89 @@ class WithdrawalsService:
                 "metadata": outcome_bundle.metadata,
             },
         }
+
+    @staticmethod
+    async def record_payout_rejection(
+        db: AsyncSession, *, withdrawal_id: int,
+        req: WithdrawalPayoutRejectionRequest, admin: AdminUser,
+    ) -> dict[str, Any]:
+        """Release only a current unsigned attempt on explicit client refusal.
+
+        Admin authorization plus the exact immutable intent binds this callback.
+        The TonConnect client attests refusal; the server cannot independently
+        authenticate the wallet's encrypted RPC response. No absence-of-chain-
+        evidence, expiry, generic error, or historical claim can cause release.
+        """
+        RBAC.require_role(admin, AdminRole.MODERATOR)
+        row = (await crud.lock_payout_evidence(db, {"wid": withdrawal_id})).fetchone()
+        if not row or row.status != WithdrawalStatus.PENDING:
+            raise EfhcConflictError("WITHDRAWAL_PAYOUT_RESERVATION_REQUIRED")
+        ref, ik = str(row.payout_ref or ""), str(row.processing_idempotency_key or "")
+        parsed = _parse_payout_reservation_ref(ref)
+        nonce = int(req.query_id)
+        if (not 0 < nonce < 2**64 or not ref or not ik
+                or ref != req.payout_ref or ik != req.idempotency_key
+                or parsed is None or parsed.sender_wallet_address is None
+                or parsed.external_message_hash is not None or row.tx_hash
+                or parsed.admin_global_id != admin.global_id
+                or parsed.withdrawal_id != withdrawal_id
+                or parsed.admin_global_id != EFHC_SUPERADMIN_GLOBAL_ID
+                or not row.hold_done or row.refund_done
+                or not ref.startswith(f"{_PAYOUT_RESERVATION_PREFIX}:")
+                or ref.rsplit(":", 1)[-1] != f"{nonce:016x}"):
+            raise EfhcConflictError("WITHDRAWAL_PAYOUT_REJECTION_NOT_CURRENT")
+        sender = _normalize_payout_sender(req.sender_wallet_address)
+        if sender != parsed.sender_wallet_address:
+            raise EfhcConflictError("ADMIN_PAYOUT_SENDER_WALLET_MISMATCH")
+        rows = (await crud.read_payout_intent(db, {"target_id": str(withdrawal_id), "ik": ik},
+                    SCHEMA_ADMIN=SCHEMA_ADMIN)).fetchall()
+        if len(rows) != 1 or not isinstance(rows[0].details_json, dict):
+            raise EfhcConflictError("WITHDRAWAL_PAYOUT_ORIGINAL_AUTHORITY_REQUIRED")
+        audit = rows[0]
+        intent, details = audit.intent, audit.details_json
+        actor_global_id = audit.actor_global_id if audit.actor_global_id is not None else details.get("actor_global_id")
+        actor_id = audit.admin_id if audit.admin_id is not None else details.get("admin_id_raw")
+        if (not isinstance(intent, dict) or actor_global_id != admin.global_id
+                or actor_id != admin.id or intent.get("actor_admin_id") != admin.id
+                or intent.get("actor_global_id") != admin.global_id
+                or intent.get("actor_role") != AdminRole.SUPERADMIN
+                or intent.get("idempotency_key") != ik or intent.get("payout_ref") != ref
+                or intent.get("query_id") != req.query_id or intent.get("sender") != sender
+                or intent.get("recipient") != _normalize_payout_sender(str(row.external_address or ""))
+                or intent.get("master") != _normalize_payout_sender(S.EFHC_JETTON_MASTER_ADDRESS)
+                or intent.get("amount") != format_decimal_str(d8(row.amount), EFHC_DECIMALS)
+                or type(intent.get("issued_at")) is not int or type(intent.get("valid_until")) is not int
+                or not 0 < intent["issued_at"] < intent["valid_until"]):
+            raise EfhcConflictError("WITHDRAWAL_PAYOUT_ORIGINAL_AUTHORITY_REQUIRED")
+        # If the existing scheduler has already located a possible signed
+        # command, do not discard it even if the browser now claims refusal.
+        progress_key = f"payout.chain.progress.{withdrawal_id}.{nonce}"
+        progress = (await progress_crud.read_ton_provider_progress(db, progress_key)).scalar_one_or_none()
+        if progress is not None:
+            try:
+                checkpoint = json.loads(progress)
+            except (TypeError, ValueError) as exc:
+                raise EfhcConflictError("WITHDRAWAL_PAYOUT_REJECTION_EVIDENCE_CONFLICT") from exc
+            if not isinstance(checkpoint, dict) or checkpoint.get("candidates") != []:
+                raise EfhcConflictError("WITHDRAWAL_PAYOUT_REJECTION_EVIDENCE_CONFLICT")
+        released = await crud.release_rejected_payout_attempt(db, {"wid": withdrawal_id,
+                    "ik": ik, "ref": ref}, SCHEMA_CORE=SCHEMA_CORE)
+        if int(getattr(released, "rowcount", 0) or 0) != 1:
+            raise EfhcConflictError("WITHDRAWAL_PAYOUT_RESERVATION_RACE")
+        await AdminLogger.write(
+            db, actor_global_id=admin.global_id, admin_id=admin.id,
+            action="WITHDRAWAL_PAYOUT_ATTEMPT_REJECTED", entity="withdrawal",
+            entity_id=withdrawal_id,
+            meta={"query_id": req.query_id, "idempotency_key": ik, "payout_ref": ref,
+                  "wallet_rejection_code": 300, "source": "tonconnect_admin_client"},
+            required=True,
+        )
+        await crud.delete_payout_progress(db, progress_key)
+        await db.commit()
+        return {"ok": True, "status": WithdrawalStatus.PENDING, "reserved": False,
+                "safe_to_send": False, "evidence_only": True, "wallet_rejection_recorded": True,
+                "query_id": req.query_id, "request_id": withdrawal_id, "payout_ref": None,
+                "tx_hash": None}
 
     @staticmethod
     async def record_payout_evidence(

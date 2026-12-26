@@ -729,3 +729,43 @@ test("Optimistic wallet selection and rollback preserve the last successful read
     assert.equal(client.getQueryData(key),undefined);
   } finally {client.clear();}
 });
+
+test("One confirmed Shop payment signal invalidates only the active matching Balance owner, best effort",()=>{
+  const h=sourceRuntime();
+  const channels=new Set();
+  let sends=0;
+  class MockBroadcast {
+    constructor(name){this.name=name;this.onmessage=null;channels.add(this);}
+    postMessage(data){sends++;for(const other of channels){if(other!==this&&other.name===this.name)other.onmessage?.({data});}}
+    close(){channels.delete(this);}
+  }
+  h.window.BroadcastChannel=MockBroadcast;
+  const {publishShopBalanceSignal,subscribeShopBalanceSignal}=h.load("lib/shopBalanceSignal.ts");
+  let active=true, refreshed=0, other=0;
+  const stop=subscribeShopBalanceSignal(owner,()=>refreshed++,()=>active);
+  const stopOther=subscribeShopBalanceSignal("0000000089",()=>other++,()=>true);
+  try{
+    publishShopBalanceSignal(owner,"601");
+    publishShopBalanceSignal(owner,"601");
+    assert.deepEqual([sends,refreshed,other],[1,1,0]);
+    active=false;
+    publishShopBalanceSignal(owner,"602");
+    active=true;
+    publishShopBalanceSignal(owner,"602");
+    assert.deepEqual([sends,refreshed,other],[2,1,0],"hidden signal is not retried");
+    publishShopBalanceSignal("0000000000","603");
+    publishShopBalanceSignal(owner,"invalid");
+    assert.equal(sends,2);
+    stop();
+    publishShopBalanceSignal(owner,"603");
+    assert.deepEqual([sends,refreshed,other],[3,1,0]);
+  }finally{stop();stopOther();}
+  const profile=readFileSync(new URL("../../../frontend/src/features/profile/WebProfilePage.tsx",import.meta.url),"utf8");
+  assert.match(profile,/!hasSignedAccount \|\| !globalId \|\| !isBalanceTab/);
+  assert.match(profile,/queryKeys\.account\.current\(globalId\), exact: true, refetchType: "active"/);
+  assert.match(profile,/queryKeys\.profile\.unifiedHistory\(globalId\), exact: true, refetchType: "active"/);
+  assert.match(profile,/document\.visibilityState === "visible" && navigator\.onLine !== false/);
+  const shop=readFileSync(new URL("../../../frontend/src/features/browser-shop/BrowserShopPage.tsx",import.meta.url),"utf8");
+  assert.match(shop,/if \(!orderId \|\| !stillScoped\(\)\) return false;[\s\S]*?publishShopBalanceSignal\(owner, orderId\)/);
+  assert.match(shop,/if \(!verifiedCheckoutOwner \|\| !scopedShopOwner\) return;[\s\S]*?state === "done" && statusQ\.data\?\.flow_truth\?\.order_id/);
+});

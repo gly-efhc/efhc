@@ -117,6 +117,9 @@ export const PaymentIntentFlowTruthSchema = z.object({
 
 export const BrowserShopProfileResponseSchema = z.object({
   global_id: z.string().regex(/^[0-9]{10}$/),
+  username: z.string().nullable().optional(),
+  main_balance: z.string().regex(/^-?\d+\.\d{8}$/).nullable().optional(),
+  bonus_balance: z.string().regex(/^-?\d+\.\d{8}$/).nullable().optional(),
   wallets: z.array(z.lazy(() => BrowserShopProfileWalletSchema)),
   orders: z.array(z.lazy(() => BrowserShopProfileOrderSchema)),
   access_mode: z.literal("telegram_handoff"),
