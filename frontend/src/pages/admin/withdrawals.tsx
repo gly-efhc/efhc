@@ -34,6 +34,7 @@ import {
 import {
   ensureAdminWithdrawApproveRequest,
   ensureAdminWithdrawPayoutReserveRequest,
+  ensureAdminWithdrawPayoutRejectionRequest,
   ensureAdminWithdrawRejectRequest,
   parseAdminWithdrawalListResponse,
   parseAdminWithdrawActionResponse,
@@ -57,7 +58,7 @@ import {
 import { TelegramEmptyState } from "../../components/ui/telegram/TelegramEmptyState";
 import { TelegramInfoBlock } from "../../components/ui/telegram/TelegramInfoBlock";
 import { adminSafeLoadError, adminUiErrorMessage } from "../../lib/adminError";
-import { useWalletProvider } from "../../lib/wallet-provider";
+import { useWalletProvider, WalletUserRejectedError } from "../../lib/wallet-provider";
 import { getAuthAuthorizationHeader } from "../../lib/auth-session";
 import { isDbId, type DbId } from "../../types/db-id";
 
@@ -666,6 +667,33 @@ function AdminWithdrawalsContent({ investigation }: { investigation?: Withdrawal
     await load();
   }
 
+  async function submitPayoutRejection(item: Withdrawal, reservation: AdminWithdrawPayoutReservation) {
+    const body = ensureAdminWithdrawPayoutRejectionRequest({
+      wallet_outcome: "user_rejected",
+      wallet_rejection_code: 300,
+      payout_ref: reservation.payout_ref,
+      query_id: reservation.query_id,
+      sender_wallet_address: reservation.sender_wallet_address,
+    });
+    const raw = await adminApiRequest<unknown>(
+      adminPath(ADMIN_WITHDRAWALS_REQUEST_ID_PAYOUT_EVIDENCE_PATH, { request_id: item.id }),
+      "POST", { idempotencyKey: reservation.idempotency_key!, body },
+    );
+    const value = readPayoutActionResult(raw);
+    if (value.wallet_rejection_recorded !== true || value.evidence_only !== true ||
+        value.reserved !== false || value.safe_to_send !== false || value.payout_ref !== null ||
+        value.tx_hash !== null || String(value.request_id) !== String(item.id) ||
+        value.query_id !== reservation.query_id || value.status !== "PENDING") {
+      throw new Error("WITHDRAWAL_PAYOUT_EVIDENCE_INVALID");
+    }
+    // Server acknowledgment, not an error string, makes this attempt reusable.
+    noteServerReservation(item.id, false);
+    setItems((current) => current.map((row) => row.id === item.id && row.status === "PENDING"
+      ? { ...row, payout_pending_confirmation: false } : row));
+    setWalletRouteNotice("Оплата отменена в кошельке.");
+    await load();
+  }
+
   async function executeWalletPayout(item: Withdrawal, senderWalletAddress: string, authorization: string) {
     if (!item.external_address) throw new Error("WITHDRAWAL_RECIPIENT_ADDRESS_REQUIRED");
     const stillCurrent = () => {
@@ -703,7 +731,18 @@ function AdminWithdrawalsContent({ investigation }: { investigation?: Withdrawal
       sender: reservation.sender_wallet_address!, recipient: reservation.recipient_external_address!,
       amountEfhc: reservation.amount_efhc!,
     });
-    const transactionResult = await sendTransaction(boundTx);
+    let transactionResult: Awaited<ReturnType<typeof sendTransaction>>;
+    try {
+      transactionResult = await sendTransaction(boundTx);
+    } catch (error) {
+      if (error instanceof WalletUserRejectedError && error.explicitRpcRejection &&
+          error.adapterId === "tonconnect" && getAuthAuthorizationHeader() === authorization) {
+        await submitPayoutRejection(item, reservation);
+        return;
+      }
+      // Unknown transport/RPC failure may have broadcast: retain the claim.
+      throw error;
+    }
     const attempt: WalletPayoutAttempt = {
       requestId: String(item.id),
       idempotencyKey: reservation.idempotency_key!,

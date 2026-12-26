@@ -1,4 +1,5 @@
 import type { TonConnectUI } from "@tonconnect/ui";
+import { UserRejectsError } from "@tonconnect/sdk";
 import type { Lang } from "./i18n";
 import { assertFreshTonProofChallenge } from "./ton/ton-proof-challenge";
 import {
@@ -43,10 +44,22 @@ export type TonConnectTransactionPhase =
   | "error";
 
 export class TonConnectUserRejectedError extends Error {
-  constructor() {
+  readonly explicitRpcRejection: boolean;
+
+  constructor(explicitRpcRejection = false) {
     super("TONCONNECT_USER_REJECTED");
     this.name = "TonConnectUserRejectedError";
+    this.explicitRpcRejection = explicitRpcRejection;
   }
+}
+
+// Only the SDK's concrete UserRejectsError or the exact RPC response code
+// qualifies as an explicit refusal. Message text is presentation-only.
+export function isExplicitTonConnectRpcRejection(error: unknown): boolean {
+  if (typeof UserRejectsError === "function" && error instanceof UserRejectsError) return true;
+  if (!error || typeof error !== "object") return false;
+  const value = error as { code?: unknown; walletError?: { code?: unknown } };
+  return (value.walletError?.code ?? value.code) === 300;
 }
 
 export function tonConnectLanguage(lang: Lang): string {
@@ -282,8 +295,9 @@ export async function sendTonConnectTransaction(
   try {
     out = await tonConnectUI.sendTransaction(tx as Parameters<TonConnectUI["sendTransaction"]>[0]);
   } catch (error) {
-    if (isTonConnectUserRejected(error)) {
-      throw new TonConnectUserRejectedError();
+    const explicitRpcRejection = isExplicitTonConnectRpcRejection(error);
+    if (explicitRpcRejection || isTonConnectUserRejected(error)) {
+      throw new TonConnectUserRejectedError(explicitRpcRejection);
     }
     const failure = classifyTonConnectSendError(error);
     // No raw error, wallet address, memo, BOC, or authentication data in logs.

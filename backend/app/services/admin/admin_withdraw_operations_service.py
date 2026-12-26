@@ -5,7 +5,7 @@ from app.core.logging_core import get_logger
 from app.schemas.admin.admin_withdrawal_api_schemas import RejectIn
 from app.services.admin.admin_logging import AdminLogger
 from app.services.admin.admin_rbac import AdminUser
-from app.services.admin.admin_withdrawals_service import WithdrawalApproveRequest, WithdrawalPayoutReserveRequest, WithdrawalsService
+from app.services.admin.admin_withdrawals_service import WithdrawalApproveRequest, WithdrawalPayoutRejectionRequest, WithdrawalPayoutReserveRequest, WithdrawalsService
 from app.services.common_errors import EfhcConflictError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -91,12 +91,25 @@ async def admin_payout_reservation_operation(db: AsyncSession, *, request_id: in
 
 async def admin_payout_evidence_operation(db: AsyncSession, *, request_id: int, admin: AdminUser, payload: dict | None, idempotency_key: str) -> dict:
     try:
-        req = _withdraw_paid_request(
-            payload, idempotency_key=str(idempotency_key), evidence_request=True
-        )
-        out = await WithdrawalsService.record_payout_evidence(
-            db, withdrawal_id=int(request_id), req=req, admin=admin
-        )
+        data = payload or {}
+        if "wallet_outcome" in data or "wallet_rejection_code" in data:
+            # This additive callback has an intentionally disjoint strict
+            # schema: no signed BOC, hash, arbitrary reason or status accepted.
+            if "idempotency_key" in data or type(data.get("wallet_rejection_code")) is not int:
+                raise ValueError("WITHDRAW_PAYOUT_EVIDENCE_INVALID")
+            refused = WithdrawalPayoutRejectionRequest.model_validate({
+                **data, "idempotency_key": str(idempotency_key),
+            })
+            out = await WithdrawalsService.record_payout_rejection(
+                db, withdrawal_id=int(request_id), req=refused, admin=admin
+            )
+        else:
+            req = _withdraw_paid_request(
+                payload, idempotency_key=str(idempotency_key), evidence_request=True
+            )
+            out = await WithdrawalsService.record_payout_evidence(
+                db, withdrawal_id=int(request_id), req=req, admin=admin
+            )
         return {"ok": True, "result": out}
     except EfhcConflictError as exc:
         await db.rollback()

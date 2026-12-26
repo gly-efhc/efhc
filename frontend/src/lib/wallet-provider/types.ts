@@ -104,10 +104,12 @@ export class WalletAdapterUnavailableError extends Error {
 
 export class WalletUserRejectedError extends Error {
   readonly adapterId: WalletAdapterId;
+  readonly explicitRpcRejection: boolean;
 
-  constructor(adapterId: WalletAdapterId) {
+  constructor(adapterId: WalletAdapterId, explicitRpcRejection = false) {
     super(`WALLET_USER_REJECTED:${adapterId}`);
     this.name = "WalletUserRejectedError";
     this.adapterId = adapterId;
+    this.explicitRpcRejection = adapterId === "tonconnect" && explicitRpcRejection;
   }
 }
