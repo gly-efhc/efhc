@@ -4,6 +4,7 @@ export const ADMIN_THEME_PAGE_MARKERS = Object.freeze({
   "/admin/user-history": "ADM-01",
   "/admin/bank": "ADM-02",
   "/admin/withdrawals": "ADM-03",
+  "/admin/withdrawals/analytics": "ADM-03",
   "/admin/bonuses": "ADM-04",
   "/admin/shop": "ADM-05",
   "/admin/tasks": "ADM-06",

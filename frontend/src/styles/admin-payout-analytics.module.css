@@ -1,0 +1,13 @@
+.root {display:grid;gap:.75rem;min-width:0}
+.periods,.metrics {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.45rem}
+.metrics {grid-template-columns:repeat(2,minmax(0,1fr))}
+.periods button {min-width:0}
+.periods button[aria-pressed="true"] {border-color:color-mix(in srgb,var(--efhc-admin-canon-accent) 24%,transparent);background:color-mix(in srgb,#000 90%,var(--efhc-admin-canon-accent));color:var(--tg-text)}
+.amount {display:block;min-width:0;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.series {display:grid;gap:.6rem;min-width:0}
+.row {display:grid;grid-template-columns:max-content minmax(0,1fr);align-items:center;gap:.25rem .5rem}
+.row time {color:var(--tg-hint);font-size:.8125rem}
+.row .amount {text-align:end}
+.track {grid-column:1/-1;min-width:0;height:.4rem;border-radius:999px;background:color-mix(in srgb,var(--efhc-admin-canon-accent) 12%,transparent);overflow:hidden}
+.track span {display:block;height:100%;background:var(--efhc-admin-canon-accent)}
+@media(max-width:380px){.metrics {grid-template-columns:minmax(0,1fr)}}

@@ -48,7 +48,7 @@ async def lock_payout_reservation(db: AsyncSession, params: dict[str, Any], *, S
     return await db.execute(text(
                     f"""
                     SELECT id, global_id, amount, status, external_address,
-                           processing_idempotency_key, payout_ref, tx_hash
+                           processing_idempotency_key, payout_ref, tx_hash, hold_done, refund_done
                       FROM {SCHEMA_CORE}.withdraw_requests
                      WHERE id = :wid
                      FOR UPDATE
@@ -148,7 +148,7 @@ async def lock_payout_evidence(db: AsyncSession, params: dict[str, Any]):
     return await db.execute(text(
                     """
                     SELECT id, global_id, amount, status, external_address,
-                           payout_ref, tx_hash, processing_idempotency_key
+                           payout_ref, tx_hash, processing_idempotency_key, hold_done, refund_done
                       FROM efhc_core.withdraw_requests
                      WHERE id = :wid
                      FOR UPDATE
@@ -345,3 +345,64 @@ async def mark_legacy_bonus_rejected(db: AsyncSession, params: dict[str, Any]):
                 WHERE id = :aid
                   AND status = 'PENDING'"""
             ), params)
+
+
+async def read_payout_intent(db: AsyncSession, params: dict[str, Any], *, SCHEMA_ADMIN: str):
+    return await db.execute(text(f"""
+        SELECT details_json->'meta' AS intent, admin_id, actor_global_id, details_json
+          FROM {SCHEMA_ADMIN}.admin_action_log
+         WHERE action = 'WITHDRAWAL_PAYOUT_ATTEMPT_RESERVED'
+           AND target_type = 'withdrawal' AND target_id = :target_id
+           AND details_json->'meta'->>'idempotency_key' = :ik
+         ORDER BY id DESC LIMIT 2
+    """), params)
+
+
+async def read_payout_nonce(db: AsyncSession, params: dict[str, Any], *, SCHEMA_ADMIN: str):
+    return await db.execute(text(f"""
+        SELECT 1 FROM {SCHEMA_ADMIN}.admin_action_log
+         WHERE action = 'WITHDRAWAL_PAYOUT_ATTEMPT_RESERVED'
+           AND details_json->'meta'->>'query_id' = :query_id
+         LIMIT 1
+    """), params)
+
+
+async def delete_payout_progress(db: AsyncSession, key: str):
+    return await db.execute(text("DELETE FROM efhc_core.app_settings WHERE key = :key"), {"key": key})
+
+
+async def list_pending_payout_claims(db: AsyncSession, params: dict[str, Any], *, SCHEMA_CORE: str, SCHEMA_ADMIN: str):
+    return await db.execute(text(f"""
+        SELECT w.id, w.payout_ref FROM {SCHEMA_CORE}.withdraw_requests w
+         WHERE w.status = 'PENDING' AND w.payout_ref IS NOT NULL
+           AND w.processing_idempotency_key IS NOT NULL
+           AND w.refund_done IS FALSE
+           AND w.id > :after_id
+           AND (w.tx_hash IS NOT NULL OR w.payout_ref LIKE 'wpr3:%' OR EXISTS (
+                SELECT 1 FROM {SCHEMA_ADMIN}.admin_action_log a
+                 WHERE a.action = 'WITHDRAWAL_PAYOUT_ATTEMPT_RESERVED'
+                   AND a.target_type = 'withdrawal' AND a.target_id = CAST(w.id AS text)
+                   AND a.details_json->'meta'->>'idempotency_key' = w.processing_idempotency_key
+                   AND a.details_json->'meta'->>'query_id' IS NOT NULL))
+         ORDER BY w.id ASC LIMIT :limit
+    """), params)
+
+
+async def read_legacy_payout_authority(db: AsyncSession, params: dict[str, Any], *, SCHEMA_ADMIN: str):
+    return await db.execute(text(f"""
+        SELECT details_json, admin_id, actor_global_id
+          FROM {SCHEMA_ADMIN}.admin_action_log
+         WHERE action = 'WITHDRAWAL_PAYOUT_ATTEMPT_RESERVED'
+           AND target_type = 'withdrawal' AND target_id = :target_id
+         ORDER BY id DESC LIMIT 2
+    """), params)
+
+
+async def read_legacy_payout_receipt_audit(db: AsyncSession, params: dict[str, Any], *, SCHEMA_ADMIN: str):
+    return await db.execute(text(f"""
+        SELECT details_json, actor_global_id
+          FROM {SCHEMA_ADMIN}.admin_action_log
+         WHERE action = 'WITHDRAWAL_PAYOUT_EVIDENCE'
+           AND target_type = 'withdrawal' AND target_id = :target_id
+         ORDER BY id DESC LIMIT 2
+    """), params)

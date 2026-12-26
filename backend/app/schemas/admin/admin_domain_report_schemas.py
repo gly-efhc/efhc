@@ -23,6 +23,19 @@ class AdminBankPolicyOut(BaseModel):
     user_owner: Literal["global_id"] = "global_id"
 
 
+
+class AdminPayoutAnalyticsPoint(BaseModel):
+    bucket: str
+    amount_efhc: str = Field(pattern=r"^\d+\.\d{8}$")
+
+
+class AdminPayoutAnalyticsOut(BaseModel):
+    paid_total_efhc: str = Field(pattern=r"^\d+\.\d{8}$")
+    pending_total_efhc: str = Field(pattern=r"^\d+\.\d{8}$")
+    confirmed_paid_dynamics: list[AdminPayoutAnalyticsPoint]
+    period_end: str
+
+
 class AdminDomainReportOut(BaseModel):
     ok: bool = True
     data_kind: Literal["real_timeseries"] = "real_timeseries"
@@ -36,3 +49,4 @@ class AdminDomainReportOut(BaseModel):
         default_factory=list
     )
     empty_reason: str | None = None
+    payout_analytics: AdminPayoutAnalyticsOut | None = None

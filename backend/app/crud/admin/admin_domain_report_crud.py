@@ -12,6 +12,11 @@ _settings = get_settings()
 CORE_SCHEMA = canon_schema(
     getattr(_settings, "DB_SCHEMA_CORE", "efhc_core") or "efhc_core"
 )
+ADMIN_SCHEMA = canon_schema(
+    getattr(_settings, "DB_SCHEMA_ADMIN", "efhc_admin") or "efhc_admin"
+)
+
+
 def _trusted_static_sql(query: str) -> TextClause:
     # Вызывающий код передаёт только статический SQL из canon_schema()
     # и локальных констант. Пользовательские значения остаются bind-параметрами.
@@ -263,3 +268,44 @@ async def read_deposits(db: AsyncSession, *, range_hours: int, bucket: str):
     )
     params = {"hours": int(range_hours), "bucket": bucket}
     return await _first_mapping(db, snapshot_q, params), await _all_mappings(db, trend_q, params)
+
+async def read_withdrawal_payout_analytics(
+    db: AsyncSession, *, range_hours: int, bucket: str
+) -> Mapping[str, Any] | None:
+    # Reuse the existing bounded report transaction and statement timeout.
+    query = _trusted_static_sql(
+        "with period as (select now() as period_end),\n"  # nosec B608
+        "paid as materialized (\n"
+        " select w.amount, w.processed_at\n"
+        f" from {CORE_SCHEMA}.withdraw_requests w cross join period p\n"
+        " where w.status = 'PAID' and w.processed_at is not null\n"
+        " and w.processed_at >= p.period_end - make_interval(hours => :hours)\n"
+        " and w.processed_at <= p.period_end\n"
+        " and nullif(btrim(w.tx_hash), '') is not null\n"
+        " and exists (\n"
+        f"  select 1 from {ADMIN_SCHEMA}.admin_action_log l\n"
+        "  where l.target_type = 'withdrawal' and l.target_id = cast(w.id as text)\n"
+        "  and ((l.action = 'WITHDRAWAL_PAYOUT_NETWORK_RECONCILED'\n"
+        "    and l.details_json -> 'meta' ->> 'source' = 'scheduler_network_reconciliation'\n"
+        "    and l.details_json -> 'meta' ->> 'tx_hash' = w.tx_hash)\n"
+        "   or (l.action = 'WITHDRAWAL_WALLET_SEND_CONFIRMED'\n"
+        "    and right(l.details_json ->> 'details', length('; tx_hash=' || w.tx_hash))\n"
+        "       = '; tx_hash=' || w.tx_hash))\n"
+        " )) ,\n"
+        "series as (\n"
+        " select date_trunc(:bucket, processed_at, 'UTC') as bucket_ts, sum(amount) as amount\n"
+        " from paid group by bucket_ts\n"
+        ")\n"
+        "select p.period_end,\n"
+        " coalesce((select sum(amount) from paid), 0) as paid_total_efhc,\n"
+        f" coalesce((select sum(amount) from {CORE_SCHEMA}.withdraw_requests\n"
+        "          where status = 'PENDING'), 0) as pending_total_efhc,\n"
+        " coalesce((select jsonb_agg(jsonb_build_object(\n"
+        "   'bucket', to_char(bucket_ts at time zone 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"'),\n"
+        "   'amount_efhc', amount::text) order by bucket_ts) from series), '[]'::jsonb)\n"
+        " as confirmed_paid_dynamics\n"
+        "from period p"
+    )
+    return await _first_mapping(
+        db, query, {"hours": int(range_hours), "bucket": bucket}
+    )

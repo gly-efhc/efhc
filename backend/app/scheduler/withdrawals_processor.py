@@ -20,6 +20,7 @@ from datetime import timedelta
 
 from app.core.database_core import db_session
 from app.core.logging_core import get_logger
+from app.services.admin.admin_withdrawals_service import run_network_reconciliation_once
 from app.lib.time import utcnow
 from app.services.scheduler_maintenance_service import read_pending_withdrawals
 from app.services.admin.admin_notifications import AdminNotifier
@@ -91,4 +92,4 @@ async def run_once() -> dict[str, int]:
         }
 
 
-__all__ = ["run_once"]
+__all__ = ["run_once", "run_network_reconciliation_once"]

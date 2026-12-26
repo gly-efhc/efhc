@@ -1,0 +1,244 @@
+from __future__ import annotations
+
+from decimal import Decimal
+from unittest.mock import AsyncMock
+
+import pytest
+from sqlalchemy import text
+
+from app.services.admin import admin_withdrawals_service as service
+from app.services.admin.admin_rbac import AdminRole, AdminUser, EFHC_SUPERADMIN_GLOBAL_ID
+
+pytestmark = pytest.mark.asyncio
+SENDER = "0:" + "ab" * 32
+RECIPIENT = "0:" + "cd" * 32
+RECEIPT = "ef" * 32
+ADMIN = AdminUser(id=1, global_id=EFHC_SUPERADMIN_GLOBAL_ID, role=AdminRole.SUPERADMIN)
+
+
+async def _claim(db, *, key: str, sender: str = SENDER, gid: int = 8000000071):
+    await db.execute(text("""
+        INSERT INTO efhc_core.users
+        (global_id, username, is_vip, is_active, main_balance, bonus_balance,
+         total_generated_kwh, exchanged_kwh_total, created_at, updated_at)
+        VALUES (:gid, 'payout-proof-admin', false, true, 0, 0, 0, 0, NOW(), NOW())
+        ON CONFLICT (global_id) DO NOTHING
+    """), {"gid": ADMIN.global_id})
+    await db.execute(text("""
+        INSERT INTO efhc_core.users
+        (global_id, username, is_vip, is_active, main_balance, bonus_balance,
+         total_generated_kwh, exchanged_kwh_total, created_at, updated_at)
+        VALUES (:gid, :username, false, true, 90, 0, 0, 0, NOW(), NOW())
+    """), {"gid": gid, "username": f"payout-proof-{gid}"})
+    wid = (await db.execute(text("""
+        INSERT INTO efhc_core.withdraw_requests
+        (global_id, amount, status, idempotency_key, hold_done, refund_done,
+         external_address, created_at, updated_at)
+        VALUES (:gid, 10, 'PENDING', :key, true, false, :recipient, NOW(), NOW())
+        RETURNING id
+    """), {"gid": gid, "key": key, "recipient": RECIPIENT})).scalar_one()
+    await db.commit()
+    return int(wid), service.WithdrawalPayoutReserveRequest(sender_wallet_address=sender)
+
+
+async def _state(db, wid):
+    return (await db.execute(text("""
+        SELECT status, hold_done, refund_done, payout_ref, tx_hash,
+               processing_idempotency_key
+          FROM efhc_core.withdraw_requests WHERE id=:wid
+    """), {"wid": wid})).one()
+
+
+async def test_self_payout_never_gets_reservation(db_session):
+    wid, req = await _claim(db_session, key="payout-self-proof", sender=RECIPIENT)
+    with pytest.raises(service.EfhcConflictError, match="SELF_PAYOUT"):
+        await service.WithdrawalsService.reserve_payout_attempt(
+            db_session, withdrawal_id=wid, req=req, idempotency_key="reserve-self", admin=ADMIN)
+    await db_session.rollback()
+    row = await _state(db_session, wid)
+    assert row.status == "PENDING" and row.payout_ref is None and row.processing_idempotency_key is None
+
+
+@pytest.mark.parametrize("result", [None, "receipt", "provider_error"])
+async def test_network_reconciliation_preserves_hold_and_uses_exact_intent(db_session, monkeypatch, result):
+    wid, req = await _claim(db_session, key="payout-network-proof")
+    reservation = await service.WithdrawalsService.reserve_payout_attempt(
+        db_session, withdrawal_id=wid, req=req, idempotency_key="reserve-network-proof", admin=ADMIN)
+    assert reservation["safe_to_send"] is True
+    assert 0 < int(reservation["query_id"]) < 2**64
+    assert reservation["valid_until"] > 0
+    replay = await service.WithdrawalsService.reserve_payout_attempt(
+        db_session, withdrawal_id=wid, req=req, idempotency_key="reserve-network-proof", admin=ADMIN)
+    assert replay["safe_to_send"] is False
+    before = await _state(db_session, wid)
+    await db_session.rollback()
+    if result == "receipt":
+        # A changed/revoked current role cannot prevent recording an already
+        # executed exact payout; reserve was authenticated earlier.
+        def denied_current_role(*args, **kwargs):
+            raise PermissionError("current admin role revoked")
+        monkeypatch.setattr(service.RBAC, "require_role", denied_current_role)
+    checkpoint = {"covered": None, "anchor": None, "cursor": None, "candidates": []}
+    proof = AsyncMock(return_value=(checkpoint, (RECEIPT, "ab" * 32) if result == "receipt" else None))
+    if result == "provider_error":
+        proof.side_effect = RuntimeError("provider unavailable")
+    monkeypatch.setattr(service, "discover_reserved_payout_receiver", proof)
+    monkeypatch.setattr(service, "_deliver_withdraw_notifications_after_commit", AsyncMock())
+    if result == "provider_error":
+        with pytest.raises(RuntimeError, match="provider unavailable"):
+            await service.WithdrawalsService.reconcile_payout(db_session, withdrawal_id=wid)
+        await db_session.rollback()
+    else:
+        await service.WithdrawalsService.reconcile_payout(db_session, withdrawal_id=wid)
+    after = await _state(db_session, wid)
+    assert proof.await_args.kwargs["query_id"] == int(reservation["query_id"])
+    assert proof.await_args.kwargs["sender"] == SENDER
+    assert proof.await_args.kwargs["recipient"] == RECIPIENT
+    assert proof.await_args.kwargs["amount_atomic"] == Decimal("1000000000")
+    assert after.hold_done and not after.refund_done
+    if result == "receipt":
+        assert after.status == "PAID" and after.tx_hash == RECEIPT
+        await service.WithdrawalsService.reconcile_payout(db_session, withdrawal_id=wid)
+        assert proof.await_count == 1
+    else:
+        assert after == before
+    progress = (await db_session.execute(text("SELECT value FROM efhc_core.app_settings WHERE key=:key"),
+        {"key": f"payout.chain.progress.{wid}.{reservation['query_id']}"})).scalar_one_or_none()
+    if result is None:
+        assert progress is not None
+        await service.WithdrawalsService.reconcile_payout(db_session, withdrawal_id=wid)
+        assert proof.await_args.kwargs["progress"] == checkpoint
+        assert await _state(db_session, wid) == before
+    else:
+        assert progress is None
+    balance = (await db_session.execute(text(
+        "SELECT main_balance FROM efhc_core.users WHERE global_id=8000000071"
+    ))).scalar_one()
+    assert balance == Decimal("90")
+
+
+@pytest.mark.parametrize("operation_name", ["admin_mark_paid_operation", "admin_approve_operation"])
+async def test_legacy_http_operations_cannot_finalize_payout(operation_name):
+    from app.services.admin import admin_withdraw_operations_service as operations
+
+    db = AsyncMock()
+    with pytest.raises(operations.WithdrawOperationError) as exc:
+        await getattr(operations, operation_name)(db, request_id=1, admin=ADMIN,
+            payload={"confirmation_mode": "manual", "reason": "fixture"},
+            idempotency_key="legacy")
+    assert exc.value.status_code == 409
+    assert exc.value.detail == "WITHDRAWAL_SCHEDULER_CONFIRMATION_ONLY"
+    db.execute.assert_not_called()
+    db.commit.assert_not_called()
+
+
+async def test_finalized_predecessor_resume_no_gap_and_late_head(monkeypatch):
+    from contextlib import asynccontextmanager
+    from app.integrations import ton_sdk_payout_receipt as receipt
+
+    root, file = "11" * 32, "22" * 32
+    head = {"workchain": -1, "shard": "8000000000000000", "seqno": 10,
+            "root_hash": root, "file_hash": file, "gen_utime": 200}
+    def digest(n):
+        return f"{n:064x}"
+    rows = {digest(n): {"hash": digest(n), "lt": str(n), "now": 110 + n,
+        "account": SENDER, "prev_trans_hash": digest(n - 1), "prev_trans_lt": str(n - 1)}
+        for n in range(1, 8)}
+    reads = []
+    tip = {"n": 6}
+    class Reader:
+        async def native_page(self, *args, **kwargs):
+            return {"transactions": []}
+        async def masterchain_head(self):
+            return {"last": head}
+        async def historical_account_state(self, *args, **kwargs):
+            return {"block_id": head, "last_transaction_id": {"hash": digest(tip["n"]), "lt": str(tip["n"])}}
+        async def historical_masterchain_block(self, seqno):
+            return {"blocks": [head]}
+        async def exact_transaction(self, key):
+            reads.append(key)
+            return {"transactions": [rows[key]]} if key in rows else {"transactions": []}
+
+    @asynccontextmanager
+    async def reader(*args, **kwargs):
+        yield Reader()
+    monkeypatch.setattr(receipt, "open_provider_reader", reader)
+    monkeypatch.setattr(receipt, "_finality_for_transaction", AsyncMock(return_value=10))
+    monkeypatch.setattr(receipt, "masterchain_head_seqno", lambda *args, **kwargs: head["seqno"])
+    monkeypatch.setattr(receipt, "_candidate_commitments", lambda row, **kwargs: {digest(99)} if row["lt"] == "7" else set())
+    resolve = AsyncMock(return_value=RECEIPT)
+    monkeypatch.setattr(receipt, "resolve_external_payout_receiver", resolve)
+    args = {"sender": SENDER, "recipient": RECIPIENT, "amount_atomic": Decimal("1000000000"),
+            "query_id": 1, "issued_at": 100, "valid_until": 700, "now": 200}
+    # A gap after two verified rows preserves the exact next predecessor,
+    # rather than repeating the verified prefix or skipping the missing row.
+    interrupted_row = rows.pop(digest(4))
+    partial, match = await receipt.discover_reserved_payout_receiver(**args)
+    assert match is None and partial["cursor"][:2] == [digest(4), 4]
+    assert reads == [digest(6), digest(5), digest(4)]
+    rows[digest(4)] = interrupted_row
+    reads.clear()
+    first, match = await receipt.discover_reserved_payout_receiver(**args)
+    assert match is None and first["cursor"][:2] == [digest(2), 2]
+    assert reads == [digest(n) for n in (6, 5, 4, 3)]
+    original = rows.pop(digest(2))
+    with pytest.raises(ValueError, match="missing or ambiguous"):
+        await receipt.discover_reserved_payout_receiver(**args, progress=first)
+    assert first["cursor"][:2] == [digest(2), 2]
+    rows[digest(2)] = original
+    second, match = await receipt.discover_reserved_payout_receiver(**args, progress=first)
+    assert match is None and second["covered"][:2] == [digest(6), 6] and second["cursor"] is None
+    assert reads[-2:] == [digest(2), digest(1)]
+    head.update(seqno=11, gen_utime=201, root_hash="33" * 32, file_hash="44" * 32)
+    prior_reads = len(reads)
+    refreshed, match = await receipt.discover_reserved_payout_receiver(**args, progress=second)
+    assert match is None and refreshed["covered"][:3] == [digest(6), 6, 11]
+    assert len(reads) == prior_reads  # same last tx, no repeated chain traversal
+    tip["n"] = 7  # later confirmed transfer remains eligible, not time-filtered out
+    head.update(seqno=12, gen_utime=202, root_hash="55" * 32, file_hash="66" * 32)
+    third, match = await receipt.discover_reserved_payout_receiver(**args, progress=refreshed)
+    assert match == (RECEIPT, digest(99))
+    assert third["covered"][:2] == [digest(7), 7]
+    assert resolve.await_count == 1
+
+
+async def test_network_reconciliation_registered_in_existing_scheduler_only():
+    from app.services.scheduler_service import SchedulerService
+    from app.scheduler import withdrawals_processor
+
+    scheduler = SchedulerService()
+    scheduler.register_defaults()
+    assert "withdrawals_network_reconciliation" in scheduler.registered_job_names
+    assert "withdrawals_processor" not in scheduler.registered_job_names
+    assert withdrawals_processor.run_network_reconciliation_once is not withdrawals_processor.run_once
+
+
+async def test_duplicate_confirmed_receipt_cannot_settle_two_claims(db_session, monkeypatch):
+    checkpoint = {"covered": None, "anchor": None, "cursor": None, "candidates": []}
+    proof = AsyncMock(return_value=(checkpoint, (RECEIPT, "ab" * 32)))
+    monkeypatch.setattr(service, "discover_reserved_payout_receiver", proof)
+    monkeypatch.setattr(service, "_deliver_withdraw_notifications_after_commit", AsyncMock())
+    first, req = await _claim(db_session, key="payout-duplicate-first")
+    await service.WithdrawalsService.reserve_payout_attempt(
+        db_session, withdrawal_id=first, req=req, idempotency_key="reserve-duplicate-first", admin=ADMIN)
+    await service.WithdrawalsService.reconcile_payout(db_session, withdrawal_id=first)
+    second, req = await _claim(db_session, key="payout-duplicate-second", gid=8000000072)
+    await service.WithdrawalsService.reserve_payout_attempt(
+        db_session, withdrawal_id=second, req=req, idempotency_key="reserve-duplicate-second", admin=ADMIN)
+    with pytest.raises(service.EfhcConflictError, match="ALREADY_USED"):
+        await service.WithdrawalsService.reconcile_payout(db_session, withdrawal_id=second)
+    await db_session.rollback()
+    assert (await _state(db_session, first)).status == "PAID"
+    row = await _state(db_session, second)
+    assert row.status == "PENDING" and row.hold_done and not row.refund_done and row.tx_hash is None
+
+
+async def test_public_service_compatibility_methods_are_retired():
+    db = AsyncMock()
+    for method in (service.WithdrawalsService.mark_withdrawal_paid,
+                   service.WithdrawalsService.approve_withdrawal):
+        with pytest.raises(service.EfhcConflictError, match="SCHEDULER_CONFIRMATION_ONLY"):
+            await method(db, withdrawal_id=1, req=service.WithdrawalApproveRequest(
+                idempotency_key="fixture", confirmation_mode="manual", reason="fixture"), admin=ADMIN)
+    db.execute.assert_not_called()
+    db.commit.assert_not_called()

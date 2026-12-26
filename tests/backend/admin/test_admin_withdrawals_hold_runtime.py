@@ -3,6 +3,7 @@ from __future__ import annotations
 # ruff: noqa: E402,I001
 
 from decimal import Decimal
+from unittest.mock import AsyncMock
 
 import pytest
 
@@ -10,10 +11,8 @@ sqlalchemy = pytest.importorskip("sqlalchemy")
 text = sqlalchemy.text
 
 from app.services.admin.admin_rbac import AdminRole, AdminUser, EFHC_SUPERADMIN_GLOBAL_ID  # noqa: E402
-from app.services.admin.admin_withdrawals_service import (  # noqa: E402
-    WithdrawalApproveRequest,
-    WithdrawalsService,
-)
+from app.services.admin import admin_withdrawals_service as payout_service  # noqa: E402
+from app.services.admin.admin_withdrawals_service import WithdrawalsService  # noqa: E402
 
 pytestmark = pytest.mark.asyncio
 
@@ -188,18 +187,33 @@ async def _insert_admin_actor(db) -> None:
     )
 
 
-def _approve_req(key: str) -> WithdrawalApproveRequest:
-    # These tests exercise hold/balance finalization, not external wallet transport.
-    # Wallet finalization now requires a prior payout reservation plus verified
-    # on-chain tx evidence, so use the explicit manual path here.
-    return WithdrawalApproveRequest(
-        idempotency_key=key,
-        confirmation_mode="manual",
-        reason="runtime hold-repair test",
-    )
+async def _legacy_signed_claim(db, wid: int, key: str, monkeypatch) -> None:
+    """Historical confirmed transfer with an uncompleted internal hold."""
+    sender = "0:" + "ab" * 32
+    reservation = payout_service._PayoutReservationContext(
+        admin_global_id=_admin().global_id, withdrawal_id=wid, sender_wallet_address=sender)
+    ref = payout_service._message_reservation_ref(reservation, "ac" * 32)
+    await db.execute(text("""
+        UPDATE efhc_core.withdraw_requests
+           SET payout_ref=:ref, processing_idempotency_key=:key
+         WHERE id=:wid AND status='PENDING'
+    """), {"ref": ref, "key": key, "wid": wid})
+    original_ref = payout_service._build_payout_reservation_ref(admin_global_id=_admin().global_id,
+        sender_wallet_address=sender, withdrawal_id=wid)
+    row = (await db.execute(text("SELECT external_address, amount FROM efhc_core.withdraw_requests WHERE id=:wid"),
+                            {"wid": wid})).one()
+    await payout_service.AdminLogger.write(db, actor_global_id=_admin().global_id, admin_id=_admin().id,
+        action="WITHDRAWAL_PAYOUT_ATTEMPT_RESERVED", entity="withdrawal", entity_id=wid,
+        details=f"payout_ref={original_ref}; sender_wallet={sender}; recipient={row.external_address}; "
+                f"amount={payout_service.format_decimal_str(payout_service.d8(row.amount), payout_service.EFHC_DECIMALS)}",
+        required=True)
+    await db.commit()
+    monkeypatch.setattr(payout_service, "resolve_external_payout_receiver",
+                        AsyncMock(return_value="ef" * 32))
+    monkeypatch.setattr(payout_service, "_deliver_withdraw_notifications_after_commit", AsyncMock())
 
 
-async def test_проверка_withdraw_hold_repair_approve_no_typeerror(db_session):
+async def test_проверка_withdraw_hold_repair_approve_no_typeerror(db_session, monkeypatch):
     await _insert_admin_actor(db_session)
     global_id = 5_112_010_001
     tg_id = 511201
@@ -217,15 +231,12 @@ async def test_проверка_withdraw_hold_repair_approve_no_typeerror(db_ses
         amount="10.00000000",
         idempotency_key="wd-hold-repair-1",
     )
+    await _legacy_signed_claim(db_session, wid, "approve-hold-repair-1", monkeypatch)
     before_main, before_bonus = await _balances_pair(db_session, global_id)
     before_bank = await _bank_balance(db_session)
 
-    result = await WithdrawalsService.approve_withdrawal(
-        db_session,
-        withdrawal_id=wid,
-        req=_approve_req("approve-hold-repair-1"),
-        admin=_admin(),
-    )
+    result = await WithdrawalsService.reconcile_payout(
+        db_session, withdrawal_id=wid)
 
     assert result["ok"] is True
     row = await _withdraw_row(db_session, wid)
@@ -242,12 +253,7 @@ async def test_проверка_withdraw_hold_repair_approve_no_typeerror(db_ses
     assert after_bonus == before_bonus
     assert after_bank == before_bank + Decimal("10.00000000")
 
-    replay = await WithdrawalsService.approve_withdrawal(
-        db_session,
-        withdrawal_id=wid,
-        req=_approve_req("approve-hold-repair-1"),
-        admin=_admin(),
-    )
+    replay = await WithdrawalsService.reconcile_payout(db_session, withdrawal_id=wid)
     assert replay["ok"] is True
     assert await _transfer_count(
         db_session,
@@ -256,7 +262,7 @@ async def test_проверка_withdraw_hold_repair_approve_no_typeerror(db_ses
 
 
 async def test_проверка_withdraw_hold_repair_insufficient_balance_is_friendly(
-    db_session,
+    db_session, monkeypatch,
 ):
     await _insert_admin_actor(db_session)
     global_id = 5_112_020_001
@@ -275,15 +281,12 @@ async def test_проверка_withdraw_hold_repair_insufficient_balance_is_fri
         amount="10.00000000",
         idempotency_key="wd-hold-repair-low-main",
     )
+    await _legacy_signed_claim(db_session, wid, "approve-low-main", monkeypatch)
     before = await _balances_pair(db_session, global_id)
 
     with pytest.raises(ValueError) as excinfo:
-        await WithdrawalsService.approve_withdrawal(
-            db_session,
-            withdrawal_id=wid,
-            req=_approve_req("approve-low-main"),
-            admin=_admin(),
-        )
+        await WithdrawalsService.reconcile_payout(
+            db_session, withdrawal_id=wid)
 
     assert "TypeError" not in str(excinfo.value)
     assert "Недостаточно средств" in str(excinfo.value)

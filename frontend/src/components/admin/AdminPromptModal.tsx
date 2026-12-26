@@ -8,6 +8,7 @@ export type AdminPromptField = {
   label: string;
   placeholder?: string;
   type?: "text" | "number" | "textarea";
+  readOnly?: boolean;
 };
 
 export function AdminPromptModal(props: {
@@ -17,6 +18,7 @@ export function AdminPromptModal(props: {
   fields: AdminPromptField[];
   values: Record<string, string>;
   busy?: boolean;
+  feedback?: string | null;
   submitDisabled?: boolean;
   onChange: (key: string, value: string) => void;
   onClose: () => void;
@@ -48,8 +50,9 @@ export function AdminPromptModal(props: {
                   className="efhc-input min-h-24"
                   placeholder={field.placeholder}
                   value={value}
+                  readOnly={field.readOnly}
                   onChange={(e) => {
-                    props.onChange(field.key, e.target.value);
+                    if (!field.readOnly) props.onChange(field.key, e.target.value);
                   }}
                 />
               ) : (
@@ -62,14 +65,16 @@ export function AdminPromptModal(props: {
                   }
                   placeholder={field.placeholder}
                   value={value}
+                  readOnly={field.readOnly}
                   onChange={(e) => {
-                    props.onChange(field.key, e.target.value);
+                    if (!field.readOnly) props.onChange(field.key, e.target.value);
                   }}
                 />
               )}
             </label>
           );
         })}
+        {props.feedback ? <p role="alert" data-admin-feedback="error">{props.feedback}</p> : null}
         <div className="flex gap-2 pt-1">
           <Button variant="secondary" onClick={props.onClose}>
             {t("common.cancel")}

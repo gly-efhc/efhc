@@ -4737,6 +4737,16 @@
               }
             ],
             "title": "Empty Reason"
+          },
+          "payout_analytics": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AdminPayoutAnalyticsOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -5596,6 +5606,58 @@
           "numbers"
         ],
         "title": "AdminOwnedVipNumbersOut"
+      },
+      "AdminPayoutAnalyticsOut": {
+        "properties": {
+          "paid_total_efhc": {
+            "type": "string",
+            "pattern": "^\\d+\\.\\d{8}$",
+            "title": "Paid Total Efhc"
+          },
+          "pending_total_efhc": {
+            "type": "string",
+            "pattern": "^\\d+\\.\\d{8}$",
+            "title": "Pending Total Efhc"
+          },
+          "confirmed_paid_dynamics": {
+            "items": {
+              "$ref": "#/components/schemas/AdminPayoutAnalyticsPoint"
+            },
+            "type": "array",
+            "title": "Confirmed Paid Dynamics"
+          },
+          "period_end": {
+            "type": "string",
+            "title": "Period End"
+          }
+        },
+        "type": "object",
+        "required": [
+          "paid_total_efhc",
+          "pending_total_efhc",
+          "confirmed_paid_dynamics",
+          "period_end"
+        ],
+        "title": "AdminPayoutAnalyticsOut"
+      },
+      "AdminPayoutAnalyticsPoint": {
+        "properties": {
+          "bucket": {
+            "type": "string",
+            "title": "Bucket"
+          },
+          "amount_efhc": {
+            "type": "string",
+            "pattern": "^\\d+\\.\\d{8}$",
+            "title": "Amount Efhc"
+          }
+        },
+        "type": "object",
+        "required": [
+          "bucket",
+          "amount_efhc"
+        ],
+        "title": "AdminPayoutAnalyticsPoint"
       },
       "AdminShopItemOut": {
         "properties": {
@@ -14537,6 +14599,11 @@
           "is_vip": {
             "type": "boolean",
             "title": "Is Vip"
+          },
+          "payout_pending_confirmation": {
+            "type": "boolean",
+            "title": "Payout Pending Confirmation",
+            "default": false
           },
           "payout_asset": {
             "type": "string",
