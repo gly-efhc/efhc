@@ -1,5 +1,4 @@
 import type { TonConnectUI } from "@tonconnect/ui";
-import { UserRejectsError } from "@tonconnect/sdk";
 import type { Lang } from "./i18n";
 import { assertFreshTonProofChallenge } from "./ton/ton-proof-challenge";
 import {
@@ -56,7 +55,9 @@ export class TonConnectUserRejectedError extends Error {
 // Only the SDK's concrete UserRejectsError or the exact RPC response code
 // qualifies as an explicit refusal. Message text is presentation-only.
 export function isExplicitTonConnectRpcRejection(error: unknown): boolean {
-  if (typeof UserRejectsError === "function" && error instanceof UserRejectsError) return true;
+  // The SDK class may be supplied by a distinct dependency instance. Match
+  // its Error prototype exactly, never a caller-controlled name/message field.
+  if (error instanceof Error && Object.getPrototypeOf(error)?.constructor?.name === "UserRejectsError") return true;
   if (!error || typeof error !== "object") return false;
   const value = error as { code?: unknown; walletError?: { code?: unknown } };
   return (value.walletError?.code ?? value.code) === 300;
