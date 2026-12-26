@@ -13,10 +13,11 @@ function buildBodyBase64(args: {
   amountUnits: bigint;
   recipientOwnerAddress: string;
   responseDestination: string;
+  queryId?: bigint;
 }): string {
   const body = beginCell()
     .storeUint(0x0f8a7ea5, 32)
-    .storeUint(0n, 64)
+    .storeUint(args.queryId ?? 0n, 64)
     .storeCoins(args.amountUnits)
     .storeAddress(Address.parse(args.recipientOwnerAddress))
     .storeAddress(Address.parse(args.responseDestination))
@@ -132,3 +133,25 @@ export async function buildEfhcWithdrawTonConnectTx(args: {
 }
 
 export const EFHC_WITHDRAW_DECIMALS = EFHC_JETTON_DECIMALS;
+
+
+/** Bind a pre-built transport to the one server-issued payout intent. */
+export function bindEfhcWithdrawPayoutIntent(
+  tx: TonWalletRawTransaction | TonWalletStructuredTransaction,
+  args: { queryId: string; validUntil: number; sender: string; recipient: string; amountEfhc: string },
+): TonWalletRawTransaction | TonWalletStructuredTransaction {
+  if (!/^\d{1,20}$/.test(args.queryId) || !Number.isSafeInteger(args.validUntil) ||
+      args.validUntil <= Math.floor(Date.now() / 1000)) throw new Error("WITHDRAWAL_PAYOUT_INTENT_INVALID");
+  const nonce = BigInt(args.queryId);
+  if (nonce <= 0n || nonce >= 2n ** 64n) throw new Error("WITHDRAWAL_PAYOUT_INTENT_INVALID");
+  if (Address.parse(args.sender).equals(Address.parse(args.recipient))) throw new Error("WITHDRAWAL_SELF_PAYOUT_FORBIDDEN");
+  if (tx.items) {
+    return { ...tx, validUntil: args.validUntil, from: args.sender,
+      items: tx.items.map((item) => ({ ...item, queryId: args.queryId })) };
+  }
+  return { ...tx, validUntil: args.validUntil, from: args.sender,
+    messages: tx.messages.map((message) => ({ ...message, payload: buildBodyBase64({
+      amountUnits: parseEfhcJettonD8(args.amountEfhc), recipientOwnerAddress: args.recipient,
+      responseDestination: args.sender, queryId: nonce,
+    }) })) };
+}

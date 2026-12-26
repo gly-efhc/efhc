@@ -179,7 +179,7 @@
     "/withdraw/{request_id}",
     "/withdraw/{request_id}/cancel"
   ],
-  "frontend_page_count": 40,
+  "frontend_page_count": 41,
   "required_frontend_pages": [
     "frontend/src/pages/404.tsx",
     "frontend/src/pages/500.tsx",
@@ -203,6 +203,7 @@
     "frontend/src/pages/admin/tasks.tsx",
     "frontend/src/pages/admin/users.tsx",
     "frontend/src/pages/admin/withdrawals.tsx",
+    "frontend/src/pages/admin/withdrawals/analytics.tsx",
     "frontend/src/pages/ads.tsx",
     "frontend/src/pages/app.tsx",
     "frontend/src/pages/browser-shop.tsx",

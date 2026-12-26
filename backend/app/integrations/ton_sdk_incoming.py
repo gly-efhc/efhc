@@ -30,7 +30,7 @@ def configured_jetton_masters() -> dict[str, str]:
 
 
 async def lookup_exact_sdk_incoming(
-    wallet: str, tx_hash: str, *, efhc_only: bool = False,
+    wallet: str, tx_hash: str, *, efhc_only: bool = False, budget: ProviderPassBudget | None = None,
 ) -> TonAPIEvent | None:
     """Return the independently proven receiver without rewriting its stored key.
 
@@ -44,7 +44,8 @@ async def lookup_exact_sdk_incoming(
     settings = get_settings()
     expected = ({"EFHC": canonicalize_ton_address(settings.EFHC_JETTON_MASTER_ADDRESS)}
                 if efhc_only else configured_jetton_masters())
-    budget = ProviderPassBudget.start()
+    shared = budget is not None
+    budget = budget or ProviderPassBudget.start()
 
     async def lookup(provider: Provider):
         async with open_provider_reader(provider, budget=budget) as reader:
@@ -53,7 +54,16 @@ async def lookup_exact_sdk_incoming(
                 masters=expected, tx_hash=tx_hash, budget=budget, jetton_only=efhc_only,
             )
 
-    results = await asyncio.gather(lookup("tonapi"), lookup("toncenter"), return_exceptions=True)
+    results: list[TonAPIEvent | BaseException | None]
+    if shared:
+        results = []
+        for provider in ("tonapi", "toncenter"):
+            try:
+                results.append(await lookup(provider))
+            except Exception as exc:
+                results.append(exc)
+    else:
+        results = await asyncio.gather(lookup("tonapi"), lookup("toncenter"), return_exceptions=True)
     proven = [x for x in results if isinstance(x, TonAPIEvent)]
     if proven:
         if any(x != proven[0] for x in proven[1:]):

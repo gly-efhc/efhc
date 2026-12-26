@@ -15,7 +15,6 @@ import { AdminPromptModal } from "../../components/admin/AdminPromptModal";
 import { AdminListShell } from "../../components/admin/AdminListShell";
 import { AdminListExpandControl, useAdminListWindow } from "../../components/admin/AdminListWindow";
 import { AdminWithdrawalsMobileDecisionPanel } from "../../components/admin/AdminWithdrawalsMobileDecisionPanel";
-import { AdminWithdrawalsDashboardRuntime } from "../../components/admin/AdminWithdrawalsDashboardRuntime";
 import { AdminKpiCard } from "../../components/admin/AdminDashboardUiKit";
 import { Button } from "../../components/ui/Button";
 import { Modal } from "../../components/ui/Modal";
@@ -23,8 +22,6 @@ import {
   adminPath,
   ADMIN_REPORTS_WITHDRAWALS_PATH,
   ADMIN_WITHDRAWALS_PATH,
-  ADMIN_WITHDRAWALS_REQUEST_ID_APPROVE_PATH,
-  ADMIN_WITHDRAWALS_REQUEST_ID_MARK_PAID_PATH,
   ADMIN_WITHDRAWALS_REQUEST_ID_PAYOUT_RESERVE_PATH,
   ADMIN_WITHDRAWALS_REQUEST_ID_PAYOUT_EVIDENCE_PATH,
   ADMIN_WITHDRAWALS_REQUEST_ID_PAYOUT_RESERVATION_PATH,
@@ -49,18 +46,16 @@ import { formatD8ToHuman } from "../../lib/format";
 import { downloadNativeAdminLog } from "../../services/adminLogExport.service";
 import { isGlobalId, parseGlobalId, type GlobalId } from "../../types/identity";
 import {
-  adminWithdrawOutcomeLabel,
   adminWithdrawStatusLabel,
 } from "../../lib/humanLabels";
 import {
+  bindEfhcWithdrawPayoutIntent,
   buildEfhcWithdrawStructuredJettonTx,
   buildEfhcWithdrawTonConnectTx,
   tonConnectWalletSupportsJettonItems,
 } from "../../lib/ton/efhc-withdraw-transfer";
 import { TelegramEmptyState } from "../../components/ui/telegram/TelegramEmptyState";
 import { TelegramInfoBlock } from "../../components/ui/telegram/TelegramInfoBlock";
-import { TelegramSectionRow } from "../../components/ui/telegram/TelegramSectionRow";
-import { TelegramStatusBadge } from "../../components/ui/telegram/TelegramStatusBadge";
 import { adminSafeLoadError, adminUiErrorMessage } from "../../lib/adminError";
 import { useWalletProvider } from "../../lib/wallet-provider";
 import { getAuthAuthorizationHeader } from "../../lib/auth-session";
@@ -68,7 +63,7 @@ import { isDbId, type DbId } from "../../types/db-id";
 
 type Withdrawal = ReturnType<typeof parseAdminWithdrawalListResponse>[number];
 
-type PendingAction = { kind: "reject" | "manual-paid"; item: Withdrawal };
+type PendingAction = { kind: "reject"; item: Withdrawal };
 
 type WalletPayoutAttempt = {
   requestId: string;
@@ -162,6 +157,7 @@ function assertWithdrawalOwnerScope(rows: Withdrawal[], selectedGlobalId: string
   return rows;
 }
 
+
 type WithdrawalInvestigation = { globalId: GlobalId; requestId: DbId };
 
 export default function AdminWithdrawalsPage() {
@@ -179,6 +175,7 @@ export default function AdminWithdrawalsPage() {
 }
 
 function AdminWithdrawalsContent({ investigation }: { investigation?: WithdrawalInvestigation }) {
+  const router = useRouter();
   const adminApiRequest = useAdminLinkedTransport();
   const t = useT();
   const { openAdminPayoutWallet } = useContext(LayoutContext);
@@ -190,15 +187,9 @@ function AdminWithdrawalsContent({ investigation }: { investigation?: Withdrawal
   const [exporting, setExporting] = useState<WithdrawalExportFormat | "">("");
   const [exportError, setExportError] = useState<string | null>(null);
   const [items, setItems] = useState<Withdrawal[]>([]);
-  const [dashboardItems, setDashboardItems] = useState<Withdrawal[]>([]);
   const [dashboardReport, setDashboardReport] =
     useState<AdminDomainReportResponse | null>(null);
-  const [dashboardLoading, setDashboardLoading] = useState(false);
-  const [showExtraAnalytics, setShowExtraAnalytics] = useState(false);
   const [dashboardError, setDashboardError] = useState<string | null>(null);
-  const [dashboardUpdatedAt, setDashboardUpdatedAt] = useState<string | null>(
-    null,
-  );
   const [loading, setLoading] = useState(false);
   const [status, setStatus] = useState<string>("PENDING");
   const [vipOnly, setVipOnly] = useState(false);
@@ -319,43 +310,16 @@ function AdminWithdrawalsContent({ investigation }: { investigation?: Withdrawal
 
   async function loadDashboardSnapshots(readMode: "page" | "display-refresh" = "display-refresh") {
     if (investigation) return;
-    setDashboardLoading(true);
     setDashboardError(null);
     try {
-      const statuses = ["PENDING", "PAID", "REJECTED", "CANCELED"];
-      const [batches, report] = await Promise.all([
-        Promise.all(
-          statuses.map(async (nextStatus) => {
-            const q = new URLSearchParams();
-            if (selectedGlobalIdText) q.set("global_id", selectedGlobalIdText);
-            q.set("status", nextStatus);
-            if (vipOnly) q.set("vip_only", "true");
-            q.set("limit", "200");
-            q.set("offset", "0");
-            const raw = await adminApiRequest<unknown>(
-              `${ADMIN_WITHDRAWALS_PATH}?${q.toString()}`,
-              "GET", {}, readMode,
-            );
-            return assertWithdrawalOwnerScope(
-              parseAdminWithdrawalListResponse(raw),
-              selectedGlobalIdText,
-            );
-          }),
-        ),
-        adminApiRequest<AdminDomainReportResponse>(
-          `${ADMIN_REPORTS_WITHDRAWALS_PATH}?range_hours=168&bucket=day`,
-          "GET", {}, readMode,
-        ),
-      ]);
-      setDashboardItems(batches.flat());
+      const report = await adminApiRequest<AdminDomainReportResponse>(
+        `${ADMIN_REPORTS_WITHDRAWALS_PATH}?range_hours=168&bucket=day`,
+        "GET", {}, readMode,
+      );
       setDashboardReport(report);
-      setDashboardUpdatedAt(report.generated_at || new Date().toISOString());
     } catch (e: any) {
-      setDashboardItems([]);
       setDashboardReport(null);
       setDashboardError(adminSafeLoadError(e, t));
-    } finally {
-      setDashboardLoading(false);
     }
   }
 
@@ -397,6 +361,7 @@ function AdminWithdrawalsContent({ investigation }: { investigation?: Withdrawal
     setSelectedId(null);
     setDecisionOpen(false);
   }
+
 
   async function exportWithdrawalJournal(format: WithdrawalExportFormat) {
     if (exporting) return;
@@ -488,7 +453,7 @@ function AdminWithdrawalsContent({ investigation }: { investigation?: Withdrawal
   useEffect(() => {
     if (!restored) return;
     void loadDashboardSnapshots("page");
-  }, [vipOnly, restored, selectedGlobalIdText]);
+  }, [restored]);
 
   useEffect(() => {
     if (!restored) return;
@@ -514,6 +479,7 @@ function AdminWithdrawalsContent({ investigation }: { investigation?: Withdrawal
         `Сумма: ${formatD8ToHuman(pending.item.amount_efhc)} EFHCm`,
         `Кошелёк: ${pending.item.external_address || "—"}`,
         `Статус: ${adminWithdrawStatusLabel(pending.item.status)}`,
+        ...(previewLoading ? ["Предварительный результат: загрузка…"] : previewError ? ["Не удалось получить предварительный результат."] : preview?.request_id === pending.item.id && preview.preview_mode === (pending.kind === "reject" ? "reject" : "success") ? [`Что увидит пользователь: ${preview.bundle.comment.text}`] : []),
       ].join("\n")
     : "";
 
@@ -626,12 +592,8 @@ function AdminWithdrawalsContent({ investigation }: { investigation?: Withdrawal
     setWalletRouteNotice(null);
   }
 
-  function openManualPaid(item: Withdrawal) {
-    setPending({ kind: "manual-paid", item });
-    setConfirmForm({ reason: "" });
-  }
-
   function openReject(item: Withdrawal) {
+    setPreviewMode("reject");
     setPending({ kind: "reject", item });
     setConfirmForm({ reason: "" });
   }
@@ -654,32 +616,6 @@ function AdminWithdrawalsContent({ investigation }: { investigation?: Withdrawal
     setStatus("PAID");
     await load();
     await loadDashboardSnapshots();
-  }
-
-  async function finalizeConfirmedWalletPayout(
-    item: Withdrawal,
-    attempt: WalletPayoutAttempt,
-    receiptHash: string,
-  ) {
-    if (!/^[0-9a-f]{64}$/i.test(receiptHash)) {
-      throw new Error("WITHDRAWAL_ONCHAIN_EVIDENCE_REQUIRED");
-    }
-    const approveBody = ensureAdminWithdrawApproveRequest({
-      payout_ref: attempt.payoutRef,
-      tx_hash: receiptHash,
-      wallet_send_confirmed: true,
-      wallet_provider: attempt.walletProvider,
-      sender_wallet_address: attempt.senderWalletAddress,
-    });
-    const raw = await adminApiRequest<unknown>(
-      adminPath(ADMIN_WITHDRAWALS_REQUEST_ID_APPROVE_PATH, { request_id: item.id }),
-      "POST",
-      { idempotencyKey: attempt.idempotencyKey, body: approveBody },
-    );
-    if (String(readPayoutActionResult(raw).status) !== "PAID") {
-      throw new Error("WITHDRAWAL_PAYOUT_EVIDENCE_INVALID");
-    }
-    await refreshPaidCase(item);
   }
 
   async function submitPayoutEvidence(item: Withdrawal, attempt: WalletPayoutAttempt) {
@@ -723,47 +659,11 @@ function AdminWithdrawalsContent({ investigation }: { investigation?: Withdrawal
       throw new Error("WITHDRAWAL_PAYOUT_RESERVATION_INVALID");
     }
     const local = justConfirmed ?? walletPayoutAttemptFor(item.id);
-    if (local && (local.idempotencyKey !== reservation.idempotency_key ||
-        local.senderWalletAddress !== reservation.sender_wallet_address ||
-        (!reservation.external_message_hash && local.payoutRef !== reservation.payout_ref))) {
-      throw new Error("WITHDRAWAL_CONFIRMED_ATTEMPT_WITHOUT_SERVER_RESERVATION");
+    if (local && local.idempotencyKey === reservation.idempotency_key && local.payoutRef === reservation.payout_ref && local.senderWalletAddress === reservation.sender_wallet_address && local.boc && !reservation.external_message_hash) {
+      await submitPayoutEvidence(item, local);
     }
-    let attempt: WalletPayoutAttempt = {
-      requestId: String(item.id),
-      idempotencyKey: reservation.idempotency_key,
-      payoutRef: reservation.payout_ref,
-      walletProvider: reservation.wallet_provider || local?.walletProvider || "tonconnect-wallet",
-      senderWalletAddress: reservation.sender_wallet_address,
-      boc: reservation.external_message_hash ? null : local?.boc ?? null,
-      traceId: local?.traceId ?? null,
-      confirmedAt: local?.confirmedAt ?? new Date().toISOString(),
-    };
-    if (reservation.tx_hash) {
-      await finalizeConfirmedWalletPayout(item, attempt, reservation.tx_hash);
-      return;
-    }
-    if (!reservation.external_message_hash && !attempt.boc) {
-      setWalletRouteNotice("Повторная отправка заблокирована. Для существующей заявки нужно подтверждение ранее отправленной транзакции.");
-      return;
-    }
-    let evidence = await submitPayoutEvidence(item, attempt);
-    if (!evidence) return;
-    attempt = evidence.attempt;
-    if (evidence.txHash) {
-      await finalizeConfirmedWalletPayout(item, attempt, evidence.txHash);
-      return;
-    }
-    // Only the first call that stored a BOC needs a second lookup; every later
-    // retry is evidence-only and never calls the external wallet again.
-    if (!reservation.external_message_hash) {
-      evidence = await submitPayoutEvidence(item, attempt);
-      if (!evidence) return;
-      if (evidence.txHash) {
-        await finalizeConfirmedWalletPayout(item, evidence.attempt, evidence.txHash);
-        return;
-      }
-    }
-    setWalletRouteNotice("Платёж ожидает подтверждения сети. Нажмите «Проверить оплату», чтобы обновить статус. Повторной отправки не будет.");
+    setWalletRouteNotice(null);
+    await load();
   }
 
   async function executeWalletPayout(item: Withdrawal, senderWalletAddress: string, authorization: string) {
@@ -797,7 +697,13 @@ function AdminWithdrawalsContent({ investigation }: { investigation?: Withdrawal
     const reservation = await reserveServerPayoutAttempt(item, senderWalletAddress);
     // After exclusive reservation, a changed auth/sender never permits Send.
     if (!stillCurrent()) throw new Error("ADMIN_PAYOUT_SENDER_WALLET_MISMATCH");
-    const transactionResult = await sendTransaction(tx);
+    if (!reservation.query_id || !reservation.valid_until) throw new Error("WITHDRAWAL_PAYOUT_INTENT_INVALID");
+    const boundTx = bindEfhcWithdrawPayoutIntent(tx, {
+      queryId: reservation.query_id, validUntil: reservation.valid_until,
+      sender: reservation.sender_wallet_address!, recipient: reservation.recipient_external_address!,
+      amountEfhc: reservation.amount_efhc!,
+    });
+    const transactionResult = await sendTransaction(boundTx);
     const attempt: WalletPayoutAttempt = {
       requestId: String(item.id),
       idempotencyKey: reservation.idempotency_key!,
@@ -810,7 +716,8 @@ function AdminWithdrawalsContent({ investigation }: { investigation?: Withdrawal
     };
     rememberWalletPayoutAttempt(attempt);
     if (!attempt.boc) {
-      setWalletRouteNotice("Кошелёк не вернул подтверждение транзакции. Повторная отправка заблокирована.");
+      setWalletRouteNotice(null);
+      await load();
       return;
     }
     await recoverPayout(item, reservation, attempt);
@@ -894,6 +801,22 @@ function AdminWithdrawalsContent({ investigation }: { investigation?: Withdrawal
     return () => window.clearTimeout(timer);
   }, [walletRouteNotice]);
 
+  // Read-only refresh of the open pending request. Network proof and settlement
+  // are exclusively server scheduler work. A saved signed BOC can only bind evidence.
+  useEffect(() => {
+    if (!decisionOpen || !selected || selected.status !== "PENDING" ||
+        !(selected.payout_pending_confirmation || serverReservedIds[String(selected.id)])) return;
+    const item = selected;
+    const local = walletPayoutAttemptFor(item.id);
+    if (local?.boc) void getServerPayoutReservation(item).then((reservation) => recoverPayout(item, reservation)).catch(() => {});
+    let remaining = 4;
+    const timer = window.setInterval(() => {
+      if (remaining-- > 0) void load();
+      else window.clearInterval(timer);
+    }, 30_000);
+    return () => window.clearInterval(timer);
+  }, [decisionOpen, selected?.id, selected?.status, selected?.payout_pending_confirmation]);
+
   async function submitAction() {
     if (!pending) return;
     const item = pending.item;
@@ -902,35 +825,6 @@ function AdminWithdrawalsContent({ investigation }: { investigation?: Withdrawal
     setLoading(true);
     setError(null);
     try {
-      if (pending.kind === "manual-paid") {
-        const reservation = await getServerPayoutReservation(item);
-        const manualIdempotencyKey = reservation.reserved
-          ? reservation.idempotency_key
-          : newIdk(`admin-withdraw-paid-manual-${item.id}`);
-        if (!manualIdempotencyKey) {
-          throw new Error("WITHDRAWAL_PAYOUT_RESERVATION_INVALID");
-        }
-        const paidBody = ensureAdminWithdrawApproveRequest({
-          confirmation_mode: "manual",
-          reason,
-          comment_override: reason,
-          comment_auto_translated: false,
-        });
-        const paidOut = await adminApiRequest<unknown>(
-          adminPath(ADMIN_WITHDRAWALS_REQUEST_ID_MARK_PAID_PATH, {
-            request_id: item.id,
-          }),
-          "POST",
-          {
-            idempotencyKey: manualIdempotencyKey,
-            body: paidBody,
-          },
-        );
-        parseAdminWithdrawActionResponse(paidOut);
-        forgetWalletPayoutAttempt(item.id);
-        noteServerReservation(item.id, false);
-        setStatus("PAID");
-      } else {
         const rejectBody = ensureAdminWithdrawRejectRequest({
           reason,
           comment_override: reason,
@@ -948,7 +842,6 @@ function AdminWithdrawalsContent({ investigation }: { investigation?: Withdrawal
         forgetWalletPayoutAttempt(item.id);
         noteServerReservation(item.id, false);
         setStatus("REJECTED");
-      }
       setPending(null);
       setConfirmForm({ reason: "" });
       setDecisionOpen(false);
@@ -975,15 +868,16 @@ function AdminWithdrawalsContent({ investigation }: { investigation?: Withdrawal
           <Button variant="secondary" disabled={loading} onClick={() => void load()}>Обновить заявку</Button>
         </section>
       ) : <>
-      <div className="efhc-admin-withdraw-summary-grid" data-admin-withdraw-summary="true">
+      <div className="efhc-admin-withdraw-summary-grid efhc-admin-withdraw-mobile_kpis" data-admin-withdraw-summary="true">
         {([
           ["withdrawals-summary-total","Всего заявок","total_count"],
           ["withdrawals-summary-pending","В ожидании","pending_count"],
           ["withdrawals-summary-paid","Выплачено","paid_count"],
           ["withdrawals-summary-rejected","Отклонено","rejected_count"],
-        ] as const).map(([id,label,key]) => <AdminKpiCard key={id} instanceId={id} eamFamily="EAM-ADMIN-015" visualPrimitive="ADMIN_SUMMARY_KPI" label={label} value={dashboardReport?.snapshot?.[key] ?? "—"} />)}
+        ] as const).map(([id,label,key]) => <AdminKpiCard key={id} instanceId={id} eamFamily="EAM-ADMIN-015" visualPrimitive="ADMIN_SUMMARY_KPI" label={label} value={dashboardReport?.snapshot?.[key] ?? "—"} tone="neutral" />)}
       </div>
       {dashboardError ? <p role="status" data-admin-feedback="error">{dashboardError}</p> : null}
+      <Button variant="secondary" className="w-full" onClick={() => void router.push("/admin/withdrawals/analytics")}>Аналитика</Button>
 
       <section
         className="efhc-admin-withdrawals-tools-v439"
@@ -1061,7 +955,7 @@ function AdminWithdrawalsContent({ investigation }: { investigation?: Withdrawal
 
       </>}
 
-      <AdminListShell title={investigation ? "Заявка" : "Очередь заявок"}>
+      <AdminListShell title={investigation ? "Заявка" : "Очередь заявок"} >
         {!investigation ? (
           <AdminWithdrawalsMobileDecisionPanel
         compact
@@ -1091,7 +985,7 @@ function AdminWithdrawalsContent({ investigation }: { investigation?: Withdrawal
         onPreviewModeChange={setPreviewMode}
       />
         ) : null}
-      {error ? (
+      {!decisionOpen && error ? (
         <TelegramEmptyState
           title={t("admin.admin_withdraw_error_title")}
           detail={error || undefined}
@@ -1102,7 +996,7 @@ function AdminWithdrawalsContent({ investigation }: { investigation?: Withdrawal
       {!decisionOpen && walletRouteNotice ? <TelegramInfoBlock title="Оплата заявки" description={walletRouteNotice} /> : null}
 
       {loading ? <LoadingIndicator /> : null}
-      {!loading && items.length === 0 ? (
+      {!loading && !error && items.length === 0 ? (
         <TelegramEmptyState
           title={t("admin.admin_withdraw_empty_title")}
           detail={t("admin.admin_withdraw_empty_detail")}
@@ -1110,31 +1004,23 @@ function AdminWithdrawalsContent({ investigation }: { investigation?: Withdrawal
       ) : null}
         {items.length > 0 ? <>
           <div
-            className="efhc-admin-withdrawal-payout-cards"
             data-eam-family="EAM-ADMIN-015"
-            data-withdraw-payout-action="direct-wallet-with-details"
+            data-withdraw-payout-action="open-decision-modal"
           >
             <AdminCompactOperationList
               className="efhc-admin-withdrawal-payout-list"
               rows={withdrawalWindow.visibleItems.map((w) => ({
                 id: w.id,
-                operation: `#${w.id} · ${adminWithdrawStatusLabel(w.status)}`,
+                operation: `#${w.id} · ${w.status === "PENDING" && (w.payout_pending_confirmation || serverReservedIds[String(w.id)]) ? "Ожидает подтверждения" : adminWithdrawStatusLabel(w.status)}`,
                 amount: `${formatD8ToHuman(w.amount_efhc)} EFHCm`,
                 subject: adminGlobalIdCaption(w.global_id),
                 time: withdrawCompactDate(w.created_at),
-                action: (
-                  <span className="flex flex-wrap gap-2">
-                    {String(w.status).toUpperCase() === "PENDING" ? (
-                      <Button onClick={() => void payWithWallet(w)} disabled={loading || payingId !== null || Boolean(pendingWalletPayout.current)}>
-                        {payingId === w.id ? "Оплата…" : (serverReservedIds[String(w.id)] || walletPayoutAttemptFor(w.id)) ? "Проверить оплату" : "Оплатить"}
-                      </Button>
-                    ) : null}
-                    <Button variant="secondary" onClick={() => {
-                      setSelectedId(w.id);
-                      setDecisionOpen(true);
-                    }} disabled={payingId !== null}>Открыть</Button>
-                  </span>
-                ),
+                onClick: () => {
+                  if (payingId !== null || pendingWalletPayout.current) return;
+                  setSelectedId(w.id);
+                  setDecisionOpen(true);
+                },
+                ariaLabel: `Открыть заявку ${w.id}`,
                 active: decisionOpen && selectedId === w.id,
               }))}
             />
@@ -1151,215 +1037,63 @@ function AdminWithdrawalsContent({ investigation }: { investigation?: Withdrawal
         </> : null}
       </AdminListShell>
 
-      {!investigation ? <details className="efhc-admin-withdraw-extra-analytics" onToggle={event => setShowExtraAnalytics(event.currentTarget.open)}>
-        <summary>Аналитика выплат</summary>
-        {showExtraAnalytics ? (
-      <AdminWithdrawalsDashboardRuntime
-        items={dashboardItems}
-        statusSnapshot={dashboardReport?.snapshot ?? null}
-        currentItems={items}
-        selected={selected}
-        activeStatus={status}
-        vipOnly={vipOnly}
-        loading={dashboardLoading || loading}
-        error={dashboardError || error}
-        updatedAt={dashboardUpdatedAt || undefined}
-        onRefresh={() => {
-          void loadDashboardSnapshots();
-          void load();
-        }}
-      />
-        ) : null}
-      </details> : null}
-
       <Modal
-        open={decisionOpen && selected !== null}
+        open={decisionOpen && selected !== null && pending === null}
         onClose={closeDecision}
         closeDisabled={payingId === selected?.id}
         title={selected ? `Заявка #${selected.id}` : "Заявка на выплату"}
       >
         {selected ? (
           <div className="grid gap-3" data-withdraw-decision-modal="v186">
-            <TelegramSectionRow
-              compact
-              title="Global ID"
-              subtitle={adminGlobalIdValue(selected.global_id)}
-            />
-            <TelegramSectionRow
-              compact
-              title="Сумма к оплате"
-              subtitle={`${formatD8ToHuman(selected.amount_efhc)} EFHCm`}
-              rightSlot={
-                <TelegramStatusBadge
-                  label={adminWithdrawStatusLabel(selected.status)}
-                  tone="primary"
-                />
-              }
-            />
-            <TelegramSectionRow
-              compact
-              title="Адрес получателя"
-              subtitle={selected.external_address || "—"}
-            />
-            <TelegramSectionRow
-              compact
-              title="Создано"
-              subtitle={selected.created_at}
-            />
-            <TelegramSectionRow
-              compact
-              title="Обработано"
-              subtitle={selected.processed_at || "—"}
-            />
-            <TelegramSectionRow
-              compact
-              title="Хеш транзакции"
-              subtitle={selected.tx_hash || "—"}
-            />
-            <TelegramSectionRow
-              compact
-              title="Комментарий системы"
-              subtitle={selected.error_message || "—"}
-            />
-
-            {walletRouteNotice && String(selected.status).toUpperCase() === "PENDING" ? (
-              <TelegramInfoBlock
-                title="Оплата заявки"
-                description={walletRouteNotice}
-              />
-            ) : null}
-
-            <div className="flex flex-wrap gap-2">
+            {([
+              ["Global ID", adminGlobalIdValue(selected.global_id)],
+              ["Сумма к оплате", `${formatD8ToHuman(selected.amount_efhc)} EFHCm`],
+            ] as const).map(([label, value]) => (
+              <label key={label} className="grid gap-1">
+                <span className="text-xs efhc-text-muted">{label}</span>
+                <input className="efhc-input w-full" readOnly value={value} />
+              </label>
+            ))}
+            <label className="grid gap-1">
+              <span className="text-xs efhc-text-muted">Адрес получателя</span>
+              <textarea className="efhc-input w-full" rows={2} readOnly value={selected.external_address || "—"} />
+            </label>
+            <label className="grid gap-1">
+              <span className="text-xs efhc-text-muted">Средство выплаты</span>
+              <input className="efhc-input w-full" readOnly value={selected.payout_asset || "—"} />
+            </label>
+            {String(selected.status).toUpperCase() === "PENDING" && (selected.payout_pending_confirmation || serverReservedIds[String(selected.id)]) ? <p role="status">Ожидает подтверждения</p> : null}
+            {error ? <p role="alert" data-admin-feedback="error">{error}</p> : null}
+            {walletRouteNotice ? <p role="status" data-admin-feedback="notice">{walletRouteNotice}</p> : null}
+            <div className="grid gap-2" data-withdraw-primary-actions="v403">
+              <Button
+                onClick={() => void payWithWallet(selected)}
+                disabled={String(selected.status).toUpperCase() !== "PENDING" || loading || payingId !== null || Boolean(pendingWalletPayout.current) || selected.payout_pending_confirmation || Boolean(serverReservedIds[String(selected.id)])}
+              >
+                {payingId === selected.id ? "Оплата…" : "Оплатить"}
+              </Button>
               <Button
                 variant="secondary"
-                onClick={() => {
-                  void refreshSelectedCase(selected.id);
-                }}
-                disabled={loading || previewLoading}
+                onClick={() => openReject(selected)}
+                disabled={String(selected.status).toUpperCase() !== "PENDING" || loading || payingId !== null || Boolean(pendingWalletPayout.current) || selected.payout_pending_confirmation || Boolean(walletPayoutAttemptFor(selected.id)) || Boolean(serverReservedIds[String(selected.id)])}
               >
-                Обновить заявку
+                Отказать
               </Button>
             </div>
 
-            <TelegramInfoBlock
-              title="Что увидит пользователь"
-              description="Предварительный результат."
-            >
-              <div className="mt-3 space-y-2">
-                <div className="flex flex-wrap gap-2">
-                  {[
-                    ["auto", "Авто"],
-                    ["success", "Успех"],
-                    ["reject", "Отклонение"],
-                  ].map(([key, label]) => (
-                    <Button
-                      key={key}
-                      variant={previewMode === key ? "primary" : "secondary"}
-                      onClick={() => setPreviewMode(key)}
-                      disabled={previewLoading}
-                    >
-                      {label}
-                    </Button>
-                  ))}
-                </div>
-                {previewError ? (
-                  <TelegramEmptyState notification
-                    title="Не удалось загрузить предпросмотр результата для пользователя."
-                    detail={previewError}
-                  />
-                ) : null}
-                {previewLoading ? (
-                  <TelegramEmptyState title="Проверяем, что увидит пользователь" />
-                ) : null}
-                {preview ? (
-                  <>
-                    <TelegramSectionRow
-                      compact
-                      title="Результат"
-                      subtitle={
-                        preview.preview_mode === "auto"
-                          ? "Автоматический"
-                          : preview.preview_mode === "success"
-                            ? "Успешный"
-                            : "Отклонение"
-                      }
-                      rightSlot={
-                        <TelegramStatusBadge
-                          label={adminWithdrawOutcomeLabel(preview.bundle.outcome_kind)}
-                          tone={
-                            preview.bundle.outcome_kind === "success"
-                              ? "connected"
-                              : "warning"
-                          }
-                        />
-                      }
-                    />
-                    <TelegramSectionRow
-                      compact
-                      title="Комментарий"
-                      subtitle={preview.bundle.comment.text}
-                    />
-                  </>
-                ) : null}
-              </div>
-            </TelegramInfoBlock>
-
-            {String(selected.status).toUpperCase() === "PENDING" ? (
-              <>
-                <div className="grid gap-2 sm:grid-cols-2" data-withdraw-primary-actions="v403">
-                  <Button
-                    onClick={() => void payWithWallet(selected)}
-                    disabled={loading || payingId !== null || Boolean(pendingWalletPayout.current)}
-                  >
-                    {payingId === selected.id ? "Оплата…" : (serverReservedIds[String(selected.id)] || walletPayoutAttemptFor(selected.id)) ? "Проверить оплату" : "Оплатить"}
-                  </Button>
-                  <Button
-                    variant="secondary"
-                    onClick={() => openReject(selected)}
-                    disabled={
-                      loading
-                      || Boolean(walletPayoutAttemptFor(selected.id))
-                      || Boolean(serverReservedIds[String(selected.id)])
-                    }
-                  >
-                    Отказать
-                  </Button>
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  <Button
-                    variant="secondary"
-                    onClick={() => openManualPaid(selected)}
-                    disabled={loading || payingId !== null || Boolean(walletPayoutAttemptFor(selected.id)) || Boolean(serverReservedIds[String(selected.id)])}
-                  >
-                    Оплачено
-                  </Button>
-                </div>
-              </>
-            ) : null}
           </div>
         ) : null}
       </Modal>
 
       <AdminPromptModal
         open={pending !== null}
-        title={
-          pending?.kind === "manual-paid"
-            ? "Подтвердить оплату вручную"
-            : "Подтвердить отказ"
-        }
-        submitLabel={
-          pending?.kind === "manual-paid"
-            ? "Подтвердить оплату вручную"
-            : "Подтвердить отказ"
-        }
+        title="Подтвердить отказ"
+        submitLabel="Подтвердить отказ"
         fields={[
-          { key: "summary", label: "Контекст", type: "textarea" },
+          { key: "summary", label: "Контекст", type: "textarea", readOnly: true },
           {
             key: "reason",
-            label:
-              pending?.kind === "manual-paid"
-                ? "Причина ручного подтверждения оплаты"
-                : t("admin.reject_reason_prompt"),
+            label: t("admin.reject_reason_prompt"),
             type: "textarea",
           },
         ]}
@@ -1375,6 +1109,7 @@ function AdminWithdrawalsContent({ investigation }: { investigation?: Withdrawal
           void submitAction();
         }}
         busy={loading}
+        feedback={error}
         submitDisabled={Boolean(pending && !confirmForm.reason.trim())}
       />
     </AdminPage>

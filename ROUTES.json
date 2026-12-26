@@ -19,6 +19,7 @@
     "/admin/user-history",
     "/admin/users",
     "/admin/vip-nft",
+    "/admin/withdrawals/analytics",
     "/admin/withdrawals",
     "/ads",
     "/app",

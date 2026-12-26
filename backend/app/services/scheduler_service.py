@@ -80,6 +80,10 @@ ton_inbox_run_once = _soft_import(
     "app.scheduler.check_ton_inbox",
     "run_scheduled_maintenance",
 )
+withdrawals_network_run_once = _soft_import(
+    "app.scheduler.withdrawals_processor",
+    "run_network_reconciliation_once",
+)
 vip_check_run_once = _soft_import(
     "app.scheduler.check_vip_nft",
     "run_once",
@@ -238,6 +242,10 @@ class SchedulerService:
                 ton_inbox_run_once,
                 "check_ton_inbox",
             ),
+        )
+        self._add_job(
+            "withdrawals_network_reconciliation",
+            _factory_or_skip(withdrawals_network_run_once, "withdrawals_network_reconciliation"),
         )
         self._add_job(
             "check_vip_nft",

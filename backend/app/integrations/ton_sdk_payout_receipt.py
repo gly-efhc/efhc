@@ -8,11 +8,13 @@ from __future__ import annotations
 
 import base64
 from decimal import Decimal
+from dataclasses import dataclass, field
+from time import monotonic
 
 from app.core.config_core import get_settings
-from app.domain.ton_provider_schedule import ProviderPassBudget
+from app.domain.ton_provider_schedule import ProviderPassBudget, RequestAdmissionClosed
 from app.integrations.ton_jetton_body import (
-    MAX_BOC_BYTES, _Slice, _body_bytes, _cells, _ordinary_commitment, _ordinary_commitments,
+    MAX_BOC_BYTES, decode_jetton_body, _Slice, _body_bytes, _cells, _ordinary_commitment, _ordinary_commitments,
 )
 from app.integrations.ton_sdk_evidence import (
     _address, _opcode, _successful_jetton_tx, hash_bytes,
@@ -24,6 +26,30 @@ from app.integrations.ton_sdk_provider_pass import (
 )
 
 _MAX_TRACE_NODES = 64
+
+
+@dataclass(frozen=True, slots=True)
+class PayoutReadBudget(ProviderPassBudget):
+    """Serial scheduler work ceiling; includes provider HTTP trace admission."""
+    deadline_sec: float = 180.0
+    admission_limit: int = 192
+    _admissions: list[int] = field(default_factory=lambda: [0], compare=False)
+
+    @property
+    def admission_open(self) -> bool:
+        return self.elapsed < self.deadline_sec and self._admissions[0] < self.admission_limit
+
+    def require_admission(self) -> None:
+        if not self.admission_open:
+            raise RequestAdmissionClosed("payout read budget exhausted")
+        self._admissions[0] += 1
+
+    def for_claim(self, timeout: float) -> PayoutReadBudget:
+        # Keep a full existing 20-second SDK request plus commit margin before
+        # the scheduler cancels the claim; share the same hard admission count.
+        return PayoutReadBudget(monotonic(), deadline_sec=max(0.0, timeout - 22.0),
+            admission_limit=self.admission_limit, _admissions=self._admissions)
+
 
 
 def _normalized(destination: str, body: tuple[bytes, int]) -> str:
@@ -116,13 +142,14 @@ def _linked(provider: str, parent: dict, child: dict, *, source: str, destinatio
 
 async def resolve_external_payout_receiver(
     *, message_hash: str, sender: str, recipient: str, amount_atomic: Decimal,
+    query_id: int | None = None, budget: ProviderPassBudget | None = None,
 ) -> str | None:
     """Resolve only a complete, unique path from the reserved wallet command."""
     message_hash = hash_bytes(message_hash).hex()
     sender, recipient = _address(sender), _address(recipient)
     settings = get_settings()
     master = _address(settings.EFHC_JETTON_MASTER_ADDRESS)
-    budget = ProviderPassBudget.start()
+    budget = budget or ProviderPassBudget.start()
 
     async def resolve(provider):
         async with open_provider_reader(provider, budget=budget) as reader:
@@ -173,10 +200,19 @@ async def resolve_external_payout_receiver(
                 if not _linked(provider, exact, tx, source=sender,
                                destination=sender_wallet, opcode=0x0f8a7ea5):
                     continue
+                if query_id is not None:
+                    command = _Slice(_cells(_body_bytes(provider, tx["in_msg"])))
+                    if (command.uint(32) != 0x0f8a7ea5 or command.uint(64) != query_id
+                            or command.coins() != amount_atomic or command.address() != recipient):
+                        continue
                 _successful_jetton_tx(provider, tx)
                 for recv_id, recv in found.items():
                     if _linked(provider, tx, recv, source=sender_wallet,
                                destination=receiver_wallet, opcode=0x178d4519):
+                        if query_id is not None:
+                            body = decode_jetton_body(provider, recv["in_msg"], opcode=0x178d4519)
+                            if body.query_id != query_id or body.atomic != amount_atomic or body.sender != sender:
+                                continue
                         candidates.append(recv_id.hex())
             if len(candidates) != 1:
                 return None
@@ -194,7 +230,244 @@ async def resolve_external_payout_receiver(
 
     # TonAPI explicitly documents normalized lookup; Ton Center's exact
     # endpoint may return no normalized results. Never infer a match on a miss.
-    first = await resolve("tonapi")
-    if first is not None:
-        return first
-    return await resolve("toncenter")
+    first_error: Exception | None = None
+    try:
+        first = await resolve("tonapi")
+        if first is not None:
+            return first
+    except Exception as exc:
+        first_error = exc
+    second = await resolve("toncenter")
+    if second is None and first_error is not None:
+        raise first_error
+    return second
+
+
+
+def _candidate_commitments(row: dict, *, sender: str, recipient: str,
+                           amount_atomic: Decimal, query_id: int) -> set[str]:
+    """Read exact TEP-74 commands, never infer candidates from amount/time."""
+    inbound = row.get("in_msg")
+    if not isinstance(inbound, dict) or inbound.get("source") is not None:
+        return set()
+    outgoing = row.get("out_msgs")
+    if not isinstance(outgoing, list):
+        raise ValueError("missing outbound account evidence")
+    found: set[str] = set()
+    for msg in outgoing:
+        if not isinstance(msg, dict):
+            raise ValueError("invalid outbound account evidence")
+        if msg.get("destination") is None:
+            continue  # external-out cannot invoke a Jetton wallet
+        opcode = msg.get("opcode")
+        if opcode is not None and _opcode("toncenter", msg) != 0x0f8a7ea5:
+            continue
+        command = _Slice(_cells(_body_bytes("toncenter", msg)))
+        if len(command.bits) < 32 or command.uint(32) != 0x0f8a7ea5:
+            if opcode is not None:
+                raise ValueError("outbound command opcode mismatch")
+            continue
+        if (command.uint(64) != query_id or command.coins() != amount_atomic
+                or command.address() != recipient):
+            continue
+        if _address(msg.get("source")) != sender:
+            raise ValueError("outbound command sender mismatch")
+        body = _ordinary_commitments(_cells(_body_bytes("toncenter", inbound)))[0]
+        found.add(_normalized(sender, body))
+    return found
+
+
+async def discover_reserved_payout_receiver(
+    *, sender: str, recipient: str, amount_atomic: Decimal,
+    query_id: int, issued_at: int, valid_until: int, now: int,
+    progress: dict | None = None, budget: ProviderPassBudget | None = None,
+) -> tuple[dict, tuple[str, str] | None]:
+    """Bounded positive tracking with a verified predecessor checkpoint.
+
+    The current EFHC provider-trust model attests historical account state at
+    a pinned masterchain identity; it is NOT a locally verified Merkle proof.
+    Each traversed tx is qualified by exact account/hash/LT and finalized
+    membership. Only a continuous predecessor path can advance the cursor.
+    This is a discovery checkpoint, never proof that no transfer occurred.
+    """
+    from app.integrations.ton_sdk_evidence import account_predecessor
+    from app.integrations.ton_sdk_pagination import unsigned_int
+    from app.integrations.ton_sdk_provider_pass import _pinned_masterchain_matches
+
+    sender, recipient = _address(sender), _address(recipient)
+    if not 0 < query_id < 2**64 or not 0 < issued_at <= now or valid_until <= issued_at or sender == recipient:
+        raise ValueError("invalid payout search authority")
+    settings = get_settings()
+    budget = budget or ProviderPassBudget.start()
+    state = dict(progress or {"covered": None, "anchor": None, "cursor": None, "candidates": []})
+    if set(state) != {"covered", "anchor", "cursor", "candidates"}:
+        raise ValueError("invalid payout progress schema")
+    candidates = set(state["candidates"])
+    if len(candidates) > 4 or any(hash_bytes(h).hex() != h for h in candidates):
+        raise ValueError("invalid payout progress candidates")
+    async def qualify():
+        proofs = []
+        for commitment in sorted(candidates):
+            try:
+                receipt = await resolve_external_payout_receiver(message_hash=commitment,
+                    sender=sender, recipient=recipient, amount_atomic=amount_atomic, query_id=query_id, budget=budget)
+            except Exception:
+                continue
+            if receipt is not None:
+                proofs.append((receipt, commitment))
+        return proofs[0] if len(proofs) == 1 else None
+
+    covered, anchor, cursor = state["covered"], state["anchor"], state["cursor"]
+    if covered is not None and (len(covered) != 6 or hash_bytes(covered[0]).hex() != covered[0]
+            or not 0 < int(covered[1]) < 2**64 or int(covered[2]) <= 0
+            or hash_bytes(covered[3]).hex() != covered[3] or hash_bytes(covered[4]).hex() != covered[4]
+            or int(covered[5]) <= 0):
+        raise ValueError("invalid payout covered identity")
+
+    try:
+        async with open_provider_reader("toncenter", budget=budget) as reader:
+            async def admitted(call, *args, **kwargs):
+                budget.require_admission()
+                return await call(*args, **kwargs)
+
+            if progress is None:
+                # Fast positive candidate only; indexed history does not advance
+                # the durable predecessor cursor or establish absence.
+                try:
+                    index_page = await admitted(reader.native_page, sender, limit=20, offset=0,
+                        start_utime=max(1, issued_at - 30), end_utime=now)
+                    index_rows = index_page.get("transactions")
+                    if isinstance(index_rows, list):
+                        for row in index_rows:
+                            if _address(row.get("account")) != sender:
+                                raise ValueError("payout indexed candidate scope mismatch")
+                            candidates.update(_candidate_commitments(row, sender=sender, recipient=recipient,
+                                amount_atomic=amount_atomic, query_id=query_id))
+                            if len(candidates) > 4:
+                                raise ValueError("ambiguous payout command history")
+                except (TypeError, ValueError, KeyError):
+                    pass  # indexed lookup is not coverage evidence
+                if len(candidates) > 4:
+                    raise ValueError("ambiguous payout command history")
+                if candidates:
+                    indexed_proof = await qualify()
+                    if indexed_proof is not None:
+                        return state, indexed_proof
+                    # Persist exact lookup candidates even when the provider's
+                    # finalized-history proof is temporarily unavailable.
+                    if not budget.admission_open:
+                        return {**state, "candidates": sorted(candidates)}, None
+            if anchor is None:
+                if cursor is not None:
+                    raise ValueError("payout cursor lacks anchor")
+                tip = await admitted(reader.masterchain_head)
+                seqno = masterchain_head_seqno("toncenter", tip, network=settings.TON_NETWORK)
+                head = tip["last"]
+                root, file = hash_bytes(head["root_hash"]).hex(), hash_bytes(head["file_hash"]).hex()
+                historical = await admitted(reader.historical_masterchain_block, seqno)
+                blocks = historical.get("blocks")
+                if (not isinstance(blocks, list) or len(blocks) != 1
+                        or not _pinned_masterchain_matches(blocks[0], seqno=seqno, root=root, file=file)):
+                    raise ValueError("payout masterchain snapshot identity mismatch")
+                snapshot = unsigned_int(blocks[0]["gen_utime"])
+                account = await admitted(reader.historical_account_state, sender, seqno=seqno)
+                if not _pinned_masterchain_matches(account["block_id"], seqno=seqno, root=root, file=file):
+                    raise ValueError("payout account snapshot identity mismatch")
+                last = account["last_transaction_id"]
+                hash_, lt = hash_bytes(last["hash"]).hex(), unsigned_int(last["lt"])
+                if (lt == 0) != (hash_ == "0" * 64) or not 0 <= lt < 2**64 or snapshot <= 0:
+                    raise ValueError("invalid payout account anchor")
+                if covered is not None and (seqno < covered[2] or snapshot < covered[5]
+                        or (seqno == covered[2] and [root, file, snapshot, hash_, lt]
+                            != [covered[3], covered[4], covered[5], covered[0], covered[1]])):
+                    raise ValueError("payout finalized head conflict")
+                if lt == 0:
+                    if covered is not None:
+                        raise ValueError("payout account head regressed")
+                elif covered is not None and lt <= int(covered[1]):
+                    if [hash_, lt] != covered[:2]:
+                        raise ValueError("payout account head regressed or changed")
+                    # A newer pinned account state attests the same last
+                    # transaction. Existing verified coverage is unchanged.
+                    covered = [hash_, lt, seqno, root, file, snapshot]
+                else:
+                    anchor = [seqno, root, file, snapshot, hash_, lt]
+                    cursor = [hash_, lt, snapshot]
+            else:
+                if len(anchor) != 6 or cursor is None or len(cursor) != 3:
+                    raise ValueError("invalid payout anchor/cursor")
+                seqno, root, file, snapshot, hash_, lt = anchor
+                historical = await admitted(reader.historical_masterchain_block, seqno)
+                blocks = historical.get("blocks")
+                if (not isinstance(blocks, list) or len(blocks) != 1
+                        or not _pinned_masterchain_matches(blocks[0], seqno=seqno, root=root, file=file)
+                        or unsigned_int(blocks[0]["gen_utime"]) != snapshot):
+                    raise ValueError("payout resume anchor conflict")
+
+            if anchor is not None:
+                seqno, anchor_root, anchor_file, snapshot, anchor_hash, anchor_lt = anchor
+                advanced = False
+                for _ in range(4):
+                    try:
+                        key, expected_lt, previous_time = cursor
+                        if hash_bytes(key).hex() != key or not 0 < expected_lt <= anchor_lt or not 0 < previous_time <= snapshot:
+                            raise ValueError("invalid payout predecessor cursor")
+                        if covered is not None and expected_lt <= int(covered[1]):
+                            if [key, expected_lt] != covered[:2]:
+                                raise ValueError("payout predecessor gap")
+                            covered, anchor, cursor = [anchor_hash, anchor_lt, seqno, anchor_root, anchor_file, snapshot], None, None
+                            break
+                        exact = await admitted(reader.exact_transaction, key)
+                        rows = exact.get("transactions")
+                        if not isinstance(rows, list) or len(rows) != 1:
+                            raise ValueError("missing or ambiguous payout predecessor")
+                        row = rows[0]
+                        timestamp = unsigned_int(row.get("now"))
+                        if (hash_bytes(row.get("hash")).hex() != key or unsigned_int(row.get("lt")) != expected_lt
+                                or _address(row.get("account")) != sender or not 0 < timestamp <= previous_time):
+                            raise ValueError("payout predecessor identity conflict")
+                        await _finality_for_transaction(admitted, reader, "toncenter", settings.TON_NETWORK,
+                            seqno, row, key)
+                        if covered is None and timestamp < max(1, issued_at - 30):
+                            covered, anchor, cursor = [anchor_hash, anchor_lt, seqno, anchor_root, anchor_file, snapshot], None, None
+                            break
+                        next_candidates = candidates | _candidate_commitments(row, sender=sender, recipient=recipient,
+                            amount_atomic=amount_atomic, query_id=query_id)
+                        if len(next_candidates) > 4:
+                            raise ValueError("ambiguous payout command history")
+                        prev_hash, prev_lt = account_predecessor("toncenter", row)
+                        if prev_lt == 0:
+                            if prev_hash != bytes(32) or covered is not None:
+                                raise ValueError("invalid payout chain genesis or missing covered anchor")
+                            candidates = next_candidates
+                            covered, anchor, cursor = [anchor_hash, anchor_lt, seqno, anchor_root, anchor_file, snapshot], None, None
+                            break
+                        if prev_hash == bytes(32) or not 0 < prev_lt < expected_lt:
+                            raise ValueError("invalid payout predecessor")
+                        candidates = next_candidates
+                        cursor = [prev_hash.hex(), prev_lt, timestamp]
+                        advanced = True
+                    except Exception:
+                        if not advanced:
+                            raise
+                        # The cursor was derived from a fully verified prior
+                        # row. Retain that exact predecessor even if this row
+                        # is missing, malformed or out of budget; never skip it.
+                        break
+
+    except Exception:
+        # A positive exact receipt does not require a complete historical scan.
+        # In a gap, never advance the prior cursor, but preserve any independently
+        # found commitment or exact verified receipt.
+        if candidates:
+            proof = await qualify()
+            if proof is not None:
+                return state, proof
+            if sorted(candidates) != state["candidates"]:
+                return {**state, "candidates": sorted(candidates)}, None
+        raise
+
+    checkpoint = {"covered": covered, "anchor": anchor, "cursor": cursor,
+                  "candidates": sorted(candidates)}
+    # Unresolved commitments remain durable while verified chain progress advances.
+    return checkpoint, await qualify()

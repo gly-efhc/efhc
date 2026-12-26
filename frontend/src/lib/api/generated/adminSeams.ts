@@ -270,6 +270,7 @@ export type AdminWithdrawalRecord = {
   processed_at: string | null;
   error_message: string | null;
   is_vip: boolean;
+  payout_pending_confirmation?: boolean;
   payout_asset: string;
   tonconnect_transport_kind: string | null;
   jetton_master_address: string | null;
@@ -293,6 +294,8 @@ export type AdminWithdrawPayoutReservation = {
   status: string;
   reserved: boolean;
   safe_to_send: boolean;
+  query_id?: string;
+  valid_until?: number;
   recovered: boolean;
   request_id: DbId;
   idempotency_key?: string;
@@ -454,6 +457,19 @@ export type AdminBankPolicy = {
   user_owner: 'global_id';
 };
 
+
+export type AdminPayoutAnalyticsPoint = {
+  bucket: string;
+  amount_efhc: string;
+};
+
+export type AdminPayoutAnalyticsOut = {
+  paid_total_efhc: string;
+  pending_total_efhc: string;
+  period_end: string;
+  confirmed_paid_dynamics: AdminPayoutAnalyticsPoint[];
+};
+
 export type AdminDomainReportResponse = {
   ok: boolean;
   data_kind: 'real_timeseries';
@@ -465,6 +481,7 @@ export type AdminDomainReportResponse = {
   policy?: AdminBankPolicy | null;
   trend: AdminDomainReportTrendPoint[];
   empty_reason: string | null;
+  payout_analytics?: AdminPayoutAnalyticsOut | null;
 };
 
 export type AdminObservabilitySeriesPoint = {

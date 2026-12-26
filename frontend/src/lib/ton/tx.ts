@@ -31,6 +31,7 @@ export type TonWalletJettonItem = {
 
 export type TonWalletStructuredTransaction = {
   validUntil: number;
+  from?: string;
   network?: string;
   items: TonWalletJettonItem[];
   messages?: undefined;

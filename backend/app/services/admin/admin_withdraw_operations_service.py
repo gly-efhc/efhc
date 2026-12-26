@@ -114,63 +114,13 @@ async def admin_payout_evidence_operation(db: AsyncSession, *, request_id: int, 
 
 
 async def admin_mark_paid_operation(db: AsyncSession, *, request_id: int, admin: AdminUser, payload: dict | None, idempotency_key: str) -> dict:
-    try:
-        req = _withdraw_paid_request(
-            payload, idempotency_key=str(idempotency_key)
-        )
-        out = await WithdrawalsService.mark_withdrawal_paid(
-            db, withdrawal_id=int(request_id), req=req, admin=admin
-        )
-        return {"ok": True, "result": out}
-    except EfhcConflictError as exc:
-        await db.rollback()
-        raise WithdrawOperationError(status_code=409, detail=str(exc)) from exc
-    except Exception as exc:
-        await db.rollback()
-        logger.exception("withdraw mark-paid failed")
-        raise WithdrawOperationError(
-            status_code=500, detail="WITHDRAW_MARK_PAID_UNAVAILABLE"
-        ) from exc
+    """Compatibility surface only; payout settlement belongs to the scheduler."""
+    raise WithdrawOperationError(status_code=409, detail="WITHDRAWAL_SCHEDULER_CONFIRMATION_ONLY")
 
 
 async def admin_approve_operation(db: AsyncSession, *, request_id: int, admin: AdminUser, payload: dict | None, idempotency_key: str) -> dict:
-    try:
-        req = _withdraw_paid_request(
-            payload, idempotency_key=str(idempotency_key)
-        )
-        out = await WithdrawalsService.approve_withdrawal(
-            db,
-            withdrawal_id=int(request_id),
-            req=req,
-            admin=admin,
-        )
-        return {"ok": True, "result": out}
-    except EfhcConflictError as exc:
-        await db.rollback()
-        raise WithdrawOperationError(
-            status_code=409,
-            detail=str(exc),
-        ) from exc
-    except Exception as exc:
-        await db.rollback()
-        try:
-            await AdminLogger.write(
-                db,
-                actor_global_id=admin.global_id,
-                admin_id=admin.id,
-                action="WITHDRAW_APPROVE_ATTEMPT_FAIL",
-                entity="withdraw_request",
-                entity_id=int(request_id),
-                details=str(exc),
-            )
-            await db.commit()
-        except Exception:
-            await db.rollback()
-        logger.exception("withdraw approve failed")
-        raise WithdrawOperationError(
-            status_code=500,
-            detail="WITHDRAW_APPROVE_UNAVAILABLE",
-        ) from exc
+    """Legacy route cannot bypass network-confirmed scheduler settlement."""
+    raise WithdrawOperationError(status_code=409, detail="WITHDRAWAL_SCHEDULER_CONFIRMATION_ONLY")
 
 
 async def admin_reject_operation(db: AsyncSession, *, request_id: int, admin: AdminUser, payload: RejectIn, idempotency_key: str) -> dict:

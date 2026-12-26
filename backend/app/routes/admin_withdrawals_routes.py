@@ -193,7 +193,7 @@ async def admin_mark_paid(
         require_idempotency_key_header_only,
     ),
 ) -> dict:
-    """Явное действие «Оплачено»; отделено от wallet-send evidence."""
+    """Retired compatibility action; network settlement is scheduler-only."""
     admin = _admin_from_context(auth)
     try:
         return await withdraw_operations.admin_mark_paid_operation(db, request_id=request_id, admin=admin, payload=payload, idempotency_key=idempotency_key)
@@ -211,7 +211,7 @@ async def admin_approve(
         require_idempotency_key_header_only,
     ),
 ) -> dict:
-    """Compatibility endpoint: явное подтверждение «Оплачено» → PAID."""
+    """Retired compatibility action; network settlement is scheduler-only."""
     admin = _admin_from_context(auth)
     try:
         return await withdraw_operations.admin_approve_operation(db, request_id=request_id, admin=admin, payload=payload, idempotency_key=idempotency_key)

@@ -5,7 +5,7 @@
   "ssot": "docs/SSOT/ssot_pack/SSOT_ROUTES.csv",
   "path_count": 180,
   "operation_count": 186,
-  "schema_count": 182,
+  "schema_count": 184,
   "runtime_live_export": "not_claimed_in_this_environment",
   "note": "Dependency-free static rebuild. Live FastAPI app.openapi() proof requires runtime dependencies and remains a separate CI/live gate."
 }
