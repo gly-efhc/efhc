@@ -17,14 +17,13 @@ import { Button } from "../ui/Button";
 import { Modal } from "../ui/Modal";
 import { TelegramEmptyState } from "../ui/telegram/TelegramEmptyState";
 import { TelegramInfoBlock } from "../ui/telegram/TelegramInfoBlock";
-import { TelegramSectionRow } from "../ui/telegram/TelegramSectionRow";
-import { AdminSectionCard } from "./AdminSectionCard";
 import { fitAdminLabel } from "./fitAdminLabel";
 import { AdminListShell } from "./AdminListShell";
 import { AdminListExpandControl, useAdminListWindow } from "./AdminListWindow";
 import { AdminCompactOperationList } from "./AdminCompactOperationList";
 import type { DbId } from "../../types/db-id";
-import { GETGEMS_VIP_COLLECTION_URL } from "../../data/getgemsVipNfts";
+import { publicRecipientAddress } from "../../lib/ton/publicRecipientAddress";
+import styles from "./AdminVipNftRequestsPanel.module.css";
 
 export type VipNftRequest = {
   id: DbId;
@@ -43,6 +42,7 @@ export type VipNftRequest = {
   created_at?: string | null;
   paid_at?: string | null;
   fulfilled_at?: string | null;
+  nft_number?: string | null;
   nft_delivery?: {
     decision?: string;
     reason?: string;
@@ -71,9 +71,15 @@ type StatusFilter = "waiting" | "issued" | "rejected" | "all";
 type ExportFormat = "json" | "csv" | "txt" | "xlsx";
 
 const VIP_ISSUANCE_STATUSES = new Set(["PAID_PENDING_MANUAL", "APPROVED", "FULFILLED", "REJECTED"]);
+const VIP_DECISION_REASONS = {
+  issued: "VIP NFT передан пользователю",
+  rejected: "Заявка отклонена",
+} as const;
+type DecisionKind = keyof typeof VIP_DECISION_REASONS;
+
 const VIP_NUMBER_REASON_RE = /(?:^|\s)\[VIP_NUMBER:(\d{4})\](?:\s|$)/i;
 function issuedVipNumber(item: VipNftRequest | null | undefined): string {
-  const direct = String((item as any)?.nft_number || "").trim();
+  const direct = String(item?.nft_number || "").trim();
   if (/^(?!0000)\d{4}$/.test(direct)) return direct;
   const reason = String(item?.nft_delivery?.reason || "");
   const match = reason.match(VIP_NUMBER_REASON_RE);
@@ -177,17 +183,18 @@ export function AdminVipNftRequestsPanel() {
   const [counts, setCounts] = useState({ total: 0, waiting: 0, issued: 0, rejected: 0 });
   const [selectedId, setSelectedId] = useState<DbId | null>(null);
   const [decisionOpen, setDecisionOpen] = useState(false);
-  const [reason, setReason] = useState("VIP NFT передан пользователю");
+  const [reasonKind, setReasonKind] = useState<DecisionKind | "">("");
   const [deliveryHash, setDeliveryHash] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
-  const [buyerWallet, setBuyerWallet] = useState("");
+  const [buyerWallet, setBuyerWallet] = useState<{ globalId: string; address: string } | null>(null);
   const [buyerWalletLoading, setBuyerWalletLoading] = useState(false);
   const [searchInput, setSearchInput] = useState("");
   const [searchRestored, setSearchRestored] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [exporting, setExporting] = useState<ExportFormat | "">("");
-  const autoOpenNextRef = useRef(false);
+  const deciding = useRef(false);
+  const loadSequence = useRef(0);
   const requestWindow = useAdminListWindow(items, `${filter}|${searchQuery}`);
 
   const selected = useMemo(
@@ -196,7 +203,13 @@ export function AdminVipNftRequestsPanel() {
   );
   const orderDeliveryWallet = String(selected?.delivery_wallet_address || "").trim();
   const payerWallet = String(selected?.payer_wallet_address || "").trim();
-  const effectiveDeliveryWallet = orderDeliveryWallet || payerWallet || buyerWallet;
+  // Snapshot precedence is strict: malformed stored addresses must not be
+  // silently replaced with the current account wallet. The profile fallback
+  // is permitted only for a legacy order that has no wallet snapshot.
+  const selectedGlobalIdValue = String(selected?.global_id || "");
+  const verifiedLinkedWallet = buyerWallet && buyerWallet.globalId === selectedGlobalIdValue ? buyerWallet.address : "";
+  const effectiveDeliveryWallet = orderDeliveryWallet || payerWallet || verifiedLinkedWallet;
+  const publicDeliveryWallet = publicRecipientAddress(effectiveDeliveryWallet);
   const deliveryWalletSource = orderDeliveryWallet
     ? "order"
     : payerWallet
@@ -206,8 +219,8 @@ export function AdminVipNftRequestsPanel() {
   useEffect(() => {
     let active = true;
     const globalId = selected?.global_id;
-    setBuyerWallet("");
-    if (!globalId) {
+    setBuyerWallet(null);
+    if (!decisionOpen || !globalId || orderDeliveryWallet || payerWallet) {
       setBuyerWalletLoading(false);
       return () => { active = false; };
     }
@@ -215,17 +228,19 @@ export function AdminVipNftRequestsPanel() {
     void request<BuyerWalletProfile>(
       adminPath(ADMIN_USERS_GLOBAL_ID_PATH, { global_id: globalId }),
       "GET",
+      {},
+      "live",
     ).then((profile) => {
-      if (!active) return;
-      setBuyerWallet(String(profile.ton_wallet || "").trim());
+      if (!active || String(profile.global_id || "") !== String(globalId)) return;
+      setBuyerWallet({ globalId: String(globalId), address: String(profile.ton_wallet || "").trim() });
     }).catch(() => {
       if (!active) return;
-      setBuyerWallet("");
+      setBuyerWallet(null);
     }).finally(() => {
       if (active) setBuyerWalletLoading(false);
     });
     return () => { active = false; };
-  }, [request, selected?.global_id]);
+  }, [request, decisionOpen, selected?.global_id, selected?.id, orderDeliveryWallet, payerWallet]);
 
   async function fetchAll(status: string, globalId = ""): Promise<{ items: VipNftRequest[]; counts: typeof counts }> {
     const collected: VipNftRequest[] = [];
@@ -271,6 +286,7 @@ export function AdminVipNftRequestsPanel() {
   }
 
   async function load() {
+    const sequence = ++loadSequence.current;
     setBusy(true);
     setNotice("");
     try {
@@ -287,34 +303,20 @@ export function AdminVipNftRequestsPanel() {
               linkedWallets.get(String(item.global_id || "")) || "",
             ))
           : result.items.filter((item) => matchesStatusFilter(item, filter));
+      if (sequence !== loadSequence.current) return false;
       if (exactGlobalId) rememberGlobalId(exactGlobalId);
       setItems(visible);
       setCounts(result.counts);
       requestWindow.collapse();
 
-      if (autoOpenNextRef.current) {
-        autoOpenNextRef.current = false;
-        const nextWaiting = visible.find((item) => normalizedStatus(item) === "PAID_PENDING_MANUAL") || null;
-        if (nextWaiting) {
-          setSelectedId(nextWaiting.id);
-          setDecisionOpen(true);
-          setReason("VIP NFT передан пользователю");
-          setDeliveryHash("");
-          setNotice("Открыта следующая самая старая заявка на выдачу.");
-        } else {
-          setSelectedId(null);
-          setDecisionOpen(false);
-          setNotice("Новых заявок на выдачу VIP NFT нет.");
-        }
-      } else {
-        setSelectedId(null);
-        setDecisionOpen(false);
-      }
+      setSelectedId(null);
+      setDecisionOpen(false);
+      return true;
     } catch (caught: unknown) {
-      autoOpenNextRef.current = false;
-      setNotice(adminUiErrorMessage(caught));
+      if (sequence === loadSequence.current) setNotice(adminUiErrorMessage(caught));
+      return false;
     } finally {
-      setBusy(false);
+      if (sequence === loadSequence.current) setBusy(false);
     }
   }
 
@@ -333,7 +335,8 @@ export function AdminVipNftRequestsPanel() {
   function openDecision(item: VipNftRequest) {
     setSelectedId(item.id);
     setDecisionOpen(true);
-    setReason("VIP NFT передан пользователю");
+    setReasonKind("");
+    setBuyerWallet(null);
     setDeliveryHash(item.nft_delivery?.delivery_tx_hash || "");
     setNotice("");
   }
@@ -341,24 +344,27 @@ export function AdminVipNftRequestsPanel() {
   function closeDecision() {
     setDecisionOpen(false);
     setSelectedId(null);
+    setBuyerWallet(null);
+    setReasonKind("");
     setDeliveryHash("");
   }
 
-  async function decide(decision: "issued" | "rejected") {
-    if (!selected) return;
-    if (decision === "issued" && !effectiveDeliveryWallet) {
+  async function decide(decision: DecisionKind) {
+    if (!selected || busy || deciding.current || normalizedStatus(selected) !== "PAID_PENDING_MANUAL") return;
+    if (decision === "issued" && (!publicDeliveryWallet || buyerWalletLoading)) {
       setNotice("Нельзя подтвердить выдачу: криптокошелёк для отправки NFT не определён.");
       return;
     }
-    const cleanedReason = reason.trim();
-    if (!cleanedReason) {
-      setNotice("Укажите понятную причину решения.");
+    if (reasonKind !== decision) {
+      setNotice("Выберите комментарий для этого решения.");
       return;
     }
+    const cleanedReason = VIP_DECISION_REASONS[decision];
+    deciding.current = true;
     setBusy(true);
     setNotice("");
     try {
-      const result = await request<{ message?: string }>(
+      const result = await request<{ ok?: boolean; status?: string; message?: string }>(
         adminPath(ADMIN_SHOP_NFT_REQUESTS_ORDER_ID_DECISION_PATH, {
           order_id: selected.id,
         }),
@@ -372,22 +378,22 @@ export function AdminVipNftRequestsPanel() {
           idempotencyKey: newIdempotencyKey(),
         },
       );
-      setReason("VIP NFT передан пользователю");
-      setDeliveryHash("");
-      setDecisionOpen(false);
-      setSelectedId(null);
-      autoOpenNextRef.current = true;
-      const effectWillReload = filter !== "waiting" || Boolean(searchQuery);
-      setSearchInput("");
-      setSearchQuery("");
-      setFilter("waiting");
-      if (!effectWillReload) await load();
-      if (!autoOpenNextRef.current) return;
-      setNotice(result.message || "Решение сохранено.");
+      const expectedStatus = decision === "issued" ? "APPROVED" : "REJECTED";
+      if (result.ok !== true || result.status !== expectedStatus) {
+        throw new Error("NFT_REQUEST_DECISION_UNCONFIRMED");
+      }
+      const decidedId = selected.id;
+      setItems((previous) => previous.flatMap((item) => {
+        if (item.id !== decidedId) return [item];
+        const updated = { ...item, status: expectedStatus };
+        return matchesStatusFilter(updated, filter) ? [updated] : [];
+      }));
+      closeDecision();
+      if (await load()) setNotice(result.message || "Решение сохранено.");
     } catch (caught: unknown) {
-      autoOpenNextRef.current = false;
       setNotice(adminUiErrorMessage(caught));
     } finally {
+      deciding.current = false;
       setBusy(false);
     }
   }
@@ -448,7 +454,7 @@ export function AdminVipNftRequestsPanel() {
       data-admin-vip-search="global-id-order-id-ton-wallet"
       data-admin-selected-global-id={selectedGlobalId || "none"}
       data-admin-vip-audit-export="json-csv-txt-xlsx-v442"
-      data-admin-vip-auto-open-next="true"
+      data-admin-vip-auto-open-next="false"
       data-admin-vip-unpaid-orders="nonexistent"
       data-admin-vip-search-mode="partial-substring"
     >
@@ -600,129 +606,107 @@ export function AdminVipNftRequestsPanel() {
         title={selected ? `Заявка VIP NFT #${selected.id}` : "Заявка VIP NFT"}
       >
         {selected ? (
-          <div className="grid gap-3" data-admin-vip-decision-modal="v211">
-            <section
-              className="rounded-xl border border-[color:var(--tg-hint)]/20 p-4"
-              data-admin-vip-wallet-destination="v211"
-              data-wallet-source={deliveryWalletSource}
-            >
-              <div className="text-xs font-medium uppercase tracking-wide efhc-text-muted">Кошелёк выдачи VIP NFT</div>
-              <div
-                className="mt-2 break-all font-mono text-base font-semibold"
-                data-admin-vip-wallet-address="full"
-              >
+          <div className={styles.decision} data-admin-vip-decision-modal="v211">
+            <section className={styles.wallet} data-admin-vip-wallet-destination="v211" data-wallet-source={deliveryWalletSource}>
+              <span className={styles.label}>Кошелёк выдачи VIP NFT</span>
+              <code className={styles.address} data-admin-vip-wallet-address="full">
                 {buyerWalletLoading && !orderDeliveryWallet && !payerWallet
-                  ? "Загружаем привязанный TON-кошелёк аккаунта…"
-                  : effectiveDeliveryWallet || "Криптокошелёк назначения не определён"}
-              </div>
-              <div className="mt-2 text-xs efhc-text-muted">
-                Отправляйте NFT только на этот адрес.
-              </div>
-              <div className="mt-3 flex flex-wrap gap-2">
-                <Button
-                  variant="secondary"
-                  disabled={!effectiveDeliveryWallet}
-                  onClick={() => {
-                    if (!effectiveDeliveryWallet) return;
-                    void navigator.clipboard?.writeText(effectiveDeliveryWallet);
+                  ? "Загружаем подтверждённый кошелёк…"
+                  : publicDeliveryWallet || "Криптокошелёк назначения не определён"}
+              </code>
+              <Button
+                className="w-full min-w-0"
+                variant="secondary"
+                disabled={!publicDeliveryWallet || buyerWalletLoading}
+                onClick={async () => {
+                  if (!publicDeliveryWallet) return;
+                  try {
+                    if (!navigator.clipboard?.writeText) throw new Error("clipboard_unavailable");
+                    await navigator.clipboard.writeText(publicDeliveryWallet);
                     setNotice("Кошелёк выдачи VIP NFT скопирован.");
-                  }}
-                >
-                  Копировать кошелёк выдачи
-                </Button>
-              </div>
+                  } catch {
+                    setNotice("Не удалось скопировать адрес кошелька.");
+                  }
+                }}
+              >
+                Копировать адрес
+              </Button>
             </section>
 
-            <TelegramSectionRow compact title="Global ID" subtitle={adminGlobalIdValue(selected.global_id)} />
-            <TelegramSectionRow compact title="Пользователь" subtitle={selected.username ? `@${selected.username}` : "Username не указан"} />
-            <TelegramSectionRow compact title="Товар" subtitle="EFHC VIP NFT" />
-            <TelegramSectionRow
-              compact
-              title="Цена покупки"
-              subtitle={`${businessPriceD2(selected.expected_amount)} ${paymentMethodLabel(selected.payment_method)}`.trim()}
-            />
-            <TelegramSectionRow compact title="Состояние" subtitle={stateLabel(selected.status)} />
-            <TelegramSectionRow compact title="Возраст заявки" subtitle={requestAgeLabel(selected)} />
-            <TelegramSectionRow compact title="Платёж" subtitle={shortHash(selected.tx_hash)} />
-            <TelegramSectionRow compact title="Оплачено" subtitle={humanDate(selected.paid_at)} />
-            <TelegramSectionRow compact title="Создана" subtitle={humanDate(selected.created_at)} />
-
-            <div className="flex flex-wrap gap-2">
-              <Button variant="secondary" href={`/admin/users?global_id=${encodeURIComponent(selected.global_id)}`}>
-                Открыть пользователя
-              </Button>
-              <Button variant="secondary" href={GETGEMS_VIP_COLLECTION_URL} target="_blank" rel="noreferrer">
-                Открыть коллекцию GetGems
-              </Button>
-            </div>
+            <dl className={styles.details}>
+              <div><dt>Global ID</dt><dd>{adminGlobalIdValue(selected.global_id)}</dd></div>
+              <div><dt>Пользователь</dt><dd>{selected.username ? `@${selected.username}` : "Username не указан"}</dd></div>
+              {issuedVipNumber(selected) ? <div><dt>Номер VIP NFT</dt><dd>#{issuedVipNumber(selected)}</dd></div> : null}
+              <div><dt>Цена покупки</dt><dd>{`${businessPriceD2(selected.expected_amount)} ${paymentMethodLabel(selected.payment_method)}`.trim()}</dd></div>
+              <div><dt>Платёж</dt><dd>{String(selected.payment_method || "").toUpperCase() === "EFHC"
+                ? "Оплачено внутренним балансом EFHC"
+                : selected.tx_hash ? `Оплачено · ${shortHash(selected.tx_hash)}` : "Оплачено"}</dd></div>
+              <div><dt>Дата оплаты</dt><dd>{humanDate(selected.paid_at)}</dd></div>
+              <div><dt>Состояние</dt><dd>{stateLabel(selected.status)}</dd></div>
+            </dl>
 
             {selected.nft_delivery?.reason || selected.nft_delivery?.delivery_tx_hash || selected.nft_delivery?.decided_at ? (
-              <AdminSectionCard title="Аудит решения">
-                <div className="grid gap-2 md:grid-cols-2" data-admin-vip-terminal-audit="read-only-v211">
-                  <TelegramSectionRow compact title="Номер выданного VIP NFT" subtitle={issuedVipNumber(selected) || "Не записан"} />
-                  <TelegramSectionRow compact title="Решение администратора" subtitle={selected.nft_delivery?.reason || "—"} />
-                  <TelegramSectionRow compact title="Решено" subtitle={humanDate(selected.nft_delivery?.decided_at)} />
-                  <TelegramSectionRow compact title="Выполнено" subtitle={humanDate(selected.fulfilled_at)} />
-                  <TelegramSectionRow compact title="Tx передачи NFT" subtitle={selected.nft_delivery?.delivery_tx_hash || "Не указан"} />
-                </div>
-              </AdminSectionCard>
+              <dl className={styles.details} data-admin-vip-terminal-audit="read-only-v211">
+                <div><dt>Решение администратора</dt><dd>{selected.nft_delivery?.reason || "—"}</dd></div>
+                <div><dt>Решено</dt><dd>{humanDate(selected.nft_delivery?.decided_at)}</dd></div>
+                <div><dt>Выполнено</dt><dd>{humanDate(selected.fulfilled_at)}</dd></div>
+                <div><dt>Tx передачи NFT</dt><dd>{selected.nft_delivery?.delivery_tx_hash || "Не указан"}</dd></div>
+              </dl>
             ) : null}
 
             {normalizedStatus(selected) === "PAID_PENDING_MANUAL" ? (
-              <div className="space-y-3">
-                <TelegramInfoBlock title="Порядок выдачи VIP NFT">
-                  <div className="space-y-2 text-sm">
-                    <p>1. Скопируйте полный кошелёк выдачи в верхней части окна.</p>
-                    <p>2. Выберите конкретный EFHC VIP NFT и вручную отправьте его на этот TON-адрес.</p>
-                    <p>3. После передачи укажите её хеш, если он доступен. Система определит владение NFT по подтверждённому TON-кошельку.</p>
-                  </div>
-                </TelegramInfoBlock>
+              <div className={styles.controls}>
                 <label className="grid gap-1">
-                  <span className="text-sm font-medium">Комментарий администратора</span>
-                  <textarea
-                    className="efhc-input min-h-24"
-                    value={reason}
-                    onChange={(event) => setReason(event.target.value)}
-                    placeholder="Что сделано или почему заявка отклонена"
-                  />
+                  <span className={styles.label}>Комментарий администратора</span>
+                  <select
+                    className="efhc-input w-full min-w-0"
+                    value={reasonKind}
+                    onChange={(event) => {
+                      const value = event.target.value;
+                      setReasonKind(value === "issued" || value === "rejected" ? value : "");
+                      if (value === "rejected") setDeliveryHash("");
+                    }}
+                    disabled={busy}
+                  >
+                    <option value="">Выберите комментарий</option>
+                    <option value="issued">{VIP_DECISION_REASONS.issued}</option>
+                    <option value="rejected">{VIP_DECISION_REASONS.rejected}</option>
+                  </select>
                 </label>
                 <label className="grid gap-1">
-                  <span className="text-sm font-medium">Подтверждение передачи NFT</span>
+                  <span className={styles.label}>Хеш передачи NFT (необязательно)</span>
                   <input
-                    className="efhc-input"
+                    className="efhc-input w-full min-w-0"
                     value={deliveryHash}
                     onChange={(event) => setDeliveryHash(event.target.value)}
-                    placeholder="Хэш передачи NFT, если он есть"
+                    disabled={busy || reasonKind === "rejected"}
+                    placeholder="Хеш передачи NFT"
+                    maxLength={128}
                   />
                 </label>
-                <div className="flex flex-wrap gap-2">
-                  <Button disabled={busy || buyerWalletLoading || !effectiveDeliveryWallet} onClick={() => void decide("issued")}>
-                    Подтвердить выдачу NFT
+                {reasonKind === "rejected" ? (
+                  <p className={styles.label}>Оплата не возвращается автоматически.</p>
+                ) : null}
+                <div className={styles.actions}>
+                  <Button className="min-w-0"
+                    disabled={busy || buyerWalletLoading || !publicDeliveryWallet || reasonKind !== "issued"}
+                    onClick={() => void decide("issued")}>
+                    Подтвердить выдачу
                   </Button>
-                  <Button variant="secondary" disabled={busy} onClick={() => void decide("rejected")}>
-                    Отклонить заявку
-                  </Button>
-                  <Button variant="ghost" disabled={busy} onClick={closeDecision}>
-                    Закрыть без решения
+                  <Button className="min-w-0" variant="secondary"
+                    disabled={busy || reasonKind !== "rejected"}
+                    onClick={() => void decide("rejected")}>
+                    Отклонить
                   </Button>
                 </div>
-                <TelegramInfoBlock title="После решения">
-                  <p className="text-sm">Если в очереди есть ещё заявки, автоматически откроется следующая самая старая. Её можно просто закрыть без решения.</p>
-                </TelegramInfoBlock>
-                <TelegramInfoBlock title="Важно">
-                  <p className="text-sm">Отклонение не выполняет автоматический возврат. Спорные случаи решаются вручную через существующую поддержку.</p>
-                </TelegramInfoBlock>
               </div>
-            ) : (
-              <TelegramInfoBlock title="Решение уже принято">
-                <p className="text-sm">{stateLabel(selected.status)}. Владение NFT определяется по подтверждённому TON-кошельку.</p>
-              </TelegramInfoBlock>
-            )}
+            ) : null}
+            {notice ? <p className={styles.feedback} data-admin-feedback="notice" role="status">{notice}</p> : null}
           </div>
         ) : null}
       </Modal>
 
-      {notice ? (
+      {notice && !decisionOpen ? (
         <TelegramInfoBlock title="Результат действия">
           <p className="text-sm">{notice}</p>
         </TelegramInfoBlock>

@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import { createRequire } from "node:module";
+import ts from "typescript";
+
+const require = createRequire(import.meta.url);
+const { Address } = require("@ton/core/dist/address/Address");
 
 const read = file => readFileSync(new URL("../../../frontend/src/" + file, import.meta.url), "utf8");
 
@@ -9,4 +14,60 @@ test("Shop order action opens the existing protected Admin VIP NFT screen", () =
   assert.match(shop, /<Button variant="secondary" href="\/admin\/vip-nft">Выдача NFT<\/Button>/);
   assert.doesNotMatch(shop, /setActiveTab\("nft"\)/);
   assert.match(read("pages/admin/vip-nft.tsx"), /AdminVipNftRequestsPanel/);
+});
+
+test("VIP issuance opens a compact decision without automatic navigation or free-form notes", () => {
+  const panel = read("components/admin/AdminVipNftRequestsPanel.tsx");
+  const decision = panel.split("async function decide(decision: DecisionKind)")[1]
+    .split("\n  async function resolveAuditWallets")[0];
+  assert.match(decision, /await load\(\)/);
+  assert.match(decision, /closeDecision\(\)/);
+  assert.match(decision, /const cleanedReason = VIP_DECISION_REASONS\[decision\]/);
+  assert.match(decision, /reasonKind !== decision/);
+  assert.doesNotMatch(decision, /setSearchInput|setSearchQuery|setFilter|autoOpenNext/);
+  assert.doesNotMatch(panel, /GETGEMS_VIP_COLLECTION_URL|Порядок выдачи VIP NFT|autoOpenNextRef|<textarea/);
+  assert.match(panel, /data-admin-vip-auto-open-next="false"/);
+  assert.match(panel, /publicRecipientAddress\(effectiveDeliveryWallet\)/);
+  assert.match(panel, /await navigator\.clipboard\.writeText\(publicDeliveryWallet\)/);
+  assert.match(panel, /if \(!decisionOpen \|\| !globalId \|\| orderDeliveryWallet \|\| payerWallet\)/);
+  assert.match(panel, /profile\.global_id \|\| ""\) !== String\(globalId\)/);
+  assert.match(panel, /buyerWallet && buyerWallet\.globalId === selectedGlobalIdValue/);
+  assert.match(panel, /data-admin-vip-terminal-audit="read-only-v211"/);
+  const style = read("components/admin/AdminVipNftRequestsPanel.module.css");
+  assert.match(style, /align-items: center !important/);
+  assert.match(style, /background: var\(--efhc-admin-active-plane, #000\) !important/);
+});
+
+test("public VIP recipient preserves account identity and rejects malformed or wrong-chain references", () => {
+  const compiled = ts.transpileModule(read("lib/ton/publicRecipientAddress.ts"), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+  }).outputText;
+  const load = chain => {
+    const mod = { exports: {} };
+    const localRequire = name => {
+      if (name === "./testnet-guard") return { GENESIS_WALLET_CHAIN: chain, TON_TESTNET_CHAIN: "-3" };
+      return require(name);
+    };
+    new Function("module", "exports", "require", compiled)(mod, mod.exports, localRequire);
+    return mod.exports.publicRecipientAddress;
+  };
+  const raw = "0:" + "ab".repeat(32);
+  const account = Address.parseRaw(raw);
+  const bounceable = account.toString({ bounceable: true, urlSafe: true, testOnly: false });
+  const testAddress = account.toString({ bounceable: true, urlSafe: true, testOnly: true });
+  const mainnet = load("-239");
+  const friendly = mainnet(raw);
+  assert.match(friendly, /^UQ[A-Za-z0-9_-]{46}$/);
+  assert.equal(mainnet(bounceable), friendly);
+  assert.ok(Address.parseFriendly(friendly).address.equals(account));
+  assert.equal(Address.parseFriendly(friendly).isBounceable, false);
+  assert.equal(mainnet(testAddress), null);
+  assert.equal(mainnet(raw + "ff"), null);
+  assert.equal(mainnet("0:bad"), null);
+  assert.equal(mainnet(friendly.slice(0, -1) + (friendly.endsWith("A") ? "B" : "A")), null);
+  const testnetFriendly = load("-3")(raw);
+  const parsed = Address.parseFriendly(testnetFriendly);
+  assert.equal(parsed.isTestOnly, true);
+  assert.equal(parsed.isBounceable, false);
+  assert.ok(parsed.address.equals(account));
 });
