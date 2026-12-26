@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import ts from "typescript";
+import { createWithdrawQueueReadGate } from "../../../frontend/src/lib/withdrawQueueReadGate.ts";
 
 const read = p => readFileSync(new URL("../../../frontend/src/" + p, import.meta.url), "utf8");
 function loadIntent() {
@@ -55,5 +56,55 @@ test("UI never independently finalizes or repeats payout, only binds evidence", 
   assert.match(page, /router\.push\("\/admin\/withdrawals\/analytics"\)/);
   assert.doesNotMatch(page, /AdminWithdrawalsDashboardRuntime|statuses\.map\(async \(nextStatus\)/);
   assert.match(page, /downloadNativeAdminLog\(/);
-  assert.match(page, /readOnly value=\{selected\.external_address/);
+  assert.match(page, /readOnly value=\{publicRecipientAddress\(selected\.external_address/);
+  assert.match(page, /recipientOwnerAddress: item\.external_address/);
+  assert.match(page, /recipient: reservation\.recipient_external_address!/);
+  assert.match(page, /reason: WITHDRAW_REJECTION_COMMENT/);
+  assert.match(page, /key: "reason",[\s\S]*?readOnly: true/);
+  assert.doesNotMatch(page, /setConfirmForm|confirmForm/);
+});
+
+test("four payout statuses share one compact row, with All retaining the unfiltered list", () => {
+  const page = read("pages/admin/withdrawals.tsx");
+  const panel = read("components/admin/AdminWithdrawalsMobileDecisionPanel.tsx");
+  const fit = read("components/admin/fitAdminLabel.ts");
+  const css = read("styles/admin-withdrawals.module.css");
+  const options = panel.slice(panel.indexOf("const STATUS_OPTIONS"), panel.indexOf("] as const"));
+  assert.deepEqual([...options.matchAll(/\["([^"]*)",\s*"([^"]*)"\]/g)].map(match => match[1]),
+    ["", "PENDING", "PAID", "REJECTED"]);
+  assert.doesNotMatch(panel, /filtersOpen|Только VIP|aria-label="Фильтры"|repairConsistency/);
+  assert.doesNotMatch(page, /vip_only|repairConsistency|refreshSelectedCase/);
+  assert.match(page, /if \(status\) q\.set\("status", status\)/);
+  assert.match(panel, /data-admin-status-filter-layout="segmented-four"/);
+  assert.match(panel, /data-admin-withdraw-status-label="true" ref=\{fitAdminLabel\}/);
+  assert.match(fit, /ADM-03"\] \[data-admin-withdraw-status-label="true"\]/);
+  assert.match(css, /grid-template-columns:\s*repeat\(4, minmax\(0, 1fr\)\)/);
+  assert.match(css, /white-space:\s*nowrap/);
+  assert.match(css, /align-items:\s*center\s*!important/);
+  assert.match(css, /background:\s*var\(--efhc-admin-active-plane,/);
+  assert.match(css, /border:\s*1px solid var\(--efhc-admin-canon-border\)/);
+});
+
+test("a new withdrawal filter supersedes old list reads and pagination", () => {
+  const gate = createWithdrawQueueReadGate();
+  const waiting = gate.begin();
+  const paging = gate.beginPage();
+  assert.equal(paging, waiting);
+  assert.equal(gate.beginPage(), null);
+  const paid = gate.begin();
+  assert.equal(gate.isCurrent(waiting), false);
+  assert.equal(gate.isCurrentPage(paging), false);
+  assert.equal(gate.isCurrent(paid), true);
+  const paidPage = gate.beginPage();
+  gate.finishPage(paging); // stale finally cannot clear the current pagination
+  assert.equal(gate.isCurrentPage(paidPage), true);
+  gate.finishPage(paidPage);
+  assert.notEqual(gate.beginPage(), null);
+
+  const page = read("pages/admin/withdrawals.tsx");
+  assert.match(page, /loadedScope\.query === query/);
+  assert.match(page, /scopeReady \? items : \[\]/);
+  assert.match(page, /if \(!isCurrent\(\)\) return;\s*const rows = assertWithdrawalScope/);
+  assert.match(page, /if \(!isCurrent\(\)\) return;\s*const page = assertWithdrawalScope/);
+  assert.match(page, /admin_withdrawals_status_scope_violation/);
 });

@@ -2,9 +2,10 @@ import { Address } from "@ton/core";
 import { LoadingIndicator } from "../../components/ui/LoadingIndicator";
 import { adminGlobalIdValue, adminGlobalIdCaption } from "../../lib/adminGlobalIdDisplay";
 import { publicRuntimeValue } from "../../lib/public-runtime";
+import { publicRecipientAddress } from "../../lib/ton/publicRecipientAddress";
+import { createWithdrawQueueReadGate } from "../../lib/withdrawQueueReadGate";
+import styles from "../../styles/admin-withdrawals.module.css";
 import { useAdminLinkedTransport } from "../../queries/useAdminLinkedTransport";
-/* Compatibility marker: Refresh selected case */
-/* Compatibility marker: Repair consistency */
 import React, { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/router";
 import Link from "next/link";
@@ -64,6 +65,7 @@ import { isDbId, type DbId } from "../../types/db-id";
 type Withdrawal = ReturnType<typeof parseAdminWithdrawalListResponse>[number];
 
 type PendingAction = { kind: "reject"; item: Withdrawal };
+const WITHDRAW_REJECTION_COMMENT = "Заявка на вывод отклонена";
 
 type WalletPayoutAttempt = {
   requestId: string;
@@ -149,10 +151,12 @@ function withdrawCompactDate(value: string): string {
 
 type WithdrawalExportFormat = "json" | "csv" | "txt" | "xlsx";
 
-function assertWithdrawalOwnerScope(rows: Withdrawal[], selectedGlobalId: string): Withdrawal[] {
-  if (!selectedGlobalId) return rows;
-  if (rows.some((item) => String(item.global_id || "").trim() !== selectedGlobalId)) {
+function assertWithdrawalScope(rows: Withdrawal[], selectedGlobalId: string, status: string): Withdrawal[] {
+  if (selectedGlobalId && rows.some((item) => String(item.global_id || "").trim() !== selectedGlobalId)) {
     throw new Error("admin_withdrawals_global_id_scope_violation");
+  }
+  if (status && rows.some((item) => String(item.status).toUpperCase() !== status)) {
+    throw new Error("admin_withdrawals_status_scope_violation");
   }
   return rows;
 }
@@ -192,7 +196,6 @@ function AdminWithdrawalsContent({ investigation }: { investigation?: Withdrawal
   const [dashboardError, setDashboardError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [status, setStatus] = useState<string>("PENDING");
-  const [vipOnly, setVipOnly] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState<PendingAction | null>(null);
   const {
@@ -215,19 +218,13 @@ function AdminWithdrawalsContent({ investigation }: { investigation?: Withdrawal
   >(() => readWalletPayoutAttempts());
   const [serverReservedIds, setServerReservedIds] = useState<Record<string, boolean>>({});
   const [decisionOpen, setDecisionOpen] = useState(false);
-  const [confirmForm, setConfirmForm] = useState<Record<string, string>>({
-    reason: "",
-  });
   const [selectedId, setSelectedId] = useState<DbId | null>(null);
   const [previewMode, setPreviewMode] = useState<string>("auto");
   const [previewLoading, setPreviewLoading] = useState(false);
   const [previewError, setPreviewError] = useState<string | null>(null);
   const [preview, setPreview] =
     useState<AdminWithdrawOutcomePreviewResponse | null>(null);
-  const [repairBusy, setRepairBusy] = useState(false);
-  const [repairNote, setRepairNote] = useState<string | null>(null);
   const selectedGlobalIdText = investigation?.globalId ?? String(selectedGlobalId || "").trim();
-  const withdrawalWindow = useAdminListWindow(items, `${selectedGlobalIdText || "all"}:${status}:${vipOnly}`);
   const [withdrawalHasMore, setWithdrawalHasMore] = useState(false);
   const [withdrawalNextOffset, setWithdrawalNextOffset] = useState(20);
   const [withdrawalLoadingMore, setWithdrawalLoadingMore] = useState(false);
@@ -240,71 +237,97 @@ function AdminWithdrawalsContent({ investigation }: { investigation?: Withdrawal
       q.set("limit", "1");
     } else {
       if (status) q.set("status", status);
-      if (vipOnly) q.set("vip_only", "true");
       q.set("limit", "21");
     }
     q.set("offset", "0");
     return q.toString();
-  }, [selectedGlobalIdText, status, vipOnly, investigation]);
+  }, [selectedGlobalIdText, status, investigation]);
+
+  const [loadedScope, setLoadedScope] = useState<{ query: string; transport: typeof adminApiRequest } | null>(null);
+  const activeScope = useRef({ query, transport: adminApiRequest, restored });
+  activeScope.current = { query, transport: adminApiRequest, restored };
+  const queueActive = useRef(false);
+  const queueGate = useRef(createWithdrawQueueReadGate());
+  const scopeReady = restored && loadedScope !== null && loadedScope.query === query && loadedScope.transport === adminApiRequest;
+  // Old rows are never visible under a newly selected filter or owner context.
+  const scopedItems = useMemo(() => scopeReady ? items : [], [scopeReady, items]);
+  const withdrawalWindow = useAdminListWindow(scopedItems, query);
+  const queueLoading = !scopeReady || loading;
+  const previewEpoch = useRef(0);
+  const isScopeCurrent = () => queueActive.current && activeScope.current.restored &&
+    activeScope.current.query === query && activeScope.current.transport === adminApiRequest;
 
   async function load() {
+    if (!isScopeCurrent()) return;
+    const token = queueGate.current.begin();
+    const isCurrent = () => isScopeCurrent() && queueGate.current.isCurrent(token);
     setLoading(true);
     setError(null);
+    setWithdrawalHasMore(false);
+    setWithdrawalLoadingMore(false);
+    setWithdrawalNextOffset(20);
     try {
       const res = await adminApiRequest<unknown>(
         `${ADMIN_WITHDRAWALS_PATH}?${query}`,
         "GET",
       );
-      const rows = assertWithdrawalOwnerScope(
+      if (!isCurrent()) return;
+      const rows = assertWithdrawalScope(
         parseAdminWithdrawalListResponse(res),
         selectedGlobalIdText,
+        investigation ? "" : status,
       );
       if (investigation && (rows.length > 1 || rows.some(row => row.id !== investigation.requestId))) {
         throw new Error("admin_withdrawals_request_scope_violation");
       }
       setItems(rows.slice(0, 20));
+      setLoadedScope({ query, transport: adminApiRequest });
       setWithdrawalHasMore(!investigation && rows.length > 20);
-      setWithdrawalNextOffset(20);
       withdrawalWindow.collapse();
     } catch (e: any) {
-      if (investigation) setItems([]);
+      if (!isCurrent()) return;
+      setItems([]);
+      setLoadedScope({ query, transport: adminApiRequest });
+      setWithdrawalHasMore(false);
       setError(adminSafeLoadError(e, t));
     } finally {
-      setLoading(false);
+      if (isCurrent()) setLoading(false);
     }
   }
 
   async function loadMoreWithdrawals() {
-    if (investigation || !withdrawalHasMore || withdrawalLoadingMore) return;
+    if (investigation || !scopeReady || loading || !withdrawalHasMore || !isScopeCurrent()) return;
+    const token = queueGate.current.beginPage();
+    if (token === null) return;
+    const isCurrent = () => isScopeCurrent() && queueGate.current.isCurrentPage(token);
+    const offset = withdrawalNextOffset;
     setWithdrawalLoadingMore(true);
     setError(null);
     try {
-      const q = new URLSearchParams();
-      if (selectedGlobalIdText) q.set("global_id", selectedGlobalIdText);
-      if (status) q.set("status", status);
-      if (vipOnly) q.set("vip_only", "true");
-      q.set("limit", "21");
-      q.set("offset", String(withdrawalNextOffset));
+      const q = new URLSearchParams(query);
+      q.set("offset", String(offset));
       const raw = await adminApiRequest<unknown>(
         `${ADMIN_WITHDRAWALS_PATH}?${q.toString()}`,
         "GET",
       );
-      const page = assertWithdrawalOwnerScope(
-        parseAdminWithdrawalListResponse(raw),
-        selectedGlobalIdText,
-      );
+      if (!isCurrent()) return;
+      const page = assertWithdrawalScope(parseAdminWithdrawalListResponse(raw), selectedGlobalIdText, status);
       const nextRows = page.slice(0, 20);
       setItems((current) => {
+        if (!isScopeCurrent() || !queueGate.current.isCurrent(token)) return current;
         const seen = new Set(current.map((item) => String(item.id)));
         return [...current, ...nextRows.filter((item) => !seen.has(String(item.id)))];
       });
       setWithdrawalHasMore(page.length > 20);
-      setWithdrawalNextOffset((current) => current + 20);
+      setWithdrawalNextOffset(offset + 20);
       withdrawalWindow.revealServerPage();
     } catch (e: any) {
-      setError(adminSafeLoadError(e, t));
+      if (isCurrent()) setError(adminSafeLoadError(e, t));
     } finally {
-      setWithdrawalLoadingMore(false);
+      if (isCurrent()) {
+        queueGate.current.finishPage(token);
+        setWithdrawalLoadingMore(false);
+      }
     }
   }
 
@@ -379,6 +402,8 @@ function AdminWithdrawalsContent({ investigation }: { investigation?: Withdrawal
   }
 
   async function loadPreview(item: Withdrawal, mode: string = previewMode) {
+    const token = ++previewEpoch.current;
+    const isCurrent = () => isScopeCurrent() && previewEpoch.current === token;
     setPreviewLoading(true);
     setPreviewError(null);
     try {
@@ -390,65 +415,24 @@ function AdminWithdrawalsContent({ investigation }: { investigation?: Withdrawal
         `${path}?mode=${encodeURIComponent(mode)}`,
         "GET",
       );
-      setPreview(parseAdminWithdrawOutcomePreviewResponse(raw));
+      if (isCurrent()) setPreview(parseAdminWithdrawOutcomePreviewResponse(raw));
     } catch (e: any) {
+      if (!isCurrent()) return;
       setPreview(null);
       setPreviewError(adminUiErrorMessage(e, t));
     } finally {
-      setPreviewLoading(false);
-    }
-  }
-
-  async function refreshSelectedCase(requestId: DbId | null = selectedId) {
-    await load();
-    await loadDashboardSnapshots();
-    const nextId = requestId ?? null;
-    if (nextId !== null) {
-      setSelectedId(nextId);
-      const current = items.find((item) => item.id === nextId);
-      if (current) {
-        await loadPreview(current, previewMode);
-      }
-    }
-  }
-
-  async function repairConsistency() {
-    setRepairBusy(true);
-    setRepairNote(null);
-    setError(null);
-    try {
-      const raw = await adminApiRequest<unknown>(
-        `${ADMIN_WITHDRAWALS_PATH}/repair-consistency`,
-        "POST",
-        {
-          idempotencyKey: newIdk("admin-withdraw-repair"),
-          body: {},
-        },
-      );
-      const out = raw as {
-        ok?: boolean;
-        auto_fixed_hold?: number;
-        auto_fixed_refund?: number;
-      };
-      setRepairNote(
-        `Проверка завершена: восстановлено удержаний ${String(out.auto_fixed_hold ?? 0)}, ` +
-          `возвратов ${String(out.auto_fixed_refund ?? 0)}.`,
-      );
-      await load();
-      if (selected) {
-        await loadPreview(selected, previewMode);
-      }
-    } catch (e: any) {
-      setError(adminSafeLoadError(e, t));
-    } finally {
-      setRepairBusy(false);
+      if (isCurrent()) setPreviewLoading(false);
     }
   }
 
   useEffect(() => {
-    if (!restored) return;
-    void load();
-  }, [query, restored]);
+    queueActive.current = true;
+    if (restored) void load();
+    return () => {
+      queueActive.current = false;
+      queueGate.current.begin();
+    };
+  }, [query, restored, adminApiRequest]);
 
   useEffect(() => {
     if (!restored) return;
@@ -461,39 +445,42 @@ function AdminWithdrawalsContent({ investigation }: { investigation?: Withdrawal
   }, [restored, selectedGlobalIdText]);
 
   useEffect(() => {
-    if (!items.length) {
+    if (!scopedItems.length) {
       setSelectedId(null);
       setDecisionOpen(false);
       return;
     }
-    if (selectedId !== null && !items.some((item) => item.id === selectedId)) {
+    if (selectedId !== null && !scopedItems.some((item) => item.id === selectedId)) {
       setSelectedId(null);
       setDecisionOpen(false);
     }
-  }, [items, selectedId]);
+  }, [scopedItems, selectedId]);
 
   const selectedSummary = pending
     ? [
         `Заявка: №${pending.item.id}`,
         `Global ID: ${adminGlobalIdValue(pending.item.global_id)}`,
         `Сумма: ${formatD8ToHuman(pending.item.amount_efhc)} EFHCm`,
-        `Кошелёк: ${pending.item.external_address || "—"}`,
+        `Кошелёк: ${publicRecipientAddress(pending.item.external_address || "") || "—"}`,
         `Статус: ${adminWithdrawStatusLabel(pending.item.status)}`,
         ...(previewLoading ? ["Предварительный результат: загрузка…"] : previewError ? ["Не удалось получить предварительный результат."] : preview?.request_id === pending.item.id && preview.preview_mode === (pending.kind === "reject" ? "reject" : "success") ? [`Что увидит пользователь: ${preview.bundle.comment.text}`] : []),
       ].join("\n")
     : "";
 
   const selected = useMemo(
-    () => items.find((item) => item.id === selectedId) || null,
-    [items, selectedId],
+    () => scopedItems.find((item) => item.id === selectedId) || null,
+    [scopedItems, selectedId],
   );
 
   useEffect(() => {
     if (!selected) {
       setPreview(null);
+      setPreviewLoading(false);
+      setPreviewError(null);
       return;
     }
     void loadPreview(selected, previewMode);
+    return () => { previewEpoch.current++; };
   }, [selected, previewMode]);
 
   function rememberWalletPayoutAttempt(attempt: WalletPayoutAttempt) {
@@ -595,7 +582,6 @@ function AdminWithdrawalsContent({ investigation }: { investigation?: Withdrawal
   function openReject(item: Withdrawal) {
     setPreviewMode("reject");
     setPending({ kind: "reject", item });
-    setConfirmForm({ reason: "" });
   }
 
   function readPayoutActionResult(raw: unknown): Record<string, unknown> {
@@ -780,7 +766,7 @@ function AdminWithdrawalsContent({ investigation }: { investigation?: Withdrawal
     if (payoutWalletModalOpened) pending.opened = true;
     if (payoutBusy.current || !restoreSettled || payoutWalletModalOpened) return;
     if (pending.awaitingRestore || (activeAdapterId === "tonconnect" && walletSession?.address)) {
-      const item = items.find((entry) => entry.id === pending.id && String(entry.status).toUpperCase() === "PENDING");
+      const item = scopedItems.find((entry) => entry.id === pending.id && String(entry.status).toUpperCase() === "PENDING");
       pendingWalletPayout.current = null;
       if (item) void payWithWallet(item);
       else setWalletRouteNotice(null);
@@ -788,7 +774,7 @@ function AdminWithdrawalsContent({ investigation }: { investigation?: Withdrawal
       pendingWalletPayout.current = null;
       setWalletRouteNotice(null);
     }
-  }, [activeAdapterId, walletSession, restoreSettled, payoutWalletModalOpened, payingId, items]);
+  }, [activeAdapterId, walletSession, restoreSettled, payoutWalletModalOpened, payingId, scopedItems]);
   // Expire an interrupted explicit wallet action without requiring another SDK event.
   useEffect(() => {
     const pending = pendingWalletPayout.current;
@@ -820,8 +806,7 @@ function AdminWithdrawalsContent({ investigation }: { investigation?: Withdrawal
   async function submitAction() {
     if (!pending) return;
     const item = pending.item;
-    const reason = confirmForm.reason.trim();
-    if (!reason) return;
+    const reason = WITHDRAW_REJECTION_COMMENT;
     setLoading(true);
     setError(null);
     try {
@@ -843,7 +828,6 @@ function AdminWithdrawalsContent({ investigation }: { investigation?: Withdrawal
         noteServerReservation(item.id, false);
         setStatus("REJECTED");
       setPending(null);
-      setConfirmForm({ reason: "" });
       setDecisionOpen(false);
       setSelectedId(null);
       await loadDashboardSnapshots();
@@ -957,35 +941,9 @@ function AdminWithdrawalsContent({ investigation }: { investigation?: Withdrawal
 
       <AdminListShell title={investigation ? "Заявка" : "Очередь заявок"} >
         {!investigation ? (
-          <AdminWithdrawalsMobileDecisionPanel
-        compact
-        items={items}
-        selected={selected}
-        selectedId={selectedId}
-        status={status}
-        vipOnly={vipOnly}
-        loading={loading}
-        repairBusy={repairBusy}
-        repairNote={repairNote}
-        previewMode={previewMode}
-        previewLoading={previewLoading}
-        preview={preview}
-        onStatusChange={setStatus}
-        onVipOnlyChange={setVipOnly}
-        onSelect={(id) => {
-          setSelectedId(id);
-          setDecisionOpen(true);
-        }}
-        onRefresh={() => {
-          void refreshSelectedCase();
-        }}
-        onRepair={() => {
-          void repairConsistency();
-        }}
-        onPreviewModeChange={setPreviewMode}
-      />
+          <AdminWithdrawalsMobileDecisionPanel status={status} onStatusChange={setStatus} />
         ) : null}
-      {!decisionOpen && error ? (
+      {!decisionOpen && scopeReady && error ? (
         <TelegramEmptyState
           title={t("admin.admin_withdraw_error_title")}
           detail={error || undefined}
@@ -995,15 +953,16 @@ function AdminWithdrawalsContent({ investigation }: { investigation?: Withdrawal
 
       {!decisionOpen && walletRouteNotice ? <TelegramInfoBlock title="Оплата заявки" description={walletRouteNotice} /> : null}
 
-      {loading ? <LoadingIndicator /> : null}
-      {!loading && !error && items.length === 0 ? (
+      {queueLoading ? <LoadingIndicator /> : null}
+      {!queueLoading && !error && scopedItems.length === 0 ? (
         <TelegramEmptyState
           title={t("admin.admin_withdraw_empty_title")}
           detail={t("admin.admin_withdraw_empty_detail")}
         />
       ) : null}
-        {items.length > 0 ? <>
+        {scopedItems.length > 0 ? <>
           <div
+            className={styles.queue}
             data-eam-family="EAM-ADMIN-015"
             data-withdraw-payout-action="open-decision-modal"
           >
@@ -1028,8 +987,8 @@ function AdminWithdrawalsContent({ investigation }: { investigation?: Withdrawal
           <AdminListExpandControl
             shown={withdrawalWindow.visibleCount}
             total={withdrawalWindow.totalCount}
-            hasServerMore={withdrawalHasMore}
-            loadingMore={withdrawalLoadingMore}
+            hasServerMore={!queueLoading && withdrawalHasMore}
+            loadingMore={queueLoading || withdrawalLoadingMore}
             onExpand={withdrawalHasMore ? () => void loadMoreWithdrawals() : withdrawalWindow.expand}
             onCollapse={withdrawalWindow.collapse}
             className="mt-3"
@@ -1044,7 +1003,7 @@ function AdminWithdrawalsContent({ investigation }: { investigation?: Withdrawal
         title={selected ? `Заявка #${selected.id}` : "Заявка на выплату"}
       >
         {selected ? (
-          <div className="grid gap-3" data-withdraw-decision-modal="v186">
+          <div className={`grid gap-3 ${styles.decision}`} data-withdraw-decision-modal="v186">
             {([
               ["Global ID", adminGlobalIdValue(selected.global_id)],
               ["Сумма к оплате", `${formatD8ToHuman(selected.amount_efhc)} EFHCm`],
@@ -1056,7 +1015,7 @@ function AdminWithdrawalsContent({ investigation }: { investigation?: Withdrawal
             ))}
             <label className="grid gap-1">
               <span className="text-xs efhc-text-muted">Адрес получателя</span>
-              <textarea className="efhc-input w-full" rows={2} readOnly value={selected.external_address || "—"} />
+              <textarea className="efhc-input w-full" rows={2} readOnly value={publicRecipientAddress(selected.external_address || "") || "—"} />
             </label>
             <label className="grid gap-1">
               <span className="text-xs efhc-text-muted">Средство выплаты</span>
@@ -1086,6 +1045,7 @@ function AdminWithdrawalsContent({ investigation }: { investigation?: Withdrawal
       </Modal>
 
       <AdminPromptModal
+        dataAdminPromptMarker="withdrawal-reject"
         open={pending !== null}
         title="Подтвердить отказ"
         submitLabel="Подтвердить отказ"
@@ -1095,22 +1055,20 @@ function AdminWithdrawalsContent({ investigation }: { investigation?: Withdrawal
             key: "reason",
             label: t("admin.reject_reason_prompt"),
             type: "textarea",
+            readOnly: true,
           },
         ]}
         values={{
           summary: selectedSummary,
-          reason: confirmForm.reason,
+          reason: WITHDRAW_REJECTION_COMMENT,
         }}
-        onChange={(key, value) => {
-          if (key === "reason") setConfirmForm({ reason: value });
-        }}
+        onChange={() => {}}
         onClose={() => setPending(null)}
         onSubmit={() => {
           void submitAction();
         }}
         busy={loading}
         feedback={error}
-        submitDisabled={Boolean(pending && !confirmForm.reason.trim())}
       />
     </AdminPage>
   );
