@@ -1,1 +1,1 @@
-{"pages":[{"bytes":46052,"max":"tests/integration/test_vip_positive_periods_postgresql.py","min":"backend/app/crud/ads_manager_crud.py","name":"page-0000.json","records":146,"sha256":"601fac0b7fc27b4b24db2f4217be3c39d36e42191b69651e4668f1e000a9fbf6"}]}
+{"pages":[{"bytes":46062,"max":"tests/integration/test_vip_positive_periods_postgresql.py","min":"backend/app/crud/ads_manager_crud.py","name":"page-0000.json","records":146,"sha256":"d6e41c27ea93af7f8b65f6bc69ea51791ee92f30026431f569d37954f85b8f02"}]}
