@@ -32,7 +32,7 @@ test("VIP issuance opens a compact decision without automatic navigation or free
   assert.match(panel, /if \(!decisionOpen \|\| !globalId \|\| orderDeliveryWallet \|\| payerWallet\)/);
   assert.match(panel, /profile\.global_id \|\| ""\) !== String\(globalId\)/);
   assert.match(panel, /buyerWallet && buyerWallet\.globalId === selectedGlobalIdValue/);
-  assert.match(panel, /data-admin-vip-terminal-audit="read-only-v211"/);
+  assert.match(panel, /<dl[^>]*data-admin-vip-terminal-audit=[\s\S]*?selected\.nft_delivery\?\.reason[\s\S]*?selected\.nft_delivery\?\.decided_at[\s\S]*?selected\.nft_delivery\?\.delivery_tx_hash[\s\S]*?<\/dl>/);
   const style = read("components/admin/AdminVipNftRequestsPanel.module.css");
   assert.match(style, /align-items: center !important/);
   assert.match(style, /background: var\(--efhc-admin-active-plane, #000\) !important/);
