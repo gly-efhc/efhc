@@ -1369,16 +1369,18 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
           if (!key) { setLocalError(t("portal.browser_shop.active_intent_error")); return; }
           attempt = { sku: item.sku, idempotencyKey: key };
         }
+        if (!SHOP_PREPAYMENT_ENABLED && !attempt) return;
+        const result = SHOP_PREPAYMENT_ENABLED
+          ? await prepayment.run("pay", prepareSelection(selection))
+          : await purchaseEfhc.mutateAsync({ sku: item.sku, quantity: 1, idempotencyKey: attempt?.idempotencyKey ?? "" });
         if (SHOP_PREPAYMENT_ENABLED) {
-          const result = await prepayment.run("pay", prepareSelection(selection));
-          if (!result || result.state !== "paid" || !confirm(shopOrderIdFromUnknown(result))) {
+          if (!result || !("state" in result) || result.state !== "paid" || !confirm(shopOrderIdFromUnknown(result))) {
             if (stillScoped()) setLocalNotice(t("portal.browser_shop.active_intent_error"));
           }
         } else if (attempt) {
-          const result = await purchaseEfhc.mutateAsync({ sku: attempt.sku, quantity: 1, idempotencyKey: attempt.idempotencyKey });
           // Typed receipt binds the response to this exact scoped attempt. Old
           // servers may omit order_id; the paid owner profile is authoritative.
-          if (result.ok === true && result.sku === attempt.sku && result.idempotency_key === attempt.idempotencyKey &&
+          if (result && "ok" in result && result.ok === true && result.sku === attempt.sku && result.idempotency_key === attempt.idempotencyKey &&
               confirm(shopOrderIdFromUnknown(result), attempt)) return;
           if (!await recover(attempt) && stillScoped()) setLocalNotice(t("portal.browser_shop.active_intent_error"));
         }
