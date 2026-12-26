@@ -444,12 +444,12 @@
         {
           "id": "07-02",
           "question": "Hoeveel energie wekt één paneel in 180 dagen op?",
-          "answer": "In 180 dagen levert één paneel het volgende op:\n- Zonder VIP-status: 107,61984000 kWh.\n- Met VIP-status gedurende de volledige 180 dagen: 115,24032000 kWh."
+          "answer": "In 180 dagen levert één paneel het volgende op:\n- Bij de standaard BASE-snelheid: 107,61984000 kWh.\n- Bij de hogere VIP-snelheid gedurende de volledige 180 dagen: 115,24032000 kWh."
         },
         {
           "id": "07-03",
           "question": "Hoeveel energie wekt één energiepaneel per dag op?",
-          "answer": "In 24 uur onafgebroken bedrijf wekt één energiepaneel zonder VIP-status 0,59788800 kWh op. Heb je alle 24 uur de VIP-status, dan is dat 0,64022400 kWh."
+          "answer": "In 24 uur onafgebroken bedrijf wekt één energiepaneel 0,59788800 kWh op bij de standaard BASE-snelheid, of 0,64022400 kWh als de hogere VIP-snelheid alle 24 uur voor dit paneel geldt."
         },
         {
           "id": "07-04",
@@ -464,7 +464,7 @@
         {
           "id": "07-06",
           "question": "Hoe wordt berekend hoeveel energie mijn panelen samen per seconde opwekken?",
-          "answer": "Zonder VIP-status wekt één actief energiepaneel 0,00000692 kWh per seconde op. Met VIP-status is dat 0,00000741 kWh per seconde.\nDe productie per seconde van alle actieve panelen wordt bij elkaar opgeteld.\nDe VIP-status geldt voor al je actieve energiepanelen. Als je de EFHC VIP NFT 180 dagen onafgebroken bezit, verdubbelt het deel van de energieopbrengst dat boven de activeringskosten uitkomt (×2)."
+          "answer": "Eén actief energiepaneel wekt 0,00000692 kWh per seconde op bij de standaard BASE-snelheid of 0,00000741 kWh per seconde bij de hogere VIP-snelheid.\nElke unieke EFHC VIP NFT die in gekoppelde, geverifieerde wallets is bevestigd, geeft de hogere snelheid aan maximaal 100 tegelijk actieve panelen; de overige panelen wekken energie op bij BASE. De totale snelheid is de som van de snelheden van alle actieve panelen.\nAls een paneel de volledige 180 dagen bij de VIP-snelheid werkt, is het deel van de energieopbrengst dat boven de activeringskosten uitkomt twee keer zo groot (×2) als bij BASE. De opwekkingssnelheid zelf verdubbelt niet."
         },
         {
           "id": "07-07",
@@ -489,7 +489,7 @@
         {
           "id": "07-11",
           "question": "Hoe wordt de opbrengst berekend als ik maar een deel van de looptijd VIP was?",
-          "answer": "Voor de periode waarin je de VIP-status had, geldt de hogere productiesnelheid. Voor de rest van de looptijd geldt de standaardsnelheid. De opbrengsten van beide perioden worden bij elkaar opgeteld."
+          "answer": "Voor de perioden waarin de hogere VIP-snelheid voor het paneel geldt, wordt energie met die snelheid berekend. Voor de rest van de looptijd geldt de standaard BASE-snelheid. De totale energie is de som van de opbrengsten in deze perioden."
         }
       ]
     },
@@ -875,7 +875,7 @@
         {
           "id": "13-03",
           "question": "Wat is een EFHC VIP NFT?",
-          "answer": "De EFHC VIP NFT is de digitale lidmaatschapskaart van het project. Ze laat zien dat je deel uitmaakt van de gemeenschap. Met een EFHC VIP NFT in een van je gekoppelde wallets krijg je de VIP-status en verdubbelt de extra energieopbrengst van al je actieve energiepanelen (×2)."
+          "answer": "De EFHC VIP NFT is de digitale lidmaatschapskaart van het project en laat zien dat je deel uitmaakt van de gemeenschap. Met een EFHC VIP NFT in een gekoppelde, geverifieerde cryptowallet krijg je de VIP-status. Elke unieke bevestigde NFT geeft de hogere snelheid aan maximaal 100 tegelijk actieve energiepanelen."
         },
         {
           "id": "13-04",
@@ -890,12 +890,12 @@
         {
           "id": "13-06",
           "question": "Heb ik extra voordelen als ik meerdere EFHC VIP NFT’s bezit?",
-          "answer": "Nee. Eén EFHC VIP NFT in een gekoppelde wallet is genoeg voor de VIP-status. Met meerdere EFHC VIP NFT’s wekken je panelen niet sneller energie op."
+          "answer": "Ja. Elke unieke EFHC VIP NFT die in je gekoppelde cryptowallets is bevestigd, geeft de hogere snelheid aan maximaal 100 extra actieve energiepanelen: twee NFT’s bestrijken maximaal 200 panelen, tien maximaal 1.000. De algemene limiet is 1.000 actieve panelen per account. De VIP-snelheid van één paneel neemt niet verder toe; de overige panelen wekken energie op bij BASE."
         },
         {
           "id": "13-07",
           "question": "Voor welke panelen geldt de VIP-status?",
-          "answer": "Met de VIP-status wekken al je actieve panelen sneller energie op. Gearchiveerde panelen wekken geen energie op. De energie die je al had opgebouwd voordat je VIP werd, wordt niet opnieuw berekend."
+          "answer": "De hogere VIP-snelheid geldt voor maximaal 100 tegelijk actieve energiepanelen per unieke bevestigde EFHC VIP NFT (maximaal 1.000 per account). Eerder geactiveerde panelen hebben voorrang; bij gelijke activeringstijd bepaalt de volgorde van de paneel-ID’s de voorrang. Wanneer een paneel afloopt of wordt gedeactiveerd, neemt het volgende actieve paneel automatisch zijn plaats in. De overige panelen wekken energie op bij BASE. Gearchiveerde panelen wekken geen energie op. Eerder opgebouwde energie wordt niet opnieuw berekend."
         },
         {
           "id": "13-08",
@@ -920,12 +920,12 @@
         {
           "id": "13-12",
           "question": "Blijf ik VIP als ik mijn EFHC VIP NFT te koop zet?",
-          "answer": "Zodra je de EFHC VIP NFT overdraagt aan het smart contract van een marktplaats, heb je die NFT niet meer in bezit. Je VIP-status vervalt als je geen andere EFHC VIP NFT meer hebt in de wallets die aan je account zijn gekoppeld."
+          "answer": "Zodra je de EFHC VIP NFT overdraagt aan het smart contract van een marktplaats, heb je die NFT niet meer in bezit. Je VIP-status vervalt als je geen andere EFHC VIP NFT meer hebt in de wallets die aan je account zijn gekoppeld. Het aantal panelen met de hogere snelheid hangt af van de resterende bevestigde NFT’s; eerder opgebouwde energie blijft behouden."
         },
         {
           "id": "13-13",
           "question": "Wat gebeurt er met mijn panelen als ik pas na de activering VIP word?",
-          "answer": "Al je actieve energiepanelen gaan sneller energie opwekken, ook de panelen die je al had geactiveerd voordat je VIP werd. De hogere productie geldt alleen voor de periode waarin je de VIP-status hebt. Je hoeft de panelen niet opnieuw te activeren."
+          "answer": "De hogere VIP-snelheid geldt automatisch voor actieve energiepanelen, ook voor panelen die je vóór het verkrijgen van de VIP-status hebt geactiveerd, tot maximaal 100 panelen per bevestigde EFHC VIP NFT. Eerder geactiveerde panelen hebben voorrang. De hogere productie wordt alleen meegeteld zolang de hogere snelheid voor het betreffende paneel geldt. Je hoeft de panelen niet opnieuw te activeren."
         },
         {
           "id": "13-14",
@@ -955,7 +955,7 @@
         {
           "id": "13-19",
           "question": "Moet ik mijn energiepanelen opnieuw activeren als ik VIP word?",
-          "answer": "Nee. De voordelen van VIP gelden automatisch voor alle actieve energiepanelen, ook voor panelen die je hebt geactiveerd voordat je deze status kreeg."
+          "answer": "Nee. De hogere productie geldt automatisch voor actieve energiepanelen, ook voor eerder geactiveerde panelen, tot maximaal 100 panelen per bevestigde EFHC VIP NFT."
         },
         {
           "id": "13-20",
@@ -970,7 +970,7 @@
         {
           "id": "13-22",
           "question": "Blijf ik VIP als ik één wallet loskoppel en een andere wallet met een EFHC VIP NFT gekoppeld houd?",
-          "answer": "Ja. Je behoudt de VIP-status zolang er in ten minste één gekoppelde en geverifieerde wallet een EFHC VIP NFT staat."
+          "answer": "Ja. Je behoudt de VIP-status zolang er in ten minste één gekoppelde en geverifieerde wallet een EFHC VIP NFT staat. Het aantal panelen met de hogere snelheid hangt af van de resterende bevestigde NFT’s; eerder opgebouwde energie blijft behouden."
         }
       ]
     },

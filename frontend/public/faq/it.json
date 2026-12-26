@@ -444,12 +444,12 @@
         {
           "id": "07-02",
           "question": "Quanta energia produce un pannello in 180 giorni?",
-          "answer": "In 180 giorni di funzionamento, un pannello produce:\n- Senza lo stato VIP — 107,61984000 kWh.\n- Con lo stato VIP per tutti i 180 giorni — 115,24032000 kWh."
+          "answer": "In 180 giorni di funzionamento, un pannello produce:\n- Alla velocità standard BASE: 107,61984000 kWh.\n- Alla velocità maggiorata VIP per tutti i 180 giorni: 115,24032000 kWh."
         },
         {
           "id": "07-03",
           "question": "Quanta energia genera un pannello energetico in un giorno?",
-          "answer": "In 24 ore di funzionamento continuo, un pannello energetico genera 0,59788800 kWh senza lo stato VIP oppure 0,64022400 kWh se hai lo stato VIP per tutte le 24 ore."
+          "answer": "In 24 ore di funzionamento continuo, un pannello energetico genera 0,59788800 kWh alla velocità standard BASE oppure 0,64022400 kWh se la velocità maggiorata VIP si applica al pannello per tutte le 24 ore."
         },
         {
           "id": "07-04",
@@ -464,7 +464,7 @@
         {
           "id": "07-06",
           "question": "Come si calcola la velocità complessiva di generazione dell’energia?",
-          "answer": "Senza lo stato VIP, un pannello energetico attivo genera 0,00000692 kWh al secondo; con lo stato VIP, genera 0,00000741 kWh al secondo.\nLe velocità di generazione di tutti i pannelli attivi vengono sommate.\nLo stato VIP si applica a tutti i pannelli energetici attivi e, se mantieni ininterrottamente il possesso di EFHC VIP NFT, raddoppia (×2) il surplus di energia generata in 180 giorni rispetto al costo di attivazione."
+          "answer": "Un pannello energetico attivo genera 0,00000692 kWh al secondo alla velocità standard BASE oppure 0,00000741 kWh al secondo alla velocità maggiorata VIP.\nOgni distinto EFHC VIP NFT confermato nei portafogli associati e verificati consente la generazione maggiorata per un massimo di 100 pannelli attivi contemporaneamente; gli altri generano alla velocità BASE. La velocità totale è la somma delle velocità di tutti i pannelli attivi.\nSe un pannello funziona alla velocità VIP per tutti i 180 giorni, l'energia generata oltre il costo di attivazione è doppia (×2) rispetto alla BASE. La velocità di generazione in sé non raddoppia."
         },
         {
           "id": "07-07",
@@ -489,7 +489,7 @@
         {
           "id": "07-11",
           "question": "Come viene calcolata l’energia se lo stato VIP è stato attivo solo per una parte del periodo di funzionamento del pannello?",
-          "answer": "Per il periodo in cui lo stato VIP è attivo, l’energia viene calcolata alla velocità di generazione maggiorata; per il restante periodo di funzionamento del pannello si applica la velocità standard. La quantità totale di energia è la somma dell’energia generata nei rispettivi periodi."
+          "answer": "Nei periodi in cui al pannello si applica la velocità maggiorata VIP, l'energia è calcolata a tale velocità; nel resto del funzionamento si applica la velocità standard BASE. L'energia totale è la somma di quella generata in questi periodi."
         }
       ]
     },
@@ -875,7 +875,7 @@
         {
           "id": "13-03",
           "question": "Che cos’è EFHC VIP NFT?",
-          "answer": "EFHC VIP NFT è la tessera digitale del club del progetto e un simbolo di appartenenza alla sua comunità. Possedere EFHC VIP NFT in uno dei portafogli di criptovalute collegati conferisce lo stato VIP e raddoppia (×2) il surplus di energia generata da tutti i pannelli energetici attivi."
+          "answer": "EFHC VIP NFT è la tessera digitale del club del progetto e un simbolo di appartenenza alla sua comunità. Possedere un EFHC VIP NFT in un portafoglio associato e verificato conferisce lo stato VIP. Ogni NFT distinto e confermato consente la generazione maggiorata per un massimo di 100 pannelli energetici attivi contemporaneamente."
         },
         {
           "id": "13-04",
@@ -890,12 +890,12 @@
         {
           "id": "13-06",
           "question": "Possedere più EFHC VIP NFT offre vantaggi aggiuntivi?",
-          "answer": "No. È sufficiente un EFHC VIP NFT in un portafoglio di criptovalute collegato per ottenere lo stato VIP. Possedere più EFHC VIP NFT non aumenta la velocità di generazione di energia."
+          "answer": "Sì. Ogni distinto EFHC VIP NFT confermato nei portafogli associati consente la generazione maggiorata per un massimo di 100 pannelli energetici attivi in più: due NFT coprono fino a 200 pannelli, dieci fino a 1.000. Il limite complessivo è di 1.000 pannelli attivi per account. La velocità VIP di ciascun pannello non aumenta; gli altri producono alla velocità BASE."
         },
         {
           "id": "13-07",
           "question": "A quali pannelli si applica lo stato VIP?",
-          "answer": "Lo stato VIP aumenta la velocità di generazione di energia di tutti i pannelli attivi. I pannelli archiviati non producono energia. L’energia accumulata prima di ottenere lo stato VIP non viene ricalcolata."
+          "answer": "La velocità maggiorata VIP si applica a un massimo di 100 pannelli energetici attivi contemporaneamente per ogni distinto EFHC VIP NFT confermato (non oltre 1.000 per account). Hanno la precedenza i pannelli attivati prima; a parità di orario di attivazione conta l'ordine degli identificativi dei pannelli. Alla scadenza o alla disattivazione di un pannello, il successivo pannello attivo prende automaticamente il suo posto. Gli altri generano alla velocità BASE. I pannelli archiviati non generano energia. L'energia già accumulata non viene ricalcolata."
         },
         {
           "id": "13-08",
@@ -920,12 +920,12 @@
         {
           "id": "13-12",
           "question": "Mantengo lo stato VIP se metto in vendita EFHC VIP NFT?",
-          "answer": "Quando EFHC VIP NFT viene trasferito al contratto del marketplace, cessi di essere in possesso di quell’NFT. Lo stato VIP termina se nei portafogli di criptovalute collegati all’account non sono presenti altri EFHC VIP NFT."
+          "answer": "Quando EFHC VIP NFT viene trasferito al contratto del marketplace, cessi di essere in possesso di quell’NFT. Lo stato VIP termina se nei portafogli di criptovalute collegati all’account non sono presenti altri EFHC VIP NFT. Il numero di pannelli con generazione maggiorata dipende dagli NFT confermati rimasti; l'energia già accumulata viene conservata."
         },
         {
           "id": "13-13",
           "question": "Cosa succede ai miei pannelli se ottengo lo stato VIP dopo averli attivati?",
-          "answer": "La generazione maggiorata si applica a tutti i tuoi pannelli energetici attivi, compresi quelli attivati prima di ottenere lo stato VIP. La generazione maggiorata viene conteggiata soltanto per il periodo di validità dello stato VIP. Non è necessario riattivare i pannelli."
+          "answer": "La velocità maggiorata VIP si applica automaticamente ai pannelli energetici attivi, inclusi quelli attivati prima dell'ottenimento dello stato, fino a 100 pannelli per ogni EFHC VIP NFT confermato. Hanno precedenza i pannelli attivati prima. La produzione maggiorata è contabilizzata solo per il tempo in cui si applica al singolo pannello. Non è necessario riattivare i pannelli."
         },
         {
           "id": "13-14",
@@ -955,7 +955,7 @@
         {
           "id": "13-19",
           "question": "Devo riattivare i pannelli energetici dopo aver ottenuto lo stato VIP?",
-          "answer": "No. I vantaggi dello stato VIP si applicano automaticamente a tutti i pannelli energetici attivi, compresi quelli attivati prima di ottenere questo stato."
+          "answer": "No. La generazione maggiorata si applica automaticamente ai pannelli energetici attivi, compresi quelli attivati in precedenza, fino a 100 pannelli per ogni EFHC VIP NFT confermato."
         },
         {
           "id": "13-20",
@@ -970,7 +970,7 @@
         {
           "id": "13-22",
           "question": "Mantengo lo stato VIP se scollego un portafoglio ma ne lascio collegato un altro con EFHC VIP NFT?",
-          "answer": "Sì. Lo stato VIP rimane valido finché EFHC VIP NFT si trova in almeno uno dei portafogli di criptovalute collegati e verificati."
+          "answer": "Sì. Lo stato VIP rimane valido finché EFHC VIP NFT si trova in almeno uno dei portafogli di criptovalute collegati e verificati. Il numero di pannelli con generazione maggiorata dipende dagli NFT confermati rimasti; l'energia già accumulata viene conservata."
         }
       ]
     },

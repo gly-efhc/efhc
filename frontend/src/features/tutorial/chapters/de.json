@@ -16,7 +16,7 @@
   "tutorial.portfolio": "„Aktive“ zeigt laufende Panels: Nummer, Datum, Energie und Restlaufzeit. „Archiv“ bewahrt Panels nach Ablauf ihrer 180 Tage auf.",
   "tutorial.energy": "Hier sehen Sie Gesamterzeugung, verfügbare Tauschenergie, aktive Panels und deren gemeinsame Erzeugungsrate.",
   "tutorial.level": "Der Fortschritt zeigt den Weg zur nächsten von 12 Stufen. Maßgeblich ist die gesamte erzeugte Energie; ein Tausch senkt die Stufe nicht.",
-  "tutorial.vip": "VIP gilt, wenn eine bestätigte verknüpfte Wallet ein EFHC VIP NFT enthält, und verdoppelt die Erzeugungsrate aller aktiven Panels (×2).",
+  "tutorial.vip": "Der VIP-Status wird automatisch erkannt, wenn eine verknüpfte, verifizierte Wallet ein EFHC VIP NFT enthält. Jedes einzelne bestätigte NFT ermöglicht die erhöhte Erzeugung für bis zu 100 aktive Panels; für die übrigen gilt BASE.",
   "tutorial.exchange": "Verfügbare Energie wird zu 1 kWh = 1 EFHCm getauscht. Das Feld legt die Menge fest, MAX wählt die gesamte verfügbare Energie. Die Gesamterzeugung bleibt gleich.",
   "tutorial.withdraw": "Mindestauszahlung: 10 EFHCm. MAX wählt das gesamte verfügbare Hauptguthaben. Die Auszahlung erfolgt nur an die bestätigte Hauptwallet im TON-Netzwerk.",
   "tutorial.requests": "Den Status Ihres Antrags können Sie im Bereich „Meine Anträge“ einsehen.",

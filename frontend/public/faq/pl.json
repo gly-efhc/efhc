@@ -444,12 +444,12 @@
         {
           "id": "07-02",
           "question": "Ile energii wytwarza jeden panel w ciągu 180 dni?",
-          "answer": "W ciągu 180 dni pracy jeden panel wytwarza:\n- Bez statusu VIP — 107,61984000 kWh.\n- Ze statusem VIP przez pełne 180 dni — 115,24032000 kWh."
+          "answer": "W ciągu 180 dni pracy jeden panel wytwarza:\n- Przy standardowym tempie BASE — 107,61984000 kWh.\n- Przy podwyższonym tempie VIP przez pełne 180 dni — 115,24032000 kWh."
         },
         {
           "id": "07-03",
           "question": "Ile energii generuje jeden panel energetyczny w ciągu doby?",
-          "answer": "W ciągu 24 godzin nieprzerwanej pracy jeden panel energetyczny generuje 0,59788800 kWh, jeśli nie masz statusu VIP, lub 0,64022400 kWh, jeśli masz status VIP przez pełne 24 godziny."
+          "answer": "W ciągu 24 godzin nieprzerwanej pracy jeden panel energetyczny wytwarza 0,59788800 kWh przy standardowym tempie BASE lub 0,64022400 kWh, jeśli podwyższone tempo VIP obowiązuje dla niego przez całą dobę."
         },
         {
           "id": "07-04",
@@ -464,7 +464,7 @@
         {
           "id": "07-06",
           "question": "Jak obliczane jest łączne tempo generowania energii?",
-          "answer": "Bez statusu VIP jeden aktywny panel energetyczny generuje 0,00000692 kWh na sekundę, a ze statusem VIP — 0,00000741 kWh na sekundę.\nTempo generowania energii wszystkich aktywnych paneli jest sumowane.\nStatus VIP obejmuje wszystkie aktywne panele energetyczne i przy nieprzerwanym posiadaniu EFHC VIP NFT podwaja (×2) nadwyżkę energii wytworzonej przez 180 dni ponad koszt aktywacji."
+          "answer": "Jeden aktywny panel energetyczny wytwarza 0,00000692 kWh na sekundę przy standardowym tempie BASE lub 0,00000741 kWh na sekundę przy podwyższonym tempie VIP.\nKażdy odrębny EFHC VIP NFT potwierdzony w powiązanych, zweryfikowanych portfelach zapewnia podwyższoną generację maksymalnie 100 jednocześnie aktywnym panelom; pozostałe pracują w tempie BASE. Łączne tempo to suma tempa wszystkich aktywnych paneli.\nJeżeli panel pracuje w tempie VIP przez pełne 180 dni, nadwyżka energii ponad koszt aktywacji jest dwukrotnie większa (×2) niż przy BASE. Samo tempo generacji nie ulega podwojeniu."
         },
         {
           "id": "07-07",
@@ -489,7 +489,7 @@
         {
           "id": "07-11",
           "question": "Jak obliczana jest energia, jeśli status VIP obowiązywał tylko przez część okresu pracy panelu?",
-          "answer": "Za okres obowiązywania statusu VIP energia jest obliczana według podwyższonego tempa generowania, a za pozostały czas pracy panelu — według standardowego tempa. Całkowita ilość energii jest sumą energii z tych okresów."
+          "answer": "W okresach, gdy panel korzysta z podwyższonego tempa VIP, energia jest obliczana według tego tempa, a przez pozostały czas pracy — według standardowego tempa BASE. Łączna ilość energii to suma energii wytworzonej w tych okresach."
         }
       ]
     },
@@ -875,7 +875,7 @@
         {
           "id": "13-03",
           "question": "Czym jest EFHC VIP NFT?",
-          "answer": "EFHC VIP NFT to cyfrowa karta klubowa projektu i symbol przynależności do jego społeczności. Posiadanie EFHC VIP NFT w jednym z powiązanych portfeli kryptowalutowych zapewnia status VIP i podwaja (×2) nadwyżkę energii wytworzonej przez wszystkie aktywne panele energetyczne."
+          "answer": "EFHC VIP NFT to cyfrowa karta klubowa projektu i symbol przynależności do jego społeczności. Posiadanie EFHC VIP NFT w powiązanym, zweryfikowanym portfelu kryptowalutowym daje status VIP. Każdy odrębny potwierdzony NFT zapewnia podwyższoną generację maksymalnie 100 jednocześnie aktywnym panelom energetycznym."
         },
         {
           "id": "13-04",
@@ -890,12 +890,12 @@
         {
           "id": "13-06",
           "question": "Czy posiadanie kilku EFHC VIP NFT daje dodatkowe korzyści?",
-          "answer": "Nie. Jeden EFHC VIP NFT w powiązanym portfelu kryptowalutowym wystarczy do uzyskania statusu VIP. Posiadanie kilku EFHC VIP NFT nie zwiększa tempa generowania energii."
+          "answer": "Tak. Każdy odrębny EFHC VIP NFT potwierdzony w powiązanych portfelach zapewnia podwyższoną generację maksymalnie 100 dodatkowym aktywnym panelom: dwa NFT obejmują do 200, dziesięć do 1000 paneli. Ogólny limit to 1000 aktywnych paneli na konto. Tempo VIP pojedynczego panelu się nie zwiększa, a pozostałe generują w tempie BASE."
         },
         {
           "id": "13-07",
           "question": "Których paneli dotyczy status VIP?",
-          "answer": "Status VIP zwiększa tempo generowania energii przez wszystkie aktywne panele. Panele archiwalne nie wytwarzają energii. Energia zgromadzona przed uzyskaniem statusu VIP nie jest przeliczana ponownie."
+          "answer": "Podwyższone tempo VIP obejmuje maksymalnie 100 jednocześnie aktywnych paneli energetycznych na każdy odrębny potwierdzony EFHC VIP NFT (nie więcej niż 1000 na konto). Pierwszeństwo mają panele aktywowane wcześniej, a przy tym samym czasie aktywacji decyduje kolejność identyfikatorów paneli. Po zakończeniu pracy lub dezaktywacji panelu jego miejsce automatycznie zajmuje następny aktywny panel. Pozostałe generują w tempie BASE. Panele zarchiwizowane nie generują energii. Wcześniej zgromadzona energia nie jest przeliczana."
         },
         {
           "id": "13-08",
@@ -920,12 +920,12 @@
         {
           "id": "13-12",
           "question": "Czy zachowam status VIP, jeśli wystawię EFHC VIP NFT na sprzedaż?",
-          "answer": "Przekazanie EFHC VIP NFT do smart kontraktu platformy handlowej oznacza utratę własności tego NFT. Status VIP wygasa, jeśli w portfelach kryptowalutowych powiązanych z kontem nie ma już innych EFHC VIP NFT."
+          "answer": "Przekazanie EFHC VIP NFT do smart kontraktu platformy handlowej oznacza utratę własności tego NFT. Status VIP wygasa, jeśli w portfelach kryptowalutowych powiązanych z kontem nie ma już innych EFHC VIP NFT. Liczba paneli korzystających z podwyższonej generacji zależy od pozostałych potwierdzonych NFT; wcześniej zgromadzona energia zostaje zachowana."
         },
         {
           "id": "13-13",
           "question": "Co stanie się z moimi panelami, jeśli uzyskam status VIP po ich aktywacji?",
-          "answer": "Zwiększone tempo generowania energii obejmuje wszystkie Twoje aktywne panele energetyczne, również te aktywowane przed uzyskaniem statusu VIP. Energia jest naliczana według wyższego tempa generowania wyłącznie za okres obowiązywania statusu VIP. Nie trzeba ponownie aktywować paneli."
+          "answer": "Podwyższone tempo VIP jest automatycznie stosowane do aktywnych paneli energetycznych, również tych aktywowanych przed uzyskaniem statusu, maksymalnie do 100 paneli na każdy potwierdzony EFHC VIP NFT. Pierwszeństwo mają panele aktywowane wcześniej. Wyższa generacja jest naliczana tylko za czas, w którym dotyczy danego panelu. Nie trzeba ponownie aktywować paneli."
         },
         {
           "id": "13-14",
@@ -955,7 +955,7 @@
         {
           "id": "13-19",
           "question": "Czy po uzyskaniu statusu VIP trzeba ponownie aktywować panele energetyczne?",
-          "answer": "Nie. Korzyści wynikające ze statusu VIP automatycznie obejmują wszystkie aktywne panele energetyczne, także te aktywowane przed uzyskaniem tego statusu."
+          "answer": "Nie. Podwyższona generacja automatycznie obejmuje aktywne panele energetyczne, w tym wcześniej aktywowane, maksymalnie 100 paneli na każdy potwierdzony EFHC VIP NFT."
         },
         {
           "id": "13-20",
@@ -970,7 +970,7 @@
         {
           "id": "13-22",
           "question": "Czy zachowam status VIP, jeśli odłączę jeden portfel, ale pozostawię powiązany inny portfel z EFHC VIP NFT?",
-          "answer": "Tak. Status VIP pozostaje aktywny, dopóki EFHC VIP NFT znajduje się w co najmniej jednym z powiązanych, zweryfikowanych portfeli kryptowalutowych."
+          "answer": "Tak. Status VIP pozostaje aktywny, dopóki EFHC VIP NFT znajduje się w co najmniej jednym z powiązanych, zweryfikowanych portfeli kryptowalutowych. Liczba paneli korzystających z podwyższonej generacji zależy od pozostałych potwierdzonych NFT; wcześniej zgromadzona energia zostaje zachowana."
         }
       ]
     },

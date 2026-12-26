@@ -35,6 +35,14 @@ test("Approved FAQ assets preserve all 15 sections and at least 204 entries per 
   for (const lang of langs) {
     const source = readSource(lang);
     assert.equal(source.language, lang);
+    const vipAnswer = id => source.sections.flatMap(section => section.items).find(item => item.id === id).answer;
+    assert.match(vipAnswer("07-06"), /0[.,]00000692/, lang);
+    assert.match(vipAnswer("07-06"), /0[.,]00000741/, lang);
+    assert.match(vipAnswer("07-06"), /×2/, lang);
+    assert.match(vipAnswer("13-06"), /\b100\b/, lang);
+    assert.match(vipAnswer("13-06"), /\b200\b/, lang);
+    assert.match(vipAnswer("13-06"), /1[., \u00a0\u202f]?000/, lang);
+    assert.match(vipAnswer("13-07"), /BASE/, lang);
     const catalog = plain(toFaqCatalog(source, lang));
     const count = source.sections.reduce((n, section) => n + section.items.length, 0);
     assert.ok(count >= 204, lang + " minimum FAQ entries");

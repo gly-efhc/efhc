@@ -106,7 +106,7 @@
     },
     "vip": {
       "title": "VIP",
-      "body": "Le statut VIP est attribué si vous détenez un EFHC VIP NFT dans l’un de vos portefeuilles associés et confirmés. Il est déterminé automatiquement et double la vitesse de production de tous vos panneaux actifs."
+      "body": "Le statut VIP est détecté automatiquement si un portefeuille associé et vérifié contient un EFHC VIP NFT. Chaque NFT distinct et confirmé donne droit à la production majorée pour 100 panneaux actifs au maximum ; les autres fonctionnent au rythme BASE."
     },
     "portfolio": {
       "title": "Mes panneaux",

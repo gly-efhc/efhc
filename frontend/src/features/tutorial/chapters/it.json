@@ -16,7 +16,7 @@
   "tutorial.portfolio": "«Attivi» mostra i pannelli in funzione: numero, data, energia e tempo rimanente. «Archivio» conserva quelli che hanno terminato i 180 giorni.",
   "tutorial.energy": "Qui vedi generazione totale, energia da scambiare, pannelli attivi e velocità di generazione complessiva.",
   "tutorial.level": "Il progresso indica il prossimo dei 12 livelli. Il livello dipende da tutta l’energia generata e non diminuisce dopo lo scambio.",
-  "tutorial.vip": "VIP è attivo se un wallet collegato e verificato contiene un EFHC VIP NFT. Raddoppia la velocità di generazione di tutti i pannelli attivi (×2).",
+  "tutorial.vip": "Lo stato VIP viene rilevato automaticamente se un portafoglio associato e verificato contiene un EFHC VIP NFT. Ogni NFT distinto e confermato consente la generazione maggiorata per un massimo di 100 pannelli attivi; gli altri funzionano alla velocità BASE.",
   "tutorial.exchange": "L’energia disponibile si scambia a 1 kWh = 1 EFHCm. Il campo imposta la quantità, MAX seleziona tutta l’energia disponibile. La generazione totale resta invariata.",
   "tutorial.withdraw": "Prelievo minimo: 10 EFHCm. MAX seleziona tutto il saldo principale disponibile. Il prelievo va solo al wallet TON principale verificato.",
   "tutorial.requests": "Puoi verificare lo stato della richiesta nel riquadro «Le mie richieste».",

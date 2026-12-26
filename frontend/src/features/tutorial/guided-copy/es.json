@@ -106,7 +106,7 @@
     },
     "vip": {
       "title": "VIP",
-      "body": "El estado VIP se asigna si tienes un EFHC VIP NFT en una de tus carteras vinculadas y confirmadas. Se determina automáticamente y duplica la velocidad de generación de todos tus paneles activos."
+      "body": "El estado VIP se detecta automáticamente si una cartera vinculada y verificada contiene un EFHC VIP NFT. Cada NFT distinto y confirmado permite aplicar la tasa incrementada a un máximo de 100 paneles activos; los demás funcionan con la tasa BASE."
     },
     "portfolio": {
       "title": "Mis paneles",

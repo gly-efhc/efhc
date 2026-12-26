@@ -8352,6 +8352,32 @@
         "type": "object",
         "title": "ForceFulfillOrderIn"
       },
+      "GenerationContinuation": {
+        "properties": {
+          "as_of_us": {
+            "type": "string",
+            "title": "As Of Us"
+          },
+          "exchanged_kwh_total": {
+            "type": "string",
+            "title": "Exchanged Kwh Total"
+          },
+          "active_panels": {
+            "items": {
+              "$ref": "#/components/schemas/PanelContinuation"
+            },
+            "type": "array",
+            "title": "Active Panels"
+          }
+        },
+        "type": "object",
+        "required": [
+          "as_of_us",
+          "exchanged_kwh_total",
+          "active_panels"
+        ],
+        "title": "GenerationContinuation"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -9272,6 +9298,48 @@
         ],
         "title": "PaginatedTasks",
         "description": "Ответ со списком заданий (курсоры)."
+      },
+      "PanelContinuation": {
+        "properties": {
+          "panel_id": {
+            "type": "string",
+            "title": "Panel Id"
+          },
+          "generated_kwh": {
+            "type": "string",
+            "title": "Generated Kwh"
+          },
+          "remainder": {
+            "type": "integer",
+            "minimum": 0,
+            "exclusiveMaximum": 1000000,
+            "title": "Remainder"
+          },
+          "expires_at_us": {
+            "type": "string",
+            "title": "Expires At Us"
+          },
+          "vip_from_us": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vip From Us",
+            "default": null
+          }
+        },
+        "type": "object",
+        "required": [
+          "panel_id",
+          "generated_kwh",
+          "remainder",
+          "expires_at_us"
+        ],
+        "title": "PanelContinuation"
       },
       "PanelItem": {
         "properties": {
@@ -12141,6 +12209,17 @@
           },
           "meta": {
             "$ref": "#/components/schemas/SyncMeta"
+          },
+          "generation_continuation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GenerationContinuation"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
           }
         },
         "type": "object",

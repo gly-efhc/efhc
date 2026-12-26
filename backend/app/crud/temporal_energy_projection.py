@@ -15,14 +15,81 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.system_locks import get_rate_base_d8, get_rate_vip_d8
+from app.domain.temporal_energy import MAX_VIP_LEVEL, VIP_CAPACITY_CUTOVER_KEY, VIP_PANELS_PER_NFT
 
 
 # Both single-panel and owner-batch reads use this exact D8 SQL expression.
-_PROJECTION_CTES = """
+# Counted coverage subtracts only the post-cutover portion for which at
+# least K earlier-activated panels were still active. Earlier lifecycles
+# can only leave the queue during this panel's lifetime. Materialize their
+# descending expiry/deactivation times once per affected panel; the Kth
+# latest end is the instant the panel becomes eligible at tier K.
+_CAPACITY_CTES = """
+capacity_cutover AS MATERIALIZED (
+    SELECT COALESCE(
+        (SELECT CAST(value AS timestamptz) FROM efhc_core.app_settings
+         WHERE key=:capacity_cutover_key),CAST('infinity' AS timestamptz)
+    ) AS at
+), vip_owners AS MATERIALIZED (
+    SELECT DISTINCT v.global_id FROM efhc_core.vip_periods v
+    JOIN owner_scope u USING(global_id)
+), capacity_candidates AS MATERIALIZED (
+    SELECT p.global_id FROM panel_scope p
+    JOIN vip_owners vo USING(global_id)
+    CROSS JOIN capacity_cutover c
+    WHERE EXISTS (SELECT 1 FROM efhc_core.vip_periods v
+                  WHERE v.global_id=p.global_id AND v.vip_until>c.at)
+    GROUP BY p.global_id
+    HAVING count(*)+sum(jsonb_array_length(
+        COALESCE(p.meta->'protective_events','[]'::jsonb)))>CAST(:vip_panels_per_nft AS integer)
+), capacity_lifecycles AS MATERIALIZED (
+    SELECT p.global_id,p.id,p.activated_at AS start_at,p.expires_at AS end_at
+    FROM panel_scope p JOIN capacity_candidates cc USING(global_id)
+    WHERE NOT p.voided AND (p.is_active OR p.is_archived)
+      AND p.expires_at>p.activated_at
+      AND p.expires_at>(SELECT at FROM capacity_cutover)
+    UNION ALL
+    SELECT p.global_id,p.id,
+        CAST(e->'previous_lifecycle'->>'activated_at' AS timestamptz),
+        LEAST(CAST(e->'previous_lifecycle'->>'expires_at' AS timestamptz),
+              CAST(e->>'at' AS timestamptz))
+    FROM panel_scope p JOIN capacity_candidates cc USING(global_id)
+    CROSS JOIN LATERAL jsonb_array_elements(
+        COALESCE(p.meta->'protective_events','[]'::jsonb)) AS ev(e)
+    WHERE e->>'op'='protective_deactivate'
+      AND (COALESCE(e->'previous_lifecycle'->>'is_active','false')='true'
+           OR COALESCE(e->'previous_lifecycle'->>'is_archived','false')='true')
+      AND LEAST(CAST(e->'previous_lifecycle'->>'expires_at' AS timestamptz),
+                CAST(e->>'at' AS timestamptz))>
+          CAST(e->'previous_lifecycle'->>'activated_at' AS timestamptz)
+      AND LEAST(CAST(e->'previous_lifecycle'->>'expires_at' AS timestamptz),
+                CAST(e->>'at' AS timestamptz))>(SELECT at FROM capacity_cutover)
+), capacity_events AS (
+    SELECT global_id,GREATEST(start_at,(SELECT at FROM capacity_cutover)) AS at,1 AS delta
+    FROM capacity_lifecycles
+    UNION ALL
+    SELECT global_id,end_at,-1 FROM capacity_lifecycles
+), capacity_running AS (
+    SELECT global_id,sum(sum(delta)) OVER (PARTITION BY global_id ORDER BY at) AS active
+    FROM capacity_events GROUP BY global_id,at
+), capacity_owners AS MATERIALIZED (
+    SELECT global_id FROM capacity_running GROUP BY global_id
+    HAVING max(active)>CAST(:vip_panels_per_nft AS integer)
+), capacity_lifecycle_groups AS MATERIALIZED (
+    SELECT l.global_id,
+           array_agg(l.id ORDER BY l.start_at,l.id,l.end_at) AS ids,
+           array_agg(l.start_at ORDER BY l.start_at,l.id,l.end_at) AS starts,
+           array_agg(l.end_at ORDER BY l.start_at,l.id,l.end_at) AS ends
+    FROM capacity_lifecycles l JOIN capacity_owners co USING(global_id)
+    GROUP BY l.global_id
+)
+"""
+
+_PROJECTION_CTES = _CAPACITY_CTES + """,
 projection_durations AS (
     SELECT p.*,
            extract(epoch FROM (p.end_at-p.baseline_at))*1000000 AS elapsed_us,
-           COALESCE((
+           CASE WHEN vo.global_id IS NULL THEN 0 ELSE COALESCE((
                SELECT v.prefix_us + extract(epoch FROM
                    (LEAST(p.end_at,v.vip_until)-v.vip_from))*1000000
                FROM efhc_core.vip_periods v
@@ -34,8 +101,33 @@ projection_durations AS (
                FROM efhc_core.vip_periods v
                WHERE v.global_id=p.global_id AND v.vip_from<=p.baseline_at
                ORDER BY v.vip_from DESC LIMIT 1
-           ),0) AS vip_us
+           ),0) - CASE WHEN co.global_id IS NULL OR p.end_at<=c.at THEN 0
+           ELSE COALESCE((
+               SELECT sum(GREATEST(0,extract(epoch FROM (
+                   LEAST(p.end_at,v.vip_until,
+                       earlier.ends[CAST(:vip_panels_per_nft AS integer)*
+                           LEAST(COALESCE(v.nft_count,1),CAST(:max_vip_level AS integer))])
+                   - GREATEST(p.baseline_at,v.vip_from,c.at)
+               ))*1000000))
+               FROM efhc_core.vip_periods v
+               WHERE v.global_id=p.global_id AND v.vip_from<p.end_at
+                 AND v.vip_until>GREATEST(p.baseline_at,c.at)
+                 AND earlier.ends[CAST(:vip_panels_per_nft AS integer)*
+                     LEAST(COALESCE(v.nft_count,1),CAST(:max_vip_level AS integer))]
+                     IS NOT NULL
+           ),0) END END AS vip_us
     FROM projection_input p
+    CROSS JOIN capacity_cutover c
+    LEFT JOIN vip_owners vo USING(global_id)
+    LEFT JOIN capacity_owners co USING(global_id)
+    LEFT JOIN capacity_lifecycle_groups life USING(global_id)
+    LEFT JOIN LATERAL (
+        SELECT array_agg(l.end_at ORDER BY l.end_at DESC) AS ends
+        FROM unnest(life.ids,life.starts,life.ends) AS l(id,start_at,end_at)
+        WHERE co.global_id IS NOT NULL AND p.end_at>c.at
+          AND (l.start_at,l.id)<(p.activated_at,p.id)
+          AND l.end_at>GREATEST(p.baseline_at,c.at)
+    ) earlier ON true
 ), projection_amounts AS (
     SELECT d.*, elapsed_us*CAST(:base_units AS numeric)
                   + vip_us*(CAST(:vip_units AS numeric)-CAST(:base_units AS numeric))
@@ -50,10 +142,13 @@ projection_durations AS (
 """
 
 
-def _rate_params() -> dict[str, str]:
+def _rate_params() -> dict[str, str | int]:
     return {
         "base_units": str(Decimal(get_rate_base_d8()) * 100_000_000),
         "vip_units": str(Decimal(get_rate_vip_d8()) * 100_000_000),
+        "vip_panels_per_nft": VIP_PANELS_PER_NFT,
+        "max_vip_level": MAX_VIP_LEVEL,
+        "capacity_cutover_key": VIP_CAPACITY_CUTOVER_KEY,
     }
 
 
@@ -67,8 +162,12 @@ class TemporalProjection:
 async def project_temporal_panel(
     db: AsyncSession, *, global_id: int, baseline_at: datetime,
     baseline_kwh: Decimal, expires_at: datetime, as_of: datetime,
+    panel_id: int | None = None,
 ) -> TemporalProjection:
-    """Two indexed prefix lookups, exact microseconds and one D8 truncation.
+    """Exact microseconds and one D8 truncation, with real panel identity.
+
+    The historical reference helper may omit panel_id for an account with no
+    competing lifecycles; an ambiguous new-capacity projection fails closed.
 
     An earlier pending interval is not assigned a VIP bonus. Its BASE
     energy is included; once proven, it can extend the cumulative amount.
@@ -85,17 +184,32 @@ async def project_temporal_panel(
         raise ValueError("projection precedes qualified panel baseline")
     end = min(as_of, expires_at)
     result = await db.execute(text(f"""
-WITH projection_input AS (
+WITH {_TEMPORAL_SETTLEMENT_CTES.split(", projection_input AS (",1)[0]}, projection_input AS (
     SELECT CAST(:gid AS bigint) AS global_id,
+           COALESCE(CAST(:panel_id AS bigint),9223372036854775807) AS id,
+           COALESCE((SELECT activated_at FROM panel_scope
+                     WHERE id=CAST(:panel_id AS bigint)),
+                    CAST(:baseline AS timestamptz)) AS activated_at,
            CAST(:baseline AS timestamptz) AS baseline_at,
            CAST(:end AS timestamptz) AS end_at,
            CAST(:baseline_units AS numeric)/100000000 AS baseline_kwh
 ), {_PROJECTION_CTES}
-SELECT kwh,vip_us,remainder,elapsed_us FROM projection_result
-    """), {"gid": int(global_id), "baseline": baseline_at, "end": end,
+SELECT kwh,vip_us,remainder,elapsed_us,
+       CASE WHEN CAST(:panel_id AS bigint) IS NOT NULL THEN EXISTS (
+           SELECT 1 FROM checked_panels WHERE id=CAST(:panel_id AS bigint)
+             AND baseline_valid AND NOT voided
+             AND activated_at<=CAST(:baseline AS timestamptz)
+             AND expires_at=CAST(:expires AS timestamptz)
+       ) ELSE NOT EXISTS (SELECT 1 FROM capacity_owners) END AS identity_valid
+FROM projection_result
+    """), {"gid": int(global_id), "global_ids": [int(global_id)],
+            "panel_id": panel_id, "baseline": baseline_at, "end": end,
+            "as_of": as_of, "expires": expires_at,
             "baseline_units": str(baseline_kwh * 100_000_000),
             **_rate_params()})
-    kwh, vip_us, remainder, elapsed = result.one()
+    kwh, vip_us, remainder, elapsed, identity_valid = result.one()
+    if not identity_valid:
+        raise ValueError("qualified panel identity required for VIP capacity")
     if not 0 <= vip_us <= elapsed or not 0 <= remainder < 1000000:
         raise ValueError("invalid VIP prefix history")
     return TemporalProjection(Decimal(kwh).quantize(Decimal("0.00000001")),
@@ -110,6 +224,7 @@ class OwnerGenerationProjection:
     available_kwh: Decimal
 
     active_panel_projection: tuple[dict, ...] = ()
+    current_nft_count: int | None = None
 
     @property
     def energy_balance_kwh(self) -> Decimal:
@@ -155,7 +270,7 @@ owner_scope AS (
            bool_and(baseline_valid) AS valid
     FROM checked_panels GROUP BY global_id
 ), projection_input AS (
-    SELECT id,global_id,anchor_at AS baseline_at,anchor_kwh AS baseline_kwh,
+    SELECT id,global_id,activated_at,anchor_at AS baseline_at,anchor_kwh AS baseline_kwh,
            generated_kwh AS stored_kwh, last_generated_at,
            LEAST(as_of,expires_at) AS end_at
     FROM checked_panels
@@ -196,10 +311,18 @@ _OWNER_SNAPSHOT_SQL = text(str(_OWNER_PROJECTION_SQL).replace(
            'generated_kwh', trunc(r.kwh,8)::text,
            'remainder', r.remainder::integer,
            'expires_at_us', trunc(extract(epoch FROM p.expires_at)*1000000)::text
-       ) ORDER BY r.id)
+       ) ORDER BY p.activated_at,r.id)
        FROM projection_result r JOIN checked_panels p USING(id)
        WHERE r.global_id=u.global_id AND p.is_active AND p.expires_at>p.as_of
-       ), '[]'::jsonb) AS active_panel_projection
+       ), '[]'::jsonb) AS active_panel_projection,
+       CASE WHEN CAST(:as_of AS timestamptz)<(SELECT at FROM capacity_cutover)
+            THEN NULL ELSE (SELECT count(DISTINCT n.nft_address)
+                           FROM efhc_core.wallet_bindings w
+                           JOIN efhc_core.vip_nft_owners n
+                             ON n.wallet_address=w.wallet_address
+                           WHERE w.global_id=u.global_id AND w.is_active AND w.proof_verified
+                             AND n.source='snapshot' AND n.superseded_at IS NULL)
+       END AS current_nft_count
 FROM owner_scope u""",
 ))
 
@@ -233,6 +356,7 @@ async def project_owner_generation(
         projections[int(gid)] = OwnerGenerationProjection(
             Decimal(stored), total, Decimal(exchanged), max(Decimal("0"), total - Decimal(exchanged)),
             tuple(row[5]) if include_active_panels else (),
+            int(row[6]) if include_active_panels and row[6] is not None else None,
         )
     if set(projections) != set(ids):
         raise ValueError("unknown generation owner")
@@ -334,9 +458,13 @@ SELECT u.global_id,u.total_generated_kwh,u.exchanged_kwh_total,""",
     GROUP BY p.global_id,b.boundary
 ), vip_prefixes AS (
     SELECT v.global_id,b.boundary,
-           jsonb_agg(jsonb_build_array(
-               v.vip_from,LEAST(v.vip_until,b.boundary),v.prefix_us
-           ) ORDER BY v.vip_from) AS evidence
+           jsonb_agg(CASE WHEN b.boundary>(SELECT at FROM capacity_cutover)
+                      AND v.vip_from>=(SELECT at FROM capacity_cutover)
+                THEN jsonb_build_array(v.vip_from,LEAST(v.vip_until,b.boundary),
+                                       v.prefix_us,v.nft_count)
+                ELSE jsonb_build_array(v.vip_from,LEAST(v.vip_until,b.boundary),
+                                       v.prefix_us)
+                END ORDER BY v.vip_from) AS evidence
     FROM efhc_core.vip_periods v JOIN owner_scope u USING(global_id)
     CROSS JOIN report_boundaries b
     WHERE v.vip_from<b.boundary
@@ -455,7 +583,7 @@ interval_panels AS (
       AND p.activated_at<CAST(:report_end AS timestamptz)
       AND p.expires_at>CAST(:report_start AS timestamptz)
 ), projection_input AS (
-    SELECT p.id,p.global_id,p.anchor_at AS baseline_at,p.anchor_kwh AS baseline_kwh,
+    SELECT p.id,p.global_id,p.activated_at,p.anchor_at AS baseline_at,p.anchor_kwh AS baseline_kwh,
            CASE WHEN z.kind='start' THEN p.start_at ELSE p.end_at END AS end_at,
            z.kind
     FROM interval_panels p CROSS JOIN (VALUES ('start'),('end')) z(kind)
@@ -599,19 +727,7 @@ async def settle_temporal_owner_nocommit(
 # Mass ranking uses the same D8 expression, with a narrower intermediate
 # row, a materialized duration and a single set of owners with proven history.
 # Individual and financial queries retain their bounded indexed lookup.
-_RANK_PROJECTION_CTES = _PROJECTION_CTES.replace(
-    "projection_durations AS (",
-    "vip_owners AS MATERIALIZED (SELECT DISTINCT global_id FROM efhc_core.vip_periods), "
-    "projection_durations AS MATERIALIZED (",
-).replace(
-    "           COALESCE((\n               SELECT v.prefix_us",
-    "           CASE WHEN vo.global_id IS NULL THEN 0 ELSE COALESCE((\n"
-    "               SELECT v.prefix_us",
-    1,
-).replace(
-    "),0) AS vip_us\n    FROM projection_input p",
-    "),0) END AS vip_us\n    FROM projection_input p LEFT JOIN vip_owners vo USING(global_id)",
-)
+_RANK_PROJECTION_CTES = _OWNER_READ_PROJECTION_CTES
 
 # Hourly ranking evaluates every active owner at the same boundary.
 # Historical stored checkpoints stay protected. Unproven VIP history
@@ -623,7 +739,7 @@ _RANK_TEMPORAL_CTES = _TEMPORAL_SETTLEMENT_CTES.replace(
 ).replace(
     "SELECT p.*,u.temporal_enabled,",
     "SELECT p.id,p.global_id,p.is_active,p.is_archived,p.activated_at,p.expires_at,"
-    "p.archived_at,p.last_generated_at,p.generated_kwh,u.temporal_enabled,",
+    "p.archived_at,p.last_generated_at,p.generated_kwh,p.meta,u.temporal_enabled,",
 )
 _RANK_SCORE_CTES = f"""
 {_RANK_TEMPORAL_CTES}, {_RANK_PROJECTION_CTES}, projected_tail AS (
@@ -684,11 +800,13 @@ async def project_panel_page(db: AsyncSession, *, global_id: int,
         return {}
     if len(panel_ids)>100 or as_of.tzinfo is None or as_of.utcoffset() is None:
         raise ValueError("invalid panel page projection")
-    # Bound the projection before prefix lookup; only the page is needed.
+    # Read every owner's lifecycle for VIP capacity, but only project this
+    # requested page. Applying pagination to panel_scope would corrupt rank.
     query = text(str(_PANEL_PAGE_PROJECTION_SQL).replace(
-        "FROM efhc_core.panels p JOIN owner_scope u USING(global_id)",
-        "FROM efhc_core.panels p JOIN owner_scope u USING(global_id) "
-        "WHERE p.id=ANY(CAST(:panel_ids AS bigint[]))",
+        "WHERE baseline_valid AND NOT voided AND (is_active OR is_archived)",
+        "WHERE id=ANY(CAST(:panel_ids AS bigint[])) "
+        "AND baseline_valid AND NOT voided AND (is_active OR is_archived)",
+        1,
     ))
     result = await db.execute(query, {"global_ids":[int(global_id)],
         "panel_ids":panel_ids,"as_of":as_of,**_rate_params()})
@@ -734,7 +852,7 @@ async def reconcile_temporal_checkpoint_nocommit(
     """
     query = text(f"""
 WITH {_TEMPORAL_SETTLEMENT_CTES}, correction_input AS (
-    SELECT id,global_id,anchor_at AS baseline_at,anchor_kwh AS baseline_kwh,
+    SELECT id,global_id,activated_at,anchor_at AS baseline_at,anchor_kwh AS baseline_kwh,
            generated_kwh AS stored_kwh,last_generated_at AS end_at
     FROM checked_panels
     WHERE baseline_valid AND NOT voided AND (is_active OR is_archived)

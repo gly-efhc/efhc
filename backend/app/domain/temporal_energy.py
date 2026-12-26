@@ -7,7 +7,7 @@ Caller supplies canonical rates and a qualified prospective panel boundary.
 from __future__ import annotations
 
 from collections import defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from decimal import Decimal
 from typing import Iterable
@@ -44,6 +44,24 @@ class WalletPeriod:
 
     wallet: str
     interval: Interval
+    nft_address: str | None = field(default=None, compare=False)
+
+
+@dataclass(frozen=True)
+class CountedVipPeriod:
+    interval: Interval
+    nft_count: int | None
+
+
+VIP_PANELS_PER_NFT = 100
+MAX_VIP_LEVEL = 10
+VIP_CAPACITY_CUTOVER_KEY = "energy.vip_capacity_cutover_at"
+
+
+def vip_panel_capacity(nft_count: int) -> int:
+    if type(nft_count) is not int or nft_count < 0:
+        raise ValueError("nonnegative integer NFT count required")
+    return VIP_PANELS_PER_NFT * min(MAX_VIP_LEVEL, nft_count)
 
 
 def merge_intervals(intervals: Iterable[Interval]) -> tuple[Interval, ...]:
@@ -80,6 +98,64 @@ def verified_vip_intervals(
             if start < end:
                 intersections.append(Interval(start, end))
     return merge_intervals(intersections)
+
+
+def verified_counted_vip_intervals(
+    ownership: Iterable[WalletPeriod], bindings_for_owner: Iterable[WalletPeriod],
+    cutover_at: datetime | None,
+) -> tuple[CountedVipPeriod, ...]:
+    """Unique NFT evidence per half-open time segment, never wallet count.
+
+    Before the prospective cutover retain the exact historical OR semantics.
+    Missing item identities prove at most one NFT; they do not add to known
+    unique item counts. The collection replay always supplies item addresses.
+    """
+    ownership = tuple(ownership)
+    bindings_for_owner = tuple(bindings_for_owner)
+    union = verified_vip_intervals(ownership, bindings_for_owner)
+    if cutover_at is None:
+        return tuple(CountedVipPeriod(period, None) for period in union)
+    _require_aware(cutover_at)
+    result = []
+    for period in union:
+        if period.start < cutover_at:
+            result.append(CountedVipPeriod(
+                Interval(period.start, min(period.end, cutover_at)), None,
+            ))
+
+    by_wallet: dict[str, list[Interval]] = defaultdict(list)
+    for binding in bindings_for_owner:
+        by_wallet[binding.wallet].append(binding.interval)
+    per_item: dict[str | None, list[Interval]] = defaultdict(list)
+    for owned in ownership:
+        for bound in by_wallet.get(owned.wallet, ()):
+            left = max(cutover_at, owned.interval.start, bound.start)
+            right = min(owned.interval.end, bound.end)
+            if left < right:
+                per_item[owned.nft_address].append(Interval(left, right))
+    events: dict[datetime, list[tuple[str | None, int]]] = defaultdict(list)
+    for item, intervals in per_item.items():
+        for period in merge_intervals(intervals):
+            events[period.start].append((item, 1))
+            events[period.end].append((item, -1))
+    active: set[str | None] = set()
+    previous: datetime | None = None
+    for point, changes in sorted(events.items()):
+        count = max(len(active - {None}), int(None in active))
+        if previous is not None and previous < point and count:
+            if (result and result[-1].nft_count == count
+                    and result[-1].interval.end == previous):
+                prior = result.pop()
+                result.append(CountedVipPeriod(Interval(prior.interval.start, point), count))
+            else:
+                result.append(CountedVipPeriod(Interval(previous, point), count))
+        for item, delta in changes:
+            if delta < 0:
+                active.remove(item)
+            else:
+                active.add(item)
+        previous = point
+    return tuple(result)
 
 
 def _rate_units(rate: Decimal) -> int:

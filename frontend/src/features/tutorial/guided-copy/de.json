@@ -106,7 +106,7 @@
     },
     "vip": {
       "title": "VIP",
-      "body": "Der VIP-Status wird vergeben, wenn sich ein EFHC VIP NFT in einer Ihrer bestätigten, verbundenen Wallets befindet. Der Status wird automatisch ermittelt und verdoppelt die Erzeugungsrate aller aktiven Panels."
+      "body": "Der VIP-Status wird automatisch erkannt, wenn eine verknüpfte, verifizierte Wallet ein EFHC VIP NFT enthält. Jedes einzelne bestätigte NFT ermöglicht die erhöhte Erzeugung für bis zu 100 aktive Panels; für die übrigen gilt BASE."
     },
     "portfolio": {
       "title": "Meine Panels",

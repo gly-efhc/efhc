@@ -106,7 +106,7 @@
     },
     "vip": {
       "title": "VIP",
-      "body": "Status VIP jest przyznawany, jeśli posiadasz EFHC VIP NFT w jednym ze zweryfikowanych, powiązanych portfeli. Status VIP jest rozpoznawany automatycznie i podwaja tempo wytwarzania energii przez wszystkie aktywne panele."
+      "body": "Status VIP jest wykrywany automatycznie, gdy w powiązanym, zweryfikowanym portfelu znajduje się EFHC VIP NFT. Każdy odrębny potwierdzony NFT zapewnia podwyższoną generację maksymalnie 100 aktywnym panelom; pozostałe pracują w tempie BASE."
     },
     "portfolio": {
       "title": "Moje panele",

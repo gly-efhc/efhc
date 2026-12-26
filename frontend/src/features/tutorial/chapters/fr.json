@@ -16,7 +16,7 @@
   "tutorial.portfolio": "« Actifs » présente les panneaux actifs : numéro, date, énergie et temps restant. « Archive » conserve les panneaux après leurs 180 jours.",
   "tutorial.energy": "Vous voyez la production totale, l’énergie disponible à l’échange, les panneaux actifs et leur vitesse de génération cumulée.",
   "tutorial.level": "La progression indique le prochain des 12 niveaux. Le niveau dépend de toute l’énergie produite et ne baisse pas après un échange.",
-  "tutorial.vip": "Le statut VIP s’applique si un portefeuille associé vérifié contient un EFHC VIP NFT. Il double la vitesse de génération de tous les panneaux actifs (×2).",
+  "tutorial.vip": "Le statut VIP est détecté automatiquement si un portefeuille associé et vérifié contient un EFHC VIP NFT. Chaque NFT distinct et confirmé donne droit à la production majorée pour 100 panneaux actifs au maximum ; les autres fonctionnent au rythme BASE.",
   "tutorial.exchange": "L’énergie disponible s’échange au taux de 1 kWh = 1 EFHCm. Le champ définit la quantité, MAX sélectionne toute l’énergie disponible. La production totale reste inchangée.",
   "tutorial.withdraw": "Retrait minimal : 10 EFHCm. MAX sélectionne tout le solde principal disponible. Le retrait est envoyé uniquement au portefeuille TON principal vérifié.",
   "tutorial.requests": "Vous pouvez consulter le statut de votre demande dans le bloc « Mes demandes ».",

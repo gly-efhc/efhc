@@ -4,11 +4,14 @@ from decimal import Decimal
 import pytest
 
 from app.domain.temporal_energy import (
+    CountedVipPeriod,
     Interval,
     WalletPeriod,
     merge_intervals,
     project_panel_delta,
+    verified_counted_vip_intervals,
     verified_vip_intervals,
+    vip_panel_capacity,
 )
 
 T = datetime(2026, 1, 1, tzinfo=timezone.utc)
@@ -97,3 +100,23 @@ def test_invalid_input_rejected():
         Interval(T.replace(tzinfo=None), day(1))
     with pytest.raises(ValueError):
         project(T, day(180), day(1), remainder=1000000)
+
+
+def test_counted_ownership_keeps_old_or_and_deduplicates_nft_handoffs():
+    ownership = [
+        WalletPeriod("a", span(0, 4), "nft-1"),
+        WalletPeriod("b", span(4, 8), "nft-1"),
+        WalletPeriod("a", span(2, 6), "nft-2"),
+        WalletPeriod("a", span(2, 5), "nft-2"),  # duplicate proof
+        WalletPeriod("unbound", span(0, 9), "nft-3"),
+    ]
+    bindings = [WalletPeriod("a", span(0, 9)), WalletPeriod("b", span(0, 9))]
+    assert verified_counted_vip_intervals(ownership, bindings, day(1)) == (
+        CountedVipPeriod(span(0, 1), None),
+        CountedVipPeriod(span(1, 2), 1),
+        CountedVipPeriod(span(2, 6), 2),
+        CountedVipPeriod(span(6, 8), 1),
+    )
+    assert [vip_panel_capacity(count) for count in (0, 1, 2, 10, 11)] == [
+        0, 100, 200, 1000, 1000,
+    ]

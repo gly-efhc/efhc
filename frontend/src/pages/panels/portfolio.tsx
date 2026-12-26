@@ -136,19 +136,22 @@ export default function PanelsPortfolioPage(props: {
   const countdownSource = "panel-list-server-now-plus-client-stopwatch";
   // A VIP owner may have a different effective rate for every active panel.
   // The exact server snapshot, never the unadjusted base rate, owns that truth.
-  const confirmedPerPanelRateD8 = useMemo(() => confirmedPanelRateD8(
+  const continuation = props.snap?.generation_continuation;
+  const confirmedSchedule = continuation?.active_panels.some(p => p.vip_from_us !== undefined) ?? false;
+  const confirmedPerPanelRateD8 = useMemo(() => confirmedSchedule ? null : confirmedPanelRateD8(
     props.snap?.meta.gen_per_sec_effective ?? null,
     props.snap?.panels.active_count ?? null,
-  ), [props.snap?.meta.gen_per_sec_effective, props.snap?.panels.active_count]);
+  ), [confirmedSchedule, props.snap?.meta.gen_per_sec_effective, props.snap?.panels.active_count]);
   const anchorServerMs = serverNowIso ? Date.parse(serverNowIso) : NaN;
   const elapsedClientMs = tick ? Math.max(0, tick - listQuery.dataUpdatedAt) : 0;
   const nowUtcMs = Number.isFinite(anchorServerMs) ? anchorServerMs + elapsedClientMs : null;
   const { updatedAt: snapshotUpdatedAt } = useSnapshot();
-  const continuation = props.snap?.generation_continuation;
   const panelMap = useMemo(() => new Map(continuation?.active_panels.map(p => [p.panel_id, p]) ?? []), [continuation]);
   const snapshotBoundaryMs = continuation ? Number(BigInt(continuation.as_of_us) / 1000n) : 0;
   const exactElapsed = continuation ? continuationElapsedUs(continuation.as_of_us, snapshotUpdatedAt, tick) : 0n;
   const rate = props.snap?.profile ? exactD8(props.snap.profile.is_vip ? props.snap.profile.gen_per_sec_vip : props.snap.profile.gen_per_sec_base) : 0n;
+  const baseRate = props.snap?.profile ? exactD8(props.snap.profile.gen_per_sec_base) : 0n;
+  const vipRate = props.snap?.profile ? exactD8(props.snap.profile.gen_per_sec_vip) : 0n;
   const panelListViewportRef = useRef<HTMLDivElement | null>(null);
   const pendingScrollAnchorRef = useRef<{
     tab: "active" | "archive";
@@ -387,11 +390,24 @@ export default function PanelsPortfolioPage(props: {
                 ? (expiresMs - nowUtcMs) / 1_000
                 : p.remaining_seconds ?? null;
 
-            const exactPanel = tab === "active" && p.is_active && continuation && snapshotBoundaryMs >= anchorServerMs ? panelMap.get(String(p.id)) : undefined;
+            const candidate = tab === "active" && p.is_active && continuation ? panelMap.get(String(p.id)) : undefined;
+            const exactPanel = candidate && (snapshotBoundaryMs >= anchorServerMs ||
+              (candidate.vip_from_us !== undefined && expiresMs !== null &&
+                Number(BigInt(candidate.expires_at_us) / 1000n) === expiresMs)) ? candidate : undefined;
+            // If the list is newer, retain its confirmed value. The known
+            // schedule supplies only display increments since that boundary;
+            // no uniform average and no replacement of a newer server amount.
+            const snapshotBoundary = continuation ? BigInt(continuation.as_of_us) : 0n;
+            const newerList = exactPanel && continuation && Number.isFinite(anchorServerMs) && anchorServerMs > snapshotBoundaryMs;
+            const listElapsed = newerList ? BigInt(Math.floor(anchorServerMs)) * 1000n - snapshotBoundary : 0n;
+            const listForecast = newerList ? listElapsed + BigInt(Math.floor(elapsedClientMs)) * 1000n : exactElapsed;
             const generated = exactPanel && continuation
-              ? fromScaledBigint(exactD8(exactPanel.generated_kwh) + panelDeltaD8(exactPanel, BigInt(continuation.as_of_us), exactElapsed, rate), 8)
+              ? fromScaledBigint(newerList
+                ? exactD8(format8(p.generated_kwh)) + panelDeltaD8(exactPanel, snapshotBoundary, listForecast, rate, baseRate, vipRate)
+                    - panelDeltaD8(exactPanel, snapshotBoundary, listElapsed, rate, baseRate, vipRate)
+                : exactD8(exactPanel.generated_kwh) + panelDeltaD8(exactPanel, snapshotBoundary, exactElapsed, rate, baseRate, vipRate), 8)
               : projectPanelGeneratedD8(
-                { ...p, base_gen_per_sec: confirmedPerPanelRateD8 ?? (props.snap?.profile && !props.snap.profile.is_vip ? p.base_gen_per_sec : "0.00000000") },
+                { ...p, base_gen_per_sec: confirmedPerPanelRateD8 ?? (!confirmedSchedule && props.snap?.profile && !props.snap.profile.is_vip ? p.base_gen_per_sec : "0.00000000") },
                 serverNowIso, elapsedClientMs,
               );
             const remaining = tab === "active" && p.is_active ? rem : 0;

@@ -8,7 +8,10 @@ from sqlalchemy import delete, func, or_, select, text, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domain.temporal_energy import Interval, WalletPeriod, verified_vip_intervals
+from app.domain.temporal_energy import (
+    CountedVipPeriod, Interval, VIP_CAPACITY_CUTOVER_KEY, WalletPeriod,
+    verified_counted_vip_intervals,
+)
 from app.models.vip_registry_models import VipNftOwner, VipPeriod, VipWalletBindingHistory
 from app.models.wallets_models import WalletBinding
 
@@ -196,6 +199,16 @@ async def bootstrap_verified_bindings(db: AsyncSession) -> int:
     return int(result.scalar_one())
 
 
+async def read_vip_capacity_cutover(db: AsyncSession) -> datetime | None:
+    """Immutable prospective marker; absence means historical OR only."""
+    value = (await db.execute(text(
+        "SELECT CAST(value AS timestamptz) FROM efhc_core.app_settings WHERE key=:key"
+    ), {"key": VIP_CAPACITY_CUTOVER_KEY})).scalar_one_or_none()
+    if value is not None and (not isinstance(value, datetime) or value.utcoffset() is None):
+        raise ValueError("invalid VIP capacity cutover")
+    return value
+
+
 async def persist_verified_vip_window(
     db: AsyncSession, *, window: Interval, ownership: tuple[WalletPeriod, ...],
 ) -> int:
@@ -204,8 +217,8 @@ async def persist_verified_vip_window(
     The union of ownership/binding intersections is the account status
     timeline. A finite vip_until is the confirmed-through boundary of an
     ongoing interval until an actual detach/transfer proves its end.
-    Adjacent evidence extends the same row; overlapping eligible wallets
-    never create a second allowance. A scheduler observation timestamp is
+    Adjacent evidence extends the same row only for the same count;
+    overlapping evidence for one NFT never creates another allowance. A scheduler observation timestamp is
     not an event boundary and must not be substituted for one.
 
     This is NOT a provider verifier. The caller must establish a consistent complete collection event window
@@ -236,9 +249,10 @@ async def persist_verified_vip_window(
             owners.setdefault(int(row.global_id), []).append(
                 WalletPeriod(row.wallet_address, Interval(start, end)),
             )
+    cutover = await read_vip_capacity_cutover(db)
     changed = 0
     for gid, bindings in sorted(owners.items()):
-        periods = verified_vip_intervals(ownership, bindings)
+        periods = verified_counted_vip_intervals(ownership, bindings, cutover)
         if not periods:
             continue
         await db.execute(text(
@@ -248,7 +262,8 @@ async def persist_verified_vip_window(
         latest = (await db.execute(select(VipPeriod).where(
             VipPeriod.global_id == gid,
         ).order_by(VipPeriod.vip_from.desc()).limit(1))).scalar_one_or_none()
-        for period in periods:
+        for counted in periods:
+            period = counted.interval
             if latest is not None and period.start < latest.vip_until:
                 # Exact/contained replay is a no-op; never silently rewrite
                 # earlier financial history or bridge an unknown interval.
@@ -256,10 +271,12 @@ async def persist_verified_vip_window(
                     VipPeriod.global_id == gid,
                     VipPeriod.vip_from <= period.start,
                 ).order_by(VipPeriod.vip_from.desc()).limit(1))).scalar_one_or_none()
-                if existing is not None and existing.vip_until >= period.end:
+                if (existing is not None and existing.vip_until >= period.end
+                        and existing.nft_count == counted.nft_count):
                     continue
                 raise ValueError("late or overlapping verified VIP period requires reconciliation")
-            if latest is not None and period.start == latest.vip_until:
+            if (latest is not None and period.start == latest.vip_until
+                    and latest.nft_count == counted.nft_count):
                 latest.vip_until = period.end
             else:
                 prefix = 0 if latest is None else (
@@ -269,6 +286,7 @@ async def persist_verified_vip_window(
                 latest = VipPeriod(
                     global_id=gid, vip_from=period.start,
                     vip_until=period.end, prefix_us=prefix,
+                    nft_count=counted.nft_count,
                 )
                 db.add(latest)
             changed += 1
@@ -390,14 +408,14 @@ async def read_collection_event_window(
                 raise ValueError("incomplete collection ownership event chain")
             right = min(end,when)
             if left < right:
-                periods.append(WalletPeriod(owner,Interval(left,right)))
+                periods.append(WalletPeriod(owner,Interval(left,right),item))
             owner = new
             left = max(left,when)
             prior_time = when
         if owner != current:
             raise ValueError("collection event chain does not reach snapshot")
         if left < end:
-            periods.append(WalletPeriod(owner,Interval(left,end)))
+            periods.append(WalletPeriod(owner,Interval(left,end),item))
     return len(rows),tuple(periods)
 
 
@@ -707,9 +725,10 @@ async def reconcile_late_positive_history(
             by_owner.setdefault(int(row.global_id), []).append(
                 WalletPeriod(row.wallet_address, Interval(left, right)),
             )
-    expected = {gid: verified_vip_intervals(ownership, bound)
+    cutover = await read_vip_capacity_cutover(db)
+    expected = {gid: verified_counted_vip_intervals(ownership, bound, cutover)
                 for gid, bound in by_owner.items()}
-    existing: dict[int, list[Interval]] = {}
+    existing: dict[int, list[CountedVipPeriod]] = {}
     prefixes: dict[int, int] = {}
     rows = (await db.execute(select(VipPeriod).order_by(
         VipPeriod.global_id, VipPeriod.vip_from,
@@ -719,14 +738,14 @@ async def reconcile_late_positive_history(
         period = Interval(row.vip_from, row.vip_until)
         prior = existing.setdefault(gid, [])
         if (period.start < start or period.end > end
-                or (prior and prior[-1].end >= period.start)
+                or (prior and prior[-1].interval.end > period.start)
                 or int(row.prefix_us) != prefixes.get(gid, 0)):
             raise ValueError("invalid existing VIP prefix history for reconciliation")
-        prior.append(period)
+        prior.append(CountedVipPeriod(period, row.nft_count))
         prefixes[gid] = prefixes.get(gid, 0) + (
             (period.end - period.start) // timedelta(microseconds=1)
         )
-    changes: dict[int, tuple[Interval, ...]] = {}
+    changes: dict[int, tuple[CountedVipPeriod, ...]] = {}
     decreasing: set[int] = set()
     audit: list[dict[str, Any]] = []
     for gid in sorted(set(existing) | set(expected)):
@@ -734,14 +753,18 @@ async def reconcile_late_positive_history(
         new = expected.get(gid, ())
         if old == new:
             continue
-        if any(not any(n.start <= p.start and p.end <= n.end for n in new)
-               for p in old):
+        if any(not any(n.interval.start <= p.interval.start
+                       and p.interval.end <= n.interval.end
+                       and (n.nft_count or 1) >= (p.nft_count or 1)
+                       for n in new) for p in old):
             decreasing.add(gid)
         changes[gid] = new
         audit.append({
             "global_id": gid,
-            "previous": [[p.start.isoformat(), p.end.isoformat()] for p in old],
-            "reconciled": [[p.start.isoformat(), p.end.isoformat()] for p in new],
+            "previous": [[p.interval.start.isoformat(), p.interval.end.isoformat(),
+                          p.nft_count] for p in old],
+            "reconciled": [[p.interval.start.isoformat(), p.interval.end.isoformat(),
+                            p.nft_count] for p in new],
         })
     # Collection lock serializes interval writers; owner lock serializes
     # settlement; exclusive binding gate freezes eligibility until commit.
@@ -760,9 +783,11 @@ async def reconcile_late_positive_history(
         await db.execute(delete(VipPeriod).where(VipPeriod.global_id == gid))
         prefix = 0
         values = []
-        for period in new:
+        for counted in new:
+            period = counted.interval
             values.append({"global_id": gid, "vip_from": period.start,
-                           "vip_until": period.end, "prefix_us": prefix})
+                           "vip_until": period.end, "prefix_us": prefix,
+                           "nft_count": counted.nft_count})
             prefix += (period.end - period.start) // timedelta(microseconds=1)
         if values:
             await db.execute(insert(VipPeriod.__table__), values)

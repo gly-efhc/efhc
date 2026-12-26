@@ -16,7 +16,7 @@
   "tutorial.portfolio": "»Aktive« viser aktive paneler: nummer, dato, energi og resterende tid. »Arkiv« gemmer paneler efter deres 180 dage.",
   "tutorial.energy": "Her vises samlet produktion, energi til veksling, aktive paneler og deres samlede genereringshastighed.",
   "tutorial.level": "Fremskridt viser næste af 12 niveauer. Niveauet afhænger af al produceret energi og falder ikke ved veksling.",
-  "tutorial.vip": "VIP gælder, når en verificeret tilknyttet wallet har en EFHC VIP NFT. Det fordobler genereringshastigheden for alle aktive paneler (×2).",
+  "tutorial.vip": "VIP-status registreres automatisk, når en tilknyttet, verificeret wallet indeholder en EFHC VIP NFT. Hver unik bekræftet NFT giver forhøjet produktion til op til 100 aktive paneler; de øvrige arbejder ved BASE-hastigheden.",
   "tutorial.exchange": "Tilgængelig energi veksles til 1 kWh = 1 EFHCm. Feltet angiver mængden, MAX vælger al tilgængelig energi. Den samlede produktion ændres ikke.",
   "tutorial.withdraw": "Mindste udbetaling er 10 EFHCm. MAX vælger hele den tilgængelige hovedsaldo. Udbetalingen går kun til den verificerede primære TON-wallet.",
   "tutorial.requests": "Du kan følge anmodningens status under »Mine anmodninger«.",

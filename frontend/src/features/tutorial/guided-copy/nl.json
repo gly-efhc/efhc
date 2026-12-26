@@ -106,7 +106,7 @@
     },
     "vip": {
       "title": "VIP",
-      "body": "Je krijgt de VIP-status wanneer een van je bevestigde, gekoppelde wallets een EFHC VIP NFT bevat. De VIP-status wordt automatisch vastgesteld en verdubbelt de snelheid waarmee al je actieve panelen energie opwekken."
+      "body": "De VIP-status wordt automatisch vastgesteld als een gekoppelde, geverifieerde wallet een EFHC VIP NFT bevat. Elke unieke bevestigde NFT geeft de hogere snelheid aan maximaal 100 actieve panelen; de overige werken bij BASE."
     },
     "portfolio": {
       "title": "Mijn panelen",

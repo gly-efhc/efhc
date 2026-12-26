@@ -59,15 +59,30 @@ export function projectEnergyD8(
   return base + (aggregateRateScaled * BigInt(wholeMs)) / 1000n;
 }
 
-export type PanelContinuation = {panel_id: string; generated_kwh: string; remainder: number; expires_at_us: string};
-export type GenerationContinuation = {as_of_us: string; active_panels: PanelContinuation[]; exchanged_kwh_total: string};
+export type PanelContinuation = {panel_id: string; generated_kwh: string; remainder: number; expires_at_us: string; vip_from_us?: string | null};
+export type GenerationContinuation = {as_of_us: string; active_panels: PanelContinuation[]; exchanged_kwh_total: string; baseRateD8?: bigint; vipRateD8?: bigint};
 export function exactD8(value: string): bigint {
   return BigInt(value.replace(".", ""));
 }
-export function panelDeltaD8(panel: PanelContinuation, boundary: bigint, elapsedUs: bigint, rate: bigint): bigint {
+/** One truncation per panel, including a known expiry-driven VIP promotion.
+ * An older cached server payload has no vip_from_us and keeps its original
+ * uniform estimate. The new schedule is authoritative only for its snapshot.
+ */
+export function panelDeltaD8(
+  panel: PanelContinuation, boundary: bigint, elapsedUs: bigint, rate: bigint,
+  baseRate = rate, vipRate = rate,
+): bigint {
   const remaining = BigInt(panel.expires_at_us) - boundary;
   const duration = elapsedUs < remaining ? elapsedUs : remaining;
-  return duration <= 0n || rate <= 0n ? 0n : (BigInt(panel.remainder) + duration * rate) / 1000000n;
+  if (duration <= 0n) return 0n;
+  if (panel.vip_from_us === undefined) {
+    return rate <= 0n ? 0n : (BigInt(panel.remainder) + duration * rate) / 1000000n;
+  }
+  if (baseRate < 0n || vipRate < baseRate) return 0n;
+  const vipStart = panel.vip_from_us === null ? boundary + duration : BigInt(panel.vip_from_us);
+  const clippedStart = vipStart < boundary ? boundary : vipStart;
+  const vipUs = boundary + duration > clippedStart ? boundary + duration - clippedStart : 0n;
+  return (BigInt(panel.remainder) + duration * baseRate + vipUs * (vipRate - baseRate)) / 1000000n;
 }
 export function continuationElapsedUs(boundary: string, receiptMs: number | null | undefined, nowMs: number): bigint {
   if (!Number.isFinite(nowMs) || nowMs <= 0) return 0n;
@@ -79,7 +94,41 @@ export function continuationElapsedUs(boundary: string, receiptMs: number | null
   const elapsed = BigInt(Math.floor(nowMs)) * 1000n - anchor;
   return elapsed > 0n ? elapsed : 0n;
 }
-export function projectContinuationD8(confirmed: bigint, continuation: GenerationContinuation, elapsedUs: bigint, rate: bigint): bigint {
+export function projectContinuationD8(
+  confirmed: bigint, continuation: GenerationContinuation, elapsedUs: bigint, rate: bigint,
+  baseRate = continuation.baseRateD8 ?? rate, vipRate = continuation.vipRateD8 ?? rate,
+): bigint {
   const boundary = BigInt(continuation.as_of_us);
-  return continuation.active_panels.reduce((total, panel) => total + panelDeltaD8(panel, boundary, elapsedUs, rate), confirmed);
+  return continuation.active_panels.reduce((total, panel) =>
+    total + panelDeltaD8(panel, boundary, elapsedUs, rate, baseRate, vipRate), confirmed);
+}
+
+export function projectContinuationRateD8(
+  continuation: GenerationContinuation, elapsedUs: bigint, rate: bigint,
+  baseRate = continuation.baseRateD8 ?? rate, vipRate = continuation.vipRateD8 ?? rate,
+): bigint {
+  const now = BigInt(continuation.as_of_us) + (elapsedUs > 0n ? elapsedUs : 0n);
+  return continuation.active_panels.reduce((total, panel) => {
+    if (BigInt(panel.expires_at_us) <= now) return total;
+    if (panel.vip_from_us === undefined) return total + rate;
+    return total + (panel.vip_from_us !== null && BigInt(panel.vip_from_us) <= now
+      ? vipRate : baseRate);
+  }, 0n);
+}
+
+/** Confirmed groups at the snapshot boundary, or original uniform cached status. */
+export function generationBreakdownD8(
+  activeCount: number, isVip: boolean, baseRate: bigint, vipRate: bigint,
+  continuation?: GenerationContinuation | null,
+) {
+  const vipCount = continuation && continuation.active_panels.every(p => p.vip_from_us !== undefined)
+    ? continuation.active_panels.filter(p => p.vip_from_us != null &&
+      BigInt(p.vip_from_us) <= BigInt(continuation.as_of_us)).length
+    : isVip ? activeCount : 0;
+  const baseCount = activeCount - vipCount;
+  if (baseCount < 0) return [];
+  return [
+    {tier: "VIP", count: vipCount, subtotal: vipRate * BigInt(vipCount)},
+    {tier: "BASE", count: baseCount, subtotal: baseRate * BigInt(baseCount)},
+  ].filter(row => row.count > 0 || (activeCount === 0 && row.tier === (isVip ? "VIP" : "BASE")));
 }

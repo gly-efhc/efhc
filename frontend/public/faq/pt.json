@@ -444,12 +444,12 @@
         {
           "id": "07-02",
           "question": "Quanta energia produz um painel em 180 dias?",
-          "answer": "Durante 180 dias de funcionamento, um painel produz:\n- Sem estatuto VIP — 107,61984000 kWh.\n- Com estatuto VIP durante todos os 180 dias — 115,24032000 kWh."
+          "answer": "Em 180 dias de funcionamento, um painel produz:\n- À taxa padrão BASE — 107,61984000 kWh.\n- À taxa superior VIP durante os 180 dias completos — 115,24032000 kWh."
         },
         {
           "id": "07-03",
           "question": "Quanta energia gera um painel de energia por dia?",
-          "answer": "Em 24 horas de funcionamento contínuo, um painel de energia gera 0,59788800 kWh sem estatuto VIP ou 0,64022400 kWh com estatuto VIP durante todas as 24 horas."
+          "answer": "Em 24 horas de funcionamento contínuo, um painel energético gera 0,59788800 kWh à taxa padrão BASE, ou 0,64022400 kWh se a taxa superior VIP se aplicar ao painel durante as 24 horas."
         },
         {
           "id": "07-04",
@@ -464,7 +464,7 @@
         {
           "id": "07-06",
           "question": "Como é calculada a velocidade total de geração de energia?",
-          "answer": "Sem estatuto VIP, cada painel de energia ativo gera 0,00000692 kWh por segundo; com estatuto VIP, gera 0,00000741 kWh por segundo.\nA velocidade total é a soma das taxas de geração de todos os painéis ativos.\nO estatuto VIP aplica-se a todos os painéis de energia ativos e, mediante a posse contínua de EFHC VIP NFT, duplica (×2) o acréscimo de energia que excede o custo de ativação ao longo de 180 dias."
+          "answer": "Um painel energético ativo gera 0,00000692 kWh por segundo à taxa padrão BASE, ou 0,00000741 kWh por segundo à taxa superior VIP.\nCada EFHC VIP NFT distinto confirmado nas carteiras associadas e verificadas permite aplicar a taxa superior a até 100 painéis ativos em simultâneo; os restantes geram à taxa BASE. A taxa total é a soma das taxas de todos os painéis ativos.\nSe o painel funcionar à taxa VIP durante os 180 dias, o ganho de energia acima do custo de ativação é o dobro (×2) do ganho à taxa BASE. A taxa de geração em si não duplica."
         },
         {
           "id": "07-07",
@@ -489,7 +489,7 @@
         {
           "id": "07-11",
           "question": "Como é calculada a energia quando o estatuto VIP esteve ativo apenas durante parte do período de funcionamento do painel?",
-          "answer": "Durante o período de vigência do estatuto VIP, a energia é calculada a uma velocidade de geração mais elevada; durante o restante período de funcionamento do painel, aplica-se a velocidade normal. O total de energia corresponde à soma da energia gerada nesses períodos."
+          "answer": "Nos períodos em que se aplica ao painel a taxa superior VIP, a energia é calculada a essa taxa; no restante tempo de funcionamento, aplica-se a taxa padrão BASE. A energia total é a soma da energia gerada nestes períodos."
         }
       ]
     },
@@ -875,7 +875,7 @@
         {
           "id": "13-03",
           "question": "O que é um EFHC VIP NFT?",
-          "answer": "O EFHC VIP NFT é o cartão digital do clube do projeto e um símbolo de pertença à sua comunidade. Ter um EFHC VIP NFT numa das carteiras de criptomoedas associadas concede o estatuto VIP e duplica (×2) o acréscimo na geração de energia de todos os painéis de energia ativos."
+          "answer": "EFHC VIP NFT é o cartão digital de membro do clube do projeto e um símbolo de pertença à sua comunidade. Ter um EFHC VIP NFT numa carteira de criptoativos associada e verificada concede o estatuto VIP. Cada NFT distinto e confirmado dá acesso à geração superior para até 100 painéis energéticos ativos em simultâneo."
         },
         {
           "id": "13-04",
@@ -890,12 +890,12 @@
         {
           "id": "13-06",
           "question": "Ter vários EFHC VIP NFT oferece vantagens adicionais?",
-          "answer": "Não. Basta ter um EFHC VIP NFT numa carteira de criptomoedas associada para obter o estatuto VIP. Ter vários EFHC VIP NFT não aumenta ainda mais a velocidade de geração de energia."
+          "answer": "Sim. Cada EFHC VIP NFT distinto confirmado nas carteiras de criptoativos associadas dá acesso à geração superior para até 100 painéis energéticos ativos adicionais: dois NFT abrangem até 200 painéis, dez até 1 000. O limite global é de 1 000 painéis ativos por conta. A taxa VIP de cada painel não aumenta; os restantes geram à taxa BASE."
         },
         {
           "id": "13-07",
           "question": "A que painéis se aplica o estatuto VIP?",
-          "answer": "O estatuto VIP aumenta a velocidade de geração de energia de todos os painéis ativos. Os painéis arquivados não geram energia. A energia acumulada antes da obtenção do estatuto VIP não é recalculada."
+          "answer": "A taxa superior VIP aplica-se a até 100 painéis energéticos ativos em simultâneo por cada EFHC VIP NFT distinto e confirmado (no máximo 1 000 por conta). Os painéis ativados primeiro têm prioridade; em caso de igualdade no momento da ativação, é seguida a ordem dos identificadores dos painéis. Quando um painel termina o período de funcionamento ou é desativado, o painel ativo seguinte ocupa automaticamente o seu lugar. Os restantes geram à taxa BASE. Os painéis arquivados não geram energia. A energia já acumulada não é recalculada."
         },
         {
           "id": "13-08",
@@ -920,12 +920,12 @@
         {
           "id": "13-12",
           "question": "Mantenho o estatuto VIP se colocar o EFHC VIP NFT à venda?",
-          "answer": "Ao transferir o EFHC VIP NFT para o contrato da plataforma de negociação, deixa de ser titular desse NFT. O estatuto VIP termina se já não houver outros EFHC VIP NFT nas carteiras de criptomoedas associadas à conta."
+          "answer": "Ao transferir o EFHC VIP NFT para o contrato da plataforma de negociação, deixa de ser titular desse NFT. O estatuto VIP termina se já não houver outros EFHC VIP NFT nas carteiras de criptomoedas associadas à conta. O número de painéis com geração superior é determinado pelos NFT confirmados restantes; a energia já acumulada é preservada."
         },
         {
           "id": "13-13",
           "question": "O que acontece aos meus painéis se obtiver o estatuto VIP depois de os ativar?",
-          "answer": "A velocidade de geração mais elevada aplica-se a todos os seus painéis de energia ativos, incluindo os ativados antes da obtenção do estatuto VIP. A energia é calculada a essa velocidade mais elevada apenas durante a vigência do estatuto VIP. Não é necessário voltar a ativar os painéis."
+          "answer": "A taxa superior VIP aplica-se automaticamente aos painéis energéticos ativos, incluindo os ativados antes de obter o estatuto, até 100 painéis por cada EFHC VIP NFT confirmado. Os painéis ativados primeiro têm prioridade. A geração superior só é contabilizada durante o tempo em que se aplica ao painel em causa. Não é necessário reativar os painéis."
         },
         {
           "id": "13-14",
@@ -955,7 +955,7 @@
         {
           "id": "13-19",
           "question": "Preciso de voltar a ativar os painéis de energia depois de obter o estatuto VIP?",
-          "answer": "Não. As vantagens do estatuto VIP aplicam-se automaticamente a todos os painéis de energia ativos, incluindo os ativados antes da obtenção desse estatuto."
+          "answer": "Não. A geração superior aplica-se automaticamente aos painéis energéticos ativos, incluindo os anteriormente ativados, até 100 painéis por cada EFHC VIP NFT confirmado."
         },
         {
           "id": "13-20",
@@ -970,7 +970,7 @@
         {
           "id": "13-22",
           "question": "Mantenho o estatuto VIP se desassociar uma carteira, mas mantiver outra associada com um EFHC VIP NFT?",
-          "answer": "Sim. O estatuto VIP mantém-se enquanto houver um EFHC VIP NFT em pelo menos uma das carteiras de criptomoedas associadas e confirmadas."
+          "answer": "Sim. O estatuto VIP mantém-se enquanto houver um EFHC VIP NFT em pelo menos uma das carteiras de criptomoedas associadas e confirmadas. O número de painéis com geração superior é determinado pelos NFT confirmados restantes; a energia já acumulada é preservada."
         }
       ]
     },

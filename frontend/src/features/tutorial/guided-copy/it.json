@@ -106,7 +106,7 @@
     },
     "vip": {
       "title": "VIP",
-      "body": "Lo stato VIP viene assegnato se possiedi un EFHC VIP NFT in uno dei portafogli associati e confermati. Viene rilevato automaticamente e raddoppia la velocità di generazione di tutti i pannelli attivi."
+      "body": "Lo stato VIP viene rilevato automaticamente se un portafoglio associato e verificato contiene un EFHC VIP NFT. Ogni NFT distinto e confermato consente la generazione maggiorata per un massimo di 100 pannelli attivi; gli altri funzionano alla velocità BASE."
     },
     "portfolio": {
       "title": "I miei pannelli",

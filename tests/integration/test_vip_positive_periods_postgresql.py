@@ -589,3 +589,104 @@ async def test_unconfirmed_event_cannot_extend_financial_interval_or_advance_cur
             "SELECT is_vip FROM efhc_core.users WHERE global_id=:gid"
         ), {"gid":gid})).scalar_one()
         await db.rollback()
+
+
+async def test_counted_capacity_exact_cutover_expiry_deactivation_page_and_rank(
+    db_clean, integration_session_factory,
+):
+    """One bounded 1000-panel owner; exact D8 reference for every panel."""
+    t = datetime.now(UTC).replace(microsecond=0) - timedelta(hours=1)
+    at = lambda sec: t + timedelta(seconds=sec)
+    async with integration_session_factory() as db:
+        gid = (await db.execute(text(
+            "INSERT INTO efhc_core.users (is_active,meta) "
+            "VALUES (true,jsonb_build_object('temporal_energy_enabled',true)) "
+            "RETURNING global_id"
+        ))).scalar_one()
+        await db.execute(text(
+            "INSERT INTO efhc_core.app_settings (key,value) "
+            "VALUES ('energy.vip_capacity_cutover_at',:at) "
+            "ON CONFLICT (key) DO UPDATE SET value=excluded.value"
+        ), {"at": at(1).isoformat()})
+        wallet = "0:" + "a"*64
+        await db.execute(text(
+            "INSERT INTO efhc_core.vip_wallet_binding_history "
+            "(global_id,wallet_address,eligible_from) VALUES (:gid,:wallet,:t)"
+        ), {"gid":gid, "wallet":wallet, "t":t})
+        evidence = (
+            WalletPeriod(wallet, Interval(t,at(8)), "nft-1"),
+            WalletPeriod(wallet, Interval(at(4),at(8)), "nft-2"),
+            *(WalletPeriod(wallet, Interval(at(6),at(8)), f"nft-{n}") for n in range(3,11)),
+        )
+        window = Interval(t,at(8))
+        assert await registry.persist_verified_vip_window(
+            db, window=window, ownership=evidence,
+        ) == 4
+        assert await registry.persist_verified_vip_window(
+            db, window=window, ownership=evidence,
+        ) == 0
+        rows = (await db.execute(text(
+            "SELECT vip_from,vip_until,prefix_us,nft_count FROM efhc_core.vip_periods "
+            "WHERE global_id=:gid ORDER BY vip_from"
+        ), {"gid":gid})).all()
+        assert [tuple(row) for row in rows] == [
+            (t,at(1),0,None), (at(1),at(4),1_000_000,1),
+            (at(4),at(6),4_000_000,2), (at(6),at(8),6_000_000,10),
+        ]
+        ids = (await db.execute(text("""
+            INSERT INTO efhc_core.panels
+                (global_id,public_id,is_active,is_archived,activated_at,expires_at,
+                 last_generated_at,generated_kwh)
+            SELECT :gid,'PNL-'||lpad((98000000+i)::text,8,'0'),true,false,
+                :t,CASE WHEN i=1 THEN CAST(:first_exit AS timestamptz) ELSE CAST(:expiry AS timestamptz) END,:t,0
+            FROM generate_series(1,1000) i ORDER BY i RETURNING id,public_id
+        """), {"gid":gid,"t":t,"first_exit":at(3),"expiry":at(20)})).all()
+        by_number = {int(public_id[-4:]): pid for pid,public_id in ids}
+        # A protective deactivation consumes one slot until the actual event,
+        # even though the cancelled panel's own generation is now zero.
+        await db.execute(text("""
+            UPDATE efhc_core.panels SET is_active=false,is_archived=false,
+                meta=jsonb_build_object('protectively_voided',true,
+                    'protective_events',jsonb_build_array(jsonb_build_object(
+                        'op','protective_deactivate','at',CAST(:exit AS timestamptz),
+                        'previous_lifecycle',jsonb_build_object(
+                            'is_active',true,'is_archived',false,
+                            'activated_at',activated_at,'expires_at',expires_at))))
+            WHERE id=:pid
+        """), {"pid":by_number[2],"exit":at(2)})
+        def expected(number):
+            if number==2:
+                return Decimal("0")
+            expiry = at(3) if number==1 else at(20)
+            bonus = [Interval(t,at(1))]
+            first = (1 if number<=100 else 2 if number==101 else
+                     3 if number==102 else 4 if number<=202 else 6)
+            bonus.append(Interval(at(first),at(8)))
+            return project_panel_delta(start=t,expires_at=expiry,as_of=at(8),
+                proven_vip=bonus,base_rate=get_rate_base_d8(),
+                vip_rate=get_rate_vip_d8()).kwh
+        total = sum((expected(number) for number in range(1,1001)),Decimal("0"))
+        whole = (await project_owner_generation(db,global_ids=[gid],as_of=at(8),
+                                                include_active_panels=True))[gid]
+        assert whole.total_generated_kwh==total
+        assert len(whole.active_panel_projection)==998
+        selected = [1,2,99,100,101,102,103,199,200,201,202,203,1000]
+        page = await project_panel_page(db,global_id=gid,
+            panel_ids=[by_number[number] for number in selected],as_of=at(8))
+        assert page=={by_number[number]:expected(number) for number in selected}
+        individual = await project_temporal_panel(db,global_id=gid,
+            panel_id=by_number[101],baseline_at=t,baseline_kwh=Decimal("0"),
+            expires_at=at(20),as_of=at(8))
+        assert individual.generated_kwh==expected(101)
+        await write_projected_daily_ranks(db,as_of=at(8))
+        from app.crud.temporal_energy_projection import read_projected_live_rank
+        ranked = await read_projected_live_rank(db,as_of=at(8),global_id=gid)
+        assert ranked.one()[3]==total
+        await db.execute(text(
+            "SELECT global_id FROM efhc_core.users WHERE global_id=:gid FOR UPDATE"
+        ), {"gid":gid})
+        delta, settled = await settle_temporal_owner_nocommit(db,global_id=gid,as_of=at(8))
+        assert delta==settled==total
+        delta2, settled2 = await settle_temporal_owner_nocommit(db,global_id=gid,as_of=at(8))
+        assert delta2==0 and settled2==total
+        await db.rollback()

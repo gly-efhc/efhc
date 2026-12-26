@@ -106,7 +106,7 @@
     },
     "vip": {
       "title": "VIP",
-      "body": "Status VIP diberikan apabila EFHC VIP NFT berada dalam salah satu dompet terpaut yang telah disahkan. Status VIP ditentukan secara automatik dan menggandakan kadar penjanaan tenaga semua panel aktif."
+      "body": "Status VIP ditentukan secara automatik apabila dompet yang dipautkan dan disahkan mengandungi EFHC VIP NFT. Setiap NFT unik yang disahkan memberikan kadar penjanaan lebih tinggi kepada sehingga 100 panel aktif; panel yang lain beroperasi pada kadar BASE."
     },
     "portfolio": {
       "title": "Panel saya",
