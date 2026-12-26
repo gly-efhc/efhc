@@ -102,7 +102,7 @@ async def read_spend_ledger(db: AsyncSession, params: dict[str, Any]):
     return await db.execute(text(
                 """
                 SELECT id, amount, direction, balance_type, reason,
-                       idempotency_key, meta
+                       idempotency_key, meta, created_at
                   FROM efhc_core.efhc_transfers_log
                  WHERE global_id = :global_id
                    AND idempotency_key IN (:bonus_key, :main_key)
@@ -278,12 +278,12 @@ async def insert_efhc_order(db: AsyncSession, params: dict[str, Any]):
                             INSERT INTO efhc_core.shop_orders (
                                 global_id, type, status, quantity_efhc,
                                 expected_amount, memo, idempotency_key, extra,
-                                created_at, updated_at
+                                created_at, updated_at, paid_at
                             )
                             VALUES (
                                 :global_id, :otype, :status, :qty,
                                 :expected_amount, NULL, :idk, CAST(:extra AS jsonb),
-                                NOW(), NOW()
+                                NOW(), NOW(), :paid_at
                             )
                             ON CONFLICT (global_id, idempotency_key) DO NOTHING
                             RETURNING id, global_id, type, status,
@@ -578,7 +578,8 @@ async def read_admin_orders(db: AsyncSession, *, limit: int, status: str | None,
           o.expected_amount,
           o.paid_at,
           o.fulfilled_at,
-          o.updated_at
+          o.updated_at,
+          o.idempotency_key
         FROM efhc_core.shop_orders o
         LEFT JOIN efhc_core.users u ON u.global_id = o.global_id
         WHERE {where_clause}

@@ -22,8 +22,10 @@ async def write_delivery_status(db: AsyncSession, params: dict[str, Any]):
 
 async def read_user_language_meta(db: AsyncSession, params: dict[str, Any]):
     return await db.execute(text(
-                "SELECT meta FROM efhc_core.users "
-                "WHERE global_id = :global_id LIMIT 1"
+                "SELECT u.meta, p.language FROM efhc_core.users u "
+                "LEFT JOIN efhc_core.user_notification_preferences p "
+                "ON p.global_id = u.global_id "
+                "WHERE u.global_id = :global_id LIMIT 1"
             ), params)
 
 

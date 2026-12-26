@@ -118,6 +118,8 @@ async def test_signed_shop_lifecycle(db_clean,integration_session_factory,monkey
    profile=await client.get('/api/shopfront/profile',headers=scope_headers)
    assert profile.status_code==200,profile.text
    assert profile.json()['global_id']==str(gid)
+   assert profile.json()['main_balance']=='100.00000000'
+   assert profile.json()['bonus_balance']=='10.00000000'
    assert (await client.get('/api/shopfront/profile',headers={**scope_headers,'Origin':'https://wrong-origin.invalid'})).status_code==401
    scoped.append(scope_headers)
    # Preserve the original legacy signed-lifecycle coverage for the

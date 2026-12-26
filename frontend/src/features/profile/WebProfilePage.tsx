@@ -5,6 +5,9 @@ import React, {
   useState,
 } from "react";
 import { useRouter } from "next/router";
+import { useQueryClient } from "@tanstack/react-query";
+import { queryKeys } from "../../queries/queryKeys";
+import { subscribeShopBalanceSignal } from "../../lib/shopBalanceSignal";
 
 import { useInterfaceVariantSurface } from "../../hooks/useInterfaceVariantSurface";
 import { Button } from "../../components/ui/Button";
@@ -172,6 +175,7 @@ function TabButton(props: {
 
 export default function WebProfilePage(props: Props) {
   const globalId = useAuthOwnerGlobalId();
+  const queryClient = useQueryClient();
   const notifications = useNotificationPreferences();
   const tutorialNamePreview=useTutorialNamePreview();
   const tutorialVisualPreview=useTutorialVisualPreview();
@@ -213,6 +217,16 @@ export default function WebProfilePage(props: Props) {
   const unifiedHistoryQ = useUnifiedProfileHistory(
     activeTab === "history",
   );
+
+  // One confirmed Shop event refreshes only this active signed Balance view.
+  // Hidden/closed/isolated contexts rely on existing entry freshness instead.
+  useEffect(() => {
+    if (!hasSignedAccount || !globalId || !isBalanceTab) return;
+    return subscribeShopBalanceSignal(globalId, () => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.account.current(globalId), exact: true, refetchType: "active" });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.profile.unifiedHistory(globalId), exact: true, refetchType: "active" });
+    }, () => document.visibilityState === "visible" && navigator.onLine !== false);
+  }, [globalId, hasSignedAccount, isBalanceTab, queryClient]);
 
   const profile = props.snap?.profile || {};
   const username = profile.username || t("profile.guest_user");

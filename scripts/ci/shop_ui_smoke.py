@@ -13,7 +13,7 @@ origin=f'http://127.0.0.1:{httpd.server_port}'
 common=dict(description='Synthetic local fixture',ton_enabled=True,usdt_enabled=True,methods={'TON':{'price':'2.00'},'USDT':{'price':'3.00'}},image_url=None,status='live',action_mode='checkout',delivery_mode='manual',quantity_efhc=None)
 items=[dict(common,sku='EFHC_VIP_NFT_ANY',title='EFHC VIP NFT',item_type='NFT_VIP',sort_order=2000),dict(common,sku='EFHC_VIP_NFT_SELECTED_PRICE',title='Selected VIP price',item_type='NFT_VIP_SELECTED_PRICE',sort_order=2010),dict(common,sku='EFHC_VIP_NFT_NUMBER_7351',title='EFHC VIP NFT #7351',item_type='NFT_VIP_NUMBER',sort_order=2100)]
 bootstrap=dict(mode='handoff_bound',tg_linked=True,global_id='8000007351',wallet_linked=False,active_wallet_address=None,wallets=[],wallet_sync_required=False,bot_open_url=None,telegram_sync_url=None,wallet_sync_url=None,storefront_mode='browser_shop_mvp',access_mode='telegram_handoff',future_game_entry_enabled=False,available_modules=['catalog','checkout'],flow_truth=None,active_payment=None,intent_history=[])
-profile=dict(global_id='8000007351',wallets=[],orders=[],access_mode='telegram_handoff',profile_mode='web_profile',bot_open_url=None,wallet_sync_url=None,telegram_sync_url=None,intent_history=[])
+profile=dict(global_id='8000007351',username='Shop fixture',main_balance='100.00000000',bonus_balance='10.00000000',wallets=[],orders=[],access_mode='telegram_handoff',profile_mode='web_profile',bot_open_url=None,wallet_sync_url=None,telegram_sync_url=None,intent_history=[])
 def run_case(browser, label, width, height, mobile=False):
  requests=[];errors=[]
  handoff='synthetic-local-session'
@@ -63,6 +63,10 @@ def run_case(browser, label, width, height, mobile=False):
   expect(selected).to_be_visible(timeout=25000)
   expect(selected).to_be_enabled(timeout=25000)
   assert selected.is_visible() and anyvip.is_enabled() and selected.is_enabled()
+  controls=page.locator('.efhc-shop-catalog-tabs > *, .efhc-shop-catalog-tabs .efhc-shop-currency-select')
+  currency=page.locator('.efhc-shop-currency-select')
+  expect(currency).to_be_visible()
+  assert currency.evaluate("(el) => el.getBoundingClientRect().width > 0")
   report['render']='PASS';report['vip_elements']='PASS'
   selected.click()
   report['selected_click']='PASS'

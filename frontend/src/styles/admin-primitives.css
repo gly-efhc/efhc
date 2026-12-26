@@ -413,10 +413,11 @@ body:has(.efhc-independent-shell[data-interface-app-mode="admin"]) > .efhc-modal
   opacity:.45;
 }
 
-/* OWNER: numeric value material is independent of the selected Admin hue.
-   This only styles the explicitly entered amount spans; no sizing or format changes. */
+/* OWNER 26.12.2026: exactly Admin home and Bank use warm integer / grey fraction.
+   Other Admin pages and their decision portals use cold white numbers.
+   This presentation rule never changes amount formatting, identifiers or precision. */
 .efhc-independent-shell[data-interface-app-mode="admin"] :is([data-admin-decimal-text="true"], [data-admin-decimal-part]),
-.efhc-modal-overlay:has([data-admin-decimal-text="true"]) :is([data-admin-decimal-text="true"], [data-admin-decimal-part]) {
+body:has(.efhc-independent-shell[data-interface-app-mode="admin"]) .efhc-modal-overlay:has([data-admin-decimal-text="true"]) :is([data-admin-decimal-text="true"], [data-admin-decimal-part]) {
   display:inline;
   font:inherit;
   font-variant-numeric:inherit;
@@ -426,14 +427,17 @@ body:has(.efhc-independent-shell[data-interface-app-mode="admin"]) > .efhc-modal
   word-break:inherit;
   color:inherit;
 }
-.efhc-independent-shell[data-interface-app-mode="admin"] [data-admin-decimal-text="true"] > [data-admin-decimal-part="whole"],
-.efhc-modal-overlay:has([data-admin-decimal-text="true"]) [data-admin-decimal-text="true"] > [data-admin-decimal-part="whole"],
-.efhc-independent-shell[data-interface-app-mode="admin"] [data-admin-bank-exact-part="whole"],
+.efhc-independent-shell[data-interface-app-mode="admin"] :is([data-admin-decimal-part],[data-admin-bank-exact-part]),
+body:has(.efhc-independent-shell[data-interface-app-mode="admin"]) .efhc-modal-overlay:has([data-admin-decimal-text="true"]) [data-admin-decimal-part],
 .efhc-independent-shell[data-interface-app-mode="admin"] [data-admin-module-root="true"] [data-admin-summary-layout="compact-stack"] [data-admin-summary-part="value"] {
+  color:var(--efhc-admin-ui-copy,#f8fafc);
+}
+.efhc-independent-shell[data-interface-app-mode="admin"] :is([data-admin-route="/admin"],[data-admin-route="/admin/bank"]) :is([data-admin-decimal-part="whole"],[data-admin-bank-exact-part="whole"],[data-admin-summary-layout="compact-stack"] [data-admin-summary-part="value"]),
+body:has(.efhc-independent-shell[data-interface-app-mode="admin"] :is([data-admin-route="/admin"],[data-admin-route="/admin/bank"])) .efhc-modal-overlay:has([data-admin-decimal-text="true"]) [data-admin-decimal-part="whole"] {
   color:#fff8e8;
 }
-.efhc-independent-shell[data-interface-app-mode="admin"] [data-admin-decimal-text="true"] > [data-admin-decimal-part="fraction"],
-.efhc-modal-overlay:has([data-admin-decimal-text="true"]) [data-admin-decimal-text="true"] > [data-admin-decimal-part="fraction"] {
+.efhc-independent-shell[data-interface-app-mode="admin"] :is([data-admin-route="/admin"],[data-admin-route="/admin/bank"]) :is([data-admin-decimal-part="fraction"],[data-admin-bank-exact-part="fraction"]),
+body:has(.efhc-independent-shell[data-interface-app-mode="admin"] :is([data-admin-route="/admin"],[data-admin-route="/admin/bank"])) .efhc-modal-overlay:has([data-admin-decimal-text="true"]) [data-admin-decimal-part="fraction"] {
   color:var(--efhc-admin-canon-text-muted,var(--tg-hint));
 }
 

@@ -242,3 +242,101 @@ async def test_public_service_compatibility_methods_are_retired():
                 idempotency_key="fixture", confirmation_mode="manual", reason="fixture"), admin=ADMIN)
     db.execute.assert_not_called()
     db.commit.assert_not_called()
+
+
+def _refusal(reservation):
+    return {
+        "wallet_outcome": "user_rejected",
+        "wallet_rejection_code": 300,
+        "query_id": reservation["query_id"],
+        "payout_ref": reservation["payout_ref"],
+        "sender_wallet_address": reservation["sender_wallet_address"],
+    }
+
+
+async def test_explicit_wallet_refusal_releases_only_original_attempt(db_session):
+    from app.services.admin import admin_withdraw_operations_service as operations
+
+    wid, req = await _claim(db_session, key="payout-refused")
+    before = await service.WithdrawalsService.reserve_payout_attempt(
+        db_session, withdrawal_id=wid, req=req, idempotency_key="refused-first", admin=ADMIN)
+    refusal = _refusal(before)
+    out = await operations.admin_payout_evidence_operation(
+        db_session, request_id=wid, admin=ADMIN, payload=refusal,
+        idempotency_key="refused-first")
+    result = out["result"]
+    assert result["wallet_rejection_recorded"] is True
+    assert result["reserved"] is False and result["safe_to_send"] is False
+    assert result["query_id"] == before["query_id"]
+    row = await _state(db_session, wid)
+    assert row.status == "PENDING" and row.hold_done and not row.refund_done
+    assert row.payout_ref is None and row.processing_idempotency_key is None and row.tx_hash is None
+
+    # A repeated old reserve key cannot become new Send authority after clear.
+    with pytest.raises(service.EfhcConflictError, match="ATTEMPT_ALREADY_USED"):
+        await service.WithdrawalsService.reserve_payout_attempt(
+            db_session, withdrawal_id=wid, req=req, idempotency_key="refused-first", admin=ADMIN)
+    await db_session.rollback()
+    second = await service.WithdrawalsService.reserve_payout_attempt(
+        db_session, withdrawal_id=wid, req=req, idempotency_key="refused-second", admin=ADMIN)
+    assert second["safe_to_send"] is True and second["query_id"] != before["query_id"]
+    new_state = await _state(db_session, wid)
+    with pytest.raises(operations.WithdrawOperationError) as exc:
+        await operations.admin_payout_evidence_operation(
+            db_session, request_id=wid, admin=ADMIN, payload=refusal,
+            idempotency_key="refused-first")
+    assert exc.value.status_code == 409
+    assert await _state(db_session, wid) == new_state
+    audit_count = (await db_session.execute(text("""
+        SELECT COUNT(*) FROM efhc_admin.admin_action_log
+         WHERE action='WITHDRAWAL_PAYOUT_ATTEMPT_REJECTED'
+           AND target_type='withdrawal' AND target_id=:wid
+           AND details_json->'meta'->>'query_id'=:nonce
+    """), {"wid": str(wid), "nonce": before["query_id"]})).scalar_one()
+    assert audit_count == 1
+
+
+@pytest.mark.parametrize("change, status", [
+    ({"wallet_outcome": "unknown"}, 400),
+    ({"wallet_rejection_code": "300"}, 400),
+    ({"wallet_rejection_code": 500}, 400),
+    ({"external_message_boc": "signed"}, 400),
+    ({"sender_wallet_address": "0:" + "ee" * 32}, 409),
+    ({"query_id": "18446744073709551616"}, 409),
+])
+async def test_nonmatching_wallet_refusal_never_releases(db_session, change, status):
+    from app.services.admin import admin_withdraw_operations_service as operations
+
+    wid, req = await _claim(db_session, key="payout-refused-invalid")
+    reservation = await service.WithdrawalsService.reserve_payout_attempt(
+        db_session, withdrawal_id=wid, req=req, idempotency_key="refused-invalid", admin=ADMIN)
+    before = await _state(db_session, wid)
+    with pytest.raises(operations.WithdrawOperationError) as exc:
+        await operations.admin_payout_evidence_operation(
+            db_session, request_id=wid, admin=ADMIN,
+            payload={**_refusal(reservation), **change}, idempotency_key="refused-invalid")
+    assert exc.value.status_code == status
+    assert await _state(db_session, wid) == before
+
+
+async def test_wallet_refusal_cannot_discard_recorded_signed_message(db_session, monkeypatch):
+    from app.services.admin import admin_withdraw_operations_service as operations
+
+    wid, req = await _claim(db_session, key="payout-refused-signed")
+    reservation = await service.WithdrawalsService.reserve_payout_attempt(
+        db_session, withdrawal_id=wid, req=req, idempotency_key="refused-signed", admin=ADMIN)
+    monkeypatch.setattr(service, "external_message_commitment", lambda *args, **kwargs: "ab" * 32)
+    evidence = await service.WithdrawalsService.record_payout_evidence(
+        db_session, withdrawal_id=wid, admin=ADMIN, req=service.WithdrawalApproveRequest(
+            idempotency_key="refused-signed", payout_ref=reservation["payout_ref"],
+            sender_wallet_address=SENDER, external_message_boc="fixture", wallet_send_confirmed=True,
+        ))
+    assert evidence["status"] == "PENDING" and evidence["safe_to_send"] is False
+    before = await _state(db_session, wid)
+    refusal = {**_refusal(reservation), "payout_ref": before.payout_ref}
+    with pytest.raises(operations.WithdrawOperationError) as exc:
+        await operations.admin_payout_evidence_operation(
+            db_session, request_id=wid, admin=ADMIN, payload=refusal,
+            idempotency_key="refused-signed")
+    assert exc.value.status_code == 409
+    assert await _state(db_session, wid) == before

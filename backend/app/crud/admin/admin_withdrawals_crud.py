@@ -73,6 +73,20 @@ async def write_payout_reservation(db: AsyncSession, params: dict[str, Any], *, 
             ), params)
 
 
+async def release_rejected_payout_attempt(db: AsyncSession, params: dict[str, Any], *, SCHEMA_CORE: str):
+    """Compare-and-set the exact still-held, unsigned reservation only."""
+    return await db.execute(
+        text(f"""
+            UPDATE {SCHEMA_CORE}.withdraw_requests
+               SET processing_idempotency_key = NULL, payout_ref = NULL,
+                   updated_at = NOW() AT TIME ZONE 'UTC'
+             WHERE id = :wid AND status = 'PENDING'
+               AND processing_idempotency_key = :ik AND payout_ref = :ref
+               AND tx_hash IS NULL AND hold_done IS TRUE AND refund_done IS FALSE
+        """), params,
+    )
+
+
 async def read_payout_reservation(db: AsyncSession, params: dict[str, Any], *, SCHEMA_CORE: str):
     return await db.execute(text(
                     f"""

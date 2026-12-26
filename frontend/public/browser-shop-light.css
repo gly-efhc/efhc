@@ -154,22 +154,20 @@ html[data-shop-theme] .efhc-shop-site[data-interface-app-mode="shop-landing"][da
   border-color:transparent;
   box-shadow:none;
 }
-html[data-shop-theme] .efhc-shop-site[data-interface-app-mode="shop-landing"][data-shop-theme] .efhc-shop-landing_notice:not(.is-success):not(.is-error) {
-  background:var(--shop-card);
-  border-color:var(--shop-line);
+html[data-shop-theme] .efhc-shop-site[data-interface-app-mode="shop-landing"][data-shop-theme] .efhc-shop-landing_notice {
+  background-color:var(--shop-paper);
+  background-image:linear-gradient(var(--shop-card),var(--shop-card));
+  border:1px solid color-mix(in srgb,var(--shop-accent) 24%,var(--shop-paper));
+  box-shadow:none;
 }
-/* A shared neutral status pill represents several order states; it is not
-   itself a successful transaction. Actual success/error notices stay distinct. */
+html[data-shop-theme] .efhc-shop-site[data-interface-app-mode="shop-landing"][data-shop-theme] :is(.efhc-shop-checkout-modal,.efhc-shop-order-modal,.efhc-shop-wallet-modal) {
+  background-color:var(--shop-paper);
+  background-image:linear-gradient(var(--shop-card),var(--shop-card));
+  box-shadow:none;
+}
+/* Neutral order status pill. */
 html[data-shop-theme] .efhc-shop-site[data-interface-app-mode="shop-landing"][data-shop-theme] .efhc-shop-order-list article > span {
   background:var(--shop-soft);
-}
-html[data-shop-theme="dark"] .efhc-shop-site[data-shop-theme="dark"] .efhc-shop-landing_notice.is-success {
-  background:var(--shop-card);
-  border-color:color-mix(in srgb,var(--shop-green,#18794e) 65%,#ffffff);
-}
-html[data-shop-theme="dark"] .efhc-shop-site[data-shop-theme="dark"] .efhc-shop-landing_notice.is-error {
-  background:var(--shop-card);
-  border-color:var(--efhc-dash-danger,#ff6370);
 }
 html[data-shop-theme] .efhc-shop-site[data-interface-app-mode="shop-landing"][data-shop-theme] :is(button,a,input,select):focus-visible {
   outline-color:var(--shop-accent);

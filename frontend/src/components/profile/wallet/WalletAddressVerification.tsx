@@ -11,9 +11,10 @@ type CopyState = "idle" | "copied" | "failed";
 export function publicWalletAddress(address: string, projectTest: boolean, testnet: boolean): string | null {
   try {
     const parsed = Address.parse(address);
-    if (!projectTest && !Address.isRaw(address)) {
+    if (!Address.isRaw(address)) {
       const friendly = Address.parseFriendly(address);
-      if (friendly.isTestOnly || !testnet) return address;
+      // A test-only identity must never be presented as a live mainnet recipient.
+      if (friendly.isTestOnly && !(projectTest || testnet)) return null;
     }
     return parsed.toString({ bounceable: false, urlSafe: true, testOnly: projectTest || testnet });
   } catch {

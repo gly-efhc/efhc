@@ -55,6 +55,14 @@ export const AdminWithdrawApproveRequestSchema = z.object({
   comment_auto_translated: z.boolean().optional(),
 }).strict();
 
+export const AdminWithdrawPayoutRejectionRequestSchema = z.object({
+  wallet_outcome: z.literal("user_rejected"),
+  wallet_rejection_code: z.literal(300),
+  payout_ref: z.string().min(1).max(128),
+  query_id: z.string().regex(/^[1-9][0-9]{0,19}$/),
+  sender_wallet_address: z.string().min(1).max(255),
+}).strict();
+
 export const AdminWithdrawPayoutReserveRequestSchema = z.object({
   sender_wallet_address: z.string().nullable().optional(),
   wallet_provider: z.string().nullable().optional(),
@@ -178,6 +186,10 @@ export function parseAdminWithdrawalListResponse(value: unknown) {
 
 export function ensureAdminWithdrawApproveRequest(value: unknown) {
   return AdminWithdrawApproveRequestSchema.parse(value);
+}
+
+export function ensureAdminWithdrawPayoutRejectionRequest(value: unknown) {
+  return AdminWithdrawPayoutRejectionRequestSchema.parse(value);
 }
 
 export function ensureAdminWithdrawPayoutReserveRequest(value: unknown) {

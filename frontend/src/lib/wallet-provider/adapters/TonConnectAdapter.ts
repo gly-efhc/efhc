@@ -147,7 +147,10 @@ export function createTonConnectAdapter(args: {
           error instanceof TonConnectUserRejectedError
           || isTonConnectUserRejected(error)
         ) {
-          throw new WalletUserRejectedError("tonconnect");
+          throw new WalletUserRejectedError(
+            "tonconnect",
+            error instanceof TonConnectUserRejectedError && error.explicitRpcRejection,
+          );
         }
         throw error;
       }
