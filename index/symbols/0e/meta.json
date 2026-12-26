@@ -1,1 +1,1 @@
-{"pages":[{"bytes":8876,"max":"явно подтверждает факт внешней выплаты efhc и ставит paid. • wallet_send...","min":".from_provider()","name":"page-0000.json","records":38,"sha256":"f328d569ce55d1804e3d675c82b85756cb00213479a68b84941a9411c805947e"}]}
+{"pages":[{"bytes":8445,"max":"что делает: • списывает efhc (сначала бонус, затем основной), создаёт заказ и...","min":".from_provider()","name":"page-0000.json","records":37,"sha256":"f98859932800f5bb6a65dd5f052aa2f901ee3a7c7c6353100ab67ae58db29bd5"}]}

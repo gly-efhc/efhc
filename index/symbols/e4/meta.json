@@ -1,1 +1,1 @@
-{"pages":[{"bytes":13842,"max":"форматирование kwh в строку (аналогично efhc). канон: • kwh отображается не...","min":".test_malformed_source_cannot_hide_identifiers()","name":"page-0000.json","records":58,"sha256":"858a7d11516d0234e994848746c692b76bade19cf6a3645806ce207b87cf469b"}]}
+{"pages":[{"bytes":13503,"max":"форматирование kwh в строку (аналогично efhc). канон: • kwh отображается не...","min":".test_malformed_source_cannot_hide_identifiers()","name":"page-0000.json","records":57,"sha256":"53a0ea9a5ed57819de0d8ed3dd6ade29507df228b5823f377615a2de177063a5"}]}

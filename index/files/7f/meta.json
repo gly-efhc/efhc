@@ -1,1 +1,1 @@
-{"pages":[{"bytes":26532,"max":"tests/backend/admin/test_admin_withdrawals_list_runtime.py","min":"backend/app/integrations/ads/adexium.py","name":"page-0000.json","records":78,"sha256":"256c98ec9e0e3db82b6f89771cbf2ec735d123cd0a0d9e565d55d7c6071893b6"}]}
+{"pages":[{"bytes":26036,"max":"tests/backend/admin/test_admin_withdrawals_list_runtime.py","min":"backend/app/integrations/ads/adexium.py","name":"page-0000.json","records":77,"sha256":"747a11ff3814c96c193e0b069ff55a065104dab54d046bff94ef702c80d23cc1"}]}

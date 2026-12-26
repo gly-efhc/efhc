@@ -1,1 +1,1 @@
-{"pages":[{"bytes":17169,"max":"читать историю page-by-page, закрывая db session до file i/o.","min":".register_or_resolve_in_transaction()","name":"page-0000.json","records":68,"sha256":"7d3fb490ce947f4e0a531f613ef0e093475af0abf19bbe55fc1944705313321f"}]}
+{"pages":[{"bytes":17985,"max":"читать историю page-by-page, закрывая db session до file i/o.","min":".register_or_resolve_in_transaction()","name":"page-0000.json","records":71,"sha256":"cf87a6adf6895b335fd2b0f88471ce372f69cf642876e20e30711ad0a471272e"}]}

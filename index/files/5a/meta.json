@@ -1,1 +1,1 @@
-{"pages":[{"bytes":34192,"max":"tests/frontend/regression/current-sync-snapshot-decimal-contract.test.mjs","min":"backend/app/domain/ton_provider_schedule.py","name":"page-0000.json","records":99,"sha256":"e103994d91ab73972fa4785e4f8168f56ab2b67b3e9ddff525978c2dc5cd7c51"}]}
+{"pages":[{"bytes":34708,"max":"tests/frontend/regression/current-sync-snapshot-decimal-contract.test.mjs","min":"backend/app/domain/ton_provider_schedule.py","name":"page-0000.json","records":100,"sha256":"3e0f6c39558e9384b1d7e1906825fe52e0b87e888725a3bb9f26a0b08d2636a7"}]}
