@@ -136,7 +136,12 @@ export type BrowserShopEfhcPurchaseRequest = {
   idempotencyKey: string;
 };
 
-export type BrowserShopEfhcPurchaseResponse = Record<string, unknown>;
+export type BrowserShopEfhcPurchaseResponse = {
+  ok?: boolean;
+  order_id?: DbId | null;
+  sku?: string;
+  idempotency_key?: string;
+};
 
 export async function purchaseBrowserShopWithEfhc(
   request: BrowserShopEfhcPurchaseRequest,

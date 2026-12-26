@@ -142,7 +142,8 @@ async def promote_prepared_vip_order(db: AsyncSession, params: dict[str, Any]):
     return await db.execute(text("""
             UPDATE efhc_core.shop_orders
                SET status=:paid, expected_amount=:amount, quantity_efhc=:quantity,
-                   extra=extra || CAST(:extra AS jsonb), updated_at=clock_timestamp()
+                   extra=extra || CAST(:extra AS jsonb), updated_at=clock_timestamp(),
+                   paid_at=clock_timestamp()
              WHERE id=:id AND global_id=:owner AND idempotency_key=:key AND status='SELECTED'
                AND created_at + INTERVAL '15 minutes' > clock_timestamp()
             RETURNING id

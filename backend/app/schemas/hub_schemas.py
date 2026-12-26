@@ -255,6 +255,9 @@ class BrowserShopCreateIntentOut(EfhcBaseModel):
 
 class BrowserShopProfileOut(EfhcBaseModel):
     global_id: str = Field(..., pattern=r"^[0-9]{10}$")
+    username: str | None = None
+    main_balance: str | None = None
+    bonus_balance: str | None = None
     wallets: list[WalletItemOut] = Field(default_factory=list)
     orders: list[ShopOrderViewOut] = Field(default_factory=list)
     access_mode: Literal["telegram_handoff"] = "telegram_handoff"
