@@ -163,7 +163,7 @@ test("all guided editions use exactly 44 OWNER-approved steps; legacy state rema
   assert.ok(text.includes('"finish": {\n    "path": "/"'));
   assert.doesNotMatch(text,/\/browser-shop/);
   assert.equal(TUTORIAL_STEPS.length,32,"legacy registration and progress schema stays readable");
-  assert.equal(createHash("sha256").update(read("frontend/src/features/tutorial/tutorial-russian-copy.json"),"utf8").digest("hex"),"dae95b045013a632e52e179d802529c87a4e2e740fedcbee35b2c08d57d0e870","OWNER-approved Russian canon must remain byte-identical");
+  assert.equal(createHash("sha256").update(read("frontend/src/features/tutorial/tutorial-russian-copy.json"),"utf8").digest("hex"),"650a5ce7ae32217c96fced29adb0379b898f3cdb21768dc550ea92d6fa31f4a1","OWNER-approved Russian canon must remain byte-identical");
   assert.match(copy.steps.templates.body,/⚙️.*🌐.*✓/);
   const host=read("frontend/src/features/tutorial/TutorialHost.tsx");
   assert.doesNotMatch(host,/setTimeout|setPaused|RUSSIAN_TUTORIAL_DELAY_MS/);
@@ -226,6 +226,12 @@ test("all 22 guided dictionaries carry all 44 canonical titles and descriptions 
     assert.match(copy.steps.deposit.body,/1:1/);
     assert.match(copy.steps.withdraw.body,/10 EFHCm/);
     assert.match(copy.steps.exchange.body,/EFHCm/);
+    assert.match(copy.steps.vip.body,/EFHC VIP NFT/,edition);
+    assert.match(copy.steps.vip.body,/100/,edition);
+    assert.match(copy.steps.vip.body,/BASE/,edition);
+    assert.doesNotMatch(copy.steps.vip.body,/×2/,edition);
+    const chapter=JSON.parse(read("frontend/src/features/tutorial/chapters/"+edition+".json"));
+    assert.equal(chapter["tutorial.vip"],copy.steps.vip.body,edition+" VIP copy");
     if(edition!=="ru")assert.notEqual(copy.steps.welcome.body,canon.steps.welcome.body,edition);
     all[edition]=copy;
   }

@@ -16,7 +16,7 @@
   "tutorial.portfolio": "«Aktif» menunjukkan panel yang berfungsi: nombor, tarikh, tenaga dan masa berbaki. «Arkib» menyimpan panel selepas tamat 180 hari.",
   "tutorial.energy": "Di sini kelihatan jumlah penjanaan, tenaga tersedia untuk pertukaran, panel aktif dan kadar penjanaan keseluruhan.",
   "tutorial.level": "Kemajuan menunjukkan tahap seterusnya daripada 12 tahap. Tahap bergantung pada semua tenaga yang dijana dan tidak menurun selepas pertukaran.",
-  "tutorial.vip": "VIP berkuat kuasa jika dompet dipautkan dan disahkan mengandungi EFHC VIP NFT. Kadar penjanaan semua panel aktif menjadi dua kali ganda (×2).",
+  "tutorial.vip": "Status VIP ditentukan secara automatik apabila dompet yang dipautkan dan disahkan mengandungi EFHC VIP NFT. Setiap NFT unik yang disahkan memberikan kadar penjanaan lebih tinggi kepada sehingga 100 panel aktif; panel yang lain beroperasi pada kadar BASE.",
   "tutorial.exchange": "Tenaga yang tersedia ditukar pada kadar 1 kWh = 1 EFHCm. Ruangan menetapkan jumlah, MAX memilih semua tenaga tersedia. Jumlah penjanaan tidak berkurang.",
   "tutorial.withdraw": "Pengeluaran minimum ialah 10 EFHCm. MAX memilih seluruh baki utama yang tersedia. Pengeluaran hanya dihantar ke dompet TON utama yang disahkan.",
   "tutorial.requests": "Status permohonan boleh disemak dalam bahagian «Permohonan saya».",

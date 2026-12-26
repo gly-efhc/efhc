@@ -444,12 +444,12 @@
         {
           "id": "07-02",
           "question": "Gaano karaming enerhiya ang nalilikha ng isang panel sa loob ng 180 araw?",
-          "answer": "Sa loob ng 180 araw na paggana, ang isang panel ay lumilikha ng:\n- Walang VIP status — 107.61984000 kWh.\n- May VIP status sa buong 180 araw — 115.24032000 kWh."
+          "answer": "Sa loob ng 180 araw na paggana, ang isang panel ay lumilikha ng:\n- Sa karaniwang bilis na BASE — 107.61984000 kWh.\n- Sa mas mataas na bilis na VIP sa buong 180 araw — 115.24032000 kWh."
         },
         {
           "id": "07-03",
           "question": "Gaano karaming enerhiya ang nalilikha ng isang energy panel sa isang araw?",
-          "answer": "Sa loob ng 24 na oras ng tuloy-tuloy na paggana, ang isang energy panel ay lumilikha ng 0.59788800 kWh kung walang VIP status, o 0.64022400 kWh kung may VIP status sa buong 24 na oras."
+          "answer": "Sa 24 na oras ng tuloy-tuloy na paggana, ang isang energy panel ay lumilikha ng 0.59788800 kWh sa karaniwang bilis na BASE, o 0.64022400 kWh kung nalalapat sa panel ang mas mataas na bilis na VIP sa buong 24 na oras."
         },
         {
           "id": "07-04",
@@ -464,7 +464,7 @@
         {
           "id": "07-06",
           "question": "Paano kinakalkula ang pinagsamang bilis ng paglikha ng enerhiya?",
-          "answer": "Kung walang VIP status, lumilikha ang isang aktibong energy panel ng 0.00000692 kWh bawat segundo; kung may VIP status, 0.00000741 kWh bawat segundo.\nPinagsasama ang bilis ng paglikha ng enerhiya ng lahat ng aktibong panel.\nSaklaw ng VIP status ang lahat ng aktibong energy panel. Sa tuloy-tuloy na pagmamay-ari ng EFHC VIP NFT, nadodoble (×2) ang dagdag na enerhiyang nalikha sa loob ng 180 araw na lampas sa dami ng enerhiyang katumbas ng halaga ng pag-activate."
+          "answer": "Ang isang aktibong energy panel ay lumilikha ng 0.00000692 kWh bawat segundo sa karaniwang bilis na BASE, o 0.00000741 kWh bawat segundo sa mas mataas na bilis na VIP.\nAng bawat natatanging EFHC VIP NFT na nakumpirma sa mga naka-link at beripikadong wallet ay nagbibigay ng mas mataas na bilis sa hanggang 100 panel na sabay-sabay na aktibo; ang iba ay lumilikha ng enerhiya sa bilis na BASE. Ang kabuuang bilis ay ang suma ng bilis ng lahat ng aktibong panel.\nKapag gumagana ang panel sa bilis na VIP sa buong 180 araw, ang enerhiyang nalilikha na lampas sa dami ng enerhiyang katumbas ng halaga ng pag-activate ay doble (×2) kumpara sa BASE. Hindi nadodoble ang mismong bilis ng paglikha ng enerhiya."
         },
         {
           "id": "07-07",
@@ -489,7 +489,7 @@
         {
           "id": "07-11",
           "question": "Paano kinakalkula ang enerhiya kung may VIP status lamang sa bahagi ng panahon ng paggana ng panel?",
-          "answer": "Sa panahong may VIP status, kinakalkula ang enerhiya gamit ang mas mataas na bilis ng paglikha. Sa natitirang panahon ng paggana ng panel, ginagamit ang karaniwang bilis. Ang kabuuang dami ng enerhiya ay ang suma ng enerhiyang nalikha sa mga panahong iyon."
+          "answer": "Sa mga panahong nalalapat sa panel ang mas mataas na bilis na VIP, kinakalkula ang enerhiya gamit ang bilis na iyon; sa natitirang panahon ng paggana, ginagamit ang karaniwang bilis na BASE. Ang kabuuang enerhiya ay ang suma ng enerhiyang nalikha sa mga panahong ito."
         }
       ]
     },
@@ -875,7 +875,7 @@
         {
           "id": "13-03",
           "question": "Ano ang EFHC VIP NFT?",
-          "answer": "Ang EFHC VIP NFT ay digital na membership card ng club ng proyekto at simbolo ng pagiging bahagi ng komunidad nito. Ang pagkakaroon ng EFHC VIP NFT sa isa sa mga naka-link na crypto wallet ay nagbibigay ng VIP status at ginagawang doble (×2) ang dagdag na dami ng enerhiyang nalilikha ng lahat ng aktibong energy panel."
+          "answer": "Ang EFHC VIP NFT ay digital na membership card ng club ng proyekto at simbolo ng pagiging bahagi ng komunidad nito. Ang pagkakaroon ng EFHC VIP NFT sa isang naka-link at beripikadong crypto wallet ay nagbibigay ng VIP status. Ang bawat natatanging nakumpirmang NFT ay nagbibigay ng mas mataas na bilis sa hanggang 100 energy panel na sabay-sabay na aktibo."
         },
         {
           "id": "13-04",
@@ -890,12 +890,12 @@
         {
           "id": "13-06",
           "question": "May dagdag bang benepisyo ang pagkakaroon ng higit sa isang EFHC VIP NFT?",
-          "answer": "Wala. Sapat na ang isang EFHC VIP NFT sa naka-link na crypto wallet para magkaroon ng VIP status. Hindi tumataas ang bilis ng produksiyon ng enerhiya dahil sa pagkakaroon ng maraming EFHC VIP NFT."
+          "answer": "Oo. Ang bawat natatanging EFHC VIP NFT na nakumpirma sa mga naka-link na crypto wallet ay nagbibigay ng mas mataas na bilis sa hanggang 100 karagdagang aktibong energy panel: dalawang NFT para sa hanggang 200 panel, sampu para sa hanggang 1,000. Ang kabuuang limitasyon ay 1,000 aktibong panel sa bawat account. Hindi tumataas ang bilis na VIP ng bawat panel; ang iba ay lumilikha ng enerhiya sa bilis na BASE."
         },
         {
           "id": "13-07",
           "question": "Aling mga panel ang sakop ng VIP status?",
-          "answer": "Pinapataas ng VIP status ang bilis ng produksiyon ng enerhiya ng lahat ng aktibong panel. Hindi gumagawa ng enerhiya ang mga naka-archive na panel. Hindi muling kinakalkula ang enerhiyang naipon bago makuha ang VIP status."
+          "answer": "Ang mas mataas na bilis na VIP ay nalalapat sa hanggang 100 energy panel na sabay-sabay na aktibo para sa bawat natatanging nakumpirmang EFHC VIP NFT (hanggang 1,000 sa bawat account). Inuuna ang mga panel na mas maagang na-activate; kung pareho ang oras ng pag-activate, ang pagkakasunod ng mga ID ng panel ang batayan. Kapag natapos ang panahon ng paggana o na-deactivate ang isang panel, awtomatikong pumapalit ang susunod na aktibong panel. Ang iba ay lumilikha ng enerhiya sa bilis na BASE. Hindi lumilikha ng enerhiya ang mga naka-archive na panel. Hindi muling kinakalkula ang naipon nang enerhiya."
         },
         {
           "id": "13-08",
@@ -920,12 +920,12 @@
         {
           "id": "13-12",
           "question": "Mananatili ba ang VIP status kapag inilista ko ang EFHC VIP NFT para ibenta?",
-          "answer": "Kapag inilipat ang EFHC VIP NFT sa kontrata ng marketplace, matatapos ang pagmamay-ari mo sa NFT na iyon. Matatapos ang VIP status kung wala nang ibang EFHC VIP NFT sa mga crypto wallet na naka-link sa account."
+          "answer": "Kapag inilipat ang EFHC VIP NFT sa kontrata ng marketplace, matatapos ang pagmamay-ari mo sa NFT na iyon. Matatapos ang VIP status kung wala nang ibang EFHC VIP NFT sa mga crypto wallet na naka-link sa account. Ang bilang ng mga panel na may mas mataas na bilis ay batay sa mga natitirang nakumpirmang NFT; nananatili ang naipon nang enerhiya."
         },
         {
           "id": "13-13",
           "question": "Ano ang mangyayari sa aking mga panel kung magkaroon ako ng VIP status matapos i-activate ang mga ito?",
-          "answer": "Ang mas mataas na produksiyon ng enerhiya ay nalalapat sa lahat ng iyong aktibong energy panel, kabilang ang mga na-activate bago mo nakuha ang VIP status. Ang paglikha ng enerhiya sa mas mataas na bilis ay kinakalkula lamang sa panahong may bisa ang VIP status. Hindi kailangang i-activate muli ang mga panel."
+          "answer": "Ang mas mataas na bilis na VIP ay awtomatikong nalalapat sa mga aktibong energy panel, kabilang ang mga na-activate bago makuha ang VIP status, hanggang 100 panel para sa bawat nakumpirmang EFHC VIP NFT. Inuuna ang mga panel na mas maagang na-activate. Ang mas mataas na paglikha ng enerhiya ay kinakalkula lamang sa panahong nalalapat ang bilis na iyon sa mismong panel. Hindi kailangang i-activate muli ang mga panel."
         },
         {
           "id": "13-14",
@@ -955,7 +955,7 @@
         {
           "id": "13-19",
           "question": "Kailangan bang i-activate muli ang mga energy panel kapag nakakuha na ng VIP status?",
-          "answer": "Hindi. Awtomatikong nalalapat ang mga benepisyo ng VIP status sa lahat ng aktibong energy panel, kabilang ang mga na-activate bago makuha ang status na ito."
+          "answer": "Hindi. Ang mas mataas na bilis ay awtomatikong nalalapat sa mga aktibong energy panel, kabilang ang mga na-activate na dati, hanggang 100 panel para sa bawat nakumpirmang EFHC VIP NFT."
         },
         {
           "id": "13-20",
@@ -970,7 +970,7 @@
         {
           "id": "13-22",
           "question": "Mananatili ba ang VIP status kung aalisin ko ang link ng isang wallet ngunit mananatiling naka-link ang ibang wallet na may EFHC VIP NFT?",
-          "answer": "Oo. Mananatili ang VIP status hangga't may EFHC VIP NFT sa kahit isa sa mga naka-link at beripikadong crypto wallet."
+          "answer": "Oo. Mananatili ang VIP status hangga't may EFHC VIP NFT sa kahit isa sa mga naka-link at beripikadong crypto wallet. Ang bilang ng mga panel na may mas mataas na bilis ay batay sa mga natitirang nakumpirmang NFT; nananatili ang naipon nang enerhiya."
         }
       ]
     },

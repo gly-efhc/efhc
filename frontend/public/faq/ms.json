@@ -444,12 +444,12 @@
         {
           "id": "07-02",
           "question": "Berapakah tenaga yang dihasilkan oleh satu panel dalam 180 hari?",
-          "answer": "Dalam tempoh operasi 180 hari, satu panel menghasilkan:\n- Tanpa status VIP — 107.61984000 kWh.\n- Dengan status VIP sepanjang 180 hari — 115.24032000 kWh."
+          "answer": "Dalam tempoh operasi 180 hari, satu panel menghasilkan:\n- Pada kadar standard BASE — 107.61984000 kWh.\n- Pada kadar VIP yang lebih tinggi sepanjang 180 hari — 115.24032000 kWh."
         },
         {
           "id": "07-03",
           "question": "Berapakah tenaga yang dijana oleh satu panel tenaga dalam sehari?",
-          "answer": "Dalam 24 jam operasi berterusan, satu panel tenaga menjana 0.59788800 kWh tanpa status VIP atau 0.64022400 kWh jika status VIP berkuat kuasa sepanjang 24 jam tersebut."
+          "answer": "Dalam 24 jam operasi berterusan, satu panel tenaga menjana 0.59788800 kWh pada kadar standard BASE, atau 0.64022400 kWh jika kadar VIP yang lebih tinggi terpakai kepada panel itu sepanjang 24 jam."
         },
         {
           "id": "07-04",
@@ -464,7 +464,7 @@
         {
           "id": "07-06",
           "question": "Bagaimanakah kadar penjanaan tenaga keseluruhan dikira?",
-          "answer": "Tanpa status VIP, satu panel tenaga aktif menjana 0.00000692 kWh sesaat. Dengan status VIP, kadarnya ialah 0.00000741 kWh sesaat.\nKadar penjanaan semua panel aktif dijumlahkan.\nStatus VIP terpakai kepada semua panel tenaga aktif. Dengan pemilikan EFHC VIP NFT secara berterusan, lebihan jumlah tenaga yang dijana sepanjang 180 hari berbanding jumlah tenaga yang bersamaan dengan kos pengaktifan menjadi dua kali ganda (×2)."
+          "answer": "Satu panel tenaga aktif menjana 0.00000692 kWh sesaat pada kadar standard BASE atau 0.00000741 kWh sesaat pada kadar VIP yang lebih tinggi.\nSetiap EFHC VIP NFT unik yang disahkan dalam dompet dipautkan dan disahkan memberikan kadar lebih tinggi kepada sehingga 100 panel aktif serentak; panel lain menjana pada kadar BASE. Kadar keseluruhan ialah jumlah kadar setiap panel aktif.\nJika panel beroperasi pada kadar VIP sepanjang 180 hari, lebihan tenaga yang dijana berbanding jumlah tenaga yang bersamaan dengan kos pengaktifan menjadi dua kali ganda (×2) berbanding BASE. Kadar penjanaan itu sendiri tidak menjadi dua kali ganda."
         },
         {
           "id": "07-07",
@@ -489,7 +489,7 @@
         {
           "id": "07-11",
           "question": "Bagaimanakah tenaga dikira jika status VIP hanya berkuat kuasa untuk sebahagian tempoh operasi panel?",
-          "answer": "Tenaga bagi tempoh status VIP berkuat kuasa dikira menggunakan kadar penjanaan yang lebih tinggi, manakala baki tempoh operasi panel menggunakan kadar standard. Jumlah tenaga diperoleh dengan menjumlahkan tenaga yang dijana dalam tempoh-tempoh tersebut."
+          "answer": "Tenaga dalam tempoh kadar VIP yang lebih tinggi terpakai kepada panel dikira mengikut kadar itu, manakala baki tempoh operasinya menggunakan kadar standard BASE. Jumlah tenaga ialah jumlah tenaga yang dijana dalam tempoh-tempoh tersebut."
         }
       ]
     },
@@ -875,7 +875,7 @@
         {
           "id": "13-03",
           "question": "Apakah EFHC VIP NFT?",
-          "answer": "EFHC VIP NFT ialah kad digital keahlian kelab projek dan tanda keanggotaan dalam komunitinya. Pemilikan EFHC VIP NFT dalam salah satu dompet kripto yang dipautkan memberikan status VIP dan menggandakan pertambahan tenaga yang dijana oleh semua panel tenaga aktif (×2)."
+          "answer": "EFHC VIP NFT ialah kad digital keahlian kelab projek dan tanda keanggotaan dalam komunitinya. Memiliki EFHC VIP NFT dalam dompet kripto yang dipautkan dan disahkan memberikan status VIP. Setiap NFT unik yang disahkan memberikan kadar penjanaan lebih tinggi kepada sehingga 100 panel tenaga aktif serentak."
         },
         {
           "id": "13-04",
@@ -890,12 +890,12 @@
         {
           "id": "13-06",
           "question": "Adakah memiliki beberapa EFHC VIP NFT memberikan kelebihan tambahan?",
-          "answer": "Tidak. Satu EFHC VIP NFT dalam dompet kripto yang dipautkan sudah mencukupi untuk mendapatkan status VIP. Memiliki beberapa EFHC VIP NFT tidak meningkatkan kadar penjanaan tenaga."
+          "answer": "Ya. Setiap EFHC VIP NFT unik yang disahkan dalam dompet kripto yang dipautkan memberikan kadar lebih tinggi kepada sehingga 100 panel tenaga aktif tambahan: dua NFT meliputi sehingga 200 panel, sepuluh NFT sehingga 1,000. Had keseluruhan ialah 1,000 panel aktif bagi setiap akaun. Kadar VIP setiap panel tidak meningkat lagi; panel yang lain menjana pada kadar BASE."
         },
         {
           "id": "13-07",
           "question": "Panel manakah yang mendapat manfaat daripada status VIP?",
-          "answer": "Status VIP meningkatkan kadar penjanaan tenaga semua panel aktif. Panel yang diarkibkan tidak menjana tenaga. Tenaga yang terkumpul sebelum memperoleh status VIP tidak dikira semula."
+          "answer": "Kadar VIP yang lebih tinggi terpakai kepada sehingga 100 panel tenaga aktif serentak bagi setiap EFHC VIP NFT unik yang disahkan (maksimum 1,000 bagi setiap akaun). Panel yang diaktifkan lebih awal diberi keutamaan; jika masa pengaktifan sama, susunan ID panel menentukan keutamaan. Apabila tempoh operasi panel tamat atau panel dinyahaktifkan, panel aktif seterusnya mengambil tempatnya secara automatik. Panel yang lain menjana pada kadar BASE. Panel dalam arkib tidak menjana tenaga. Tenaga yang terkumpul sebelum ini tidak dikira semula."
         },
         {
           "id": "13-08",
@@ -920,12 +920,12 @@
         {
           "id": "13-12",
           "question": "Adakah status VIP kekal jika saya menyenaraikan EFHC VIP NFT untuk dijual?",
-          "answer": "Apabila EFHC VIP NFT dipindahkan ke kontrak platform jual beli, pemilikan NFT tersebut tamat. Status VIP tamat jika tiada lagi EFHC VIP NFT lain dalam dompet kripto yang dipautkan kepada akaun."
+          "answer": "Apabila EFHC VIP NFT dipindahkan ke kontrak platform jual beli, pemilikan NFT tersebut tamat. Status VIP tamat jika tiada lagi EFHC VIP NFT lain dalam dompet kripto yang dipautkan kepada akaun. Bilangan panel dengan kadar lebih tinggi ditentukan oleh NFT disahkan yang masih ada; tenaga yang telah terkumpul kekal terpelihara."
         },
         {
           "id": "13-13",
           "question": "Apakah yang berlaku kepada panel saya jika saya memperoleh status VIP selepas mengaktifkannya?",
-          "answer": "Kadar penjanaan yang lebih tinggi terpakai kepada semua panel tenaga aktif anda, termasuk panel yang diaktifkan sebelum memperoleh status VIP. Penjanaan pada kadar yang lebih tinggi hanya dikira bagi tempoh status VIP berkuat kuasa. Anda tidak perlu mengaktifkan semula panel."
+          "answer": "Kadar VIP yang lebih tinggi terpakai secara automatik kepada panel tenaga aktif, termasuk yang diaktifkan sebelum mendapat status VIP, sehingga 100 panel bagi setiap EFHC VIP NFT yang disahkan. Panel yang diaktifkan lebih awal diberi keutamaan. Penjanaan pada kadar yang lebih tinggi dikira hanya untuk tempoh kadar itu terpakai kepada panel berkenaan. Anda tidak perlu mengaktifkan semula panel."
         },
         {
           "id": "13-14",
@@ -955,7 +955,7 @@
         {
           "id": "13-19",
           "question": "Adakah saya perlu mengaktifkan semula panel tenaga selepas memperoleh status VIP?",
-          "answer": "Tidak. Manfaat status VIP terpakai secara automatik kepada semua panel tenaga aktif, termasuk panel yang diaktifkan sebelum status tersebut diperoleh."
+          "answer": "Tidak. Kadar penjanaan yang lebih tinggi terpakai secara automatik kepada panel tenaga aktif, termasuk yang diaktifkan sebelum ini, sehingga 100 panel bagi setiap EFHC VIP NFT yang disahkan."
         },
         {
           "id": "13-20",
@@ -970,7 +970,7 @@
         {
           "id": "13-22",
           "question": "Adakah status VIP kekal jika saya menyahpaut satu dompet tetapi mengekalkan dompet lain yang mengandungi EFHC VIP NFT?",
-          "answer": "Ya. Status VIP kekal selagi EFHC VIP NFT berada dalam sekurang-kurangnya satu dompet kripto yang dipautkan dan disahkan."
+          "answer": "Ya. Status VIP kekal selagi EFHC VIP NFT berada dalam sekurang-kurangnya satu dompet kripto yang dipautkan dan disahkan. Bilangan panel dengan kadar lebih tinggi ditentukan oleh NFT disahkan yang masih ada; tenaga yang telah terkumpul kekal terpelihara."
         }
       ]
     },

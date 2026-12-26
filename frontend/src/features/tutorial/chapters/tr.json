@@ -16,7 +16,7 @@
   "tutorial.portfolio": "«Aktif» çalışan panelleri gösterir: numara, tarih, enerji ve kalan süre. «Arşiv» 180 günü tamamlayan panelleri saklar.",
   "tutorial.energy": "Burada toplam üretim, takas edilebilir enerji, aktif paneller ve toplam üretim hızı gösterilir.",
   "tutorial.level": "İlerleme 12 seviyeden bir sonrakine giden yolu gösterir. Seviye toplam üretilen enerjiye bağlıdır, takasla düşmez.",
-  "tutorial.vip": "Doğrulanmış bağlı cüzdanlardan biri EFHC VIP NFT içeriyorsa VIP aktiftir. Tüm aktif panellerin üretim hızını iki katına çıkarır (×2).",
+  "tutorial.vip": "Bağlı ve doğrulanmış bir cüzdanda EFHC VIP NFT bulunduğunda VIP statüsü otomatik belirlenir. Her farklı, doğrulanmış NFT en fazla 100 aktif panele artırılmış üretim sağlar; diğer paneller BASE hızıyla çalışır.",
   "tutorial.exchange": "Kullanılabilir enerji 1 kWh = 1 EFHCm kuruyla takas edilir. Alan miktarı belirler, MAX mevcut enerjinin tamamını seçer. Toplam üretim değişmez.",
   "tutorial.withdraw": "Minimum çekim 10 EFHCm’dir. MAX kullanılabilir ana bakiyenin tamamını seçer. Çekimler yalnızca doğrulanmış ana TON cüzdanına yapılır.",
   "tutorial.requests": "Talebinizin durumunu «Taleplerim» alanından kontrol edebilirsiniz.",

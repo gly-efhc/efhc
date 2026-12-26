@@ -106,7 +106,7 @@
     },
     "vip": {
       "title": "VIP",
-      "body": "O status VIP é concedido quando você possui um EFHC VIP NFT em uma das carteiras vinculadas e verificadas. O status VIP é identificado automaticamente e dobra a velocidade de geração de todos os painéis ativos."
+      "body": "O status VIP é detectado automaticamente quando uma carteira vinculada e verificada contém um EFHC VIP NFT. Cada NFT distinto e confirmado permite a geração elevada para até 100 painéis ativos; os demais funcionam à taxa BASE."
     },
     "portfolio": {
       "title": "Meus painéis",

@@ -444,12 +444,12 @@
         {
           "id": "07-02",
           "question": "Berapa banyak energi yang dihasilkan satu panel dalam 180 hari?",
-          "answer": "Selama 180 hari beroperasi, satu panel menghasilkan:\n- Tanpa status VIP — 107,61984000 kWh.\n- Dengan status VIP selama 180 hari penuh — 115,24032000 kWh."
+          "answer": "Dalam 180 hari beroperasi, satu panel menghasilkan:\n- Pada laju standar BASE — 107,61984000 kWh.\n- Pada laju VIP yang lebih tinggi selama 180 hari penuh — 115,24032000 kWh."
         },
         {
           "id": "07-03",
           "question": "Berapa banyak energi yang dihasilkan satu panel energi dalam sehari?",
-          "answer": "Dalam 24 jam operasi tanpa henti, satu panel energi menghasilkan 0,59788800 kWh tanpa status VIP atau 0,64022400 kWh jika status VIP berlaku selama 24 jam penuh."
+          "answer": "Dalam 24 jam operasi tanpa henti, satu panel energi menghasilkan 0,59788800 kWh pada laju standar BASE atau 0,64022400 kWh jika laju VIP yang lebih tinggi berlaku pada panel itu selama 24 jam penuh."
         },
         {
           "id": "07-04",
@@ -464,7 +464,7 @@
         {
           "id": "07-06",
           "question": "Bagaimana total laju produksi energi dihitung?",
-          "answer": "Tanpa status VIP, satu panel energi aktif menghasilkan 0,00000692 kWh per detik, sedangkan dengan status VIP menghasilkan 0,00000741 kWh per detik.\nLaju produksi seluruh panel aktif dijumlahkan.\nStatus VIP berlaku untuk semua panel energi aktif. Dengan kepemilikan EFHC VIP NFT secara terus-menerus, kelebihan energi yang dihasilkan selama 180 hari di atas nilai biaya aktivasi menjadi dua kali lipat (×2)."
+          "answer": "Satu panel energi aktif menghasilkan 0,00000692 kWh per detik pada laju standar BASE atau 0,00000741 kWh per detik pada laju VIP yang lebih tinggi.\nSetiap EFHC VIP NFT unik yang terkonfirmasi di dompet tertaut dan terverifikasi memberikan laju yang lebih tinggi kepada maksimal 100 panel aktif secara bersamaan; panel lainnya menghasilkan energi pada laju BASE. Laju total adalah jumlah laju seluruh panel aktif.\nJika panel beroperasi pada laju VIP selama 180 hari penuh, hasil energi yang melebihi biaya aktivasi menjadi dua kali lipat (×2) dibandingkan BASE. Laju produksinya sendiri tidak menjadi dua kali lipat."
         },
         {
           "id": "07-07",
@@ -489,7 +489,7 @@
         {
           "id": "07-11",
           "question": "Bagaimana energi dihitung jika status VIP hanya berlaku selama sebagian masa operasi panel?",
-          "answer": "Selama status VIP berlaku, energi dihitung menggunakan laju produksi yang lebih tinggi. Selama sisa masa operasi panel, perhitungan menggunakan laju standar. Total energi merupakan jumlah energi yang dihasilkan dalam kedua periode tersebut."
+          "answer": "Energi dihitung berdasarkan laju VIP yang lebih tinggi selama laju tersebut berlaku pada panel, dan berdasarkan laju standar BASE selama sisa masa operasinya. Total energi adalah jumlah energi yang dihasilkan pada periode-periode tersebut."
         }
       ]
     },
@@ -875,7 +875,7 @@
         {
           "id": "13-03",
           "question": "Apa itu EFHC VIP NFT?",
-          "answer": "EFHC VIP NFT adalah kartu klub digital proyek sekaligus simbol bahwa pemiliknya merupakan bagian dari komunitas proyek. Memiliki EFHC VIP NFT di salah satu dompet kripto yang tertaut memberikan status VIP dan menggandakan jumlah energi tambahan yang dihasilkan oleh seluruh panel energi aktif (×2)."
+          "answer": "EFHC VIP NFT adalah kartu keanggotaan klub digital proyek dan simbol keanggotaan dalam komunitasnya. Memiliki EFHC VIP NFT di dompet kripto tertaut dan terverifikasi memberikan status VIP. Setiap NFT unik yang terkonfirmasi memberikan laju yang lebih tinggi kepada maksimal 100 panel energi aktif secara bersamaan."
         },
         {
           "id": "13-04",
@@ -890,12 +890,12 @@
         {
           "id": "13-06",
           "question": "Apakah memiliki beberapa EFHC VIP NFT memberikan manfaat tambahan?",
-          "answer": "Tidak. Satu EFHC VIP NFT di dompet kripto yang tertaut sudah cukup untuk mendapatkan status VIP. Memiliki beberapa EFHC VIP NFT tidak membuat laju produksi energi bertambah lagi."
+          "answer": "Ya. Setiap EFHC VIP NFT unik yang terkonfirmasi di dompet kripto tertaut memberikan laju yang lebih tinggi kepada maksimal 100 panel energi aktif tambahan: dua NFT mencakup hingga 200 panel, sepuluh NFT hingga 1.000. Batas keseluruhan adalah 1.000 panel aktif per akun. Laju VIP per panel tidak bertambah; panel lainnya menghasilkan pada laju BASE."
         },
         {
           "id": "13-07",
           "question": "Panel mana saja yang mendapatkan manfaat status VIP?",
-          "answer": "Status VIP meningkatkan laju produksi energi semua panel aktif. Panel yang diarsipkan tidak menghasilkan energi. Energi yang terkumpul sebelum memperoleh status VIP tidak dihitung ulang."
+          "answer": "Laju VIP yang lebih tinggi berlaku untuk maksimal 100 panel energi aktif secara bersamaan per EFHC VIP NFT unik yang terkonfirmasi (maksimal 1.000 per akun). Panel yang lebih dahulu diaktifkan mendapat prioritas; jika waktu aktivasi sama, urutan ID panel menentukan prioritas. Saat masa kerja panel berakhir atau panel dinonaktifkan, panel aktif berikutnya otomatis menggantikannya. Panel lainnya menghasilkan pada laju BASE. Panel yang diarsipkan tidak menghasilkan energi. Energi yang telah terkumpul tidak dihitung ulang."
         },
         {
           "id": "13-08",
@@ -920,12 +920,12 @@
         {
           "id": "13-12",
           "question": "Apakah status VIP tetap berlaku jika EFHC VIP NFT ditawarkan untuk dijual?",
-          "answer": "Ketika EFHC VIP NFT ditransfer ke kontrak marketplace, kepemilikan NFT tersebut berakhir. Status VIP berakhir jika tidak ada EFHC VIP NFT lain di dompet kripto yang tertaut ke akun."
+          "answer": "Ketika EFHC VIP NFT ditransfer ke kontrak marketplace, kepemilikan NFT tersebut berakhir. Status VIP berakhir jika tidak ada EFHC VIP NFT lain di dompet kripto yang tertaut ke akun. Jumlah panel dengan laju yang lebih tinggi ditentukan oleh NFT terkonfirmasi yang tersisa; energi yang telah terkumpul tetap tersimpan."
         },
         {
           "id": "13-13",
           "question": "Apa yang terjadi pada panel saya jika saya mendapatkan status VIP setelah mengaktifkannya?",
-          "answer": "Laju produksi energi yang lebih tinggi berlaku untuk semua panel energi aktif Anda, termasuk panel yang diaktifkan sebelum memperoleh status VIP. Energi dihitung dengan laju produksi yang lebih tinggi hanya selama status VIP berlaku. Anda tidak perlu mengaktifkan ulang panel."
+          "answer": "Laju VIP yang lebih tinggi berlaku otomatis pada panel energi aktif, termasuk yang diaktifkan sebelum memperoleh status VIP, hingga 100 panel per EFHC VIP NFT terkonfirmasi. Panel yang lebih dahulu diaktifkan mendapat prioritas. Produksi pada laju yang lebih tinggi hanya dihitung selama laju itu berlaku pada panel yang bersangkutan. Anda tidak perlu mengaktifkan ulang panel."
         },
         {
           "id": "13-14",
@@ -955,7 +955,7 @@
         {
           "id": "13-19",
           "question": "Apakah panel energi perlu diaktifkan ulang setelah mendapatkan status VIP?",
-          "answer": "Tidak. Manfaat status VIP secara otomatis berlaku untuk seluruh panel energi aktif, termasuk panel yang diaktifkan sebelum memperoleh status tersebut."
+          "answer": "Tidak. Produksi yang lebih tinggi berlaku otomatis pada panel energi aktif, termasuk yang telah diaktifkan sebelumnya, hingga 100 panel per EFHC VIP NFT terkonfirmasi."
         },
         {
           "id": "13-20",
@@ -970,7 +970,7 @@
         {
           "id": "13-22",
           "question": "Apakah status VIP tetap berlaku jika saya melepas tautan satu dompet tetapi membiarkan dompet lain yang menyimpan EFHC VIP NFT tetap tertaut?",
-          "answer": "Ya. Status VIP tetap berlaku selama EFHC VIP NFT berada di setidaknya satu dompet kripto tertaut yang telah terverifikasi."
+          "answer": "Ya. Status VIP tetap berlaku selama EFHC VIP NFT berada di setidaknya satu dompet kripto tertaut yang telah terverifikasi. Jumlah panel dengan laju yang lebih tinggi ditentukan oleh NFT terkonfirmasi yang tersisa; energi yang telah terkumpul tetap tersimpan."
         }
       ]
     },

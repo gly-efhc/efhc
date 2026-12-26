@@ -106,7 +106,7 @@
     },
     "vip": {
       "title": "VIP",
-      "body": "Ibinibigay ang VIP status kapag may EFHC VIP NFT sa isa sa mga kumpirmadong naka-link na wallet. Awtomatikong natutukoy ang VIP status at dinodoble nito ang bilis ng paglikha ng enerhiya ng lahat ng aktibong panel."
+      "body": "Awtomatikong natutukoy ang VIP status kapag may EFHC VIP NFT sa isang naka-link at beripikadong wallet. Ang bawat natatanging nakumpirmang NFT ay nagbibigay ng mas mataas na bilis sa hanggang 100 aktibong panel; ang iba ay gumagana sa bilis na BASE."
     },
     "portfolio": {
       "title": "Mga panel ko",

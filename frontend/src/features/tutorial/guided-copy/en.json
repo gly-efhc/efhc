@@ -106,7 +106,7 @@
     },
     "vip": {
       "title": "VIP",
-      "body": "VIP status is granted when you hold an EFHC VIP NFT in one of your verified linked wallets. VIP is detected automatically and doubles the generation rate of all your active panels."
+      "body": "VIP status is detected automatically when a linked, verified wallet holds an EFHC VIP NFT. Each distinct confirmed NFT grants the higher generation rate to up to 100 active panels; the others operate at the BASE rate."
     },
     "portfolio": {
       "title": "My panels",

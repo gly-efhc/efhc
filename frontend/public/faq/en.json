@@ -444,12 +444,12 @@
         {
           "id": "07-02",
           "question": "How much energy does one panel generate over 180 days?",
-          "answer": "Over 180 days of operation, one panel generates:\n- Without VIP status — 107.61984000 kWh.\n- With VIP status throughout all 180 days — 115.24032000 kWh."
+          "answer": "Over 180 days of operation, one panel generates:\n- At the standard BASE rate — 107.61984000 kWh.\n- At the higher VIP rate throughout all 180 days — 115.24032000 kWh."
         },
         {
           "id": "07-03",
           "question": "How much energy does one energy panel generate per day?",
-          "answer": "Over 24 hours of continuous operation, one energy panel generates 0.59788800 kWh without VIP status or 0.64022400 kWh with VIP status throughout the entire 24-hour period."
+          "answer": "Over 24 hours of continuous operation, one energy panel generates 0.59788800 kWh at the standard BASE rate or 0.64022400 kWh if the higher VIP rate applies to that panel for all 24 hours."
         },
         {
           "id": "07-04",
@@ -464,7 +464,7 @@
         {
           "id": "07-06",
           "question": "How is the combined energy generation rate calculated?",
-          "answer": "Without VIP status, one active energy panel generates 0.00000692 kWh per second; with VIP status, it generates 0.00000741 kWh per second.\nThe generation rates of all active panels are added together.\nVIP status applies to all active energy panels. With continuous ownership of an EFHC VIP NFT, it doubles (×2) the energy gain above the activation cost over 180 days."
+          "answer": "An active energy panel generates 0.00000692 kWh per second at the standard BASE rate or 0.00000741 kWh per second at the higher VIP rate.\nEach distinct EFHC VIP NFT confirmed in your linked, verified wallets grants the higher rate to up to 100 simultaneously active panels; the others generate energy at the BASE rate. The total generation rate is the sum of the rates of all active panels.\nWhen the VIP rate applies to a panel throughout 180 days, the energy gained above the activation cost is twice (×2) the gain at the BASE rate. The generation rate itself does not double."
         },
         {
           "id": "07-07",
@@ -489,7 +489,7 @@
         {
           "id": "07-11",
           "question": "How is energy calculated if VIP status was active for only part of the panel's operating period?",
-          "answer": "Energy is calculated at the increased generation rate for the period during which VIP status was active and at the standard rate for the rest of the panel's operating period. The total amount of energy is the sum of the energy generated during these periods."
+          "answer": "Energy is calculated at the higher VIP rate for the periods when that rate applies to the panel, and at the standard BASE rate for the rest of its operating period. The total is the sum of the energy generated during these periods."
         }
       ]
     },
@@ -875,7 +875,7 @@
         {
           "id": "13-03",
           "question": "What is an EFHC VIP NFT?",
-          "answer": "An EFHC VIP NFT is the project’s digital membership card and a symbol of belonging to its community. Holding an EFHC VIP NFT in one of your linked crypto wallets grants VIP status and doubles the energy generation boost for all active energy panels (×2)."
+          "answer": "An EFHC VIP NFT is the project’s digital membership card and a symbol of belonging to its community. Holding one in a linked, verified crypto wallet grants VIP status. Each distinct confirmed NFT grants the higher generation rate to up to 100 simultaneously active energy panels."
         },
         {
           "id": "13-04",
@@ -890,12 +890,12 @@
         {
           "id": "13-06",
           "question": "Does holding multiple EFHC VIP NFT collectibles provide additional benefits?",
-          "answer": "No. Holding one EFHC VIP NFT in a linked crypto wallet is enough to qualify for VIP status. Holding multiple EFHC VIP NFT collectibles does not increase the energy generation rate."
+          "answer": "Yes. Each distinct EFHC VIP NFT confirmed in your linked crypto wallets grants the higher rate to up to 100 more active energy panels: two NFTs cover up to 200, and ten cover up to 1,000. The overall limit is 1,000 active panels per account. The VIP rate per panel remains unchanged; the other panels generate energy at the BASE rate."
         },
         {
           "id": "13-07",
           "question": "Which panels benefit from VIP status?",
-          "answer": "VIP status increases the energy generation rate of all active panels. Archived panels do not generate energy. Energy accumulated before you obtained VIP status is not recalculated."
+          "answer": "The higher VIP rate applies to up to 100 simultaneously active energy panels per distinct confirmed EFHC VIP NFT (no more than 1,000 per account). Panels activated earlier take priority; if activation times are equal, panel identifiers determine the order. When a panel expires or is deactivated, the next active panel automatically takes its place. The others generate energy at the BASE rate. Archived panels do not generate energy. Previously accumulated energy is not recalculated."
         },
         {
           "id": "13-08",
@@ -920,12 +920,12 @@
         {
           "id": "13-12",
           "question": "Will I keep my VIP status if I list my EFHC VIP NFT for sale?",
-          "answer": "When an EFHC VIP NFT is transferred to a marketplace contract, you cease to own that NFT. VIP status ends if none of the crypto wallets linked to your account holds another EFHC VIP NFT."
+          "answer": "When an EFHC VIP NFT is transferred to a marketplace contract, you cease to own that NFT. VIP status ends if none of the crypto wallets linked to your account holds another EFHC VIP NFT. The number of panels receiving the higher rate is determined by the remaining confirmed NFTs; previously accumulated energy is preserved."
         },
         {
           "id": "13-13",
           "question": "What happens to my panels if I get VIP status after activating them?",
-          "answer": "The increased generation rate applies to all your active energy panels, including those activated before you obtained VIP status. Increased energy generation is credited only for the period during which VIP status is active. You do not need to reactivate your panels."
+          "answer": "The higher VIP rate automatically applies to active energy panels, including those activated before you obtained VIP status, up to 100 panels per confirmed EFHC VIP NFT. Earlier activations take priority. The increased rate is credited only for the time it applies to that particular panel. You do not need to reactivate your panels."
         },
         {
           "id": "13-14",
@@ -955,7 +955,7 @@
         {
           "id": "13-19",
           "question": "Do I need to reactivate my energy panels after getting VIP status?",
-          "answer": "No. VIP benefits automatically apply to all active energy panels, including those activated before you obtained VIP status."
+          "answer": "No. The higher generation rate automatically applies to active energy panels, including those activated earlier, up to 100 panels per confirmed EFHC VIP NFT."
         },
         {
           "id": "13-20",
@@ -970,7 +970,7 @@
         {
           "id": "13-22",
           "question": "Will I keep my VIP status if I unlink one wallet but keep another wallet holding an EFHC VIP NFT linked?",
-          "answer": "Yes. VIP status remains active as long as at least one of your linked, verified crypto wallets holds an EFHC VIP NFT."
+          "answer": "Yes. VIP status remains active as long as at least one of your linked, verified crypto wallets holds an EFHC VIP NFT. The number of panels receiving the higher rate is determined by the remaining confirmed NFTs; previously accumulated energy is preserved."
         }
       ]
     },

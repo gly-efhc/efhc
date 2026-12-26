@@ -444,12 +444,12 @@
         {
           "id": "07-02",
           "question": "Bir panel 180 günde ne kadar enerji üretir?",
-          "answer": "Bir panel 180 günlük çalışma süresinde şu miktarlarda enerji üretir:\n- VIP statüsü olmadan — 107,61984000 kWh.\n- 180 günün tamamında VIP statüsüyle — 115,24032000 kWh."
+          "answer": "180 günlük çalışma süresinde bir panel şu miktarda enerji üretir:\n- Standart BASE hızıyla — 107,61984000 kWh.\n- 180 günün tamamında artırılmış VIP hızıyla — 115,24032000 kWh."
         },
         {
           "id": "07-03",
           "question": "Bir enerji paneli günde ne kadar enerji üretir?",
-          "answer": "Bir enerji paneli 24 saat kesintisiz çalıştığında, VIP statünüz yoksa 0,59788800 kWh, 24 saatin tamamında VIP statünüz varsa 0,64022400 kWh enerji üretir."
+          "answer": "24 saat kesintisiz çalışan bir enerji paneli standart BASE hızıyla 0,59788800 kWh, artırılmış VIP hızı panele 24 saatin tamamında uygulanırsa 0,64022400 kWh üretir."
         },
         {
           "id": "07-04",
@@ -464,7 +464,7 @@
         {
           "id": "07-06",
           "question": "Toplam enerji üretim hızı nasıl hesaplanır?",
-          "answer": "Aktif bir enerji paneli VIP statüsü olmadan saniyede 0,00000692 kWh, VIP statüsüyle saniyede 0,00000741 kWh enerji üretir.\nTüm aktif panellerin üretim hızları toplanır.\nVIP statüsü tüm aktif enerji panelleri için geçerlidir ve EFHC VIP NFT sahipliği kesintisiz devam ettiğinde 180 gün sonunda etkinleştirme maliyetini aşan enerji kazancını iki katına (×2) çıkarır."
+          "answer": "Aktif bir enerji paneli standart BASE hızıyla saniyede 0,00000692 kWh, artırılmış VIP hızıyla saniyede 0,00000741 kWh enerji üretir.\nBağlı ve doğrulanmış cüzdanlardaki her farklı, doğrulanmış EFHC VIP NFT aynı anda aktif olan en fazla 100 panele artırılmış üretim sağlar; diğer paneller BASE hızıyla üretir. Toplam üretim hızı, tüm aktif panellerin hızlarının toplamıdır.\nBir panel 180 gün boyunca VIP hızıyla çalıştığında aktivasyon maliyetini aşan enerji kazancı BASE'e göre iki katına (×2) çıkar. Üretim hızının kendisi ikiye katlanmaz."
         },
         {
           "id": "07-07",
@@ -489,7 +489,7 @@
         {
           "id": "07-11",
           "question": "VIP statüsü panelin çalışma süresinin yalnızca bir bölümünde geçerliyse enerji nasıl hesaplanır?",
-          "answer": "VIP statüsünün geçerli olduğu dönemde enerji artırılmış üretim hızına, panelin kalan çalışma süresinde ise standart üretim hızına göre hesaplanır. Toplam enerji miktarı, bu dönemlerde üretilen enerjilerin toplamıdır."
+          "answer": "Panele artırılmış VIP hızı uygulandığı dönemlerde enerji bu hızla, kalan çalışma süresinde ise standart BASE hızıyla hesaplanır. Toplam enerji, bu dönemlerde üretilen enerjilerin toplamıdır."
         }
       ]
     },
@@ -875,7 +875,7 @@
         {
           "id": "13-03",
           "question": "EFHC VIP NFT nedir?",
-          "answer": "EFHC VIP NFT, projenin dijital kulüp kartı ve topluluğuna üyeliğin simgesidir. Bağlı kripto cüzdanlarınızdan birinde EFHC VIP NFT bulundurmanız size VIP statüsü kazandırır ve tüm aktif enerji panellerinin ürettiği ek enerji miktarını iki katına (×2) çıkarır."
+          "answer": "EFHC VIP NFT, projenin dijital kulüp üyelik kartı ve topluluğuna ait olmanın simgesidir. Bağlı ve doğrulanmış bir kripto cüzdanında EFHC VIP NFT bulundurmak VIP statüsü kazandırır. Her farklı, doğrulanmış NFT aynı anda aktif olan en fazla 100 enerji paneline artırılmış üretim sağlar."
         },
         {
           "id": "13-04",
@@ -890,12 +890,12 @@
         {
           "id": "13-06",
           "question": "Birden fazla EFHC VIP NFT sahibi olmak ek avantaj sağlar mı?",
-          "answer": "Hayır. Bağlı bir kripto cüzdanında bir EFHC VIP NFT bulunması VIP statüsü kazanmak için yeterlidir. Birden fazla EFHC VIP NFT sahibi olmak enerji üretim hızını artırmaz."
+          "answer": "Evet. Bağlı kripto cüzdanlarında doğrulanan her farklı EFHC VIP NFT, en fazla 100 ek aktif enerji paneline artırılmış üretim sağlar: iki NFT en fazla 200, on NFT en fazla 1.000 paneli kapsar. Hesap başına genel sınır 1.000 aktif paneldir. Tek panelin VIP hızı değişmez; diğer paneller BASE hızıyla üretir."
         },
         {
           "id": "13-07",
           "question": "VIP statüsü hangi paneller için geçerlidir?",
-          "answer": "VIP statüsü tüm aktif panellerin enerji üretim hızını artırır. Arşivdeki paneller enerji üretmez. VIP statüsü kazanılmadan önce biriktirilen enerji yeniden hesaplanmaz."
+          "answer": "Artırılmış VIP hızı, her farklı, doğrulanmış EFHC VIP NFT başına aynı anda aktif olan en fazla 100 enerji paneline uygulanır (hesap başına en fazla 1.000). Daha önce etkinleştirilen paneller önceliklidir; etkinleştirme zamanları aynıysa panel kimliklerinin sırası belirleyicidir. Bir panelin süresi dolduğunda veya panel devre dışı bırakıldığında sıradaki aktif panel otomatik olarak yerini alır. Diğer paneller BASE hızıyla üretir. Arşivlenen paneller enerji üretmez. Daha önce biriken enerji yeniden hesaplanmaz."
         },
         {
           "id": "13-08",
@@ -920,12 +920,12 @@
         {
           "id": "13-12",
           "question": "EFHC VIP NFT satışa çıkarıldığında VIP statüsü devam eder mi?",
-          "answer": "EFHC VIP NFT pazaryerinin akıllı sözleşmesine aktarıldığında bu NFT üzerindeki sahiplik sona erer. Hesaba bağlı kripto cüzdanlarında başka EFHC VIP NFT kalmadıysa VIP statüsü de sona erer."
+          "answer": "EFHC VIP NFT pazaryerinin akıllı sözleşmesine aktarıldığında bu NFT üzerindeki sahiplik sona erer. Hesaba bağlı kripto cüzdanlarında başka EFHC VIP NFT kalmadıysa VIP statüsü de sona erer. Artırılmış üretimden yararlanan panel sayısı kalan doğrulanmış NFT'lere göre belirlenir; önceden biriken enerji korunur."
         },
         {
           "id": "13-13",
           "question": "Panellerimi etkinleştirdikten sonra VIP statüsü kazanırsam panellerime ne olur?",
-          "answer": "Artırılmış enerji üretimi, VIP statüsü kazanılmadan önce etkinleştirilenler de dahil olmak üzere tüm aktif enerji panelleriniz için geçerlidir. Artırılmış üretim yalnızca VIP statüsünün geçerli olduğu süre için hesaplanır. Panelleri yeniden etkinleştirmeniz gerekmez."
+          "answer": "Artırılmış VIP hızı, VIP statüsü alınmadan önce etkinleştirilenler de dahil olmak üzere aktif enerji panellerine, doğrulanmış her EFHC VIP NFT başına en fazla 100 panel olacak şekilde otomatik uygulanır. Önce etkinleştirilen paneller önceliklidir. Artırılmış üretim yalnızca ilgili panele uygulandığı süre için hesaplanır. Panelleri yeniden etkinleştirmek gerekmez."
         },
         {
           "id": "13-14",
@@ -955,7 +955,7 @@
         {
           "id": "13-19",
           "question": "VIP statüsü kazandıktan sonra enerji panellerini yeniden etkinleştirmem gerekir mi?",
-          "answer": "Hayır. VIP statüsünün avantajları, bu statü kazanılmadan önce etkinleştirilenler de dahil olmak üzere tüm aktif enerji panellerine otomatik olarak uygulanır."
+          "answer": "Hayır. Artırılmış üretim, önce etkinleştirilmiş olanlar da dahil olmak üzere aktif enerji panellerine, doğrulanmış her EFHC VIP NFT başına en fazla 100 panel olacak şekilde otomatik uygulanır."
         },
         {
           "id": "13-20",
@@ -970,7 +970,7 @@
         {
           "id": "13-22",
           "question": "Bir cüzdanın bağlantısını kaldırıp EFHC VIP NFT bulunan diğer cüzdanı bağlı bırakırsam VIP statüm devam eder mi?",
-          "answer": "Evet. EFHC VIP NFT, bağlı ve doğrulanmış kripto cüzdanlarından en az birinde bulunduğu sürece VIP statüsü devam eder."
+          "answer": "Evet. EFHC VIP NFT, bağlı ve doğrulanmış kripto cüzdanlarından en az birinde bulunduğu sürece VIP statüsü devam eder. Artırılmış üretimden yararlanan panel sayısı kalan doğrulanmış NFT'lere göre belirlenir; önceden biriken enerji korunur."
         }
       ]
     },

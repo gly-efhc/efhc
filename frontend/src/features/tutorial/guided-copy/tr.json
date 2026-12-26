@@ -106,7 +106,7 @@
     },
     "vip": {
       "title": "VIP",
-      "body": "Doğrulanmış bağlı cüzdanlarınızdan birinde EFHC VIP NFT bulunduğunda VIP statüsü verilir. Statü otomatik olarak belirlenir ve tüm aktif panellerin üretim hızını iki katına çıkarır."
+      "body": "Bağlı ve doğrulanmış bir cüzdanda EFHC VIP NFT bulunduğunda VIP statüsü otomatik belirlenir. Her farklı, doğrulanmış NFT en fazla 100 aktif panele artırılmış üretim sağlar; diğer paneller BASE hızıyla çalışır."
     },
     "portfolio": {
       "title": "Panellerim",

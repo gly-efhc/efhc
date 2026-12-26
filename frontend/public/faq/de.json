@@ -444,12 +444,12 @@
         {
           "id": "07-02",
           "question": "Wie viel Energie erzeugt ein Panel in 180 Tagen?",
-          "answer": "In 180 Betriebstagen erzeugt ein Panel:\n- Ohne VIP-Status – 107.61984000 kWh.\n- Mit VIP-Status während der gesamten 180 Tage – 115.24032000 kWh."
+          "answer": "In 180 Betriebstagen erzeugt ein Panel:\n- Mit der Standardrate BASE – 107.61984000 kWh.\n- Mit der erhöhten VIP-Rate während der gesamten 180 Tage – 115.24032000 kWh."
         },
         {
           "id": "07-03",
           "question": "Wie viel Energie erzeugt ein Energiepanel pro Tag?",
-          "answer": "In 24 Stunden ununterbrochenen Betriebs erzeugt ein Energiepanel ohne VIP-Status 0.59788800 kWh oder 0.64022400 kWh bei durchgehendem VIP-Status über die gesamten 24 Stunden."
+          "answer": "In 24 Stunden ununterbrochenen Betriebs erzeugt ein Energiepanel mit der Standardrate BASE 0.59788800 kWh oder 0.64022400 kWh, wenn die erhöhte VIP-Rate für das Panel während der gesamten 24 Stunden gilt."
         },
         {
           "id": "07-04",
@@ -464,7 +464,7 @@
         {
           "id": "07-06",
           "question": "Wie wird die gesamte Energieerzeugungsrate berechnet?",
-          "answer": "Ohne VIP-Status erzeugt ein aktives Energiepanel 0,00000692 kWh pro Sekunde, mit VIP-Status 0,00000741 kWh pro Sekunde.\nDie Erzeugungsraten aller aktiven Panels werden addiert.\nDer VIP-Status gilt für alle aktiven Energiepanels. Bei durchgehendem Besitz eines EFHC VIP NFT verdoppelt sich der Energiezuwachs über die Aktivierungskosten hinaus nach 180 Tagen (×2)."
+          "answer": "Ein aktives Energiepanel erzeugt mit der Standardrate BASE 0,00000692 kWh pro Sekunde oder mit der erhöhten VIP-Rate 0,00000741 kWh pro Sekunde.\nJedes einzelne bestätigte EFHC VIP NFT in Ihren verknüpften, verifizierten Wallets ermöglicht die erhöhte Erzeugung für bis zu 100 gleichzeitig aktive Panels; für die übrigen gilt BASE. Die gesamte Erzeugungsrate ist die Summe der Raten aller aktiven Panels.\nWenn die VIP-Rate während der gesamten 180 Tage für ein Panel gilt, ist der Energiezuwachs über die Aktivierungskosten hinaus doppelt so hoch (×2) wie mit BASE. Die Erzeugungsrate selbst verdoppelt sich nicht."
         },
         {
           "id": "07-07",
@@ -489,7 +489,7 @@
         {
           "id": "07-11",
           "question": "Wie wird die Energie berechnet, wenn der VIP-Status nur während eines Teils der Betriebszeit eines Panels bestand?",
-          "answer": "Für den Zeitraum mit VIP-Status wird die Energie anhand der erhöhten Erzeugungsrate berechnet, für die übrige Betriebszeit des Panels anhand der Standardrate. Die gesamte Energiemenge ergibt sich aus der Summe der in diesen Zeiträumen erzeugten Energie."
+          "answer": "Solange für ein Panel die erhöhte VIP-Rate gilt, wird seine Energie mit dieser Rate berechnet, für die übrige Betriebszeit mit der Standardrate BASE. Die gesamte Energiemenge ergibt sich aus der Summe der in diesen Zeiträumen erzeugten Energie."
         }
       ]
     },
@@ -875,7 +875,7 @@
         {
           "id": "13-03",
           "question": "Was ist EFHC VIP NFT?",
-          "answer": "EFHC VIP NFT ist die digitale Clubkarte des Projekts und ein Zeichen der Zugehörigkeit zu seiner Community. Wenn Sie EFHC VIP NFT in einer Ihrer verknüpften Krypto-Wallets besitzen, erhalten Sie den VIP-Status. Der Zuschlag zur Energieerzeugung aller aktiven Energiepanels verdoppelt sich (×2)."
+          "answer": "EFHC VIP NFT ist die digitale Clubkarte des Projekts und ein Zeichen der Zugehörigkeit zu seiner Community. Der Besitz eines EFHC VIP NFT in einer verknüpften, verifizierten Krypto-Wallet gewährt den VIP-Status. Jedes einzelne bestätigte NFT ermöglicht die erhöhte Erzeugung für bis zu 100 gleichzeitig aktive Energiepanels."
         },
         {
           "id": "13-04",
@@ -890,12 +890,12 @@
         {
           "id": "13-06",
           "question": "Bringt der Besitz mehrerer EFHC VIP NFT zusätzliche Vorteile?",
-          "answer": "Nein. Ein EFHC VIP NFT in einer verknüpften Krypto-Wallet genügt für den VIP-Status. Der Besitz mehrerer EFHC VIP NFT erhöht die Energieerzeugungsrate nicht weiter."
+          "answer": "Ja. Jedes einzelne in Ihren verknüpften Krypto-Wallets bestätigte EFHC VIP NFT ermöglicht die erhöhte Erzeugung für bis zu 100 weitere aktive Energiepanels: zwei NFTs für bis zu 200, zehn für bis zu 1.000. Das Gesamtlimit liegt bei 1.000 aktiven Panels pro Konto. Die VIP-Rate pro Panel bleibt unverändert; die übrigen Panels erzeugen Energie mit BASE."
         },
         {
           "id": "13-07",
           "question": "Für welche Panels gilt der VIP-Status?",
-          "answer": "Der VIP-Status erhöht die Energieerzeugungsrate aller aktiven Panels. Archivierte Panels erzeugen keine Energie. Die vor Erhalt des VIP-Status gesammelte Energie wird nicht neu berechnet."
+          "answer": "Die erhöhte VIP-Rate gilt für bis zu 100 gleichzeitig aktive Energiepanels je einzelnem bestätigten EFHC VIP NFT (höchstens 1.000 pro Konto). Früher aktivierte Panels haben Vorrang; bei gleicher Aktivierungszeit entscheidet die Reihenfolge der Panel-IDs. Läuft ein Panel ab oder wird es deaktiviert, rückt automatisch das nächste aktive Panel nach. Für die übrigen Panels gilt BASE. Archivierte Panels erzeugen keine Energie. Bereits gesammelte Energie wird nicht neu berechnet."
         },
         {
           "id": "13-08",
@@ -920,12 +920,12 @@
         {
           "id": "13-12",
           "question": "Bleibt der VIP-Status erhalten, wenn ich EFHC VIP NFT zum Verkauf anbiete?",
-          "answer": "Bei der Übertragung von EFHC VIP NFT an den Smart Contract eines Marktplatzes endet der Besitz dieses NFT. Der VIP-Status endet, wenn sich in den mit dem Konto verknüpften Krypto-Wallets keine weiteren EFHC VIP NFT befinden."
+          "answer": "Bei der Übertragung von EFHC VIP NFT an den Smart Contract eines Marktplatzes endet der Besitz dieses NFT. Der VIP-Status endet, wenn sich in den mit dem Konto verknüpften Krypto-Wallets keine weiteren EFHC VIP NFT befinden. Die Anzahl der Panels mit erhöhter Erzeugung richtet sich nach den verbleibenden bestätigten NFTs; bereits gesammelte Energie bleibt erhalten."
         },
         {
           "id": "13-13",
           "question": "Was passiert mit meinen Panels, wenn ich den VIP-Status erst nach ihrer Aktivierung erhalte?",
-          "answer": "Die erhöhte Energieerzeugung gilt für alle Ihre aktiven Energiepanels, auch für diejenigen, die Sie vor Erhalt des VIP-Status aktiviert haben. Die erhöhte Energieerzeugung wird ausschließlich für die Dauer des VIP-Status angerechnet. Sie müssen die Panels nicht erneut aktivieren."
+          "answer": "Die erhöhte VIP-Rate gilt automatisch für aktive Energiepanels, auch wenn sie vor Erhalt des Status aktiviert wurden, für bis zu 100 Panels je bestätigtem EFHC VIP NFT. Früher aktivierte Panels haben Vorrang. Die erhöhte Erzeugung wird nur für die Zeit angerechnet, in der sie für das jeweilige Panel gilt. Eine erneute Aktivierung ist nicht erforderlich."
         },
         {
           "id": "13-14",
@@ -955,7 +955,7 @@
         {
           "id": "13-19",
           "question": "Muss ich meine Energiepanels nach Erhalt des VIP-Status erneut aktivieren?",
-          "answer": "Nein. Die Vorteile des VIP-Status gelten automatisch für alle aktiven Energiepanels, auch für diejenigen, die vor Erhalt dieses Status aktiviert wurden."
+          "answer": "Nein. Die erhöhte Erzeugungsrate gilt automatisch für aktive Energiepanels, auch für früher aktivierte, für bis zu 100 Panels je bestätigtem EFHC VIP NFT."
         },
         {
           "id": "13-20",
@@ -970,7 +970,7 @@
         {
           "id": "13-22",
           "question": "Bleibt VIP erhalten, wenn ich eine Wallet trenne, aber eine andere Wallet mit EFHC VIP NFT verknüpft lasse?",
-          "answer": "Ja. Der VIP-Status bleibt erhalten, solange sich EFHC VIP NFT in mindestens einer der verknüpften, bestätigten Krypto-Wallets befindet."
+          "answer": "Ja. Der VIP-Status bleibt erhalten, solange sich EFHC VIP NFT in mindestens einer der verknüpften, bestätigten Krypto-Wallets befindet. Die Anzahl der Panels mit erhöhter Erzeugung richtet sich nach den verbleibenden bestätigten NFTs; bereits gesammelte Energie bleibt erhalten."
         }
       ]
     },
