@@ -10,6 +10,9 @@ const {
   energyDisplayProjectionWindowMs: expiresAfter,
   projectEnergyD8: project,
   reconcileEnergyAnchor: reconcile,
+  panelDeltaD8,
+  projectContinuationD8,
+  projectContinuationRateD8,
 } = h.load("lib/energyProjection.ts");
 const { levelProgressPct } = h.load("lib/energyLevelProgress.ts");
 
@@ -151,4 +154,31 @@ test("Energy level progress uses exact D8 floor", () => {
   const energyPage = source("pages/index.tsx");
   assert.match(energyPage, /levelProgressPct\(/);
   assert.match(energyPage, /console\.warn\("EFHC_INVALID_ENERGY_LEVEL_RANGE"/);
+});
+
+
+test("Confirmed per-panel schedule promotes only at expiry and preserves D8 remainder", () => {
+  const boundary = 100000000n;
+  const panel = (id, expires, vip, remainder = 500000) => ({
+    panel_id: String(id), generated_kwh: "0.00000000", remainder,
+    expires_at_us: String(boundary + expires),
+    vip_from_us: vip === null ? null : String(boundary + vip),
+  });
+  const initial = panel(1, 2500000n, 0n);
+  const next = panel(2, 6000000n, 2500000n);
+  const base = panel(3, 6000000n, null);
+  const snapshot = {as_of_us: String(boundary), active_panels:[initial,next,base], exchanged_kwh_total:"0.00000000"};
+  const elapsed = 4500000n;
+  const b = 692n, v = 741n;
+  const delta = (baseUs, vipUs) => (500000n + baseUs*b + vipUs*v) / 1000000n;
+  assert.equal(panelDeltaD8(initial,boundary,elapsed,v,b,v),delta(0n,2500000n));
+  assert.equal(panelDeltaD8(next,boundary,elapsed,v,b,v),delta(2500000n,2000000n));
+  assert.equal(panelDeltaD8(base,boundary,elapsed,v,b,v),delta(4500000n,0n));
+  assert.equal(projectContinuationD8(100n,snapshot,elapsed,v,b,v),
+    100n+delta(0n,2500000n)+delta(2500000n,2000000n)+delta(4500000n,0n));
+  assert.equal(projectContinuationRateD8(snapshot,0n,v,b,v),v+2n*b);
+  assert.equal(projectContinuationRateD8(snapshot,2500000n,v,b,v),v+b);
+  assert.equal(projectContinuationRateD8(snapshot,6000000n,v,b,v),0n);
+  const old = {...next, vip_from_us:undefined};
+  assert.equal(panelDeltaD8(old,boundary,elapsed,v,b,v),delta(0n,4500000n));
 });

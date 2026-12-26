@@ -1200,8 +1200,11 @@ def _build_release_metadata() -> sa.MetaData:
         sa.Column('vip_from', sa.DateTime(timezone=True), primary_key=True),
         sa.Column('vip_until', sa.DateTime(timezone=True), nullable=False),
         sa.Column('prefix_us', sa.BigInteger, nullable=False),
+        sa.Column('nft_count', sa.Integer, nullable=True),
         sa.CheckConstraint('vip_until > vip_from AND prefix_us >= 0',
                            name='ck_vip_period_interval'),
+        sa.CheckConstraint('nft_count IS NULL OR nft_count > 0',
+                           name='ck_vip_period_nft_count'),
         schema='efhc_core',
     )
     # Cycle 0075: permanent bounded user notification state (OWNER Q40).
@@ -1779,6 +1782,12 @@ def upgrade() -> None:
 
     RELEASE_METADATA.create_all(bind=conn2, checkfirst=True)
     if not offline:
+        # Initial release starts the prospective counted VIP rule at creation.
+        conn.execute(sa.text(
+            "INSERT INTO efhc_core.app_settings (key, value) "
+            "VALUES (\'energy.vip_capacity_cutover_at\', "
+            "clock_timestamp()::text) ON CONFLICT (key) DO NOTHING"
+        ))
         # Durable rollback-safe PNL counter; no PostgreSQL sequence for public IDs.
         conn.execute(sa.text(
             "INSERT INTO efhc_core.app_settings (key, value) "

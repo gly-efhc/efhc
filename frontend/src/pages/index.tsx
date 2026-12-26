@@ -11,7 +11,7 @@ import { EnergyVariantIcon } from
   "../components/icons/EnergyVariantIcon";
 import { emptyOwnerSnapshot } from "../lib/browserFallback";
 import { useVisualClock } from "../hooks/useVisualClock";
-import { continuationElapsedUs, projectContinuationD8, type GenerationContinuation, energyDisplayProjectionWindowMs, energyElapsedSinceSnapshotMs, projectEnergyD8 } from "../lib/energyProjection";
+import { continuationElapsedUs, projectContinuationD8, projectContinuationRateD8, type GenerationContinuation, energyDisplayProjectionWindowMs, energyElapsedSinceSnapshotMs, projectEnergyD8 } from "../lib/energyProjection";
 import { energyLevelName, levelProgressPct } from "../lib/energyLevelProgress";
 import { useT } from "../hooks/useT";
 import type {
@@ -78,6 +78,8 @@ type LiveBlockProps = {
   confirmed: boolean;
   continuation?: GenerationContinuation | null;
   panelRate: string;
+  baseRate: string;
+  vipRate: string;
   server_now_iso: string | null;
   nearest_expire_at: string | null;
   snapshot_updated_at_ms: number | null;
@@ -142,7 +144,8 @@ function LiveEnergyBlock(props: LiveBlockProps) {
     // The mounted tick replays the time elapsed since the cached server stamp.
     if (!clientNowMs || !props.server_now_iso) return confirmedScaled;
     if (props.continuation) return projectContinuationD8(confirmedScaled, props.continuation,
-      continuationElapsedUs(props.continuation.as_of_us, props.snapshot_updated_at_ms, clientNowMs), toScaled(props.panelRate));
+      continuationElapsedUs(props.continuation.as_of_us, props.snapshot_updated_at_ms, clientNowMs),
+      toScaled(props.panelRate), toScaled(props.baseRate), toScaled(props.vipRate));
     const elapsedMs = energyElapsedSinceSnapshotMs(
       props.server_now_iso,
       props.snapshot_updated_at_ms,
@@ -151,7 +154,7 @@ function LiveEnergyBlock(props: LiveBlockProps) {
     // A missing full panel-expiry timeline must not invent post-expiry energy.
     const safeMs = Math.min(projectUntilMs, elapsedMs);
     return projectEnergyD8(confirmedScaled, vScaled, safeMs);
-  }, [e0ScaledRaw, props.server_now_iso, props.snapshot_updated_at_ms, projectUntilMs, clientNowMs, vScaled, props.continuation, props.panelRate]);
+  }, [e0ScaledRaw, props.server_now_iso, props.snapshot_updated_at_ms, projectUntilMs, clientNowMs, vScaled, props.continuation, props.panelRate, props.baseRate, props.vipRate]);
 
   const eLiveScaled = localEnergyScaled;
 
@@ -258,7 +261,11 @@ function LiveEnergyBlock(props: LiveBlockProps) {
     : remainingKwh;
   const shownRate = props.hide_balances
     ? "••••••••"
-    : formatFixedDown(props.gen_per_sec_effective, 8);
+    : props.continuation && clientNowMs
+      ? fromScaled(projectContinuationRateD8(props.continuation,
+        continuationElapsedUs(props.continuation.as_of_us, props.snapshot_updated_at_ms, clientNowMs),
+        toScaled(props.panelRate), toScaled(props.baseRate), toScaled(props.vipRate)))
+      : formatFixedDown(props.gen_per_sec_effective, 8);
   // Only the backend exchange preview confirms kWh available to exchange.
   // The local ticker above remains exclusive to lifetime energy and progress.
   const shownAvailable = props.hide_balances
@@ -453,6 +460,8 @@ export default function EnergyPage(props: {
         confirmed={Boolean(s.meta.server_now_iso)}
         continuation={s.generation_continuation}
         panelRate={s.profile.is_vip ? s.profile.gen_per_sec_vip : s.profile.gen_per_sec_base}
+        baseRate={s.profile.gen_per_sec_base}
+        vipRate={s.profile.gen_per_sec_vip}
         server_now_iso={s.meta.generation_checkpoint_at_iso ?? s.meta.server_now_iso}
         nearest_expire_at={s.panels.nearest_expire_at ?? null}
         snapshot_updated_at_ms={props.snapshotUpdatedAt ?? null}

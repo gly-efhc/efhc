@@ -6,7 +6,7 @@ from decimal import Decimal
 
 from sqlalchemy import (
     BigInteger, Boolean, CheckConstraint, DateTime, ForeignKey, Index,
-    Numeric, String, Text, UniqueConstraint, text,
+    Integer, Numeric, String, Text, UniqueConstraint, text,
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -101,6 +101,8 @@ class VipPeriod(Base):
     __table_args__ = (
         CheckConstraint("vip_until > vip_from AND prefix_us >= 0",
                         name="ck_vip_period_interval"),
+        CheckConstraint("nft_count IS NULL OR nft_count > 0",
+                        name="ck_vip_period_nft_count"),
         {"schema": CORE},
     )
 
@@ -113,3 +115,5 @@ class VipPeriod(Base):
     vip_from: Mapped[datetime] = mapped_column(DateTime(timezone=True), primary_key=True)
     vip_until: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     prefix_us: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    # NULL denotes historical OR-only evidence, never fabricated multiplicity.
+    nft_count: Mapped[int | None] = mapped_column(Integer)

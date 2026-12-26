@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from bisect import insort
 from datetime import datetime, timedelta, timezone
 from decimal import ROUND_DOWN, Decimal
 from typing import Any
@@ -9,6 +10,7 @@ from app.core.logging_core import get_logger
 from app.core.system_locks import get_rate_base_d8, get_rate_vip_d8
 from app.crud import sync_snapshot_crud as crud
 from app.crud.temporal_energy_projection import project_owner_generation
+from app.domain.temporal_energy import vip_panel_capacity
 from app.lib.time import utcnow
 from app.schemas.sync_api_schemas import ProfilePart, PanelsPart, ExchangePart, SyncMeta, SyncSnapshotOut, GenerationContinuation
 from app.schemas.notification_preferences_schemas import NotificationPreferences
@@ -28,6 +30,29 @@ TICK_SECONDS = 600  # плановый ритм планировщика 10 ми
 def d8(x: Any) -> Decimal:
     """Привести Decimal к d8 с округлением вниз."""
     return Decimal(str(x)).quantize(Q8, rounding=ROUND_DOWN)
+
+
+def _active_panel_continuation(
+    panels: tuple[dict, ...], boundary_us: int, capacity: int,
+) -> list[dict]:
+    """The server owns queue order; only already known expiry can promote offline.
+
+    App display never anticipates a new NFT, transfer or activation. The
+    snapshot query orders by activation/Panel ID. The Kth latest preceding
+    expiry is exactly when this panel enters the first K remaining panels.
+    """
+    expiries: list[int] = []
+    result = []
+    for panel in panels:
+        expiry = int(panel["expires_at_us"])
+        vip_from = None
+        if capacity:
+            start = max(boundary_us, expiries[-capacity]) if len(expiries) >= capacity else boundary_us
+            if start < expiry:
+                vip_from = str(start)
+        result.append({**panel, "vip_from_us": vip_from})
+        insort(expiries, expiry)
+    return result
 
 
 class SyncSnapshotError(Exception):
@@ -124,9 +149,6 @@ async def build_snapshot(db: AsyncSession, *, global_id: int, fresh: bool) -> Sy
 
     is_vip = bool(record[1])
     has_activ = bool(record[2])
-    gen_rate = (
-        GEN_PER_SEC_VIP_KWH if is_vip else GEN_PER_SEC_BASE_KWH
-    )
     profile = ProfilePart(
         global_id=f"{int(record[7]):010d}",
         username=record[0],
@@ -149,7 +171,14 @@ async def build_snapshot(db: AsyncSession, *, global_id: int, fresh: bool) -> Sy
         panel_summary = await svc_panels_summary(db, global_id=int(global_id))
         active_count = int(panel_summary.active_count)
         nearest = panel_summary.nearest_expire_at
-    gen_per_sec_effective = d8(Decimal(active_count) * gen_rate)
+    capacity = (vip_panel_capacity(projection.current_nft_count)
+                if projection is not None and projection.current_nft_count is not None
+                else active_count if is_vip else 0)
+    vip_count = min(active_count, capacity)
+    gen_per_sec_effective = d8(
+        Decimal(active_count-vip_count) * GEN_PER_SEC_BASE_KWH
+        + Decimal(vip_count) * GEN_PER_SEC_VIP_KWH
+    )
     panels = PanelsPart(
         active_count=active_count,
         total_generated_by_panels=str(
@@ -194,10 +223,13 @@ async def build_snapshot(db: AsyncSession, *, global_id: int, fresh: bool) -> Sy
     continuation = None
     if projection is not None:
         elapsed = boundary - datetime(1970, 1, 1, tzinfo=timezone.utc)
+        boundary_us = (elapsed.days * 86400 + elapsed.seconds) * 1000000 + elapsed.microseconds
         continuation = GenerationContinuation(
-            as_of_us=str((elapsed.days * 86400 + elapsed.seconds) * 1000000 + elapsed.microseconds),
+            as_of_us=str(boundary_us),
             exchanged_kwh_total=str(d8(projection.exchanged_kwh_total)),
-            active_panels=list(projection.active_panel_projection),
+            active_panels=_active_panel_continuation(
+                projection.active_panel_projection, boundary_us, capacity,
+            ),
         )
     output = SyncSnapshotOut(
         profile=profile,

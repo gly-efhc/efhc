@@ -93,6 +93,7 @@ export const syncSnapshotSchema = z.object({
       generated_kwh: decimalStringSchema,
       remainder: z.number().int().min(0).max(999999),
       expires_at_us: z.string().regex(/^\d+$/),
+      vip_from_us: z.string().regex(/^\d+$/).nullable().optional(),
     })),
   }).nullable().optional(),
 }).passthrough();
