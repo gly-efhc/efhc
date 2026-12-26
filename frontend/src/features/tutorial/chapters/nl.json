@@ -16,7 +16,7 @@
   "tutorial.portfolio": "‘Actief’ toont werkende panelen: nummer, datum, energie en resterende tijd. ‘Archief’ bewaart panelen na hun 180 dagen.",
   "tutorial.energy": "Hier zie je totale productie, beschikbare energie, actieve panelen en hun gezamenlijke generatiesnelheid.",
   "tutorial.level": "De voortgang toont het volgende van 12 niveaus. Het niveau hangt af van alle opgewekte energie en daalt niet bij omwisseling.",
-  "tutorial.vip": "VIP geldt als een geverifieerde gekoppelde wallet een EFHC VIP NFT bevat. Het verdubbelt de generatiesnelheid van alle actieve panelen (×2).",
+  "tutorial.vip": "De VIP-status wordt automatisch vastgesteld als een gekoppelde, geverifieerde wallet een EFHC VIP NFT bevat. Elke unieke bevestigde NFT geeft de hogere snelheid aan maximaal 100 actieve panelen; de overige werken bij BASE.",
   "tutorial.exchange": "Beschikbare energie wordt omgewisseld tegen 1 kWh = 1 EFHCm. Het veld bepaalt de hoeveelheid, MAX kiest alle beschikbare energie. De totale productie blijft gelijk.",
   "tutorial.withdraw": "Minimale opname: 10 EFHCm. MAX selecteert het volledige beschikbare hoofdsaldo. Opnames gaan alleen naar de geverifieerde primaire TON-wallet.",
   "tutorial.requests": "Je kunt de status volgen onder “Mijn aanvragen”.",

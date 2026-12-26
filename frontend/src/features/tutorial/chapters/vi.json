@@ -16,7 +16,7 @@
   "tutorial.portfolio": "«Hoạt động» hiển thị tấm đang chạy: mã, ngày, năng lượng và thời gian còn lại. «Lưu trữ» lưu các tấm đã hoàn thành 180 ngày.",
   "tutorial.energy": "Tại đây bạn thấy tổng năng lượng đã tạo, năng lượng có thể trao đổi, số tấm đang hoạt động và tốc độ tạo tổng.",
   "tutorial.level": "Thanh tiến độ chỉ mức tiếp theo trong 12 mức. Cấp độ phụ thuộc vào tổng năng lượng đã tạo và không giảm sau trao đổi.",
-  "tutorial.vip": "VIP có hiệu lực khi ví đã xác minh và liên kết giữ EFHC VIP NFT. Tốc độ tạo năng lượng của mọi tấm đang hoạt động tăng gấp đôi (×2).",
+  "tutorial.vip": "Trạng thái VIP được xác định tự động khi ví đã liên kết và xác minh chứa EFHC VIP NFT. Mỗi NFT riêng biệt được xác nhận cho phép tối đa 100 tấm đang hoạt động tạo năng lượng ở tốc độ cao hơn; các tấm còn lại hoạt động theo BASE.",
   "tutorial.exchange": "Năng lượng khả dụng được trao đổi theo tỷ lệ 1 kWh = 1 EFHCm. Ô nhập xác định số lượng, MAX chọn toàn bộ năng lượng khả dụng. Tổng năng lượng đã tạo không giảm.",
   "tutorial.withdraw": "Mức rút tối thiểu là 10 EFHCm. MAX chọn toàn bộ số dư chính có thể rút. Tiền chỉ được rút về ví TON chính đã xác minh.",
   "tutorial.requests": "Bạn có thể kiểm tra trạng thái yêu cầu trong khối «Yêu cầu của tôi».",

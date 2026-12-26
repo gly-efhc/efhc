@@ -106,7 +106,7 @@
     },
     "vip": {
       "title": "VIP",
-      "body": "Du får VIP-status, når en af dine verificerede, tilknyttede wallets indeholder en EFHC VIP NFT. VIP-status registreres automatisk og fordobler produktionshastigheden for alle dine aktive paneler."
+      "body": "VIP-status registreres automatisk, når en tilknyttet, verificeret wallet indeholder en EFHC VIP NFT. Hver unik bekræftet NFT giver forhøjet produktion til op til 100 aktive paneler; de øvrige arbejder ved BASE-hastigheden."
     },
     "portfolio": {
       "title": "Mine paneler",

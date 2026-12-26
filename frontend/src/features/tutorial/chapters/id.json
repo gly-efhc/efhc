@@ -16,7 +16,7 @@
   "tutorial.portfolio": "«Aktif» menampilkan panel yang bekerja: nomor, tanggal, energi, dan sisa waktu. «Arsip» menyimpan panel yang menyelesaikan 180 hari.",
   "tutorial.energy": "Di sini terlihat total produksi, energi yang tersedia untuk ditukar, panel aktif, dan laju produksi gabungan.",
   "tutorial.level": "Progres menunjukkan level berikutnya dari 12 level. Level ditentukan oleh seluruh energi yang dihasilkan dan tidak turun setelah penukaran.",
-  "tutorial.vip": "VIP berlaku jika dompet terkait yang terverifikasi menyimpan EFHC VIP NFT. Kecepatan produksi energi semua panel aktif menjadi dua kali lipat (×2).",
+  "tutorial.vip": "Status VIP ditentukan secara otomatis saat dompet tertaut dan terverifikasi menyimpan EFHC VIP NFT. Setiap NFT unik yang terkonfirmasi memberikan laju yang lebih tinggi kepada maksimal 100 panel aktif; panel lainnya bekerja pada laju BASE.",
   "tutorial.exchange": "Energi yang tersedia ditukar dengan kurs 1 kWh = 1 EFHCm. Kolom menentukan jumlah, MAX memilih semua energi yang tersedia. Total produksi tidak berkurang.",
   "tutorial.withdraw": "Penarikan minimum 10 EFHCm. MAX memilih seluruh saldo utama yang tersedia. Penarikan hanya dikirim ke dompet TON utama yang terverifikasi.",
   "tutorial.requests": "Status pengajuan dapat diperiksa di bagian «Permintaan saya».",

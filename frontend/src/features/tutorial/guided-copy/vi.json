@@ -106,7 +106,7 @@
     },
     "vip": {
       "title": "VIP",
-      "body": "Trạng thái VIP được cấp tự động khi một trong các ví liên kết đã xác minh chứa EFHC VIP NFT. VIP giúp tăng gấp đôi tốc độ sản xuất năng lượng của tất cả các tấm đang hoạt động."
+      "body": "Trạng thái VIP được xác định tự động khi ví đã liên kết và xác minh chứa EFHC VIP NFT. Mỗi NFT riêng biệt được xác nhận cho phép tối đa 100 tấm đang hoạt động tạo năng lượng ở tốc độ cao hơn; các tấm còn lại hoạt động theo BASE."
     },
     "portfolio": {
       "title": "Tấm năng lượng của tôi",

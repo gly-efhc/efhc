@@ -16,7 +16,7 @@
   "tutorial.portfolio": "“Active” shows working panels: ID, activation date, energy and time remaining. “Archive” keeps panels that have finished their 180-day term.",
   "tutorial.energy": "Here you see total generation, energy available for exchange, active panels and their combined generation rate.",
   "tutorial.level": "Progress shows the next of 12 levels. Your level depends on all energy generated and does not fall after exchange.",
-  "tutorial.vip": "VIP applies if any verified linked wallet holds an EFHC VIP NFT, doubling the generation rate of all active panels (×2).",
+  "tutorial.vip": "VIP status is detected automatically when a linked, verified wallet holds an EFHC VIP NFT. Each distinct confirmed NFT grants the higher generation rate to up to 100 active panels; the others operate at the BASE rate.",
   "tutorial.exchange": "Available energy is exchanged at 1 kWh = 1 EFHCm. The field sets the amount; MAX selects all available energy. Total generation stays unchanged.",
   "tutorial.withdraw": "Minimum withdrawal is 10 EFHCm. MAX selects the full available main balance. Funds go only to the verified primary TON wallet.",
   "tutorial.requests": "You can check the status of your request in the “My requests” section.",

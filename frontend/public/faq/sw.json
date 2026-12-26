@@ -444,12 +444,12 @@
         {
           "id": "07-02",
           "question": "Paneli moja huzalisha nishati kiasi gani kwa siku 180?",
-          "answer": "Katika siku 180 za kufanya kazi, paneli moja huzalisha:\n- Bila hadhi ya VIP — 107.61984000 kWh.\n- Ukiwa na hadhi ya VIP kwa siku zote 180 — 115.24032000 kWh."
+          "answer": "Katika siku 180 za kufanya kazi, paneli moja huzalisha:\n- Kwa kasi ya kawaida ya BASE — 107.61984000 kWh.\n- Kwa kasi ya juu ya VIP katika siku zote 180 — 115.24032000 kWh."
         },
         {
           "id": "07-03",
           "question": "Paneli moja ya nishati huzalisha nishati kiasi gani kwa siku moja?",
-          "answer": "Katika saa 24 za kufanya kazi mfululizo, paneli moja ya nishati huzalisha 0.59788800 kWh bila hadhi ya VIP au 0.64022400 kWh ikiwa hadhi ya VIP imedumu kwa saa zote 24."
+          "answer": "Katika saa 24 za kufanya kazi bila kukoma, paneli moja ya nishati huzalisha 0.59788800 kWh kwa kasi ya kawaida ya BASE, au 0.64022400 kWh ikiwa kasi ya juu ya VIP inatumika kwa paneli hiyo katika saa zote 24."
         },
         {
           "id": "07-04",
@@ -464,7 +464,7 @@
         {
           "id": "07-06",
           "question": "Kasi ya jumla ya uzalishaji wa nishati huhesabiwaje?",
-          "answer": "Bila hadhi ya VIP, paneli moja ya nishati inayofanya kazi huzalisha 0.00000692 kWh kwa sekunde; ukiwa na hadhi ya VIP, huzalisha 0.00000741 kWh kwa sekunde.\nKasi za uzalishaji za paneli zote zinazofanya kazi hujumlishwa.\nHadhi ya VIP inatumika kwa paneli zote za nishati zinazofanya kazi. Ukiendelea kumiliki EFHC VIP NFT bila kukatiza, kiasi cha ziada cha nishati kinachozalishwa katika siku 180, zaidi ya thamani ya gharama ya kuamilisha paneli, huwa mara mbili (×2)."
+          "answer": "Paneli moja amilifu ya nishati huzalisha 0.00000692 kWh kwa sekunde kwa kasi ya kawaida ya BASE, au 0.00000741 kWh kwa sekunde kwa kasi ya juu ya VIP.\nKila EFHC VIP NFT tofauti iliyothibitishwa katika pochi zilizounganishwa na kuthibitishwa huwezesha uzalishaji wa kasi ya juu kwa hadi paneli 100 zilizo amilifu kwa wakati mmoja; nyingine huzalisha kwa kasi ya BASE. Kasi ya jumla ni jumla ya kasi za paneli zote amilifu.\nPaneli ikifanya kazi kwa kasi ya VIP katika siku zote 180, nishati inayozalishwa zaidi ya kiasi kinacholingana na gharama ya kuamilisha ni mara mbili (×2) ya kiasi hicho kwa BASE. Kasi yenyewe ya uzalishaji haiongezeki mara mbili."
         },
         {
           "id": "07-07",
@@ -489,7 +489,7 @@
         {
           "id": "07-11",
           "question": "Nishati huhesabiwaje ikiwa hadhi ya VIP ilitumika kwa sehemu tu ya muda wa kufanya kazi wa paneli?",
-          "answer": "Katika kipindi ambacho hadhi ya VIP ilitumika, nishati huhesabiwa kwa kasi ya juu ya uzalishaji, na katika muda uliobaki wa kufanya kazi wa paneli, huhesabiwa kwa kasi ya kawaida. Jumla ya nishati ni kiasi cha nishati kilichozalishwa katika vipindi hivyo kwa pamoja."
+          "answer": "Katika vipindi ambavyo kasi ya juu ya VIP inatumika kwa paneli, nishati huhesabiwa kwa kasi hiyo; kwa muda uliobaki wa kufanya kazi, kasi ya kawaida ya BASE hutumika. Jumla ya nishati ni jumla ya nishati iliyozalishwa katika vipindi hivyo."
         }
       ]
     },
@@ -875,7 +875,7 @@
         {
           "id": "13-03",
           "question": "EFHC VIP NFT ni nini?",
-          "answer": "EFHC VIP NFT ni kadi ya kidijitali ya klabu ya mradi na ishara ya kuwa sehemu ya jumuiya yake. Kumiliki EFHC VIP NFT katika mojawapo ya pochi zilizounganishwa kunakupa hadhi ya VIP na kufanya kiasi cha ziada cha nishati kinachozalishwa na paneli zote za nishati zinazofanya kazi kuwa mara mbili (×2)."
+          "answer": "EFHC VIP NFT ni kadi ya kidijitali ya uanachama wa klabu ya mradi na ishara ya kuwa sehemu ya jumuiya yake. Kumiliki EFHC VIP NFT katika pochi ya kripto iliyounganishwa na kuthibitishwa kunakupa hadhi ya VIP. Kila NFT tofauti iliyothibitishwa huwezesha uzalishaji wa kasi ya juu kwa hadi paneli 100 za nishati zilizo amilifu kwa wakati mmoja."
         },
         {
           "id": "13-04",
@@ -890,12 +890,12 @@
         {
           "id": "13-06",
           "question": "Je, kumiliki EFHC VIP NFT kadhaa kunatoa manufaa ya ziada?",
-          "answer": "Hapana. EFHC VIP NFT moja katika pochi iliyounganishwa inatosha kupata hadhi ya VIP. Kumiliki EFHC VIP NFT kadhaa hakuongezi zaidi kasi ya uzalishaji wa nishati."
+          "answer": "Ndiyo. Kila EFHC VIP NFT tofauti iliyothibitishwa katika pochi za kripto zilizounganishwa huwezesha kasi ya juu ya uzalishaji kwa hadi paneli 100 zaidi zilizo amilifu: NFT mbili hadi paneli 200, na NFT kumi hadi paneli 1,000. Kikomo cha jumla ni paneli 1,000 amilifu kwa akaunti. Kasi ya VIP ya kila paneli haiongezeki; paneli nyingine huzalisha kwa kasi ya BASE."
         },
         {
           "id": "13-07",
           "question": "Hadhi ya VIP inatumika kwa paneli zipi?",
-          "answer": "Hadhi ya VIP huongeza kasi ya uzalishaji wa nishati wa paneli zote zinazofanya kazi. Paneli zilizohifadhiwa kwenye kumbukumbu hazizalishi nishati. Nishati iliyokusanywa kabla ya kupata hadhi ya VIP haihesabiwi upya."
+          "answer": "Kasi ya juu ya VIP inatumika kwa hadi paneli 100 za nishati zilizo amilifu kwa wakati mmoja kwa kila EFHC VIP NFT tofauti iliyothibitishwa (hadi paneli 1,000 kwa akaunti). Paneli zilizoamilishwa mapema hupewa kipaumbele; muda wa kuamilisha ukilingana, mpangilio wa vitambulisho vya paneli huamua kipaumbele. Paneli ikimaliza muda wake wa kufanya kazi au ikizimwa, paneli inayofuata iliyo amilifu huchukua nafasi yake kiotomatiki. Nyingine huzalisha kwa kasi ya BASE. Paneli zilizohifadhiwa kwenye kumbukumbu hazizalishi nishati. Nishati iliyokusanywa awali haihesabiwi upya."
         },
         {
           "id": "13-08",
@@ -920,12 +920,12 @@
         {
           "id": "13-12",
           "question": "Je, hadhi ya VIP itaendelea ikiwa nitaweka EFHC VIP NFT sokoni ili kuiuza?",
-          "answer": "EFHC VIP NFT inapohamishwa kwenda kwenye mkataba wa soko la NFT, umiliki wa NFT hiyo hukoma. Hadhi ya VIP hukoma ikiwa hakuna EFHC VIP NFT nyingine katika pochi zilizounganishwa na akaunti."
+          "answer": "EFHC VIP NFT inapohamishwa kwenda kwenye mkataba wa soko la NFT, umiliki wa NFT hiyo hukoma. Hadhi ya VIP hukoma ikiwa hakuna EFHC VIP NFT nyingine katika pochi zilizounganishwa na akaunti. Idadi ya paneli zenye uzalishaji wa kasi ya juu huamuliwa kwa NFT zilizobaki na kuthibitishwa; nishati iliyokusanywa awali huhifadhiwa."
         },
         {
           "id": "13-13",
           "question": "Nini kitatokea kwa paneli zangu nikipata hadhi ya VIP baada ya kuziamilisha?",
-          "answer": "Kasi ya juu ya uzalishaji inatumika kwa paneli zako zote za nishati zinazofanya kazi, zikiwemo zilizoamilishwa kabla ya kupata hadhi ya VIP. Nishati huhesabiwa kwa kasi hiyo ya juu katika kipindi ambacho hadhi ya VIP inatumika tu. Huhitaji kuamilisha paneli tena."
+          "answer": "Kasi ya juu ya VIP hutumika kiotomatiki kwa paneli za nishati zilizo amilifu, zikiwemo zilizoamilishwa kabla ya kupata hadhi ya VIP, hadi paneli 100 kwa kila EFHC VIP NFT iliyothibitishwa. Zilizoamilishwa mapema hupewa kipaumbele. Uzalishaji wa kasi ya juu huhesabiwa tu kwa muda ambao kasi hiyo inatumika kwa paneli husika. Huhitaji kuamilisha paneli tena."
         },
         {
           "id": "13-14",
@@ -955,7 +955,7 @@
         {
           "id": "13-19",
           "question": "Je, ninahitaji kuamilisha tena paneli za nishati baada ya kupata hadhi ya VIP?",
-          "answer": "Hapana. Manufaa ya hadhi ya VIP hutumika kiotomatiki kwa paneli zote za nishati zinazofanya kazi, zikiwemo zilizoamilishwa kabla ya kupata hadhi hiyo."
+          "answer": "Hapana. Kasi ya juu ya uzalishaji hutumika kiotomatiki kwa paneli za nishati zilizo amilifu, zikiwemo zilizoamilishwa awali, hadi paneli 100 kwa kila EFHC VIP NFT iliyothibitishwa."
         },
         {
           "id": "13-20",
@@ -970,7 +970,7 @@
         {
           "id": "13-22",
           "question": "Je, hadhi ya VIP itaendelea nikiondoa muunganisho wa pochi moja lakini nikaacha pochi nyingine yenye EFHC VIP NFT ikiwa imeunganishwa?",
-          "answer": "Ndiyo. Hadhi ya VIP huendelea kutumika mradi EFHC VIP NFT ipo katika angalau pochi moja iliyounganishwa na kuthibitishwa."
+          "answer": "Ndiyo. Hadhi ya VIP huendelea kutumika mradi EFHC VIP NFT ipo katika angalau pochi moja iliyounganishwa na kuthibitishwa. Idadi ya paneli zenye uzalishaji wa kasi ya juu huamuliwa kwa NFT zilizobaki na kuthibitishwa; nishati iliyokusanywa awali huhifadhiwa."
         }
       ]
     },

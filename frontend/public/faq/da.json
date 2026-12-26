@@ -444,12 +444,12 @@
         {
           "id": "07-02",
           "question": "Hvor meget energi producerer ét panel på 180 dage?",
-          "answer": "På 180 dages drift producerer ét panel:\n- Uden VIP-status: 107,61984000 kWh.\n- Med VIP-status i alle 180 dage: 115,24032000 kWh."
+          "answer": "I løbet af 180 dages drift producerer ét panel:\n- Ved standardhastigheden BASE — 107,61984000 kWh.\n- Ved den forhøjede VIP-hastighed i alle 180 dage — 115,24032000 kWh."
         },
         {
           "id": "07-03",
           "question": "Hvor meget energi producerer ét energipanel på et døgn?",
-          "answer": "På 24 timers uafbrudt drift producerer ét energipanel 0,59788800 kWh uden VIP-status eller 0,64022400 kWh med VIP-status i alle 24 timer."
+          "answer": "Ved 24 timers uafbrudt drift producerer ét energipanel 0,59788800 kWh ved standardhastigheden BASE eller 0,64022400 kWh, hvis den forhøjede VIP-hastighed gælder for panelet i alle 24 timer."
         },
         {
           "id": "07-04",
@@ -464,7 +464,7 @@
         {
           "id": "07-06",
           "question": "Hvordan beregnes den samlede energiproduktionshastighed?",
-          "answer": "Uden VIP-status producerer ét aktivt energipanel 0,00000692 kWh pr. sekund. Med VIP-status producerer det 0,00000741 kWh pr. sekund.\nProduktionshastighederne for alle aktive paneler lægges sammen.\nVIP-status gælder for alle aktive energipaneler. Ved uafbrudt ejerskab af EFHC VIP NFT fordobles energioverskuddet ud over aktiveringsomkostningen i løbet af 180 dage (×2)."
+          "answer": "Et aktivt energipanel producerer 0,00000692 kWh pr. sekund ved standardhastigheden BASE eller 0,00000741 kWh pr. sekund ved den forhøjede VIP-hastighed.\nHver unik EFHC VIP NFT, der er bekræftet i tilknyttede, verificerede wallets, giver forhøjet produktion til op til 100 samtidigt aktive paneler; de øvrige producerer ved BASE-hastigheden. Den samlede produktionshastighed er summen for alle aktive paneler.\nNår et panel arbejder ved VIP-hastigheden i alle 180 dage, er energitilvæksten ud over aktiveringsomkostningen dobbelt så stor (×2) som ved BASE. Selve produktionshastigheden fordobles ikke."
         },
         {
           "id": "07-07",
@@ -489,7 +489,7 @@
         {
           "id": "07-11",
           "question": "Hvordan beregnes energien, hvis VIP-status kun gjaldt i en del af panelets driftsperiode?",
-          "answer": "I perioden med VIP-status beregnes energien ud fra den forhøjede produktionshastighed. I resten af panelets driftsperiode anvendes standardhastigheden. Den samlede energimængde er summen af energien fra disse perioder."
+          "answer": "Energien beregnes ved den forhøjede VIP-hastighed i de perioder, hvor den gælder for panelet, og ved standardhastigheden BASE i den øvrige driftstid. Den samlede energimængde er summen af energien fra disse perioder."
         }
       ]
     },
@@ -875,7 +875,7 @@
         {
           "id": "13-03",
           "question": "Hvad er EFHC VIP NFT?",
-          "answer": "EFHC VIP NFT er projektets digitale klubkort og et tegn på tilhørsforhold til fællesskabet. Når du ejer EFHC VIP NFT i en af dine tilknyttede kryptowallets, får du VIP-status, og energioverskuddet fra alle aktive energipaneler fordobles (×2)."
+          "answer": "EFHC VIP NFT er projektets digitale klubkort og et symbol på tilhørsforhold til fællesskabet. At have en EFHC VIP NFT i en tilknyttet, verificeret kryptowallet giver VIP-status. Hver unik bekræftet NFT giver forhøjet produktion til op til 100 samtidigt aktive energipaneler."
         },
         {
           "id": "13-04",
@@ -890,12 +890,12 @@
         {
           "id": "13-06",
           "question": "Giver det ekstra fordele at eje flere EFHC VIP NFT?",
-          "answer": "Nej. Én EFHC VIP NFT i en tilknyttet kryptowallet er nok til at få VIP-status. Flere EFHC VIP NFT øger ikke energiproduktionshastigheden yderligere."
+          "answer": "Ja. Hver unik EFHC VIP NFT, der er bekræftet i dine tilknyttede kryptowallets, giver forhøjet produktion til op til 100 ekstra aktive energipaneler: to NFT'er dækker op til 200, ti op til 1.000. Den samlede grænse er 1.000 aktive paneler pr. konto. VIP-hastigheden for det enkelte panel stiger ikke; de øvrige producerer ved BASE-hastigheden."
         },
         {
           "id": "13-07",
           "question": "Hvilke paneler gælder VIP-status for?",
-          "answer": "VIP-status øger energiproduktionshastigheden for alle aktive paneler. Arkiverede paneler producerer ikke energi. Energi, der er opsamlet før opnåelsen af VIP-status, genberegnes ikke."
+          "answer": "Den forhøjede VIP-hastighed gælder for op til 100 samtidigt aktive energipaneler pr. unik bekræftet EFHC VIP NFT (højst 1.000 pr. konto). Tidligt aktiverede paneler har forrang; ved samme aktiveringstidspunkt afgør rækkefølgen af panel-ID'erne det. Når et panel udløber eller deaktiveres, overtager det næste aktive panel automatisk pladsen. De øvrige producerer ved BASE-hastigheden. Arkiverede paneler producerer ikke energi. Tidligere opsamlet energi genberegnes ikke."
         },
         {
           "id": "13-08",
@@ -920,12 +920,12 @@
         {
           "id": "13-12",
           "question": "Beholder jeg VIP-status, hvis jeg sætter EFHC VIP NFT til salg?",
-          "answer": "Når EFHC VIP NFT overføres til markedspladsens kontrakt, ophører dit ejerskab af denne NFT. VIP-status ophører, hvis der ikke længere findes andre EFHC VIP NFT i kontoens tilknyttede kryptowallets."
+          "answer": "Når EFHC VIP NFT overføres til markedspladsens kontrakt, ophører dit ejerskab af denne NFT. VIP-status ophører, hvis der ikke længere findes andre EFHC VIP NFT i kontoens tilknyttede kryptowallets. Antallet af paneler med forhøjet produktion afhænger af de resterende bekræftede NFT'er; tidligere opsamlet energi bevares."
         },
         {
           "id": "13-13",
           "question": "Hvad sker der med mine paneler, hvis jeg får VIP-status efter at have aktiveret dem?",
-          "answer": "Den øgede energiproduktion gælder alle dine aktive energipaneler, også dem, du aktiverede, før du fik VIP-status. Energien beregnes efter den forhøjede produktionshastighed, men kun i den periode, hvor VIP-status er aktiv. Du behøver ikke aktivere panelerne igen."
+          "answer": "Den forhøjede VIP-hastighed gælder automatisk for aktive energipaneler, også dem, der blev aktiveret før VIP-status blev opnået, med op til 100 paneler pr. bekræftet EFHC VIP NFT. Tidligt aktiverede paneler har forrang. Den forhøjede produktion medregnes kun i den tid, hvor den gælder for det enkelte panel. Panelerne skal ikke aktiveres igen."
         },
         {
           "id": "13-14",
@@ -955,7 +955,7 @@
         {
           "id": "13-19",
           "question": "Skal jeg aktivere mine energipaneler igen, når jeg får VIP-status?",
-          "answer": "Nej. Fordelene ved VIP-status gælder automatisk alle aktive energipaneler, også dem, der blev aktiveret før du fik denne status."
+          "answer": "Nej. Den forhøjede produktion gælder automatisk for aktive energipaneler, herunder tidligere aktiverede, med op til 100 paneler pr. bekræftet EFHC VIP NFT."
         },
         {
           "id": "13-20",
@@ -970,7 +970,7 @@
         {
           "id": "13-22",
           "question": "Beholder jeg VIP-status, hvis jeg fjerner tilknytningen til én wallet, men lader en anden wallet med EFHC VIP NFT forblive tilknyttet?",
-          "answer": "Ja. Du beholder VIP-status, så længe EFHC VIP NFT findes i mindst én af dine tilknyttede og bekræftede kryptowallets."
+          "answer": "Ja. Du beholder VIP-status, så længe EFHC VIP NFT findes i mindst én af dine tilknyttede og bekræftede kryptowallets. Antallet af paneler med forhøjet produktion afhænger af de resterende bekræftede NFT'er; tidligere opsamlet energi bevares."
         }
       ]
     },

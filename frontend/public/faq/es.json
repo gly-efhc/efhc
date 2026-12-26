@@ -444,12 +444,12 @@
         {
           "id": "07-02",
           "question": "¿Cuánta energía produce un panel en 180 días?",
-          "answer": "Durante 180 días de funcionamiento, un panel produce:\n- Sin estado VIP: 107.61984000 kWh.\n- Con estado VIP durante los 180 días completos: 115.24032000 kWh."
+          "answer": "Durante 180 días de funcionamiento, un panel produce:\n- Con la tasa estándar BASE: 107.61984000 kWh.\n- Con la tasa incrementada VIP durante los 180 días completos: 115.24032000 kWh."
         },
         {
           "id": "07-03",
           "question": "¿Cuánta energía genera un panel energético al día?",
-          "answer": "En 24 horas de funcionamiento continuo, un panel energético genera 0.59788800 kWh sin estado VIP o 0.64022400 kWh si tienes el estado VIP durante las 24 horas completas."
+          "answer": "En 24 horas de funcionamiento continuo, un panel energético genera 0.59788800 kWh con la tasa estándar BASE o 0.64022400 kWh si la tasa incrementada VIP se aplica al panel durante las 24 horas completas."
         },
         {
           "id": "07-04",
@@ -464,7 +464,7 @@
         {
           "id": "07-06",
           "question": "¿Cómo se calcula la tasa de generación conjunta de energía?",
-          "answer": "Sin estado VIP, un panel energético activo genera 0,00000692 kWh por segundo; con estado VIP, genera 0,00000741 kWh por segundo.\nSe suman las tasas de generación de todos los paneles activos.\nEl estado VIP se aplica a todos los paneles energéticos activos y, si mantienes la titularidad del EFHC VIP NFT de forma continua, duplica (×2) el excedente de energía generado en 180 días por encima del coste de activación."
+          "answer": "Un panel energético activo genera 0,00000692 kWh por segundo con la tasa estándar BASE o 0,00000741 kWh por segundo con la tasa incrementada VIP.\nCada EFHC VIP NFT distinto y confirmado en las carteras vinculadas y verificadas permite aplicar la tasa incrementada a un máximo de 100 paneles activos simultáneamente; los demás generan con la tasa BASE. La tasa total es la suma de las tasas de todos los paneles activos.\nSi el panel funciona a la tasa VIP durante los 180 días, el excedente de energía generado por encima del coste de activación es el doble (×2) que con la tasa BASE. La tasa de generación en sí no se duplica."
         },
         {
           "id": "07-07",
@@ -489,7 +489,7 @@
         {
           "id": "07-11",
           "question": "¿Cómo se calcula la energía si el estado VIP solo estuvo vigente durante una parte del periodo de funcionamiento del panel?",
-          "answer": "Durante el periodo de vigencia del estado VIP, la energía se calcula con la tasa de generación incrementada; durante el resto del funcionamiento del panel, se aplica la tasa estándar. El total de energía es la suma de la energía generada en esos periodos."
+          "answer": "Durante los periodos en que la tasa incrementada VIP se aplica al panel, la energía se calcula con esa tasa; durante el resto de su funcionamiento se aplica la tasa estándar BASE. El total de energía es la suma de la energía generada en esos periodos."
         }
       ]
     },
@@ -875,7 +875,7 @@
         {
           "id": "13-03",
           "question": "¿Qué es EFHC VIP NFT?",
-          "answer": "EFHC VIP NFT es la tarjeta digital del club del proyecto y un símbolo de pertenencia a su comunidad. Tener EFHC VIP NFT en una de las carteras de criptomonedas vinculadas te concede el estado VIP y duplica (×2) el excedente de energía generado por todos los paneles energéticos activos."
+          "answer": "EFHC VIP NFT es la tarjeta digital del club del proyecto y un símbolo de pertenencia a su comunidad. Tener un EFHC VIP NFT en una cartera de criptomonedas vinculada y verificada concede el estado VIP. Cada NFT distinto y confirmado permite aplicar la tasa incrementada a un máximo de 100 paneles energéticos activos simultáneamente."
         },
         {
           "id": "13-04",
@@ -890,12 +890,12 @@
         {
           "id": "13-06",
           "question": "¿Tener varios EFHC VIP NFT ofrece ventajas adicionales?",
-          "answer": "No. Basta con tener un EFHC VIP NFT en una cartera de criptomonedas vinculada para obtener el estado VIP. Tener varios EFHC VIP NFT no aumenta la tasa de generación de energía."
+          "answer": "Sí. Cada EFHC VIP NFT distinto y confirmado en tus carteras vinculadas permite aplicar la tasa incrementada a un máximo de 100 paneles energéticos activos adicionales: dos NFT cubren hasta 200 y diez hasta 1.000. El límite global es de 1.000 paneles activos por cuenta. La tasa VIP de cada panel no aumenta; los demás generan con la tasa BASE."
         },
         {
           "id": "13-07",
           "question": "¿A qué paneles se aplica el estado VIP?",
-          "answer": "El estado VIP aumenta la tasa de generación de energía de todos los paneles activos. Los paneles archivados no generan energía. La energía acumulada antes de obtener el estado VIP no se vuelve a calcular."
+          "answer": "La tasa incrementada VIP se aplica a un máximo de 100 paneles energéticos activos simultáneamente por cada EFHC VIP NFT distinto y confirmado (hasta 1.000 por cuenta). Tienen prioridad los paneles activados antes; si coinciden los tiempos de activación, se sigue el orden de los identificadores de panel. Cuando un panel agota su periodo de funcionamiento o se desactiva, el siguiente panel activo ocupa su lugar automáticamente. Los demás generan con la tasa BASE. Los paneles archivados no generan energía. La energía ya acumulada no se vuelve a calcular."
         },
         {
           "id": "13-08",
@@ -920,12 +920,12 @@
         {
           "id": "13-12",
           "question": "¿Conservo el estado VIP si pongo a la venta EFHC VIP NFT?",
-          "answer": "Al transferir EFHC VIP NFT al contrato de una plataforma de compraventa, dejas de ser titular de ese NFT. El estado VIP finaliza si ya no tienes otros EFHC VIP NFT en las carteras de criptomonedas vinculadas a tu cuenta."
+          "answer": "Al transferir EFHC VIP NFT al contrato de una plataforma de compraventa, dejas de ser titular de ese NFT. El estado VIP finaliza si ya no tienes otros EFHC VIP NFT en las carteras de criptomonedas vinculadas a tu cuenta. El número de paneles con generación incrementada depende de los NFT confirmados restantes; se conserva la energía ya acumulada."
         },
         {
           "id": "13-13",
           "question": "¿Qué ocurre con mis paneles si obtengo el estado VIP después de activarlos?",
-          "answer": "La tasa de generación más alta se aplica a todos tus paneles energéticos activos, incluidos los que activaste antes de obtener el estado VIP. La energía se contabiliza a esa tasa más alta únicamente durante el periodo de vigencia del estado VIP. No necesitas volver a activar los paneles."
+          "answer": "La tasa incrementada VIP se aplica automáticamente a los paneles energéticos activos, incluidos los activados antes de obtener el estado, hasta 100 paneles por cada EFHC VIP NFT confirmado. Tienen prioridad los activados antes. La tasa incrementada solo se contabiliza durante el tiempo en que se aplica a cada panel concreto. No necesitas reactivar los paneles."
         },
         {
           "id": "13-14",
@@ -955,7 +955,7 @@
         {
           "id": "13-19",
           "question": "¿Tengo que volver a activar los paneles energéticos después de obtener el estado VIP?",
-          "answer": "No. Las ventajas del estado VIP se aplican automáticamente a todos los paneles energéticos activos, incluidos los que activaste antes de obtener dicho estado."
+          "answer": "No. La tasa incrementada se aplica automáticamente a los paneles energéticos activos, incluidos los activados anteriormente, hasta 100 paneles por cada EFHC VIP NFT confirmado."
         },
         {
           "id": "13-20",
@@ -970,7 +970,7 @@
         {
           "id": "13-22",
           "question": "¿Conservo el estado VIP si desvinculo una cartera, pero mantengo otra con EFHC VIP NFT?",
-          "answer": "Sí. El estado VIP se mantiene mientras EFHC VIP NFT esté en al menos una de las carteras de criptomonedas vinculadas y verificadas."
+          "answer": "Sí. El estado VIP se mantiene mientras EFHC VIP NFT esté en al menos una de las carteras de criptomonedas vinculadas y verificadas. El número de paneles con generación incrementada depende de los NFT confirmados restantes; se conserva la energía ya acumulada."
         }
       ]
     },

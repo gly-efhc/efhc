@@ -16,7 +16,7 @@
   "tutorial.portfolio": "Sa “Aktibo” makikita ang gumaganang panel: numero, petsa, enerhiya at natitirang oras. Iniimbak ng “Archive” ang mga panel pagkalipas ng 180 araw.",
   "tutorial.energy": "Dito makikita ang kabuuang generation, enerhiyang available para sa exchange, mga aktibong panel at pinagsamang bilis ng generation.",
   "tutorial.level": "Ipinapakita ng progress ang susunod sa 12 level. Nakabatay ang level sa lahat ng nabuong enerhiya at hindi bumababa pagkatapos ng exchange.",
-  "tutorial.vip": "Aktibo ang VIP kung may EFHC VIP NFT sa isang na-verify at naka-link na wallet. Dinodoble nito ang bilis ng paglikha ng enerhiya ng lahat ng aktibong panel (×2).",
+  "tutorial.vip": "Awtomatikong natutukoy ang VIP status kapag may EFHC VIP NFT sa isang naka-link at beripikadong wallet. Ang bawat natatanging nakumpirmang NFT ay nagbibigay ng mas mataas na bilis sa hanggang 100 aktibong panel; ang iba ay gumagana sa bilis na BASE.",
   "tutorial.exchange": "Ang available na enerhiya ay ine-exchange sa 1 kWh = 1 EFHCm. Tinutukoy ng field ang dami, at pinipili ng MAX ang lahat ng available na enerhiya. Hindi bumababa ang kabuuang generation.",
   "tutorial.withdraw": "Minimum withdrawal: 10 EFHCm. Pinipili ng MAX ang buong available na pangunahing balance. Sa na-verify na pangunahing TON wallet lamang ipinapadala ang withdrawal.",
   "tutorial.requests": "Maaari mong tingnan ang status ng request sa seksyong «Aking mga kahilingan».",

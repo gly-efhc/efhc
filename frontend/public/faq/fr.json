@@ -444,12 +444,12 @@
         {
           "id": "07-02",
           "question": "Quelle quantité d’énergie un panneau produit-il en 180 jours ?",
-          "answer": "En 180 jours de fonctionnement, un panneau produit :\n- Sans statut VIP : 107.61984000 kWh.\n- Avec le statut VIP pendant les 180 jours : 115.24032000 kWh."
+          "answer": "En 180 jours de fonctionnement, un panneau produit :\n- Au rythme standard BASE : 107.61984000 kWh.\n- Au rythme majoré VIP pendant les 180 jours : 115.24032000 kWh."
         },
         {
           "id": "07-03",
           "question": "Quelle quantité d’énergie un panneau énergétique produit-il par jour ?",
-          "answer": "En 24 heures de fonctionnement continu, un panneau énergétique produit 0.59788800 kWh sans statut VIP, ou 0.64022400 kWh avec le statut VIP pendant les 24 heures."
+          "answer": "En 24 heures de fonctionnement continu, un panneau énergétique produit 0.59788800 kWh au rythme standard BASE, ou 0.64022400 kWh si le rythme majoré VIP s’applique au panneau pendant les 24 heures."
         },
         {
           "id": "07-04",
@@ -464,7 +464,7 @@
         {
           "id": "07-06",
           "question": "Comment le rythme total de production d’énergie est-il calculé ?",
-          "answer": "Sans statut VIP, un panneau énergétique actif produit 0,00000692 kWh par seconde ; avec le statut VIP, il produit 0,00000741 kWh par seconde.\nLes rythmes de production de tous les panneaux actifs sont additionnés.\nLe statut VIP s’applique à tous les panneaux énergétiques actifs. La détention continue d’un EFHC VIP NFT permet de doubler le gain énergétique au-delà du coût d’activation sur 180 jours (×2)."
+          "answer": "Un panneau énergétique actif produit 0,00000692 kWh par seconde au rythme standard BASE ou 0,00000741 kWh par seconde au rythme majoré VIP.\nChaque EFHC VIP NFT distinct, confirmé dans vos portefeuilles crypto associés et vérifiés, donne droit au rythme majoré pour 100 panneaux actifs simultanément au maximum ; les autres produisent au rythme BASE. Le rythme total correspond à la somme des rythmes de tous les panneaux actifs.\nLorsqu’un panneau bénéficie du rythme VIP pendant les 180 jours, le gain énergétique au-delà du coût d’activation est deux fois plus élevé (×2) qu’au rythme BASE. Le rythme de production lui-même ne double pas."
         },
         {
           "id": "07-07",
@@ -489,7 +489,7 @@
         {
           "id": "07-11",
           "question": "Comment l’énergie est-elle calculée si le statut VIP n’a été actif que pendant une partie de la période de fonctionnement du panneau ?",
-          "answer": "Pendant la période de validité du statut VIP, l’énergie est calculée selon le rythme de production majoré ; pendant le reste de la période de fonctionnement du panneau, le rythme standard s’applique. Le volume total d’énergie correspond à la somme de l’énergie produite durant ces périodes."
+          "answer": "Pour les périodes où le rythme majoré VIP s’applique au panneau, l’énergie est calculée selon ce rythme ; pendant le reste de son fonctionnement, le rythme standard BASE s’applique. Le volume total correspond à la somme des volumes produits pendant ces périodes."
         }
       ]
     },
@@ -875,7 +875,7 @@
         {
           "id": "13-03",
           "question": "Qu’est-ce qu’un EFHC VIP NFT ?",
-          "answer": "Un EFHC VIP NFT est la carte de membre numérique du projet et un signe d’appartenance à sa communauté. Détenir un EFHC VIP NFT dans l’un des portefeuilles crypto associés confère le statut VIP et double le supplément de production d’énergie de tous les panneaux énergétiques actifs (×2)."
+          "answer": "Un EFHC VIP NFT est la carte de membre numérique du projet et un signe d’appartenance à sa communauté. Détenir un EFHC VIP NFT dans un portefeuille crypto associé et vérifié confère le statut VIP. Chaque NFT distinct et confirmé donne droit à la production majorée pour 100 panneaux énergétiques actifs simultanément au maximum."
         },
         {
           "id": "13-04",
@@ -890,12 +890,12 @@
         {
           "id": "13-06",
           "question": "Détenir plusieurs EFHC VIP NFT donne-t-il des avantages supplémentaires ?",
-          "answer": "Non. Un seul EFHC VIP NFT dans un portefeuille crypto associé suffit pour obtenir le statut VIP. Détenir plusieurs EFHC VIP NFT n’augmente pas le rythme de production énergétique."
+          "answer": "Oui. Chaque EFHC VIP NFT distinct et confirmé dans vos portefeuilles crypto associés donne droit à la production majorée pour 100 panneaux énergétiques actifs supplémentaires au maximum : deux NFT couvrent jusqu’à 200 panneaux, dix jusqu’à 1 000. La limite globale est de 1 000 panneaux actifs par compte. Le rythme VIP d’un panneau reste inchangé ; les autres panneaux produisent au rythme BASE."
         },
         {
           "id": "13-07",
           "question": "À quels panneaux le statut VIP s’applique-t-il ?",
-          "answer": "Le statut VIP augmente le rythme de production énergétique de tous les panneaux actifs. Les panneaux archivés ne produisent pas d’énergie. L’énergie accumulée avant l’obtention du statut VIP n’est pas recalculée."
+          "answer": "Le rythme majoré VIP s’applique à 100 panneaux énergétiques actifs simultanément au maximum par EFHC VIP NFT distinct et confirmé (1 000 maximum par compte). Les panneaux activés les premiers sont prioritaires ; à heure d’activation identique, l’ordre de leurs identifiants départage les panneaux. Lorsqu’un panneau arrive à échéance ou est désactivé, le panneau actif suivant prend automatiquement sa place. Les autres produisent au rythme BASE. Les panneaux archivés ne produisent pas d’énergie. L’énergie déjà accumulée n’est pas recalculée."
         },
         {
           "id": "13-08",
@@ -920,12 +920,12 @@
         {
           "id": "13-12",
           "question": "Le statut VIP est-il conservé si je mets mon EFHC VIP NFT en vente ?",
-          "answer": "Lorsque l’EFHC VIP NFT est transféré au contrat de la place de marché, vous cessez de détenir ce NFT. Le statut VIP prend fin si les portefeuilles crypto associés au compte ne contiennent plus aucun autre EFHC VIP NFT."
+          "answer": "Lorsque l’EFHC VIP NFT est transféré au contrat de la place de marché, vous cessez de détenir ce NFT. Le statut VIP prend fin si les portefeuilles crypto associés au compte ne contiennent plus aucun autre EFHC VIP NFT. Le nombre de panneaux bénéficiant de la production majorée dépend des NFT confirmés restants ; l’énergie déjà accumulée est conservée."
         },
         {
           "id": "13-13",
           "question": "Qu’advient-il de mes panneaux si j’obtiens le statut VIP après leur activation ?",
-          "answer": "La production majorée s’applique à tous vos panneaux énergétiques actifs, y compris ceux activés avant l’obtention du statut VIP. La production majorée n’est comptabilisée que pendant la période de validité du statut VIP. Il n’est pas nécessaire de réactiver les panneaux."
+          "answer": "Le rythme majoré VIP s’applique automatiquement aux panneaux énergétiques actifs, y compris ceux activés avant l’obtention du statut, dans la limite de 100 panneaux par EFHC VIP NFT confirmé. Les panneaux activés les premiers sont prioritaires. La production majorée n’est comptabilisée que pendant la durée où elle s’applique au panneau concerné. Il n’est pas nécessaire de réactiver les panneaux."
         },
         {
           "id": "13-14",
@@ -955,7 +955,7 @@
         {
           "id": "13-19",
           "question": "Dois-je réactiver mes panneaux énergétiques après avoir obtenu le statut VIP ?",
-          "answer": "Non. Les avantages du statut VIP s’appliquent automatiquement à tous les panneaux énergétiques actifs, y compris ceux activés avant l’obtention de ce statut."
+          "answer": "Non. La production majorée s’applique automatiquement aux panneaux énergétiques actifs, y compris ceux activés auparavant, dans la limite de 100 panneaux par EFHC VIP NFT confirmé."
         },
         {
           "id": "13-20",
@@ -970,7 +970,7 @@
         {
           "id": "13-22",
           "question": "Le statut VIP est-il conservé si je dissocie un portefeuille mais conserve un autre portefeuille contenant un EFHC VIP NFT ?",
-          "answer": "Oui. Le statut VIP est conservé tant qu’un EFHC VIP NFT se trouve dans au moins un des portefeuilles crypto associés et vérifiés."
+          "answer": "Oui. Le statut VIP est conservé tant qu’un EFHC VIP NFT se trouve dans au moins un des portefeuilles crypto associés et vérifiés. Le nombre de panneaux bénéficiant de la production majorée dépend des NFT confirmés restants ; l’énergie déjà accumulée est conservée."
         }
       ]
     },

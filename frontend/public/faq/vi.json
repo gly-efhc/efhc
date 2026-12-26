@@ -444,12 +444,12 @@
         {
           "id": "07-02",
           "question": "Một tấm năng lượng tạo ra bao nhiêu năng lượng trong 180 ngày?",
-          "answer": "Trong 180 ngày hoạt động, một tấm năng lượng tạo ra:\n- Không có trạng thái VIP — 107,61984000 kWh.\n- Có trạng thái VIP trong suốt 180 ngày — 115,24032000 kWh."
+          "answer": "Trong 180 ngày hoạt động, một tấm năng lượng tạo ra:\n- Theo tốc độ tiêu chuẩn BASE — 107,61984000 kWh.\n- Theo tốc độ VIP cao hơn trong suốt 180 ngày — 115,24032000 kWh."
         },
         {
           "id": "07-03",
           "question": "Một tấm năng lượng tạo ra bao nhiêu năng lượng mỗi ngày?",
-          "answer": "Trong 24 giờ hoạt động liên tục, một tấm năng lượng tạo ra 0,59788800 kWh nếu không có trạng thái VIP hoặc 0,64022400 kWh nếu có trạng thái VIP trong suốt 24 giờ."
+          "answer": "Trong 24 giờ hoạt động liên tục, một tấm năng lượng tạo ra 0,59788800 kWh theo tốc độ tiêu chuẩn BASE hoặc 0,64022400 kWh nếu tốc độ VIP cao hơn áp dụng cho tấm đó trong suốt 24 giờ."
         },
         {
           "id": "07-04",
@@ -464,7 +464,7 @@
         {
           "id": "07-06",
           "question": "Tổng tốc độ tạo năng lượng được tính như thế nào?",
-          "answer": "Khi không có trạng thái VIP, mỗi tấm năng lượng đang hoạt động tạo ra 0,00000692 kWh mỗi giây; khi có trạng thái VIP, tốc độ này là 0,00000741 kWh mỗi giây.\nTổng tốc độ tạo năng lượng bằng tổng tốc độ của tất cả các tấm đang hoạt động.\nTrạng thái VIP áp dụng cho tất cả các tấm năng lượng đang hoạt động. Khi sở hữu EFHC VIP NFT liên tục, trong 180 ngày, phần năng lượng tạo ra vượt quá lượng năng lượng tương ứng với chi phí kích hoạt sẽ tăng gấp đôi (×2)."
+          "answer": "Mỗi tấm năng lượng đang hoạt động tạo ra 0,00000692 kWh mỗi giây theo tốc độ tiêu chuẩn BASE hoặc 0,00000741 kWh mỗi giây theo tốc độ VIP cao hơn.\nMỗi EFHC VIP NFT riêng biệt được xác nhận trong các ví đã liên kết và xác minh cho phép áp dụng tốc độ cao hơn đối với tối đa 100 tấm hoạt động đồng thời; các tấm còn lại tạo năng lượng theo BASE. Tổng tốc độ tạo năng lượng bằng tổng tốc độ của tất cả các tấm đang hoạt động.\nNếu tấm năng lượng hoạt động theo tốc độ VIP trong suốt 180 ngày, phần năng lượng vượt quá lượng tương ứng với chi phí kích hoạt sẽ gấp đôi (×2) so với BASE. Bản thân tốc độ tạo năng lượng không tăng gấp đôi."
         },
         {
           "id": "07-07",
@@ -489,7 +489,7 @@
         {
           "id": "07-11",
           "question": "Năng lượng được tính như thế nào nếu tôi chỉ có trạng thái VIP trong một phần thời gian hoạt động của tấm?",
-          "answer": "Trong thời gian có trạng thái VIP, năng lượng được tính theo tốc độ tạo năng lượng cao hơn; trong thời gian hoạt động còn lại của tấm, năng lượng được tính theo tốc độ tiêu chuẩn. Tổng lượng năng lượng được tính bằng cách cộng lượng năng lượng tạo ra trong các khoảng thời gian đó."
+          "answer": "Trong thời gian tốc độ VIP cao hơn áp dụng cho tấm năng lượng, năng lượng được tính theo tốc độ đó; thời gian hoạt động còn lại tính theo tốc độ tiêu chuẩn BASE. Tổng lượng năng lượng là tổng năng lượng tạo ra trong các khoảng thời gian này."
         }
       ]
     },
@@ -875,7 +875,7 @@
         {
           "id": "13-03",
           "question": "EFHC VIP NFT là gì?",
-          "answer": "EFHC VIP NFT là thẻ thành viên câu lạc bộ kỹ thuật số của dự án, đồng thời là dấu hiệu nhận biết thành viên cộng đồng. Sở hữu EFHC VIP NFT trong một ví tiền mã hóa đã liên kết giúp bạn có trạng thái VIP và tăng gấp đôi (×2) phần năng lượng tăng thêm của tất cả các tấm năng lượng đang hoạt động."
+          "answer": "EFHC VIP NFT là thẻ thành viên câu lạc bộ kỹ thuật số của dự án, đồng thời là dấu hiệu nhận biết thành viên cộng đồng. Sở hữu EFHC VIP NFT trong ví tiền mã hóa đã liên kết và xác minh giúp bạn có trạng thái VIP. Mỗi NFT riêng biệt được xác nhận cho phép áp dụng tốc độ cao hơn đối với tối đa 100 tấm năng lượng hoạt động đồng thời."
         },
         {
           "id": "13-04",
@@ -890,12 +890,12 @@
         {
           "id": "13-06",
           "question": "Sở hữu nhiều EFHC VIP NFT có mang lại thêm quyền lợi không?",
-          "answer": "Không. Chỉ cần một EFHC VIP NFT trong ví tiền mã hóa đã liên kết là đủ để có trạng thái VIP. Sở hữu nhiều EFHC VIP NFT không làm tăng tốc độ tạo năng lượng."
+          "answer": "Có. Mỗi EFHC VIP NFT riêng biệt được xác nhận trong các ví tiền mã hóa đã liên kết cho phép áp dụng tốc độ cao hơn cho tối đa 100 tấm năng lượng đang hoạt động bổ sung: hai NFT hỗ trợ tối đa 200 tấm, mười NFT tối đa 1.000 tấm. Giới hạn chung là 1.000 tấm hoạt động trên mỗi tài khoản. Tốc độ VIP của từng tấm không tăng thêm; các tấm còn lại tạo năng lượng theo BASE."
         },
         {
           "id": "13-07",
           "question": "Trạng thái VIP áp dụng cho những tấm năng lượng nào?",
-          "answer": "Trạng thái VIP làm tăng tốc độ tạo năng lượng của tất cả các tấm đang hoạt động. Các tấm đã lưu trữ không tạo năng lượng. Năng lượng tích lũy trước khi có trạng thái VIP không được tính lại."
+          "answer": "Tốc độ VIP cao hơn áp dụng cho tối đa 100 tấm năng lượng hoạt động đồng thời trên mỗi EFHC VIP NFT riêng biệt được xác nhận (không quá 1.000 tấm mỗi tài khoản). Các tấm kích hoạt sớm hơn được ưu tiên; nếu cùng thời điểm kích hoạt, thứ tự mã định danh tấm sẽ quyết định. Khi một tấm hết hạn hoạt động hoặc bị hủy kích hoạt, tấm đang hoạt động kế tiếp tự động thay thế. Các tấm còn lại tạo năng lượng theo BASE. Các tấm đã lưu trữ không tạo năng lượng. Năng lượng đã tích lũy không được tính lại."
         },
         {
           "id": "13-08",
@@ -920,12 +920,12 @@
         {
           "id": "13-12",
           "question": "Trạng thái VIP có được duy trì khi tôi đăng bán EFHC VIP NFT không?",
-          "answer": "Khi EFHC VIP NFT được chuyển vào hợp đồng của sàn giao dịch NFT, quyền sở hữu NFT đó chấm dứt. Trạng thái VIP sẽ chấm dứt nếu không còn EFHC VIP NFT nào khác trong các ví tiền mã hóa đã liên kết với tài khoản."
+          "answer": "Khi EFHC VIP NFT được chuyển vào hợp đồng của sàn giao dịch NFT, quyền sở hữu NFT đó chấm dứt. Trạng thái VIP sẽ chấm dứt nếu không còn EFHC VIP NFT nào khác trong các ví tiền mã hóa đã liên kết với tài khoản. Số tấm được áp dụng tốc độ cao hơn phụ thuộc vào các NFT đã xác nhận còn lại; năng lượng đã tích lũy vẫn được giữ nguyên."
         },
         {
           "id": "13-13",
           "question": "Điều gì xảy ra với các tấm năng lượng của tôi nếu tôi có trạng thái VIP sau khi đã kích hoạt chúng?",
-          "answer": "Mức tạo năng lượng cao hơn được áp dụng cho tất cả các tấm năng lượng đang hoạt động của bạn, kể cả những tấm đã kích hoạt trước khi có trạng thái VIP. Năng lượng theo mức tăng này chỉ được tính trong thời gian trạng thái VIP có hiệu lực. Bạn không cần kích hoạt lại các tấm."
+          "answer": "Tốc độ VIP cao hơn tự động áp dụng cho các tấm năng lượng đang hoạt động, kể cả những tấm kích hoạt trước khi có trạng thái VIP, tối đa 100 tấm trên mỗi EFHC VIP NFT được xác nhận. Các tấm kích hoạt sớm hơn được ưu tiên. Mức tạo năng lượng cao hơn chỉ được tính trong thời gian áp dụng cho từng tấm cụ thể. Bạn không cần kích hoạt lại các tấm."
         },
         {
           "id": "13-14",
@@ -955,7 +955,7 @@
         {
           "id": "13-19",
           "question": "Tôi có cần kích hoạt lại các tấm năng lượng sau khi có trạng thái VIP không?",
-          "answer": "Không. Các quyền lợi của trạng thái VIP tự động áp dụng cho tất cả các tấm năng lượng đang hoạt động, kể cả những tấm đã kích hoạt trước khi có trạng thái này."
+          "answer": "Không. Tốc độ tạo năng lượng cao hơn tự động áp dụng cho các tấm năng lượng đang hoạt động, kể cả những tấm đã kích hoạt trước đó, tối đa 100 tấm trên mỗi EFHC VIP NFT được xác nhận."
         },
         {
           "id": "13-20",
@@ -970,7 +970,7 @@
         {
           "id": "13-22",
           "question": "Tôi có giữ được trạng thái VIP nếu hủy liên kết một ví nhưng vẫn giữ một ví khác chứa EFHC VIP NFT không?",
-          "answer": "Có. Trạng thái VIP được duy trì miễn là EFHC VIP NFT còn nằm trong ít nhất một ví tiền mã hóa đã liên kết và xác minh."
+          "answer": "Có. Trạng thái VIP được duy trì miễn là EFHC VIP NFT còn nằm trong ít nhất một ví tiền mã hóa đã liên kết và xác minh. Số tấm được áp dụng tốc độ cao hơn phụ thuộc vào các NFT đã xác nhận còn lại; năng lượng đã tích lũy vẫn được giữ nguyên."
         }
       ]
     },
