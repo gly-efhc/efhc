@@ -262,7 +262,7 @@ function LiveEnergyBlock(props: LiveBlockProps) {
     : props.continuation && clientNowMs
       ? fromScaled(projectContinuationRateD8(props.continuation,
         continuationElapsedUs(props.continuation.as_of_us, props.snapshot_updated_at_ms, clientNowMs),
-        toScaled(props.panelRate), toScaled(props.baseRate), toScaled(props.vipRate)))
+        toScaled(props.panelRate)))
       : formatFixedDown(props.gen_per_sec_effective, 8);
   // Only the backend exchange preview confirms kWh available to exchange.
   // The local ticker above remains exclusive to lifetime energy and progress.
