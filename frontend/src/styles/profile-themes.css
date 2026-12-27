@@ -149,3 +149,23 @@
 }
 /* F — full-row badges then an independent wide generation strip before tabs. */
 #profilePage[data-profile-active-tab="profile"][data-profile-template="PM-07"] .efhc-profile-generation-strip {margin:0;}
+
+/* The existing half-width PM-01/24 stat must also fit the exact D8 value and
+   unit on the same line at 320px. Fit the text to the stat's content width,
+   not the viewport; preserve its original card, palette and regular size. */
+#profilePage[data-profile-active-tab="profile"] .efhc-profile-generation {
+  container-type:inline-size;
+  min-width:0;
+}
+.efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id]
+#profilePage[data-profile-active-tab="profile"] .efhc-profile-generation .source-stat-value {
+  font-size:min(.73rem,var(--efhc-profile-generation-fit,.73rem));
+  white-space:nowrap;
+  max-width:100%;
+  text-overflow:clip;
+}
+.efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id]
+#profilePage[data-profile-active-tab="profile"]:is([data-profile-template="PM-02"],[data-profile-template="PM-03"],[data-profile-template="PM-04"],[data-profile-template="PM-05"],[data-profile-template="PM-06"],[data-profile-template="PM-07"])
+.efhc-profile-generation .source-stat-value {
+  font-size:min(clamp(.66rem,3.2vw,.94rem),var(--efhc-profile-generation-fit,.94rem));
+}
