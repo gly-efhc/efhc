@@ -73,11 +73,14 @@ test("Recent Global IDs retain three distinct canonical strings across sessions 
  assert.deepEqual(Array.from(prefs.readRecentAdminUsers(other,storage)),[a]);
  // Exercise the actual explicit application reset: no protected detail snapshot retained.
  storage.setItem("efhc:admin:users:last-global-id:"+owner,d);
- storage.setItem("EFHC_ADMIN_READ_CACHE_V1:"+owner,"snapshot");
+ const cacheSource=readFileSync(new URL("../../../frontend/src/lib/adminReadCache.ts",import.meta.url),"utf8");
+ const cacheKey=cacheSource.match(/const KEY = "([^"]+)"/)?.[1];
+ assert.ok(cacheKey);
+ storage.setItem(cacheKey+":"+owner,"snapshot");
  const session={length:0,key:()=>null};
  load("lib/fullPwaReset.ts").clearEfHcResetStorage(storage,session,owner);
  assert.equal(storage.getItem("efhc:admin:users:last-global-id:"+owner),null);
- assert.equal(storage.getItem("EFHC_ADMIN_READ_CACHE_V1:"+owner),null);
+ assert.equal(storage.getItem(cacheKey+":"+owner),null);
  assert.deepEqual(Array.from(prefs.readRecentAdminUsers(owner,storage)),[d,b,c]);
  assert.deepEqual(Array.from(prefs.readRecentAdminUsers(other,storage)),[a]);
  files.clear(); // a new module instance reads only persistent navigation IDs
