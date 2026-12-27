@@ -1,1 +1,1 @@
-{"pages":[{"bytes":47507,"max":"tests/integration/test_ton_account_registration_postgresql.py","min":"backend/app/identity/telegram_auth_session.py","name":"page-0000.json","records":133,"sha256":"37b7f8e63614d7b535a2c67ad17ae0c1cd10e7c487e3881f3b46988e1f799fa1"}]}
+{"pages":[{"bytes":49640,"max":"tests/integration/test_ton_account_registration_postgresql.py","min":"backend/app/identity/telegram_auth_session.py","name":"page-0000.json","records":140,"sha256":"de344cb8a8166b1eb9d6e52f00aff919bc9888047224f6358bcf7341ca823db7"}]}
