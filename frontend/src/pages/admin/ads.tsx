@@ -14,17 +14,14 @@ import { useT } from "../../hooks/useT";
 import {
   ADMIN_ADS_DASHBOARD_PATH,
   ADMIN_ADS_PROVIDER_PATH,
-  ADMIN_ADS_PROVIDER_RESET_ERRORS_PATH,
   ADMIN_ADS_PROVIDER_SECRET_DELETE_PATH,
   ADMIN_ADS_PROVIDER_SECRET_REPLACE_PATH,
-  ADMIN_ADS_PROVIDER_TEST_PATH,
   ADMIN_ADS_PROVIDERS_PATH,
   ADMIN_ADS_REVENUE_OPTIMIZER_APPLY_PATH,
   ADMIN_ADS_REVENUE_OPTIMIZER_PATH,
   adminPath,
 } from "../../lib/api/generated/adminSeams";
 import { adminSafeLoadError, adminUiErrorMessage } from "../../lib/adminError";
-import { getClientAdProvider } from "../../lib/ads/providers";
 import { newIdempotencyKey } from "../../lib/idempotency";
 import { useAdminLinkedTransport } from "../../queries/useAdminLinkedTransport";
 
@@ -96,16 +93,7 @@ type Optimizer = {
 type ProviderEdit = {
   providerCode: string;
   enabled: boolean;
-  priority: string;
-  miniappEnabled: boolean;
-  botEnabled: boolean;
-  rewardedEnabled: boolean;
   publicConfig: Record<string, string>;
-  countriesAllow: string;
-  countriesBlock: string;
-  languagesAllow: string;
-  languagesBlock: string;
-  moderationStatus: string;
 };
 
 const FIELD_LABELS: Record<string, string> = {
@@ -125,28 +113,39 @@ const FIELD_LABELS: Record<string, string> = {
   secret: "Технический секрет",
 };
 
-function csv(value: string): string[] {
-  return value.split(",").map((item) => item.trim()).filter(Boolean);
+function neededConnectionField(provider: ProviderRow, field: ConfigField): boolean {
+  return field.required || (provider.code === "adsgram" && provider.bot_enabled &&
+    (field.name === "bot_block_id" || field.name === "bot_token"));
 }
 
 function editFromProvider(provider: ProviderRow): ProviderEdit {
   const publicConfig: Record<string, string> = {};
   for (const field of provider.config_schema || []) {
-    if (!field.secret) publicConfig[field.name] = String(provider.public_config?.[field.name] ?? "");
+    if (!field.secret && neededConnectionField(provider, field)) {
+      publicConfig[field.name] = String(provider.public_config?.[field.name] ?? "");
+    }
   }
+  return { providerCode: provider.code, enabled: provider.enabled, publicConfig };
+}
+
+/* PUT replaces the public-config map. Preserve hidden existing values and
+   do not send hidden settings on ordinary updates. An env-only provider
+   retains its current effective routing defaults when first materialized. */
+function connectionSaveBody(provider: ProviderRow, edit: ProviderEdit) {
+  const changed = Object.entries(edit.publicConfig).some(([name, value]) =>
+    value !== String(provider.public_config?.[name] ?? ""));
+  const preservedPublic = Object.fromEntries(provider.config_schema.filter((field) =>
+    !field.secret && Object.prototype.hasOwnProperty.call(provider.public_config, field.name)
+  ).map((field) => [field.name, provider.public_config[field.name]]));
   return {
-    providerCode: provider.code,
-    enabled: provider.enabled,
-    priority: String(provider.priority ?? 100),
-    miniappEnabled: provider.miniapp_enabled,
-    botEnabled: provider.bot_enabled,
-    rewardedEnabled: provider.rewarded_enabled,
-    publicConfig,
-    countriesAllow: (provider.countries_allow || []).join(", "),
-    countriesBlock: (provider.countries_block || []).join(", "),
-    languagesAllow: (provider.languages_allow || []).join(", "),
-    languagesBlock: (provider.languages_block || []).join(", "),
-    moderationStatus: provider.moderation_status || "",
+    enabled: edit.enabled,
+    ...(provider.source === "env" ? {
+      priority: provider.priority,
+      miniapp_enabled: provider.miniapp_enabled,
+      bot_enabled: provider.bot_enabled,
+      rewarded_enabled: provider.rewarded_enabled,
+    } : {}),
+    ...(changed ? { public_config: { ...preservedPublic, ...edit.publicConfig } } : {}),
   };
 }
 
@@ -269,27 +268,10 @@ export default function AdminAdsPage() {
   async function saveProvider(): Promise<void> {
     if (!selected || !edit || edit.providerCode !== selected.code) return;
     await action(`save:${selected.code}`, async () => {
-      const priority = Number(edit.priority);
-      if (!Number.isInteger(priority) || priority < 0) throw new Error("Укажите корректный приоритет.");
       await adminApiRequest(
         adminPath(ADMIN_ADS_PROVIDER_PATH, { code: selected.code }),
         "PUT",
-        {
-          idempotencyKey: newIdempotencyKey(),
-          body: {
-            enabled: edit.enabled,
-            priority,
-            miniapp_enabled: edit.miniappEnabled,
-            bot_enabled: edit.botEnabled,
-            rewarded_enabled: edit.rewardedEnabled,
-            public_config: edit.publicConfig,
-            countries_allow: csv(edit.countriesAllow).map((item) => item.toUpperCase()),
-            countries_block: csv(edit.countriesBlock).map((item) => item.toUpperCase()),
-            languages_allow: csv(edit.languagesAllow),
-            languages_block: csv(edit.languagesBlock),
-            moderation_status: edit.moderationStatus.trim() || null,
-          },
-        },
+        { idempotencyKey: newIdempotencyKey(), body: connectionSaveBody(selected, edit) },
       );
       setMessage("Настройки рекламного сервиса сохранены.");
     });
@@ -326,38 +308,6 @@ export default function AdminAdsPage() {
     setSecretDeletePending(null);
   }
 
-  async function testProvider(mode: "configuration" | "sdk" | "request"): Promise<void> {
-    if (!selected) return;
-    await action(`test:${selected.code}:${mode}`, async () => {
-      const result = await adminApiRequest<Record<string, unknown>>(
-        adminPath(ADMIN_ADS_PROVIDER_TEST_PATH, { code: selected.code }),
-        "POST",
-        { body: { mode }, idempotencyKey: newIdempotencyKey() },
-      );
-      const status = String(result.status || (result.configured ? "READY" : "NOT_CONFIGURED"));
-      if (mode === "sdk" && status === "READY_FOR_CLIENT_SDK_TEST") {
-        const publicConfig = (result.public_config || {}) as Record<string, unknown>;
-        const adapter = getClientAdProvider(selected.code);
-        await adapter.show(publicConfig);
-        setMessage("Тестовый рекламный SDK завершил показ. EFHCb не начислялся.");
-        return;
-      }
-      setMessage(`Проверка завершена: ${status}. Награда EFHCb не создавалась.`);
-    });
-  }
-
-  async function resetErrors(): Promise<void> {
-    if (!selected) return;
-    await action(`reset:${selected.code}`, async () => {
-      await adminApiRequest(
-        adminPath(ADMIN_ADS_PROVIDER_RESET_ERRORS_PATH, { code: selected.code }),
-        "POST",
-        { idempotencyKey: newIdempotencyKey() },
-      );
-      setMessage("История текущей ошибки сброшена. Следующий запрос заново определит состояние.");
-    });
-  }
-
   async function applyOptimizer(): Promise<void> {
     await action("optimizer", async () => {
       const result = await adminApiRequest<Optimizer>(ADMIN_ADS_REVENUE_OPTIMIZER_APPLY_PATH, "POST", {
@@ -369,8 +319,9 @@ export default function AdminAdsPage() {
     });
   }
 
-  const publicFields = selected?.config_schema.filter((field) => !field.secret) || [];
-  const secretFields = selected?.config_schema.filter((field) => field.secret) || [];
+  const connectionFields = selected ? selected.config_schema.filter((field) => neededConnectionField(selected, field)) : [];
+  const publicFields = connectionFields.filter((field) => !field.secret);
+  const secretFields = connectionFields.filter((field) => field.secret);
   const maxTimelineRevenue = Math.max(
     0.00000001,
     ...(dashboard?.timeline || []).map((row) => number(row.confirmed_revenue_usd) || number(row.estimated_revenue_usd)),
@@ -420,7 +371,7 @@ export default function AdminAdsPage() {
                   key={provider.code}
                   compact
                   title={provider.title}
-                  subtitle={`${provider.enabled ? "Включён" : "Выключен"} · ${provider.is_configured ? "настроен" : "нужна настройка"} · приоритет ${provider.priority}`}
+                  subtitle={`${provider.enabled ? "Включён" : "Выключен"} · ${provider.is_configured ? "настроен" : "нужна настройка"}`}
                   onClick={() => openProvider(provider)}
                   className={`efhc-admin-ads-provider-row ${selected?.code === provider.code ? "efhc-admin-ads-provider-row-active-v354" : ""}`}
                   rightSlot={<span className="text-xs efhc-text-muted">{healthLabel(provider.health)}</span>}
@@ -433,101 +384,34 @@ export default function AdminAdsPage() {
             {selectedCode ? <div className="efhc-admin-ads-editor-card rounded-2xl border border-[color:var(--efhc-admin-canon-border)] p-3">
               {selected && edit && edit.providerCode === selected.code ? (
                 <div className="space-y-4" data-admin-ads-provider-editor={selected.code}>
-                  <div>
+                  <div className="flex flex-wrap items-start justify-between gap-2">
                     <strong className="block">{selected.title}</strong>
-                    <div className="text-xs efhc-text-muted">Состояние: {healthLabel(selected.health)} · приоритет {selected.priority}</div>
+                    <span className="text-xs efhc-text-muted">
+                      {selected.contract_status === "CABINET_CONTRACT_REQUIRED" ? "Требуется подтверждённая интеграция" : !selected.is_configured ? "Требуется настройка" : healthLabel(selected.health)}
+                    </span>
                   </div>
 
                   <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={edit.enabled} onChange={(e) => setEdit({ ...edit, enabled: e.target.checked })} />Включить сервис</label>
-                  <details className="efhc-admin-ads-inset rounded-xl border border-[color:var(--efhc-admin-canon-border)] p-3">
-                    <summary className="cursor-pointer text-sm font-semibold">Настройки показа</summary>
-                    <div className="mt-3 grid gap-3 md:grid-cols-2">
-                    <label className="space-y-1 text-sm"><span>Порядок показа</span><input className={fieldClass()} inputMode="numeric" value={edit.priority} onChange={(e) => setEdit({ ...edit, priority: e.target.value })} /></label>
-                    <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={edit.miniappEnabled} onChange={(e) => setEdit({ ...edit, miniappEnabled: e.target.checked })} />Разрешить в мини-приложении</label>
-                    <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={edit.botEnabled} onChange={(e) => setEdit({ ...edit, botEnabled: e.target.checked })} />Разрешить в Telegram-боте</label>
-                    <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={edit.rewardedEnabled} onChange={(e) => setEdit({ ...edit, rewardedEnabled: e.target.checked })} />Разрешить показы с наградой</label>
-                    <label className="space-y-1 text-sm"><span>Статус аккаунта или модерации</span><input className={fieldClass()} value={edit.moderationStatus} onChange={(e) => setEdit({ ...edit, moderationStatus: e.target.value })} placeholder="например: одобрен" /></label>
-                    </div>
-                  </details>
 
-                  {publicFields.length ? <div className="grid gap-3 md:grid-cols-2">{publicFields.map((field) => (
-                    <label key={field.name} className="space-y-1 text-sm"><span>{FIELD_LABELS[field.name] || field.name}{field.required ? " *" : ""}</span><input className={fieldClass()} value={edit.publicConfig[field.name] || ""} onChange={(e) => setEdit({ ...edit, publicConfig: { ...edit.publicConfig, [field.name]: e.target.value } })} /></label>
-                  ))}</div> : null}
-
-                  <details className="efhc-admin-ads-inset rounded-xl border border-[color:var(--efhc-admin-canon-border)] p-3">
-                    <summary className="cursor-pointer text-sm font-semibold">Страны, языки и дополнительные настройки</summary>
-                    <div className="mt-3 grid gap-3 md:grid-cols-2">
-                      <label className="space-y-1 text-sm"><span>Разрешённые страны, ISO-2</span><input className={fieldClass()} value={edit.countriesAllow} onChange={(e) => setEdit({ ...edit, countriesAllow: e.target.value })} placeholder="пусто = все" /></label>
-                      <label className="space-y-1 text-sm"><span>Заблокированные страны, ISO-2</span><input className={fieldClass()} value={edit.countriesBlock} onChange={(e) => setEdit({ ...edit, countriesBlock: e.target.value })} /></label>
-                      <label className="space-y-1 text-sm"><span>Разрешённые языки</span><input className={fieldClass()} value={edit.languagesAllow} onChange={(e) => setEdit({ ...edit, languagesAllow: e.target.value })} placeholder="ru, uk, en…" /></label>
-                      <label className="space-y-1 text-sm"><span>Заблокированные языки</span><input className={fieldClass()} value={edit.languagesBlock} onChange={(e) => setEdit({ ...edit, languagesBlock: e.target.value })} /></label>
-                    </div>
-                  </details>
-
-                  <div className="efhc-admin-ads-api-flat-v354 space-y-3" data-admin-ads-api-connection-panel={selected.code} data-admin-flat-group="true">
-                    <div className="flex flex-wrap items-start justify-between gap-2">
-                      <div>
-                        <strong className="block text-sm">Подключение API</strong>
-                        <div className="mt-1 text-xs efhc-text-muted">
-                          Ключи и секреты сохраняются на сервере. Сохранённые значения показываются только в маскированном виде.
+                  <div className="grid gap-3" data-admin-ads-api-connection-panel={selected.code} data-admin-flat-group="true">
+                    {publicFields.map((field) => (
+                      <label key={field.name} className="space-y-1 text-sm"><span>{FIELD_LABELS[field.name] || field.name}</span><input className={fieldClass()} value={edit.publicConfig[field.name] || ""} onChange={(e) => setEdit({ ...edit, publicConfig: { ...edit.publicConfig, [field.name]: e.target.value } })} /></label>
+                    ))}
+                    {secretFields.map((field) => (
+                      <div key={field.name} className="space-y-1">
+                        <label className="text-sm" htmlFor={`ads-secret-${selected.code}-${field.name}`}>
+                          {FIELD_LABELS[field.name] || field.name} · {selected.secret_masks[field.name] || "не сохранено"}
+                        </label>
+                        <div className="grid gap-2">
+                          <input id={`ads-secret-${selected.code}-${field.name}`} className={fieldClass()} type="password" autoComplete="new-password" value={secretValues[field.name] || ""} onChange={(e) => setSecretValues((current) => ({ ...current, [field.name]: e.target.value }))} placeholder="Новое значение" />
+                          <div className="grid grid-cols-2 gap-2">
+                            <Button onClick={() => void replaceSecret(field.name)} disabled={busyAction !== null}>Заменить</Button>
+                            <Button variant="secondary" onClick={() => setSecretDeletePending({ code: selected.code, field: field.name, title: selected.title })} disabled={!selected.secret_masks[field.name] || busyAction !== null}>Удалить</Button>
+                          </div>
                         </div>
                       </div>
-                      <span className="text-xs efhc-text-muted">
-                        {selected.is_configured ? "Настроено" : "Требуется настройка"}
-                      </span>
-                    </div>
-
-                    <div className="mt-3 grid gap-2 md:grid-cols-2">
-                      <div className="efhc-admin-ads-status-inset rounded-xl border border-[color:var(--efhc-admin-canon-border)] p-2 text-xs">
-                        <span className="efhc-text-muted">Последнее успешное подтверждение</span>
-                        <strong className="mt-1 block">{selected.last_success_at || "ещё не было"}</strong>
-                      </div>
-                      <div className="efhc-admin-ads-status-inset rounded-xl border border-[color:var(--efhc-admin-canon-border)] p-2 text-xs">
-                        <span className="efhc-text-muted">Последняя ошибка</span>
-                        <strong className="mt-1 block">{selected.last_error_at || "нет"}</strong>
-                        {selected.last_error_code ? <span className="mt-1 block efhc-text-muted">{selected.last_error_code}</span> : null}
-                      </div>
-                    </div>
-
-                    {secretFields.length ? (
-                      <div className="mt-3 space-y-3">
-                        {secretFields.map((field) => (
-                          <div key={field.name} className="efhc-admin-ads-secret-inset rounded-xl border border-[color:var(--efhc-admin-canon-border)] p-3">
-                            <div className="text-sm">
-                              <b>{FIELD_LABELS[field.name] || field.name}</b> · сохранено: {selected.secret_masks[field.name] || "нет"}
-                            </div>
-                            <div className="mt-2 flex flex-wrap gap-2">
-                              <input
-                                className={`${fieldClass()} min-w-[220px] flex-1`}
-                                type="password"
-                                autoComplete="new-password"
-                                value={secretValues[field.name] || ""}
-                                onChange={(e) => setSecretValues((current) => ({ ...current, [field.name]: e.target.value }))}
-                                placeholder="Новое значение"
-                              />
-                              <Button onClick={() => void replaceSecret(field.name)} disabled={busyAction !== null}>Заменить</Button>
-                              <Button
-                                variant="secondary"
-                                onClick={() => setSecretDeletePending({ code: selected.code, field: field.name, title: selected.title })}
-                                disabled={!selected.secret_masks[field.name] || busyAction !== null}
-                              >
-                                Удалить
-                              </Button>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    ) : (
-                      <div className="mt-3 text-xs efhc-text-muted">Для этого сервиса секретные поля не требуются.</div>
-                    )}
-                  </div>
-
-                  <div className="flex flex-wrap gap-2">
+                    ))}
                     <Button onClick={() => void saveProvider()} disabled={busyAction !== null}>Сохранить</Button>
-                    <Button variant="secondary" onClick={() => void testProvider("configuration")} disabled={busyAction !== null}>Проверить настройку</Button>
-                    <Button variant="secondary" onClick={() => void testProvider("sdk")} disabled={busyAction !== null}>Проверить показ</Button>
-                    <Button variant="secondary" onClick={() => void testProvider("request")} disabled={busyAction !== null}>Проверить запрос</Button>
-                    <Button variant="secondary" onClick={() => void resetErrors()} disabled={busyAction !== null}>Сбросить ошибку</Button>
                   </div>
                 </div>
                ) : <TelegramEmptyState title={loading ? "Загрузка…" : "Рекламный сервис не найден"} />}

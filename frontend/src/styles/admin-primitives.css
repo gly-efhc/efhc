@@ -315,7 +315,7 @@
 
 
 /* Admin-only compact chrome and operational withdrawals view, adapted from the frozen HTML reference. */
-.efhc-independent-shell[data-interface-app-mode="admin"] .efhc-admin-shell .efhc-admin-compact-navigation { display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:8px; padding:9px; border:1px solid var(--efhc-admin-ui-edge); border-radius:var(--efhc-admin-ui-radius); background:var(--efhc-admin-canon-card); min-inline-size:0; }
+.efhc-independent-shell[data-interface-app-mode="admin"] .efhc-admin-shell .efhc-admin-compact-navigation { display:grid; grid-template-columns:minmax(0,min(25%,7rem)) minmax(0,1fr) minmax(0,min(25%,7rem)); align-items:center; gap:8px; padding:9px; border:1px solid var(--efhc-admin-ui-edge); border-radius:var(--efhc-admin-ui-radius); background:var(--efhc-admin-canon-card); min-inline-size:0; }
 .efhc-independent-shell[data-interface-app-mode="admin"] .efhc-admin-shell .efhc-admin-compact-navigation > h1 { text-align:center; min-inline-size:0; font-size:15px; font-weight:700; }
 .efhc-independent-shell[data-interface-app-mode="admin"] .efhc-admin-shell .efhc-admin-compact-navigation > :is(button,a) { min-inline-size:0; padding-inline:8px; }
 .efhc-independent-shell[data-interface-app-mode="admin"] .efhc-admin-shell[data-admin-page-marker="ADM-03"] .efhc-admin-withdraw-summary-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; min-inline-size:0; }
@@ -470,4 +470,23 @@ body:has(.efhc-independent-shell[data-interface-app-mode="admin"] :is([data-admi
 /* Ordinary Admin feedback follows the existing control geometry. Fixed notices retain their own shape. */
 html[data-admin-active-color-theme-id] :is([data-admin-module-root="true"], .efhc-modal-overlay:has([data-admin-primitive="modal"], [data-admin-prompt-marker], [data-admin-hub-editor-modal], [data-admin-vip-decision-modal], [data-admin-shop-editor-modal], [data-withdraw-decision-modal])) [data-admin-feedback]:not([data-admin-feedback="notice"].fixed) {
   border-radius:var(--efhc-admin-ui-control-radius,12px);
+}
+
+/* Admin's user profile has its own compact header. Keep its title in the
+   physical center even when the right Menu is supplied by the global Header. */
+.efhc-independent-shell[data-interface-app-mode="admin"] .efhc-admin-user-profile[data-admin-page-marker="ADM-01"] > .efhc-profile-topbar {
+  grid-template-columns:minmax(0,min(25%,7rem)) minmax(0,1fr) minmax(0,min(25%,7rem));
+  align-items:center;
+}
+.efhc-independent-shell[data-interface-app-mode="admin"] .efhc-admin-user-profile[data-admin-page-marker="ADM-01"] > .efhc-profile-topbar > button {
+  grid-column:1; grid-row:1; min-inline-size:0; inline-size:100%; padding-inline:8px;
+}
+.efhc-independent-shell[data-interface-app-mode="admin"] .efhc-admin-user-profile[data-admin-page-marker="ADM-01"] > .efhc-profile-topbar > strong {
+  grid-column:2; grid-row:1; order:0; min-inline-size:0; text-align:center;
+}
+.efhc-independent-shell[data-interface-app-mode="admin"] .efhc-admin-user-profile[data-admin-page-marker="ADM-01"] > .efhc-profile-topbar > .efhc-profile-topbar_actions {
+  grid-column:3; grid-row:1; min-inline-size:0; inline-size:100%; justify-content:flex-end;
+}
+.efhc-independent-shell[data-interface-app-mode="admin"] .efhc-admin-user-profile[data-admin-page-marker="ADM-01"] > .efhc-profile-topbar > .efhc-profile-topbar_actions > button {
+  min-inline-size:0; max-inline-size:100%; padding-inline:8px;
 }
