@@ -98,6 +98,7 @@ test("Admin selected profile name and verified public social handle table are se
  assert.doesNotMatch(source,/return name \? `@\$\{name\}`/);
  assert.doesNotMatch(dashboard,/return username \? `@\$\{username\}`/);
  assert.match(presentation,/\.efhc-admin-user-profile[^{}]*\.efhc-profile-name[^{]*\{[^}]*text-align:\s*left/);
+ assert.match(presentation,/\.efhc-admin-user-profile[^{}]*\.efhc-profile-name-row\s*\{[^}]*width:100%;[^}]*justify-self:stretch !important;[^}]*justify-content:flex-start !important/);
  assert.match(source,/data-admin-social-handles="true"/);
  assert.match(source,/social_handles/);
  assert.match(source,/publicSocialHandles\.length > 0/);

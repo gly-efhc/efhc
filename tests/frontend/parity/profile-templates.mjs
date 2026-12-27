@@ -17,16 +17,21 @@ const snapshot={
 async function fixture({browser,base,settingsKey,historyMode='page',telegramUsername=null},fn){
  const ctx=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});
  const origin=new URL(base).origin;
+ const nameFixture={saved:name,updates:[]};
  try{
   await ctx.route('**/*',async r=>{
    const req=r.request(),url=new URL(req.url());
    if(url.origin===origin)return r.continue();
-   const headers={'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Credentials':'true','Access-Control-Allow-Methods':'GET,POST,OPTIONS','Access-Control-Allow-Headers':req.headers()['access-control-request-headers']||'Authorization,Content-Type'};
+   const headers={'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Credentials':'true','Access-Control-Allow-Methods':'GET,POST,PUT,OPTIONS','Access-Control-Allow-Headers':req.headers()['access-control-request-headers']||'Authorization,Content-Type'};
    if(req.method()==='OPTIONS')return r.fulfill({status:204,headers});
    let body,status=200;
    if(url.pathname.endsWith('/auth/session')&&req.method()==='GET')body={global_id:owner,provider:'telegram',roles:[]};
-   else if(url.pathname.endsWith('/profile/avatar/username')&&req.method()==='GET')body={global_id:owner,username:name,telegram_username:telegramUsername};
-   else if(url.pathname.endsWith('/sync/me')&&req.method()==='POST')body=snapshot;
+   else if(url.pathname.endsWith('/profile/avatar/username')&&req.method()==='GET')body={global_id:owner,username:nameFixture.saved,first_name:'EFHC',last_name:'Profile',telegram_username:telegramUsername};
+   else if(url.pathname.endsWith('/profile/avatar/username')&&req.method()==='PUT'){
+    const update=req.postDataJSON();nameFixture.updates.push(update);nameFixture.saved=update.username;
+    body={global_id:owner,username:nameFixture.saved};
+   }
+   else if(url.pathname.endsWith('/sync/me')&&req.method()==='POST')body={...snapshot,profile:{...snapshot.profile,username:nameFixture.saved}};
    else if(url.pathname.endsWith('/wallets/me')&&req.method()==='GET')body={is_connected:false,wallets:[]};
    else if(url.pathname.endsWith('/profile/history')&&req.method()==='GET'&&historyMode==='page')body={items:[],next_cursor:'fixture-next',page_size:50};
    else {status=503;body={};}
@@ -51,7 +56,7 @@ async function fixture({browser,base,settingsKey,historyMode='page',telegramUser
   page.setDefaultTimeout(16000);
   await page.goto(base+'web-profile/',{waitUntil:'domcontentloaded',timeout:30000});
   await page.locator('#profilePage').waitFor({state:'visible'});
-  await fn(page);
+  await fn(page,nameFixture);
  }finally{await ctx.close();}
 }
 const profile=page=>page.locator('#profilePage');
@@ -97,6 +102,10 @@ export async function verifyProfileTemplateLayouts(args){
        avatarLeft:rect(avatar).right<=rect(identity).left+1,
        genBeforeStatus:rect(generation).top<rect(status).top,
        gidWide:rect(gid).left<=rect(avatar).left+1 && rect(gid).right>=rect(identity).right-1,
+       generationBackground:getComputedStyle(generation.parentElement).backgroundColor,
+       generationImage:getComputedStyle(generation.parentElement).backgroundImage,
+       generationShadow:getComputedStyle(generation.parentElement).boxShadow,
+       generationBorder:getComputedStyle(generation.parentElement).borderBottomWidth,
        generationCount:node.querySelectorAll('[data-profile-generation-value]').length,
        names:node.querySelectorAll('.source-profile-name').length,
        gid:gid.textContent,status:status.children.length,tabs:tabs.children.length,
@@ -117,6 +126,12 @@ export async function verifyProfileTemplateLayouts(args){
     if(pm==='PM-07')assert.ok(data.before);
     if(pm==='PM-08'||pm==='PM-09')assert.ok(data.avatarLeft,pm+' avatar must remain on the left');
     if(pm==='PM-08')assert.ok(data.genBeforeStatus,pm+' generation above status strip');
+    if(pm==='PM-08'||pm==='PM-06'){
+     assert.equal(data.generationBackground,'rgba(0, 0, 0, 0)',pm+' no backing');
+     assert.equal(data.generationImage,'none',pm+' no gradient');
+     assert.equal(data.generationShadow,'none',pm+' no shadow');
+     if(pm==='PM-06')assert.equal(data.generationBorder,'1px',pm+' frame preserved');
+    }
     if(pm==='PM-09')assert.ok(data.gidWide,pm+' Global ID occupies the full row');
     if(width===390)signatures.add(data.signature);
    }
@@ -128,10 +143,32 @@ export async function verifyProfileTemplateLayouts(args){
   assert.equal(signatures.size,8,'each template has its own geometry');
   for(const retired of ['PM-04','PM-05'])await pick(page,retired,'CT-03',undefined,'PM-01');
   console.log('PROFILE_RETIRED_SELECTION_FALLBACK_PASS PM-04/05 -> PM-01');
+  // Same built CSS and Admin hero structure, isolated from account mutations.
+  const alignment=await page.evaluate(()=>{
+   const shell=document.querySelector('.efhc-independent-shell');
+   const prior=shell.dataset.interfaceAppMode;
+   shell.dataset.interfaceAppMode='admin';
+   const fixture=document.createElement('div');
+   fixture.className='efhc-profile-page efhc-admin-user-profile';
+   fixture.dataset.adminPageMarker='ADM-01';
+   fixture.style.width='100%';
+   fixture.innerHTML='<section class="efhc-profile-hero" data-profile-hero-layout="three-line"><div class="efhc-profile-avatar"></div><div class="efhc-profile-identity"><div class="efhc-profile-name-row"><div class="efhc-profile-name">Test Name</div></div><div class="efhc-profile-global-id"><span>Global ID -</span><strong>0000000042</strong></div><div class="efhc-profile-third-row"><span>Lvl</span><span>VIP</span><span>Activ</span></div></div></section>';
+   shell.append(fixture);
+   const row=fixture.querySelector('.efhc-profile-name-row'),name=fixture.querySelector('.efhc-profile-name'),gid=fixture.querySelector('.efhc-profile-global-id'),identity=fixture.querySelector('.efhc-profile-identity');
+   const range=document.createRange();range.selectNodeContents(name);
+   const value={rowLeft:row.getBoundingClientRect().left,identityLeft:identity.getBoundingClientRect().left,textLeft:range.getBoundingClientRect().left,gidLeft:gid.getBoundingClientRect().left,rowWidth:row.getBoundingClientRect().width,identityWidth:identity.getBoundingClientRect().width,align:getComputedStyle(name).textAlign};
+   fixture.remove();shell.dataset.interfaceAppMode=prior;
+   return value;
+  });
+  assert.equal(alignment.align,'left');
+  assert.ok(Math.abs(alignment.rowLeft-alignment.identityLeft)<=1,JSON.stringify(alignment));
+  assert.ok(Math.abs(alignment.textLeft-alignment.identityLeft)<=1,JSON.stringify(alignment));
+  assert.ok(Math.abs(alignment.rowWidth-alignment.identityWidth)<=1,JSON.stringify(alignment));
+  console.log('ADMIN_SELECTED_NAME_LEFT_PASS rendered shared Admin hero geometry');
  });
 }
 export async function verifyProfileTemplateActions(args){
- await fixture({...args,telegramUsername:'fixture_user'},async page=>{
+ await fixture({...args,telegramUsername:'fixture_user'},async (page,nameFixture)=>{
   await pick(page,'PM-01','CT-03');
   const gear=page.locator('.efhc-interface-customization-button');
   await gear.click();
@@ -146,13 +183,24 @@ export async function verifyProfileTemplateActions(args){
   await username.waitFor({state:'visible'});
   await username.click();
   const editor=page.locator('[data-profile-username-inline="true"]');
-  await editor.locator('#efhc-profile-first-name').waitFor({state:'visible'});
-  await editor.locator('#efhc-profile-last-name').waitFor({state:'visible'});
+  const nameInput=editor.locator('#efhc-profile-display-name');
+  await nameInput.waitFor({state:'visible'});
+  await page.waitForFunction(()=>!document.querySelector('#efhc-profile-display-name')?.disabled);
+  assert.equal(await editor.locator('input').count(),1);
+  assert.equal(await nameInput.inputValue(),name);
   assert.equal(await editor.locator('[data-profile-telegram-username]').count(),0);
-  await editor.locator('#efhc-profile-first-name').fill('Local edit preview');
+  await nameInput.fill('Local edit preview');
   // Outside tap cancels; no production or synthetic write is submitted.
   await page.locator('[data-profile-global-id]').first().click();
   await username.waitFor({state:'visible'});
+  assert.equal(nameFixture.updates.length,0);
+  await username.click();
+  await nameInput.waitFor({state:'visible'});
+  await nameInput.fill('Новая Фамилия Имя');
+  await editor.locator('button[type="submit"]').click();
+  await username.waitFor({state:'visible'});
+  assert.deepEqual(nameFixture.updates,[{username:'Новая Фамилия Имя'}]);
+  assert.match(await username.innerText(),/Новая Фамилия Имя/);
   await page.locator('[data-profile-avatar-entry="settings"]').click();
   const avatar=page.locator('.efhc-profile-avatar-editor');
   await avatar.waitFor({state:'visible'});
