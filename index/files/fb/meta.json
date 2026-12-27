@@ -1,1 +1,1 @@
-{"pages":[{"bytes":39085,"max":"tests/frontend/regression/current-admin-task-hub-editors.test.mjs","min":"backend/app/services/admin/admin_hub_write_service.py","name":"page-0000.json","records":122,"sha256":"cd8c5c7574a6b86d09fe417b33071c264d62f191f03349392c17fa88002c7c14"}]}
+{"pages":[{"bytes":39085,"max":"tests/frontend/regression/current-admin-task-hub-editors.test.mjs","min":"backend/app/services/admin/admin_hub_write_service.py","name":"page-0000.json","records":122,"sha256":"d0ce1b6a884d8dcf9455812805931f9e8c996481b876aad31a6a4b6e8f72a904"}]}
