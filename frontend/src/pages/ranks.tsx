@@ -102,6 +102,8 @@ function RanksOwnerPage(props: RanksPageProps & { ownerGlobalId: string | null }
   const listRef = useRef<HTMLDivElement | null>(null);
   const pagingLock = useRef(false);
   const findingLock = useRef(false);
+  const refreshLock = useRef(false);
+  const [refreshing, setRefreshing] = useState(false);
   const prependAnchor = useRef<{ row: Element; top: number } | null>(null);
   const [focusMode, setFocusMode] = useState(false);
   const [focusedContext, setFocusedContext] = useState<RankItem[]>([]);
@@ -160,9 +162,9 @@ function RanksOwnerPage(props: RanksPageProps & { ownerGlobalId: string | null }
 
   const rankRows = useMemo(() => {
     const initial = rankQ.data?.top ?? [];
-    const additional = (moreQ.data?.pages ?? []).flatMap(
-      (page) => page.items,
-    );
+    const additional = (moreQ.data?.pages ?? [])
+      .filter((page) => page.snapshot_at === rankQ.data?.snapshot_at)
+      .flatMap((page) => page.items);
     const meIdentity = rankIdentity(me);
     return [...initial, ...additional]
       .filter((item) => rankIdentity(item) !== meIdentity)
@@ -173,7 +175,7 @@ function RanksOwnerPage(props: RanksPageProps & { ownerGlobalId: string | null }
           ) === index,
       )
       .sort((a, b) => a.rank_pos - b.rank_pos);
-  }, [me, moreQ.data?.pages, rankQ.data?.top]);
+  }, [me, moreQ.data?.pages, rankQ.data?.top, rankQ.data?.snapshot_at]);
 
   const leaderboard = focusMode ? focusedContext : rankRows;
 
@@ -239,10 +241,34 @@ function RanksOwnerPage(props: RanksPageProps & { ownerGlobalId: string | null }
   }, [contextSnapshot, findMe, nextCursor, previousCursor]);
 
 
+  const refreshFocusedContext = async () => {
+    const context = await fetchRankContext();
+    if (!context.items.some((item) => item.global_id === globalId && item.rank_pos > 0)) {
+      throw new Error("Rank context is missing the authenticated owner");
+    }
+    prependAnchor.current = null;
+    setFocusedContext(context.items);
+    setContextSnapshot(context.snapshot_at);
+    setPreviousCursor(context.previous_cursor ?? null);
+    setNextCursor(context.next_cursor);
+  };
+
   const refresh = async () => {
+    if (!globalId || refreshLock.current || findingLock.current || pagingLock.current) return;
+    refreshLock.current = true;
+    setRefreshing(true);
+    setFindError(null);
+    setManualPaging(false);
     hapticSelection(true);
-    await refreshRanks();
-    hapticSoft(true);
+    try {
+      await refreshRanks(focusMode ? refreshFocusedContext : undefined);
+    } catch (error) {
+      setFindError(error);
+    } finally {
+      refreshLock.current = false;
+      setRefreshing(false);
+      hapticSoft(true);
+    }
   };
 
   const myMetric = `${format8(me.total_generated_kwh)} kWh`;
@@ -270,7 +296,7 @@ function RanksOwnerPage(props: RanksPageProps & { ownerGlobalId: string | null }
             aria-label={t("common.refresh")}
             variant="secondary"
             data-ranks-refresh-action="shared-secondary"
-            disabled={rankQ.isFetching}
+            disabled={rankQ.isFetching || refreshing || findingMe || paging || !globalId}
             onClick={() => void refresh()}
           >
             {t("common.refresh")}
@@ -325,7 +351,7 @@ function RanksOwnerPage(props: RanksPageProps & { ownerGlobalId: string | null }
             variant="secondary"
             data-ranks-show-me-action="load-and-focus-neighbors"
             data-ranks-active={focusMode ? "true" : "false"}
-            disabled={findingMe || paging || !globalId}
+            disabled={refreshing || findingMe || paging || !globalId}
             onClick={() => void findMe()}
           >
             {findingMe ? t("common.loading") : t("ranks.find_me")}
@@ -341,7 +367,7 @@ function RanksOwnerPage(props: RanksPageProps & { ownerGlobalId: string | null }
         ) : null}
 
         {focusMode && previousCursor ? (
-          <Button variant="secondary" className="efhc-ranks-pagination" data-ranks-load-more="true" disabled={paging || findingMe} onClick={() => void loadContextPage(true)} aria-label={t("common.load_more")}>↑ {t("common.load_more")}</Button>
+          <Button variant="secondary" className="efhc-ranks-pagination" data-ranks-load-more="true" disabled={refreshing || paging || findingMe} onClick={() => void loadContextPage(true)} aria-label={t("common.load_more")}>↑ {t("common.load_more")}</Button>
         ) : null}
         <div ref={listRef} className="efhc-ranks-list-layout" data-ranks-card-layout="compact-row-32">
           {leaderboard.map((item) => (
@@ -364,14 +390,14 @@ function RanksOwnerPage(props: RanksPageProps & { ownerGlobalId: string | null }
 
         {paging ? <LoadingIndicator /> : null}
         {focusMode && nextCursor ? (
-          <Button variant="secondary" className="efhc-ranks-pagination" data-ranks-load-more="true" disabled={paging || findingMe} onClick={() => void loadContextPage(false)}>↓ {t("common.load_more")}</Button>
+          <Button variant="secondary" className="efhc-ranks-pagination" data-ranks-load-more="true" disabled={refreshing || paging || findingMe} onClick={() => void loadContextPage(false)}>↓ {t("common.load_more")}</Button>
         ) : null}
         {!focusMode && (moreQ.data ? moreQ.hasNextPage : Boolean(rankQ.data?.next_cursor)) ? (
           <Button
             variant="secondary"
             className="efhc-ranks-pagination"
             data-ranks-load-more="true"
-            disabled={moreQ.isFetching}
+            disabled={refreshing || moreQ.isFetching}
             onClick={() => {
               hapticSelection(true);
               if (!manualPaging) setManualPaging(true);

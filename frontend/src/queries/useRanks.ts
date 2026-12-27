@@ -12,6 +12,7 @@ import {
   getRankTopPage,
 } from "../services/ranks.service";
 import { queryKeys } from "./queryKeys";
+import { discardRankTopSnapshot } from "../lib/userDataCache";
 
 export function useMyRankWithTop(_globalId: string | null) {
   const globalId = useAuthOwnerGlobalId();
@@ -56,14 +57,21 @@ export function useRankContext() {
 export function useRefreshRanks(_globalId: string | null) {
   const globalId = useAuthOwnerGlobalId();
   const queryClient = useQueryClient();
-  return async () => {
+  return async (refreshContext?: () => Promise<void>) => {
+    if (!globalId) return;
+    const summaryKey = queryKeys.ranks.myPlusTop(globalId);
+    const pagesKey = queryKeys.ranks.top(globalId);
+    // Do not replay pagination cursors from the previous ranking epoch.
     await Promise.all([
-      queryClient.invalidateQueries({
-        queryKey: queryKeys.ranks.myPlusTop(globalId),
-      }),
-      queryClient.invalidateQueries({
-        queryKey: queryKeys.ranks.top(globalId),
-      }),
+      queryClient.cancelQueries({ queryKey: summaryKey, exact: true }),
+      queryClient.cancelQueries({ queryKey: pagesKey, exact: true }),
     ]);
+    await queryClient.fetchQuery({
+      queryKey: summaryKey,
+      queryFn: ({ signal }) => getMyRankWithTop(signal),
+      staleTime: 0,
+    });
+    discardRankTopSnapshot(queryClient, globalId);
+    if (refreshContext) await refreshContext();
   };
 }
