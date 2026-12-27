@@ -20,6 +20,8 @@ import {settingsStorageKey} from './storage-contract.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import {createRequire} from 'node:module';
+import {execFileSync} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
 const {chromium}=createRequire(process.env.EFHC_BROWSER_TOOLS||new URL('../../../frontend/package.json',import.meta.url))('playwright-core');
 const base=localPagesBase();
 const dir=process.env.EFHC_PARITY_ARTIFACTS||'/tmp/efhc-persistence-artifacts';
@@ -679,6 +681,13 @@ try{
       assert.equal(cases.length,124);
     });
   }
+  await check('OWNER manual ranking refresh and preference retention',()=>{
+    const test=fileURLToPath(new URL('../regression/current-ranks-manual-refresh.test.mjs',import.meta.url));
+    const dependencies=process.env.EFHC_SERWIST_PACKAGE_JSON || process.env.EFHC_FRONTEND_DEPENDENCIES || process.env.RUNNER_TEMP + '/efhc-parity-build/package.json';
+    execFileSync(process.execPath,['--test',test],{
+      env:{...process.env,EFHC_FRONTEND_DEPENDENCIES:dependencies},stdio:'inherit',timeout:30000,
+    });
+  });
   await check('OWNER compact mixed tariff panel layouts',()=>verifyAdaptivePanelContents({browser,base,settingsKey:settingsStorageKey}));
   await check('no unhandled React or hydration exceptions',async()=>{
     assert.deepEqual(errors,[]);
