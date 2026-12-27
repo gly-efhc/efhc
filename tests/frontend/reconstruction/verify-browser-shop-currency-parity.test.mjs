@@ -7,14 +7,12 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 const source = readFileSync(resolve(sourceDir, "../features/browser-shop/BrowserShopPage.tsx"), "utf8");
 
-test("package and VIP price DOM must not duplicate the payment method label", () => {
-  // Each product price already renders the localized price label and method in <small>.
-  // The inner <b> must contain only the numeric amount, not priceLabel() which includes the method.
-  const priceRows = [...source.matchAll(/<span className="efhc-shop-product-price"><small data-shop-price-currency="true">\{t\("portal\.browser_shop\.price_label"\)\} \{methodLabel\(globalMethod\)\}<\/small><b>\{([^}]+)\}/g)];
+test("package and VIP payable price renders amount then currency together once", () => {
+  const priceRows = [...source.matchAll(/<span className="efhc-shop-product-price"><b data-shop-price-currency="true">\{([^\n]+?)<\/b>/g)];
   assert.equal(priceRows.length, 3, "one package-list and two VIP price renderers");
   for (const row of priceRows) {
-    assert.doesNotMatch(row[1], /priceLabel\(/, "method label would be printed twice");
-    assert.match(row[1], /priceAmountOnly\(/, "display-only amount helper required");
+    assert.match(row[1], /\$\{priceAmountOnly\([^,]+, globalMethod\)\} \$\{methodLabel\(globalMethod\)\}/);
+    assert.equal([...row[1].matchAll(/methodLabel\(/g)].length, 1);
   }
   assert.match(source, /function priceAmountOnly\(/);
   assert.match(source, /function checkoutPriceLabel\(/, "checkout formatting must remain unchanged");

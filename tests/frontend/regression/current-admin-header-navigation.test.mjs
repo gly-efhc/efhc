@@ -20,3 +20,14 @@ test("authorized Admin has USER, payout wallet, Menu, HUB without duplicate cont
  assert.match(page,/!ctx\.adminHeaderNavigation \? <Button[^>]*data-app-navigation="exit-admin"/);
  assert.match(read("pages/admin/users.tsx"),/!ctx\.adminHeaderNavigation \? <button/);
 });
+
+test("compact Admin titles are centered in full frame even without local actions",()=>{
+ const css=read("styles/admin-primitives.css");
+ const equalTracks=/grid-template-columns:\s*minmax\(0,min\(25%,7rem\)\) minmax\(0,1fr\) minmax\(0,min\(25%,7rem\)\)/;
+ const compact=css.match(/\.efhc-admin-compact-navigation\s*\{([^}]+)\}/);
+ const profile=css.match(/\.efhc-admin-user-profile\[data-admin-page-marker="ADM-01"\] > \.efhc-profile-topbar\s*\{([^}]+)\}/);
+ assert.ok(compact);
+ assert.ok(profile);
+ assert.match(compact[1],equalTracks);
+ assert.match(profile[1],equalTracks);
+});
