@@ -35,6 +35,7 @@ export async function verifyTasksData({base,artifacts}={}){
     const counter=await original.evaluate(card=>{
       const ad=card.cloneNode(true);
       ad.setAttribute('data-ad-daily-counter','true');
+      ad.classList.remove('is-claim');ad.classList.add('is-ad');
       ad.setAttribute('data-test-ad-counter','true');
       const count=document.createElement('span');
       count.className='efhc-task-card_daily-remaining';count.textContent='10/10';
@@ -50,7 +51,7 @@ export async function verifyTasksData({base,artifacts}={}){
         return [rect(card),rect(card.querySelector('.efhc-task-card_top')),rect(card.querySelector('.efhc-task-card_daily-remaining')),rect(card.querySelector('.efhc-task-card_bottom'))];
       });
       const [box,data,count,action]=g;
-      assert.ok(data.right<=count.left+1 && count.right<=action.left+1,'counter between data and button');
+      assert.ok(data.right<=count.left+1 && count.right<=action.left+1,'counter between data and button '+JSON.stringify(g));
       assert.ok(Math.abs(count.mid-action.mid)<=2 && Math.abs(data.mid-action.mid)<=2,'all on one row');
       assert.ok(action.right<=box.right+1 && data.left>=box.left-1,'no horizontal overflow');
     };
