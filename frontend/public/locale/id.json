@@ -488,6 +488,8 @@
   "profile.top_up_efhc_title": "Isi EFHC",
   "profile.total_generated": "Dihasilkan",
   "profile.ui_sounds": "Suara UI",
+  "profile.first_name": "Nama depan",
+  "profile.last_name": "Nama belakang",
   "profile.username_label": "Nama pengguna",
   "profile.vip_badge": "VIP",
   "profile.wallet_nav_desc": "Dompet TON terhubung, alamat utama, dan alur koneksi.",

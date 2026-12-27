@@ -487,6 +487,8 @@
   "profile.top_up_efhc_title": "EFHC storten",
   "profile.total_generated": "Opgewekt",
   "profile.ui_sounds": "Geluidseffecten",
+  "profile.first_name": "Voornaam",
+  "profile.last_name": "Achternaam",
   "profile.username_label": "Gebruikersnaam",
   "profile.vip_badge": "VIP",
   "profile.wallet_nav_desc": "Gekoppelde TON-wallets, je primaire adres en de mogelijkheid om een wallet te koppelen.",

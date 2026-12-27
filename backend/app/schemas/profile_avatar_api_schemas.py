@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Annotated, Literal
 from urllib.parse import urlsplit
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 
 AvatarIcon = Literal["EI-07"]
@@ -113,9 +113,23 @@ class AvatarSources(StrictModel):
 
 
 class ProfileUsernameUpdate(StrictModel):
-    username: str = Field(min_length=1, max_length=64)
+    # Backward-compatible display field; this never changes Telegram username.
+    username: str | None = Field(default=None, min_length=1, max_length=64)
+    first_name: str | None = Field(default=None, min_length=1, max_length=64)
+    last_name: str | None = Field(default=None, max_length=64)
+
+    @model_validator(mode="after")
+    def one_name_input(self) -> ProfileUsernameUpdate:
+        if self.username is None and self.first_name is None:
+            raise ValueError("profile_name_required")
+        if self.username is not None and (self.first_name is not None or self.last_name is not None):
+            raise ValueError("profile_name_input_conflict")
+        return self
 
 
 class ProfileUsernameOut(StrictModel):
     global_id: str = Field(pattern=r"^[0-9]{10}$")
     username: str | None
+    first_name: str | None = None
+    last_name: str | None = None
+    telegram_username: str | None = None

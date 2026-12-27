@@ -488,6 +488,8 @@
   "profile.top_up_efhc_title": "Nạp EFHC",
   "profile.total_generated": "Năng lượng đã tạo",
   "profile.ui_sounds": "Âm thanh giao diện",
+  "profile.first_name": "Tên",
+  "profile.last_name": "Họ",
   "profile.username_label": "Tên người dùng",
   "profile.vip_badge": "VIP",
   "profile.wallet_nav_desc": "Các ví TON đã kết nối, địa chỉ chính và cách kết nối.",

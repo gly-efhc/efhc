@@ -488,6 +488,8 @@
   "profile.top_up_efhc_title": "Пополнить EFHC",
   "profile.total_generated": "Сгенерировано",
   "profile.ui_sounds": "Звуки интерфейса",
+  "profile.first_name": "Имя",
+  "profile.last_name": "Фамилия",
   "profile.username_label": "Имя пользователя",
   "profile.vip_badge": "VIP",
   "profile.wallet_nav_desc": "Подключённые TON-кошельки, основной адрес и сценарий подключения.",

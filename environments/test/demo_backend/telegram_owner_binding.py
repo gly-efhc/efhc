@@ -14,6 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.database_core import get_session_factory
 from app.identity.auth_provider import AuthProvider
 from app.identity.telegram_init_data import VerifiedTelegramInitData
+from app.identity.telegram_profile import apply_telegram_display
 from app.identity.telegram_auth_session import (
     TELEGRAM_AUTH_SESSION_TTL,
     TelegramAccountResolution,
@@ -96,7 +97,9 @@ class DemoTelegramOwnerBindingService(TelegramAuthSessionService):
         # The signed Telegram initData has already passed HMAC + freshness.
         # Replay claim, identity binding, account and session share one tx.
         replay_event_id = await _claim_replay(session, verified.replay_key)
-        await _lock_user_by_global_id(session, global_id)
+        user = await _lock_user_by_global_id(session, global_id)
+        if verified.telegram_profile is not None:
+            apply_telegram_display(user, verified.telegram_profile)
         identity = UserIdentity(
             global_id=int(bound_global_id),
             provider=AuthProvider.TELEGRAM.value,

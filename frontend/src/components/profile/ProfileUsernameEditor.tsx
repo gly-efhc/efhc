@@ -13,7 +13,15 @@ import type { SyncSnapshot } from "../../services/snapshot.service";
 const usernameResponse = z.object({
   global_id: z.string().regex(/^\d{10}$/),
   username: z.string().nullable(),
+  first_name: z.string().nullish(),
+  last_name: z.string().nullish(),
+  telegram_username: z.string().nullish(),
 });
+type NameParts = { first: string; last: string };
+function partsOf(value: string): NameParts {
+  const [first = "", ...rest] = value.trim().split(" ");
+  return { first, last: rest.join(" ").trim() };
+}
 
 export function ProfileUsernameEditor({ confirmWithCheck = false, onConfirmed, onCancel, initialName = "" }: {
   confirmWithCheck?: boolean; onConfirmed?: () => void; onCancel?: () => void; initialName?: string;
@@ -27,20 +35,20 @@ export function ProfileUsernameEditor({ confirmWithCheck = false, onConfirmed, o
   const client = useQueryClient();
   const key = ["profile", owner, "username"] as const;
   const editorRef = useRef<HTMLDivElement>(null);
-  const [draft, setDraft] = useState<string | null>(null);
+  const [draft, setDraft] = useState<NameParts | null>(null);
   const [error, setError] = useState(false);
   const [saved, setSaved] = useState(false);
   const profile = useQuery({
     queryKey: key,
     ...pageEntryOptions(Boolean(owner)),
     queryFn: async ({ signal }) => {
-      const result = usernameResponse.parse(await apiRequest<unknown>("/profile/avatar/username", "GET", { signal }));
+      const result = usernameResponse.parse(await apiRequest<unknown>("/profile/avatar/username?include_fields=true", "GET", { signal }));
       if (result.global_id !== owner) throw new Error("PROFILE_OWNER_MISMATCH");
       return result;
     },
   });
   const save = useMutation({
-    mutationFn: async (name: string) => {
+    mutationFn: async (name: NameParts) => {
       const actor = getAuthAuthorizationHeader();
       const revision = getAuthSessionRevision();
       if (!owner || !actor || !canEdit) throw new Error("PROFILE_AUTH_REQUIRED");
@@ -48,11 +56,12 @@ export function ProfileUsernameEditor({ confirmWithCheck = false, onConfirmed, o
         && getAuthSessionRevision() === revision
         && getAuthAuthorizationHeader() === actor;
       const result = usernameResponse.parse(await apiRequest<unknown>("/profile/avatar/username", "PUT", {
-        body: { username: name },
+        body: { first_name: name.first, last_name: name.last },
         headers: { Authorization: actor },
         beforeSend: stillCurrent,
       }));
-      if (!stillCurrent() || result.global_id !== owner || result.username !== name) throw new Error("PROFILE_OWNER_MISMATCH");
+      const display = [name.first, name.last].filter(Boolean).join(" ");
+      if (!stillCurrent() || result.global_id !== owner || result.username !== display) throw new Error("PROFILE_OWNER_MISMATCH");
       return { result, stillCurrent };
     },
     onSuccess: async ({ result, stillCurrent }) => {
@@ -77,10 +86,12 @@ export function ProfileUsernameEditor({ confirmWithCheck = false, onConfirmed, o
     },
     onError: () => { if (activeOwner.current === owner) setError(true); },
   });
-  const value = draft ?? profile.data?.username ?? initialName;
-  const clean = value.trim();
-  const changed = draft !== null && clean !== (profile.data?.username ?? initialName).trim();
-  const canSave = Boolean(canEdit && profile.data && clean && changed && !save.isPending);
+  const fallback = partsOf(profile.data?.username ?? initialName);
+  const original = { first: profile.data?.first_name ?? fallback.first, last: profile.data?.last_name ?? fallback.last };
+  const value = draft ?? original;
+  const clean = { first: value.first.trim(), last: value.last.trim() };
+  const changed = draft !== null && (clean.first !== original.first || clean.last !== original.last);
+  const canSave = Boolean(canEdit && profile.data && clean.first && [clean.first, clean.last].filter(Boolean).join(" ").length <= 64 && changed && !save.isPending);
   // A tap outside cancels the draft without interfering with the tapped control.
   // Do not dismiss an already submitted operation until its server response.
   useEffect(() => {
@@ -93,16 +104,23 @@ export function ProfileUsernameEditor({ confirmWithCheck = false, onConfirmed, o
   }, [onCancel, save.isPending]);
   return (
     <div ref={editorRef} className="efhc-profile-inline-username" data-profile-username-inline="true">
-      <label className="sr-only" htmlFor="efhc-profile-username">{t("profile.username_label")}</label>
       <form className="efhc-profile-avatar-username-row" onSubmit={(event) => {
         event.preventDefault();
         if (!canSave) return;
         setError(false); setSaved(false); save.mutate(clean);
       }}>
-      <input id="efhc-profile-username" className="efhc-profile-avatar-url-input" type="text"
-        autoComplete="nickname" value={value} maxLength={64}
-        disabled={!canEdit || !profile.data || save.isPending}
-        onChange={(event) => { setDraft(event.target.value); setError(false); setSaved(false); }} />
+      <div className="grid min-w-0 gap-1">
+        <label className="sr-only" htmlFor="efhc-profile-first-name">{t("profile.first_name")}</label>
+        <input id="efhc-profile-first-name" className="efhc-profile-avatar-url-input" type="text"
+          autoComplete="given-name" placeholder={t("profile.first_name")} value={value.first} maxLength={64}
+          disabled={!canEdit || !profile.data || save.isPending}
+          onChange={(event) => { setDraft({ ...value, first: event.target.value }); setError(false); setSaved(false); }} />
+        <label className="sr-only" htmlFor="efhc-profile-last-name">{t("profile.last_name")}</label>
+        <input id="efhc-profile-last-name" className="efhc-profile-avatar-url-input" type="text"
+          autoComplete="family-name" placeholder={t("profile.last_name")} value={value.last} maxLength={64}
+          disabled={!canEdit || !profile.data || save.isPending}
+          onChange={(event) => { setDraft({ ...value, last: event.target.value }); setError(false); setSaved(false); }} />
+      </div>
       <div className="efhc-profile-avatar-url-actions">
         <button type={changed ? "submit" : "button"} disabled={changed ? !canSave : save.isPending}
           aria-label={t(changed ? "common.save" : "common.cancel")} title={t(changed ? "common.save" : "common.cancel")}
@@ -112,6 +130,11 @@ export function ProfileUsernameEditor({ confirmWithCheck = false, onConfirmed, o
         </button>
       </div>
       </form>
+      {profile.data?.telegram_username ? (
+        <div className="text-xs source-muted" data-profile-telegram-username="readonly">
+          Telegram: @{profile.data.telegram_username}
+        </div>
+      ) : null}
       <div aria-live="polite" className="text-xs" data-user-feedback-kind={error || profile.isError ? "error" : saved ? "neutral" : undefined}>
         {profile.isError ? t("common.load_error") : error ? t("common.error") : profile.isPending ? t("common.loading") : saved ? t("profile.username_saved") : null}
       </div>

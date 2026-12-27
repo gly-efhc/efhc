@@ -132,8 +132,9 @@ export async function verifyProfileTemplateActions(args){
   await username.waitFor({state:'visible'});
   await username.click();
   const editor=page.locator('[data-profile-username-inline="true"]');
-  await editor.locator('input').waitFor({state:'visible'});
-  await editor.locator('input').fill('Local edit preview');
+  await editor.locator('#efhc-profile-first-name').waitFor({state:'visible'});
+  await editor.locator('#efhc-profile-last-name').waitFor({state:'visible'});
+  await editor.locator('#efhc-profile-first-name').fill('Local edit preview');
   // Outside tap cancels; no production or synthetic write is submitted.
   await page.locator('[data-profile-global-id]').first().click();
   await username.waitFor({state:'visible'});

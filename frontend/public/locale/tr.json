@@ -488,6 +488,8 @@
   "profile.top_up_efhc_title": "EFHC yükle",
   "profile.total_generated": "Üretildi",
   "profile.ui_sounds": "Arayüz sesleri",
+  "profile.first_name": "Ad",
+  "profile.last_name": "Soyad",
   "profile.username_label": "Kullanıcı adı",
   "profile.vip_badge": "VIP",
   "profile.wallet_nav_desc": "Bağlı TON cüzdanları, birincil adres ve bağlantı akışı.",

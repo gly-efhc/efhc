@@ -126,7 +126,7 @@ def test_adapter_переводит_ошибку_hmac_verifier_fail_closed() -> 
 @pytest.mark.parametrize(
     ("metadata", "expected"),
     [
-        ({"username": "  signed_user  ", "first_name": "Display"}, "signed_user"),
+        ({"username": "  signed_user  ", "first_name": "Display"}, "Display"),
         ({"username": "", "first_name": "  Ada ", "last_name": " Lovelace "}, "Ada Lovelace"),
         ({"username": "x" * 65, "first_name": "Display"}, "Display"),
         ({"first_name": "x" * 65}, None),

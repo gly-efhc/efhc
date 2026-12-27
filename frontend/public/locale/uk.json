@@ -488,6 +488,8 @@
   "profile.top_up_efhc_title": "Поповнити EFHC",
   "profile.total_generated": "Згенеровано",
   "profile.ui_sounds": "Звуки інтерфейсу",
+  "profile.first_name": "Ім’я",
+  "profile.last_name": "Прізвище",
   "profile.username_label": "Ім’я користувача",
   "profile.vip_badge": "VIP",
   "profile.wallet_nav_desc": "Підключені TON-гаманці, основна адреса та сценарій підключення.",

@@ -28,6 +28,7 @@ from app.identity.account_registration import (
     resolve_referral_code,
 )
 from app.identity.auth_provider import AuthProvider
+from app.identity.telegram_profile import TelegramProfileFields, apply_telegram_display
 from app.identity.types import GlobalId, InvalidGlobalId
 from app.identity.telegram_channel import (
     resolve_verified_telegram_subject,
@@ -529,7 +530,11 @@ async def _create_bot_user_identity(
     global_id: int,
     tg_id: int,
     verified_at: datetime,
+    telegram_profile: TelegramProfileFields | None = None,
 ) -> None:
+    metadata: dict[str, object] = {"source": "telegram_bot_start", "cycle": 1685}
+    if telegram_profile is not None:
+        metadata = telegram_profile.metadata(metadata, verified_at)
     await referrals_crud.insert_provider_identity(
         db,
         global_id=int(global_id),
@@ -538,10 +543,7 @@ async def _create_bot_user_identity(
         provider_subject=str(int(tg_id)),
         status=UserIdentityStatus.ACTIVE.value,
         verified_at=verified_at,
-        provider_metadata={
-            "source": "telegram_bot_start",
-            "cycle": 1685,
-        },
+        provider_metadata=metadata,
     )
 
 
@@ -585,6 +587,28 @@ async def _verified_bot_owner(
     return GlobalId.from_database(value) if value is not None else None
 
 
+async def _sync_verified_bot_profile(
+    db: AsyncSession, *, global_id: GlobalId, tg_id: int,
+    telegram_profile: TelegramProfileFields | None,
+) -> None:
+    if telegram_profile is None:
+        return
+    from app.crud import provider_identity_crud as persistence
+    identity = await persistence.lock_provider_identity(
+        db, provider=AuthProvider.TELEGRAM.value,
+        tenant=USER_IDENTITY_DEFAULT_TENANT, provider_subject=str(tg_id),
+    )
+    if (identity is None or identity.global_id != global_id.value
+            or identity.status != UserIdentityStatus.ACTIVE.value
+            or not identity.is_verified):
+        return
+    user = await persistence.lock_account_user(db, global_id=global_id.value)
+    if user is None:
+        return
+    identity.provider_metadata = telegram_profile.metadata(identity.provider_metadata, datetime.now(UTC))
+    apply_telegram_display(user, telegram_profile)
+
+
 async def onboard_user_at_first_creation_in_transaction(
     db: AsyncSession,
     *,
@@ -593,6 +617,7 @@ async def onboard_user_at_first_creation_in_transaction(
     start_param: str | None = None,
     created_at: datetime | None = None,
     allow_registration: bool = True,
+    telegram_profile: TelegramProfileFields | None = None,
 ) -> ReferralOnboardingResult:
     """Verified bot ingress: normal entry or first immutable referral edge.
 
@@ -621,6 +646,9 @@ async def onboard_user_at_first_creation_in_transaction(
 
     existing = await _verified_bot_owner(db, tg_id=user_tg_id)
     if existing is not None:
+        await _sync_verified_bot_profile(
+            db, global_id=existing, tg_id=user_tg_id, telegram_profile=telegram_profile,
+        )
         return await _bot_referral_result(
             db, global_id=existing, created=False, start_param=start_param,
         )
@@ -664,7 +692,14 @@ async def onboard_user_at_first_creation_in_transaction(
                 global_id=registration.global_id.value,
                 tg_id=user_tg_id,
                 verified_at=created_at or datetime.now(tz=UTC),
+                telegram_profile=telegram_profile,
             )
+            if telegram_profile is not None:
+                from app.crud import provider_identity_crud as persistence
+                user = await persistence.lock_account_user(db, global_id=registration.global_id.value)
+                if user is None:
+                    raise RuntimeError("new_verified_bot_user_missing")
+                apply_telegram_display(user, telegram_profile, fresh=True)
             result = await _bot_referral_result(
                 db, global_id=registration.global_id, created=True,
                 start_param=start_param,
@@ -674,6 +709,9 @@ async def onboard_user_at_first_creation_in_transaction(
             raise
         existing = await _verified_bot_owner(db, tg_id=user_tg_id)
         if existing is not None:
+            await _sync_verified_bot_profile(
+                db, global_id=existing, tg_id=user_tg_id, telegram_profile=telegram_profile,
+            )
             return await _bot_referral_result(
                 db, global_id=existing, created=False, start_param=start_param,
             )
@@ -690,6 +728,9 @@ async def onboard_user_at_first_creation_in_transaction(
         existing = await _verified_bot_owner(db, tg_id=user_tg_id)
         if existing is None:
             raise
+        await _sync_verified_bot_profile(
+            db, global_id=existing, tg_id=user_tg_id, telegram_profile=telegram_profile,
+        )
         return await _bot_referral_result(
             db, global_id=existing, created=False, start_param=start_param,
         )

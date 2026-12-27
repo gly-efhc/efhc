@@ -7,6 +7,7 @@ from app.crud.temporal_energy_projection import project_owner_generation
 from app.deps import d8
 from app.lib.time import utcnow
 from app.identity.account_registration import AccountRegistrationError, normalize_username
+from app.identity.telegram_profile import split_display_name
 from app.schemas.user_profile_api_schemas import UserProfileOut
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -45,6 +46,42 @@ async def read_profile_username(db: AsyncSession, *, global_id: int) -> str | No
     if user is None or user.is_active is not True:
         raise ProfileUsernameError("profile_unavailable")
     return user.username
+
+
+async def read_profile_name_details(db: AsyncSession, *, global_id: int) -> dict:
+    user = await user_crud.get_user_by_global_id(db, global_id=global_id)
+    if user is None or user.is_active is not True:
+        raise ProfileUsernameError("profile_unavailable")
+    meta = user.meta or {}
+    default_first, default_last = split_display_name(user.username)
+    raw = await user_crud.read_verified_telegram_profile_metadata(db, global_id=global_id) or {}
+    return {
+        "username": user.username,
+        "first_name": meta.get("profile_first_name", default_first),
+        "last_name": meta.get("profile_last_name", default_last),
+        "telegram_username": raw.get("username") if isinstance(raw.get("username"), str) else None,
+    }
+
+
+async def update_profile_name_parts(
+    db: AsyncSession, *, global_id: int, first_name: str, last_name: str,
+) -> dict:
+    first, last = first_name.strip(), last_name.strip()
+    if not first or "\x00" in first or "\x00" in last:
+        raise ProfileUsernameError("username_required")
+    try:
+        normalize_username(" ".join(part for part in (first, last) if part))
+    except AccountRegistrationError as exc:
+        raise ProfileUsernameError("username_too_long") from exc
+    saved = await user_crud.set_profile_name_parts(
+        db, global_id=global_id, first_name=first, last_name=last,
+    )
+    if saved is None:
+        raise ProfileUsernameError("profile_unavailable")
+    raw = await user_crud.read_verified_telegram_profile_metadata(db, global_id=global_id) or {}
+    await db.commit()
+    return {"username": saved, "first_name": first, "last_name": last,
+            "telegram_username": raw.get("username") if isinstance(raw.get("username"), str) else None}
 
 
 async def update_profile_username(

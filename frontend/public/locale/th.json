@@ -488,6 +488,8 @@
   "profile.top_up_efhc_title": "เติม EFHC",
   "profile.total_generated": "พลังงานที่ผลิตได้",
   "profile.ui_sounds": "เสียงอินเทอร์เฟซ",
+  "profile.first_name": "ชื่อ",
+  "profile.last_name": "นามสกุล",
   "profile.username_label": "ชื่อผู้ใช้",
   "profile.vip_badge": "VIP",
   "profile.wallet_nav_desc": "กระเป๋าเงิน TON ที่เชื่อมต่อ ที่อยู่หลัก และขั้นตอนการเชื่อมต่อ",

@@ -16,9 +16,11 @@ from app.identity.user_identities_storage_contract import (
     USER_IDENTITY_DEFAULT_TENANT,
 )
 from app.models.identity_models import UserIdentity
+from app.identity.telegram_profile import split_display_name
 from app.models.user_models import User
 from app.models.wallets_models import WalletBinding
-from sqlalchemy import Select, and_, exists, func, or_, select, text, update
+from sqlalchemy import Select, and_, cast, exists, func, or_, select, text, update
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger(__name__)
@@ -99,17 +101,55 @@ async def get_user_by_telegram_subject(
 
 
 # ======================================================================
-async def set_profile_username(
-    db: AsyncSession, *, global_id: int, username: str,
+async def set_profile_name_parts(
+    db: AsyncSession, *, global_id: int, first_name: str, last_name: str,
 ) -> str | None:
-    """Write only the active owning user's display name; caller commits."""
+    """Only the owner's display projection and two editable name fields."""
+    username = " ".join(part for part in (first_name, last_name) if part)
+    patch = {
+        "profile_first_name": first_name,
+        "profile_last_name": last_name,
+        "profile_name_source": "manual",
+    }
     stmt = (
         update(User)
         .where(User.global_id == global_id, User.is_active.is_(True))
-        .values(username=username)
+        .values(username=username, meta=func.coalesce(User.meta, cast({}, JSONB)).op("||")(cast(patch, JSONB)))
         .returning(User.username)
     )
     return (await db.execute(stmt)).scalar_one_or_none()
+
+
+async def set_profile_username(
+    db: AsyncSession, *, global_id: int, username: str,
+) -> str | None:
+    """Compatibility path: retain the editable name, never write a Telegram login."""
+    first, last = split_display_name(username)
+    # Preserve the prior exact full-name contract even for internal spacing.
+    patch = {"profile_first_name": first, "profile_last_name": last, "profile_name_source": "manual"}
+    stmt = (
+        update(User)
+        .where(User.global_id == global_id, User.is_active.is_(True))
+        .values(username=username, meta=func.coalesce(User.meta, cast({}, JSONB)).op("||")(cast(patch, JSONB)))
+        .returning(User.username)
+    )
+    return (await db.execute(stmt)).scalar_one_or_none()
+
+
+async def read_verified_telegram_profile_metadata(db: AsyncSession, *, global_id: int) -> dict | None:
+    return await db.scalar(
+        select(UserIdentity.provider_metadata)
+        .where(
+            UserIdentity.global_id == global_id,
+            UserIdentity.provider == AuthProvider.TELEGRAM.value,
+            UserIdentity.provider_tenant == USER_IDENTITY_DEFAULT_TENANT,
+            UserIdentity.is_verified.is_(True),
+            UserIdentity.status == "active",
+            UserIdentity.verified_at.is_not(None),
+        )
+        .order_by(UserIdentity.is_primary.desc(), UserIdentity.id)
+        .limit(1)
+    )
 
 
 # ======================================================================
