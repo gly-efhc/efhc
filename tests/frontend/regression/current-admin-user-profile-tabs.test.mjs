@@ -101,4 +101,8 @@ test("Admin selected profile name and verified public social handle table are se
  assert.match(source,/data-admin-social-handles="true"/);
  assert.match(source,/social_handles/);
  assert.match(source,/publicSocialHandles\.length > 0/);
+ assert.match(source,/Сгенерировано · kWh<\/span>/);
+ assert.match(source,/Доступно · kWh<\/span>/);
+ const stats=source.slice(source.indexOf('data-admin-user-profile-stats="true"'),source.indexOf('Данные профиля'));
+ assert.doesNotMatch(stats,/<small>kWh<\/small>/);
 });

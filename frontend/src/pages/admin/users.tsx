@@ -704,8 +704,8 @@ function AdminUsersContent({ adminOwner }: { adminOwner: GlobalId | null }) {
         <div className="grid gap-3">
           <div className="efhc-admin-user-stat-grid" data-admin-user-profile-stats="true">
             <article><span ref={fitAdminLabel}>Активные панели</span><strong ref={fitAdminLabel}>{selected ? String(selected.active_panels_count) : "—"}</strong></article>
-            <article><span ref={fitAdminLabel}>Сгенерировано</span><strong ref={fitAdminLabel}>{selected ? format8(selected.total_generated_kwh) : "—"}</strong><small>kWh</small></article>
-            <article><span ref={fitAdminLabel}>Доступно</span><strong ref={fitAdminLabel}>{selected ? format8(selected.available_kwh) : "—"}</strong><small>kWh</small></article>
+            <article><span ref={fitAdminLabel}>Сгенерировано · kWh</span><strong ref={fitAdminLabel}>{selected ? format8(selected.total_generated_kwh) : "—"}</strong></article>
+            <article><span ref={fitAdminLabel}>Доступно · kWh</span><strong ref={fitAdminLabel}>{selected ? format8(selected.available_kwh) : "—"}</strong></article>
           </div>
           <section className="efhc-card p-3.5 efhc-admin-user-profile-data-static" data-eam-family="EAM-ADMIN-007">
             <div className="efhc-admin-user-section-title">Данные профиля</div>
