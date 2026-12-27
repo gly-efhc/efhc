@@ -25,14 +25,24 @@ jobs:
     steps:
       - name: Wake TEST with a single health request
         shell: bash
+        env:
+          EFHC_TEST_API_ORIGIN: ${{ vars.EFHC_BACKEND_API_ORIGIN || vars.EFHC_DEMO_API_ORIGIN }}
         run: |
           set -euo pipefail
           printf 'EFHC_TEST_WAKE_START_UTC=%s\n' "$(date -u +%FT%TZ)"
+          # The shared Pages origin must still be the OWNER-approved TEST service.
+          # Fail closed if it changes, including to production; no legacy host identifier.
+          origin="${EFHC_TEST_API_ORIGIN%/}"
+          actual="$(printf '%s' "$origin" | sha256sum | cut -d ' ' -f 1)"
+          if [[ "$actual" != 'c019388dc9065a82aeada1e09acc229f4a3d151d184d7b4ca144ca2daad2492a' ]]; then
+            echo 'EFHC_TEST_WAKE_ORIGIN_MISMATCH: not the approved TEST service'
+            exit 1
+          fi
           result="$RUNNER_TEMP/efhc-test-wake.json"
           status="$(curl --silent --show-error --connect-timeout 15 --max-time 180 \
             --header 'Cache-Control: no-cache' \
             --output "$result" --write-out '%{http_code}' \
-            'https://efhc-cycle0032-demo-api.onrender.com/meta/health_db')"
+            "$origin/meta/health_db")"
           printf 'EFHC_TEST_WAKE_HTTP=%s\n' "$status"
           if [[ "$status" != 200 ]]; then
             exit 1
