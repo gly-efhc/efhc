@@ -294,9 +294,14 @@ test("OWNER Withdraw uses normal, square and additional row presentation, retiri
 });
 
 
-test("OWNER Profile retains only original and square templates",()=>{
- assert.deepEqual(json(registry.INTERFACE_VARIANT_REGISTRY.PM),["PM-01","PM-24"]);
- assert.equal(registry.resolveInterfaceVariantStyle("PM","PM-24"),"PM-01");
- assert.equal(registry.getInterfaceVariantAuthoredSlotCount("PM"),2);
- for(let i=2;i<=13;i++)assert.equal(registry.normalizeInterfaceVariant("PM","PM-"+String(i).padStart(2,"0")),"PM-01");
+test("OWNER Profile retains original and square templates plus six review candidates",()=>{
+ const variants=["PM-01","PM-02","PM-03","PM-04","PM-05","PM-06","PM-07","PM-24"];
+ assert.deepEqual(json(registry.INTERFACE_VARIANT_REGISTRY.PM),variants);
+ assert.equal(registry.getInterfaceVariantAuthoredSlotCount("PM"),8);
+ for(const variant of variants){
+  assert.equal(registry.normalizeInterfaceVariant("PM",variant),variant);
+  assert.equal(registry.resolveInterfaceVariantStyle("PM",variant),"PM-01");
+  assert.equal(registry.isSquareInterfaceVariant("PM",variant),variant==="PM-24");
+ }
+ for(let i=8;i<=13;i++)assert.equal(registry.normalizeInterfaceVariant("PM","PM-"+String(i).padStart(2,"0")),"PM-01");
 });
