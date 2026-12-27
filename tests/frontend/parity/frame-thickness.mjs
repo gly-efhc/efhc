@@ -103,7 +103,7 @@ export async function verifyFrameThickness(page,{base}) {
   for(const r of admin){
     assertOnePixel(r.border,r.kind+' selected left border');
     assert.ok(!/\b0px\s+0px\s+0px\s+[23]px\b/.test(r.shadow),'Rigid extra shadow on '+r.kind+': '+r.shadow);
-    assert.ok(r.shadow!=='none','Selected Admin card lost soft glow');
+    assert.equal(r.shadow,'none','OWNER Q1345: selected Admin card must not glow');
     cases.push({surface:'Admin selected',...r});
   }
 
