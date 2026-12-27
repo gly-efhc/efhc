@@ -23,7 +23,7 @@ import {
   GameStatsGrid,
 } from "../components/ui/GameShell";
 import { cmp8, format8, fromScaledBigint, sumScaledDown } from "../lib/format";
-import { exactD8, generationBreakdownD8 } from "../lib/energyProjection";
+import { exactD8, panelGenerationViewD8 } from "../lib/energyProjection";
 import generationStyles from "../styles/panels-generation-breakdown.module.css";
 import { telegramMainButtonSet } from "../lib/telegram";
 import { useInterfaceCustomization } from
@@ -69,22 +69,51 @@ export default function PanelsPage(props: {
     ? props.snap?.panels.active_count ?? null
     : summary?.active_count ?? null;
   const genPerSecEffective = meta?.gen_per_sec_effective ?? null;
-  const generationRows = useMemo(() => {
-    if (!profile || activePanels === null) return [];
-    return generationBreakdownD8(activePanels, profile.is_vip,
+  const generationView = useMemo(() => {
+    if (!profile) return null;
+    return panelGenerationViewD8(activePanels ?? 0, profile.is_vip,
       exactD8(profile.gen_per_sec_base), exactD8(profile.gen_per_sec_vip), continuation,
     );
   }, [profile, activePanels, continuation]);
-  const generationDisplay = generationRows.length ? (
-    <span className={generationStyles.breakdown}>
+  const generationRows = generationView?.groups ?? [];
+  const vipContent = profile?.is_vip === true;
+  const generationLabel = t(vipContent ? "panels.generation_per_panel" : "panels.active_generation");
+  const activeDisplay = generationRows.length ? (
+    <span className={generationStyles.breakdown} data-panel-metric="active">
+      <span className={generationStyles.mainValue}>{activePanels}</span>
       {generationRows.map(row => (
-        <span key={row.tier} className={generationStyles.row}>
-          <span className={generationStyles.group}>{row.tier} · {row.count} =</span>
-          <span className={generationStyles.subtotal}><span>{format8(fromScaledBigint(row.subtotal, 8))}</span> kWh/s</span>
+        <span key={row.tier} className={generationStyles.row} data-panel-group={row.tier}>
+          <span className={generationStyles.group}>{row.tier}</span>
+          <span className={generationStyles.number}>{row.count}</span>
         </span>
       ))}
     </span>
-  ) : "—";
+  ) : activePanels ?? "—";
+  const generationDisplay = generationRows.length ? (
+    <span className={generationStyles.breakdown} data-panel-metric="per-panel">
+      {generationRows.map(row => (
+        <span key={row.tier} className={generationStyles.row} data-panel-group={row.tier}>
+          <span className={generationStyles.group}>{row.tier}</span>
+          <span className={generationStyles.subtotal}><span>{format8(fromScaledBigint(row.perPanel, 8))}</span> kWh/s</span>
+        </span>
+      ))}
+    </span>
+  ) : generationView ? `${format8(fromScaledBigint(generationView.singleRate, 8))} kWh/s` : "—";
+  const effectiveDisplay = genPerSecEffective === null ? "—" : `${format8(genPerSecEffective)} kWh/s`;
+  const totalDisplay = generationRows.length ? (
+    <span className={generationStyles.breakdown} data-panel-metric="total">
+      {generationRows.map(row => (
+        <span key={row.tier} className={generationStyles.row} data-panel-group={row.tier}>
+          <span className={generationStyles.group}>{row.tier}</span>
+          <span className={generationStyles.number}>{format8(fromScaledBigint(row.subtotal, 8))}</span>
+        </span>
+      ))}
+      <span className={generationStyles.totalRow}>
+        <span>{t("panels.generation_total_short")}</span>
+        <span className={generationStyles.subtotal}>{effectiveDisplay}</span>
+      </span>
+    </span>
+  ) : effectiveDisplay;
   const generationTier = profile?.is_vip ? "VIP" : "BASE";
   const activating = activationMutation.isPending;
   const [pendingPurchaseKey, setPendingPurchaseKey] = useState<string | null>(null);
@@ -193,7 +222,8 @@ export default function PanelsPage(props: {
         <section
           ref={heroSurface.ref}
           {...heroSurface.handlers}
-          className="panels-hero efhc-panels-source-hero"
+          className={`panels-hero efhc-panels-source-hero ${vipContent ? generationStyles.vipHero : ""}`}
+          data-panels-generation-mode={vipContent ? "vip" : "base"}
           id="panelsHero"
           data-panels-hero-source="panelsHero"
           data-ph={heroSurface.variant}
@@ -213,15 +243,15 @@ export default function PanelsPage(props: {
           <div className="panels-stats">
             <div className="panels-stat">
               <div ref={fitMetricLabel} className="panels-stat-label">{t("panels.active_count")}</div>
-              <div className="panels-stat-value panels-number">{activePanels ?? "—"}</div>
+              <div className="panels-stat-value panels-number">{activeDisplay}</div>
             </div>
             <div className="panels-stat">
-              <div ref={fitMetricLabel} className="panels-stat-label">{t("panels.active_generation")}</div>
+              <div ref={fitMetricLabel} className="panels-stat-label">{generationLabel}</div>
               <div className="panels-stat-value panels-number">{generationDisplay}</div>
             </div>
             <div className="panels-stat">
               <div ref={fitMetricLabel} className="panels-stat-label">{t("panels.effective_rate")}</div>
-              <div className="panels-stat-value panels-number">{genPerSecEffective === null ? "—" : `${format8(genPerSecEffective)} kWh/s`}</div>
+              <div className="panels-stat-value panels-number">{totalDisplay}</div>
             </div>
           </div>
         </section>
@@ -229,7 +259,8 @@ export default function PanelsPage(props: {
         <GameHero
           ref={heroSurface.ref}
           {...heroSurface.handlers}
-          className="efhc-panels-hero"
+          className={`efhc-panels-hero ${vipContent ? generationStyles.vipHero : ""}`}
+          data-panels-generation-mode={vipContent ? "vip" : "base"}
           data-hero-row-layout={rowLayout}
           data-panels-hero-source="panelsHero"
           data-ph={heroSurface.variant}
@@ -254,19 +285,15 @@ export default function PanelsPage(props: {
           <GameStatsGrid>
             <GameStat
               label={t("panels.active_count")}
-              value={activePanels ?? "—"}
+              value={activeDisplay}
             />
             <GameStat
-              label={t("panels.active_generation")}
+              label={generationLabel}
               value={generationDisplay}
             />
             <GameStat
               label={t("panels.effective_rate")}
-              value={
-                genPerSecEffective === null
-                  ? "—"
-                  : `${format8(genPerSecEffective)} kWh/s`
-              }
+              value={totalDisplay}
             />
           </GameStatsGrid>
         </GameHero>

@@ -228,6 +228,8 @@
   "panels.active_count": "Cantidad activa",
   "panels.active_empty_detail": "Aún no hay paneles activos. Activa un panel para empezar a generar energía.",
   "panels.active_generation": "Generación",
+  "panels.generation_per_panel": "Generación por panel",
+  "panels.generation_total_short": "Total",
   "panels.archive_empty_detail": "Los paneles archivados aparecerán aquí cuando termine su período de actividad.",
   "panels.archived": "Archivo",
   "panels.buy_panel": "Activar panel",

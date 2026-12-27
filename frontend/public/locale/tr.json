@@ -228,6 +228,8 @@
   "panels.active_count": "Aktif sayısı",
   "panels.active_empty_detail": "Henüz etkin panel yok. Enerji üretmeye başlamak için bir paneli etkinleştirin.",
   "panels.active_generation": "Üretim",
+  "panels.generation_per_panel": "Panel başına üretim",
+  "panels.generation_total_short": "Toplam",
   "panels.archive_empty_detail": "Arşivlenen paneller etkinlik süresi bittikten sonra burada görünür.",
   "panels.archived": "Arşiv",
   "panels.buy_panel": "Paneli etkinleştir",

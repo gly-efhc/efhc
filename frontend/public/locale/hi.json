@@ -228,6 +228,8 @@
   "panels.active_count": "सक्रिय पैनलों की संख्या",
   "panels.active_empty_detail": "अभी कोई पैनल सक्रिय नहीं है। ऊर्जा उत्पादन शुरू करने के लिए एक पैनल सक्रिय करें।",
   "panels.active_generation": "उत्पादन",
+  "panels.generation_per_panel": "प्रति पैनल उत्पादन",
+  "panels.generation_total_short": "कुल",
   "panels.archive_empty_detail": "गतिविधि अवधि समाप्त होने के बाद संग्रहीत पैनल यहाँ दिखेंगे।",
   "panels.archived": "संग्रह",
   "panels.buy_panel": "पैनल सक्रिय करें",

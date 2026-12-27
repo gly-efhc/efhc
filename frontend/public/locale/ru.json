@@ -228,6 +228,8 @@
   "panels.active_count": "Активных",
   "panels.active_empty_detail": "Активных панелей пока нет. Активируйте панель, чтобы начать генерацию энергии.",
   "panels.active_generation": "Генерация",
+  "panels.generation_per_panel": "Генерация 1 панели",
+  "panels.generation_total_short": "Всего",
   "panels.archive_empty_detail": "Архивные панели появятся здесь после завершения периода активности.",
   "panels.archived": "Архив",
   "panels.buy_panel": "Активировать панель",
