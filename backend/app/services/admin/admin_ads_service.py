@@ -16,12 +16,13 @@ from app.models.ads_models import AdAdminAuditLog, AdProviderConfig
 from app.services.ads.config_service import (
     decrypt_secret_config,
     encrypt_secret_config,
-    load_all_provider_configs,
     load_provider_config,
     public_admin_view,
 )
 from app.services.ads.provider_registry import (
     PROVIDER_DESCRIPTORS,
+    PENDING_PROVIDER_DESCRIPTORS,
+    TON_PROVIDER_CODES,
     get_descriptor,
 )
 from app.crud.admin import admin_ads_crud as crud
@@ -84,8 +85,9 @@ async def _audit(
 
 
 async def list_providers(db: AsyncSession) -> list[dict[str, Any]]:
-    configs = await load_all_provider_configs(db)
-    return [public_admin_view(item) for item in configs]
+    codes = (*TON_PROVIDER_CODES, "builtin_timer")
+    configs = [await load_provider_config(db, code) for code in codes]
+    return [public_admin_view(item) for item in sorted(configs, key=lambda item: (item.priority, item.code))]
 
 
 async def get_provider(db: AsyncSession, code: str) -> dict[str, Any]:
@@ -99,7 +101,7 @@ async def _get_or_create_row(db: AsyncSession, code: str) -> AdProviderConfig:
     ).scalar_one_or_none()
     if row is not None:
         return row
-    order = list(PROVIDER_DESCRIPTORS)
+    order = list(PROVIDER_DESCRIPTORS) + list(PENDING_PROVIDER_DESCRIPTORS)
     row = AdProviderConfig(
         code=descriptor.code,
         display_name=descriptor.display_name,
@@ -145,7 +147,7 @@ async def save_provider(
     row = await _get_or_create_row(db, descriptor.code)
 
     if enabled is not None:
-        row.enabled = bool(enabled)
+        row.enabled = bool(enabled) and descriptor.code not in PENDING_PROVIDER_DESCRIPTORS
     if priority is not None:
         if int(priority) < 0:
             raise ValueError("INVALID_PRIORITY")

@@ -168,8 +168,76 @@ PRODUCTION_PROVIDER_CODES: Final[tuple[str, ...]] = (
 )
 
 
+# The approved Admin catalog is independent of historical/runtime providers.
+# Pending cards are configuration only; no SDK or reward authority is implied.
+PENDING_PROVIDER_DESCRIPTORS: Final[dict[str, ProviderDescriptor]] = {
+    "gigapub": ProviderDescriptor(
+        code="gigapub",
+        display_name="GigaPub",
+        capabilities=frozenset({"miniapp", "rewarded"}),
+        public_fields=("project_id", "partner_id",),
+        secret_fields=("api_key",),
+        env_fields={},
+        verification_level="D",
+        verification_mode="publisher_contract_required",
+        required_public_fields=("project_id",),
+        required_secret_fields=(),
+        official_contract_status="PENDING_RUNTIME_INTEGRATION",
+        note="Подключение через кабинет; https://docs.giga.pub/integration-guide.html",
+    ),
+    "cleanads": ProviderDescriptor(
+        code="cleanads",
+        display_name="CleanAds",
+        capabilities=frozenset({"miniapp", "rewarded"}),
+        public_fields=("placement_id",),
+        secret_fields=("callback_secret",),
+        env_fields={},
+        verification_level="D",
+        verification_mode="publisher_contract_required",
+        required_public_fields=("placement_id",),
+        required_secret_fields=("callback_secret",),
+        official_contract_status="PENDING_RUNTIME_INTEGRATION",
+        note="Подключение через кабинет; https://cleanads.ai/docs",
+    ),
+    "adloop": ProviderDescriptor(
+        code="adloop",
+        display_name="Adloop",
+        capabilities=frozenset({"miniapp", "rewarded"}),
+        public_fields=("ad_unit_id",),
+        secret_fields=(),
+        env_fields={},
+        verification_level="D",
+        verification_mode="publisher_contract_required",
+        required_public_fields=("ad_unit_id",),
+        required_secret_fields=(),
+        official_contract_status="PENDING_RUNTIME_INTEGRATION",
+        note="Подключение через кабинет; https://adloopnetwork.com/guide",
+    ),
+    "adsun": ProviderDescriptor(
+        code="adsun",
+        display_name="Adsun",
+        capabilities=frozenset({"miniapp", "rewarded"}),
+        public_fields=("reward_block_id",),
+        secret_fields=("postback_secret",),
+        env_fields={},
+        verification_level="D",
+        verification_mode="publisher_contract_required",
+        required_public_fields=("reward_block_id",),
+        required_secret_fields=("postback_secret",),
+        official_contract_status="PENDING_RUNTIME_INTEGRATION",
+        note="Подключение через кабинет; https://adsun.io/sdk",
+    ),
+}
+
+TON_PROVIDER_CODES: Final[tuple[str, ...]] = (
+    "adsgram", "monetag", "adexium", "gigapub", "cleanads", "adloop", "adsun",
+)
+
+
 def get_descriptor(code: str) -> ProviderDescriptor:
     key = str(code or "").strip().lower()
+    if key in PENDING_PROVIDER_DESCRIPTORS:
+        return PENDING_PROVIDER_DESCRIPTORS[key]
     try:
         return PROVIDER_DESCRIPTORS[key]
     except KeyError as exc:

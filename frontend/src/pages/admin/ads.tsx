@@ -133,6 +133,11 @@ const FIELD_LABELS: Record<string, string> = {
   report_tag_ids: "ID рекламных тегов проекта",
   report_widget_id: "Числовой ID площадки для статистики",
   postback_secret: "Секрет обратного уведомления",
+  project_id: "Идентификатор проекта",
+  partner_id: "Идентификатор партнёра для статистики",
+  placement_id: "Идентификатор размещения",
+  ad_unit_id: "Идентификатор рекламного блока",
+  callback_secret: "Секрет обратного уведомления",
   min_view_sec: "Минимальное время просмотра",
   secret: "Технический секрет",
 };
@@ -142,7 +147,8 @@ function neededConnectionField(provider: ProviderRow, field: ConfigField): boole
     (field.name === "bot_block_id" || field.name === "bot_token")) ||
     (provider.code === "admaven" && ["api_key", "report_tag_ids"].includes(field.name)) ||
     (provider.code === "adexium" && ["api_key", "report_widget_id"].includes(field.name)) ||
-    (provider.code === "richads" && field.name === "api_key");
+    (provider.code === "richads" && field.name === "api_key") ||
+    (provider.code === "gigapub" && ["partner_id", "api_key"].includes(field.name));
 }
 
 function editFromProvider(provider: ProviderRow): ProviderEdit {
@@ -413,11 +419,11 @@ export default function AdminAdsPage() {
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <strong className="block">{selected.title}</strong>
                     <span className="text-xs efhc-text-muted">
-                      {selected.contract_status === "CABINET_CONTRACT_REQUIRED" ? "Требуется подтверждённая интеграция" : !selected.is_configured ? "Требуется настройка" : healthLabel(selected.health)}
+                      {["CABINET_CONTRACT_REQUIRED", "PENDING_RUNTIME_INTEGRATION"].includes(selected.contract_status) ? "Требуется подтверждённая интеграция" : !selected.is_configured ? "Требуется настройка" : healthLabel(selected.health)}
                     </span>
                   </div>
 
-                  <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={edit.enabled} onChange={(e) => setEdit({ ...edit, enabled: e.target.checked })} />Включить сервис</label>
+                  <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={edit.enabled} disabled={selected.contract_status === "PENDING_RUNTIME_INTEGRATION"} onChange={(e) => setEdit({ ...edit, enabled: e.target.checked })} />Включить сервис</label>
 
                   <div className="grid gap-3" data-admin-ads-api-connection-panel={selected.code} data-admin-flat-group="true">
                     {publicFields.map((field) => (
