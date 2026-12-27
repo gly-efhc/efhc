@@ -500,7 +500,7 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
   function renderReferencePrice(item: BrowserShopCatalogItem, method: PayMethod) {
     const reference = referencePriceAmount(item, method);
     if (reference === null) return null;
-    return <small className="efhc-shop-reference-price">{t("portal.browser_shop.price_label")}: <s>{reference.amount}</s>
+    return <small className="efhc-shop-reference-price"><s>{reference.amount}</s>
       {reference.discount !== "0" ? <strong className="efhc-shop-discount"> −{reference.discount}%</strong> : null}</small>;
   }
   const router = useRouter();
@@ -1852,7 +1852,7 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
                   const available = Boolean(item && methodAllowed(item, globalMethod));
                   const enabled = available && !busy && !purchaseBlocked;
                   const displayTitle = `${amount} EFHCm`;
-                  return <button key={amount} type="button" className="efhc-shop-text-product" data-checkout-sku={item?.sku || `EFHC_PACKAGE_${amount}`} data-browser-shop-pay-method={globalMethod} data-browser-shop-package-slot={amount} disabled={!enabled} onClick={() => { if (item) openCheckout({ item, method: globalMethod }); }}><span className="efhc-shop-product-main"><img className="efhc-shop-package-thumb" src="/assets/efhc/efhc_coin_256.png" alt="" /><span className="efhc-shop-product-copy"><strong>{displayTitle}</strong><small>{item ? localized(item, "description", t("portal.browser_shop.package_default_subtitle")) : t("portal.browser_shop.package_default_subtitle")}</small></span></span><span className="efhc-shop-product-price"><small>{methodLabel(globalMethod)}</small><b>{item && available ? priceAmountOnly(item, globalMethod) : t("portal.browser_shop.unavailable")}</b>{item && available ? renderReferencePrice(item, globalMethod) : null}{enabled ? <span className="efhc-shop-product-buy-action">{t("shop_ui.buy")}</span> : null}</span></button>;
+                  return <button key={amount} type="button" className="efhc-shop-text-product" data-checkout-sku={item?.sku || `EFHC_PACKAGE_${amount}`} data-browser-shop-pay-method={globalMethod} data-browser-shop-package-slot={amount} disabled={!enabled} onClick={() => { if (item) openCheckout({ item, method: globalMethod }); }}><span className="efhc-shop-product-main"><img className="efhc-shop-package-thumb" src="/assets/efhc/efhc_coin_256.png" alt="" /><span className="efhc-shop-product-copy"><strong>{displayTitle}</strong><small>{item ? localized(item, "description", t("portal.browser_shop.package_default_subtitle")) : t("portal.browser_shop.package_default_subtitle")}</small></span></span><span className="efhc-shop-product-price"><small data-shop-price-currency="true">{t("portal.browser_shop.price_label")} {methodLabel(globalMethod)}</small><b>{item && available ? priceAmountOnly(item, globalMethod) : t("portal.browser_shop.unavailable")}</b>{item && available ? renderReferencePrice(item, globalMethod) : null}{enabled ? <span className="efhc-shop-product-buy-action">{t("shop_ui.buy")}</span> : null}</span></button>;
                 })}
                 {(() => {
                   const item = packageCatalog.find(isCustomEfhcPackage) || null;
@@ -1868,8 +1868,8 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
             <div className="efhc-shop-catalog-heading"><figure className="efhc-shop-catalog-visual is-nft" data-vip-display-number="0000-unavailable"><img src={VIP_0000_IMAGE} alt="EFHC VIP NFT 0000" referrerPolicy="no-referrer" onError={(event) => { const image = event.currentTarget; if (image.dataset.fallback === "true") return; image.dataset.fallback = "true"; image.src = "/assets/efhc/efhc_coin_256.png"; }} /><figcaption>EFHC VIP NFT · 0000</figcaption></figure><header className="efhc-shop-catalog-heading-copy"><span>VIP NFT</span><h2 id="vipTitle">EFHC VIP NFT</h2></header></div>
             <div className="efhc-shop-catalog-copy">
               <div className="efhc-shop-vip-modes">
-                <button type="button" className="efhc-shop-text-product" data-shop-vip-buy="any" disabled={!vipAnyItem || !methodAllowed(vipAnyItem, globalMethod) || busy || purchaseBlocked} onClick={() => { if (vipAnyItem) openCheckout({ item: vipAnyItem, method: globalMethod, vipMode: "any" }); }}><span className="efhc-shop-product-copy"><strong>{t("portal.browser_shop.vip_any_title")}</strong><small>{t("portal.browser_shop.vip_any_detail")}</small></span><span className="efhc-shop-product-price"><small>{methodLabel(globalMethod)}</small><b>{vipAnyItem && methodAllowed(vipAnyItem, globalMethod) ? priceAmountOnly(vipAnyItem, globalMethod) : t("portal.browser_shop.unavailable")}</b>{vipAnyItem && methodAllowed(vipAnyItem, globalMethod) && !busy && !purchaseBlocked ? <span className="efhc-shop-product-buy-action">{t("shop_ui.buy")}</span> : null}</span></button>
-                <button type="button" className="efhc-shop-text-product" data-shop-vip-buy="selected" data-shop-vip-empty={!canBuySelectedVip} data-shop-vip-frame={vipFrameHighlight && canPromptVipSelection} disabled={purchaseBlocked || (!canBuySelectedVip && !canPromptVipSelection)} onClick={activateSelectedVipCard}><span className="efhc-shop-product-copy"><strong>{t("portal.browser_shop.vip_select_title")}</strong><small>{t("portal.browser_shop.vip_select_detail")}</small></span><span className="efhc-shop-product-price"><small>{methodLabel(globalMethod)}</small><b>{vipSelectedPriceItem && selectedVipAvailable ? priceAmountOnly(vipSelectedPriceItem, globalMethod) : t("portal.browser_shop.unavailable")}</b><span className="efhc-shop-vip-buy-row"><small data-shop-vip-selection>{selectedVipEntry ? `#${selectedVipEntry.number}` : "—"}</small>{!purchaseBlocked && (canBuySelectedVip || canPromptVipSelection) ? <span className="efhc-shop-product-buy-action">{t("shop_ui.buy")}</span> : null}</span></span></button>
+                <button type="button" className="efhc-shop-text-product" data-shop-vip-buy="any" disabled={!vipAnyItem || !methodAllowed(vipAnyItem, globalMethod) || busy || purchaseBlocked} onClick={() => { if (vipAnyItem) openCheckout({ item: vipAnyItem, method: globalMethod, vipMode: "any" }); }}><span className="efhc-shop-product-copy"><strong>{t("portal.browser_shop.vip_any_title")}</strong><small>{t("portal.browser_shop.vip_any_detail")}</small></span><span className="efhc-shop-product-price"><small data-shop-price-currency="true">{t("portal.browser_shop.price_label")} {methodLabel(globalMethod)}</small><b>{vipAnyItem && methodAllowed(vipAnyItem, globalMethod) ? priceAmountOnly(vipAnyItem, globalMethod) : t("portal.browser_shop.unavailable")}</b>{vipAnyItem && methodAllowed(vipAnyItem, globalMethod) && !busy && !purchaseBlocked ? <span className="efhc-shop-product-buy-action">{t("shop_ui.buy")}</span> : null}</span></button>
+                <button type="button" className="efhc-shop-text-product" data-shop-vip-buy="selected" data-shop-vip-empty={!canBuySelectedVip} data-shop-vip-frame={vipFrameHighlight && canPromptVipSelection} disabled={purchaseBlocked || (!canBuySelectedVip && !canPromptVipSelection)} onClick={activateSelectedVipCard}><span className="efhc-shop-product-copy"><strong>{t("portal.browser_shop.vip_select_title")}</strong><small>{t("portal.browser_shop.vip_select_detail")}</small></span><span className="efhc-shop-product-price"><small data-shop-price-currency="true">{t("portal.browser_shop.price_label")} {methodLabel(globalMethod)}</small><b>{vipSelectedPriceItem && selectedVipAvailable ? priceAmountOnly(vipSelectedPriceItem, globalMethod) : t("portal.browser_shop.unavailable")}</b><span className="efhc-shop-vip-buy-row"><small data-shop-vip-selection>{selectedVipEntry ? `#${selectedVipEntry.number}` : "—"}</small>{!purchaseBlocked && (canBuySelectedVip || canPromptVipSelection) ? <span className="efhc-shop-product-buy-action">{t("shop_ui.buy")}</span> : null}</span></span></button>
               </div>
               <div id="vipNumberChooser" className="efhc-shop-number-chooser" data-vip-inventory-count={vipNumberItems.length}>
                 <div className="efhc-shop-number-chooser-head"><div><strong>{t("portal.browser_shop.vip_numbers_title")}</strong><small>{Math.min(vipNumberItems.length, VIP_NUMBER_PAGE)} {t("portal.browser_shop.vip_numbers_shown_suffix")}</small></div><input value={vipSearch} onChange={(event) => setVipSearch(event.target.value)} inputMode="numeric" maxLength={4} placeholder={t("portal.browser_shop.vip_number_search")} aria-label={t("portal.browser_shop.vip_number_search_aria")} /></div>
@@ -2038,20 +2038,30 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
         .efhc-shop-product-price > small:first-child {
           order: -2;
         }
-        .efhc-shop-reference-price {
+        :global(.efhc-browser-shop-landing .efhc-shop-product-price > small[data-shop-price-currency="true"]) {
+          white-space: nowrap !important;
+        }
+        /* Reference markup is returned by a helper, outside the styled-jsx scope.
+           Explicitly scope the global selectors to the Browser Shop root. */
+        :global(.efhc-browser-shop-landing .efhc-shop-product-price > b) {
+          font-size: 16px;
+          line-height: 1.3;
+          font-weight: 700;
+        }
+        :global(.efhc-browser-shop-landing .efhc-shop-product-price > .efhc-shop-reference-price) {
           order: -1;
           min-inline-size: 0;
           max-inline-size: 100%;
           white-space: normal;
           overflow-wrap: anywhere;
         }
-        .efhc-shop-reference-price s {
+        :global(.efhc-browser-shop-landing .efhc-shop-product-price > .efhc-shop-reference-price s) {
           text-decoration: line-through;
         }
-        .efhc-shop-reference-price > .efhc-shop-discount {
+        :global(.efhc-browser-shop-landing .efhc-shop-product-price > .efhc-shop-reference-price > .efhc-shop-discount) {
           margin-inline-start: .3rem;
           white-space: nowrap;
-          font-size: .9em;
+          font-size: 12px;
           font-weight: 400;
         }
         .efhc-shop-catalog-view-toggle {
@@ -2107,7 +2117,7 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
           block-size: 2.3rem;
           flex: 0 0 auto;
         }
-        .efhc-shop-text-products[data-shop-catalog-view] .efhc-shop-product-price :is(small,b) {
+        .efhc-shop-text-products[data-shop-catalog-view] .efhc-shop-product-price :is(small:not([data-shop-price-currency]),b) {
           white-space: normal !important;
           overflow-wrap: anywhere;
         }
