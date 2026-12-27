@@ -278,18 +278,19 @@
   grid-row:1;
   grid-column:2;
   display:flex;
-  flex-direction:row-reverse;
+  flex-direction:column;
   flex-wrap:nowrap;
-  align-items:center;
+  align-items:stretch;
   justify-content:flex-start;
+  justify-self:end;
   gap:.35rem;
   inline-size:auto;
   min-inline-size:0;
 }
 .efhc-independent-shell[data-interface-app-mode="admin"] [data-admin-module-root="true"]
 .efhc-admin-shell[data-admin-page-marker="ADM-00"] .efhc-admin-actions[data-admin-exit-actions="true"]:has([data-admin-queue]):not(:has([data-app-navigation="exit-admin"])) > :is(button,a).efhc-btn-secondary {
-  flex:0 1 auto;
-  inline-size:auto;
+  flex:0 0 auto;
+  inline-size:100%;
   max-inline-size:100%;
   min-inline-size:0;
   justify-content:center;
@@ -490,3 +491,35 @@ html[data-admin-active-color-theme-id] :is([data-admin-module-root="true"], .efh
 .efhc-independent-shell[data-interface-app-mode="admin"] .efhc-admin-user-profile[data-admin-page-marker="ADM-01"] > .efhc-profile-topbar > .efhc-profile-topbar_actions > button {
   min-inline-size:0; max-inline-size:100%; padding-inline:8px;
 }
+
+/* OWNER Q1336: a real EFHC list, not an Android native selection popup. */
+html[data-admin-active-color-theme-id] .efhc-admin-themed-select-trigger {
+  display:flex; align-items:center; justify-content:space-between; gap:.45rem;
+  min-inline-size:0; max-inline-size:100%; box-sizing:border-box; text-align:left;
+  border:1px solid var(--efhc-admin-canon-border)!important;
+  background:var(--efhc-admin-active-plane)!important; color:var(--efhc-admin-canon-text)!important;
+  border-radius:var(--efhc-admin-ui-control-radius,.65rem); box-shadow:none!important;
+  text-transform:none; font:inherit; cursor:pointer;
+}
+.efhc-admin-themed-select-label {min-inline-size:0; overflow-wrap:anywhere; text-align:left;}
+.efhc-admin-themed-select-chevron {flex:0 0 auto; font-size:.9em; line-height:1;}
+html[data-admin-active-color-theme-id] [data-admin-hub-position-field="true"] .efhc-admin-themed-select-trigger {min-height:2rem; inline-size:100%; padding:.25rem .4rem;}
+html[data-admin-active-color-theme-id] .efhc-admin-themed-select-trigger:disabled {opacity:.55; cursor:default;}
+html[data-admin-active-color-theme-id] .efhc-modal-overlay[data-modal-surface="admin-select"] {align-items:center; z-index:100;}
+html[data-admin-active-color-theme-id] .efhc-modal-overlay[data-modal-surface="admin-select"] > .efhc-modal-sheet {
+  width:min(100%,26rem); background:var(--efhc-admin-active-plane)!important;
+  border:1px solid var(--efhc-admin-canon-border)!important; box-shadow:none!important; background-image:none!important;
+}
+html[data-admin-active-color-theme-id] .efhc-modal-overlay[data-modal-surface="admin-select"] .efhc-modal-header {
+  background:var(--efhc-admin-active-plane)!important; border-bottom:1px solid var(--efhc-admin-canon-border)!important;
+}
+.efhc-admin-themed-select-options {display:grid; gap:.35rem; min-inline-size:0;}
+html[data-admin-active-color-theme-id] .efhc-admin-themed-select-option {
+  display:flex; align-items:center; justify-content:space-between; gap:.5rem; width:100%; padding:.65rem .75rem;
+  min-inline-size:0; border:1px solid var(--efhc-admin-canon-border); border-radius:var(--efhc-admin-ui-control-radius,.65rem);
+  color:var(--efhc-admin-canon-text); background:var(--efhc-admin-active-plane); text-align:left; font:inherit; box-shadow:none;
+}
+.efhc-admin-themed-select-option > span:first-child {min-inline-size:0; overflow-wrap:anywhere;}
+.efhc-admin-themed-select-mark {flex:0 0 auto; color:var(--efhc-admin-canon-accent);}
+.efhc-admin-themed-select-option:disabled {opacity:.5;}
+.efhc-admin-themed-select-option:focus-visible {outline:1px solid var(--efhc-admin-canon-accent); outline-offset:1px;}

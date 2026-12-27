@@ -15,6 +15,7 @@ import "../styles/admin-active-palette.css";
 import "../styles/admin-primitives.css";
 import "../styles/admin-users-presentation.css";
 import "../styles/notification-text.css";
+import "../styles/task-ad-dialog.css";
 import "../styles/loading-indicator.css";
 import "../styles/direct-deposit-dialog.css";
 import "../styles/profile-avatar-dialog.css";

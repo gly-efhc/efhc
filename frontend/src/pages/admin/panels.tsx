@@ -1,3 +1,4 @@
+import { AdminThemedSelect } from "../../components/admin/AdminThemedSelect";
 import React, { FormEvent, useEffect, useRef, useState } from "react";
 import { AdminDecimalText } from "../../components/admin/AdminDecimalText";
 import { adminGlobalIdValue } from "../../lib/adminGlobalIdDisplay";
@@ -477,13 +478,13 @@ export default function AdminPanelsPage() {
         title="Логи Панелей"
       >
         <div className="efhc-admin-export-controls-v445 efhc-admin-panels-export-v442" data-admin-panels-log-export="json-csv-txt-xlsx-v445" data-admin-panels-export-transport="server-log-export">
-          <select className="efhc-admin-export-rows-v445" value={exportRows} onChange={(event) => setExportRows(event.target.value as AdminLogExportRows)} disabled={Boolean(exporting)} aria-label="Строк экспорта">
+          <AdminThemedSelect className="efhc-admin-export-rows-v445" value={exportRows} onChange={(event) => setExportRows(event.target.value as AdminLogExportRows)} disabled={Boolean(exporting)} aria-label="Строк экспорта">
             <option value="100">100</option>
             <option value="1000">1 000</option>
             <option value="100000">100 000</option>
             <option value="1000000">1 000 000</option>
             <option value="all">Все</option>
-          </select>
+          </AdminThemedSelect>
           <div className="efhc-admin-panels-export-strip-v442">
             {(["json", "csv", "txt", "xlsx"] as AdminLogExportFormat[]).map((format) => (
               <Button

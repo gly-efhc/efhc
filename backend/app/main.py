@@ -210,6 +210,8 @@ app.add_middleware(
         "Content-Type",
         "Idempotency-Key",
         "X-Request-ID",
+        "X-App-Language",
+        "X-EFHC-Platform",
         "X-Telegram-Init-Data",
         "X-EFHC-Handoff",
         "X-Cron-Secret",

@@ -1,3 +1,4 @@
+import { AdminThemedSelect } from "../../components/admin/AdminThemedSelect";
 import { LoadingIndicator } from "../../components/ui/LoadingIndicator";
 import { adminGlobalIdCaption } from "../../lib/adminGlobalIdDisplay";
 import React, { useEffect, useMemo, useState } from "react";
@@ -262,7 +263,7 @@ export default function AdminBonusesPage() {
           <div className="efhc-bonuses-filter-grid">
             <label className="grid gap-1">
               <span className="text-xs opacity-75">Источник истории</span>
-              <select
+              <AdminThemedSelect aria-label="Источник"
                 className="efhc-input"
                 value={source}
                 onChange={(event) => setSource(event.target.value as SourceFilter)}
@@ -271,7 +272,7 @@ export default function AdminBonusesPage() {
                 <option value="tasks">За задания</option>
                 <option value="referrals">За рефералов</option>
                 <option value="manual">Вручную администратором</option>
-              </select>
+              </AdminThemedSelect>
             </label>
 
             <label className="grid gap-1" data-admin-global-id-search-canon="v435">

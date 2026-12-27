@@ -341,6 +341,7 @@ app.add_middleware(
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=["Authorization", "Content-Type", "Idempotency-Key",
                    "X-Request-ID", "X-EFHC-Test-CSRF", "X-EFHC-Handoff",
+                   "X-App-Language", "X-EFHC-Platform",
                    "X-Telegram-Init-Data", "X-Event-Id", "X-Delivery-Id",
                    "X-Telegram-Bot-Api-Secret-Token"],
     expose_headers=["X-EFHC-Data-Source", "Content-Disposition", "X-Request-ID", "X-EFHC-Country-Hint"],

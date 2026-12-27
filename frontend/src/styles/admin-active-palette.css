@@ -323,3 +323,16 @@ html[data-admin-active-color-theme-id] [data-admin-module-root="true"] [data-adm
 html[data-admin-active-color-theme-id] [data-admin-module-root="true"] [data-admin-list-density="compact-framed"] [data-admin-primitive="list-row"]:is(:hover,[data-active="true"]) {
   background:var(--efhc-admin-canon-active);
 }
+
+/* OWNER Q1339: ordinary Admin material, semantic states and chart series untouched. */
+html[data-admin-active-color-theme-id] .efhc-independent-shell[data-interface-app-mode="admin"] [data-admin-module-root="true"] :is(
+  [data-admin-visual-primitive="ADMIN_SUMMARY_KPI"], .efhc-admin-ui-kpi, .efhc-admin-stat-card,
+  .efhc-admin-section-card, .efhc-admin-task-minimal-row,
+  .efhc-btn-primary:not([data-admin-tone]):not([data-tone]), .efhc-btn-secondary:not([data-admin-tone]):not([data-tone]),
+  .efhc-btn-ghost:not([data-admin-tone]):not([data-tone])
+):not([aria-pressed="true"]):not([data-active="true"]):not(.danger) {
+  background:var(--efhc-admin-active-plane)!important;
+  border:1px solid var(--efhc-admin-canon-border)!important;
+  box-shadow:none!important;
+  background-image:none!important;
+}
