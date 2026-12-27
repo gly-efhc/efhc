@@ -1,1 +1,1 @@
-{"pages":[{"bytes":30979,"max":"tests/frontend/regression/current-admin-ad-provider-pages.test.mjs","min":"backend/app/crud/admin/admin_ads_crud.py","name":"page-0000.json","records":99,"sha256":"887c9911c425b69b6712f5aacbcf15850fd91c11de8e4b473260da7a667945ed"}]}
+{"pages":[{"bytes":32845,"max":"tests/frontend/regression/current-admin-ad-provider-pages.test.mjs","min":"backend/app/contracts/ads_task_policy.py","name":"page-0000.json","records":106,"sha256":"fc85a3390584ac5d5937ddf18c3832d08af2b83559fb47ba0d4fcacb92dd90e6"}]}
