@@ -100,14 +100,13 @@ export async function verifyPanelsThemeShape({browser,base,settingsKey}) {
    }
   } finally { await ctx.close(); }
  }
- await verifyAdaptivePanelContents({browser,base,settingsKey});
  console.log('USER_PANELS_THEME_SHAPE_PASS ct=10 ph=PH-01 pt=PT-10');
 }
 
 
 // One OWNER-approved rendered check: every active PH, two widths, with the
 // exact mixed snapshot injected only into the isolated local read-only cache.
-async function verifyAdaptivePanelContents({browser,base,settingsKey}) {
+export async function verifyAdaptivePanelContents({browser,base,settingsKey}) {
  const canon=JSON.parse(await fs.readFile(new URL('./source-interface-contract.json',import.meta.url)));
  const owner='0000000042',origin=new URL(base).origin;
  const ctx=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'allow'});
@@ -121,17 +120,20 @@ async function verifyAdaptivePanelContents({browser,base,settingsKey}) {
    sessionStorage.setItem(settingsKey,prefs);
    localStorage.setItem(settingsKey,prefs);
    localStorage.setItem('EFHC_DEVICE_VIEW_PREFERENCES',prefs);
-   const count=fixture.vip?112:12;
+   const count=fixture.mode==="mixed"?112:fixture.mode==="vip"?100:fixture.mode==="zero"?0:12;
+   const vipCount=fixture.mode==="mixed"||fixture.mode==="vip"?100:0;
+   const vip=fixture.mode!=="base";
+   const total=fixture.mode==="mixed"?"0.00082404":fixture.mode==="vip"?"0.00074100":fixture.mode==="zero"?"0.00000000":"0.00008304";
    const snapshot={
-    profile:{global_id:owner,username:'Panel fixture',is_vip:fixture.vip,has_activ:true,main_balance:'100.00000000',
+    profile:{global_id:owner,username:'Panel fixture',is_vip:vip,has_activ:true,main_balance:'100.00000000',
       bonus_balance:'0.00000000',available_kwh:'0.00000000',total_generated_kwh:'0.00000000',
       gen_per_sec_base:'0.00000692',gen_per_sec_vip:'0.00000741'},
     panels:{active_count:count,total_generated_by_panels:'0.00000000',nearest_expire_at:null},
     exchange_preview:{ok:true,available_kwh:'0.00000000',max_exchangeable_kwh:'0.00000000',rate_kwh_to_efhc:'1.00000000',detail:''},
-    meta:{server_now_iso:'2026-12-27T00:00:00Z',gen_per_sec_effective:fixture.vip?'0.00082404':'0.00008304',next_scheduler_eta_sec:0,fallback_task_id:null},
+    meta:{server_now_iso:'2026-12-27T00:00:00Z',gen_per_sec_effective:total,next_scheduler_eta_sec:0,fallback_task_id:null},
     generation_continuation:{as_of_us:'1798329600000000',exchanged_kwh_total:'0.00000000',
       active_panels:Array.from({length:count},(_,i)=>({panel_id:String(i+1),generated_kwh:'0.00000000',remainder:0,
-        expires_at_us:'1799329600000000',vip_from_us:fixture.vip&&i<100?'1798329600000000':null}))}
+        expires_at_us:'1799329600000000',vip_from_us:i<vipCount?'1798329600000000':null}))}
    };
    const stored=JSON.stringify({owner,lastHumanVisitAt:Date.now(),entries:[{key:['syncSnapshot',owner],data:snapshot,updatedAt:Date.now()}]});
    sessionStorage.setItem('efhc:resolved-display-owner',JSON.stringify({global_id:owner,principal:'browser'}));
@@ -141,26 +143,32 @@ async function verifyAdaptivePanelContents({browser,base,settingsKey}) {
   await page.goto(base+'panels/',{waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>navigator.serviceWorker?.controller!=null,null,{timeout:30000});
   await ctx.setOffline(true);
-  const fixture=async(ph,vip)=>{
+  const fixture=async(ph,mode)=>{
    const ct=ph==='PH-24'?'CT-02':'CT-03';
-   await page.evaluate(x=>{window.name=JSON.stringify(x)}, {ct,vip,variants:{...canon.DEFAULTS,PH:ph}});
+   await page.evaluate(x=>{window.name=JSON.stringify(x)}, {ct,mode,variants:{...canon.DEFAULTS,PH:ph}});
    await page.reload({waitUntil:'domcontentloaded',timeout:30000});
    const physical=canon.SOURCE_STYLE.PH[ph]||ph;
-   const hero=page.locator(`[data-panels-hero-source][data-ph="${physical}"][data-panels-generation-mode="${vip?'vip':'base'}"]`);
+   const hero=page.locator(`[data-panels-hero-source][data-ph="${physical}"][data-panels-generation-mode="${mode==='mixed'?'mixed':'single'}"]`);
    await hero.waitFor({state:'visible',timeout:16000});
    return hero;
   };
   for(const ph of canon.REGISTRY.PH){
-   const hero=await fixture(ph,true);
+   const hero=await fixture(ph,"mixed");
    for(const width of [320,390]){
     await page.setViewportSize({width,height:844});
+    // The resize observer fits the full value and unit into the allocated cell.
+    await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
     const output=await hero.evaluate(e=>{
      const values=[...e.querySelectorAll('[data-panel-metric]')];
-     const texts=Object.fromEntries(values.map(n=>[n.dataset.panelMetric,n.textContent.replace(/\s+/g,' ').trim()]));
-     const clip=[];
+     const rows=Object.fromEntries(values.map(n=>[n.dataset.panelMetric,n.closest('.panels-stat,.efhc-game-stat').textContent.replace(/\s+/g,' ').trim()]));
+     const clip=[], wrapped=[];
      for(const node of values){
-      const box=node.closest('.panels-stat,.efhc-game-stat').getBoundingClientRect();
-      const walk=document.createTreeWalker(node,NodeFilter.SHOW_TEXT);
+      const cell=node.closest('.panels-stat,.efhc-game-stat');
+      const box=cell.getBoundingClientRect();
+      const rateRange=document.createRange();rateRange.selectNodeContents(node);
+      const rateRects=[...rateRange.getClientRects()];
+      if(rateRects.length!==1)wrapped.push(node.dataset.panelMetric);
+      const walk=document.createTreeWalker(cell,NodeFilter.SHOW_TEXT);
       let text;
       while((text=walk.nextNode())){
        if(!text.textContent.trim())continue;
@@ -168,18 +176,24 @@ async function verifyAdaptivePanelContents({browser,base,settingsKey}) {
        for(const rect of range.getClientRects())if(rect.left<box.left-1||rect.right>box.right+1||rect.top<box.top-1||rect.bottom>box.bottom+1)clip.push(text.textContent);
       }
      }
-     return {texts,clip,cells:e.querySelectorAll('.panels-stat,.efhc-game-stat').length};
+     return {rows,clip,wrapped,cells:e.querySelectorAll('.panels-stat,.efhc-game-stat').length};
     });
     assert.equal(output.cells,3,`${ph}/${width} existing metric frames`);
-    assert.match(output.texts.active,/112.*BASE.*12.*VIP.*100/);
-    assert.match(output.texts['per-panel'],/BASE.*0\.00000692.*VIP.*0\.00000741/);
-    assert.match(output.texts.total,/BASE.*0\.00008304.*VIP.*0\.00074100.*0\.00082404/);
+    assert.match(output.rows.base,/BASE.*12.*0\.00008304 kWh\/s/);
+    assert.match(output.rows.vip,/VIP.*100.*0\.00074100 kWh\/s/);
+    assert.match(output.rows.total,/Всего.*112.*0\.00082404 kWh\/s/);
     assert.deepEqual(output.clip,[],`${ph}/${width} no metric text crosses frame`);
+    assert.deepEqual(output.wrapped,[],`${ph}/${width} number and kWh/s on one line`);
    }
   }
-  const baseHero=await fixture('PH-01',false);
-  assert.equal(await baseHero.locator('[data-panel-metric]').count(),0);
-  assert.match(await baseHero.innerText(),/0\.00000692 kWh\/s/);
+  // Keep the selected identifier while the actual rates switch.
+  for(const [mode,rate] of [["base","0.00000692"],["vip","0.00000741"],["vip-base","0.00000692"],["zero","0.00000741"]]){
+   const single=await fixture("PH-06",mode);
+   assert.equal(await single.locator('[data-panel-metric]').count(),0);
+   assert.ok((await single.innerText()).includes(rate+" kWh/s"),mode+" correct single tariff");
+  }
+  await fixture("PH-06","mixed");
+
   console.log('PANELS_ADAPTIVE_GENERATION_PASS ph='+canon.REGISTRY.PH.length+' widths=2');
  } finally {await ctx.close();}
 }

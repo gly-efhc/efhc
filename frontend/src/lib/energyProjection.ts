@@ -133,18 +133,20 @@ export function generationBreakdownD8(
   ].filter(row => row.count > 0 || (activeCount === 0 && row.tier === (isVip ? "VIP" : "BASE")));
 }
 
-/** Presentation only: before VIP the existing one-panel rate stays unchanged.
- * The approved VIP display expands only non-zero groups; all group ownership
- * and subtotals are calculated by the original snapshot allocation above. */
+/** Presentation only: use the mixed scale exactly when two non-zero
+ * allocation groups coexist; single-rate presentation follows the actual tier. */
 export function panelGenerationViewD8(
   activeCount: number, isVip: boolean, baseRate: bigint, vipRate: bigint,
   continuation?: GenerationContinuation | null,
 ) {
-  const groups = isVip && activeCount > 0
+  const groups = activeCount > 0
     ? generationBreakdownD8(activeCount, isVip, baseRate, vipRate, continuation)
       .filter(row => row.count > 0)
       .reverse()
       .map(row => ({ ...row, perPanel: row.tier === "VIP" ? vipRate : baseRate }))
     : [];
-  return { singleRate: isVip ? vipRate : baseRate, groups };
+  return {
+    singleRate: groups.length === 1 ? groups[0].perPanel : isVip ? vipRate : baseRate,
+    groups: groups.length === 2 ? groups : [],
+  };
 }

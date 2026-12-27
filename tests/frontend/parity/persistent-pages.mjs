@@ -15,6 +15,8 @@ import {verifyFrameThickness,verifyVisibleHeroFrames} from './frame-thickness.mj
 import {verifyColorThemePages} from './color-theme-pages.mjs';
 import {verifyUserNoticeDialogs} from './user-notice-dialogs.mjs';
 import {verifyOfficialWalletViewport} from './tonconnect-viewport.mjs';
+import {verifyAdaptivePanelContents} from './theme-found-controls.mjs';
+import {settingsStorageKey} from './storage-contract.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import {createRequire} from 'node:module';
@@ -677,6 +679,7 @@ try{
       assert.equal(cases.length,124);
     });
   }
+  await check('OWNER compact mixed tariff panel layouts',()=>verifyAdaptivePanelContents({browser,base,settingsKey:settingsStorageKey}));
   await check('no unhandled React or hydration exceptions',async()=>{
     assert.deepEqual(errors,[]);
   });

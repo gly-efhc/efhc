@@ -200,9 +200,9 @@ test("Existing Panels generation windows show exact mixed group subtotals withou
   assert.equal(generationBreakdownD8(130,true,692n,741n,null).length,1);
   assert.equal(generationBreakdownD8(130,false,692n,741n,null)[0].tier,"BASE");
   const panels = source("pages/panels.tsx");
-  assert.match(panels,/data-panel-metric="active"/);
-  assert.match(panels,/data-panel-metric="per-panel"/);
-  assert.match(panels,/data-panel-metric="total"/);
+  assert.match(panels,/data-panel-metric=\{metric\}/);
+  assert.match(panels,/const mixedContent = generationRows.length === 2/);
+  assert.match(panels,/metric: "total"/);
   assert.match(panels,/format8\(fromScaledBigint\(row\.subtotal, 8\)\)/);
   assert.match(panels,/panels-stat-value panels-number">\{generationDisplay\}/);
   assert.match(panels,/value=\{generationDisplay\}/);
