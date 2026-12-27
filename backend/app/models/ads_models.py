@@ -7,7 +7,8 @@
 - ``ad_daily_counters`` — concurrency-safe дневной лимит UTC;
 - ``ad_events`` — append-only журнал mediation/reward/revenue событий;
 - ``ad_admin_audit_log`` — audit изменений Admin → ADS без секретных значений;
-- ``ad_provider_daily_metrics`` — агрегаты/импорт provider statistics.
+- ``ad_provider_daily_metrics`` — внутренние агрегаты telemetry.
+- ``ad_provider_reports`` — отдельные внешние provider reports на дату.
 
 Business owner рекламного runtime — только canonical ``global_id``. Telegram
 ``tg_id`` в этих таблицах owner-колонкой не является.
@@ -346,6 +347,26 @@ class AdProviderDailyMetric(Base):
     confirmed_revenue_usd: Mapped[Decimal] = mapped_column(
         Numeric(18, 8), nullable=False, default=Decimal("0.00000000")
     )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False,
+        server_default=text("timezone('utc', now())"),
+        onupdate=text("timezone('utc', now())"),
+    )
+
+
+class AdProviderReport(Base):
+    """Суточный отчёт внешней рекламной сети, не сумма событий EFHC."""
+
+    __tablename__ = "ad_provider_reports"
+    __table_args__ = (
+        CheckConstraint("impressions >= 0", name="ck_ad_provider_report_impressions"),
+        {"schema": SCHEMA},
+    )
+
+    provider: Mapped[str] = mapped_column(String(48), primary_key=True)
+    metric_date: Mapped[date] = mapped_column(Date, primary_key=True)
+    impressions: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    revenue_usd: Mapped[Decimal] = mapped_column(Numeric(32, 16), nullable=False)
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False,
         server_default=text("timezone('utc', now())"),

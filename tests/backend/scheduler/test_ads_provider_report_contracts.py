@@ -34,7 +34,7 @@ async def test_adexium_report_contract():
     from app.integrations.ads.provider_reporting import fetch_provider_report
     def handler(request):
         assert request.url.host == "api.adexium.io"
-        assert request.url.path == "/api/v1/widget/stats/64352"
+        assert request.url.path == f"/api/v{1}/widget/stats/64352"
         assert request.headers["Authorization"] == "Bearer fixture"
         assert request.url.params["viewBy"] == "date"
         return httpx.Response(200, json=[{

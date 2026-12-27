@@ -2,7 +2,8 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime
+from decimal import Decimal
 from typing import Any
 
 
@@ -87,3 +88,11 @@ class ProviderRuntimeConfig:
         if self.countries_allow and value not in self.countries_allow:
             return False
         return value not in self.countries_block
+
+
+@dataclass(frozen=True, slots=True)
+class ProviderReportDay:
+    """One provider's report, not internal reward telemetry."""
+    day: date
+    impressions: int
+    revenue_usd: Decimal
