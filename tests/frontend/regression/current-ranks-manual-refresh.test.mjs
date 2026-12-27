@@ -8,7 +8,9 @@ const source = path => readFileSync(new URL("../../../frontend/src/" + path, imp
 const baseKey = ["ranks", owner, "my-plus-top"];
 const topKey = ["ranks", owner, "top"];
 const otherKey = ["panels", owner, "list", "active"];
-const keys = { cache: "EFHC_USER_DATA_CACHE_V1", setting: "EFHC_USER_SETTINGS_V1:" + owner };
+const storageKey = path => /const KEY = "([^"]+)"/.exec(source(path))?.[1];
+const keys = { cache: storageKey("lib/userDataCache.ts"), setting: storageKey("lib/settings.ts") + ":" + owner };
+assert.ok(keys.cache && storageKey("lib/settings.ts"));
 const fresh = { snapshot_at: "2026-12-27T15:00:00Z", me: {rank_pos: 4}, top: [], next_cursor: "new-cursor" };
 const old = {snapshot_at: "2026-12-27T14:00:00Z", me: {rank_pos: 9}, top: [], next_cursor: "old-cursor"};
 const oldPages = {pages:[{snapshot_at:old.snapshot_at,items:[],next_cursor:null}],pageParams:["old-cursor"]};
