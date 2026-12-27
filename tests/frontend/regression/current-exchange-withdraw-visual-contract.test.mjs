@@ -187,3 +187,18 @@ test("CT02 square create-withdraw sheet and Balance template four preserve indep
   assert.match(material,/\[data-color-theme-id="CT-02"\]:is\([\s\S]*?\[data-modal-surface="confirmation"\]\[data-confirmation-purpose="withdraw-create"\][\s\S]*?\) > \.efhc-modal-sheet\s*\{\s*border-radius:0!important;/);
   assert.match(material,/html\[data-interface-app-mode="user"\]\[data-user-square-history="true"\][\s\S]*?#profilePage\[data-profile-active-tab="history"\] \.efhc-history-financial-section :is\([\s\S]*?\.efhc-history-balance-row\[data-balance-asset\][\s\S]*?\)\s*\{\s*border-radius:0!important;/);
 });
+
+
+test("Confirmed exchange clears only its submitted draft before balance refresh", () => {
+  const page = source("../../../frontend/src/pages/exchange.tsx");
+  const query = source("../../../frontend/src/queries/useExchange.ts");
+  assert.match(panel, /props\.onExchange\(normalizedAmount, amountStillSelected, \(\) => \{[\s\S]*?if \(!amountStillSelected\(\)\) return;[\s\S]*?setAmount\(""\);[\s\S]*?setLimitNoticeVisible\(false\)/);
+  assert.match(panel, /placeholder="0\.00000000"/);
+  assert.match(page, /onConfirmed: \(\) => \{\s*if \(!sameActor \|\| sameActor\(\)\) clearConfirmedAmount\(\);/);
+  const success = query.split("onSuccess: async (receipt, variables) =>")[1];
+  assert.ok(success.indexOf("variables.onConfirmed?.()") >= 0);
+  assert.ok(success.indexOf("variables.onConfirmed?.()") < success.indexOf("queryClient.setQueryData"));
+  assert.ok(success.indexOf("variables.onConfirmed?.()") < success.indexOf("queryClient.invalidateQueries"));
+  assert.match(panel, /const hasLimitNotice = overMax && !props.previewError;/);
+  assert.doesNotMatch(page, /catch \(error: unknown\) \{[\s\S]*?clearConfirmedAmount\(\)/);
+});

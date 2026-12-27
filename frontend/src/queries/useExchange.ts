@@ -28,8 +28,15 @@ export function useExchangeConvert() {
   const globalId = useAuthOwnerGlobalId();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: convertExchange,
-    onSuccess: async (receipt) => {
+    mutationFn: (args: Parameters<typeof convertExchange>[0] & { onConfirmed?: () => void }) =>
+      convertExchange(args),
+    onSuccess: async (receipt, variables) => {
+      // Clear the submitted draft before publishing the reduced balance.
+      try {
+        variables.onConfirmed?.();
+      } catch {
+        // UI draft storage must not turn a committed exchange into a failed POST.
+      }
       // The exchange has already committed: never report a successful
       // financial operation as failed because its display refresh failed.
       const snapshotKey = queryKeys.snapshot.current(globalId);

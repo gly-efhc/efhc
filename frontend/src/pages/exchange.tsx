@@ -109,7 +109,7 @@ function ExchangePageContent(props: ExchangePageProps) {
     max: maxExchangeableKwh,
   }, true);
 
-  const doPartialExchange = async (amountKwh: string, amountStillSelected: () => boolean) => {
+  const doPartialExchange = async (amountKwh: string, amountStillSelected: () => boolean, clearConfirmedAmount: () => void) => {
     if (customization.mutationBlocked) return;
     if (!globalId) {
       toast(t("browser.auth_needed"), "info");
@@ -128,6 +128,9 @@ function ExchangePageContent(props: ExchangePageProps) {
             amountKwh: amount,
             beforeSend,
             idempotencyKey: newIdempotencyKey(),
+            onConfirmed: () => {
+              if (!sameActor || sameActor()) clearConfirmedAmount();
+            },
           });
           if (sameActor && !sameActor()) return;
           hapticSuccess(settings.haptics_enabled);

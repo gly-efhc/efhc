@@ -18,7 +18,7 @@ type Props = {
   maxKwh: string | null;
   unavailable?: boolean;
   previewError?: string;
-  onExchange: (amountKwh: string, amountStillSelected: () => boolean) => Promise<void>;
+  onExchange: (amountKwh: string, amountStillSelected: () => boolean, clearConfirmedAmount: () => void) => Promise<void>;
   pending?: boolean;
 };
 
@@ -258,9 +258,15 @@ export function ExchangePanel(props: Props) {
             if (disabled) return;
             const revision = amountRevision.current;
             const inputValue = amountInputRef.current?.value;
-            return props.onExchange(normalizedAmount, () =>
+            const amountStillSelected = () =>
               revision === amountRevision.current && inputValue !== undefined &&
-              amountInputRef.current?.value === inputValue);
+              amountInputRef.current?.value === inputValue;
+            return props.onExchange(normalizedAmount, amountStillSelected, () => {
+              if (!amountStillSelected()) return;
+              amountRevision.current++;
+              setAmount("");
+              setLimitNoticeVisible(false);
+            });
           }}
           disabled={disabled}
         >
