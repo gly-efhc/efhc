@@ -1,1 +1,1 @@
-{"pages":[{"bytes":18055,"max":"tests/integration/test_provider_registration_center_postgresql.py","min":"frontend/src/components/admin/AdminAppButtonGrid.tsx","name":"page-0000.json","records":50,"sha256":"6c1d44422bd83d3c69eda48bdcf01c51ab9749b69882d92b951415cb2dffa8f5"}]}
+{"pages":[{"bytes":21848,"max":"tests/integration/test_provider_registration_center_postgresql.py","min":"backend/app/crud/ads_provider_reporting_crud.py","name":"page-0000.json","records":61,"sha256":"fc06d743efac10c1ed6330a7e4f108715e27da3096025de943b76e61c761b042"}]}

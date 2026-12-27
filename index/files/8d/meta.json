@@ -1,1 +1,1 @@
-{"pages":[{"bytes":24482,"max":"tests/frontend/regression/current-referral-invitation.test.mjs","min":"backend/app/bot/handlers/start_handlers.py","name":"page-0000.json","records":87,"sha256":"1137806b927f8f0657310888d3b5e219e0268d1e26c8e1d166d9469e1451da25"}]}
+{"pages":[{"bytes":27020,"max":"tests/frontend/regression/current-referral-invitation.test.mjs","min":"backend/app/bot/handlers/start_handlers.py","name":"page-0000.json","records":94,"sha256":"5f731d7d7f47e02a3fb12471ac79ad7879ff6fa51a0c7464953d0f8ff030175b"}]}
