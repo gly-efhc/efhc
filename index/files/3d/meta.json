@@ -1,1 +1,1 @@
-{"pages":[{"bytes":26173,"max":"tests/frontend/regression/current-panel-public-id.test.mjs","min":"backend/app/crud/admin/admin_core_read_crud.py","name":"page-0000.json","records":75,"sha256":"6b61b5a79f7b6bcee7aa3ff834ed6f9941750cdba4866c66a973a7105087fe51"}]}
+{"pages":[{"bytes":26173,"max":"tests/frontend/regression/current-panel-public-id.test.mjs","min":"backend/app/crud/admin/admin_core_read_crud.py","name":"page-0000.json","records":75,"sha256":"ab19a97d260d103e625b7061a434e0b8a7ec2888d8d97a30f9691db3128fdc51"}]}

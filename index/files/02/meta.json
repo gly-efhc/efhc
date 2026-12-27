@@ -1,1 +1,1 @@
-{"pages":[{"bytes":12920,"max":"tests/backend/scheduler/test_bot_daily_report_contract.py","min":"backend/app/scheduler/scheduler_metrics.py","name":"page-0000.json","records":44,"sha256":"317fb9a2ce3d4ed560de221d680faad5e7024067a306ff5083a09646a2cdaebd"}]}
+{"pages":[{"bytes":14679,"max":"tests/frontend/regression/current-adaptive-panel-generation.test.mjs","min":"backend/app/scheduler/scheduler_metrics.py","name":"page-0000.json","records":49,"sha256":"8c3d177e5046419125d4f42952e0a70e0998764c2d310ef0d7367d8e1319deec"}]}

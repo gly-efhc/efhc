@@ -1,1 +1,1 @@
-{"pages":[{"bytes":38951,"max":"tests/frontend/regression/current-admin-gram-refresh.test.mjs","min":"backend/app/crud/admin/admin_referral_scope_crud.py","name":"page-0000.json","records":113,"sha256":"82aedf9979fe3cccc68af84e0af6242f6173df295ca7e7cb26e9cce155b08187"}]}
+{"pages":[{"bytes":38951,"max":"tests/frontend/regression/current-admin-gram-refresh.test.mjs","min":"backend/app/crud/admin/admin_referral_scope_crud.py","name":"page-0000.json","records":113,"sha256":"7b1c1ba044c0877d61caa164194735fbd8dd2c13ea40e99c07001a71729cb0c4"}]}
