@@ -62,20 +62,20 @@ function page(path) {
   return readFileSync(new URL("../../../frontend/src/" + path, import.meta.url), "utf8");
 }
 
-test("Skipping an ad closes the modal silently and releases busy state", async () => {
+test("Skipping an ad never opens a modal and releases busy state", async () => {
   const source = page("pages/tasks.tsx");
-  const fn = source.slice(source.indexOf("const watchAd ="), source.indexOf("const adPhaseLabel"));
+  const fn = source.slice(source.indexOf("const watchAd ="), source.indexOf("const closeAdResult"));
   const noop = () => {};
   const calls = [];
   await runInNewContext(stripTypeScriptTypes(fn + '\nwatchAd({ code: "ad" });'), {
     globalId: "test", customization: {}, lang: "ru",
-    setAdTaskCode: noop, setAdPhase: noop, hapticMedium: noop,
+    hapticMedium: noop,
     setBusyCode: value => calls.push(value), setAdOpen: value => calls.push(value),
     ctx: { settings: {}, toast: assert.fail }, setMessage: value => assert.equal(value, null),
     AdManager: { runRewardedAd: async () => { throw new Error("USER_SKIPPED"); } },
     adManagerErrorCode: error => error.message,
   });
-  assert.deepEqual(calls, [true, "ad", false, null]);
+  assert.deepEqual(calls, [false, "ad", false, null]);
   assert.match(source, /actionLabel=\{t\("common.refresh"\)\} onAction=\{refresh\}/);
   assert.match(source, /<EmptyState title=\{t\("tasks.empty_title"\)\}/);
 });
