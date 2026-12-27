@@ -17,7 +17,6 @@ import { AdManager, adManagerErrorCode } from "../lib/ads/AdManager";
 import { readAdDailyLimits, writeAdDailyLimits, utcAdDay } from "../lib/ads/dailyLimitCache";
 import { adDailyProgress } from "../lib/ads/dailyProgress";
 import { isSystemAdPlacementCode } from "../lib/ads/systemPlacements";
-import type { AdRunPhase } from "../lib/ads/types";
 import { formatD8ToHuman } from "../lib/format";
 import { publicTaskTemplate, taskTemplateTarget } from "../lib/tasks/templates";
 import { newIdempotencyKey } from "../lib/idempotency";
@@ -60,8 +59,6 @@ export default function TasksPage(props: { snap: SyncSnapshot | null }) {
   const [busyCode, setBusyCode] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [adOpen, setAdOpen] = useState(false);
-  const [adTaskCode, setAdTaskCode] = useState<string | null>(null);
-  const [adPhase, setAdPhase] = useState<AdRunPhase | null>(null);
   const [dailyLimits, setDailyLimits] = useState(() => ({
     owner: globalId, day: utcAdDay(), codes: readAdDailyLimits(globalId),
   }));
@@ -160,29 +157,22 @@ export default function TasksPage(props: { snap: SyncSnapshot | null }) {
 
   const watchAd = async (item: TaskCatalogItem): Promise<void> => {
     if (!globalId || customization.mutationBlocked) return;
-    setAdTaskCode(item.code);
-    setAdOpen(true);
+    setAdOpen(false);
     setMessage(null);
-    setAdPhase("loading");
     hapticMedium(ctx.settings.haptics_enabled);
     setBusyCode(item.code);
     try {
-      const result = await AdManager.runRewardedAd({ taskCode: item.code, appLanguage: lang, onPhase: setAdPhase });
+      const result = await AdManager.runRewardedAd({ taskCode: item.code, appLanguage: lang });
       if (result.session.rewarded) {
         const next = readAdDailyLimits(globalId);
         next.delete(item.code);
         writeAdDailyLimits(globalId, next);
         setDailyLimits({ owner: globalId, day: utcAdDay(), codes: next });
         await refreshTaskState();
-        const bonus = formatD8ToHuman(result.rewardEfhcb);
-        const text = t("tasks.ad_bonus_ok").replace("{{bonus}}", bonus);
         hapticSuccess(ctx.settings.haptics_enabled);
-        setMessage(text);
-
       } else {
-        const text = t("tasks.ad_verification_pending");
-        setMessage(text);
-
+        // No reward is announced until the server has actually credited it.
+        await refreshTaskState();
       }
     } catch (error: unknown) {
       const code = adManagerErrorCode(error);
@@ -197,35 +187,25 @@ export default function TasksPage(props: { snap: SyncSnapshot | null }) {
         setDailyLimits({ owner: globalId, day: utcAdDay(), codes: next });
         await refreshTaskState();
       }
-      const key = code === "NO_FILL"
-        ? "tasks.ad_no_fill"
-        : code === "DAILY_LIMIT_REACHED"
-          ? "tasks.ad_daily_limit"
-          : "tasks.ad_failed";
+      const key = code === "PROVIDER_SESSION_EXPIRED" || code === "SESSION_EXPIRED"
+        ? "common.session_expired"
+        : code === "PROVIDER_COOLDOWN" || code === "NO_FILL"
+          ? "tasks.ad_no_fill"
+          : code === "DAILY_LIMIT_REACHED"
+            ? "tasks.ad_daily_limit"
+            : "tasks.ad_failed";
       const text = t(key);
       hapticError(ctx.settings.haptics_enabled);
       setMessage(text);
-
+      setAdOpen(true);
     } finally {
       setBusyCode(null);
     }
   };
 
   const closeAdResult = (): void => {
-    if (busyCode === adTaskCode) return;
     setAdOpen(false);
     setMessage(null);
-  };
-
-  const adPhaseLabel = (): string => {
-    if (adPhase === "loading") return t("tasks.ad_state_loading");
-    if (adPhase === "viewing") return t("tasks.ad_state_viewing");
-    if (adPhase === "verifying") return t("tasks.ad_state_verifying");
-    if (adPhase === "rewarded") return t("tasks.ad_state_rewarded");
-    if (adPhase === "no_fill") return t("tasks.ad_no_fill");
-    if (adPhase === "daily_limit") return t("tasks.come_tomorrow");
-    if (adPhase === "failed") return t("tasks.ad_failed");
-    return t("tasks.ad_state_loading");
   };
 
   const visibleCatalog = catalog.flatMap((item) => {
@@ -329,16 +309,15 @@ export default function TasksPage(props: { snap: SyncSnapshot | null }) {
       <Modal
         open={adOpen}
         onClose={closeAdResult}
-        closeDisabled={busyCode === adTaskCode}
         title={t("tasks.ad_modal_title")}
         portalColorThemeId={customization.colorThemeId}
         surface="task-ad"
       >
         <div className="efhc-ad-countdown" data-ad-countdown="state" role="status">
-          {message || adPhaseLabel()}
+          {message}
         </div>
         <div className="mt-4">
-          <Button disabled={busyCode === adTaskCode} onClick={closeAdResult} className="w-full">{t("common.close")}</Button>
+          <Button onClick={closeAdResult} className="w-full">{t("common.close")}</Button>
         </div>
       </Modal>
     </GamePageShell>

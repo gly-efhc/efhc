@@ -13,7 +13,7 @@ pytestmark = pytest.mark.asyncio
 @pytest.mark.parametrize(
     ("meta", "expected"),
     [
-        ({"ads": {"daily_limit": 25}}, 20),
+        ({"ads": {"daily_limit": 25, "primary_provider": "adsgram", "fallback_enabled": True}}, 20),
         ({"ads": {"daily_limit": 10}}, 10),
         ({"ads": {"daily_limit": 20}}, 20),
         ({"ads": {"daily_limit": 3}}, 3),
@@ -46,6 +46,9 @@ async def test_task_policy_enforces_rewarded_daily_upper_bound(
     assert policy.daily_limit == expected
     assert policy.reward_snapshot_efhcb == Decimal("2.50000000")
     assert policy.task_code == task.code
+    assert policy.fallback_enabled is False
+    if policy.primary_provider:
+        assert ad_manager._candidate_codes([SimpleNamespace(code="adsgram"), SimpleNamespace(code="monetag")], policy, test_mode=False) == ["adsgram"]
 
     counter = SimpleNamespace(successful_views=expected - 1, attempts=0)
     lock = AsyncMock(return_value=counter)

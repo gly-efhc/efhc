@@ -81,5 +81,9 @@ test("USER Tasks keeps one result notice, outside an open ad dialog", () => {
   assert.ok(!/ctx\.toast\(text,/.test(tasks), "duplicate global toast beside the page notice");
   assert.match(tasks, /!adOpen && message \? <GameNotice[^>]+announce/);
   assert.match(source("src/components/ui/GameShell.tsx"), /role=\{props\.announce \? "status" : undefined\}/);
-  assert.match(tasks, /data-ad-countdown="state" role="status">\s*\{message \|\| adPhaseLabel\(\)\}/);
+  assert.match(tasks, /data-ad-countdown="state" role="status">\s*\{message\}/);
+  const watch = tasks.slice(tasks.indexOf("const watchAd ="), tasks.indexOf("const closeAdResult"));
+  assert.doesNotMatch(watch.slice(0, watch.indexOf("catch (error: unknown)")), /setAdOpen\(true\)/);
+  assert.equal((watch.match(/setAdOpen\(true\)/g) || []).length, 1);
+  assert.match(tasks, /const closeAdResult\s*=\s*\(\): void =>\s*\{\s*setAdOpen\(false\);\s*setMessage\(null\);/);
 });

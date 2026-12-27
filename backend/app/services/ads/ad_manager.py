@@ -62,6 +62,8 @@ NORMALIZED_ERRORS: Final[frozenset[str]] = frozenset({
     "VERIFICATION_FAILED",
     "DAILY_LIMIT_REACHED",
     "SESSION_EXPIRED",
+    "PROVIDER_SESSION_EXPIRED",
+    "PROVIDER_COOLDOWN",
 })
 
 TERMINAL_STATUSES: Final[frozenset[str]] = frozenset({
@@ -74,7 +76,7 @@ TECHNICAL_FAILURE_EVENTS: Final[tuple[str, ...]] = (
 
 
 CLIENT_TELEMETRY_EVENTS: Final[frozenset[str]] = frozenset({
-    "ad_requested", "preload_started", "preload_success", "preload_failed",
+    "ad_requested", "preload_started", "preload_success", "preload_failed", "client_failure",
 })
 
 # Browser completion может разрешать EFHCb reward только если adapter
@@ -189,7 +191,8 @@ async def _load_task_policy(db: AsyncSession, task_code: str) -> AdTaskPolicy:
     ads = _task_ads_meta(task.meta if isinstance(task.meta, dict) else None)
     primary = str(ads.get("primary_provider") or "").strip().lower() or None
     daily_limit = ad_daily_limit(ads)
-    fallback_enabled = bool(ads.get("fallback_enabled", True))
+    # OWNER: exactly one assigned provider per earning task; old fallback setting is not authoritative.
+    fallback_enabled = False
     required_format = str(ads.get("required_format") or "rewarded").strip().lower()
     placement = str(ads.get("placement") or ads.get("provider_placement") or "").strip() or None
 
@@ -642,7 +645,7 @@ async def fallback_session(
     context: AdContext,
     reason: str,
 ) -> AdSessionView:
-    """Продолжить ту же session следующим provider без второго клика."""
+    """Legacy endpoint: record a failure without substituting a provider."""
 
     session = await _lock_owned_session(db, session_id=session_id, global_id=global_id)
     if session.rewarded_at is not None:
@@ -652,76 +655,17 @@ async def fallback_session(
     normalized_reason = str(reason or "PROVIDER_ERROR").strip().upper()
     if normalized_reason not in NORMALIZED_ERRORS:
         normalized_reason = "PROVIDER_ERROR"
-    previous = session.actual_provider
-    await _append_event(db, session, "fallback", provider=previous, metadata={"reason": normalized_reason})
-    if previous:
-        await _append_event(
-            db, session, "fallback_out", provider=previous, metadata={"reason": normalized_reason}
-        )
-        await _set_provider_health(db, previous, success=False, error_code=normalized_reason)
-
-    policy = await _load_task_policy(db, session.task_code)
-    if not policy.fallback_enabled:
-        session.status = "no_fill"
-        session.failure_code = "NO_FILL"
-        await db.commit()
+    # Backward-compatible legacy endpoint: record the failed attempt, not a
+    # second provider. Never discard an already completed or verified view.
+    _ = context
+    if session.status in {"completed", "verified"}:
         return _view(session)
-
-    configs = await load_all_provider_configs(db)
-    attempted = set(str(x) for x in (session.attempted_providers or []))
-    candidates = _candidate_codes(configs, policy, test_mode=bool(session.test_mode))
-    config_by_code = {item.code: item for item in configs}
-    max_fallbacks = int(getattr(settings, "ADS_MAX_FALLBACKS", 10) or 10)
-    for code in candidates:
-        if code in attempted or int(session.fallback_count or 0) >= max_fallbacks:
-            continue
-        attempted.add(code)
-        session.attempted_providers = list(attempted)
-        cfg = config_by_code.get(code)
-        if cfg is None or await _circuit_open(db, code):
-            continue
-        adapter = get_provider_adapter(code)
-        eligible, _ = adapter.is_eligible(cfg, context, surface="miniapp")
-        if eligible and not _provider_supports_format(cfg, policy.required_format):
-            eligible = False
-        if not eligible:
-            continue
-        await _append_event(
-            db, session, "ad_requested", provider=code, metadata={"fallback": True}
-        )
-        try:
-            prep = await adapter.prepare(
-                cfg, context, session_id=session.session_id, task_code=session.task_code,
-                placement=policy.placement, required_format=policy.required_format,
-            )
-        except Exception as exc:
-            error = adapter.normalize_error(exc)
-            await _append_event(db, session, "no_fill" if error == "NO_FILL" else "provider_error", provider=code, metadata={"reason": error})
-            await _set_provider_health(db, code, success=False, error_code=error)
-            session.fallback_count = int(session.fallback_count or 0) + 1
-            await _append_event(
-                db, session, "fallback_out", provider=code, metadata={"reason": error}
-            )
-            continue
-        session.actual_provider = code
-        session.provider_ref = prep.provider_ref or session.session_id
-        session.provider_public_config = {
-            **dict(prep.public_config),
-            "efhc_timeout_sec": int(getattr(settings, "ADS_PROVIDER_TIMEOUT_SEC", 8) or 8),
-        }
-        session.verification_level = cfg.verification_level
-        session.status = "provider_selected"
-        session.failure_code = None
-        session.fallback_count = int(session.fallback_count or 0) + 1
-        session.estimated_revenue_usd = prep.estimated_revenue_usd
-        await _append_event(db, session, "provider_selected", provider=code, metadata={"fallback": True})
-        await _append_event(db, session, "fallback_in", provider=code, metadata={"source": "mediation"})
-        await db.commit()
-        return _view(session)
-
-    session.status = "no_fill"
-    session.failure_code = "NO_FILL"
-    await _append_event(db, session, "no_fill", metadata={"reason": "fallback_exhausted"})
+    session.status = "no_fill" if normalized_reason == "NO_FILL" else "failed"
+    session.failure_code = normalized_reason
+    await _append_event(
+        db, session, "client_failure", provider=session.actual_provider,
+        metadata={"reason": normalized_reason},
+    )
     await db.commit()
     return _view(session)
 
