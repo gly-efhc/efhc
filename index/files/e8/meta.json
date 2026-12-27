@@ -1,1 +1,1 @@
-{"pages":[{"bytes":27294,"max":"tests/frontend/regression/current-task-daily-limit-cache.test.mjs","min":"backend/app/crud/exchange_history_read_crud.py","name":"page-0000.json","records":81,"sha256":"7b29508d9df02a9b158ba35f07d319dd0e9ee85ea1a3711f726bb9b1d0ee3c2f"}]}
+{"pages":[{"bytes":27294,"max":"tests/frontend/regression/current-task-daily-limit-cache.test.mjs","min":"backend/app/crud/exchange_history_read_crud.py","name":"page-0000.json","records":81,"sha256":"e82761452d6edaad0062324229e08df192f2d53421344d8eef50f4a602c0f911"}]}
