@@ -185,5 +185,5 @@ test("CT02 square create-withdraw sheet and Balance template four preserve indep
   assert.match(dialog,/confirmationPurpose=\{props.request\?\.purpose\}/);
   assert.match(modal,/data-confirmation-purpose=\{props.surface === "confirmation" \? props.confirmationPurpose : undefined\}/);
   assert.match(material,/\[data-color-theme-id="CT-02"\]:is\([\s\S]*?\[data-modal-surface="confirmation"\]\[data-confirmation-purpose="withdraw-create"\][\s\S]*?\) > \.efhc-modal-sheet\s*\{\s*border-radius:0!important;/);
-  assert.match(material,/\.efhc-history-financial-section\[data-hi="HI-24"\] \.efhc-history-balance-stack > \.efhc-history-balance-row:is\(\[data-balance-asset="EFHC"\],\[data-balance-asset="EFHCm"\],\[data-balance-asset="EFHCb"\]\)\s*\{\s*border-radius:0!important;/);
+  assert.match(material,/html\[data-interface-app-mode="user"\]\[data-user-square-history="true"\][\s\S]*?#profilePage\[data-profile-active-tab="history"\] \.efhc-history-financial-section :is\([\s\S]*?\.efhc-history-balance-row\[data-balance-asset\][\s\S]*?\)\s*\{\s*border-radius:0!important;/);
 });
