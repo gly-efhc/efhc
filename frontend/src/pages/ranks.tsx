@@ -16,6 +16,7 @@ import { useInterfaceVariantSurface } from "../hooks/useInterfaceVariantSurface"
 import { rankStyleId } from "../lib/interfaceVariantRegistry";
 import type { SyncSnapshot } from "../hooks/useSnapshot";
 import { format8 } from "../lib/format";
+import { rankProfileName } from "../lib/rankProfileName";
 import { publicApiErrorMessage } from "../lib/publicError";
 import { hapticSelection, hapticSoft } from "../lib/telegram";
 import {
@@ -35,7 +36,7 @@ function medalForRank(pos: number): string {
 }
 
 function displayName(item: RankItem, hiddenLabel: string): string {
-  return item.username ? `@${item.username}` : hiddenLabel;
+  return rankProfileName(item.username, hiddenLabel);
 }
 
 function rankIdentity(item: RankItem): string {

@@ -1,6 +1,7 @@
 import React from "react";
 import { Card } from "./ui/Card";
 import { useT } from "../hooks/useT";
+import { rankProfileName } from "../lib/rankProfileName";
 import { RankAvatarVisual } from "./profile/RankAvatarVisual";
 import type { RankAvatar } from "../services/ranks.service";
 
@@ -30,7 +31,7 @@ export function RanksTable(props: Props) {
             <div className="efhc-rank-position">{item.rank_pos}</div>
             <div className="efhc-rank-username efhc-rank-avatar-name" style={{ display: "flex", alignItems: "center", gap: ".3rem", minWidth: 0 }}>
               <RankAvatarVisual avatar={item.avatar} />
-              <span>{item.username ? `@${item.username}` : t("ranks.user_hidden_fallback")}</span>
+              <span>{rankProfileName(item.username, t("ranks.user_hidden_fallback"))}</span>
             </div>
             <div className="efhc-rank-generated">
               {item.total_generated_kwh} kWh
