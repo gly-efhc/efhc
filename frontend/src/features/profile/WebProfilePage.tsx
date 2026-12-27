@@ -237,6 +237,18 @@ export default function WebProfilePage(props: Props) {
     [profile.total_generated_kwh],
   );
   const total = readAmount(profile.total_generated_kwh);
+  // The selected PM owns only Profile composition; the shared material and
+  // all existing account actions stay on the established runtime.
+  const profileTemplate = profileSurface.selection;
+  const alternateProfile = activeTab === "profile" && /^PM-0[2-7]$/.test(profileTemplate);
+  const inlineGeneration = alternateProfile && ["PM-04", "PM-05", "PM-06"].includes(profileTemplate);
+  const headlineGeneration = alternateProfile && profileTemplate === "PM-07";
+  const generationStat = (
+    <div className="source-stat efhc-profile-generation" data-profile-generation="true">
+      <div className="source-stat-label">{t("profile.total_generated")}</div>
+      <div className="source-stat-value" data-profile-generation-value="true">{total} kWh</div>
+    </div>
+  );
   const main = readAmount(profile.main_balance);
   const bonus = readAmount(profile.bonus_balance);
   const totalBalance = addD8ToHuman(
@@ -309,6 +321,7 @@ export default function WebProfilePage(props: Props) {
       ref={profileSurface.ref}
       data-wg="WG-01"
       data-pm={profileSurface.variant}
+      data-profile-template={profileTemplate}
       {...profileSurface.handlers}
       data-public-visual-trust="profile-wallet-history-faq"
       data-profile-active-tab={activeTab}
@@ -419,7 +432,14 @@ export default function WebProfilePage(props: Props) {
             </span>
           </div>
         </div>
+        {inlineGeneration ? generationStat : null}
       </section>
+
+      {headlineGeneration ? (
+        <div className="source-stats two efhc-profile-generation-strip" data-profile-main-data="1303">
+          {generationStat}
+        </div>
+      ) : null}
 
       <div
         className={`efhc-profile-tabs ${styles.primaryTabs}`}
@@ -541,16 +561,17 @@ export default function WebProfilePage(props: Props) {
 
       {activeTab === "profile" ? (
         <section className="grid gap-3" data-profile-content="profile">
-          <div className="source-stats two" data-profile-main-data="1303">
-            <div className="source-stat">
-              <div className="source-stat-label">{t("profile.username_label")}</div>
-              <div className="source-stat-value">{username}</div>
+          {!inlineGeneration && !headlineGeneration ? (
+            <div className="source-stats two" data-profile-main-data="1303">
+              {!alternateProfile ? (
+                <div className="source-stat">
+                  <div className="source-stat-label">{t("profile.username_label")}</div>
+                  <div className="source-stat-value">{username}</div>
+                </div>
+              ) : null}
+              {generationStat}
             </div>
-            <div className="source-stat">
-              <div className="source-stat-label">{t("profile.total_generated")}</div>
-              <div className="source-stat-value">{total} kWh</div>
-            </div>
-          </div>
+          ) : null}
           <div className="source-card source-profile-settings-card efhc-profile-action-card">
             <div className="efhc-profile-card-heading source-row">
               <div className="min-w-0">
