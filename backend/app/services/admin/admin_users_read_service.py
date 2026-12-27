@@ -83,4 +83,5 @@ async def get_user_detail(db: AsyncSession, *, global_id: str) -> UserDetail | N
         vip_checked_at=_iso(row.vip_checked_at),
         vip_since=_iso(row.vip_since),
         avatar=avatars.get(owner, RankAvatarOut()),
+        public_social_handles=getattr(row, 'public_social_handles', None) or [],
     )

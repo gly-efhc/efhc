@@ -9,6 +9,11 @@ export function adminRecentUsersKey(owner: GlobalId): string {
   return PREFIX + owner;
 }
 
+/** Navigation preference only; not an authorization proof or copied profile data. */
+export function isAdminRecentUsersStorageKey(key: string): boolean {
+  return key.startsWith(PREFIX) && isGlobalId(key.slice(PREFIX.length));
+}
+
 function uniqueRecentIds(values: unknown): GlobalId[] {
   if (!Array.isArray(values)) return [];
   return [...new Set(values.filter(isGlobalId))].slice(0, 3);

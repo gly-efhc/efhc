@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Literal
+
 from app.identity.api_contract import ApiExternalGlobalId
 from app.schemas.ranks_schemas import RankAvatarOut
 from pydantic import BaseModel, Field
@@ -22,7 +24,13 @@ class UserItem(BaseModel):
     last_seen_at: str | None = None
 
 
+class PublicSocialHandle(BaseModel):
+    provider: Literal["telegram", "facebook", "discord", "github"]
+    username: str
+
+
 class UserDetail(UserItem):
+    public_social_handles: list[PublicSocialHandle] = Field(default_factory=list)
     created_at: str
     updated_at: str
     vip_checked_at: str | None = None

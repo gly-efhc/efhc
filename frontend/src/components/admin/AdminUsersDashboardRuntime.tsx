@@ -73,8 +73,8 @@ function totalD8(
 
 function userDisplayName(user?: UserDashboardItem | null): string {
   if (!user) return "не выбран";
-  const username = String(user.username || "").trim();
-  return username ? `@${username}` : "пользователь без username";
+  const username = String(user.username || "").trim().replace(/^@+/, "").trim();
+  return username || "Пользователь";
 }
 
 function freshnessLabel(props: AdminUsersDashboardRuntimeProps): string {

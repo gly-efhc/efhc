@@ -5,6 +5,7 @@ from types import SimpleNamespace
 import pytest
 from app.lib.ton_address import to_friendly_ton_address
 from app.routes.admin_users_routes import admin_users_resolve_provider
+from app.crud.admin.admin_users_read_crud import get_detail_row
 from fastapi import HTTPException
 from sqlalchemy import text
 
@@ -141,6 +142,30 @@ async def test_provider_resolver_postgres_all_exact_parameters(db_session) -> No
             {"gid": gid, "provider": provider, "subject": subject,
              "state": state, "verified": verified},
         )
+
+    # Only verified explicit public usernames, never raw subjects or private email.
+    for provider, subject, handle in [
+        ("telegram", "7812345678123", "fixture_telegram"),
+        ("github", "github-exact-fixture", "fixture-github"),
+        ("facebook", "unverified-fixture", "not_verified"),
+        ("google", "google-exact-fixture", "private_email@example.com"),
+        ("discord", "conflict-fixture", "123456789"),
+        ("ton", identity_ton, "not_social"),
+    ]:
+        await db_session.execute(
+            text("""UPDATE efhc_core.user_identities
+                SET metadata = jsonb_build_object('username', CAST(:handle AS TEXT))
+                WHERE global_id = :gid AND provider = :provider AND provider_subject = :subject
+            """),
+            {"gid": owner, "provider": provider, "subject": subject, "handle": handle},
+        )
+    row = await get_detail_row(db_session, global_id=str(owner))
+    assert row.public_social_handles == [
+        {"provider": "telegram", "username": "fixture_telegram"},
+        {"provider": "github", "username": "fixture-github"},
+    ]
+    other_row = await get_detail_row(db_session, global_id=str(other))
+    assert other_row.public_social_handles == []
 
     bindings = [
         (90161, binding_ton, True, True),

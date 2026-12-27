@@ -134,6 +134,7 @@ async def get_detail_row(db: AsyncSession, *, global_id: str):
             u.last_sync_at,
             u.created_at,
             u.updated_at,
+            COALESCE(social.handles, '[]'::jsonb) AS public_social_handles,
             COALESCE(u.meta->>'temporal_energy_enabled','false')='true' AS temporal_enabled
         FROM efhc_core.users u
         LEFT JOIN LATERAL (
@@ -153,6 +154,20 @@ async def get_detail_row(db: AsyncSession, *, global_id: str):
               AND p.expires_at > CURRENT_TIMESTAMP
               AND COALESCE(p.meta ->> 'protectively_voided', 'false') <> 'true'
         ) panel_stats ON TRUE
+        LEFT JOIN LATERAL (
+            SELECT jsonb_agg(jsonb_build_object('provider', h.provider, 'username', h.username)
+                ORDER BY CASE WHEN h.provider = 'telegram' THEN 0 ELSE 1 END, h.provider, h.username) AS handles
+            FROM (
+                SELECT DISTINCT ui.provider,
+                    regexp_replace(btrim(ui.metadata->>'username'), '^@', '') AS username
+                FROM efhc_core.user_identities ui
+                WHERE ui.global_id = u.global_id
+                  AND ui.provider IN ('telegram', 'facebook', 'discord', 'github')
+                  AND ui.is_verified = TRUE AND ui.status = 'active' AND ui.verified_at IS NOT NULL
+                  AND jsonb_typeof(ui.metadata->'username') = 'string'
+            ) h
+            WHERE h.username ~ '^[A-Za-z0-9_.-]{1,64}$' AND h.username ~ '[A-Za-z_]'
+        ) social ON TRUE
         WHERE u.global_id = :global_id
         LIMIT 1
         """)

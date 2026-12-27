@@ -1,22 +1,14 @@
 import React, { useEffect, useRef, useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { z } from "zod";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useProfileNameFields, usernameResponse } from "../../hooks/useProfileNameFields";
 import { useAuthSessionController } from "../../auth/AuthSessionProvider";
 import { isDemoGuestSession } from "../../demo/session";
 import { useT } from "../../hooks/useT";
 import { apiRequest } from "../../lib/api";
-import { pageEntryOptions } from "../../lib/queryClient";
 import { getAuthAuthorizationHeader, getAuthSessionRevision } from "../../lib/auth-session";
 import { queryKeys } from "../../queries/queryKeys";
 import type { SyncSnapshot } from "../../services/snapshot.service";
 
-const usernameResponse = z.object({
-  global_id: z.string().regex(/^\d{10}$/),
-  username: z.string().nullable(),
-  first_name: z.string().nullish(),
-  last_name: z.string().nullish(),
-  telegram_username: z.string().nullish(),
-});
 type NameParts = { first: string; last: string };
 function partsOf(value: string): NameParts {
   const [first = "", ...rest] = value.trim().split(" ");
@@ -38,15 +30,7 @@ export function ProfileUsernameEditor({ confirmWithCheck = false, onConfirmed, o
   const [draft, setDraft] = useState<NameParts | null>(null);
   const [error, setError] = useState(false);
   const [saved, setSaved] = useState(false);
-  const profile = useQuery({
-    queryKey: key,
-    ...pageEntryOptions(Boolean(owner)),
-    queryFn: async ({ signal }) => {
-      const result = usernameResponse.parse(await apiRequest<unknown>("/profile/avatar/username?include_fields=true", "GET", { signal }));
-      if (result.global_id !== owner) throw new Error("PROFILE_OWNER_MISMATCH");
-      return result;
-    },
-  });
+  const profile = useProfileNameFields(owner, canEdit);
   const save = useMutation({
     mutationFn: async (name: NameParts) => {
       const actor = getAuthAuthorizationHeader();
@@ -130,11 +114,6 @@ export function ProfileUsernameEditor({ confirmWithCheck = false, onConfirmed, o
         </button>
       </div>
       </form>
-      {profile.data?.telegram_username ? (
-        <div className="text-xs source-muted" data-profile-telegram-username="readonly">
-          Telegram: @{profile.data.telegram_username}
-        </div>
-      ) : null}
       <div aria-live="polite" className="text-xs" data-user-feedback-kind={error || profile.isError ? "error" : saved ? "neutral" : undefined}>
         {profile.isError ? t("common.load_error") : error ? t("common.error") : profile.isPending ? t("common.loading") : saved ? t("profile.username_saved") : null}
       </div>

@@ -23,3 +23,10 @@
   background: none !important;
   box-shadow: none !important;
 }
+
+/* Telegram status and public username share a single text line; no new frame. */
+.providerRow:has([data-profile-telegram-username="readonly"]) .providerCopy { flex:1 1 auto; }
+.providerCopy > [data-provider="telegram"]:has([data-profile-telegram-username="readonly"]) {
+  font-size:clamp(10px, 2.9vw, 12px);
+  overflow-wrap:anywhere;
+}
