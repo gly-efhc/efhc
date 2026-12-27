@@ -240,8 +240,8 @@ export default function WebProfilePage(props: Props) {
   // The selected PM owns only Profile composition; the shared material and
   // all existing account actions stay on the established runtime.
   const profileTemplate = profileSurface.selection;
-  const alternateProfile = activeTab === "profile" && /^PM-0[2-7]$/.test(profileTemplate);
-  const inlineGeneration = alternateProfile && ["PM-04", "PM-05", "PM-06"].includes(profileTemplate);
+  const alternateProfile = activeTab === "profile" && /^PM-0[236789]$/.test(profileTemplate);
+  const inlineGeneration = alternateProfile && ["PM-06", "PM-08"].includes(profileTemplate);
   const headlineGeneration = alternateProfile && profileTemplate === "PM-07";
   const generationText = `${total} kWh`;
   const generationStat = (
