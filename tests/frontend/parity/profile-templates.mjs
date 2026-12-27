@@ -14,7 +14,7 @@ const snapshot={
  exchange_preview:{ok:true,available_kwh:'0.00000000',max_exchangeable_kwh:'0.00000000',rate_kwh_to_efhc:'1.00000000',detail:''},
  meta:{server_now_iso:'2026-12-27T00:00:00Z',gen_per_sec_effective:'0.00000000',next_scheduler_eta_sec:0,fallback_task_id:null},
 };
-async function fixture({browser,base,settingsKey},fn){
+async function fixture({browser,base,settingsKey,historyMode='page'},fn){
  const ctx=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});
  const origin=new URL(base).origin;
  try{
@@ -27,6 +27,8 @@ async function fixture({browser,base,settingsKey},fn){
    if(url.pathname.endsWith('/auth/session')&&req.method()==='GET')body={global_id:owner,provider:'telegram',roles:[]};
    else if(url.pathname.endsWith('/profile/avatar/username')&&req.method()==='GET')body={global_id:owner,username:name};
    else if(url.pathname.endsWith('/sync/me')&&req.method()==='POST')body=snapshot;
+   else if(url.pathname.endsWith('/wallets/me')&&req.method()==='GET')body={is_connected:false,wallets:[]};
+   else if(url.pathname.endsWith('/profile/history')&&req.method()==='GET'&&historyMode==='page')body={items:[],next_cursor:'fixture-next',page_size:50};
    else {status=503;body={};}
    return r.fulfill({status,headers,contentType:'application/json',body:JSON.stringify(body)});
   });
@@ -35,7 +37,7 @@ async function fixture({browser,base,settingsKey},fn){
    const selection=requested?.pm||'PM-01';
    const ct=requested?.ct||'CT-03';
    const prefs=JSON.stringify({settings_owner:owner,interface_settings_version:4,rank_catalog_revision:2,lang:'ru',
-      color_theme_id:ct,interface_variants:{...defaults,PM:selection},music_enabled:false});
+      color_theme_id:ct,interface_variants:{...defaults,PM:selection,...(requested?.hi?{HI:requested.hi}:{})},music_enabled:false});
    for(const key of [settingsKey,'EFHC_DEVICE_VIEW_PREFERENCES']){
     if(requested||!localStorage.getItem(key))localStorage.setItem(key,prefs);
    }
@@ -53,17 +55,17 @@ async function fixture({browser,base,settingsKey},fn){
  }finally{await ctx.close();}
 }
 const profile=page=>page.locator('#profilePage');
-const pick=async(page,pm,ct)=>{
- await page.evaluate(fixture=>{window.name=JSON.stringify(fixture);},{pm,ct});
+const pick=async(page,pm,ct,hi,expected=pm)=>{
+ await page.evaluate(fixture=>{window.name=JSON.stringify(fixture);},{pm,ct,hi});
  await page.reload({waitUntil:'domcontentloaded',timeout:30000});
- await page.locator('#profilePage[data-profile-template="'+pm+'"]').waitFor({state:'visible'});
+ await page.locator('#profilePage[data-profile-template="'+expected+'"]').waitFor({state:'visible'});
  await page.waitForFunction(ct=>document.documentElement.dataset.colorThemeId===ct,ct);
  await page.locator('.efhc-entry-splash[aria-hidden="false"]').waitFor({state:'hidden',timeout:30000});
  await page.locator('[data-profile-generation-value="true"]').filter({hasText:total}).waitFor({state:'visible'});
 };
 export async function verifyProfileTemplateLayouts(args){
  await fixture(args,async page=>{
-  assert.deepEqual(canon.REGISTRY.PM,['PM-01','PM-02','PM-03','PM-04','PM-05','PM-06','PM-07','PM-24']);
+  assert.deepEqual(canon.REGISTRY.PM,['PM-01','PM-02','PM-03','PM-08','PM-09','PM-06','PM-07','PM-24']);
   const order=canon.REGISTRY.PM,signatures=new Set();
   for(const [i,pm] of order.entries()){
    const ct=pm==='PM-24'?'CT-02':'CT-03';
@@ -92,6 +94,9 @@ export async function verifyProfileTemplateLayouts(args){
      const textClipped=fragments.some(r=>r.left<valueBounds.left-1||r.right>valueBounds.right+1);
      return {clip,value:generation.textContent.trim(),genre:lineTops.length,textClipped,fragments:fragments.map(r=>({x:r.x,y:r.y,width:r.width,height:r.height})),inside:hero.contains(generation),
        before:rect(generation).bottom<=rect(tabs).top+1,
+       avatarLeft:rect(avatar).right<=rect(identity).left+1,
+       genBeforeStatus:rect(generation).top<rect(status).top,
+       gidWide:rect(gid).left<=rect(avatar).left+1 && rect(gid).right>=rect(identity).right-1,
        generationCount:node.querySelectorAll('[data-profile-generation-value]').length,
        names:node.querySelectorAll('.source-profile-name').length,
        gid:gid.textContent,status:status.children.length,tabs:tabs.children.length,
@@ -99,7 +104,8 @@ export async function verifyProfileTemplateLayouts(args){
          getComputedStyle(hero.querySelector('.source-profile-identity')).display,
          getComputedStyle(status).borderTopWidth,getComputedStyle(status.firstElementChild).borderTopColor,
          hero.contains(generation),rect(generation).bottom<=rect(tabs).top+1,
-         getComputedStyle(hero).borderRadius].join('|')};
+         getComputedStyle(hero).borderRadius,getComputedStyle(gid).gridColumn,
+         getComputedStyle(generation.parentElement).flexDirection,rect(generation).top<rect(status).top].join('|')};
     });
     assert.deepEqual(data.clip,[],pm+'/'+width+' no controls outside Profile frame');
     assert.equal(data.value,total+' kWh',pm+' exact D8 generation');
@@ -107,13 +113,21 @@ export async function verifyProfileTemplateLayouts(args){
     assert.equal(data.textClipped,false,pm+'/'+width+' no clipped D8 text '+JSON.stringify(data.fragments));
     assert.equal(data.generationCount,1);assert.equal(data.names,1);
     assert.ok(data.gid.includes(owner));assert.equal(data.status,3);assert.equal(data.tabs,4);
-    assert.equal(data.inside,['PM-04','PM-05','PM-06'].includes(pm));
+    assert.equal(data.inside,['PM-06','PM-08'].includes(pm));
     if(pm==='PM-07')assert.ok(data.before);
+    if(pm==='PM-08'||pm==='PM-09')assert.ok(data.avatarLeft,pm+' avatar must remain on the left');
+    if(pm==='PM-08')assert.ok(data.genBeforeStatus,pm+' generation above status strip');
+    if(pm==='PM-09')assert.ok(data.gidWide,pm+' Global ID occupies the full row');
     if(width===390)signatures.add(data.signature);
    }
-   console.log('PROFILE_TEMPLATE_RENDERED '+(i+1)+' '+pm+' widths=320,390');
+   await page.evaluate(()=>{window.name='';});
+   await page.reload({waitUntil:'domcontentloaded',timeout:30000});
+   await page.locator('#profilePage[data-profile-template="'+pm+'"]').waitFor({state:'visible'});
+   console.log('PROFILE_TEMPLATE_RENDERED '+(i+1)+' '+pm+' widths=320,390 saved=true');
   }
   assert.equal(signatures.size,8,'each template has its own geometry');
+  for(const retired of ['PM-04','PM-05'])await pick(page,retired,'CT-03',undefined,'PM-01');
+  console.log('PROFILE_RETIRED_SELECTION_FALLBACK_PASS PM-04/05 -> PM-01');
  });
 }
 export async function verifyProfileTemplateActions(args){
@@ -162,4 +176,86 @@ export async function verifyProfileTemplateActions(args){
   assert.equal(await profile(page).getAttribute('data-profile-template'),'PM-02');
   console.log('PROFILE_TEMPLATE_ACTIONS_PASS saved PM-02, username cancel, avatar, settings, navigation');
  });
+}
+
+async function corners(page,selector,expected,count){
+ const query=page.locator(selector);
+ await query.first().waitFor({state:'visible'});
+ const v=await query.evaluateAll(nodes=>nodes.map(n=>{
+  const c=getComputedStyle(n);
+  return [c.borderTopLeftRadius,c.borderTopRightRadius,c.borderBottomRightRadius,c.borderBottomLeftRadius];
+ }));
+ if(count!==undefined)assert.equal(v.length,count,selector);
+ assert.ok(v.length>0);
+ for(const radii of v){
+  if(expected==='square')assert.deepEqual(radii,['0px','0px','0px','0px'],selector);
+  else assert.ok(radii.some(r=>parseFloat(r)>0),selector+' ordinary geometry retained');
+ }
+}
+const profileTabs='#profilePage [data-profile-primary-navigation] > button[data-profile-tab]';
+const statusBadges='#profilePage .source-profile-third-row > .efhc-profile-status';
+const linkedButton='#profilePage .efhc-profile-provider-entry';
+const walletButton='#profilePage [data-wallet-provider-action="connect"]';
+export async function verifyProfileSquareControls(args){
+ await fixture(args,async page=>{
+  for(const i of Array.from({length:10},(_,i)=>i+1)){
+   const theme='CT-'+String(i).padStart(2,'0');
+   await pick(page,'PM-24',theme);
+   await corners(page,profileTabs,'square',4);
+   await corners(page,statusBadges,'square',3);
+   await corners(page,linkedButton,'square',1);
+   await corners(page,'#profilePage .source-profile-avatar','round',1);
+   await page.locator('[data-profile-tab="wallet"]').click();
+   await page.locator('[data-profile-content="wallet"]').waitFor({state:'visible'});
+   await corners(page,walletButton,'square',1);
+   await corners(page,profileTabs,'square',4);
+   await corners(page,statusBadges,'square',3);
+   await page.locator('[data-profile-tab="history"]').click();
+   await page.locator('[data-profile-content="history"]').waitFor({state:'visible'});
+   await corners(page,profileTabs,'square',4);
+   await page.locator('[data-profile-tab="profile"]').click();
+   await page.locator('[data-profile-content="profile"]').waitFor({state:'visible'});
+  }
+  await pick(page,'PM-01','CT-03');
+  await corners(page,profileTabs,'round',4);
+  await corners(page,statusBadges,'round',3);
+  await corners(page,linkedButton,'round',1);
+  await page.locator('[data-profile-tab="wallet"]').click();
+  await corners(page,walletButton,'round',1);
+  const walletSource=await fs.readFile(new URL('../../../frontend/src/components/profile/ProfileWalletSection.tsx',import.meta.url),'utf8');
+  assert.match(walletSource,/data-wallet-provider-action="connect"[\s\S]*?liveSessionWallet \? t\("portal.browser_shop.change_wallet"\)/);
+  console.log('PROFILE_SQUARE_CONTROLS_PASS ten palettes, all primary tabs, statuses, linked accounts, same connect/change wallet button, ordinary round');
+ });
+}
+const balanceRows='#profilePage [data-history-balances] > .efhc-history-balance-row';
+const balanceActions='#profilePage .efhc-history-head-actions > :is(button,a)';
+const filters='#profilePage button[data-history-filter]';
+const loadMore='#profilePage [data-history-load-more]';
+export async function verifyBalanceSquareControls(args){
+ await fixture(args,async page=>{
+  await pick(page,'PM-24','CT-02','HI-24');
+  await page.locator('[data-profile-tab="history"]').click();
+  await page.locator('[data-profile-content="history"]').waitFor({state:'visible'});
+  await page.waitForFunction(()=>document.documentElement.dataset.userSquareHistory==='true');
+  await corners(page,balanceRows,'square',3);
+  await corners(page,balanceActions,'square',4);
+  await corners(page,filters,'square');
+  await corners(page,loadMore,'square',1);
+  const gear=page.locator('.efhc-interface-customization-button');
+  await gear.click();
+  await page.locator('[data-interface-variant-group="HI"]').first().press('ArrowRight');
+  await page.waitForFunction(()=>document.documentElement.dataset.userSquareHistory==='false');
+  await gear.click();
+  await corners(page,balanceRows,'round',3);
+  await corners(page,balanceActions,'round',4);
+  await corners(page,filters,'round');
+  await corners(page,loadMore,'round',1);
+ });
+ await fixture({...args,historyMode:'error'},async page=>{
+  await pick(page,'PM-24','CT-02','HI-24');
+  await page.locator('[data-profile-tab="history"]').click();
+  await page.locator('[data-history-state="read-error"]').waitFor({state:'visible'});
+  await corners(page,'#profilePage [data-history-state="read-error"] button','square',1);
+ });
+ console.log('BALANCE_SQUARE_CONTROLS_PASS three balances, four head actions, filters, load more, retry, preserved manual ordinary HI');
 }

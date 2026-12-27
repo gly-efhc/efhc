@@ -17,7 +17,7 @@ import {verifyUserNoticeDialogs} from './user-notice-dialogs.mjs';
 import {verifyOfficialWalletViewport} from './tonconnect-viewport.mjs';
 import {verifyAdaptivePanelContents} from './theme-found-controls.mjs';
 import {settingsStorageKey} from './storage-contract.mjs';
-import {verifyProfileTemplateLayouts,verifyProfileTemplateActions} from './profile-templates.mjs';
+import {verifyProfileTemplateLayouts,verifyProfileTemplateActions,verifyProfileSquareControls,verifyBalanceSquareControls} from './profile-templates.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import {createRequire} from 'node:module';
@@ -117,6 +117,8 @@ try{
   });
   await check('OWNER eight Profile template layouts',()=>verifyProfileTemplateLayouts({browser,base,settingsKey:settingsStorageKey}));
   await check('OWNER Profile template selection and account actions',()=>verifyProfileTemplateActions({browser,base,settingsKey:settingsStorageKey}));
+  await check('OWNER square Profile and Wallet controls',()=>verifyProfileSquareControls({browser,base,settingsKey:settingsStorageKey}));
+  await check('OWNER square Balance controls and manual template retention',()=>verifyBalanceSquareControls({browser,base,settingsKey:settingsStorageKey}));
   await check('Profile settings opens before refresh and hides the country picker',async()=>{
     await visit('web-profile/');
     await page.locator('[data-profile-settings-entry="interface-card"]').waitFor({state:'visible'});

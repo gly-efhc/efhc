@@ -8,7 +8,7 @@ export function BalanceHistoryLoadMore(
   const t = useT();
   return (
     <div className="flex justify-center px-3 py-3">
-      <Button variant="secondary" onClick={props.onLoadMore}>
+      <Button variant="secondary" onClick={props.onLoadMore} data-history-load-more="true">
         {t("common.load_more")}
       </Button>
     </div>

@@ -1,7 +1,7 @@
 /* Profile PM2–7: separate geometry from the common PM-01 palette.
    PM-01 and PM-24 retain their exact existing layouts; other tabs are untouched. */
 .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id]
-#profilePage[data-profile-active-tab="profile"]:is([data-profile-template="PM-02"],[data-profile-template="PM-03"],[data-profile-template="PM-04"],[data-profile-template="PM-05"],[data-profile-template="PM-06"],[data-profile-template="PM-07"])
+#profilePage[data-profile-active-tab="profile"]:is([data-profile-template="PM-02"],[data-profile-template="PM-03"],[data-profile-template="PM-08"],[data-profile-template="PM-09"],[data-profile-template="PM-06"],[data-profile-template="PM-07"])
 .efhc-profile-hero.source-profile-hero {
   grid-template-columns:clamp(3rem,13vw,4rem) minmax(0,1fr);
   padding:.75rem;
@@ -9,20 +9,20 @@
   min-height:0;
 }
 .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id]
-#profilePage[data-profile-active-tab="profile"]:is([data-profile-template="PM-02"],[data-profile-template="PM-03"],[data-profile-template="PM-04"],[data-profile-template="PM-05"],[data-profile-template="PM-06"],[data-profile-template="PM-07"])
+#profilePage[data-profile-active-tab="profile"]:is([data-profile-template="PM-02"],[data-profile-template="PM-03"],[data-profile-template="PM-08"],[data-profile-template="PM-09"],[data-profile-template="PM-06"],[data-profile-template="PM-07"])
 .source-profile-hero .source-profile-avatar {
   width:clamp(3rem,13vw,4rem);height:clamp(3rem,13vw,4rem);max-width:100%;
 }
-#profilePage[data-profile-active-tab="profile"]:is([data-profile-template="PM-02"],[data-profile-template="PM-03"],[data-profile-template="PM-04"],[data-profile-template="PM-05"],[data-profile-template="PM-06"],[data-profile-template="PM-07"])
+#profilePage[data-profile-active-tab="profile"]:is([data-profile-template="PM-02"],[data-profile-template="PM-03"],[data-profile-template="PM-08"],[data-profile-template="PM-09"],[data-profile-template="PM-06"],[data-profile-template="PM-07"])
 .source-profile-hero .source-profile-name {
   font-size:clamp(.78rem,3.7vw,1rem);
   min-width:0;
 }
 .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id]
-#profilePage[data-profile-active-tab="profile"]:is([data-profile-template="PM-02"],[data-profile-template="PM-03"],[data-profile-template="PM-07"]) .source-stats.two {
+#profilePage[data-profile-active-tab="profile"]:is([data-profile-template="PM-02"],[data-profile-template="PM-03"],[data-profile-template="PM-09"],[data-profile-template="PM-07"]) .source-stats.two {
   grid-template-columns:minmax(0,1fr);
 }
-#profilePage[data-profile-active-tab="profile"]:is([data-profile-template="PM-02"],[data-profile-template="PM-03"],[data-profile-template="PM-04"],[data-profile-template="PM-05"],[data-profile-template="PM-06"],[data-profile-template="PM-07"])
+#profilePage[data-profile-active-tab="profile"]:is([data-profile-template="PM-02"],[data-profile-template="PM-03"],[data-profile-template="PM-08"],[data-profile-template="PM-09"],[data-profile-template="PM-06"],[data-profile-template="PM-07"])
 .efhc-profile-generation {
   min-width:0;
   width:100%;
@@ -33,7 +33,7 @@
   align-items:center;
   gap:.3rem .65rem;
 }
-#profilePage[data-profile-active-tab="profile"]:is([data-profile-template="PM-02"],[data-profile-template="PM-03"],[data-profile-template="PM-04"],[data-profile-template="PM-05"],[data-profile-template="PM-06"],[data-profile-template="PM-07"])
+#profilePage[data-profile-active-tab="profile"]:is([data-profile-template="PM-02"],[data-profile-template="PM-03"],[data-profile-template="PM-08"],[data-profile-template="PM-09"],[data-profile-template="PM-06"],[data-profile-template="PM-07"])
 .efhc-profile-generation .source-stat-value {
   margin-top:0;
   font-variant-numeric:tabular-nums;
@@ -42,7 +42,7 @@
   max-width:100%;
   text-align:right;
 }
-#profilePage[data-profile-active-tab="profile"]:is([data-profile-template="PM-04"],[data-profile-template="PM-05"],[data-profile-template="PM-06"])
+#profilePage[data-profile-active-tab="profile"]:is([data-profile-template="PM-08"],[data-profile-template="PM-06"])
 .efhc-profile-hero > .efhc-profile-generation {
   grid-column:1/-1;
   padding:.55rem 0 0;
@@ -75,34 +75,20 @@
 #profilePage[data-profile-active-tab="profile"][data-profile-template="PM-03"] .source-profile-hero .source-profile-name {
   justify-self:center!important;text-align:center!important;
 }
-/* C — identity at left, avatar at right; generation inside unified card. */
+/* E/F/G/H — full-width indicators, keeping the single identity and edit controls. */
 .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id]
-#profilePage[data-profile-active-tab="profile"][data-profile-template="PM-04"] .efhc-profile-hero.source-profile-hero {
-  grid-template-columns:minmax(0,1fr) clamp(3rem,13vw,4rem);
-}
-#profilePage[data-profile-active-tab="profile"][data-profile-template="PM-04"] .source-profile-avatar {grid-column:2;grid-row:1;justify-self:end;}
-#profilePage[data-profile-active-tab="profile"][data-profile-template="PM-04"] .source-profile-identity {grid-column:1;grid-row:1;}
-/* D/E/F — full-width indicators, keeping the single identity and edit controls. */
-.efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id]
-#profilePage[data-profile-active-tab="profile"]:is([data-profile-template="PM-05"],[data-profile-template="PM-06"],[data-profile-template="PM-07"])
+#profilePage[data-profile-active-tab="profile"]:is([data-profile-template="PM-06"],[data-profile-template="PM-07"],[data-profile-template="PM-08"],[data-profile-template="PM-09"])
 .efhc-profile-hero.source-profile-hero .source-profile-identity {display:contents;}
-#profilePage[data-profile-active-tab="profile"]:is([data-profile-template="PM-05"],[data-profile-template="PM-06"],[data-profile-template="PM-07"])
+#profilePage[data-profile-active-tab="profile"]:is([data-profile-template="PM-06"],[data-profile-template="PM-07"],[data-profile-template="PM-08"],[data-profile-template="PM-09"])
 .source-profile-avatar {grid-column:1;grid-row:1/3;}
-#profilePage[data-profile-active-tab="profile"]:is([data-profile-template="PM-05"],[data-profile-template="PM-06"],[data-profile-template="PM-07"])
+#profilePage[data-profile-active-tab="profile"]:is([data-profile-template="PM-06"],[data-profile-template="PM-07"],[data-profile-template="PM-08"],[data-profile-template="PM-09"])
 .efhc-profile-name-row {grid-column:2;grid-row:1;}
-#profilePage[data-profile-active-tab="profile"]:is([data-profile-template="PM-05"],[data-profile-template="PM-06"],[data-profile-template="PM-07"])
+#profilePage[data-profile-active-tab="profile"]:is([data-profile-template="PM-06"],[data-profile-template="PM-07"],[data-profile-template="PM-08"],[data-profile-template="PM-09"])
 .standalone-profile-global-id {grid-column:2;grid-row:2;}
-#profilePage[data-profile-active-tab="profile"]:is([data-profile-template="PM-05"],[data-profile-template="PM-06"],[data-profile-template="PM-07"])
+#profilePage[data-profile-active-tab="profile"]:is([data-profile-template="PM-06"],[data-profile-template="PM-07"],[data-profile-template="PM-08"],[data-profile-template="PM-09"])
 .source-profile-third-row {grid-column:1/-1;grid-row:3;}
-#profilePage[data-profile-active-tab="profile"]:is([data-profile-template="PM-05"],[data-profile-template="PM-06"])
+#profilePage[data-profile-active-tab="profile"]:is([data-profile-template="PM-06"])
 .efhc-profile-generation {grid-row:4;}
-/* D — list rhythm, restrained separators, preserved status ink. */
-#profilePage[data-profile-active-tab="profile"][data-profile-template="PM-05"] .source-profile-third-row {
-  border-top:1px solid rgba(var(--efhc-ct-accent-rgb),.24);padding-top:.5rem;
-}
-#profilePage[data-profile-active-tab="profile"][data-profile-template="PM-05"] .source-profile-third-row .efhc-profile-status {
-  border-color:transparent!important;background:transparent!important;box-shadow:none!important;
-}
 /* E — compact grid with status tiles and generation occupying its own wide tile. */
 #profilePage[data-profile-active-tab="profile"][data-profile-template="PM-06"] .source-profile-third-row {gap:.45rem;}
 #profilePage[data-profile-active-tab="profile"][data-profile-template="PM-06"] .source-profile-third-row .efhc-profile-status {min-height:2rem;}
@@ -129,7 +115,40 @@
   text-overflow:clip;
 }
 .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id]
-#profilePage[data-profile-active-tab="profile"]:is([data-profile-template="PM-02"],[data-profile-template="PM-03"],[data-profile-template="PM-04"],[data-profile-template="PM-05"],[data-profile-template="PM-06"],[data-profile-template="PM-07"])
+#profilePage[data-profile-active-tab="profile"]:is([data-profile-template="PM-02"],[data-profile-template="PM-03"],[data-profile-template="PM-08"],[data-profile-template="PM-09"],[data-profile-template="PM-06"],[data-profile-template="PM-07"])
 .efhc-profile-generation .source-stat-value {
   font-size:min(clamp(.66rem,3.2vw,.94rem),var(--efhc-profile-generation-fit,.94rem));
 }
+
+/* G (visible 4): portrait stays left, a centered generation field sits
+   between identity and the status strip in the same existing card. */
+#profilePage[data-profile-active-tab="profile"][data-profile-template="PM-08"]
+.efhc-profile-hero > .efhc-profile-generation {
+  grid-row:3;
+  flex-direction:column;
+  justify-content:center;
+  text-align:center;
+  gap:.15rem;
+  padding:.5rem 0 .25rem;
+  border-top:1px solid rgba(var(--efhc-ct-accent-rgb),.24);
+}
+.efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id]
+#profilePage[data-profile-active-tab="profile"][data-profile-template="PM-08"]
+.efhc-profile-generation .source-stat-value {
+  text-align:center;
+  font-size:min(clamp(.8rem,3.8vw,1.05rem),var(--efhc-profile-generation-fit,1.05rem));
+}
+#profilePage[data-profile-active-tab="profile"][data-profile-template="PM-08"]
+.source-profile-third-row {grid-row:4;}
+/* H (visible 5): portrait and name in one row, Global ID on its own
+   full-width line, status strip below; the separate generation card follows tabs. */
+#profilePage[data-profile-active-tab="profile"][data-profile-template="PM-09"]
+.source-profile-avatar {grid-column:1;grid-row:1;}
+#profilePage[data-profile-active-tab="profile"][data-profile-template="PM-09"]
+.source-profile-hero .standalone-profile-global-id {
+  grid-column:1/-1;grid-row:2;justify-content:center!important;text-align:center;
+  border-top:1px solid rgba(var(--efhc-ct-accent-rgb),.24);
+  padding-top:.4rem;
+}
+#profilePage[data-profile-active-tab="profile"][data-profile-template="PM-09"]
+.source-profile-third-row {grid-row:3;}
