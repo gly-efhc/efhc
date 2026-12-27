@@ -321,6 +321,8 @@ export default function TasksPage(props: { snap: SyncSnapshot | null }) {
         onClose={closeAdResult}
         closeDisabled={busyCode === adTaskCode}
         title={t("tasks.ad_modal_title")}
+        portalColorThemeId={customization.colorThemeId}
+        surface="task-ad"
       >
         <div className="efhc-ad-countdown" data-ad-countdown="state" role="status">
           {message || adPhaseLabel()}

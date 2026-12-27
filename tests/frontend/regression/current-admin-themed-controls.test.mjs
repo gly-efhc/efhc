@@ -1,0 +1,56 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+import { stripTypeScriptTypes } from "node:module";
+import { runInNewContext } from "node:vm";
+const read = path => readFileSync(new URL("../../../frontend/src/" + path, import.meta.url), "utf8");
+const locations = {
+ "components/admin/AdminLogsEventsDashboardRuntime.tsx":3,
+ "components/admin/AdminTonInboxHumanPanel.tsx":1,
+ "components/admin/AdminTasksEditorPanel.tsx":2,
+ "features/admin/AdminHubPage.tsx":1,
+ "components/admin/AdminVipNftRequestsPanel.tsx":1,
+ "pages/admin/bonuses.tsx":1,
+ "pages/admin/bank.tsx":1,
+ "pages/admin/panels.tsx":1,
+ "pages/admin/users.tsx":2,
+ "pages/admin/shop.tsx":2,
+ "pages/admin/tasks.tsx":1,
+};
+test("All sixteen Admin selectors use the shared accessible themed selection and preserve enabled values", () => {
+ for(const [path,n] of Object.entries(locations)){
+  const source=read(path);
+  assert.equal((source.match(/<AdminThemedSelect\b/g)||[]).length,n,path);
+  assert.doesNotMatch(source,/<select\b/,path);
+ }
+ assert.match(read("pages/admin/tasks.tsx"),/event\.currentTarget\.closest\("details"\)\?\.removeAttribute\("open"\); void toggleTask\(task\)/);
+ const helper=read("components/admin/adminSelectChoice.ts").replace(/^export /gm,"");
+ const {commitAdminSelectChoice}=runInNewContext(stripTypeScriptTypes(helper)+"\n({commitAdminSelectChoice});");
+ const options=[{value:"0",disabled:false},{value:"adsgram",disabled:false},{value:"reserved",disabled:true}];
+ const result=[]; const onChange=e=>result.push(e.target.value);
+ assert.equal(commitAdminSelectChoice(options,"0","adsgram",false,onChange),true);
+ assert.deepEqual(result,["adsgram"]);
+ for(const [value,disabled] of [["0",false],["reserved",false],["unknown",false],["adsgram",true]]) assert.equal(commitAdminSelectChoice(options,"0",value,disabled,onChange),false);
+ assert.deepEqual(result,["adsgram"]);
+ const component=read("components/admin/AdminThemedSelect.tsx");
+ assert.match(component,/role="listbox"/);assert.match(component,/role="option"/);
+ assert.match(component,/commitAdminSelectChoice\(/);
+ const css=read("styles/admin-primitives.css");
+ assert.match(css,/\.efhc-admin-themed-select-trigger[\s\S]*?border:1px solid var\(--efhc-admin-canon-border\)/);
+});
+test("Admin home urgent queue shortcuts are vertically ordered without changing routing or counters",()=>{
+ const page=read("pages/admin/index.tsx"),css=read("styles/admin-primitives.css");
+ assert.ok(page.indexOf('label: "Выплатить"')<page.indexOf('label: "Выдать NFT"'));
+ assert.match(page,/data-admin-queue-count=\{String\(count\)\}/);
+ const rule=css.split('.efhc-admin-actions[data-admin-exit-actions="true"]:has([data-admin-queue]):not(:has([data-app-navigation="exit-admin"])) {')[1]?.split("}")[0];
+ assert.match(rule??"",/flex-direction:column;/);assert.match(rule??"",/align-items:stretch;/);
+});
+test("Ordinary Admin material uses black plus five percent without stronger borders or gradients",()=>{
+ const css=read("styles/admin-active-palette.css");
+ assert.match(css,/--efhc-admin-active-plane: color-mix\(in srgb,#000000 95%,var\(--efhc-admin-palette-accent\) 5%\)/);
+ const rule=css.split('/* OWNER Q1339: ordinary Admin material')[1]?.split("}")[0]??"";
+ assert.match(rule,/ADMIN_SUMMARY_KPI/);assert.match(rule,/efhc-admin-task-minimal-row/);
+ assert.match(rule,/background:var\(--efhc-admin-active-plane\)!important/);
+ assert.match(rule,/border:1px solid var\(--efhc-admin-canon-border\)!important/);
+ assert.match(rule,/box-shadow:none!important/);
+});

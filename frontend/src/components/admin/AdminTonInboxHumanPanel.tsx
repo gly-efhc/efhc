@@ -1,3 +1,4 @@
+import { AdminThemedSelect } from "./AdminThemedSelect";
 import { displayCoinSymbol } from "../../lib/coinDisplay";
 import { adminGlobalIdCaption } from "../../lib/adminGlobalIdDisplay";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -489,7 +490,7 @@ export function AdminTonInboxHumanPanel() {
           data-admin-direct-deposit-log-export="json-csv-txt-xlsx-v445"
           data-admin-direct-deposit-export-transport="GET /admin/efhc-deposits/inbox paginated"
         >
-          <select className="efhc-admin-export-rows-v445" value={exportRows} onChange={(event) => setExportRows(event.target.value as AdminLogExportRows)} disabled={Boolean(exporting)} aria-label="Строк экспорта"><option value="100">100</option><option value="1000">1 000</option><option value="100000">100 000</option><option value="1000000">1 000 000</option><option value="all">Все</option></select>
+          <AdminThemedSelect className="efhc-admin-export-rows-v445" value={exportRows} onChange={(event) => setExportRows(event.target.value as AdminLogExportRows)} disabled={Boolean(exporting)} aria-label="Строк экспорта"><option value="100">100</option><option value="1000">1 000</option><option value="100000">100 000</option><option value="1000000">1 000 000</option><option value="all">Все</option></AdminThemedSelect>
           <div className="efhc-admin-deposits-export-strip-v442">
             {(["json", "csv", "txt", "xlsx"] as AdminLogExportFormat[]).map((format) => (
               <Button

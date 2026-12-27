@@ -1,3 +1,4 @@
+import { AdminThemedSelect } from "../../components/admin/AdminThemedSelect";
 import { publicRecipientAddress } from "../../lib/ton/publicRecipientAddress";
 import { displayCoinSymbol } from "../../lib/coinDisplay";
 import { adminGlobalIdCaption } from "../../lib/adminGlobalIdDisplay";
@@ -903,13 +904,13 @@ export default function AdminShopPage() {
                 <div className="efhc-admin-vip-number-map_controls">
                   <input className="efhc-input" value={vipMapSearch} inputMode="numeric" maxLength={4} onChange={(event) => setVipMapSearch(event.target.value.replace(/\D/g, ""))} placeholder="Поиск 0001–9999" />
                   {!selectedGlobalId ? (
-                    <select className="efhc-input" value={vipMapFilter} onChange={(event) => setVipMapFilter(event.target.value as typeof vipMapFilter)}>
+                    <AdminThemedSelect aria-label="Номера VIP NFT" className="efhc-input" value={vipMapFilter} onChange={(event) => setVipMapFilter(event.target.value as typeof vipMapFilter)}>
                       <option value="all">Все 9999</option>
                       <option value="available">Доступные</option>
                       <option value="unavailable">Недоступные</option>
                       <option value="occupied">Занятые</option>
                       <option value="not-listed">Не выставленные</option>
-                    </select>
+                    </AdminThemedSelect>
                   ) : null}
                   {(["json", "csv", "xlsx"] as const).map(format => (
                     <Button key={format} variant="secondary" disabled={!restored || vipMapExporting || !(selectedGlobalId ? scopedVipMap : occupiedVipNumbers)} onClick={() => void exportVipNumberMap(format)}>
@@ -1088,7 +1089,7 @@ export default function AdminShopPage() {
             title="Логи заказов"
           >
             <div className="efhc-admin-export-controls-v445 efhc-admin-orders-log-export-v443" data-admin-shop-orders-log-export="json-csv-xlsx-paid-only-v445">
-              <select className="efhc-admin-export-rows-v445" value={ordersExportRows} onChange={(event) => setOrdersExportRows(event.target.value as AdminLogExportRows)} disabled={Boolean(ordersExporting)} aria-label="Строк экспорта"><option value="100">100</option><option value="1000">1 000</option><option value="100000">100 000</option><option value="1000000">1 000 000</option><option value="all">Все</option></select>
+              <AdminThemedSelect className="efhc-admin-export-rows-v445" value={ordersExportRows} onChange={(event) => setOrdersExportRows(event.target.value as AdminLogExportRows)} disabled={Boolean(ordersExporting)} aria-label="Строк экспорта"><option value="100">100</option><option value="1000">1 000</option><option value="100000">100 000</option><option value="1000000">1 000 000</option><option value="all">Все</option></AdminThemedSelect>
               <div className="efhc-admin-log-export-strip efhc-admin-orders-export-strip-v443">
                 <Button variant="secondary" disabled={Boolean(ordersExporting)} onClick={() => void exportPaidOrders("json")} aria-busy={ordersExporting === "json"}>JSON</Button>
                 <Button variant="secondary" disabled={Boolean(ordersExporting)} onClick={() => void exportPaidOrders("csv")} aria-busy={ordersExporting === "csv"}>CSV</Button>

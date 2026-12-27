@@ -1,3 +1,4 @@
+import { AdminThemedSelect } from "./AdminThemedSelect";
 import React, { useEffect, useMemo, useState } from "react";
 
 import { useT } from "../../hooks/useT";
@@ -408,14 +409,14 @@ export function AdminTasksEditorPanel(props: Props) {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 min-w-0" data-admin-task-template-fields>
           <label className="grid min-w-0 gap-1 sm:col-span-2">
             <span>Тип задания</span>
-            <select
+            <AdminThemedSelect aria-label="Тип задания"
               className={fieldClass()}
               value={form.templateId}
               onChange={(event) => changeTemplate(event.target.value as TaskTemplateId)}
               disabled={props.mode === "edit"}
             >
               {TASK_TEMPLATES.map((template) => <option key={template.id} value={template.id}>{template.adminLabel}</option>)}
-            </select>
+            </AdminThemedSelect>
           </label>
 
           <label className="grid min-w-0 gap-1">
@@ -427,7 +428,7 @@ export function AdminTasksEditorPanel(props: Props) {
             <>
               <label className="grid min-w-0 gap-1">
                 <span>Рекламный сервис</span>
-                <select className={fieldClass()} value={form.adPrimaryProvider} onChange={(event) => update("adPrimaryProvider", event.target.value)}>
+                <AdminThemedSelect aria-label="Рекламный сервис" className={fieldClass()} value={form.adPrimaryProvider} onChange={(event) => update("adPrimaryProvider", event.target.value)}>
                   <option value="">Выберите сервис</option>
                   {form.adPrimaryProvider && !providers.some(provider => provider.code === form.adPrimaryProvider) ? <option value={form.adPrimaryProvider}>{form.adPrimaryProvider} — недоступен</option> : null}
                   {providers.filter((provider) => provider.enabled || provider.code === form.adPrimaryProvider).map((provider) => (
@@ -435,7 +436,7 @@ export function AdminTasksEditorPanel(props: Props) {
                       {providerLabel(provider)}{provider.code === "builtin_timer" ? " — только для проверки" : provider.is_configured ? "" : " — не настроен"}
                     </option>
                   ))}
-                </select>
+                </AdminThemedSelect>
               </label>
               <label className="grid min-w-0 gap-1">
                 <span>Просмотров в сутки</span>

@@ -1,3 +1,4 @@
+import { AdminThemedSelect } from "../../components/admin/AdminThemedSelect";
 import React, { useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/router";
 
@@ -724,25 +725,25 @@ function AdminUsersContent({ adminOwner }: { adminOwner: GlobalId | null }) {
             <div className="efhc-admin-user-form-grid grid gap-2">
               <label className="grid gap-1">
                 <span className="text-xs opacity-75">Операция</span>
-                <select className="efhc-input" value={transfer.direction} onChange={(e) => {
+                <AdminThemedSelect aria-label="Направление операции" className="efhc-input" value={transfer.direction} onChange={(e) => {
                   setTransferConfirmed(false);
                   setTransferIdempotencyKey("");
                   setTransfer((prev) => ({ ...prev, direction: e.target.value as TransferDirection }));
                 }}>
                   <option value="credit">Перевести пользователю</option>
                   <option value="debit">Забрать у пользователя</option>
-                </select>
+                </AdminThemedSelect>
               </label>
               <label className="grid gap-1">
                 <span className="text-xs opacity-75">Назначение</span>
-                <select className="efhc-input" value={transfer.balance} onChange={(e) => {
+                <AdminThemedSelect aria-label="Баланс" className="efhc-input" value={transfer.balance} onChange={(e) => {
                   setTransferConfirmed(false);
                   setTransferIdempotencyKey("");
                   setTransfer((prev) => ({ ...prev, balance: e.target.value as TransferBalance }));
                 }}>
                   <option value="bonus">EFHCb</option>
                   <option value="main">EFHCm</option>
-                </select>
+                </AdminThemedSelect>
               </label>
               <label className="grid gap-1">
                 <span className="text-xs opacity-75">Сумма EFHC</span>

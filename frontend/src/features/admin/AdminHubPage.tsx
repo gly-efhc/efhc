@@ -1,3 +1,4 @@
+import { AdminThemedSelect } from "../../components/admin/AdminThemedSelect";
 import React, { useEffect, useMemo, useState } from "react";
 
 import { AdminPage } from "../../components/admin/AdminPage";
@@ -261,7 +262,7 @@ export default function AdminHubPage() {
                 </button>
                 <label className="efhc-admin-hub-position-v252" data-admin-hub-position-field="true">
                   <span>Позиция</span>
-                  <select
+                  <AdminThemedSelect
                     value={index + 1}
                     onChange={(event) => { void moveToPosition(item, Number(event.target.value)); }}
                     disabled={busy || isFixedHub(item) || activeItems.length < 5}
@@ -272,7 +273,7 @@ export default function AdminHubPage() {
                         {String(optionIndex + 1).padStart(2, "0")}
                       </option>
                     ))}
-                  </select>
+                  </AdminThemedSelect>
                 </label>
                 <Button variant="secondary" onClick={() => { void toggleVisibility(item); }} disabled={busy}>
                   {item.is_active ? "Скрыть" : "Показать"}

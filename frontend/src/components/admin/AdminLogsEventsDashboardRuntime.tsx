@@ -1,3 +1,4 @@
+import { AdminThemedSelect } from "./AdminThemedSelect";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 
 import { useLargeAdminFilter } from "../../hooks/admin/useLargeAdminFilter";
@@ -513,21 +514,21 @@ export function AdminLogsEventsDashboardRuntime({
       <div className="grid grid-cols-2 gap-2" data-admin-log-export-filters="active">
         <label className="grid gap-1 min-w-0">
           <span className="efhc-admin-control-label">Источник</span>
-          <select className="efhc-input w-full min-w-0" value={pendingSource} onChange={(e) => setPendingSource(e.target.value as SourceFilter)}>
+          <AdminThemedSelect aria-label="Источник" className="efhc-input w-full min-w-0" value={pendingSource} onChange={(e) => setPendingSource(e.target.value as SourceFilter)}>
             {SOURCE_OPTIONS.map((o) => <option key={o.key} value={o.key}>{o.label}</option>)}
-          </select>
+          </AdminThemedSelect>
         </label>
         <label className="grid gap-1 min-w-0">
           <span className="efhc-admin-control-label">Статус</span>
-          <select className="efhc-input w-full min-w-0" value={pendingSeverity} onChange={(e) => setPendingSeverity(e.target.value as SeverityFilter)}>
+          <AdminThemedSelect aria-label="Уровень" className="efhc-input w-full min-w-0" value={pendingSeverity} onChange={(e) => setPendingSeverity(e.target.value as SeverityFilter)}>
             {SEVERITY_OPTIONS.map((o) => <option key={o.key} value={o.key}>{o.label}</option>)}
-          </select>
+          </AdminThemedSelect>
         </label>
         <label className="grid gap-1 min-w-0 col-span-2">
           <span className="efhc-admin-control-label">Период</span>
-          <select className="efhc-input w-full min-w-0" value={pendingTime} onChange={(e) => setPendingTime(e.target.value as TimeFilter)}>
+          <AdminThemedSelect aria-label="Период" className="efhc-input w-full min-w-0" value={pendingTime} onChange={(e) => setPendingTime(e.target.value as TimeFilter)}>
             {TIME_OPTIONS.map((o) => <option key={o.key} value={o.key}>{o.label}</option>)}
-          </select>
+          </AdminThemedSelect>
         </label>
       </div>
       <div className="efhc-admin-log-export-strip" data-admin-safe-log-export="json-csv-txt-xlsx" data-admin-safe-log-export-filtered="v440">

@@ -120,7 +120,7 @@ export function Modal(
     closeDisabled?: boolean;
     portalColorThemeId?: ColorThemeId;
     referenceLayout?: "deposit" | "settings";
-    surface?: "withdraw-ad" | "confirmation" | "profile-settings";
+    surface?: "withdraw-ad" | "confirmation" | "profile-settings" | "admin-select" | "task-ad";
     confirmationStyle?: "user" | "user-exchange" | "user-panels";
     confirmationPurpose?: "withdraw-create";
     sheetHeight?: number;

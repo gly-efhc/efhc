@@ -1,3 +1,4 @@
+import { AdminThemedSelect } from "../../components/admin/AdminThemedSelect";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 
 import { AdminPage } from "../../components/admin/AdminPage";
@@ -379,7 +380,7 @@ export default function AdminBankPage() {
 
       <AdminSectionCard title="Логи Банка">
         <div className="efhc-admin-export-controls-v445 efhc-admin-bank-log-export-v445" data-admin-bank-log-export="json-csv-xlsx-v445">
-          <select
+          <AdminThemedSelect
             className="efhc-admin-export-rows-v445"
             value={exportRows}
             onChange={(event) => setExportRows(event.target.value as AdminLogExportRows)}
@@ -391,7 +392,7 @@ export default function AdminBankPage() {
             <option value="100000">100 000</option>
             <option value="1000000">1 000 000</option>
             <option value="all">Все</option>
-          </select>
+          </AdminThemedSelect>
           <div className="efhc-admin-bank-export-strip-v444">
             <Button variant="secondary" onClick={() => void exportBankLogs("json")} disabled={Boolean(exporting)} aria-busy={exporting === "json"}>JSON</Button>
             <Button variant="secondary" onClick={() => void exportBankLogs("csv")} disabled={Boolean(exporting)} aria-busy={exporting === "csv"}>CSV</Button>

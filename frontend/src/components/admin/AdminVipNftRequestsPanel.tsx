@@ -1,3 +1,4 @@
+import { AdminThemedSelect } from "./AdminThemedSelect";
 import { displayCoinSymbol } from "../../lib/coinDisplay";
 import { adminGlobalIdValue, adminGlobalIdCaption } from "../../lib/adminGlobalIdDisplay";
 import React, { useEffect, useMemo, useRef, useState } from "react";
@@ -658,7 +659,7 @@ export function AdminVipNftRequestsPanel() {
               <div className={styles.controls}>
                 <label className="grid gap-1">
                   <span className={styles.label}>Комментарий администратора</span>
-                  <select
+                  <AdminThemedSelect aria-label="Комментарий администратора"
                     className="efhc-input w-full min-w-0"
                     value={reasonKind}
                     onChange={(event) => {
@@ -671,7 +672,7 @@ export function AdminVipNftRequestsPanel() {
                     <option value="">Выберите комментарий</option>
                     <option value="issued">{VIP_DECISION_REASONS.issued}</option>
                     <option value="rejected">{VIP_DECISION_REASONS.rejected}</option>
-                  </select>
+                  </AdminThemedSelect>
                 </label>
                 <label className="grid gap-1">
                   <span className={styles.label}>Хеш передачи NFT (необязательно)</span>

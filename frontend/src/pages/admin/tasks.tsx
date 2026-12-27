@@ -1,3 +1,4 @@
+import { AdminThemedSelect } from "../../components/admin/AdminThemedSelect";
 import { LoadingIndicator } from "../../components/ui/LoadingIndicator";
 import React, { useEffect, useMemo, useState } from "react";
 
@@ -308,7 +309,7 @@ export default function AdminTasksPage() {
               placeholder="Поиск"
               aria-label="Поиск заданий"
             />
-            <select
+            <AdminThemedSelect
               className="efhc-admin-task-minimal-control"
               value={activeFilter}
               onChange={(event) => setActiveFilter(event.target.value as "all" | "active" | "inactive")}
@@ -317,7 +318,7 @@ export default function AdminTasksPage() {
               <option value="all">Все</option>
               <option value="active">Активные</option>
               <option value="inactive">Выключенные</option>
-            </select>
+            </AdminThemedSelect>
           </div>
 
           {loadError ? <TelegramEmptyState notification title="Не удалось загрузить задания" detail={loadError} actionLabel="Повторить" onAction={() => void loadTasks(null)} /> : null}
@@ -343,7 +344,7 @@ export default function AdminTasksPage() {
                     <details className="efhc-admin-task-more">
                       <summary className="efhc-admin-task-more-button" aria-label="Действия">⋮</summary>
                       <div className="efhc-admin-task-more-menu">
-                        <button type="button" onClick={() => void toggleTask(task)} disabled={saving}>{task.is_active ? "Отключить" : "Включить"}</button>
+                        <button type="button" onClick={(event) => { event.currentTarget.closest("details")?.removeAttribute("open"); void toggleTask(task); }} disabled={saving}>{task.is_active ? "Отключить" : "Включить"}</button>
                         <button className="danger" type="button" onClick={() => void confirmDelete(task.id)} disabled={saving}>Удалить</button>
                       </div>
                     </details>
