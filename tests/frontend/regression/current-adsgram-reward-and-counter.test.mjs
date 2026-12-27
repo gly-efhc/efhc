@@ -56,7 +56,7 @@ test("Remaining ad views reflect only current UTC server reward counts and actua
   assert.equal(adDailyProgress(p(10,11),today).remaining,0);
   assert.equal(adDailyProgress(p(20,1,"2026-12-26"),today),null);
   assert.equal(adDailyProgress(null,today),null);
-  const css=read("frontend/src/styles/tasks-layout.css");
+  const css=read("frontend/src/styles/globals.css");
   assert.match(css,/data-ad-daily-counter="true"[^{}]*\.efhc-task-card_bottom\s*\{[^}]*grid-column:\s*3/);
   assert.match(css,/data-ad-daily-counter="true"[^{}]*\.efhc-task-card_daily-remaining\s*\{[^}]*grid-column:\s*2/);
 });
