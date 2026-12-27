@@ -180,6 +180,10 @@ class Settings(BaseSettings):
             "Dev/test-only bypass for ad callback signatures"
         ),
     )
+    ADS_TEST_SDK_REWARD_ENABLED: bool = Field(
+        default=False,
+        description="Only isolated Genesis TEST accepts AdsGram SDK reward completion.",
+    )
     ADS_ENABLED: bool = Field(
         default=True,
         description="Глобальный переключатель рекламного контура.",

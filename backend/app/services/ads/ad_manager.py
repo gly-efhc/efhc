@@ -911,8 +911,20 @@ async def client_complete(
         raise AdManagerError("NO_FILL", status_code=409)
     cfg = await load_provider_config(db, provider)
     adapter = get_provider_adapter(provider)
+    # OWNER: the isolated Genesis TEST accepts standard AdsGram SDK completion.
+    # This is explicitly weaker than independent provider evidence and cannot
+    # authorize RELEASE. The existing owner/session, daily cap and ledger apply.
+    test_sdk_reward = (
+        settings.env_normalized == "local"
+        and settings.ADS_TEST_SDK_REWARD_ENABLED
+        and provider == "adsgram"
+        and cfg.verification_mode == "sdk_completion_plus_session"
+    )
+    completion_payload = dict(payload or {})
+    if test_sdk_reward:
+        completion_payload["event_id"] = f"adsgram-client:{session.session_id}"
     try:
-        verification = await adapter.verify_callback(cfg, dict(payload or {}), session_id=session.session_id)
+        verification = await adapter.verify_callback(cfg, completion_payload, session_id=session.session_id)
     except Exception as exc:
         code = adapter.normalize_error(exc)
         session.failure_code = code
@@ -937,7 +949,7 @@ async def client_complete(
             metadata=verification.metadata,
         )
     client_can_authorize_reward = (
-        cfg.verification_mode in CLIENT_REWARD_AUTHORITY_MODES
+        cfg.verification_mode in CLIENT_REWARD_AUTHORITY_MODES or test_sdk_reward
     )
     diagnostic_only = bool(session.test_mode) and provider == "builtin_timer"
     if client_can_authorize_reward:
@@ -971,7 +983,11 @@ async def client_complete(
 
     session.verified_at = session.verified_at or _now()
     session.status = "verified"
-    await _append_event(db, session, "verified", provider=provider, provider_event_id=verification.provider_event_id)
+    await _append_event(
+        db, session, "verified", provider=provider,
+        provider_event_id=verification.provider_event_id,
+        metadata={"authority": "adsgram_sdk_genesis_test"} if test_sdk_reward else None,
+    )
     return await _finalize_verified_reward(db, session=session, verification=verification)
 
 

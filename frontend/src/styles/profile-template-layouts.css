@@ -152,3 +152,11 @@
 }
 #profilePage[data-profile-active-tab="profile"][data-profile-template="PM-09"]
 .source-profile-third-row {grid-row:3;}
+
+/* OWNER: only the two inline generation surfaces; keep the template geometry. */
+html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id]
+#efhc-main-content #profilePage[data-profile-active-tab="profile"]:is([data-profile-template="PM-08"],[data-profile-template="PM-06"])
+.efhc-profile-hero > .efhc-profile-generation {
+  background:transparent !important;
+  box-shadow:none !important;
+}

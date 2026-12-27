@@ -9,12 +9,6 @@ import { getAuthAuthorizationHeader, getAuthSessionRevision } from "../../lib/au
 import { queryKeys } from "../../queries/queryKeys";
 import type { SyncSnapshot } from "../../services/snapshot.service";
 
-type NameParts = { first: string; last: string };
-function partsOf(value: string): NameParts {
-  const [first = "", ...rest] = value.trim().split(" ");
-  return { first, last: rest.join(" ").trim() };
-}
-
 export function ProfileUsernameEditor({ confirmWithCheck = false, onConfirmed, onCancel, initialName = "" }: {
   confirmWithCheck?: boolean; onConfirmed?: () => void; onCancel?: () => void; initialName?: string;
 } = {}) {
@@ -27,12 +21,12 @@ export function ProfileUsernameEditor({ confirmWithCheck = false, onConfirmed, o
   const client = useQueryClient();
   const key = ["profile", owner, "username"] as const;
   const editorRef = useRef<HTMLDivElement>(null);
-  const [draft, setDraft] = useState<NameParts | null>(null);
+  const [draft, setDraft] = useState<string | null>(null);
   const [error, setError] = useState(false);
   const [saved, setSaved] = useState(false);
   const profile = useProfileNameFields(owner, canEdit);
   const save = useMutation({
-    mutationFn: async (name: NameParts) => {
+    mutationFn: async (name: string) => {
       const actor = getAuthAuthorizationHeader();
       const revision = getAuthSessionRevision();
       if (!owner || !actor || !canEdit) throw new Error("PROFILE_AUTH_REQUIRED");
@@ -40,12 +34,11 @@ export function ProfileUsernameEditor({ confirmWithCheck = false, onConfirmed, o
         && getAuthSessionRevision() === revision
         && getAuthAuthorizationHeader() === actor;
       const result = usernameResponse.parse(await apiRequest<unknown>("/profile/avatar/username", "PUT", {
-        body: { first_name: name.first, last_name: name.last },
+        body: { username: name },
         headers: { Authorization: actor },
         beforeSend: stillCurrent,
       }));
-      const display = [name.first, name.last].filter(Boolean).join(" ");
-      if (!stillCurrent() || result.global_id !== owner || result.username !== display) throw new Error("PROFILE_OWNER_MISMATCH");
+      if (!stillCurrent() || result.global_id !== owner || result.username !== name) throw new Error("PROFILE_OWNER_MISMATCH");
       return { result, stillCurrent };
     },
     onSuccess: async ({ result, stillCurrent }) => {
@@ -70,12 +63,11 @@ export function ProfileUsernameEditor({ confirmWithCheck = false, onConfirmed, o
     },
     onError: () => { if (activeOwner.current === owner) setError(true); },
   });
-  const fallback = partsOf(profile.data?.username ?? initialName);
-  const original = { first: profile.data?.first_name ?? fallback.first, last: profile.data?.last_name ?? fallback.last };
+  const original = profile.data?.username ?? initialName;
   const value = draft ?? original;
-  const clean = { first: value.first.trim(), last: value.last.trim() };
-  const changed = draft !== null && (clean.first !== original.first || clean.last !== original.last);
-  const canSave = Boolean(canEdit && profile.data && clean.first && [clean.first, clean.last].filter(Boolean).join(" ").length <= 64 && changed && !save.isPending);
+  const clean = value.trim();
+  const changed = draft !== null && clean !== original;
+  const canSave = Boolean(canEdit && profile.data && clean && clean.length <= 64 && changed && !save.isPending);
   // A tap outside cancels the draft without interfering with the tapped control.
   // Do not dismiss an already submitted operation until its server response.
   useEffect(() => {
@@ -93,17 +85,12 @@ export function ProfileUsernameEditor({ confirmWithCheck = false, onConfirmed, o
         if (!canSave) return;
         setError(false); setSaved(false); save.mutate(clean);
       }}>
-      <div className="grid min-w-0 gap-1">
-        <label className="sr-only" htmlFor="efhc-profile-first-name">{t("profile.first_name")}</label>
-        <input id="efhc-profile-first-name" className="efhc-profile-avatar-url-input" type="text"
-          autoComplete="given-name" placeholder={t("profile.first_name")} value={value.first} maxLength={64}
+      <div className="min-w-0">
+        <label className="sr-only" htmlFor="efhc-profile-display-name">{t("profile.first_name")}</label>
+        <input id="efhc-profile-display-name" className="efhc-profile-avatar-url-input" type="text"
+          autoComplete="name" placeholder={t("profile.first_name")} value={value} maxLength={64}
           disabled={!canEdit || !profile.data || save.isPending}
-          onChange={(event) => { setDraft({ ...value, first: event.target.value }); setError(false); setSaved(false); }} />
-        <label className="sr-only" htmlFor="efhc-profile-last-name">{t("profile.last_name")}</label>
-        <input id="efhc-profile-last-name" className="efhc-profile-avatar-url-input" type="text"
-          autoComplete="family-name" placeholder={t("profile.last_name")} value={value.last} maxLength={64}
-          disabled={!canEdit || !profile.data || save.isPending}
-          onChange={(event) => { setDraft({ ...value, last: event.target.value }); setError(false); setSaved(false); }} />
+          onChange={(event) => { setDraft(event.target.value); setError(false); setSaved(false); }} />
       </div>
       <div className="efhc-profile-avatar-url-actions">
         <button type={changed ? "submit" : "button"} disabled={changed ? !canSave : save.isPending}

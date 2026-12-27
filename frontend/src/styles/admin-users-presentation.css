@@ -91,7 +91,9 @@
   text-align:left !important;
   justify-content:flex-start;
 }
-.efhc-independent-shell[data-interface-app-mode="admin"] .efhc-admin-user-profile[data-admin-page-marker="ADM-01"] .efhc-profile-name-row { justify-content:flex-start; }
+.efhc-independent-shell[data-interface-app-mode="admin"] .efhc-admin-user-profile[data-admin-page-marker="ADM-01"] .efhc-profile-name-row {
+  width:100%; min-width:0; justify-self:stretch !important; justify-content:flex-start !important;
+}
 .efhc-independent-shell[data-interface-app-mode="admin"] .efhc-admin-user-profile[data-admin-page-marker="ADM-01"] .efhc-admin-social-row {
   display:grid; grid-template-columns:minmax(0,1fr) minmax(0,2fr); align-items:center; gap:8px; min-inline-size:0;
 }

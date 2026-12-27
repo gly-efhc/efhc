@@ -236,6 +236,7 @@ def prepare_backend_environment(config: DemoConfig) -> None:
         "ENV": "local", "DATABASE_URL": asyncpg_url,
         "ALLOW_REAL_FUNDS": "false", "RUN_EMBEDDED_TON_AGENT": "false",
         "ALLOW_INSECURE_USER_HEADERS": "false",
+        "ADS_TEST_SDK_REWARD_ENABLED": "true" if config.genesis_mode else "false",
         "CORS_ALLOW_ORIGINS": ",".join(config.cors_origins),
     })
     # Keep guest-pool reservation and request-scoped Admin checks synchronized
