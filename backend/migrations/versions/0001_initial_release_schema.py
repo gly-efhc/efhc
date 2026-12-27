@@ -35,7 +35,7 @@ ECONOMIC_GUARD_MARKER = (
     "payment_intents external tx hash partial unique index"
 )
 
-EXPECTED_TABLE_COUNT = 58
+EXPECTED_TABLE_COUNT = 59
 EXPECTED_TABLES = frozenset({
     ('efhc_admin', 'admin_action_log'),
     ('efhc_admin', 'admin_nft_whitelist'),
@@ -51,6 +51,7 @@ EXPECTED_TABLES = frozenset({
     ('efhc_core', 'ad_provider_claims'),
     ('efhc_core', 'ad_provider_configs'),
     ('efhc_core', 'ad_provider_daily_metrics'),
+    ('efhc_core', 'ad_provider_reports'),
     ('efhc_core', 'ad_sessions'),
     ('efhc_core', 'ads'),
     ('efhc_core', 'app_settings'),
@@ -368,6 +369,21 @@ def _build_release_metadata() -> sa.MetaData:
         sa.Column('confirmed_revenue_usd', sa.Numeric(18, 8), nullable=False),
         sa.Column('updated_at', sa.DateTime(timezone=True), nullable=False, server_default=sa.text("timezone('utc', now())")),
         sa.UniqueConstraint('metric_date', 'provider', 'country_code', 'app_language', 'task_code', name='uq_ad_provider_daily_metric_dimensions'),
+        schema='efhc_core',
+    )
+    # Снимок источника: ads_models.py:AdProviderReport
+    sa.Table('ad_provider_reports', metadata,
+        sa.Column('provider', sa.String(48), primary_key=True,
+                  nullable=False),
+        sa.Column('metric_date', sa.Date, primary_key=True,
+                  nullable=False),
+        sa.Column('impressions', sa.BigInteger, nullable=False),
+        sa.Column('revenue_usd', sa.Numeric(32, 16), nullable=False),
+        sa.Column('updated_at', sa.DateTime(timezone=True),
+                  nullable=False,
+                  server_default=sa.text("timezone('utc', now())")),
+        sa.CheckConstraint('impressions >= 0',
+                           name='ck_ad_provider_report_impressions'),
         schema='efhc_core',
     )
     # Снимок источника: auth_models.py:AuthChallenge

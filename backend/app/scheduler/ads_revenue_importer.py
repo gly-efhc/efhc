@@ -1,10 +1,4 @@
-"""Суточная консолидация ADS telemetry и AUTO REVENUE OPTIMIZER.
-
-Job не придумывает revenue внешних сетей. Он агрегирует только фактически
-сохранённые ``ad_sessions``/``ad_events`` EFHC. Provider statistics API может
-быть добавлен adapter-методом позже только по подтверждённому официальному
-контракту конкретной сети.
-"""
+"""Суточная внутренняя ADS telemetry и отдельные отчёты рекламных сетей."""
 
 from __future__ import annotations
 
@@ -15,6 +9,7 @@ from app.core.config_core import get_settings
 from app.core.database_core import db_session
 from app.core.logging_core import get_logger
 from app.lib.time import utcnow
+from app.services.ads.provider_reporting_service import import_provider_reports
 from app.services.ads.revenue_optimizer import (
     apply_revenue_recommendation,
 )
@@ -36,6 +31,7 @@ async def run_once() -> dict[str, Any]:
         if bool(getattr(settings, "ADS_AUTO_REVENUE_OPTIMIZER", False)):
             optimizer_result = await apply_revenue_recommendation(db, period="30d", force=True)
         await db.commit()
+    provider_reports = await import_provider_reports(today)
     logger.info(
         "ads_revenue_importer: yesterday=%s today=%s optimizer=%s",
         yesterday_rows,
@@ -46,6 +42,7 @@ async def run_once() -> dict[str, Any]:
         "yesterday_rows": yesterday_rows,
         "today_rows": today_rows,
         "optimizer": optimizer_result,
+        "provider_reports": provider_reports,
     }
 
 

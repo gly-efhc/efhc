@@ -399,6 +399,7 @@ async def _demo_lifespan(app_instance):
                 stop, energy_enabled=CONFIG.scheduler_enabled,
                 energy_period=CONFIG.scheduler_period,
                 collection_period=collection_period,
+                ads_reporting_enabled=CONFIG.genesis_mode,
                 **(
                     {"personal_report_owner": personal_report_owner}
                     if personal_report_owner is not None else {}
@@ -407,7 +408,7 @@ async def _demo_lifespan(app_instance):
                 **({"preview_request": preview_request} if preview_request is not None else {}),
             ))
             if (
-                CONFIG.scheduler_enabled or collection_period is not None
+                CONFIG.scheduler_enabled or collection_period is not None or CONFIG.genesis_mode
                 or personal_report_owner is not None or mass_report_start is not None or preview_request is not None
             ) else None
         )

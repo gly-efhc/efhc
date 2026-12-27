@@ -55,7 +55,7 @@ PROVIDER_DESCRIPTORS: Final[dict[str, ProviderDescriptor]] = {
         display_name="RichAds",
         capabilities=frozenset({"miniapp", "rewarded", "server_bid", "revenue"}),
         public_fields=("ssp_id", "publisher_id", "widget_id", "bid_floor"),
-        secret_fields=(),
+        secret_fields=("api_key",),
         env_fields={
             "enabled": "RICHADS_ENABLED",
             "ssp_id": "RICHADS_SSP_ID",
@@ -74,7 +74,7 @@ PROVIDER_DESCRIPTORS: Final[dict[str, ProviderDescriptor]] = {
         code="admaven",
         display_name="AdMaven",
         capabilities=frozenset({"miniapp", "rewarded", "postback"}),
-        public_fields=("script_src",),
+        public_fields=("script_src", "report_tag_ids"),
         secret_fields=("api_key", "postback_secret"),
         env_fields={
             "enabled": "ADMAVEN_ENABLED",
@@ -93,8 +93,8 @@ PROVIDER_DESCRIPTORS: Final[dict[str, ProviderDescriptor]] = {
         code="adexium",
         display_name="Adexium",
         capabilities=frozenset({"miniapp", "rewarded", "interstitial", "provider_check"}),
-        public_fields=("widget_id", "sdk_src"),
-        secret_fields=(),
+        public_fields=("widget_id", "sdk_src", "report_widget_id"),
+        secret_fields=("api_key",),
         env_fields={
             "enabled": "ADEXIUM_ENABLED",
             "widget_id": "ADEXIUM_WIDGET_ID",

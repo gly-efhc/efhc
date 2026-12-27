@@ -210,11 +210,16 @@ class RedactingFilter(logging.Filter):
         "TONCENTER_API_KEY",
         "TON_CENTER_API_KEY",
         "TONAPI_KEY",
+        "ADMAVEN_API_KEY",
+        "RICHADS_API_KEY",
+        "ADEXIUM_API_KEY",
         "HMAC_SECRET",
     )
     SENSITIVE_FIELDS: frozenset[str] = frozenset(
         {
             "authorization",
+            "api_key",
+            "api_token",
             "cookie",
             "set-cookie",
             "x-telegram-init-data",
@@ -266,7 +271,7 @@ class RedactingFilter(logging.Filter):
         if not text:
             return text
         redacted = re.sub(
-            r"(?i)([?&]download_token=)[^&\s\x22\x27]+", r"\1****", text,
+            r"(?i)([?&](?:download_token|api_token|api_key)=)[^&\s\x22\x27]+", r"\1****", text,
         )
         redacted = self._secret_assignment_re.sub(
             lambda m: f"{m.group(1)}{m.group(2)}{self.MASK}",
@@ -306,6 +311,12 @@ class RedactingFilter(logging.Filter):
         record: logging.LogRecord,
     ) -> bool:  # type: ignore[override]
         try:
+            # httpx writes a URL object as a formatting argument. Render it
+            # first so secret query parameters from encrypted DB credentials
+            # are redacted even if the original argument is not a string.
+            if record.name == "httpx":
+                record.msg = record.getMessage()
+                record.args = ()
             record.msg = self._redact_value(record.msg)
             record.args = cast(
                 tuple[object, ...] | Mapping[str, object],

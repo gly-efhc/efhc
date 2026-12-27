@@ -58,7 +58,29 @@ type ProviderRow = {
   last_error_code?: string | null;
 };
 
+type ProviderIncome = {
+  days: number;
+  impressions: number | null;
+  revenue_usd: string | null;
+  revenue_per_impression_usd: string | null;
+};
+
+type ProviderReports = {
+  from_date: string;
+  to_date: string;
+  contributing_providers: number;
+  overall: ProviderIncome;
+  providers: Array<{
+    provider: string;
+    period: ProviderIncome;
+    lifetime: ProviderIncome;
+    supported: boolean;
+    updated_at: string | null;
+  }>;
+};
+
 type Dashboard = {
+  provider_reports?: ProviderReports;
   period: string;
   overall: {
     ad_requests: number;
@@ -107,7 +129,9 @@ const FIELD_LABELS: Record<string, string> = {
   widget_id: "Идентификатор виджета",
   bid_floor: "Минимальная ставка",
   script_src: "Адрес рекламного скрипта",
-  api_key: "Ключ API",
+  api_key: "Ключ API статистики",
+  report_tag_ids: "ID рекламных тегов проекта",
+  report_widget_id: "Числовой ID площадки для статистики",
   postback_secret: "Секрет обратного уведомления",
   min_view_sec: "Минимальное время просмотра",
   secret: "Технический секрет",
@@ -115,7 +139,10 @@ const FIELD_LABELS: Record<string, string> = {
 
 function neededConnectionField(provider: ProviderRow, field: ConfigField): boolean {
   return field.required || (provider.code === "adsgram" && provider.bot_enabled &&
-    (field.name === "bot_block_id" || field.name === "bot_token"));
+    (field.name === "bot_block_id" || field.name === "bot_token")) ||
+    (provider.code === "admaven" && ["api_key", "report_tag_ids"].includes(field.name)) ||
+    (provider.code === "adexium" && ["api_key", "report_widget_id"].includes(field.name)) ||
+    (provider.code === "richads" && field.name === "api_key");
 }
 
 function editFromProvider(provider: ProviderRow): ProviderEdit {
@@ -315,22 +342,21 @@ export default function AdminAdsPage() {
         idempotencyKey: newIdempotencyKey(),
       });
       setOptimizer(result);
-      setMessage("Глобальный порядок обновлён по фактическому доходу на рекламный запрос.");
+      setMessage("Глобальный порядок обновлён по внутренней телеметрии.");
     });
   }
 
   const connectionFields = selected ? selected.config_schema.filter((field) => neededConnectionField(selected, field)) : [];
   const publicFields = connectionFields.filter((field) => !field.secret);
   const secretFields = connectionFields.filter((field) => field.secret);
-  const maxTimelineRevenue = Math.max(
-    0.00000001,
-    ...(dashboard?.timeline || []).map((row) => number(row.confirmed_revenue_usd) || number(row.estimated_revenue_usd)),
-  );
-
+  const report = dashboard?.provider_reports;
   const periodViews = dashboard?.overall.completed_rewarded_views || 0;
-  const periodRevenue = dashboard?.overall.confirmed_revenue_usd || dashboard?.overall.estimated_revenue_usd || "0";
-  const revenueLabel = /^[+-]?0+(?:\.0*)?(?:e[+-]?\d+)?$/i.test(String(periodRevenue)) ? "$0.00" : "$" + periodRevenue;
+  const periodRevenue = report?.overall.revenue_usd;
+  const revenueLabel = periodRevenue == null ? "Нет данных" : /^[+-]?0+(?:\.0*)?(?:e[+-]?\d+)?$/i.test(String(periodRevenue)) ? "$0.00" : "$" + periodRevenue;
   const periodLabel = period === "24h" ? "24 часа" : period === "7d" ? "7 дней" : period === "30d" ? "30 дней" : "выбранный период";
+  function reportedMoney(value: string | null | undefined) {
+    return value == null ? "Нет данных" : "$" + value;
+  }
   function openProvider(provider: ProviderRow) {
     if (busyAction !== null) return;
     void router.push({ pathname: "/admin/ads", query: { provider: provider.code } }, undefined, { shallow: true });
@@ -432,9 +458,16 @@ export default function AdminAdsPage() {
               {period === "custom" ? <div className="mt-3 flex flex-wrap gap-2"><input className={fieldClass()} type="date" value={customFrom} onChange={(e) => setCustomFrom(e.target.value)} aria-label="Начало периода" /><input className={fieldClass()} type="date" value={customTo} onChange={(e) => setCustomTo(e.target.value)} aria-label="Окончание периода" /><Button onClick={() => void selectPeriod("custom")}>Применить период</Button></div> : null}
             </Card>
 
-            <Card title="Эффективность по сервисам"><div className="efhc-admin-table-wrap"><table className="efhc-admin-table"><thead><tr><th>Сервис</th><th>Запросы</th><th>Заполнение</th><th>Показы</th><th>Завершение</th><th>Учтено</th><th>Клики</th><th>Доход</th><th>Доход на 1000</th><th>Нет рекламы</th><th>Резервные переходы</th></tr></thead><tbody>{(dashboard?.providers || []).map((row) => <tr key={String(row.provider)}><td>{String(row.provider)}</td><td>{String(row.requests || 0)}</td><td><AdminDecimalText value={(number(row.fill_rate) * 100).toFixed(1)} />%</td><td>{String(row.shows || 0)}</td><td><AdminDecimalText value={(number(row.completion_rate) * 100).toFixed(1)} />%</td><td><AdminDecimalText value={(number(row.valued_rate) * 100).toFixed(1)} />%</td><td>{String(row.clicks || 0)}</td><td>$<AdminDecimalText value={String(row.confirmed_revenue_usd || row.estimated_revenue_usd || "0")} /></td><td>$<AdminDecimalText value={String(row.ecpm_usd || "0")} /> / $<AdminDecimalText value={String(row.erpm_usd || "0")} /></td><td>{String(row.no_fill || 0)}</td><td>{String(row.fallback_out || 0)}</td></tr>)}</tbody></table></div></Card>
+            <Card title="Фактическая доходность по сервисам">
+              <p className="text-xs efhc-text-muted">{report ? `${report.from_date} — ${report.to_date} · отчёты ${report.contributing_providers} из 7 сетей` : "Отчёты пока недоступны"}.</p>
+              <div className="efhc-admin-table-wrap"><table className="efhc-admin-table"><thead><tr><th>Сервис</th><th>Всего доход</th><th>Доход за период</th><th>Показы за период</th><th>Доход за показ</th></tr></thead><tbody>
+                {(report?.providers || []).map(row => <tr key={row.provider}><td>{providers.find(provider => provider.code === row.provider)?.title || row.provider}</td><td><AdminDecimalText value={reportedMoney(row.lifetime.revenue_usd)} /></td><td><AdminDecimalText value={reportedMoney(row.period.revenue_usd)} /></td><td>{row.period.impressions == null ? "Нет данных" : String(row.period.impressions)}</td><td><AdminDecimalText value={reportedMoney(row.period.revenue_per_impression_usd)} /></td></tr>)}
+              </tbody></table></div>
+              <p className="text-xs efhc-text-muted">Данные за завершённые отчётные дни; отсутствие API или отчёта не считается нулевым доходом.</p>
+            </Card>
+            <Card title="Внутренняя статистика показов"><div className="efhc-admin-table-wrap"><table className="efhc-admin-table"><thead><tr><th>Сервис</th><th>Запросы</th><th>Заполнение</th><th>Показы</th><th>Завершение</th><th>Учтено</th><th>Клики</th><th>Нет рекламы</th><th>Резервные переходы</th></tr></thead><tbody>{(dashboard?.providers || []).map((row) => <tr key={String(row.provider)}><td>{String(row.provider)}</td><td>{String(row.requests || 0)}</td><td><AdminDecimalText value={(number(row.fill_rate) * 100).toFixed(1)} />%</td><td>{String(row.shows || 0)}</td><td><AdminDecimalText value={(number(row.completion_rate) * 100).toFixed(1)} />%</td><td><AdminDecimalText value={(number(row.valued_rate) * 100).toFixed(1)} />%</td><td>{String(row.clicks || 0)}</td><td>{String(row.no_fill || 0)}</td><td>{String(row.fallback_out || 0)}</td></tr>)}</tbody></table></div></Card>
 
-            <Card title="Автоматическая оптимизация дохода"><p className="text-sm efhc-text-muted">Рекомендация строится по фактическому доходу на рекламный запрос. Это общий порядок сервисов, а не персональный рейтинг по стране или языку.</p><div className="mt-3 rounded-xl border p-3 text-sm">Рекомендуемый порядок: <b>{optimizer?.recommended_order?.join(" → ") || "пока недостаточно данных"}</b></div><div className="mt-3 flex flex-wrap gap-2"><Button variant="secondary" onClick={() => void loadOptimizer()} disabled={busyAction !== null}>Пересчитать</Button><Button onClick={() => void applyOptimizer()} disabled={!optimizer?.recommended_order?.length || busyAction !== null}>Применить порядок</Button></div></Card>
+            <Card title="Автоматическая оптимизация дохода"><p className="text-sm efhc-text-muted">Рекомендация строится по внутренней телеметрии, включая оценки дохода на рекламный запрос. Это общий порядок сервисов, а не персональный рейтинг по стране или языку.</p><div className="mt-3 rounded-xl border p-3 text-sm">Рекомендуемый порядок: <b>{optimizer?.recommended_order?.join(" → ") || "пока недостаточно данных"}</b></div><div className="mt-3 flex flex-wrap gap-2"><Button variant="secondary" onClick={() => void loadOptimizer()} disabled={busyAction !== null}>Пересчитать</Button><Button onClick={() => void applyOptimizer()} disabled={!optimizer?.recommended_order?.length || busyAction !== null}>Применить порядок</Button></div></Card>
 
             <Card title="Страны, языки и задания"><div className="grid gap-4 lg:grid-cols-3"><div><h3 className="mb-2 font-semibold">Страны</h3>{(dashboard?.geo || []).slice(0,20).map((row) => <div key={String(row.country)} className="mb-1 text-sm">{String(row.country)} · просмотров {String(row.successful_views || 0)} · лучший по статистике {String(row.best_provider || "—")}</div>)}</div><div><h3 className="mb-2 font-semibold">Языки</h3>{(dashboard?.languages || []).map((row) => <div key={String(row.language)} className="mb-1 text-sm">{String(row.language)} · просмотров {String(row.successful_views || 0)}</div>)}</div><div><h3 className="mb-2 font-semibold">Задания</h3>{(dashboard?.tasks || []).slice(0,20).map((row,index) => <div key={`${String(row.task)}:${index}`} className="mb-1 text-sm">{String(row.task)} · основной {String(row.primary_provider || "авто")} → фактический {String(row.actual_provider || "—")} · выполнено {String(row.completions || 0)}</div>)}</div></div></Card>
           </div>

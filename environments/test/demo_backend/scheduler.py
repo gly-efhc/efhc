@@ -36,6 +36,7 @@ async def periodic_maintenance(
     personal_report_owner: int | None = None,
     mass_report_start: datetime | None = None,
     preview_request: tuple[int, str] | None = None,
+    ads_reporting_enabled: bool = False,
 ) -> None:
     loop = asyncio.get_running_loop()
     never = float("inf")
@@ -49,6 +50,7 @@ async def periodic_maintenance(
         if mass_report_start is not None else loop.time() if personal_report_owner is not None else never
     )
     preview_due = loop.time() if preview_request is not None else never
+    ads_report_due = loop.time() if ads_reporting_enabled else never
     while not stop.is_set():
         now = loop.time()
         if ranks_due <= now:
@@ -121,7 +123,17 @@ async def periodic_maintenance(
             except Exception as exc:
                 log.warning("DEMO_PERSONAL_DAILY_REPORT_FAILED %s", type(exc).__name__)
                 report_due = loop.time() + 600
-        delay = min(energy_due, collection_due, ranks_due, report_due, preview_due) - loop.time()
+        if ads_reporting_enabled and ads_report_due <= loop.time():
+            try:
+                from app.services.ads.provider_reporting_service import import_provider_reports
+                result = await import_provider_reports(datetime.now(UTC).date())
+                log.info("DEMO_ADS_PROVIDER_REPORT %s", result)
+            except Exception as exc:
+                log.warning("DEMO_ADS_PROVIDER_REPORT_FAILED %s", type(exc).__name__)
+            wall_now = datetime.now(UTC)
+            midnight = (wall_now + timedelta(days=1)).replace(hour=2, minute=0, second=0, microsecond=0)
+            ads_report_due = loop.time() + max(0.0, (midnight - wall_now).total_seconds())
+        delay = min(energy_due, collection_due, ranks_due, report_due, preview_due, ads_report_due) - loop.time()
         if delay == never:
             await stop.wait()
         else:
