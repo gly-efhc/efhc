@@ -503,7 +503,7 @@ html[data-admin-active-color-theme-id] .efhc-admin-themed-select-trigger {
 }
 .efhc-admin-themed-select-label {min-inline-size:0; overflow-wrap:anywhere; text-align:left;}
 .efhc-admin-themed-select-chevron {flex:0 0 auto; font-size:.9em; line-height:1;}
-html[data-admin-active-color-theme-id] .efhc-admin-hub-position-v252 .efhc-admin-themed-select-trigger {min-height:2rem; inline-size:100%; padding:.25rem .4rem;}
+html[data-admin-active-color-theme-id] [data-admin-hub-position-field="true"] .efhc-admin-themed-select-trigger {min-height:2rem; inline-size:100%; padding:.25rem .4rem;}
 html[data-admin-active-color-theme-id] .efhc-admin-themed-select-trigger:disabled {opacity:.55; cursor:default;}
 html[data-admin-active-color-theme-id] .efhc-modal-overlay[data-modal-surface="admin-select"] {align-items:center; z-index:100;}
 html[data-admin-active-color-theme-id] .efhc-modal-overlay[data-modal-surface="admin-select"] > .efhc-modal-sheet {
