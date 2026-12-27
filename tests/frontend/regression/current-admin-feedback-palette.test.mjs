@@ -23,7 +23,7 @@ test("Admin feedback, inactive user badges and every checkbox use the active ten
  assert.match(block,/accent-color:var\(--efhc-admin-canon-accent\)/);
  assert.match(block,/background:currentColor/);
  assert.doesNotMatch(block,/\[role="(?:status|alert)"\]/);
- const feedbackGeometry = block.match(/\[data-admin-feedback\]:not\(\[data-admin-feedback="notice"\]\.fixed\)\s*\{([^}]+)\}/)?.[1];
+ const feedbackGeometry = read("frontend/src/styles/admin-primitives.css").match(/\[data-admin-feedback\]:not\(\[data-admin-feedback="notice"\]\.fixed\)\s*\{([^}]+)\}/)?.[1];
  assert.ok(feedbackGeometry, "ordinary Admin feedback geometry exists");
  assert.match(feedbackGeometry, /border-radius:\s*var\(--efhc-admin-ui-control-radius,\s*12px\)/);
 
