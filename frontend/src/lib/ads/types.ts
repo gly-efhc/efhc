@@ -7,6 +7,8 @@ export type NormalizedAdError =
   | "LANG_NOT_SUPPORTED"
   | "SDK_LOAD_FAILED"
   | "TIMEOUT"
+  | "PLAYBACK_TIMEOUT"
+  | "PLAYBACK_FAILED"
   | "USER_SKIPPED"
   | "PROVIDER_ERROR"
   | "VERIFICATION_FAILED"

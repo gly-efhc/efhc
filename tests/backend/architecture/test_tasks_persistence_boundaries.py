@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from datetime import UTC, datetime
 from decimal import Decimal
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
@@ -88,13 +89,27 @@ async def test_completed_lock_replay_never_credits_again(monkeypatch, ad):
 
 
 @pytest.mark.asyncio
-async def test_user_status_read_preserves_owner_predicates_and_cursor():
+async def test_user_status_read_preserves_owner_predicates_and_cursor(monkeypatch):
+    monkeypatch.setattr(svc, '_now_utc', lambda: datetime(2026, 12, 27, tzinfo=UTC))
     result = MagicMock()
     result.all.return_value = []
     db = session(result)
     assert await svc.list_user_tasks(db, global_id=123, after_id=7, limit=20) == ([], None)
     query = str(db.execute.await_args.args[0].compile(dialect=postgresql.dialect(), compile_kwargs={'literal_binds': True}))
-    assert query.count('global_id = 123') == 2
+    assert query.count('global_id = 123') == 3
+    assert 'ad_daily_counters.global_id = 123' in query
+    assert "ad_daily_counters.utc_date = '2026-12-27'" in query
+    assert 'ad_daily_counters.task_code = efhc_core.tasks.code' in query
     assert 'tasks.id > 7' in query
     assert 'LIMIT 20' in query
+    db.commit.assert_not_awaited()
+
+    row = SimpleNamespace(task_id=8, id=None, submission_status=None, runtime_status='available',
+                          paid=False, bonus_efhc=Decimal('0.01'), next_available_at=None,
+                          task_kind='watch_ad', task_meta={'ads': {'daily_limit': 20}}, ad_daily_rewarded=1)
+    result.all.return_value = [row]
+    db = session(result)
+    items, cursor = await svc.list_user_tasks(db, global_id=123, after_id=7, limit=20)
+    assert cursor == 8
+    assert items[0]['progress'] == {'ad_daily_limit': 20, 'ad_daily_rewarded': 1, 'ad_utc_date': '2026-12-27'}
     db.commit.assert_not_awaited()

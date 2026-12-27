@@ -18,6 +18,8 @@ const KNOWN_ERRORS = new Set<NormalizedAdError>([
   "LANG_NOT_SUPPORTED",
   "SDK_LOAD_FAILED",
   "TIMEOUT",
+  "PLAYBACK_TIMEOUT",
+  "PLAYBACK_FAILED",
   "USER_SKIPPED",
   "PROVIDER_ERROR",
   "VERIFICATION_FAILED",
@@ -157,6 +159,8 @@ function noFallbackFor(error: NormalizedAdError): boolean {
     "SESSION_EXPIRED",
     "VERIFICATION_FAILED",
     "USER_SKIPPED",
+    "PLAYBACK_TIMEOUT",
+    "PLAYBACK_FAILED",
   ].includes(error);
 }
 
@@ -211,10 +215,11 @@ export class AdManager {
       }
       try {
         args.onPhase?.("viewing");
-        result = await withProviderTimeout(
-          adapter.show(publicConfig),
-          publicConfig.efhc_timeout_sec,
-        );
+        // AdsGram separates SDK loading from playback; its show() resolves only
+        // when the entire rewarded placement has finished.
+        result = adapter.code === "adsgram"
+          ? await adapter.show(publicConfig)
+          : await withProviderTimeout(adapter.show(publicConfig), publicConfig.efhc_timeout_sec);
         if (publicConfig.preload === true) {
           await clientTelemetry(session, "preload_success");
         }

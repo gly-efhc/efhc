@@ -5,6 +5,7 @@ from datetime import datetime, timedelta
 from decimal import Decimal
 from typing import Any, cast
 
+from app.contracts.ads_task_policy import ad_daily_limit, task_ads_meta
 from app.core.config_core import get_settings
 from app.core.errors_core import (
     NotFoundError,
@@ -1393,7 +1394,10 @@ async def list_user_tasks(
     страница должна видеть оба контура после React Query refetch, иначе уже
     оплаченное рекламное задание может снова выглядеть доступным.
     """
-    rows = await crud.read_user_task_rows(db, global_id=global_id, after_id=after_id, limit=limit)
+    utc_day = _now_utc().date()
+    rows = await crud.read_user_task_rows(
+        db, global_id=global_id, after_id=after_id, limit=limit, utc_day=utc_day,
+    )
     items: list[dict[str, Any]] = []
     for row in rows:
         submission_status = (
@@ -1418,12 +1422,21 @@ async def list_user_tasks(
         can_claim = (
             submission_status in ("approved", "auto_paid") and not paid
         )
+        progress = None
+        if row.task_kind == "watch_ad":
+            progress = {
+                "ad_daily_limit": ad_daily_limit(task_ads_meta(
+                    row.task_meta if isinstance(row.task_meta, dict) else None,
+                )),
+                "ad_daily_rewarded": int(row.ad_daily_rewarded),
+                "ad_utc_date": utc_day.isoformat(),
+            }
         items.append(
             {
                 "id": int(row.id) if row.id is not None else None,
                 "task_id": int(row.task_id),
                 "status": status,
-                "progress": None,
+                "progress": progress,
                 "bonus_efhc": row.bonus_efhc,
                 "can_claim": can_claim,
                 "next_available_at": row.next_available_at,

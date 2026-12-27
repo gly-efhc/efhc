@@ -125,3 +125,18 @@
   --tasks-cycle-edge: rgba(197,161,90,.34);
   --tasks-cycle-wash: rgba(197,161,90,.055);
 }
+
+/* OWNER: remaining rewarded views between the original task data and action. */
+[data-interface-app-mode="user"] .efhc-tasks-shell[data-tg]
+.efhc-task-card[data-ad-daily-counter="true"] {
+  grid-template-columns:minmax(0,1fr) max-content minmax(5.75rem,max-content);
+  column-gap:clamp(.25rem,1.2vw,.64rem);
+}
+.efhc-tasks-shell[data-tg] .efhc-task-card_daily-remaining {
+  align-self:center;
+  justify-self:center;
+  white-space:nowrap;
+  font-size:.73rem;
+  font-variant-numeric:tabular-nums;
+  color:var(--efhc-ct-accent,var(--tg-button));
+}
