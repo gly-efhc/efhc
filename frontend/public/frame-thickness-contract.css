@@ -192,7 +192,6 @@ html:has(.efhc-independent-shell:is([data-interface-app-mode="user"],[data-inter
 :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]):not([type="hidden"]):not([type="date"]):not([type="time"]):not([type="datetime-local"]):not([type="month"]):not([type="week"]),textarea,select,.efhc-admin-themed-select-trigger):focus {
   border-color:var(--efhc-interaction-edge)!important;
   outline-width:1px!important;
-  outline-style:solid!important;
   outline-color:var(--efhc-interaction-edge)!important;
   outline-offset:-1px!important;
   box-shadow:none!important;
@@ -201,8 +200,8 @@ html:has(.efhc-independent-shell:is([data-interface-app-mode="user"],[data-inter
 :is(.efhc-independent-shell[data-interface-app-mode="user"],.efhc-independent-shell[data-interface-app-mode="admin"],.efhc-modal-overlay[data-modal-portal="body"]:not([data-interface-app-mode="shop-landing"]))
 :is(a[href],button,input,select,textarea,summary,[tabindex],[role="button"]):not(input[type="date"],input[type="time"],input[type="datetime-local"],input[type="month"],input[type="week"]):focus-visible {
   outline-width:1px!important;
-  outline-style:solid!important;
   outline-color:var(--efhc-interaction-keyboard-edge)!important;
+  border-color:var(--efhc-interaction-edge)!important;
   outline-offset:-1px!important;
   box-shadow:none!important;
 }
