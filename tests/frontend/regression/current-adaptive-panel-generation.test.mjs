@@ -1,0 +1,21 @@
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {stripTypeScriptTypes} from "node:module";
+import {runInNewContext} from "node:vm";
+import test from "node:test";
+const read=p=>readFileSync(new URL("../../../"+p,import.meta.url),"utf8");
+test("Panel content selects legacy BASE, exact mixed VIP, one-tier and no-panel layouts",()=>{
+ const source=read("frontend/src/lib/energyProjection.ts").replace(/^export /gm,"");
+ assert.match(source,/function panelGenerationViewD8\(/);
+ const {panelGenerationViewD8}=runInNewContext(stripTypeScriptTypes(source)+"\n({panelGenerationViewD8});");
+ const b=692n,v=741n, snapshot=(count,vip)=>({as_of_us:"100",exchanged_kwh_total:"0.00000000",active_panels:Array.from({length:count},(_,i)=>({panel_id:String(i+1),generated_kwh:"0.00000000",remainder:0,expires_at_us:"1000000",vip_from_us:i<vip?"100":null}))});
+ const copy=x=>JSON.parse(JSON.stringify(x,(_,n)=>typeof n==="bigint"?n.toString():n));
+ const base=copy(panelGenerationViewD8(12,false,b,v,snapshot(12,0)));
+ assert.deepEqual(base,{singleRate:"692",groups:[]});
+ const mixed=copy(panelGenerationViewD8(112,true,b,v,snapshot(112,100)));
+ assert.deepEqual(mixed,{singleRate:"741",groups:[{tier:"BASE",count:12,subtotal:"8304",perPanel:"692"},{tier:"VIP",count:100,subtotal:"74100",perPanel:"741"}]});
+ assert.deepEqual(copy(panelGenerationViewD8(100,true,b,v,snapshot(100,100))).groups,[{tier:"VIP",count:100,subtotal:"74100",perPanel:"741"}]);
+ assert.deepEqual(copy(panelGenerationViewD8(12,true,b,v,snapshot(12,0))).groups,[{tier:"BASE",count:12,subtotal:"8304",perPanel:"692"}]);
+ assert.deepEqual(copy(panelGenerationViewD8(0,true,b,v,snapshot(0,0))),{singleRate:"741",groups:[]});
+ assert.deepEqual(copy(panelGenerationViewD8(0,false,b,v,snapshot(0,0))),{singleRate:"692",groups:[]});
+});

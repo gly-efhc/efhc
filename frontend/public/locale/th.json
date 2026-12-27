@@ -228,6 +228,8 @@
   "panels.active_count": "กำลังทำงาน",
   "panels.active_empty_detail": "ยังไม่มีแผงพลังงานที่ทำงานอยู่ เปิดใช้งานแผงเพื่อเริ่มผลิตพลังงาน",
   "panels.active_generation": "การผลิตพลังงาน",
+  "panels.generation_per_panel": "การผลิตพลังงานต่อแผง",
+  "panels.generation_total_short": "รวม",
   "panels.archive_empty_detail": "เมื่อแผงพลังงานสิ้นสุดระยะเวลาทำงาน แผงจะปรากฏที่นี่ในคลังประวัติ",
   "panels.archived": "คลังประวัติ",
   "panels.buy_panel": "เปิดใช้งานแผงพลังงาน",

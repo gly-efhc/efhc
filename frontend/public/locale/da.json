@@ -228,6 +228,8 @@
   "panels.active_count": "Aktive antal",
   "panels.active_empty_detail": "Du har ingen aktive paneler endnu. Aktivér et panel for at begynde at producere energi.",
   "panels.active_generation": "Produktion",
+  "panels.generation_per_panel": "Produktion pr. panel",
+  "panels.generation_total_short": "I alt",
   "panels.archive_empty_detail": "Arkiverede paneler vises her, når deres aktivitetsperiode er slut.",
   "panels.archived": "Arkiv",
   "panels.buy_panel": "Aktivér panel",

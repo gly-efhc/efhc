@@ -228,6 +228,8 @@
   "panels.active_count": "アクティブ数",
   "panels.active_empty_detail": "アクティブなパネルはまだありません。パネルを有効化してエネルギー生成を開始してください。",
   "panels.active_generation": "生成",
+  "panels.generation_per_panel": "パネル1枚あたりの発電量",
+  "panels.generation_total_short": "合計",
   "panels.archive_empty_detail": "活動期間が終了したパネルはここにアーカイブ表示されます。",
   "panels.archived": "アーカイブ",
   "panels.buy_panel": "パネルを有効化",

@@ -228,6 +228,8 @@
   "panels.active_count": "Đang hoạt động",
   "panels.active_empty_detail": "Chưa có tấm năng lượng nào hoạt động. Hãy kích hoạt một tấm để bắt đầu tạo năng lượng.",
   "panels.active_generation": "Tạo năng lượng",
+  "panels.generation_per_panel": "Tạo năng lượng mỗi tấm",
+  "panels.generation_total_short": "Tổng cộng",
   "panels.archive_empty_detail": "Các tấm năng lượng sẽ xuất hiện trong mục lưu trữ sau khi hết thời gian hoạt động.",
   "panels.archived": "Lưu trữ",
   "panels.buy_panel": "Kích hoạt tấm năng lượng",

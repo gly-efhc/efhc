@@ -227,6 +227,8 @@
   "panels.active_count": "Aantal actieve panelen",
   "panels.active_empty_detail": "Je hebt nog geen actieve panelen. Activeer een paneel om energie op te wekken.",
   "panels.active_generation": "Opwekking",
+  "panels.generation_per_panel": "Opwekking per paneel",
+  "panels.generation_total_short": "Totaal",
   "panels.archive_empty_detail": "Hier verschijnen gearchiveerde panelen zodra hun looptijd is verstreken.",
   "panels.archived": "Gearchiveerd",
   "panels.buy_panel": "Paneel activeren",

@@ -228,6 +228,8 @@
   "panels.active_count": "Aktibo",
   "panels.active_empty_detail": "Wala pang aktibong panel. I-activate ang isang panel para magsimulang lumikha ng enerhiya.",
   "panels.active_generation": "Paglikha",
+  "panels.generation_per_panel": "Paglikha kada panel",
+  "panels.generation_total_short": "Kabuuan",
   "panels.archive_empty_detail": "Lalabas dito ang mga naka-archive na panel kapag natapos na ang panahon ng kanilang operasyon.",
   "panels.archived": "Archive",
   "panels.buy_panel": "I-activate ang panel",

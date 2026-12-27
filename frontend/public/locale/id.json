@@ -228,6 +228,8 @@
   "panels.active_count": "Jumlah aktif",
   "panels.active_empty_detail": "Belum ada panel aktif. Aktifkan panel untuk mulai menghasilkan energi.",
   "panels.active_generation": "Generasi",
+  "panels.generation_per_panel": "Generasi per panel",
+  "panels.generation_total_short": "Total",
   "panels.archive_empty_detail": "Panel yang diarsipkan akan muncul di sini setelah masa aktifnya berakhir.",
   "panels.archived": "Arsip",
   "panels.buy_panel": "Aktifkan panel",
