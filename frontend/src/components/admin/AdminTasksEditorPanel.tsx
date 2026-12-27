@@ -1,3 +1,4 @@
+import { retainExistingPlacement } from "../../lib/tasks/adPlacement";
 import { AdminThemedSelect } from "./AdminThemedSelect";
 import React, { useEffect, useMemo, useState } from "react";
 
@@ -77,7 +78,6 @@ type FormState = {
   adPrimaryProvider: string;
   adDailyLimit: string;
   adFallbackEnabled: boolean;
-  adPlacement: string;
   adStartsAt: string;
   adEndsAt: string;
   legacyTitle: string;
@@ -94,7 +94,6 @@ const EMPTY_FORM: FormState = {
   adPrimaryProvider: "",
   adDailyLimit: "10",
   adFallbackEnabled: false,
-  adPlacement: "",
   adStartsAt: "",
   adEndsAt: "",
   legacyTitle: "",
@@ -185,7 +184,6 @@ function formFromTask(task: AdminTaskEditorItem): FormState {
     adPrimaryProvider: String(ads.primary_provider || ""),
     adDailyLimit: String(ads.daily_limit ?? 10),
     adFallbackEnabled: Boolean(ads.fallback_enabled),
-    adPlacement: String(ads.placement || ads.provider_placement || ""),
     adStartsAt: datetimeLocalFromIso(ads.starts_at),
     adEndsAt: datetimeLocalFromIso(ads.ends_at),
     legacyTitle: task.title || "",
@@ -260,7 +258,7 @@ export function AdminTasksEditorPanel(props: Props) {
         daily_limit: dailyLimit,
         fallback_enabled: form.adFallbackEnabled,
         required_format: "rewarded",
-        ...(form.adPlacement.trim() ? { placement: form.adPlacement.trim() } : {}),
+        ...retainExistingPlacement(props.mode === "edit" && props.task ? adsMeta(props.task.meta) : null),
         ...(startsAt ? { starts_at: startsAt } : {}),
         ...(endsAt ? { ends_at: endsAt } : {}),
       };
@@ -341,7 +339,7 @@ export function AdminTasksEditorPanel(props: Props) {
       patch.total_limit = integerOrNull(form.totalLimit, "Общий лимит");
     }
     const changedConfig = selectedTemplate.advertising
-      ? (["adPrimaryProvider", "adDailyLimit", "adFallbackEnabled", "adPlacement", "adStartsAt", "adEndsAt"] as const).some(key => form[key] !== original[key])
+      ? (["adPrimaryProvider", "adDailyLimit", "adFallbackEnabled", "adStartsAt", "adEndsAt"] as const).some(key => form[key] !== original[key])
       : form.targetUrl !== original.targetUrl;
     if (changedConfig) {
       const configured = buildTemplateMeta(selectedTemplate);
@@ -349,7 +347,7 @@ export function AdminTasksEditorPanel(props: Props) {
       const meta: Record<string, unknown> = { ...existing };
       if (selectedTemplate.advertising) {
         const ads = { ...record(existing.ads), ...record(configured.ads) };
-        for (const key of ["placement", "starts_at", "ends_at"]) {
+        for (const key of ["starts_at", "ends_at"]) {
           if (!(key in record(configured.ads))) delete ads[key];
         }
         meta.ads = ads;
@@ -441,10 +439,6 @@ export function AdminTasksEditorPanel(props: Props) {
               <label className="grid min-w-0 gap-1">
                 <span>Просмотров в сутки</span>
                 <input className={fieldClass()} inputMode="numeric" value={form.adDailyLimit} onChange={(event) => update("adDailyLimit", event.target.value)} />
-              </label>
-              <label className="grid min-w-0 gap-1">
-                <span>Placement</span>
-                <input className={fieldClass()} value={form.adPlacement} onChange={(event) => update("adPlacement", event.target.value)} />
               </label>
               <label className="grid min-w-0 gap-1">
                 <span>Начало показа</span>
