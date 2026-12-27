@@ -59,6 +59,7 @@ type ProviderRow = {
   enabled: boolean;
   is_configured: boolean;
   rewarded_enabled?: boolean;
+  contract_status?: string;
 };
 
 type Props = {
@@ -429,9 +430,9 @@ export function AdminTasksEditorPanel(props: Props) {
                 <AdminThemedSelect aria-label="Рекламный сервис" className={fieldClass()} value={form.adPrimaryProvider} onChange={(event) => update("adPrimaryProvider", event.target.value)}>
                   <option value="">Выберите сервис</option>
                   {form.adPrimaryProvider && !providers.some(provider => provider.code === form.adPrimaryProvider) ? <option value={form.adPrimaryProvider}>{form.adPrimaryProvider} — недоступен</option> : null}
-                  {providers.filter((provider) => provider.enabled || provider.code === form.adPrimaryProvider).map((provider) => (
-                    <option key={provider.code} value={provider.code}>
-                      {providerLabel(provider)}{provider.code === "builtin_timer" ? " — только для проверки" : provider.is_configured ? "" : " — не настроен"}
+                  {providers.filter((provider) => provider.enabled || provider.code === form.adPrimaryProvider || provider.contract_status === "PENDING_RUNTIME_INTEGRATION").map((provider) => (
+                    <option key={provider.code} value={provider.code} disabled={provider.contract_status === "PENDING_RUNTIME_INTEGRATION"}>
+                      {providerLabel(provider)}{provider.code === "builtin_timer" ? " — только для проверки" : provider.contract_status === "PENDING_RUNTIME_INTEGRATION" ? " — не подключён" : provider.is_configured ? "" : " — не настроен"}
                     </option>
                   ))}
                 </AdminThemedSelect>

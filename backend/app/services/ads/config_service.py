@@ -7,7 +7,7 @@ from typing import Any
 
 from app.core.config_core import get_settings
 from app.contracts.ads_provider_contract import ProviderDescriptor, ProviderRuntimeConfig
-from app.services.ads.provider_registry import PROVIDER_DESCRIPTORS
+from app.services.ads.provider_registry import PROVIDER_DESCRIPTORS, get_descriptor
 from cryptography.fernet import Fernet, InvalidToken
 from app.crud import ads_config_crud as crud
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -77,7 +77,7 @@ def _env_provider_config(descriptor: ProviderDescriptor) -> tuple[bool, dict[str
 
 
 async def load_provider_config(db: AsyncSession, code: str) -> ProviderRuntimeConfig:
-    descriptor = PROVIDER_DESCRIPTORS[str(code).strip().lower()]
+    descriptor = get_descriptor(code)
     env_enabled, env_public, env_secret, env_bot_enabled = _env_provider_config(descriptor)
     row = (
         await crud.read_provider_config(db, descriptor.code)

@@ -33,6 +33,9 @@ test("only the five exact legacy tasks recover their canonical form, with safe p
   assert.doesNotMatch(patch, /patch\.(?:code|title|description|kind|is_active|limit_per_user|proof_type|proof_hint)\s*=/);
   assert.match(patch, /const meta: Record<string, unknown> = \{ \.\.\.existing \}/);
   assert.match(editor, /return "efhc-input"/);
+  assert.match(editor, /provider.enabled \|\| provider.code === form.adPrimaryProvider \|\| provider.contract_status === "PENDING_RUNTIME_INTEGRATION"/);
+  assert.match(editor, /disabled=\{provider.contract_status === "PENDING_RUNTIME_INTEGRATION"\}/);
+  assert.match(editor, /form.adPrimaryProvider && !providers.some/);
 });
 test("Hub link cards keep position and visibility while their shared modal is opaque, themed and padded", () => {
   const page = read("frontend/src/features/admin/AdminHubPage.tsx");

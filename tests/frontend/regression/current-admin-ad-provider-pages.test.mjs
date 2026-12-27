@@ -12,8 +12,16 @@ test("ad metrics follow the active Admin palette and normalize zero without alte
   assert.match(page, /\? "\$0\.00" : "\$" \+ periodRevenue/);
   assert.match(page, /\["Доход", revenueLabel, periodLabel\]/);
 });
-test("seven existing provider schemas open independently with only required masked credentials", () => {
-  for (const provider of ["monetag","adsgram","richads","tads","mybid","admaven","adexium"]) {
+test("seven approved TON provider schemas open independently with only required masked credentials", () => {
+  const admin = read("backend/app/services/admin/admin_ads_service.py");
+  const approved = registry.split("TON_PROVIDER_CODES:")[1].split("def get_descriptor")[0];
+  assert.deepEqual([...approved.matchAll(/"([a-z]+)"/g)].map(match => match[1]), ["adsgram","monetag","adexium","gigapub","cleanads","adloop","adsun"]);
+  assert.match(admin, /codes = \(\*TON_PROVIDER_CODES, "builtin_timer"\)/);
+  for (const provider of ["gigapub","cleanads","adloop","adsun"]) {
+    assert.ok(registry.split("PENDING_PROVIDER_DESCRIPTORS:")[1].includes(`"${provider}": ProviderDescriptor(`));
+  }
+  assert.match(page, /disabled=\{selected.contract_status === "PENDING_RUNTIME_INTEGRATION"\}/);
+  for (const provider of ["adsgram","monetag","adexium","gigapub","cleanads","adloop","adsun"]) {
     assert.ok(registry.includes('"' + provider + '": ProviderDescriptor('));
   }
   assert.match(page, /query: \{ provider: provider\.code \}/);
