@@ -59,7 +59,6 @@ PROVIDER_DESCRIPTORS: Final[dict[str, ProviderDescriptor]] = {
         env_fields={
             "enabled": "RICHADS_ENABLED",
             "ssp_id": "RICHADS_SSP_ID",
-            "api_key": "RICHADS_API_KEY",
             "publisher_id": "RICHADS_PUBLISHER_ID",
             "widget_id": "RICHADS_WIDGET_ID",
             "bid_floor": "RICHADS_BID_FLOOR",
@@ -82,7 +81,6 @@ PROVIDER_DESCRIPTORS: Final[dict[str, ProviderDescriptor]] = {
             "api_key": "ADMAVEN_API_KEY",
             "postback_secret": "ADMAVEN_POSTBACK_SECRET",  # nosec B105
             "script_src": "ADMAVEN_SCRIPT_SRC",
-            "report_tag_ids": "ADMAVEN_REPORT_TAG_IDS",
         },
         verification_level="B",
         verification_mode="server_postback_click_id",
@@ -100,8 +98,6 @@ PROVIDER_DESCRIPTORS: Final[dict[str, ProviderDescriptor]] = {
         env_fields={
             "enabled": "ADEXIUM_ENABLED",
             "widget_id": "ADEXIUM_WIDGET_ID",
-            "report_widget_id": "ADEXIUM_REPORT_WIDGET_ID",
-            "api_key": "ADEXIUM_API_KEY",
             "sdk_src": "ADEXIUM_SDK_SRC",
         },
         verification_level="C",

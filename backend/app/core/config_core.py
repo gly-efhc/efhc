@@ -223,7 +223,6 @@ class Settings(BaseSettings):
 
     RICHADS_ENABLED: bool = Field(default=False)
     RICHADS_SSP_ID: str = Field(default="")
-    RICHADS_API_KEY: str = Field(default="")
     RICHADS_PUBLISHER_ID: str = Field(default="")
     RICHADS_WIDGET_ID: str = Field(default="")
     RICHADS_BID_FLOOR: str = Field(default="")
@@ -238,14 +237,11 @@ class Settings(BaseSettings):
 
     ADMAVEN_ENABLED: bool = Field(default=False)
     ADMAVEN_API_KEY: str = Field(default="")
-    ADMAVEN_REPORT_TAG_IDS: str = Field(default="")
     ADMAVEN_POSTBACK_SECRET: str = Field(default="")
     ADMAVEN_SCRIPT_SRC: str = Field(default="")
 
     ADEXIUM_ENABLED: bool = Field(default=False)
     ADEXIUM_WIDGET_ID: str = Field(default="")
-    ADEXIUM_API_KEY: str = Field(default="")
-    ADEXIUM_REPORT_WIDGET_ID: str = Field(default="")
     ADEXIUM_SDK_SRC: str = Field(
         default="https://cdn.adexium.tech/assets/js/adexium-widget.min.js"
     )
