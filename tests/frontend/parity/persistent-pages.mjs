@@ -688,6 +688,10 @@ try{
       env:{...process.env,EFHC_FRONTEND_DEPENDENCIES:dependencies},stdio:'inherit',timeout:30000,
     });
   });
+  await check('OWNER ranking profile name display',()=>{
+    const test=fileURLToPath(new URL('../regression/current-ranks-profile-name.test.mjs',import.meta.url));
+    execFileSync(process.execPath,['--test',test],{stdio:'inherit',timeout:30000});
+  });
   await check('OWNER compact mixed tariff panel layouts',()=>verifyAdaptivePanelContents({browser,base,settingsKey:settingsStorageKey}));
   await check('no unhandled React or hydration exceptions',async()=>{
     assert.deepEqual(errors,[]);

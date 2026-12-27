@@ -2,6 +2,7 @@ import React from "react";
 
 import type { DashboardMiniChartPoint } from "./MiniCharts";
 import { format8 } from "../../lib/format";
+import { rankProfileName } from "../../lib/rankProfileName";
 import {
   buildLeaderboardVisualItem,
   SimLeaderboardList,
@@ -82,7 +83,7 @@ function clampPercent(value: number): number {
 }
 
 function compactName(item: RanksRuntimeItem, fallback: string): string {
-  return item.username ? `@${item.username}` : fallback;
+  return rankProfileName(item.username, fallback);
 }
 
 function scoreValue(item: RanksRuntimeItem): number {
