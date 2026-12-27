@@ -1,0 +1,30 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { stripTypeScriptTypes } from "node:module";
+import { runInNewContext } from "node:vm";
+import { test } from "node:test";
+const read=path=>readFileSync(new URL("../../../"+path,import.meta.url),"utf8");
+test("Removing visible placement preserves historical exact values and default for new tasks",()=>{
+ const editor=read("frontend/src/components/admin/AdminTasksEditorPanel.tsx");
+ assert.doesNotMatch(editor,/<span>Placement<\/span>|onChange=\{\(event\) => update\("adPlacement"/);
+ const helper=read("frontend/src/lib/tasks/adPlacement.ts").replace(/^export /gm,"");
+ const {retainExistingPlacement}=runInNewContext(stripTypeScriptTypes(helper)+"\n({retainExistingPlacement});");
+ const copy=x=>JSON.parse(JSON.stringify(x));
+ assert.deepEqual(copy(retainExistingPlacement(null)),{});
+ assert.deepEqual(copy(retainExistingPlacement({})),{});
+ assert.deepEqual(copy(retainExistingPlacement({placement:"A",provider_placement:"B",daily_limit:10})),{placement:"A",provider_placement:"B"});
+ assert.deepEqual(copy(retainExistingPlacement({provider_placement:"",placement:0})),{provider_placement:"",placement:0});
+ assert.match(editor,/retainExistingPlacement\(props\.mode === "edit" && props\.task \? adsMeta\(props\.task\.meta\) : null\)/);
+ assert.doesNotMatch(editor,/\["placement", "starts_at", "ends_at"\]/);
+});
+test("Ordinary USER and Admin focus and press stay on one stable themed contour, including own modals",()=>{
+ const css=read("frontend/public/frame-thickness-contract.css");
+ const block=css.split("/* OWNER Q1345: stable interaction material")[1]??"";
+ assert.ok(block);
+ assert.match(block,/data-interface-app-mode="user"/);assert.match(block,/data-interface-app-mode="admin"/);
+ assert.match(block,/data-modal-portal="body"/);assert.match(block,/not\(\[data-interface-app-mode="shop-landing"\]\)/);
+ assert.match(block,/outline-width:\s*1px!important/);assert.match(block,/outline-offset:\s*-1px!important/);
+ assert.match(block,/transform:\s*none!important/);assert.match(block,/filter:\s*brightness\(1\.06\)!important/);
+ assert.match(block,/color-mix\(in srgb,var\(--efhc-interaction-accent\) 30%,transparent\)/);
+ assert.doesNotMatch(block,/outline:\s*[2-9]px|border-width:\s*[2-9]px|translateY\(|scale\(/);
+});
