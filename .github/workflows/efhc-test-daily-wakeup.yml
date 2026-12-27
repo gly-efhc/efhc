@@ -1,0 +1,47 @@
+# OWNER 27.12.2026: one daily TEST wake before the canonical 13:00 UTC report.
+# Fixed UTC keeps the five-minute lead through Kyiv daylight-saving changes.
+name: EFHC TEST daily wake
+
+on:
+  schedule:
+    - cron: '55 12 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/efhc-test-daily-wakeup.yml'
+
+permissions: {}
+
+concurrency:
+  group: efhc-test-daily-wake
+  cancel-in-progress: false
+
+jobs:
+  wake:
+    name: Read-only TEST health request
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Wake TEST with a single health request
+        shell: bash
+        run: |
+          set -euo pipefail
+          printf 'EFHC_TEST_WAKE_START_UTC=%s\n' "$(date -u +%FT%TZ)"
+          result="$RUNNER_TEMP/efhc-test-wake.json"
+          status="$(curl --silent --show-error --connect-timeout 15 --max-time 180 \
+            --header 'Cache-Control: no-cache' \
+            --output "$result" --write-out '%{http_code}' \
+            'https://efhc-cycle0032-demo-api.onrender.com/meta/health_db')"
+          printf 'EFHC_TEST_WAKE_HTTP=%s\n' "$status"
+          if [[ "$status" != 200 ]]; then
+            exit 1
+          fi
+          python3 - "$result" <<'PY'
+          import json
+          import sys
+          with open(sys.argv[1], encoding="utf-8") as f:
+              if json.load(f) != {"status": "ok"}:
+                  raise SystemExit("Unexpected TEST health response")
+          PY
+          printf 'EFHC_TEST_WAKE_OK=%s\n' "$(date -u +%FT%TZ)"
