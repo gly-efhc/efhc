@@ -29,6 +29,35 @@ export async function verifyTasksData({base,artifacts}={}){
    if(initial==='valid'){
     assert.deepEqual(await page.locator('[data-task-card]').evaluateAll(cards=>cards.map(card=>card.dataset.taskCode)),['demo_website_visit']);assert.equal(await page.locator('.efhc-task-reward-value').innerText(),'0.00000000');
     results.push({width,case:'valid-zero',status:'PASS'});
+    // Addressed CSS regression: use real hydrated task card markup; append
+    // the exact rendered counter child, without making any network or reward call.
+    const original=page.locator('[data-task-card]').first();
+    const counter=await original.evaluate(card=>{
+      const ad=card.cloneNode(true);
+      ad.setAttribute('data-ad-daily-counter','true');
+      ad.setAttribute('data-test-ad-counter','true');
+      const count=document.createElement('span');
+      count.className='efhc-task-card_daily-remaining';count.textContent='10/10';
+      ad.insertBefore(count,ad.querySelector('.efhc-task-card_bottom'));
+      card.after(ad);
+      return true;
+    });
+    assert.equal(counter,true);
+    const geometry=async()=>{
+      const item=page.locator('[data-test-ad-counter]');
+      const g=await item.evaluate(card=>{
+        const rect=node=>{const r=node.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,mid:r.top+r.height/2}};
+        return [rect(card),rect(card.querySelector('.efhc-task-card_top')),rect(card.querySelector('.efhc-task-card_daily-remaining')),rect(card.querySelector('.efhc-task-card_bottom'))];
+      });
+      const [box,data,count,action]=g;
+      assert.ok(data.right<=count.left+1 && count.right<=action.left+1,'counter between data and button');
+      assert.ok(Math.abs(count.mid-action.mid)<=2 && Math.abs(data.mid-action.mid)<=2,'all on one row');
+      assert.ok(action.right<=box.right+1 && data.left>=box.left-1,'no horizontal overflow');
+    };
+    await geometry();
+    if(width===390){await page.setViewportSize({width:320,height:900});await geometry();await page.setViewportSize({width,height:900});}
+    await page.locator('[data-test-ad-counter]').evaluate(node=>node.remove());
+    console.log('AD_TASK_COUNTER_ROW_PASS',width);
     mode='scientific';
     const before=catalogReads;
     assert.equal(before,1,'one initial catalog read');

@@ -6,16 +6,16 @@ import {runInNewContext} from "node:vm";
 const read=p=>readFileSync(new URL("../../../"+p,import.meta.url),"utf8");
 const js=p=>stripTypeScriptTypes(read(p).replace(/^import[\s\S]*?;\s*$/gm,"").replace(/^export /gm,""));
 function fakeSdk(){
-  let now=0,seq=0, timers=new Map(), calls=[], controllerResolve, controllerReject, destroyed=0;
+  let now=0,seq=0, timers=new Map(), calls=[], controllerResolve, controllerReject, destroyed=0; const listeners=new Map();
   const flush=async()=>{for(let i=0;i<40;i++)await Promise.resolve()};
-  const window={setTimeout(fn,ms){const id=++seq;timers.set(id,{at:now+ms,fn});return id},clearTimeout(id){timers.delete(id)},Adsgram:{init(){return {show(){return new Promise((resolve,reject)=>{controllerResolve=resolve;controllerReject=reject})},destroy(){destroyed++}}}}};
+  const window={setTimeout(fn,ms){const id=++seq;timers.set(id,{at:now+ms,fn});return id},clearTimeout(id){timers.delete(id)},Adsgram:{init(){return {show(){return new Promise((resolve,reject)=>{controllerResolve=resolve;controllerReject=reject})},destroy(){destroyed++},addEventListener(name,cb){listeners.set(name,cb)},removeEventListener(name,cb){if(listeners.get(name)===cb)listeners.delete(name)}}}}};
   const advance=async ms=>{const target=now+ms;while(true){const next=[...timers].filter(([,v])=>v.at<=target).sort((a,b)=>a[1].at-b[1].at)[0];if(!next)break;now=next[1].at;timers.delete(next[0]);next[1].fn();await flush()}now=target;await flush()};
   const base={session_id:"s1",provider:{code:"adsgram",public_config:{block_id:"68274",efhc_timeout_sec:8}},reward_efhcb:"0.01000000",rewarded:false,status:"provider_selected",verification_level:"C"};
   class ApiError extends Error{}
   const apiRequest=async (path,method,opts)=>{calls.push({path,body:opts?.body});if(path==="/ads/session")return base;if(path.endsWith("/fallback"))return {...base,status:"no_fill"};if(path.endsWith("/client-complete"))return {...base,rewarded:true,status:"rewarded"};return base};
   const context={window,ApiError,apiRequest,cmp8:()=>0,loadProviderScript:async()=>{},console,Date};
   const manager=runInNewContext(js("frontend/src/lib/ads/providers/adsgram.ts")+"\nconst getClientAdProvider=()=>adsgramClientAdapter;\n"+js("frontend/src/lib/ads/AdManager.ts")+"\nAdManager",context);
-  return {manager,calls,advance,flush,get destroyed(){return destroyed},complete:()=>controllerResolve({done:true,error:false,state:"destroy"}),skip:()=>controllerReject({done:false,error:false,state:"destroy"})};
+  return {manager,calls,advance,flush,get destroyed(){return destroyed},complete:()=>controllerResolve({done:true,error:false,state:"destroy"}),skip:()=>controllerReject({done:false,error:false,state:"destroy"}),event:name=>listeners.get(name)?.(),get listeners(){return listeners.size}};
 }
 test("AdsGram completes a long rewarded playback once; timeout or skip never credits or falls back",async()=>{
   const h=fakeSdk(), p=h.manager.runRewardedAd({taskCode:"task",appLanguage:"ru"});p.catch(()=>{});
@@ -30,6 +30,18 @@ test("AdsGram completes a long rewarded playback once; timeout or skip never cre
   const sk=fakeSdk(), skipped=sk.manager.runRewardedAd({taskCode:"task",appLanguage:"ru"});skipped.catch(()=>{});
   await sk.flush();sk.skip();await assert.rejects(skipped,/USER_SKIPPED/);
   assert.equal(sk.calls.filter(x=>/\/(fallback|client-complete)$/.test(x.path)).length,0);
+  for(const [event,code] of [["onTooLongSession","PROVIDER_SESSION_EXPIRED"],["onNonStopShow","PROVIDER_COOLDOWN"],["onBannerNotFound","NO_FILL"]]){
+    const e=fakeSdk(), attempt=e.manager.runRewardedAd({taskCode:"task",appLanguage:"ru"});attempt.catch(()=>{});
+    await e.flush();e.event(event);await assert.rejects(attempt,new RegExp(code));await e.flush();
+    assert.equal(e.calls.filter(x=>/\/(fallback|client-complete)$/.test(x.path)).length,0);
+    assert.ok(e.calls.some(x=>x.path.endsWith("/event")&&x.body.event_type==="client_failure"&&x.body.metadata.reason===code));
+    assert.equal(e.listeners,0);
+  }
+  const page=read("frontend/src/pages/tasks.tsx");
+  const flow=page.slice(page.indexOf("const watchAd"),page.indexOf("const closeAdResult"));
+  assert.doesNotMatch(flow.slice(0,flow.indexOf("catch (error")),/setAdOpen\(true\)/);
+  assert.match(flow,/catch \(error[\s\S]*?setAdOpen\(true\)/);
+  assert.match(page,/PROVIDER_SESSION_EXPIRED/);
 });
 test("Remaining ad views reflect only current UTC server reward counts and actual task limit",()=>{
   const path="frontend/src/lib/ads/dailyProgress.ts";
@@ -44,4 +56,7 @@ test("Remaining ad views reflect only current UTC server reward counts and actua
   assert.equal(adDailyProgress(p(10,11),today).remaining,0);
   assert.equal(adDailyProgress(p(20,1,"2026-12-26"),today),null);
   assert.equal(adDailyProgress(null,today),null);
+  const css=read("frontend/src/styles/tasks-layout.css");
+  assert.match(css,/data-ad-daily-counter="true"[^{}]*\.efhc-task-card_bottom\s*\{[^}]*grid-column:\s*3/);
+  assert.match(css,/data-ad-daily-counter="true"[^{}]*\.efhc-task-card_daily-remaining\s*\{[^}]*grid-column:\s*2/);
 });

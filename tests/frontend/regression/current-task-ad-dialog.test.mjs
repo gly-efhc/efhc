@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 const read = path=>readFileSync(new URL("../../../frontend/src/"+path,import.meta.url),"utf8");
-test("Task ad status uses the canonical themed modal above the customization dock",()=>{
+test("Only actual Task ad errors use the canonical themed modal above the customization dock",()=>{
  const page=read("pages/tasks.tsx"),modal=read("components/ui/Modal.tsx");
  const block=page.slice(page.indexOf("<Modal\n        open={adOpen}"));
  assert.match(block,/surface="task-ad"/);assert.match(block,/portalColorThemeId=\{customization\.colorThemeId\}/);

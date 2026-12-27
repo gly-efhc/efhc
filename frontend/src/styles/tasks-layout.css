@@ -126,17 +126,31 @@
   --tasks-cycle-wash: rgba(197,161,90,.055);
 }
 
-/* OWNER: remaining rewarded views between the original task data and action. */
-[data-interface-app-mode="user"] .efhc-tasks-shell[data-tg]
-.efhc-task-card[data-ad-daily-counter="true"] {
-  grid-template-columns:minmax(0,1fr) max-content minmax(5.75rem,max-content);
-  column-gap:clamp(.25rem,1.2vw,.64rem);
+/* OWNER: same compact row, counter between data and right-aligned action. */
+html body .efhc-independent-shell[data-interface-app-mode="user"] #efhc-main-content
+.efhc-tasks-shell[data-tg] .efhc-task-card[data-ad-daily-counter="true"] {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(0,max-content) minmax(5.75rem,max-content);
+  grid-template-rows:auto;
+  grid-auto-flow:row;
+  column-gap:clamp(.2rem,1vw,.5rem);
+  align-items:center;
 }
-.efhc-tasks-shell[data-tg] .efhc-task-card_daily-remaining {
-  align-self:center;
-  justify-self:center;
+html body .efhc-independent-shell[data-interface-app-mode="user"] #efhc-main-content
+.efhc-tasks-shell[data-tg] .efhc-task-card[data-ad-daily-counter="true"] .efhc-task-card_top {
+  grid-column:1; grid-row:1; min-width:0;
+}
+html body .efhc-independent-shell[data-interface-app-mode="user"] #efhc-main-content
+.efhc-tasks-shell[data-tg] .efhc-task-card[data-ad-daily-counter="true"] .efhc-task-card_daily-remaining {
+  grid-column:2; grid-row:1;
+  align-self:center; justify-self:center;
   white-space:nowrap;
-  font-size:.73rem;
+  font-size:clamp(.63rem,2.6vw,.9rem);
   font-variant-numeric:tabular-nums;
   color:var(--efhc-ct-accent,var(--tg-button));
+}
+html body .efhc-independent-shell[data-interface-app-mode="user"] #efhc-main-content
+.efhc-tasks-shell[data-tg] .efhc-task-card[data-ad-daily-counter="true"] .efhc-task-card_bottom {
+  grid-column:3; grid-row:1;
+  margin-top:0; align-self:center; justify-self:end;
 }

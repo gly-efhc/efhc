@@ -14,6 +14,8 @@ export type NormalizedAdError =
   | "VERIFICATION_FAILED"
   | "DAILY_LIMIT_REACHED"
   | "SESSION_EXPIRED"
+  | "PROVIDER_SESSION_EXPIRED"
+  | "PROVIDER_COOLDOWN"
   | "REWARD_NOT_ALLOWED";
 
 export type AdSessionState = {
