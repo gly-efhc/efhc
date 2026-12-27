@@ -1,5 +1,6 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { appBasePath } from "./appBasePath";
+import { isAdminRecentUsersStorageKey } from "./adminRecentUsers";
 import { clearDownloadedDisplaySnapshots } from "./clearDownloadedDisplaySnapshots";
 import { currentUserDataOwner } from "./userDataCache";
 import { resolvedDisplayOwner } from "./displayOwner";
@@ -36,7 +37,7 @@ export function clearEfHcResetStorage(local: Storage, session: Storage, owner: s
   assertNoUnresolvedResetOperation(local, session);
   for (const key of keys(local)) {
     const ownerSuffix = /[:.]([0-9]{10})$/.exec(key)?.[1];
-    if (appKey(key) && !LOCAL_IDENTITY.has(key) && (!ownerSuffix || ownerSuffix === owner)) local.removeItem(key);
+    if (appKey(key) && !LOCAL_IDENTITY.has(key) && !isAdminRecentUsersStorageKey(key) && (!ownerSuffix || ownerSuffix === owner)) local.removeItem(key);
   }
   for (const key of keys(session)) {
     if (appKey(key) && !SESSION_IDENTITY.has(key)) session.removeItem(key);

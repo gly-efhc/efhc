@@ -4,6 +4,7 @@ import { Card } from "../../components/ui/Card";
 import { Button } from "../../components/ui/Button";
 import { useAuthSessionController } from "../../auth/AuthSessionProvider";
 import { isDemoGuestSession } from "../../demo/session";
+import { useProfileNameFields } from "../../hooks/useProfileNameFields";
 import { LayoutContext } from "../../components/Layout";
 import { getTelegramInitData, openTelegramApp } from "../../lib/telegram";
 import { accountProviderLabels } from "./account-provider-labels";
@@ -29,6 +30,9 @@ export function AccountProviders(props: Props): React.JSX.Element {
   const isGuest = !context || isDemoGuestSession() || /guest|visual/i.test(context.provider || "");
   const isLinked = Boolean(context && !isGuest);
   const telegramVerified = isLinked && context?.provider === "telegram";
+  const profile = useProfileNameFields(context?.global_id ?? null, telegramVerified);
+  const rawTelegramUsername = profile.data?.telegram_username?.trim().replace(/^@/, "") || "";
+  const telegramUsername = telegramVerified && /^[a-zA-Z0-9_]{1,32}$/.test(rawTelegramUsername) ? rawTelegramUsername : "";
   const providersPending = auth.status === "authenticating" || auth.status === "restoring";
   const providerActionClass = "source-button secondary efhc-provider-action";
 
@@ -55,6 +59,7 @@ export function AccountProviders(props: Props): React.JSX.Element {
                 : isLinked
                   ? t("common.action_not_available_now")
                   : t("wallet.state_not_connected")}
+              {telegramUsername ? <>{" "}<span data-profile-telegram-username="readonly">@{telegramUsername}</span></> : null}
             </p>
           </div>
           {!isLinked ? (

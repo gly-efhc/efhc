@@ -48,6 +48,7 @@ import {
 type UserDetail = {
   global_id: GlobalId;
   username?: string | null;
+  public_social_handles?: { provider: string; username: string }[];
   is_active: boolean;
   is_vip: boolean;
   ton_wallet?: string | null;
@@ -84,8 +85,10 @@ function normalAmount(value: string): string {
 }
 
 function userLabel(name?: string | null): string {
-  return name ? `@${name}` : "Пользователь";
+  return name?.trim().replace(/^@+/, "").trim() || "Пользователь";
 }
+
+const socialProviderLabels: Record<string, string> = { telegram: "Telegram", facebook: "Facebook", discord: "Discord", github: "GitHub" };
 
 function normalizeTab(value: unknown): Tab {
   return value === "funds" || value === "history" || value === "providers"
@@ -560,6 +563,8 @@ function AdminUsersContent({ adminOwner }: { adminOwner: GlobalId | null }) {
   }
 
   const username = selected ? userLabel(selected.username) : "Пользователь";
+  const publicSocialHandles = (selected?.public_social_handles ?? []).filter(item =>
+    Object.prototype.hasOwnProperty.call(socialProviderLabels, item.provider) && /^[A-Za-z0-9_.-]{1,64}$/.test(item.username));
   const level = selected ? getUserLevel(selected.total_generated_kwh || "0") : "—";
   const isActive = Boolean(selected && selected.active_panels_count > 0);
   const isVip = Boolean(selected?.is_vip);
@@ -709,6 +714,15 @@ function AdminUsersContent({ adminOwner }: { adminOwner: GlobalId | null }) {
               <div className="flex items-center justify-between gap-3"><span className="text-[color:var(--tg-hint)]">Последняя активность</span><strong>{selected?.last_seen_at && Number.isFinite(Date.parse(selected.last_seen_at)) ? new Date(selected.last_seen_at).toLocaleString("ru-RU", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false }) : "—"}</strong></div>
               {selected?.vip_since ? <div className="flex items-center justify-between gap-3"><span className="text-[color:var(--tg-hint)]">VIP с</span><strong>{new Date(selected.vip_since).toLocaleString()}</strong></div> : null}
             </div>
+            {publicSocialHandles.length > 0 ? (
+              <div className="efhc-admin-user-data-grid efhc-admin-social-handles mt-2 grid gap-1.5 text-sm" data-admin-social-handles="true">
+                {publicSocialHandles.map(({provider, username}) => (
+                  <div key={provider + ":" + username} className="efhc-admin-social-row">
+                    <span className="text-[color:var(--tg-hint)]">{socialProviderLabels[provider]}</span><strong>@{username}</strong>
+                  </div>
+                ))}
+              </div>
+            ) : null}
           </section>
         </div>
       ) : null}

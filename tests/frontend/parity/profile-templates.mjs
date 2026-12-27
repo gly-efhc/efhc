@@ -14,7 +14,7 @@ const snapshot={
  exchange_preview:{ok:true,available_kwh:'0.00000000',max_exchangeable_kwh:'0.00000000',rate_kwh_to_efhc:'1.00000000',detail:''},
  meta:{server_now_iso:'2026-12-27T00:00:00Z',gen_per_sec_effective:'0.00000000',next_scheduler_eta_sec:0,fallback_task_id:null},
 };
-async function fixture({browser,base,settingsKey,historyMode='page'},fn){
+async function fixture({browser,base,settingsKey,historyMode='page',telegramUsername=null},fn){
  const ctx=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});
  const origin=new URL(base).origin;
  try{
@@ -25,7 +25,7 @@ async function fixture({browser,base,settingsKey,historyMode='page'},fn){
    if(req.method()==='OPTIONS')return r.fulfill({status:204,headers});
    let body,status=200;
    if(url.pathname.endsWith('/auth/session')&&req.method()==='GET')body={global_id:owner,provider:'telegram',roles:[]};
-   else if(url.pathname.endsWith('/profile/avatar/username')&&req.method()==='GET')body={global_id:owner,username:name};
+   else if(url.pathname.endsWith('/profile/avatar/username')&&req.method()==='GET')body={global_id:owner,username:name,telegram_username:telegramUsername};
    else if(url.pathname.endsWith('/sync/me')&&req.method()==='POST')body=snapshot;
    else if(url.pathname.endsWith('/wallets/me')&&req.method()==='GET')body={is_connected:false,wallets:[]};
    else if(url.pathname.endsWith('/profile/history')&&req.method()==='GET'&&historyMode==='page')body={items:[],next_cursor:'fixture-next',page_size:50};
@@ -131,7 +131,7 @@ export async function verifyProfileTemplateLayouts(args){
  });
 }
 export async function verifyProfileTemplateActions(args){
- await fixture(args,async page=>{
+ await fixture({...args,telegramUsername:'fixture_user'},async page=>{
   await pick(page,'PM-01','CT-03');
   const gear=page.locator('.efhc-interface-customization-button');
   await gear.click();
@@ -148,6 +148,7 @@ export async function verifyProfileTemplateActions(args){
   const editor=page.locator('[data-profile-username-inline="true"]');
   await editor.locator('#efhc-profile-first-name').waitFor({state:'visible'});
   await editor.locator('#efhc-profile-last-name').waitFor({state:'visible'});
+  assert.equal(await editor.locator('[data-profile-telegram-username]').count(),0);
   await editor.locator('#efhc-profile-first-name').fill('Local edit preview');
   // Outside tap cancels; no production or synthetic write is submitted.
   await page.locator('[data-profile-global-id]').first().click();
@@ -174,8 +175,21 @@ export async function verifyProfileTemplateActions(args){
   await page.locator('[data-provider-entry="profile-footer"]').click();
   await page.locator('[data-profile-content="providers"]').waitFor({state:'visible'});
   assert.equal(await profile(page).getAttribute('data-profile-template'),'PM-02');
+  const status=page.locator('[data-provider="telegram"]');
+  await status.locator('[data-profile-telegram-username="readonly"]').waitFor({state:'visible'});
+  assert.match(await status.innerText(),/\s@fixture_user$/);
+  assert.equal(await status.locator('input,button,textarea').count(),0);
   console.log('PROFILE_TEMPLATE_ACTIONS_PASS saved PM-02, username cancel, avatar, settings, navigation');
  });
+ await fixture(args,async page=>{
+  await pick(page,'PM-01','CT-03');
+  await page.locator('[data-provider-entry="profile-footer"]').click();
+  const status=page.locator('[data-provider="telegram"][data-provider-state="verified"]');
+  await status.waitFor({state:'visible'});
+  assert.equal(await status.locator('[data-profile-telegram-username]').count(),0);
+  assert.doesNotMatch(await status.innerText(),/@/);
+ });
+ console.log('USER_LINKED_TELEGRAM_HANDLE_PASS present, missing, read-only, editor excluded');
 }
 
 async function corners(page,selector,expected,count){
