@@ -1,64 +1,97 @@
-/* VIP contents expand inside the existing three PH metrics; the BASE layout,
- * palette, outer frame, selection and server generation remain independent. */
-.breakdown {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
+/* OWNER: the mixed scale has three compact tier/total metrics. Only this
+ * mode adapts geometry; the existing PH identifiers and CT palette remain. */
+.rate {
+  display: block;
+  width: 100%;
   max-width: 100%;
   min-width: 0;
-  gap: .18rem;
-  font-size: clamp(.61rem, 2.45vw, .8rem);
-  line-height: 1.28;
-  letter-spacing: normal;
+  white-space: nowrap !important;
+  overflow-wrap: normal !important;
+  word-break: normal !important;
   font-variant-numeric: tabular-nums lining-nums;
-  text-align: start;
+  line-height: 1.25rem;
+  letter-spacing: normal;
 }
-.row, .totalRow {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  flex-wrap: wrap;
-  min-width: 0;
-  gap: .12rem .32rem;
-}
-.group, .number, .subtotal > span { white-space: nowrap; }
-.subtotal { min-width: 0; white-space: normal; }
-.mainValue { font-size: 1rem; font-weight: 600; align-self: flex-end; }
-.totalRow { margin-top: .15rem; font-weight: 600; }
-.vipHero[data-panels-generation-mode="vip"] :global(.panels-stat-value),
-.vipHero[data-panels-generation-mode="vip"] :global(.efhc-game-stat_value) {
+.mixedHero[data-panels-generation-mode="mixed"] :global(.panels-stat-value),
+.mixedHero[data-panels-generation-mode="mixed"] :global(.efhc-game-stat_value) {
+  width: 100%;
   min-width: 0;
   max-width: 100%;
-  white-space: normal !important;
+  white-space: nowrap !important;
   overflow: visible !important;
   text-overflow: clip !important;
 }
-.vipHero[data-panels-generation-mode="vip"] :global(.panels-stat-label),
-.vipHero[data-panels-generation-mode="vip"] :global(.efhc-game-stat_label) {
+.mixedHero[data-panels-generation-mode="mixed"] :global(.panels-stat-label),
+.mixedHero[data-panels-generation-mode="mixed"] :global(.efhc-game-stat_label) {
   min-width: 0;
   white-space: normal !important;
-  overflow-wrap: anywhere;
+  overflow-wrap: normal;
 }
-.vipHero[data-panels-generation-mode="vip"] :global(.panels-stat),
-.vipHero[data-panels-generation-mode="vip"] :global(.efhc-game-stat) {
+.mixedHero[data-panels-generation-mode="mixed"] :global(.panels-stat),
+.mixedHero[data-panels-generation-mode="mixed"] :global(.efhc-game-stat) {
   min-width: 0;
-  height: auto !important;
+  height: auto;
 }
-.vipHero[data-ph="PH-12"] .mainValue { align-self: center; }
-.vipHero[data-ph="PH-12"] .breakdown[data-panel-metric="active"] .row {
-  justify-content: space-between;
-  font-size: .61rem;
+/* Flat, framed and ordinary horizontal rows (PH-01 includes the square
+ * selection) use the same two columns, with space reserved for the amount. */
+.mixedHero:is([data-ph="PH-01"],[data-ph="PH-21"],[data-ph="PH-22"])
+  :global(.efhc-game-stat) {
+  display: grid !important;
+  grid-template-columns: minmax(0,.95fr) minmax(0,1.05fr) !important;
+  align-items: center;
+  gap: .3rem;
 }
-@media (max-width: 410px) {
-  .vipHero[data-panels-generation-mode="vip"] :global(.panels-stat),
-  .vipHero[data-panels-generation-mode="vip"] :global(.efhc-game-stat) {
-    grid-template-columns: minmax(0, 1fr) !important;
-    flex-direction: column;
-    align-items: stretch;
-  }
-  .vipHero[data-panels-generation-mode="vip"] :global(.panels-stat-value),
-  .vipHero[data-panels-generation-mode="vip"] :global(.efhc-game-stat_value) {
-    width: 100%;
-    text-align: start;
-  }
+.mixedHero:is([data-ph="PH-01"],[data-ph="PH-21"],[data-ph="PH-22"])
+  :global(.efhc-game-stat_value) {
+  text-align: end;
+}
+/* The two original top cells share width; the combined total keeps the
+ * full-width third position and reads as one compact horizontal metric. */
+.mixedHero:is([data-ph="PH-02"],[data-ph="PH-03"],[data-ph="PH-04"],[data-ph="PH-10"])
+  :global(.panels-stat:nth-child(-n+2)) {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+}
+.mixedHero:is([data-ph="PH-02"],[data-ph="PH-03"],[data-ph="PH-04"],[data-ph="PH-10"])
+  :global(.panels-stat:nth-child(-n+2) .panels-stat-value) {
+  text-align: start;
+}
+.mixedHero:is([data-ph="PH-02"],[data-ph="PH-03"],[data-ph="PH-04"],[data-ph="PH-10"])
+  :global(.panels-stat:last-child) {
+  display: grid;
+  grid-template-columns: minmax(0,.95fr) minmax(0,1.05fr);
+  align-items: center;
+  gap: .3rem;
+}
+.mixedHero:is([data-ph="PH-02"],[data-ph="PH-03"],[data-ph="PH-04"],[data-ph="PH-10"])
+  :global(.panels-stat:last-child .panels-stat-value) {
+  text-align: end;
+  margin-top: 0;
+}
+/* The asymmetric PH-12 keeps its pill and two right-hand metrics, with
+ * enough left-column width for a complete rate instead of a count alone. */
+.mixedHero[data-ph="PH-12"] :global(.panels-stats) {
+  grid-template-columns: minmax(0,.84fr) minmax(0,1.16fr) !important;
+}
+.mixedHero[data-ph="PH-12"] :global(.panels-stats::before) {
+  left: 42% !important;
+}
+.mixedHero[data-ph="PH-12"] :global(.panels-stat:first-child) {
+  justify-items: stretch;
+  text-align: center;
+}
+.mixedHero[data-ph="PH-12"] :global(.panels-stat:first-child .panels-stat-label) {
+  max-width: none;
+}
+.mixedHero[data-ph="PH-12"] :global(.panels-stat:first-child .panels-stat-value) {
+  text-align: center;
+}
+.mixedHero[data-ph="PH-12"] :global(.panels-stat:nth-child(n+2)) {
+  grid-template-columns: minmax(0,1fr) !important;
+  gap: .12rem;
+}
+.mixedHero[data-ph="PH-12"] :global(.panels-stat:nth-child(n+2) .panels-stat-value) {
+  text-align: start;
 }

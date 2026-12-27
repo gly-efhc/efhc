@@ -38,6 +38,58 @@ const PANELS_ROUTE_STATIC_GUARD = {
   portfolio: "/panels/portfolio",
 } as const;
 
+/** Only the mixed projection uses measured single-line amount text. */
+function MixedPanelRate({ metric, value }: { metric: string; value: string }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    const node = ref.current;
+    if (!node) return;
+    let frame = 0;
+    let lastWidth = 0;
+    let disposed = false;
+    const fit = () => {
+      frame = 0;
+      const width = node.clientWidth;
+      if (!width) return;
+      lastWidth = width;
+      node.style.removeProperty("font-size");
+      const size = parseFloat(getComputedStyle(node).fontSize);
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      const textWidth = range.getBoundingClientRect().width;
+      if (textWidth > width - 1 && size > 0) {
+        node.style.fontSize = size * (width - 1) / textWidth + "px";
+      }
+    };
+    const schedule = () => {
+      if (!disposed && !frame) frame = requestAnimationFrame(fit);
+    };
+    const observer = typeof ResizeObserver === "undefined" ? undefined :
+      new ResizeObserver(() => { if (node.clientWidth !== lastWidth) schedule(); });
+    observer?.observe(node);
+    window.addEventListener("resize", schedule);
+    document.fonts?.addEventListener("loadingdone", schedule);
+    schedule();
+    return () => {
+      disposed = true;
+      observer?.disconnect();
+      window.removeEventListener("resize", schedule);
+      document.fonts?.removeEventListener("loadingdone", schedule);
+      if (frame) cancelAnimationFrame(frame);
+      node.style.removeProperty("font-size");
+    };
+  }, [value]);
+  return <span ref={ref} className={generationStyles.rate} data-panel-metric={metric}>{value}</span>;
+}
+
+function groupCountLabel(count: number, lang: string, t: (key: string) => string) {
+  const category = new Intl.PluralRules(lang).select(count);
+  const key = category === "one" ? "panels.group_count_one" :
+    category === "few" ? "panels.group_count_few" :
+    category === "many" ? "panels.group_count_many" : "panels.group_count_other";
+  return t(key).replace("{count}", String(count));
+}
+
 export default function PanelsPage(props: {
   snap: SyncSnapshot | null;
 }) {
@@ -47,7 +99,7 @@ export default function PanelsPage(props: {
   const customization = useInterfaceCustomization();
   const heroSurface = useInterfaceVariantSurface<HTMLElement>("PH");
   const activationSurface = useInterfaceVariantSurface<HTMLDivElement>("PA");
-  const { confirm, toast } = useContext(LayoutContext);
+  const { confirm, toast, lang } = useContext(LayoutContext);
   const summaryQuery = usePanelsSummary();
   const activationMutation = usePanelActivation();
 
@@ -76,44 +128,25 @@ export default function PanelsPage(props: {
     );
   }, [profile, activePanels, continuation]);
   const generationRows = generationView?.groups ?? [];
-  const vipContent = profile?.is_vip === true;
-  const generationLabel = t(vipContent ? "panels.generation_per_panel" : "panels.active_generation");
-  const activeDisplay = generationRows.length ? (
-    <span className={generationStyles.breakdown} data-panel-metric="active">
-      <span className={generationStyles.mainValue}>{activePanels}</span>
-      {generationRows.map(row => (
-        <span key={row.tier} className={generationStyles.row} data-panel-group={row.tier}>
-          <span className={generationStyles.group}>{row.tier}</span>
-          <span className={generationStyles.number}>{row.count}</span>
-        </span>
-      ))}
-    </span>
-  ) : activePanels ?? "—";
-  const generationDisplay = generationRows.length ? (
-    <span className={generationStyles.breakdown} data-panel-metric="per-panel">
-      {generationRows.map(row => (
-        <span key={row.tier} className={generationStyles.row} data-panel-group={row.tier}>
-          <span className={generationStyles.group}>{row.tier}</span>
-          <span className={generationStyles.subtotal}><span>{format8(fromScaledBigint(row.perPanel, 8))}</span> kWh/s</span>
-        </span>
-      ))}
-    </span>
-  ) : generationView ? `${format8(fromScaledBigint(generationView.singleRate, 8))} kWh/s` : "—";
+  const mixedContent = generationRows.length === 2;
+  const generationLabel = t("panels.active_generation");
+  const activeDisplay = activePanels ?? "—";
+  const generationDisplay = generationView
+    ? `${format8(fromScaledBigint(generationView.singleRate, 8))} kWh/s` : "—";
   const effectiveDisplay = genPerSecEffective === null ? "—" : `${format8(genPerSecEffective)} kWh/s`;
-  const totalDisplay = generationRows.length ? (
-    <span className={generationStyles.breakdown} data-panel-metric="total">
-      {generationRows.map(row => (
-        <span key={row.tier} className={generationStyles.row} data-panel-group={row.tier}>
-          <span className={generationStyles.group}>{row.tier}</span>
-          <span className={generationStyles.number}>{format8(fromScaledBigint(row.subtotal, 8))}</span>
-        </span>
-      ))}
-      <span className={generationStyles.totalRow}>
-        <span>{t("panels.generation_total_short")}</span>
-        <span className={generationStyles.subtotal}>{effectiveDisplay}</span>
-      </span>
-    </span>
-  ) : effectiveDisplay;
+  const totalDisplay = effectiveDisplay;
+  const mixedRows = mixedContent ? [
+    ...generationRows.map(row => ({
+      metric: row.tier.toLowerCase(),
+      label: `${row.tier} · ${groupCountLabel(row.count, lang, t)}`,
+      value: `${format8(fromScaledBigint(row.subtotal, 8))} kWh/s`,
+    })),
+    {
+      metric: "total",
+      label: `${t("panels.generation_total_short")} · ${groupCountLabel(activePanels ?? 0, lang, t)}`,
+      value: effectiveDisplay,
+    },
+  ] : [];
   const generationTier = profile?.is_vip ? "VIP" : "BASE";
   const activating = activationMutation.isPending;
   const [pendingPurchaseKey, setPendingPurchaseKey] = useState<string | null>(null);
@@ -222,8 +255,8 @@ export default function PanelsPage(props: {
         <section
           ref={heroSurface.ref}
           {...heroSurface.handlers}
-          className={`panels-hero efhc-panels-source-hero ${vipContent ? generationStyles.vipHero : ""}`}
-          data-panels-generation-mode={vipContent ? "vip" : "base"}
+          className={`panels-hero efhc-panels-source-hero ${mixedContent ? generationStyles.mixedHero : ""}`}
+          data-panels-generation-mode={mixedContent ? "mixed" : "single"}
           id="panelsHero"
           data-panels-hero-source="panelsHero"
           data-ph={heroSurface.variant}
@@ -241,6 +274,14 @@ export default function PanelsPage(props: {
             ) : null}
           </div>
           <div className="panels-stats">
+            {mixedContent ? mixedRows.map(row => (
+              <div className="panels-stat" key={row.metric}>
+                <div ref={fitMetricLabel} className="panels-stat-label">{row.label}</div>
+                <div className="panels-stat-value panels-number">
+                  <MixedPanelRate metric={row.metric} value={row.value} />
+                </div>
+              </div>
+            )) : <>
             <div className="panels-stat">
               <div ref={fitMetricLabel} className="panels-stat-label">{t("panels.active_count")}</div>
               <div className="panels-stat-value panels-number">{activeDisplay}</div>
@@ -253,14 +294,15 @@ export default function PanelsPage(props: {
               <div ref={fitMetricLabel} className="panels-stat-label">{t("panels.effective_rate")}</div>
               <div className="panels-stat-value panels-number">{totalDisplay}</div>
             </div>
+            </>}
           </div>
         </section>
       ) : (
         <GameHero
           ref={heroSurface.ref}
           {...heroSurface.handlers}
-          className={`efhc-panels-hero ${vipContent ? generationStyles.vipHero : ""}`}
-          data-panels-generation-mode={vipContent ? "vip" : "base"}
+          className={`efhc-panels-hero ${mixedContent ? generationStyles.mixedHero : ""}`}
+          data-panels-generation-mode={mixedContent ? "mixed" : "single"}
           data-hero-row-layout={rowLayout}
           data-panels-hero-source="panelsHero"
           data-ph={heroSurface.variant}
@@ -283,6 +325,10 @@ export default function PanelsPage(props: {
           }
         >
           <GameStatsGrid>
+            {mixedContent ? mixedRows.map(row => (
+              <GameStat key={row.metric} label={row.label}
+                value={<MixedPanelRate metric={row.metric} value={row.value} />} />
+            )) : <>
             <GameStat
               label={t("panels.active_count")}
               value={activeDisplay}
@@ -295,6 +341,7 @@ export default function PanelsPage(props: {
               label={t("panels.effective_rate")}
               value={totalDisplay}
             />
+            </>}
           </GameStatsGrid>
         </GameHero>
       )}
