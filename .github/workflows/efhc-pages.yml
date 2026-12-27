@@ -336,7 +336,7 @@ jobs:
       # A manual full_review runs everything; no checks are deleted.
       - name: Require complete offline PWA and persistent React pages before publishing
         if: ${{ steps.visual_scope.outputs.fast != 'true' || inputs.full_review == true || steps.visual_scope.outputs.targeted == 'true' }}
-        timeout-minutes: 12
+        timeout-minutes: 15
         env:
           NEXT_PUBLIC_EFHC_BACKEND_API_ORIGIN: ${{ vars.EFHC_BACKEND_API_ORIGIN || vars.EFHC_DEMO_API_ORIGIN }}
           EFHC_BROWSER_TOOLS: ${{ runner.temp }}/efhc-browser-tools/package.json

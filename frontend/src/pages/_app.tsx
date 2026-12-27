@@ -19,6 +19,7 @@ import "../styles/task-ad-dialog.css";
 import "../styles/loading-indicator.css";
 import "../styles/direct-deposit-dialog.css";
 import "../styles/profile-avatar-dialog.css";
+import "../styles/profile-template-layouts.css";
 import React, {
   type Dispatch,
   type SetStateAction,

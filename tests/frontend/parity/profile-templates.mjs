@@ -83,8 +83,14 @@ export async function verifyProfileTemplateLayouts(args){
       if(x.width<=0||x.height<=0||x.left<bounds.left-1||x.right>bounds.right+1)clip.push(e.className);
      }
      const range=document.createRange();range.selectNodeContents(generation);
-     const lines=[...range.getClientRects()];
-     return {clip,value:generation.textContent.trim(),genre:lines.length,inside:hero.contains(generation),
+     // React can render the D8 number and the unit as two adjacent text
+     // nodes. Count distinct visual baselines, not DOM text fragments.
+     const fragments=[...range.getClientRects()].filter(r=>r.width>0&&r.height>0);
+     const lineTops=[];
+     for(const r of fragments)if(!lineTops.some(top=>Math.abs(top-r.top)<=1))lineTops.push(r.top);
+     const valueBounds=rect(generation);
+     const textClipped=fragments.some(r=>r.left<valueBounds.left-1||r.right>valueBounds.right+1);
+     return {clip,value:generation.textContent.trim(),genre:lineTops.length,textClipped,fragments:fragments.map(r=>({x:r.x,y:r.y,width:r.width,height:r.height})),inside:hero.contains(generation),
        before:rect(generation).bottom<=rect(tabs).top+1,
        generationCount:node.querySelectorAll('[data-profile-generation-value]').length,
        names:node.querySelectorAll('.source-profile-name').length,
@@ -97,7 +103,8 @@ export async function verifyProfileTemplateLayouts(args){
     });
     assert.deepEqual(data.clip,[],pm+'/'+width+' no controls outside Profile frame');
     assert.equal(data.value,total+' kWh',pm+' exact D8 generation');
-    assert.equal(data.genre,1,pm+'/'+width+' number and unit stay together');
+    assert.equal(data.genre,1,pm+'/'+width+' number and unit stay together '+JSON.stringify(data.fragments));
+    assert.equal(data.textClipped,false,pm+'/'+width+' no clipped D8 text '+JSON.stringify(data.fragments));
     assert.equal(data.generationCount,1);assert.equal(data.names,1);
     assert.ok(data.gid.includes(owner));assert.equal(data.status,3);assert.equal(data.tabs,4);
     assert.equal(data.inside,['PM-04','PM-05','PM-06'].includes(pm));

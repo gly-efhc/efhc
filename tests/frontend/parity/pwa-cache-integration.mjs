@@ -244,7 +244,11 @@ try {
       await assertProfileWidth();
       assert.ok(parseFloat(await tab.locator("#profilePage .source-profile-language-button").evaluate(n=>getComputedStyle(n).borderTopLeftRadius))>0,"normal profile language row rounded");
       await tab.locator(".efhc-entry-splash[aria-hidden=false]").waitFor({state:"hidden"});await edit.click();
-      await tab.locator('[data-interface-variant-group="PM"]').first().press("ArrowRight");
+      const profileControl=tab.locator('[data-interface-variant-group="PM"]').first();
+      await tab.locator('#profilePage[data-profile-template="PM-01"]').waitFor({state:"visible"});
+      // Six approved candidates now sit between PM-01 and the square PM-24.
+      await profileControl.press("ArrowLeft");
+      await tab.locator('#profilePage[data-profile-template="PM-24"]').waitFor({state:"visible"});
       await tab.waitForFunction(()=>document.documentElement.dataset.userSquarePage==="true");await edit.click();
       await square("#profilePage .source-profile-language-button");
       await tab.locator('[data-profile-settings-entry="interface-card"]').click();

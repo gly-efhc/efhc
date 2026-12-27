@@ -243,10 +243,12 @@ export default function WebProfilePage(props: Props) {
   const alternateProfile = activeTab === "profile" && /^PM-0[2-7]$/.test(profileTemplate);
   const inlineGeneration = alternateProfile && ["PM-04", "PM-05", "PM-06"].includes(profileTemplate);
   const headlineGeneration = alternateProfile && profileTemplate === "PM-07";
+  const generationText = `${total} kWh`;
   const generationStat = (
     <div className="source-stat efhc-profile-generation" data-profile-generation="true">
       <div className="source-stat-label">{t("profile.total_generated")}</div>
-      <div className="source-stat-value" data-profile-generation-value="true">{total} kWh</div>
+      <div className="source-stat-value" data-profile-generation-value="true"
+        style={{ "--efhc-profile-generation-fit": `${100 / (generationText.length * .74)}cqi` } as React.CSSProperties}>{generationText}</div>
     </div>
   );
   const main = readAmount(profile.main_balance);
