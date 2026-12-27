@@ -13,10 +13,11 @@ pytestmark = pytest.mark.asyncio
 @pytest.mark.parametrize(
     ("meta", "expected"),
     [
-        ({"ads": {"daily_limit": 25}}, 10),
+        ({"ads": {"daily_limit": 25}}, 20),
         ({"ads": {"daily_limit": 10}}, 10),
+        ({"ads": {"daily_limit": 20}}, 20),
         ({"ads": {"daily_limit": 3}}, 3),
-        ({"daily_limit": 25}, 10),
+        ({"daily_limit": 25}, 20),
         ({"daily_limit": 3}, 3),
         ({"ads": {"daily_limit": 0}}, 1),
         ({"ads": {"daily_limit": "invalid"}}, 10),

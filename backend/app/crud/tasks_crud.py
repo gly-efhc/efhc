@@ -38,6 +38,7 @@
 
 from __future__ import annotations
 
+from datetime import date
 from typing import Any
 
 import sqlalchemy as sa
@@ -48,6 +49,7 @@ from app.deps import (
 )
 
 # единые курсоры (id, tie)
+from app.models.ads_models import AdDailyCounter
 from app.models.tasks_models import (
     Task, TaskBonusLog, TaskCompleteLock, TaskSubmission, UserTaskStatus,
 )
@@ -789,7 +791,9 @@ async def read_catalog_rows(db: AsyncSession, *, after_id: int | None, limit: in
     return await db.execute(q)
 
 
-async def read_user_task_rows(db: AsyncSession, *, global_id: int, after_id: int | None, limit: int):
+async def read_user_task_rows(
+    db: AsyncSession, *, global_id: int, after_id: int | None, limit: int, utc_day: date,
+):
     sub = aliased(TaskSubmission)
     runtime_status = aliased(UserTaskStatus)
     submission_owner = sub.global_id == int(global_id)
@@ -799,6 +803,9 @@ async def read_user_task_rows(db: AsyncSession, *, global_id: int, after_id: int
         select(
             Task.id.label("task_id"),
             Task.bonus_efhc.label("bonus_efhc"),
+            Task.type.label("task_kind"),
+            Task.meta.label("task_meta"),
+            func.coalesce(AdDailyCounter.successful_views, 0).label("ad_daily_rewarded"),
             sub.id.label("id"),
             sub.status.label("submission_status"),
             func.coalesce(sub.paid, sa.false()).label("paid"),
@@ -818,6 +825,15 @@ async def read_user_task_rows(db: AsyncSession, *, global_id: int, after_id: int
             sa.and_(
                 runtime_status.task_code == Task.code,
                 status_owner,
+            ),
+        )
+        .outerjoin(
+            AdDailyCounter,
+            sa.and_(
+                Task.type == "watch_ad",
+                AdDailyCounter.task_code == Task.code,
+                AdDailyCounter.global_id == int(global_id),
+                AdDailyCounter.utc_date == utc_day,
             ),
         )
         .where(Task.active.is_(True))

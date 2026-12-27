@@ -15,6 +15,7 @@ import { useT } from "../hooks/useT";
 import type { SyncSnapshot } from "../hooks/useSnapshot";
 import { AdManager, adManagerErrorCode } from "../lib/ads/AdManager";
 import { readAdDailyLimits, writeAdDailyLimits, utcAdDay } from "../lib/ads/dailyLimitCache";
+import { adDailyProgress } from "../lib/ads/dailyProgress";
 import { isSystemAdPlacementCode } from "../lib/ads/systemPlacements";
 import type { AdRunPhase } from "../lib/ads/types";
 import { formatD8ToHuman } from "../lib/format";
@@ -90,7 +91,8 @@ export default function TasksPage(props: { snap: SyncSnapshot | null }) {
   const targetOf = (item: TaskCatalogItem): string => taskTemplateTarget(item.meta);
 
   const normalizedStatus = (state: MyTaskItem | undefined, item: TaskCatalogItem): string => {
-    if (dailyLimitedCodes.has(item.code)) return "daily_limit";
+    const progress = isAdTask(item) ? adDailyProgress(state?.progress, utcAdDay()) : null;
+    if (dailyLimitedCodes.has(item.code) || progress?.remaining === 0) return "daily_limit";
     if (!globalId) return "unavailable";
     if (state?.status) return state.status;
     return isAdTask(item) ? "available" : "not_started";
@@ -99,7 +101,8 @@ export default function TasksPage(props: { snap: SyncSnapshot | null }) {
   // Availability belongs to the task; theme editing only blocks interaction.
   const isAvailable = (item: TaskCatalogItem, state: MyTaskItem | undefined): boolean => {
     if (!globalId) return false;
-    if (dailyLimitedCodes.has(item.code)) return false;
+    const progress = isAdTask(item) ? adDailyProgress(state?.progress, utcAdDay()) : null;
+    if (dailyLimitedCodes.has(item.code) || progress?.remaining === 0) return false;
     if (isAdTask(item)) return READY_AD_STATUSES.has(String(state?.status || "not_started"));
     // The target URL is owner-visible only through the Execute button. Opening a
     // target never fakes completion: reward claim still requires backend can_claim.
@@ -283,6 +286,7 @@ export default function TasksPage(props: { snap: SyncSnapshot | null }) {
           const enabled = canUse(item, state);
           const previewReady = customization.mutationBlocked && isAvailable(item, state) && busyCode !== item.code;
           const adTask = isAdTask(item);
+          const progress = adTask ? adDailyProgress(state?.progress, utcAdDay()) : null;
           return (
             <article
               key={item.code}
@@ -290,6 +294,7 @@ export default function TasksPage(props: { snap: SyncSnapshot | null }) {
               data-task-card="earning"
               data-task-code={item.code}
               data-task-status={status}
+              data-ad-daily-counter={progress ? "true" : undefined}
             >
               <div className="efhc-task-card_top">
                 <div className="efhc-task-card_text">
@@ -300,6 +305,11 @@ export default function TasksPage(props: { snap: SyncSnapshot | null }) {
                   <Badge><span className="efhc-task-reward-value">{formatD8ToHuman(item.bonus_efhc)}</span></Badge>
                 </div>
               </div>
+              {progress ? (
+                <span className="efhc-task-card_daily-remaining" aria-live="polite">
+                  {progress.label}
+                </span>
+              ) : null}
               <div className="efhc-task-card_bottom" data-task-action-row="primary">
                 <Button
                   disabled={!enabled || busyCode === item.code}

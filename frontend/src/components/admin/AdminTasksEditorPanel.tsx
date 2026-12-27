@@ -246,7 +246,7 @@ export function AdminTasksEditorPanel(props: Props) {
 
     if (template.advertising) {
       const dailyLimit = integerOrNull(form.adDailyLimit, "Дневной лимит рекламы");
-      if (!dailyLimit || dailyLimit < 1) throw new Error("Дневной лимит рекламы должен быть не меньше 1.");
+      if (!dailyLimit || dailyLimit < 1 || dailyLimit > 20) throw new Error("Дневной лимит рекламы: от 1 до 20.");
       if (!form.adPrimaryProvider.trim()) throw new Error("Выберите рекламный сервис.");
       const startsAt = isoFromDatetimeLocal(form.adStartsAt, "Начало показа");
       const endsAt = isoFromDatetimeLocal(form.adEndsAt, "Окончание показа");

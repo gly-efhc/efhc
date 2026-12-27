@@ -17,6 +17,7 @@ from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from typing import Any, Final, cast
 
+from app.contracts.ads_task_policy import ad_daily_limit, task_ads_meta as _task_ads_meta
 from app.core.config_core import get_settings
 from app.core.decimal_utils import d8
 from app.core.logging_core import get_logger
@@ -172,22 +173,6 @@ def _safe_metadata(values: dict[str, Any] | None) -> dict[str, Any]:
     return out
 
 
-def _task_ads_meta(meta: dict[str, Any] | None) -> dict[str, Any]:
-    raw = dict(meta or {})
-    nested = raw.get("ads")
-    if isinstance(nested, dict):
-        return dict(nested)
-    # bounded compatibility: старые записи могли хранить ADS-поля top-level.
-    return {
-        key: raw[key]
-        for key in (
-            "primary_provider", "daily_limit", "fallback_enabled", "required_format",
-            "placement", "provider_placement", "starts_at", "ends_at",
-        )
-        if key in raw
-    }
-
-
 async def _load_task_policy(db: AsyncSession, task_code: str) -> AdTaskPolicy:
     task = (
         await crud.read_task_policy(db, task_code)
@@ -203,11 +188,7 @@ async def _load_task_policy(db: AsyncSession, task_code: str) -> AdTaskPolicy:
 
     ads = _task_ads_meta(task.meta if isinstance(task.meta, dict) else None)
     primary = str(ads.get("primary_provider") or "").strip().lower() or None
-    raw_daily = ads.get("daily_limit", 10)
-    try:
-        daily_limit = min(10, max(1, int(raw_daily)))
-    except (TypeError, ValueError):
-        daily_limit = 10
+    daily_limit = ad_daily_limit(ads)
     fallback_enabled = bool(ads.get("fallback_enabled", True))
     required_format = str(ads.get("required_format") or "rewarded").strip().lower()
     placement = str(ads.get("placement") or ads.get("provider_placement") or "").strip() or None
