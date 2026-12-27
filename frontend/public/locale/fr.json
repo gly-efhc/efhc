@@ -488,6 +488,8 @@
   "profile.top_up_efhc_title": "Recharger EFHC",
   "profile.total_generated": "Généré",
   "profile.ui_sounds": "Sons UI",
+  "profile.first_name": "Prénom",
+  "profile.last_name": "Nom",
   "profile.username_label": "Nom d’utilisateur",
   "profile.vip_badge": "VIP",
   "profile.wallet_nav_desc": "Portefeuilles TON connectés, adresse principale et flux de connexion.",

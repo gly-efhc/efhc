@@ -9,6 +9,7 @@ from aiogram import Bot
 from aiogram.types import Chat, FSInputFile, Message, MessageEntity, User
 from app.bot import bot as runtime, keyboards
 from app.bot.handlers import start_handlers
+from app.identity.telegram_profile import TelegramProfileFields
 
 pytestmark = pytest.mark.asyncio
 
@@ -90,12 +91,15 @@ async def test_start_displays_canonical_banner_and_entry_keyboard(monkeypatch, c
     monkeypatch.setattr(keyboards, "settings", SimpleNamespace(WEBAPP_URL="https://example.test/efhc"))
     onboard = AsyncMock()
     monkeypatch.setattr(start_handlers, "onboard_user_at_first_creation_in_transaction", onboard)
-    message = SimpleNamespace(from_user=SimpleNamespace(id=10001, username="synthetic"),
+    message = SimpleNamespace(from_user=SimpleNamespace(id=10001, username="synthetic", first_name="Synthetic", last_name="Tester"),
                               text="/start ref_SAMPLE", chat=SimpleNamespace(type=chat_type, id=chat_id),
                               answer_animation=AsyncMock(), answer=AsyncMock())
     db = AsyncMock()
     await start_handlers.cmd_start(message, db)
-    onboard.assert_awaited_once_with(db, tg_id=10001, username="synthetic", start_param=expected_start)
+    onboard.assert_awaited_once_with(
+        db, tg_id=10001, username="Synthetic Tester", start_param=expected_start,
+        telegram_profile=TelegramProfileFields("Synthetic", "Tester", "synthetic"),
+    )
     message.answer_animation.assert_awaited_once()
     kwargs = message.answer_animation.await_args.kwargs
     assert isinstance(kwargs["animation"], FSInputFile)

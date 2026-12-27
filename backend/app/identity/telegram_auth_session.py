@@ -24,6 +24,7 @@ from app.identity.auth_runtime_services import (
 from app.identity.identity_resolver import PostgreSQLIdentityResolver
 from app.identity.resolver_contracts import IdentityResolutionStatus
 from app.identity.telegram_init_data import VerifiedTelegramInitData
+from app.identity.telegram_profile import apply_telegram_display
 from app.identity.types import GlobalId, InvalidGlobalId
 from app.identity.user_identities_storage_contract import (
     USER_IDENTITY_DEFAULT_TENANT,
@@ -52,6 +53,8 @@ def _telegram_provider_metadata(
         "source": "telegram_webapp_init_data",
         "auth_date": int(verified.auth_date.timestamp()),
     })
+    if verified.telegram_profile is not None:
+        metadata = verified.telegram_profile.metadata(metadata, verified.verified_at)
     if verified.profile_photo_url:
         metadata["avatar_url"] = verified.profile_photo_url
     return metadata
@@ -326,7 +329,7 @@ class TelegramAuthSessionService:
         verified: VerifiedTelegramInitData,
         global_id: GlobalId,
     ) -> TelegramAccountResolution:
-        await _lock_user_by_global_id(session, global_id)
+        user = await _lock_user_by_global_id(session, global_id)
         identity = await _lock_identity(
             session,
             provider_subject=(
@@ -351,6 +354,8 @@ class TelegramAuthSessionService:
             verified, metadata
         )
         identity.verified_at = verified.verified_at
+        if verified.telegram_profile is not None:
+            apply_telegram_display(user, verified.telegram_profile)
         return TelegramAccountResolution(
             global_id=global_id,
             outcome="existing_identity",
@@ -400,6 +405,9 @@ class TelegramAuthSessionService:
         from app.crud import provider_identity_crud as persistence
 
         await persistence.insert_provider_identity(session, identity=identity)
+        if verified.telegram_profile is not None:
+            user = await _lock_user_by_global_id(session, registered.global_id)
+            apply_telegram_display(user, verified.telegram_profile, fresh=True)
         return TelegramAccountResolution(
             global_id=registered.global_id,
             outcome="registered",

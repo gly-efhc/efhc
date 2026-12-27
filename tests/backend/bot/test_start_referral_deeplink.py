@@ -37,7 +37,9 @@ def test_invalid_referral_no_longer_blocks_normal_entry():
 def test_missing_social_name_defers_registration_and_preserves_referral():
     src = SRC.read_text(encoding="utf-8")
     assert "if username is not None:" in src
-    assert "resolve_verified_profile_name" in src
+    assert "TelegramProfileFields.from_verified" in src
+    assert "username = telegram_profile.display_name" in src
+    assert "telegram_profile=telegram_profile" in src
     assert "allow_registration=False" in src
     assert 'result.reason == "registration_deferred_with_referral"' in src
     assert "deferred_referral = payload" in src

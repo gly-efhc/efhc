@@ -34,6 +34,7 @@ from app.schemas.profile_avatar_api_schemas import (
 from app.services.profile_avatar_service import AvatarUseCaseError, read_avatar, read_avatar_sources, update_avatar, META_KEY
 from app.services.user_profile_service import (
     ProfileUsernameError, read_profile_username, update_profile_username,
+    read_profile_name_details, update_profile_name_parts,
 )
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -107,14 +108,18 @@ async def get_profile_username(
     response: Response,
     context: Annotated[AuthContext, Depends(require_auth_context)],
     db: AsyncSession = Depends(get_db),
+    include_fields: bool = False,
 ) -> ProfileUsernameOut:
     owner = global_id_to_database(context.global_id)
     try:
-        name = await read_profile_username(db, global_id=owner)
+        if include_fields:
+            details = await read_profile_name_details(db, global_id=owner)
+        else:
+            details = {"username": await read_profile_username(db, global_id=owner)}
     except ProfileUsernameError as exc:
         raise HTTPException(status_code=404, detail=exc.code) from exc
     _no_store(response)
-    return ProfileUsernameOut(global_id=context.global_id.display, username=name)
+    return ProfileUsernameOut(global_id=context.global_id.display, **details)
 
 
 @router.put("/username", response_model=ProfileUsernameOut)
@@ -126,9 +131,15 @@ async def put_profile_username(
 ) -> ProfileUsernameOut:
     owner = global_id_to_database(context.global_id)
     try:
-        name = await update_profile_username(db, global_id=owner, username=payload.username)
+        if payload.first_name is not None:
+            details = await update_profile_name_parts(
+                db, global_id=owner, first_name=payload.first_name, last_name=payload.last_name or "",
+            )
+        else:
+            assert payload.username is not None
+            details = {"username": await update_profile_username(db, global_id=owner, username=payload.username)}
     except ProfileUsernameError as exc:
         code = 404 if exc.code == "profile_unavailable" else 422
         raise HTTPException(status_code=code, detail=exc.code) from exc
     _no_store(response)
-    return ProfileUsernameOut(global_id=context.global_id.display, username=name)
+    return ProfileUsernameOut(global_id=context.global_id.display, **details)

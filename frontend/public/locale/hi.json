@@ -488,6 +488,8 @@
   "profile.top_up_efhc_title": "EFHC टॉप अप करें",
   "profile.total_generated": "जनरेट किया गया",
   "profile.ui_sounds": "यूआई ध्वनियाँ",
+  "profile.first_name": "नाम",
+  "profile.last_name": "उपनाम",
   "profile.username_label": "उपयोगकर्ता नाम",
   "profile.vip_badge": "VIP",
   "profile.wallet_nav_desc": "जुड़ा TON वॉलेट, प्राथमिक पता और कनेक्ट प्रवाह।",

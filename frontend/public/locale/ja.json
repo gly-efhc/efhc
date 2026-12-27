@@ -488,6 +488,8 @@
   "profile.top_up_efhc_title": "EFHCを入金",
   "profile.total_generated": "生成済み",
   "profile.ui_sounds": "インターフェース音",
+  "profile.first_name": "名",
+  "profile.last_name": "姓",
   "profile.username_label": "ユーザー名",
   "profile.vip_badge": "VIP",
   "profile.wallet_nav_desc": "接続済みTONウォレット、メインアドレス、接続フロー。",

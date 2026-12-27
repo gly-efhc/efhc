@@ -163,7 +163,7 @@ test("Profile name edits inline with a confirmation check and cancel, without du
   assert.match(username, /type=\{changed \? "submit" : "button"\} disabled=\{changed \? !canSave : save.isPending\}/);
   assert.match(username, /aria-label=\{t\(changed \? "common.save" : "common.cancel"\)\}/);
   assert.match(username, /onClick=\{changed \? undefined : onCancel\}/);
-  assert.match(username, /const changed = draft !== null && clean !== \(profile.data\?\.username \?\? initialName\)\.trim\(\)/);
+  assert.match(username, /const changed = draft !== null && \(clean.first !== original.first \|\| clean.last !== original.last\)/);
   assert.match(username, /if \(!onCancel \|\| save.isPending\) return;/);
   assert.match(username, /!editorRef.current.contains\(event.target\)\) onCancel\(\)/);
   assert.match(username, /document.addEventListener\("pointerdown", dismissOutside, true\)/);

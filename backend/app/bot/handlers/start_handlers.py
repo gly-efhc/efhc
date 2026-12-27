@@ -24,7 +24,7 @@ from app.bot.referral_invites import (
 )
 from app.identity.telegram_referral_invite import ReferralInviteUnavailable
 from app.core.logging_core import get_logger
-from app.identity.telegram_init_data import resolve_verified_profile_name
+from app.identity.telegram_profile import TelegramProfileFields
 from app.services.referral_service import (
     onboard_user_at_first_creation_in_transaction,
 )
@@ -68,11 +68,12 @@ async def cmd_start(
         and getattr(chat, "id", None) == tg_id
     )
     payload = _extract_start_payload(message) if private_sender_chat else None
-    username = resolve_verified_profile_name({
+    telegram_profile = TelegramProfileFields.from_verified({
         "username": sender.username,
         "first_name": getattr(sender, "first_name", None),
         "last_name": getattr(sender, "last_name", None),
     })
+    username = telegram_profile.display_name
     # Missing social name defers only genuinely new account creation; an
     # existing verified owner can still attach. Forward only the valid
     # deferred referral and never send the invitee a separate result.
@@ -84,10 +85,12 @@ async def cmd_start(
                 tg_id=tg_id,
                 username=username,
                 start_param=payload,
+                telegram_profile=telegram_profile,
             )
         else:
             result = await onboard_user_at_first_creation_in_transaction(
                 db, tg_id=tg_id, start_param=payload, allow_registration=False,
+                telegram_profile=telegram_profile,
             )
             if result.reason == "registration_deferred_with_referral":
                 deferred_referral = payload

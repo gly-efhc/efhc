@@ -488,6 +488,8 @@
   "profile.top_up_efhc_title": "Fyld EFHC op",
   "profile.total_generated": "Genereret",
   "profile.ui_sounds": "UI-lyde",
+  "profile.first_name": "Fornavn",
+  "profile.last_name": "Efternavn",
   "profile.username_label": "Brugernavn",
   "profile.vip_badge": "VIP",
   "profile.wallet_nav_desc": "Tilknyttede TON-wallets, primær adresse og connect-flow.",

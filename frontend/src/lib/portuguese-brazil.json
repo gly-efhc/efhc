@@ -705,5 +705,7 @@
   "profile.avatar_crop_horizontal": "Horizontal",
   "profile.avatar_crop_vertical": "Vertical",
   "profile.avatar_restore_default": "Avatar padrão",
-  "profile.username_saved": "Nome salvo"
+  "profile.username_saved": "Nome salvo",
+  "profile.first_name": "Nome",
+  "profile.last_name": "Sobrenome"
 }

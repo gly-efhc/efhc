@@ -488,6 +488,8 @@
   "profile.top_up_efhc_title": "EFHC 충전",
   "profile.total_generated": "생성됨",
   "profile.ui_sounds": "UI 사운드",
+  "profile.first_name": "이름",
+  "profile.last_name": "성",
   "profile.username_label": "사용자명",
   "profile.vip_badge": "VIP",
   "profile.wallet_nav_desc": "연결된 TON 지갑, 기본 주소 및 연결 흐름입니다.",

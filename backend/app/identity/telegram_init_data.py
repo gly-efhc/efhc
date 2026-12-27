@@ -11,6 +11,7 @@ from typing import Any, Final, cast
 from urllib.parse import parse_qsl, urlsplit
 
 from app.identity.auth_provider import AuthProvider
+from app.identity.telegram_profile import TelegramProfileFields
 from app.identity.provider_registry import (
     finalize_verified_provider_subject,
 )
@@ -49,6 +50,7 @@ class VerifiedTelegramInitData:
     replay_key: str
     profile_photo_url: str | None = None
     profile_username: str | None = None
+    telegram_profile: TelegramProfileFields | None = None
 
     def __repr__(self) -> str:
         return (
@@ -157,27 +159,9 @@ def _safe_profile_photo_url(value: object) -> str | None:
     return candidate
 
 
-def _safe_profile_name(value: object) -> str | None:
-    """Accept a nonempty display value within the existing users.username capacity."""
-    if not isinstance(value, str):
-        return None
-    clean = value.strip()
-    if not clean or len(clean) > 64 or "\x00" in clean:
-        return None
-    return clean
-
-
 def resolve_verified_profile_name(user: Mapping[str, Any]) -> str | None:
-    """Use signed username first, then signed display name; never a provider ID."""
-    username = _safe_profile_name(user.get("username"))
-    if username is not None:
-        return username
-    names = [
-        part.strip()
-        for key in ("first_name", "last_name")
-        if isinstance((part := user.get(key)), str) and part.strip()
-    ]
-    return _safe_profile_name(" ".join(names))
+    """Use verified first name and last name, never the public username."""
+    return TelegramProfileFields.from_verified(user).display_name
 
 
 class TelegramInitDataAdapter:
@@ -245,6 +229,7 @@ class TelegramInitDataAdapter:
             replay_key=replay_key,
             profile_photo_url=profile_photo_url,
             profile_username=resolve_verified_profile_name(user),
+            telegram_profile=TelegramProfileFields.from_verified(user),
         )
 
 

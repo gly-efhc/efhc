@@ -488,6 +488,8 @@
   "profile.top_up_efhc_title": "Top up EFHC",
   "profile.total_generated": "Generated",
   "profile.ui_sounds": "UI sounds",
+  "profile.first_name": "First name",
+  "profile.last_name": "Last name",
   "profile.username_label": "Username",
   "profile.vip_badge": "VIP",
   "profile.wallet_nav_desc": "Connected TON wallets, primary address and connect flow.",

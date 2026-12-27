@@ -488,6 +488,8 @@
   "profile.top_up_efhc_title": "Ricarica EFHC",
   "profile.total_generated": "Generato",
   "profile.ui_sounds": "Suoni UI",
+  "profile.first_name": "Nome",
+  "profile.last_name": "Cognome",
   "profile.username_label": "Nome utente",
   "profile.vip_badge": "VIP",
   "profile.wallet_nav_desc": "Wallet TON collegati, indirizzo primario e flusso di connessione.",

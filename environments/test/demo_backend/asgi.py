@@ -413,9 +413,18 @@ async def _demo_lifespan(app_instance):
                 or personal_report_owner is not None or mass_report_start is not None or preview_request is not None
             ) else None
         )
+        # OWNER-approved one-time collection in the isolated Genesis TEST runtime.
+        # Previously observed identities are skipped; login supplies future data.
+        profile_refresh = None
+        if CONFIG.genesis_mode and provider_settings.BOT_TOKEN:
+            from demo_backend.telegram_profile_refresh import refresh_missing_telegram_profiles
+            profile_refresh = asyncio.create_task(refresh_missing_telegram_profiles())
         try:
             yield
         finally:
+            if profile_refresh is not None and not profile_refresh.done():
+                profile_refresh.cancel()
+                await asyncio.gather(profile_refresh, return_exceptions=True)
             stop.set()
             if task is not None:
                 await task

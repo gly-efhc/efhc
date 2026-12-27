@@ -488,6 +488,8 @@
   "profile.top_up_efhc_title": "Mag-top up ng EFHC",
   "profile.total_generated": "Nalikhang enerhiya",
   "profile.ui_sounds": "Tunog ng interface",
+  "profile.first_name": "Pangalan",
+  "profile.last_name": "Apelyido",
   "profile.username_label": "Username",
   "profile.vip_badge": "VIP",
   "profile.wallet_nav_desc": "Mga konektadong TON wallet, pangunahing address at proseso ng pagkonekta.",
