@@ -154,6 +154,22 @@ export function forgetUserDataOnLogout(client: QueryClient): void {
   client.removeQueries({predicate: query => userKey(query.queryKey) || memoryDisplayFor(query.queryKey, owner)});
 }
 
+/** Replace the rank pagination snapshot after a successful explicit refresh.
+ * The freshly confirmed summary and all unrelated owner/settings data remain.
+ */
+export function discardRankTopSnapshot(client: QueryClient, owner: string): void {
+  const cache = controllers.get(client);
+  if (cache?.owner === owner) {
+    cache.entries = cache.entries.filter(entry =>
+      !(entry.key[0] === "ranks" && entry.key[1] === owner && entry.key[2] === "top"));
+    persist(cache);
+    if (!cache.entries.length && typeof window !== "undefined") {
+      try { window.localStorage.removeItem(`${KEY}:${owner}`); } catch { /* Storage is optional. */ }
+    }
+  }
+  client.removeQueries({queryKey: ["ranks", owner, "top"], exact: true});
+}
+
 /** Clear display data without ending the current owner or changing settings. */
 export function clearUserDisplaySnapshots(client: QueryClient): Promise<void> {
   const cache = controllers.get(client);
