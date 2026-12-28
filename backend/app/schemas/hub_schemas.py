@@ -50,6 +50,17 @@ class ShopfrontPrimaryWalletIn(EfhcBaseModel):
     wallet_id: ApiLifetimeId
 
 
+class ShopfrontIntentAbortIn(EfhcBaseModel):
+    intent_id: ApiLifetimeId
+    wallet_outcome: Literal["client_not_dispatched", "user_rejected"]
+
+
+class ShopfrontIntentAbortOut(EfhcBaseModel):
+    intent_id: ApiLifetimeId
+    ok: Literal[True] = True
+    status: Literal["CANCELED"] = "CANCELED"
+
+
 class HubEfhcHandoffOut(EfhcBaseModel):
     """Ответ Hub handoff для внешнего контура покупки EFHC."""
 

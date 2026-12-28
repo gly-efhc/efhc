@@ -160,3 +160,18 @@ export async function purchaseBrowserShopWithEfhc(
     },
   );
 }
+
+
+export async function abortBrowserShopIntent(
+  token: string, intentId: DbId, walletOutcome: "client_not_dispatched" | "user_rejected",
+): Promise<void> {
+  const result = await apiRequest<{ok: boolean; intent_id: DbId; status: string}>(
+    "/shopfront/intent-abort", "POST", {
+      ...shopScopeOptions(token), idempotencyKey: newIdempotencyKey(),
+      body: { intent_id: intentId, wallet_outcome: walletOutcome },
+    },
+  );
+  if (result?.ok !== true || result.status !== "CANCELED" || result.intent_id !== intentId) {
+    throw new Error("SHOP_ABORT_RESPONSE_INVALID");
+  }
+}

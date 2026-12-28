@@ -77,8 +77,10 @@ class _Unit:
             "PAID_AUTO", "FULFILLED", "PAID_PENDING_MANUAL", "APPROVED", "REJECTED",
         }:
             return Attempt(req, Outcome.PAID, refs)
-        if (linked and row.get("linked_intent_status") == "EXPIRED"
-                and not row.get("tx_hash") and state == "PENDING"):
+        if (linked and not row.get("tx_hash") and (
+            (row.get("linked_intent_status") == "EXPIRED" and state == "PENDING")
+            or (row.get("linked_intent_status") == "CANCELED" and state == "CANCELED")
+        )):
             return Attempt(req, Outcome.TERMINAL_UNPAID, refs)
         return Attempt(req, Outcome.ISSUED, refs)
 

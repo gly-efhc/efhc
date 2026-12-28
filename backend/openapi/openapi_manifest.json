@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-10-09T20:59:50.133597+00:00",
+  "generated_at": "2026-12-28T01:45:00+00:00",
   "mode": "backend-route-source-derived-snapshot",
   "source": "backend/app/routes/*.py static route decorators",
   "ssot": "docs/SSOT/ssot_pack/SSOT_ROUTES.csv",
-  "path_count": 180,
-  "operation_count": 186,
-  "schema_count": 186,
+  "path_count": 181,
+  "operation_count": 187,
+  "schema_count": 188,
   "runtime_live_export": "not_claimed_in_this_environment",
-  "note": "Dependency-free static rebuild. Live FastAPI app.openapi() proof requires runtime dependencies and remains a separate CI/live gate."
+  "note": "Static snapshot updated additively for the scoped Shop intent-abort route from reviewed backend route/schema source. Live FastAPI app.openapi() proof remains a separate CI/live gate."
 }

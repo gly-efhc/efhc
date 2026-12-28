@@ -28,6 +28,8 @@ import { BrowserShopPreSignChecklist } from "./BrowserShopPreSignChecklist";
 import { useShopPrepayment } from "./useShopPrepayment";
 import type { PrepareSelection } from "../../services/browserShopPrepayment.service";
 import { buildUsdtTransferPlanFromBrowserShopIntent } from "../../lib/ton/browser-shop-intent";
+import { USDT_JETTON_MASTER_ADDRESS } from "../../lib/ton/constants";
+import { TonConnectNotDispatchedError } from "../../lib/tonconnect";
 import { buildJettonTransferTonConnectTx, resolveSenderJettonWallet } from "../../lib/ton/jetton-transfer-builder";
 import { GENESIS_JSON_RPC_ENDPOINT, isGenesisTestRuntime, requireGenesisJsonRpcEndpoint } from "../../lib/ton/testnet-guard";
 import type {
@@ -42,6 +44,7 @@ import { dbIdSchema } from "../../lib/api/db-id";
 import {
   useWalletProvider,
   subscribeTonConnectConnectionEnd,
+  WalletAdapterUnavailableError, WalletUserRejectedError,
   type PreparedWalletProof,
   type WalletTransactionPhase,
 } from "../../lib/wallet-provider";
@@ -50,7 +53,7 @@ import { newIdempotencyKey } from "../../lib/idempotency";
 import { getAuthAuthorizationHeader, getAuthSessionRevision } from "../../lib/auth-session";
 import { isDemoBackendMode, isDemoGuestSession } from "../../demo/session";
 import { ApiError } from "../../lib/api";
-import { exchangeBrowserShopSession, selectBrowserShopPrimaryWallet, type BrowserShopSession } from "../../services/browserShop.service";
+import { abortBrowserShopIntent, exchangeBrowserShopSession, selectBrowserShopPrimaryWallet, type BrowserShopSession } from "../../services/browserShop.service";
 import {
   primaryLinkedWallet,
   routePrimaryWalletExecution,
@@ -850,10 +853,11 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
   const latestPrepaymentPayer = useRef({ owner: scopedShopOwner, walletAddress, token, verifiedCheckoutOwner });
   latestPrepaymentPayer.current = { owner: scopedShopOwner, walletAddress, token, verifiedCheckoutOwner };
   useEffect(() => {
-    if (!SHOP_PREPAYMENT_ENABLED || !scopedShopOwner || !prepayment.session?.refs.intent_id) return;
+    if (!SHOP_PREPAYMENT_ENABLED || !scopedShopOwner || !prepayment.session?.refs.intent_id ||
+        ["terminal_unpaid", "canceled"].includes(prepayment.session.authoritative)) return;
     const id = prepayment.session.refs.intent_id as DbId; // Lifecycle parser enforces canonical DB ID.
     setActiveIntentId(id);
-  }, [scopedShopOwner, prepayment.session?.refs.intent_id]);
+  }, [scopedShopOwner, prepayment.session?.refs.intent_id, prepayment.session?.authoritative]);
   const paidOrder = SHOP_PREPAYMENT_ENABLED && scopedShopOwner && prepayment.session?.authoritative === "paid"
     ? prepayment.session.refs.order_id : null;
   useEffect(() => {
@@ -1235,8 +1239,30 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
     const samePaymentScope = () => latestPrepaymentPayer.current.owner === paymentScope.owner &&
       latestPrepaymentPayer.current.token === paymentScope.token;
     let issued = false;
+    let issueRequested = false;
+    let issuedIntentId: DbId | null = null;
     let walletDispatchStarted = false;
+    let usdtSenderWallet = "";
+    let usdtEndpoint = "";
+    const usdtMaster = USDT_JETTON_MASTER_ADDRESS;
     try {
+      // Resolve the existing common USDT sender wallet before creating a
+      // payable order. No reservation is needed for this read-only operation.
+      if (method === "USDT") {
+        usdtEndpoint = isGenesisTestRuntime()
+          ? GENESIS_JSON_RPC_ENDPOINT
+          : (publicRuntimeValue("NEXT_PUBLIC_TON_RPC_ENDPOINT")
+            || "https://toncenter.com/api/v2/jsonRPC");
+        requireGenesisJsonRpcEndpoint(usdtEndpoint);
+        usdtSenderWallet = await resolveSenderJettonWallet({
+          endpoint: usdtEndpoint, ownerAddress: expectedAddress, jettonMasterAddress: usdtMaster,
+        });
+      }
+      if (!samePaymentScope() || !latestPrepaymentPayer.current.verifiedCheckoutOwner ||
+          !sameTonAddress(latestPrepaymentPayer.current.walletAddress, expectedAddress)) {
+        throw new Error("PRIMARY_WALLET_MISMATCH");
+      }
+      issueRequested = true;
       const issue = SHOP_PREPAYMENT_ENABLED ? await prepayment.run("pay", prepareSelection(selection)) : null;
       if (SHOP_PREPAYMENT_ENABLED && !issue?.payment) {
         if (issue?.intent_id) setActiveIntentId(issue.intent_id);
@@ -1257,6 +1283,7 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
         return;
       }
       issued = true;
+      issuedIntentId = parsed.intent_id;
       setActiveIntentId(parsed.intent_id); setCreatedExpiresAt(parsed.expires_at);
       if (selection.vipNumber) setReservedVipNumber(selection.vipNumber);
       setCheckout(null);
@@ -1266,12 +1293,11 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
           senderOwnerAddress: expectedAddress,
           recipientPolicy: { strategy: "owner_derived_wallet", ownerAddress: parsed.to_wallet },
         });
-        const endpoint = isGenesisTestRuntime()
-          ? GENESIS_JSON_RPC_ENDPOINT
-          : (publicRuntimeValue("NEXT_PUBLIC_TON_RPC_ENDPOINT")
-            || "https://toncenter.com/api/v2/jsonRPC");
-        requireGenesisJsonRpcEndpoint(endpoint);
-        const senderJettonWallet = await resolveSenderJettonWallet({ endpoint, ownerAddress: expectedAddress, jettonMasterAddress: plan.jettonMasterAddress });
+        // An explicitly different server master must never use a wallet
+        // derived for the default master; preserve the exact server snapshot.
+        const senderJettonWallet = sameTonAddress(plan.jettonMasterAddress, usdtMaster)
+          ? usdtSenderWallet
+          : await resolveSenderJettonWallet({ endpoint: usdtEndpoint, ownerAddress: expectedAddress, jettonMasterAddress: plan.jettonMasterAddress });
         tx = buildJettonTransferTonConnectTx(plan, senderJettonWallet);
       }
       if (!tx) throw new Error("WALLET_TX_MISSING");
@@ -1288,7 +1314,37 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
       }
     } catch (caught) {
       if (!samePaymentScope()) return;
-      if (walletDispatchStarted && isUserRejected(caught)) {
+      const explicitRefusal = caught instanceof WalletUserRejectedError &&
+        caught.adapterId === "tonconnect" && caught.explicitRpcRejection;
+      const knownNonDispatch = !walletDispatchStarted ||
+        caught instanceof TonConnectNotDispatchedError ||
+        (caught instanceof WalletAdapterUnavailableError && caught.adapterId === "tonconnect");
+      if (issuedIntentId && (knownNonDispatch || explicitRefusal)) {
+        try {
+          await abortBrowserShopIntent(token, issuedIntentId,
+            explicitRefusal ? "user_rejected" : "client_not_dispatched");
+          if (!samePaymentScope()) return;
+          if (SHOP_PREPAYMENT_ENABLED) await prepayment.run("status").catch(() => null);
+          if (!samePaymentScope()) return;
+          setActiveIntentId(null);
+          setCreatedExpiresAt("");
+          setReservedVipNumber("");
+          setCheckout(selection);
+          setWalletTxPhase("idle");
+          setLocalError("");
+          await bootstrapQ.refetch({ cancelRefetch: false });
+          if (samePaymentScope() && selection.vipNumber) void catalogQ.refetch({ cancelRefetch: false });
+          return;
+        } catch {
+          // Missing server acknowledgement is not proof of cancellation.
+          // Preserve the exact existing intent; never dispatch a second send.
+        }
+      }
+      if (!issueRequested) {
+        setWalletTxPhase("idle");
+        setLocalError(t(caught instanceof Error && caught.message === "PRIMARY_WALLET_MISMATCH"
+          ? "wallet.primary_mismatch" : "wallet.connection_failed"));
+      } else if (walletDispatchStarted && isUserRejected(caught)) {
         setWalletTxPhase("rejected");
         setLocalError(t("wallet.transaction_rejected"));
       } else if (walletDispatchStarted) {

@@ -37,3 +37,13 @@ test("only matching authoritative review controls rendered amount and final Pay"
   assert.match(service,/!matchesExternalShopReview\(reviewed, payment\)/);
   assert.match(service,/action === "pay" \? \{ review_id: reviewed\?\.review_id \}/);
 });
+
+
+test("known wallet non-dispatch or explicit RPC refusal restores exactly the issued unpaid Shop intent", () => {
+  const run = page.split("async function performExternalPayment(")[1].split("async function refreshPaymentRecovery")[0];
+  assert.ok(run.indexOf("resolveSenderJettonWallet(") < run.indexOf('prepayment.run("pay"'));
+  assert.match(run, /WalletUserRejectedError[\s\S]*?explicitRpcRejection/);
+  assert.match(run, /issuedIntentId && \(knownNonDispatch \|\| explicitRefusal\)/);
+  assert.match(run, /await abortBrowserShopIntent[\s\S]*?prepayment.run\("status"\)[\s\S]*?setActiveIntentId\(null\)/);
+  assert.match(run, /else if \(walletDispatchStarted\)/);
+});
