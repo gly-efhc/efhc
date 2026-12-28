@@ -201,9 +201,11 @@ test("shared refresh indicator reuses the theme-aware canonical logo without cha
 
 
 test("USER Balance load-more uses the same palette material as other controls", () => {
-  const sheet = read("src/styles/faq-balance-themes.css");
+  const sheet = read("src/styles/globals.css");
   const button = read("src/components/profile/history/BalanceHistoryLoadMore.tsx");
   assert.match(button, /data-history-load-more="true"/);
-  const normal = sheet.slice(sheet.indexOf("/* Normal Balance buttons:"), sheet.indexOf("/* The React topbar"));
-  assert.match(normal, /data-interface-app-mode="user"[\s\S]*?data-profile-active-tab="history"[\s\S]*?button\[data-history-load-more="true"\][\s\S]*?background-color:rgba\(var\(--efhc-ct-accent-rgb\),\.045\)!important/);
+  const start = sheet.indexOf("/* OWNER 0074: residual named USER surfaces");
+  const normal = sheet.slice(start, sheet.indexOf("/* Only panel header decorative wash", start));
+  assert.match(normal, /data-interface-app-mode="user"\]\[data-color-theme-id\][^\n]*#profilePage\[data-profile-active-tab="history"\] \.efhc-history-financial-section button\[data-history-load-more="true"\]/);
+  assert.match(normal, /background-color:var\(--efhc-user-soft-inset,color-mix\(in srgb,#000000 95%,var\(--efhc-ct-accent\) 5%\)\)!important/);
 });
