@@ -86,7 +86,7 @@ export default function AdminReferralsPage() {
 
   async function exportSelected(format: ReferralExportFormat) {
     if (!searchedId || !result || result.inviter_global_id !== searchedId || exporting) return;
-    if (String(selectedGlobalId || "") !== searchedId) return;
+    if (String(selectedGlobalId || "") !== searchedId || input.trim() !== searchedId) return;
     setExporting(format);
     setError(null);
     try {
@@ -177,7 +177,7 @@ export default function AdminReferralsPage() {
                   key={format}
                   className="w-full min-w-0"
                   variant="secondary"
-                  disabled={Boolean(exporting) || !result || !searchedId || result.inviter_global_id !== searchedId || String(selectedGlobalId || "") !== searchedId}
+                  disabled={Boolean(exporting) || !result || !searchedId || result.inviter_global_id !== searchedId || String(selectedGlobalId || "") !== searchedId || input.trim() !== searchedId}
                   aria-busy={exporting === format}
                   onClick={() => void exportSelected(format)}
                   data-admin-referrals-single-user-export={`server-scoped-owner-proof-v451-${format}`}

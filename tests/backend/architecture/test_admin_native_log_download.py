@@ -10,7 +10,7 @@ import json
 from types import SimpleNamespace
 from uuid import uuid4
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.testclient import TestClient
 from openpyxl import load_workbook
 from sqlalchemy.dialects import postgresql
@@ -19,6 +19,8 @@ from app import deps
 from app.core.system_locks import MonetaryIdempotencyMiddleware
 from app.crud.admin import admin_transfer_log_crud as transfer_crud
 from app.routes import admin_logs_routes as routes
+from app.routes import profile_history_routes as profile_routes
+from app.identity import financial_read_dependency as read_owner_dependency
 from app.services.admin import admin_native_log_export as native
 from app.services.admin import admin_native_export_adapters as adapters
 from app.services.admin.admin_rbac import AdminRole, RBAC
@@ -84,6 +86,11 @@ def test_native_admin_ticket_protected_immutable_scoped_formats(monkeypatch):
             assert post_ticket(json=request,
                                headers={"Authorization": "Bearer other"}).status_code == 403
             assert calls == []
+            for scope in ("reports", "bonuses", "referrals", "user_orders"):
+                no_owner = post_ticket(json={**request, "scope": scope, "rows": "all",
+                                             "global_id": None}, headers=owner)
+                assert no_owner.status_code == 422
+                assert "ADMIN_LOG_EXPORT_GLOBAL_ID_REQUIRED" in no_owner.text
             assert post_ticket(json={**request, "global_id": "42"},
                                headers=owner).status_code == 422
             assert post_ticket(json={**request, "scope": "orders"},
@@ -309,3 +316,52 @@ def test_report_export_query_uses_inclusive_indexed_time_bound_and_keyset():
     assert 5001 in query.params.values()
     assert 42 in query.params.values()
     assert 123 in query.params.values()
+
+
+def test_user_download_cannot_select_another_owner_or_all_database(monkeypatch, tmp_path):
+    # Actual financial-owner dependency and ticket/GET route with isolated
+    # synthetic authenticated principal and immutable fixture file.
+    async def authenticate(request: Request):
+        if request.headers.get("Authorization") != "Bearer user-fixture":
+            raise HTTPException(status_code=401)
+        return SimpleNamespace(global_id=SimpleNamespace(value=42))
+
+    async def resolve_owner(_db, *, global_id):
+        assert global_id == 42
+        return SimpleNamespace(global_id=global_id)
+
+    calls = []
+
+    async def build_csv(global_id, category):
+        calls.append((global_id, category))
+        path = tmp_path / "own.csv"
+        path.write_text("owner,amount\n42,1\n", encoding="utf-8")
+        return path
+
+    app = FastAPI()
+    app.include_router(profile_routes.router)
+    app.dependency_overrides[read_owner_dependency.require_auth_context] = authenticate
+    app.dependency_overrides[read_owner_dependency.get_db] = lambda: object()
+    monkeypatch.setattr(read_owner_dependency, "resolve_financial_read_owner", resolve_owner)
+    monkeypatch.setattr(profile_routes, "_build_csv_export", build_csv)
+    store = profile_routes.ProfileExportDownloadStore()
+    monkeypatch.setattr(profile_routes, "_PROFILE_EXPORT_DOWNLOADS", store)
+    with TestClient(app) as client:
+        path = "/profile/history/export-ticket?category=all&format=csv&global_id=0000000043"
+        assert client.post(path).status_code == 401
+        assert calls == []
+        response = client.post(path, headers={"Authorization": "Bearer user-fixture"})
+        assert response.status_code == 200
+        assert calls == [(42, "all")]
+        ticket = response.json()["ticket"]
+        try:
+            target = "/profile/history/export-download"
+            head = client.head(target, params={"ticket": ticket})
+            assert head.status_code == 200
+            downloaded = client.get(target, params={"ticket": ticket})
+            assert downloaded.status_code == 200
+            assert downloaded.text == "owner,amount\n42,1\n"
+            assert "43," not in downloaded.text
+            assert downloaded.headers["cache-control"] == "private, no-store"
+        finally:
+            store.release(ticket)

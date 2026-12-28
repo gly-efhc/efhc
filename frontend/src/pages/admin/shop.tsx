@@ -252,6 +252,7 @@ export default function AdminShopPage() {
   const [fulfillModalOpen, setFulfillModalOpen] = useState(false);
   const [fulfillForm, setFulfillForm] = useState({ order_id: "", reason: "Ручное завершение подтверждённого заказа" });
   const [orderSearchInput, setOrderSearchInput] = useState("");
+  const [appliedOrderSearch, setAppliedOrderSearch] = useState("");
 
   const [activeTab, setActiveTab] = useState<"catalog" | "orders" | null>(null);
   const [vipMapFilter, setVipMapFilter] = useState<"all" | "available" | "unavailable" | "occupied" | "not-listed">("all");
@@ -428,8 +429,10 @@ export default function AdminShopPage() {
       );
       const paidRows = (res || []).filter((row) => isPaidShopOrderRecord(row as unknown as Record<string, unknown>));
       setSelectedOrder(null);
+      if (paidRows.some(row => String(row.global_id) !== globalId)) throw new Error("ADMIN_ORDER_OWNER_RESOLUTION_INVALID");
       setSelectedUserOrders(paidRows);
       setSearchedGlobalId(globalId);
+      setAppliedOrderSearch(globalId);
       rememberGlobalId(globalId);
       setUserSearchState(paidRows.length ? "found" : "empty");
       setActiveTab("orders");
@@ -473,8 +476,10 @@ export default function AdminShopPage() {
         "GET",
       );
       const paidRows = (res || []).filter((row) => isPaidShopOrderRecord(row as unknown as Record<string, unknown>));
+      if (paidRows.some(row => String(row.global_id) !== globalId)) throw new Error("ADMIN_ORDER_OWNER_RESOLUTION_INVALID");
       setSelectedUserOrders(paidRows);
       setSearchedGlobalId(globalId);
+      setAppliedOrderSearch(raw);
       rememberGlobalId(globalId);
       setUserSearchState(paidRows.length ? "found" : "empty");
       setActiveTab("orders");
@@ -497,6 +502,7 @@ export default function AdminShopPage() {
   function resetOrderOwnerSelection() {
     clearGlobalId();
     setOrderSearchInput("");
+    setAppliedOrderSearch("");
     setSelectedOrder(null);
     setSelectedUserOrders([]);
     setSearchedGlobalId("");
@@ -506,7 +512,7 @@ export default function AdminShopPage() {
 
   async function exportSelectedUserOrders(format: AdminLogExportFormat) {
     const globalId = String(selectedGlobalId || "").trim();
-    if (!isExactGlobalId(globalId) || searchedGlobalId.trim() !== globalId || userOrdersExporting) return;
+    if (!isExactGlobalId(globalId) || searchedGlobalId.trim() !== globalId || orderSearchInput.trim() !== appliedOrderSearch || userOrdersExporting || loading) return;
     setUserOrdersExporting(format);
     setMessage(null);
     try {
@@ -1005,7 +1011,7 @@ export default function AdminShopPage() {
                   <div className="flex flex-wrap gap-2" data-admin-orders-selected-global-export={searchedGlobalId}>
                     <Button
                       variant="secondary"
-                      disabled={Boolean(userOrdersExporting) || !selectedUserOrders.length || !isExactGlobalId(searchedGlobalId) || searchedGlobalId !== String(selectedGlobalId || "")}
+                      disabled={Boolean(userOrdersExporting) || !selectedUserOrders.length || !isExactGlobalId(searchedGlobalId) || searchedGlobalId !== String(selectedGlobalId || "") || orderSearchInput.trim() !== appliedOrderSearch || loading}
                       onClick={() => void exportSelectedUserOrders("json")}
                       data-admin-orders-export-filter="global-id-json"
                     >
@@ -1013,7 +1019,7 @@ export default function AdminShopPage() {
                     </Button>
                     <Button
                       variant="secondary"
-                      disabled={Boolean(userOrdersExporting) || !selectedUserOrders.length || !isExactGlobalId(searchedGlobalId) || searchedGlobalId !== String(selectedGlobalId || "")}
+                      disabled={Boolean(userOrdersExporting) || !selectedUserOrders.length || !isExactGlobalId(searchedGlobalId) || searchedGlobalId !== String(selectedGlobalId || "") || orderSearchInput.trim() !== appliedOrderSearch || loading}
                       onClick={() => void exportSelectedUserOrders("csv")}
                       data-admin-orders-export-filter="global-id-csv"
                     >
@@ -1021,7 +1027,7 @@ export default function AdminShopPage() {
                     </Button>
                     <Button
                       variant="secondary"
-                      disabled={Boolean(userOrdersExporting) || !selectedUserOrders.length || !isExactGlobalId(searchedGlobalId) || searchedGlobalId !== String(selectedGlobalId || "")}
+                      disabled={Boolean(userOrdersExporting) || !selectedUserOrders.length || !isExactGlobalId(searchedGlobalId) || searchedGlobalId !== String(selectedGlobalId || "") || orderSearchInput.trim() !== appliedOrderSearch || loading}
                       onClick={() => void exportSelectedUserOrders("xlsx")}
                       data-admin-orders-export-filter="global-id-xlsx"
                     >

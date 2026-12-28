@@ -360,8 +360,15 @@ export default function AdminPanelsPage() {
     }
   }
 
+  const panelExportScopeReady = restored && !searchLoading && (
+    (!searchTerm.trim() && !selectedGlobalId) ||
+    (Boolean(selectedGlobalId) && searchCompleted && !searchError &&
+      lastSearch.current?.term.trim() === searchTerm.trim() &&
+      results.length > 0 && results.every(row => String(row.global_id) === String(selectedGlobalId)))
+  );
+
   async function exportPanelLogs(format: AdminLogExportFormat) {
-    if (exporting) return;
+    if (exporting || !panelExportScopeReady) return;
     setExporting(format);
     setExportError("");
     try {
@@ -500,7 +507,7 @@ export default function AdminPanelsPage() {
                 className="w-full min-w-0"
                 variant="secondary"
                 onClick={() => void exportPanelLogs(format)}
-                disabled={Boolean(exporting)}
+                disabled={Boolean(exporting) || !panelExportScopeReady}
                 aria-busy={exporting === format}
               >
                 {format.toUpperCase()}

@@ -440,7 +440,13 @@ export function AdminVipNftRequestsPanel({ refreshRevision = 0 }: { refreshRevis
     return map;
   }
 
+  const confirmedAuditId = String(selectedGlobalId || "");
+  const auditExportScopeReady = searchRestored && !busy && searchInput.trim() === searchQuery.trim() &&
+    ((!searchQuery.trim() && !confirmedAuditId) ||
+      (/^\d{10}$/.test(confirmedAuditId) && confirmedAuditId === searchQuery.trim()));
+
   async function exportAudit(format: ExportFormat) {
+    if (exporting || !auditExportScopeReady) return;
     setExporting(format);
     setNotice("");
     try {
@@ -540,7 +546,7 @@ export function AdminVipNftRequestsPanel({ refreshRevision = 0 }: { refreshRevis
               key={format}
               className="w-full min-w-0"
               variant="secondary"
-              disabled={Boolean(exporting) || busy}
+              disabled={Boolean(exporting) || !auditExportScopeReady}
               onClick={() => void exportAudit(format)}
               aria-busy={exporting === format}
             >

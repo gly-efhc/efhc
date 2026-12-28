@@ -75,6 +75,7 @@ test("native Admin download uses protected ticket, session checks and cancellati
             };
           }};
         case "../lib/idempotency": return keyModule.exports;
+        case "../lib/preparedFileDownload": return coordinator.exports;
         case "../lib/adminViewState":
           return { captureAdminSession: () => session, isAdminSessionCurrent: () => current };
         case "../lib/telegram":
@@ -86,6 +87,14 @@ test("native Admin download uses protected ticket, session checks and cancellati
       }
     },
   };
+  const coordinator = { ...context, exports: {}, require(path) {
+    if (path === "./telegram") return {
+      ...context.require("../lib/telegram"), isTelegramMiniApp: () => true,
+    };
+    if (path === "../demo/config") return { demoApiOrigin: () => "https://api.example" };
+    throw new Error("Unexpected module " + path);
+  }};
+  vm.runInNewContext(transpile("lib/preparedFileDownload.ts"), coordinator);
   vm.runInNewContext(transpile("services/adminLogExport.service.ts"), context);
   const request = { scope: "bank", format: "csv", rows: "100", global_id: "0000000042" };
   const download = context.exports.downloadNativeAdminLog;
@@ -115,6 +124,10 @@ test("native Admin download uses protected ticket, session checks and cancellati
     assert.equal(await download({ scope: "reports", format, rows: "all", global_id: "0000000042", source: "bank", severity: "success", time: "day" }), "requested");
     assert.equal(nativeRequest.file_name, `efhc-admin-safe-logs-global-0000000042-2026-12-25.${format}`);
     assert.equal(nativeRequest.url, "https://api.example/api/admin/logs/export-download?download_token=" + token);
+  }
+  assert.equal(calls, 8);
+  for (const scope of ["reports", "bonuses", "referrals", "user_orders"]) {
+    await assert.rejects(download({ scope, format:"csv", rows:"all" }), /admin_log_export_invalid_global_id/);
   }
   assert.equal(calls, 8);
   // All remaining native scope contracts already use this protected ticket;
@@ -151,7 +164,7 @@ test("native Admin download uses protected ticket, session checks and cancellati
   const reports=read("pages/admin/reports.tsx"), shell=read("components/admin/AdminPage.tsx");
   assert.match(shell, /className="efhc-admin-shell grid gap-4"/);
   assert.match(reports, /data-admin-reports-global-search-scope="[^"]+"[\s\S]*?columnGap: "\.45rem", rowGap: "1rem"/);
-  assert.match(read("components/admin/AdminLogsEventsDashboardRuntime.tsx"), /scope: "reports", format, rows: "all", global_id: scopedGlobalId \|\| undefined,[\s\S]*?source, severity, time/);
+  assert.match(read("components/admin/AdminLogsEventsDashboardRuntime.tsx"), /scope: "reports", format, rows: "all", global_id: scopedGlobalId,[\s\S]*?source, severity, time/);
 
   const rawContext = { exports: {}, fetch() { throw new Error("network must not be called"); },
     require(path) {

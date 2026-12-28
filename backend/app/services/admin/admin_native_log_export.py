@@ -54,7 +54,7 @@ class AdminNativeExportRequest(BaseModel):
 
     @model_validator(mode="after")
     def check_scope(self) -> AdminNativeExportRequest:
-        if self.scope in {"bonuses", "referrals", "user_orders"} and self.global_id is None:
+        if self.scope in {"reports", "bonuses", "referrals", "user_orders"} and self.global_id is None:
             raise ValueError("ADMIN_LOG_EXPORT_GLOBAL_ID_REQUIRED")
         if self.scope == "orders" and self.global_id is not None:
             raise ValueError("ADMIN_LOG_EXPORT_FULL_SCOPE_REQUIRED")
