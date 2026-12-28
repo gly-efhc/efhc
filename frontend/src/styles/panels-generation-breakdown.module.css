@@ -8,6 +8,8 @@
   white-space: nowrap !important;
   overflow-wrap: normal !important;
   word-break: normal !important;
+  /* Do not inherit the legacy single-tariff template’s compact value size. */
+  font-size: clamp(.875rem, 4.3vw, 1.0625rem);
   font-variant-numeric: tabular-nums lining-nums;
   line-height: 1.25rem;
   letter-spacing: normal;
