@@ -158,8 +158,7 @@
     max-inline-size:calc(100vw - 16px);
     border-width:1px!important;
     border-radius:var(--efhc-admin-ui-radius)!important;
-    max-block-size:min(86vh,var(--tg-viewport-stable-height,100vh),calc(100vh - 24px - var(--efhc-safe-top,0px) - var(--efhc-safe-bottom,0px)))!important;
-    max-block-size:min(86dvh,var(--tg-viewport-stable-height,100dvh),calc(100dvh - 24px - var(--efhc-safe-top,0px) - var(--efhc-safe-bottom,0px)))!important;
+    max-block-size:var(--efhc-modal-visible-cap,86vh)!important;
   }
   body:has(.efhc-independent-shell[data-interface-app-mode="admin"]) > .efhc-modal-overlay[data-modal-portal="body"]:has([data-admin-primitive="modal"],[data-admin-prompt-marker],[data-admin-hub-editor-modal],[data-admin-vip-decision-modal],[data-admin-shop-editor-modal],[data-withdraw-decision-modal]) .efhc-modal-header {
     flex:0 0 auto;
@@ -511,10 +510,3 @@ html[data-admin-active-color-theme-id] .efhc-admin-themed-select-option {
 .efhc-admin-themed-select-mark {flex:0 0 auto; color:var(--efhc-admin-canon-accent);}
 .efhc-admin-themed-select-option:disabled {opacity:.5;}
 .efhc-admin-themed-select-option:focus-visible {outline:1px solid var(--efhc-admin-canon-accent); outline-offset:1px;}
-
-/* OWNER Q1406: the request body must not collapse during Telegram's
-   transient stable-height report. Only the payout decision uses this cap. */
-body:has(.efhc-independent-shell[data-interface-app-mode="admin"]) > .efhc-modal-overlay[data-modal-portal="body"][data-modal-surface="admin-withdraw-decision"]:has([data-withdraw-decision-modal]) > .efhc-modal-sheet {
-  max-block-size:min(86vh,calc(100vh - 24px - var(--efhc-safe-top,0px) - var(--efhc-safe-bottom,0px)))!important;
-  max-block-size:min(86dvh,calc(100dvh - 24px - var(--efhc-safe-top,0px) - var(--efhc-safe-bottom,0px)))!important;
-}

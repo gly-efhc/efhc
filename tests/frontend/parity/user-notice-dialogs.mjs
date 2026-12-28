@@ -25,6 +25,34 @@ export async function verifyUserNoticeDialogs(page,{artifacts}){
  const deposit=[],notices=[],surfaces=[],floating=[];
  await page.locator('.efhc-independent-shell[data-interface-app-mode="user"]').first().waitFor({state:'attached'});
  try{
+  await page.setViewportSize({width:390,height:730});
+  const modalRows=await page.evaluate(()=>{
+   const rootStyle=document.documentElement.style;
+   const prior=rootStyle.getPropertyValue('--tg-viewport-stable-height');
+   const priority=rootStyle.getPropertyPriority('--tg-viewport-stable-height');
+   rootStyle.setProperty('--tg-viewport-stable-height','32px','important');
+   const result=[];
+   try{
+    for(const surface of ['user','admin-vip','admin-withdraw']){
+     const admin=surface!=='user';
+     const shell=document.createElement('div');
+     if(admin){shell.className='efhc-independent-shell';shell.dataset.interfaceAppMode='admin';shell.style.display='none';document.body.append(shell);}
+     const overlay=document.createElement('div');
+     overlay.className='fixed inset-0 efhc-modal-overlay';overlay.dataset.modalPortal='body';overlay.setAttribute('role','dialog');
+     if(surface==='admin-withdraw')overlay.dataset.modalSurface='admin-withdraw-decision';
+     const marker=surface==='admin-vip'?'data-admin-vip-decision-modal=""':surface==='admin-withdraw'?'data-withdraw-decision-modal=""':'';
+     overlay.innerHTML='<div class="efhc-modal efhc-modal-sheet w-full"><div class="efhc-modal-header"><div class="efhc-modal-title">Заявка</div><button class="efhc-modal-close">×</button></div><div class="efhc-modal-body"><div '+marker+' style="min-height:100px"><p>Данные заявки</p><button>Действие</button></div></div></div>';
+     document.body.append(overlay);
+     try{
+      const sheet=overlay.firstElementChild,body=sheet.querySelector('.efhc-modal-body');
+      const b=body.getBoundingClientRect(),s=sheet.getBoundingClientRect();
+      result.push({surface,bodyHeight:b.height,sheetHeight:s.height,inside:s.top>=-1&&s.bottom<=innerHeight+1});
+     }finally{overlay.remove();shell.remove();}
+    }
+   }finally{if(prior)rootStyle.setProperty('--tg-viewport-stable-height',prior,priority);else rootStyle.removeProperty('--tg-viewport-stable-height');}
+   return result;
+  });
+  for(const row of modalRows){assert.ok(row.bodyHeight>=95 && row.sheetHeight>row.bodyHeight && row.inside,JSON.stringify(row));}
   for(const [width,height] of [[320,640],[390,730],[1440,900]]){
    await page.setViewportSize({width,height});
    const rows=await page.evaluate(({themes,markup})=>{

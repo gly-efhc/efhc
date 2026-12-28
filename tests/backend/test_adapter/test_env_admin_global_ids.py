@@ -48,7 +48,7 @@ def config() -> DemoConfig:
 
 @contextmanager
 def patched_rbac(cfg):
-    funcs = ["resolve_admin", "admin_from_auth_context", "require_role", "is_superadmin"]
+    funcs = ["resolve_admin", "admin_from_auth_context", "require_role", "is_superadmin", "is_original_payout_actor"]
     old = {key: RBAC.__dict__[key] for key in funcs}
     try:
         install_admin_role_compatibility(cfg)
@@ -118,6 +118,13 @@ async def test_full_test_admin_access_requires_exact_server_attested_owner():
                 assert RBAC.is_superadmin(admin)
             with pytest.raises(AdminAuthError):
                 RBAC.require_role(admin, AdminRole.MODERATOR)
+            # Scheduler has no authenticated request context; only exact modern
+            # audit attribution to configured TEST owner is eligible.
+            assert RBAC.is_original_payout_actor(3101, 0, modern=True)
+            assert not RBAC.is_original_payout_actor(3101, 0, modern=False)
+            assert not RBAC.is_original_payout_actor(3257, 0, modern=True)
+            assert not RBAC.is_original_payout_actor(3101, 1, modern=True)
+            assert RBAC.is_original_payout_actor(88, 1, modern=True)
 
 
 def test_native_admin_requires_exact_verified_telegram_owner():

@@ -41,6 +41,7 @@ def install_admin_role_compatibility(config: DemoConfig) -> None:
     original_context = RBAC.admin_from_auth_context
     original_require = RBAC.require_role
     original_superadmin = RBAC.is_superadmin
+    original_payout_actor = RBAC.is_original_payout_actor
 
     def allowed_actor(global_id: int) -> bool:
         return (
@@ -87,6 +88,15 @@ def install_admin_role_compatibility(config: DemoConfig) -> None:
             and admin.role == AdminRole.SUPERADMIN and bool(admin.is_active)
         ) or original_superadmin(admin)
 
+    def is_original_payout_actor(global_id, admin_id, *, modern):
+        # Scheduler attribution, not request authorization. Modern claims
+        # already carry the exact server-written reservation audit.
+        return (
+            modern and type(admin_id) is int and admin_id == 0
+            and config.genesis_mode and f"{int(global_id):010d}" in config.admin_global_ids
+        ) or original_payout_actor(global_id, admin_id, modern=modern)
+
+    RBAC.is_original_payout_actor = staticmethod(is_original_payout_actor)
     RBAC.resolve_admin = staticmethod(resolve_admin)
     RBAC.admin_from_auth_context = staticmethod(admin_from_auth_context)
     RBAC.require_role = staticmethod(require_role)

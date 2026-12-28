@@ -1301,9 +1301,18 @@ html[data-theme="light"]{
 
 .efhc-modal-sheet{
   max-width: 40rem;
-  max-height: min(86vh, var(--tg-viewport-stable-height));
+  /* A transient Telegram stable-height can be smaller than the header. The
+   * modal always uses the actual available viewport, independent of shell sizing. */
+  --efhc-modal-visible-cap: min(86vh, calc(100vh - 24px - var(--efhc-safe-top,0px) - var(--efhc-safe-bottom,0px)));
+  max-height: var(--efhc-modal-visible-cap);
   border-radius: 1.6rem 1.6rem 0.9rem 0.9rem;
   overflow: hidden;
+}
+
+@supports (height: 100dvh) {
+  .efhc-modal-sheet {
+    --efhc-modal-visible-cap: min(86dvh, calc(100dvh - 24px - var(--efhc-safe-top,0px) - var(--efhc-safe-bottom,0px)));
+  }
 }
 
 .efhc-modal-header{
@@ -1342,7 +1351,7 @@ html[data-theme="light"]{
 }
 
 .efhc-modal-body{
-  max-height: calc(min(86vh, var(--tg-viewport-stable-height)) - 4rem);
+  max-height: calc(var(--efhc-modal-visible-cap, 86vh) - 4rem);
   overflow-y: auto;
   overscroll-behavior: contain;
   padding-bottom: 0.25rem;
