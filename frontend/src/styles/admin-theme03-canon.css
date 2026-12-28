@@ -1512,24 +1512,24 @@
 }
 
 /* EAM-ADMIN-015 / Withdrawals: four compact summary frames follow VIP left-label/right-value anatomy; label and value each grow by exactly +2 CSS px. */
-.efhc-admin-shell[data-admin-page-marker="ADM-03"] .efhc-admin-withdraw-mobile_kpis .efhc-admin-ui-kpi {
+.efhc-admin-shell:is([data-admin-page-marker="ADM-03"],[data-admin-page-marker="ADM-11"]) .efhc-admin-withdraw-mobile_kpis .efhc-admin-ui-kpi {
   grid-template-columns:minmax(0,1fr) auto;
   align-items:center;
   column-gap:.75rem;
 }
-.efhc-admin-shell[data-admin-page-marker="ADM-03"] .efhc-admin-withdraw-mobile_kpis .efhc-admin-ui-kpi_label {
+.efhc-admin-shell:is([data-admin-page-marker="ADM-03"],[data-admin-page-marker="ADM-11"]) .efhc-admin-withdraw-mobile_kpis .efhc-admin-ui-kpi_label {
   grid-column:1;
   grid-row:1;
   font-size:13px;
 }
-.efhc-admin-shell[data-admin-page-marker="ADM-03"] .efhc-admin-withdraw-mobile_kpis .efhc-admin-ui-kpi_value {
+.efhc-admin-shell:is([data-admin-page-marker="ADM-03"],[data-admin-page-marker="ADM-11"]) .efhc-admin-withdraw-mobile_kpis .efhc-admin-ui-kpi_value {
   grid-column:2;
   grid-row:1;
   justify-self:end;
   font-size:24px;
 }
-.efhc-admin-shell[data-admin-page-marker="ADM-03"] .efhc-admin-withdraw-mobile_kpis .efhc-admin-ui-kpi_meta,
-.efhc-admin-shell[data-admin-page-marker="ADM-03"] .efhc-admin-withdraw-mobile_kpis .efhc-admin-ui-kpi_hint {
+.efhc-admin-shell:is([data-admin-page-marker="ADM-03"],[data-admin-page-marker="ADM-11"]) .efhc-admin-withdraw-mobile_kpis .efhc-admin-ui-kpi_meta,
+.efhc-admin-shell:is([data-admin-page-marker="ADM-03"],[data-admin-page-marker="ADM-11"]) .efhc-admin-withdraw-mobile_kpis .efhc-admin-ui-kpi_hint {
   grid-column:1 / -1;
 }
 .efhc-independent-shell[data-interface-app-mode="admin"] #adminWithdrawalsPage[data-admin-page-marker="ADM-03"] .release-admin-fact {
@@ -2069,7 +2069,7 @@
   border:1px solid var(--efhc-admin-canon-border-strong);
   box-shadow:var(--efhc-admin-canon-shadow);
 }
-.efhc-admin-shell[data-admin-page-marker="ADM-03"] .efhc-admin-withdraw-mobile_kpis .efhc-admin-ui-kpi[data-admin-visual-primitive="ADMIN_SUMMARY_KPI"],
+.efhc-admin-shell:is([data-admin-page-marker="ADM-03"],[data-admin-page-marker="ADM-11"]) .efhc-admin-withdraw-mobile_kpis .efhc-admin-ui-kpi[data-admin-visual-primitive="ADMIN_SUMMARY_KPI"],
 .efhc-admin-shell[data-admin-page-marker="ADM-06"] .efhc-admin-task-summary-kpis-v366 .efhc-admin-ui-kpi[data-admin-visual-primitive="ADMIN_SUMMARY_KPI"],
 .efhc-admin-shell[data-admin-page-marker="ADM-11"] [data-admin-vip-nft-requests="shop-orders-v211"] .efhc-admin-vip-summary-tile-v354[data-admin-visual-primitive="ADMIN_SUMMARY_KPI"] {
   border:1px solid var(--efhc-admin-canon-border-strong);
@@ -2999,12 +2999,15 @@
    search controls visibly narrower than the canonical JSON/CSV/TXT/XLSX strip.
    Keep the outer search box at the same full content width and retain only a small
    inner inset; no filter/export geometry changes. */
-.efhc-admin-shell[data-admin-page-marker="ADM-11"] [data-admin-vip-search-panel="v454-export-line"] {
+.efhc-admin-shell[data-admin-page-marker="ADM-11"] [data-admin-vip-search-panel="compact"] {
   width:100%;
   min-width:0;
   max-width:none;
   box-sizing:border-box;
-  padding:.28rem;
+  padding:0;
+  border:0;
+  background:transparent;
+  box-shadow:none;
 }
 
 /* Cycle0231 v443 — Orders visual correction.

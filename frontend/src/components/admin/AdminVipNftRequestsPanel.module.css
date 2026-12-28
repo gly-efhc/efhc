@@ -88,3 +88,27 @@
   color: var(--efhc-admin-ui-copy, #f8fafc);
   overflow-wrap: anywhere;
 }
+
+/* The issuance queue uses the same unframed compact rows as payouts. */
+.queue {
+  min-width: 0;
+}
+@media (max-width: 640px) {
+  .queue :global(.efhc-admin-compact-operation-row) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .queue :global(.efhc-admin-compact-operation_amount) {
+    text-align: right;
+  }
+  .queue :global(.efhc-admin-compact-operation_time) {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+
+.searchLabel {
+  color: var(--efhc-admin-canon-text);
+  font-size: .78rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
