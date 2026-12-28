@@ -431,6 +431,8 @@ _PAYOUT_RESERVATION_PREFIX = "wpr2"
 _LEGACY_PAYOUT_RESERVATION_PREFIX = "wpr1"
 _PAYOUT_MESSAGE_PREFIX = "wpr3"
 _NETWORK_SETTLEMENT_AUTHORITY = object()
+_TONCONNECT_SETTLEMENT_AUTHORITY = object()
+_PAYOUT_RECOVERY_SECONDS = 45 * 60
 
 
 @dataclass(frozen=True, slots=True)
@@ -1026,6 +1028,9 @@ class WithdrawalsService:
                     legacy_receipt_authorized = True
         await db.rollback()  # release the read snapshot before network IO
         tx_hash = None
+        now = int(datetime.now(timezone.utc).timestamp())
+        expired = bool(nonce is not None and not commitment and not persisted_hash
+                       and now >= int(intent["issued_at"]) + _PAYOUT_RECOVERY_SECONDS)
         if legacy_receipt_authorized:
             await _verify_withdrawal_tx_onchain(tx_hash=str(persisted_hash), recipient_address=recipient,
                 amount_efhc=amount, expected_sender=sender, budget=budget)
@@ -1041,16 +1046,22 @@ class WithdrawalsService:
                     if nonce is None:
                         raise
             if not tx_hash and nonce is not None:
-                checkpoint, discovered = await discover_reserved_payout_receiver(
-                    sender=sender, recipient=recipient,
-                    amount_atomic=amount * (Decimal(10) ** EFHC_DECIMALS),
-                    query_id=nonce, issued_at=int(intent["issued_at"]),
-                    valid_until=int(intent["valid_until"]), now=int(datetime.now(timezone.utc).timestamp()),
-                    progress=json.loads(previous_progress) if previous_progress is not None else None,
-                    budget=budget)
-                if discovered is not None:
-                    tx_hash, commitment = discovered
-            if not tx_hash and checkpoint is None:
+                try:
+                    checkpoint, discovered = await discover_reserved_payout_receiver(
+                        sender=sender, recipient=recipient,
+                        amount_atomic=amount * (Decimal(10) ** EFHC_DECIMALS),
+                        query_id=nonce, issued_at=int(intent["issued_at"]),
+                        valid_until=int(intent["valid_until"]), now=now,
+                        progress=json.loads(previous_progress) if previous_progress is not None else None,
+                        budget=budget)
+                    if discovered is not None:
+                        tx_hash, discovered_commitment = discovered
+                        commitment = discovered_commitment or commitment
+                except Exception as exc:
+                    if not expired:
+                        raise
+                    logger.warning("payout expiry network check unavailable (%s)", type(exc).__name__)
+            if not tx_hash and checkpoint is None and not expired:
                 return reservation
         # Every path must match the exclusive still-held claim again AFTER
         # network work; no proof from a stale reservation can settle another.
@@ -1064,6 +1075,34 @@ class WithdrawalsService:
             await db.rollback()
             raise EfhcConflictError("WITHDRAWAL_PAYOUT_RESERVATION_RACE")
         if not tx_hash:
+            if expired and progress_key is not None and not current.tx_hash:
+                # Absence requires continuous finalized sender history through
+                # the exact signed request's validity, not an empty index page.
+                covered = checkpoint.get("covered") if checkpoint else None
+                verified_absence = bool(checkpoint and covered and checkpoint.get("anchor") is None
+                    and checkpoint.get("cursor") is None and checkpoint.get("candidates") == []
+                    and int(covered[5]) >= int(intent["valid_until"]))
+                if verified_absence:
+                    released = await crud.release_rejected_payout_attempt(db, {"wid": withdrawal_id,
+                        "ik": ik, "ref": ref}, SCHEMA_CORE=SCHEMA_CORE)
+                    if int(getattr(released, "rowcount", 0) or 0) != 1:
+                        raise EfhcConflictError("WITHDRAWAL_PAYOUT_RESERVATION_RACE")
+                    await crud.delete_payout_progress(db, progress_key)
+                elif checkpoint is not None:
+                    encoded = json.dumps(checkpoint, sort_keys=True, separators=(",", ":"), allow_nan=False)
+                    if len(encoded) > 2048:
+                        raise EfhcConflictError("WITHDRAWAL_PAYOUT_PROGRESS_TOO_LARGE")
+                    if encoded != previous_progress and not await progress_crud.compare_set_ton_provider_progress(
+                            db, progress_key, previous_progress, encoded):
+                        await db.rollback()
+                        return reservation
+                await AdminLogger.write(db, actor_global_id=admin.global_id, admin_id=admin.id,
+                    action="WITHDRAWAL_PAYOUT_RECONCILIATION_EXPIRED", entity="withdrawal",
+                    entity_id=withdrawal_id, meta={"idempotency_key": ik, "payout_ref": ref,
+                        "query_id": str(nonce), "released": verified_absence}, required=True)
+                await db.commit()
+                return {**reservation, "reserved": not verified_absence,
+                        "payout_ref": None if verified_absence else ref}
             if (str(current.tx_hash or "") != str(persisted_hash or "")
                     or progress_key is None or checkpoint is None):
                 await db.rollback()
@@ -1137,8 +1176,9 @@ class WithdrawalsService:
         RBAC:
           • Минимум MODERATOR.
         """
-        if authority is not _NETWORK_SETTLEMENT_AUTHORITY:
+        if authority not in (_NETWORK_SETTLEMENT_AUTHORITY, _TONCONNECT_SETTLEMENT_AUTHORITY):
             raise EfhcConflictError("WITHDRAWAL_SCHEDULER_CONFIRMATION_ONLY")
+        wallet_response = authority is _TONCONNECT_SETTLEMENT_AUTHORITY
         if (admin.role != AdminRole.SUPERADMIN
                 or not RBAC.is_original_payout_actor(admin.global_id, admin.id, modern=True)):
             raise EfhcConflictError("WITHDRAWAL_PAYOUT_ORIGINAL_AUTHORITY_REQUIRED")
@@ -1218,7 +1258,10 @@ class WithdrawalsService:
                 raise EfhcConflictError("WITHDRAWAL_PAYOUT_RESERVATION_REQUIRED")
             if str(req.payout_ref or "").strip() != persisted_payout_ref:
                 raise EfhcConflictError("WITHDRAWAL_PAYOUT_REFERENCE_MISMATCH")
-            if not persisted_tx_hash:
+            if wallet_response:
+                if not reserved_ref.external_message_hash:
+                    raise EfhcConflictError("WITHDRAWAL_EXTERNAL_MESSAGE_REQUIRED")
+            elif not persisted_tx_hash:
                 raise EfhcConflictError("WITHDRAWAL_ONCHAIN_EVIDENCE_REQUIRED")
             if req.tx_hash and _normalize_withdraw_tx_hash(req.tx_hash) != persisted_tx_hash:
                 raise EfhcConflictError("WITHDRAWAL_TX_EVIDENCE_MISMATCH")
@@ -1242,7 +1285,8 @@ class WithdrawalsService:
                     f"payout_ref={persisted_payout_ref}; "
                     f"sender_wallet={binding.wallet_address}; "
                     f"wallet_provider={req.wallet_provider or binding.wallet_app or ''}; "
-                    f"tx_hash={req.tx_hash or persisted_tx_hash}"
+                    f"tx_hash={req.tx_hash or persisted_tx_hash}; "
+                    f"confirmation_source={'tonconnect_response' if wallet_response else 'network_receipt'}"
                 ),
                 required=True,
             )
@@ -1325,6 +1369,7 @@ class WithdrawalsService:
             f"wallet_provider={req.wallet_provider or ''}; "
             f"sender_wallet={req.sender_wallet_address or ''}; "
             f"confirmation_mode={mode}; "
+            f"confirmation_source={'tonconnect_response' if wallet_response else 'network_receipt'}; "
             f"manual_reason={manual_reason if mode == 'manual' else ''}"
         )
         await AdminLogger.write(
@@ -1352,6 +1397,7 @@ class WithdrawalsService:
             "wallet_provider": req.wallet_provider or "",
             "sender_wallet_address": req.sender_wallet_address or "",
             "confirmation_mode": mode,
+            "confirmation_source": "tonconnect_response" if wallet_response else "network_receipt",
             "manual_reason": manual_reason if mode == "manual" else "",
         }
         outcome_bundle = await build_withdraw_outcome_bundle(
@@ -1376,6 +1422,7 @@ class WithdrawalsService:
                     req.sender_wallet_address or ""
                 ),
                 "confirmation_mode": mode,
+                "confirmation_source": "tonconnect_response" if wallet_response else "network_receipt",
                 "manual_reason": (
                     manual_reason if mode == "manual" else ""
                 ),
@@ -1540,7 +1587,7 @@ class WithdrawalsService:
         db: AsyncSession, *, withdrawal_id: int,
         req: WithdrawalApproveRequest, admin: AdminUser,
     ) -> dict[str, Any]:
-        """Bind a signed message identity only. Network settlement is scheduler-only."""
+        """Bind the authenticated wallet response and settle the authorized payout atomically."""
         RBAC.require_role(admin, AdminRole.MODERATOR)
         row = (await crud.lock_payout_evidence(db, {"wid": withdrawal_id})).fetchone()
         if not row:
@@ -1572,6 +1619,8 @@ class WithdrawalsService:
                     "tx_hash": row.tx_hash, "evidence_only": True, "safe_to_send": False}
         if not req.wallet_send_confirmed:
             raise ValueError("WITHDRAWAL_WALLET_EVIDENCE_REQUIRED")
+        if not RBAC.is_superadmin(admin) or not row.hold_done or row.refund_done:
+            raise EfhcConflictError("WITHDRAWAL_PAYOUT_ORIGINAL_AUTHORITY_REQUIRED")
         message_hash = external_message_commitment(req.external_message_boc,
                                                     sender=binding.wallet_address)
         if reserved.external_message_hash is not None:
@@ -1598,10 +1647,18 @@ class WithdrawalsService:
                 entity="withdrawal", entity_id=withdrawal_id,
                 details=f"external_message_hash={message_hash}", required=True)
             ref = updated_ref
-            await db.commit()
-        return {"ok": True, "status": WithdrawalStatus.PENDING,
-                "payout_ref": ref, "external_message_hash": message_hash,
-                "tx_hash": None, "evidence_only": True, "safe_to_send": False}
+        if str(row.payout_ref).startswith(f"{_PAYOUT_RESERVATION_PREFIX}:"):
+            nonce = int(str(row.payout_ref).rsplit(":", 1)[-1], 16)
+            await crud.delete_payout_progress(db, f"payout.chain.progress.{withdrawal_id}.{nonce}")
+        result = await WithdrawalsService._finalize_network_payout(
+            db, withdrawal_id=withdrawal_id,
+            req=WithdrawalApproveRequest(idempotency_key=req.idempotency_key, payout_ref=ref,
+                wallet_send_confirmed=True, wallet_provider=req.wallet_provider,
+                sender_wallet_address=binding.wallet_address, confirmation_mode="wallet_send"),
+            admin=_OriginalPayoutActor(admin.id, admin.global_id, AdminRole.SUPERADMIN),
+            authority=_TONCONNECT_SETTLEMENT_AUTHORITY)
+        return {**result, "external_message_hash": message_hash,
+                "evidence_only": True, "safe_to_send": False}
 
     @staticmethod
     async def approve_withdrawal(

@@ -282,6 +282,17 @@ function AdminWithdrawalsContent({ investigation }: { investigation?: Withdrawal
       if (investigation && (rows.length > 1 || rows.some(row => row.id !== investigation.requestId))) {
         throw new Error("admin_withdrawals_request_scope_violation");
       }
+      if (!payoutBusy.current) {
+        // A successfully refreshed server list can report a safely released
+        // expired attempt. Never discard a locally stored signed BOC.
+        for (const row of rows) {
+          if (row.payout_pending_confirmation === false) {
+            noteServerReservation(row.id, false);
+            const local = walletPayoutAttemptFor(row.id);
+            if (local && !local.boc) forgetWalletPayoutAttempt(row.id);
+          }
+        }
+      }
       setItems(rows.slice(0, 20));
       setLoadedScope({ query, transport: adminApiRequest });
       setWithdrawalHasMore(!investigation && rows.length > 20);
@@ -849,8 +860,8 @@ function AdminWithdrawalsContent({ investigation }: { investigation?: Withdrawal
     return () => window.clearTimeout(timer);
   }, [walletRouteNotice]);
 
-  // Read-only refresh of the open pending request. Network proof and settlement
-  // are exclusively server scheduler work. A saved signed BOC can only bind evidence.
+  // Read-only refresh of the open pending request. A saved TonConnect
+  // response is submitted to the server; only missing responses need the scheduler.
   useEffect(() => {
     if (!decisionOpen || !selected || selected.status !== "PENDING" ||
         !(selected.payout_pending_confirmation || serverReservedIds[String(selected.id)])) return;
