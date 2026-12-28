@@ -22,7 +22,7 @@ const button='inline-flex items-center justify-center rounded-2xl px-4 py-2 bord
 const depositMarkup='<div class="efhc-modal efhc-modal-sheet w-full standalone-settings-dialog efhc-reference-dialog efhc-reference-deposit-dialog"><div class="efhc-modal-header source-row" data-modal-drag-handle="true"><div class="efhc-modal-title">Прямое пополнение + EFHC</div><button type="button" class="efhc-modal-close source-button secondary">×</button></div><div class="efhc-modal-body"><div class="efhc-direct-deposit efhc-reference-deposit-form" data-direct-deposit-runtime="efhc-jetton-wallet-reconciliation" data-direct-deposit-kind="efhc-jetton-to-efhcm" data-direct-deposit-label="direct" data-direct-deposit-entry="wallet-page-selection"><label class="efhc-direct-deposit_exchange-title"><span>Введите количество EFHC монет для пополнения</span><div class="efhc-direct-deposit_amount-control"><input type="text" value="100.00000000" data-direct-deposit-amount="efhc-jetton"></div></label><div class="efhc-direct-deposit_summary efhc-reference-deposit-summary" data-direct-deposit-summary="exchange-like"><div><small>Вы получите:</small><strong data-direct-deposit-credit-preview="true">100.00000000 EFHCm</strong></div></div><div class="efhc-direct-deposit_actions source-row"><button type="button" class="'+button+' efhc-btn-primary" data-direct-deposit-action="send-efhc-jetton">Перевести EFHC</button><button type="button" class="'+button+' efhc-btn-secondary secondary" data-direct-deposit-action="cancel">Отмена</button></div></div></div></div>';
 export async function verifyUserNoticeDialogs(page,{artifacts}){
  const original=page.viewportSize();
- const deposit=[],notices=[],surfaces=[],floating=[];
+ const deposit=[],notices=[],surfaces=[],floating=[],recovery=[];
  await page.locator('.efhc-independent-shell[data-interface-app-mode="user"]').first().waitFor({state:'attached'});
  try{
   await page.setViewportSize({width:390,height:730});
@@ -218,7 +218,42 @@ export async function verifyUserNoticeDialogs(page,{artifacts}){
     }finally{host.remove();}
     return results;
   },palette));
- }finally{if(original)await page.setViewportSize(original);await fs.mkdir(artifacts,{recursive:true});await fs.writeFile(path.join(artifacts,'user-notice-dialogs.json'),JSON.stringify({deposit,notices,surfaces,floating},null,2))}
+  // Style-only fixture of the exact rare pagination/recovery component markup.
+  // No requests or simulated successful operations; measure the emitted CSS.
+  recovery.push(...await page.evaluate(({themes,button})=>{
+    const old=document.querySelector('.efhc-independent-shell[data-interface-app-mode="user"]');
+    const host=document.createElement('div');
+    host.className='efhc-independent-shell efhc-frontend-shell';
+    Object.assign(host.dataset,{interfaceAppMode:'user',publicShellRoute:'public',efhcSourceStyles:'true'});
+    old.parentElement.append(host);
+    const primary=button.replace(' source-button','')+' efhc-btn-primary';
+    const secondary=button.replace(' source-button','')+' efhc-btn-secondary';
+    const buttonMarkup=(cls,marker,name)=>'<button type="button" class="'+cls+'" '+marker+'>'+name+'</button>';
+    const setups=[
+      {route:'/referrals/my',name:'referrals-my',mark:'<section class="efhc-referrals-shell efhc-referrals-my-page" data-rg="RG-01" data-referrals-my-route="/referrals/my"><div data-referrals-inline-list="active">'+buttonMarkup(primary,'data-referrals-load-more="true"','Загрузить ещё')+'</div></section>'},
+      {route:'/exchange',name:'exchange',mark:'<section class="efhc-exchange-shell"><div class="efhc-card efhc-exchange-card-variant">'+buttonMarkup(secondary,'data-exchange-recovery-action="refresh"','Обновить')+'</div>'+buttonMarkup(secondary,'data-exchange-recovery-action="withdraw"','Вывод')+'</section>'},
+    ];
+    const rows=[];
+    try {
+      for(const theme of themes){
+        host.dataset.colorThemeId=theme.id;host.dataset.globalThemeId=theme.id.slice(3);
+        for(const setup of setups){
+          host.dataset.themePageRoute=setup.route;
+          host.innerHTML='<main id="efhc-main-content">'+setup.mark+'</main>';
+          const swatch=document.createElement('span');
+          swatch.style.cssText='border:1px solid rgba(var(--efhc-ct-accent-rgb),.31);background-color:var(--efhc-user-soft-inset,color-mix(in srgb,#000000 95%,var(--efhc-ct-accent) 5%))';
+          host.append(swatch);
+          const target=getComputedStyle(swatch);
+          for(const node of host.querySelectorAll('button')){
+            const css=getComputedStyle(node),sides=['Top','Right','Bottom','Left'];
+            rows.push({theme:theme.id,group:setup.name,action:node.textContent,background:css.backgroundColor,expectedBackground:target.backgroundColor,image:css.backgroundImage,expectedRim:target.borderTopColor,frames:sides.map(side=>[css['border'+side+'Width'],css['border'+side+'Style'],css['border'+side+'Color']])});
+          }
+        }
+      }
+    }finally{host.remove();}
+    return rows;
+  },{themes:palette,button}));
+ }finally{if(original)await page.setViewportSize(original);await fs.mkdir(artifacts,{recursive:true});await fs.writeFile(path.join(artifacts,'user-notice-dialogs.json'),JSON.stringify({deposit,notices,surfaces,floating,recovery},null,2))}
  assert.equal(deposit.length,30);
  for(const row of deposit){
   assert.ok(row.inside&&row.centerX<=2&&row.centerY<=2,JSON.stringify(row));
@@ -265,6 +300,13 @@ export async function verifyUserNoticeDialogs(page,{artifacts}){
   assert.equal(row.buttons.length,3);
   for(const b of row.buttons)assert.deepEqual(b,['rgba(0, 0, 0, 0)','none','1px',row.activation[3],'none'],JSON.stringify(row));
  }
+ assert.equal(recovery.length,30);
+ for(const row of recovery){
+  assert.equal(row.background,row.expectedBackground,JSON.stringify(row));
+  assert.equal(row.image,'none',JSON.stringify(row));
+  assert.deepEqual(row.frames,Array(4).fill(['1px','solid',row.expectedRim]),JSON.stringify(row));
+ }
+ console.log('USER_RECOVERY_AND_PAGINATION_FRAME_PASS cases='+recovery.length);
  console.log('USER_DIRECT_DEPOSIT_COMPUTED_PASS cases='+deposit.length);
  console.log('USER_NOTICE_MATERIAL_COMPUTED_PASS cases='+notices.length);
  console.log('USER_FLOATING_NOTICE_FRAME_PASS cases='+floating.length);

@@ -94,7 +94,7 @@ test("ordinary USER hooks inherit the shared freshness policy and keep settlemen
   for (const key of [["browser-shop","catalog"],["browser-shop","bootstrap"],["browser-shop","profile"],["shop-launcher","truth"]]) {
     assert.equal(pageReadFreshnessMs(key),60_000,JSON.stringify(key));
   }
-  for (const name of ["useReferrals","useTasks","useProfile","useAvatarPreference","useSkins","useRanks","useHub","useSupport","useShopLauncher"]) {
+  for (const name of ["useReferrals","useTasks","useProfile","useAvatarPreference","useSkins","useRanks","useHub","useShopLauncher"]) {
     const source=readFileSync(new URL("../../../frontend/src/queries/"+name+".ts",import.meta.url),"utf8");
     assert.doesNotMatch(source,/staleTime:\s*(?:5|10|30|60)_000/);
   }

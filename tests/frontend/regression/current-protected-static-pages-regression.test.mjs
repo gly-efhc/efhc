@@ -13,23 +13,18 @@ const protectedPages = [
   "admin/api-workbench.tsx",
   "admin/bank.tsx",
   "admin/bonuses.tsx",
-  "admin/diagnostics.tsx",
   "admin/efhc-deposits.tsx",
-  "admin/emergency.tsx",
   "admin/hub.tsx",
   "admin/index.tsx",
-  "admin/logs.tsx",
   "admin/panels.tsx",
   "admin/referrals.tsx",
   "admin/reports.tsx",
   "admin/shop.tsx",
   "admin/system.tsx",
   "admin/tasks.tsx",
-  "admin/user-history.tsx",
   "admin/users.tsx",
   "admin/vip-nft.tsx",
   "admin/withdrawals.tsx",
-  "ads.tsx",
   "api/public-runtime-config.ts",
   "api/tonconnect-manifest.ts",
   "app.tsx",
@@ -45,10 +40,7 @@ const protectedPages = [
   "panels/portfolio.tsx",
   "ranks.tsx",
   "referrals.tsx",
-  "referrals/active.tsx",
-  "referrals/inactive.tsx",
   "referrals/my.tsx",
-  "support.tsx",
   "tasks.tsx",
   "web-profile.tsx",
   "withdraw.tsx"
@@ -69,4 +61,20 @@ test("backend/auth failure must not redirect away from a protected Admin route",
   assert.match(source, /const adminRouteChecking = isAdminRoute\s*&& !isAdmin/);
   assert.match(source, /authSession\.status === "authenticated"/);
   assert.match(source, /AdminRouteGuardState/);
+});
+
+// OWNER 28.12.2026: the unused support page is intentionally retired.
+test("OWNER-retired unused pages and aliases are absent; canonical routes remain", () => {
+  assert.equal(existsSync(resolve(frontend, "src/pages/support.tsx")), false);
+  assert.equal(existsSync(resolve(frontend, "src/queries/useSupport.ts")), false);
+  assert.equal(existsSync(resolve(frontend, "src/services/support.service.ts")), false);
+  const routes = JSON.parse(readFileSync(resolve(frontend, "../ROUTES.json"), "utf8"));
+  for (const route of ["/support", "/referrals/active", "/referrals/inactive", "/ads", "/admin/logs", "/admin/user-history", "/admin/diagnostics", "/admin/emergency"]) assert.equal(routes.pages.includes(route), false, route);
+  for (const file of ["referrals/active.tsx", "referrals/inactive.tsx", "ads.tsx", "admin/logs.tsx", "admin/user-history.tsx", "admin/diagnostics.tsx", "admin/emergency.tsx"]) assert.equal(existsSync(resolve(frontend, "src/pages", file)), false, file);
+  for (const route of ["/app", "/referrals/my", "/tasks", "/admin/users", "/admin/reports", "/admin/system", "/admin/bank"]) assert.ok(routes.pages.includes(route), route);
+  assert.equal(existsSync(resolve(frontend, "src/components/referrals/ReferralListPage.tsx")), false);
+  const markers = readFileSync(resolve(frontend, "src/lib/adminThemePageRegistry.ts"), "utf8");
+  for (const route of ["/admin/logs", "/admin/user-history", "/admin/diagnostics", "/admin/emergency"]) assert.ok(!markers.includes(JSON.stringify(route)), route);
+  const themes = readFileSync(resolve(frontend, "src/lib/themePageRegistry.ts"), "utf8");
+  for (const route of ["/support", "/referrals/active", "/referrals/inactive", "/ads"]) assert.ok(!themes.includes(JSON.stringify(route)), route);
 });

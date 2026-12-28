@@ -1,6 +1,9 @@
 import { AdminThemedSelect } from "../../components/admin/AdminThemedSelect";
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
+import { useAuthSessionController } from "../../auth/AuthSessionProvider";
+import { cachedAdminView, subscribeAdminView } from "../../lib/adminViewState";
+import { AdminBankFunctionsModal } from "../../components/admin/AdminBankFunctionsModal";
 import { AdminPage } from "../../components/admin/AdminPage";
 import { useAdminDisplayCheckboxes } from "../../hooks/admin/useAdminDisplayCheckboxes";
 import { AdminSectionCard } from "../../components/admin/AdminSectionCard";
@@ -105,6 +108,13 @@ function amountParts(value: string): { whole: string; fraction: string } {
 
 export default function AdminBankPage() {
   const t = useT();
+  const auth = useAuthSessionController();
+  const owner = auth.status === "authenticated" ? auth.context?.global_id ?? null : null;
+  const adminAccess = useSyncExternalStore(subscribeAdminView, () => cachedAdminView(owner), () => null);
+  const [functionsOwner, setFunctionsOwner] = useState<string | null>(null);
+  useEffect(() => {
+    if (!owner || adminAccess !== "allowed" || functionsOwner !== owner) setFunctionsOwner(null);
+  }, [owner, adminAccess, functionsOwner]);
   const adminApiRequest = useAdminLinkedTransport();
   const adminLogExport = useAdminLogExport();
   const [overview, setOverview] = useState<OverviewResponse | null>(null);
@@ -373,7 +383,9 @@ export default function AdminBankPage() {
         </div>
       </AdminSectionCard>
 
-      <AdminSectionCard title="Логи Банка">
+      <AdminSectionCard title="Логи Банка" actions={owner && adminAccess === "allowed" ? (
+        <Button variant="secondary" onClick={() => setFunctionsOwner(owner)}>Функции</Button>
+      ) : undefined}>
         <div className="efhc-admin-export-controls-v445 efhc-admin-bank-log-export-v445" data-admin-bank-log-export="json-csv-xlsx-v445">
           <AdminThemedSelect
             className="efhc-admin-export-rows-v445"
@@ -397,6 +409,9 @@ export default function AdminBankPage() {
           {exportError ? <p role="alert" data-admin-feedback="error">Не удалось скачать журнал Банка. {exportError}</p> : null}
         </div>
       </AdminSectionCard>
+      {owner && adminAccess === "allowed" && functionsOwner === owner ? (
+        <AdminBankFunctionsModal key={owner} owner={owner} onClose={() => setFunctionsOwner(null)} onSuccess={() => load("fresh")} />
+      ) : null}
     </AdminPage>
   );
 }

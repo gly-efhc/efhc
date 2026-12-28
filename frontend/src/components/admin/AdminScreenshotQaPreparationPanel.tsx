@@ -87,7 +87,7 @@ const QA_SURFACES: QaSurface[] = [
   {
     key: "diagnostics",
     title: "Diagnostics",
-    route: "/admin/diagnostics",
+    route: "/admin/system",
     scope: "technical",
     ownerCycle: "1345",
     screenshots: ["390px", "technical", "guard", "desktop"],

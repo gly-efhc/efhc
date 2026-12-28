@@ -1759,7 +1759,7 @@
 .efhc-modal-overlay:has([data-admin-vip-decision-modal="v211"]) .efhc-modal-sheet,
 .efhc-independent-shell[data-interface-app-mode="admin"] #adminDetailPage[data-admin-page-marker="ADM-11"] .standalone-settings-dialog,
 .efhc-modal-overlay:has([data-admin-prompt-marker="efhc-deposits-v348"]) .efhc-modal-sheet,
-:root:has(.efhc-admin-shell[data-admin-page-marker="ADM-19"]) .efhc-modal-overlay:has([data-admin-prompt-marker="emergency-v363"]) .efhc-modal-sheet {
+:root:has(.efhc-admin-shell[data-admin-page-marker="ADM-02"]) .efhc-modal-overlay:has([data-admin-bank-functions="true"]) .efhc-modal-sheet {
   border-color:var(--efhc-admin-canon-border-strong);
   background:var(--efhc-admin-canon-card);
   color:var(--efhc-admin-canon-text);
@@ -1813,7 +1813,7 @@
 .efhc-independent-shell[data-interface-app-mode="admin"] #adminDetailPage[data-admin-page-marker="ADM-13"] .admin-ads-provider-cards-v354 .admin-compact-operation-row-v156,
 .efhc-independent-shell[data-interface-app-mode="admin"] #adminDetailPage[data-admin-route="/admin/system"] .admin-system-health-cards-v354 .admin-compact-operation-row-v156,
 .efhc-independent-shell[data-interface-app-mode="admin"] #adminDetailPage[data-admin-route="/admin/diagnostics"] .admin-system-health-cards-v354 .admin-compact-operation-row-v156,
-:root:has(.efhc-admin-shell[data-admin-page-marker="ADM-19"]) .efhc-modal-overlay:has([data-admin-prompt-marker="emergency-v363"]) :is(.efhc-input,input,textarea,select) {
+:root:has(.efhc-admin-shell[data-admin-page-marker="ADM-02"]) .efhc-modal-overlay:has([data-admin-bank-functions="true"]) :is(.efhc-input,input,textarea,select) {
   border-color:var(--efhc-admin-canon-border);
   background:var(--efhc-admin-canon-inset);
   color:var(--efhc-admin-canon-text);

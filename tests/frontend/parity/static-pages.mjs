@@ -11,7 +11,7 @@ export const staticRoutes=pages.map(x=>x.replace(/\.tsx$/,'').replace(/(^|\/)ind
 function observe(){
  const state={seen:false,lost:false,adminSeen:false,adminReplaced:false};window.__efhcStaticObservation=state;
  const read=()=>{const main=document.querySelector('#efhc-main-content');if(main){state.seen=true;if(location.pathname.includes('/admin/')){
-  const user=location.pathname.includes('/admin/users/')||location.pathname.includes('/admin/user-history/');
+  const user=location.pathname.includes('/admin/users/');
   const control=user?document.querySelector('[data-admin-user-profile="profile-composition"]')?.querySelector('input'):document.querySelector('[data-app-navigation="exit-admin"]');
   // Streaming HTML parsing inserts the wrapper before its children. Record a
   // removal only after the real control existed; final assertions still reject
