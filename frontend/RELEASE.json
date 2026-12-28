@@ -1,7 +1,0 @@
-{
-  "schema": "efhc.release.identity",
-  "source": "git_commit",
-  "artifact_manifest": "release.json",
-  "environment": "TEST",
-  "runtime_backend_attestation": "separate"
-}
