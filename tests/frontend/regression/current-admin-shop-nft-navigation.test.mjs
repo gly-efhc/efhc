@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { test } from "node:test";
 import { createRequire } from "node:module";
 import ts from "typescript";
@@ -86,4 +86,36 @@ test("Admin order analytics header uses confirmed server counts and distinct rev
  assert.match(analytics,/data-admin-order-revenue-currencies="separate"/);
  assert.match(analytics,/orderCounters\?\.analytics\?\.\[key\] \?\? "—"/);
  assert.match(shop,/await Promise\.all\(\[loadOrders\(\), loadOrderCounters\(\)\]\)/);
+});
+
+
+test("VIP issuance uses the existing payout geometry without nested search or framed rows", () => {
+  const panel = read("components/admin/AdminVipNftRequestsPanel.tsx");
+  const css = read("styles/admin-theme03-canon.css");
+  const primitives = read("styles/admin-primitives.css");
+  assert.match(panel, /efhc-admin-withdraw-summary-grid efhc-admin-withdraw-mobile_kpis/);
+  assert.match(panel, /<AdminKpiCard key=\{id\}/);
+  assert.match(panel, /<section[^>]*aria-label="Поиск и экспорт заявок VIP NFT"[\s\S]*?data-admin-vip-audit-download[\s\S]*?<\/section>\s*<AdminListShell/);
+  assert.match(panel, /withdrawalStyles\.statusControls/);
+  assert.doesNotMatch(panel, /data-admin-summary-layout="compact-stack"|data-admin-list-density="compact-framed"|data-admin-global-id-search-canon=/);
+  assert.match(panel, /className="efhc-admin-withdrawal-payout-list"/);
+  assert.match(primitives, /ADM-03"\],\[data-admin-page-marker="ADM-11"\]\) \.efhc-admin-withdraw-summary-grid \{ display:grid; grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+  assert.match(css, /ADM-03"\],\[data-admin-page-marker="ADM-11"\]\) \.efhc-admin-withdraw-mobile_kpis \.efhc-admin-ui-kpi \{/);
+  assert.match(css, /data-admin-vip-search-panel="v454-export-line"\] \{[^}]+border:0;/);
+});
+
+test("NFT issuance comments remain Russian in Admin and localize to the buyer's language", () => {
+  const panel = read("components/admin/AdminVipNftRequestsPanel.tsx");
+  const shop = read("features/browser-shop/BrowserShopPage.tsx");
+  assert.match(panel, /issued: "VIP NFT передан пользователю"/);
+  assert.match(panel, /rejected: "Заявка отклонена"/);
+  assert.match(shop, /t\(selectedOrder\.status === "REJECTED" \? "portal\.browser_shop\.vip_delivery_rejected" : "portal\.browser_shop\.vip_delivery_issued"\)/);
+  const localeRoot = new URL("../../../frontend/public/locale/", import.meta.url);
+  const locales = readdirSync(localeRoot).filter(name => name.endsWith(".json"));
+  assert.ok(locales.includes("pt.json"));
+  for (const locale of locales) {
+    const dict = JSON.parse(readFileSync(new URL(locale, localeRoot), "utf8"));
+    assert.ok(dict["portal.browser_shop.vip_delivery_issued"], locale);
+    assert.ok(dict["portal.browser_shop.vip_delivery_rejected"], locale);
+  }
 });

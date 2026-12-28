@@ -21,6 +21,8 @@ import { TelegramEmptyState } from "../ui/telegram/TelegramEmptyState";
 import { TelegramInfoBlock } from "../ui/telegram/TelegramInfoBlock";
 import { fitAdminLabel } from "./fitAdminLabel";
 import { AdminListShell } from "./AdminListShell";
+import { AdminKpiCard } from "./AdminDashboardUiKit";
+import withdrawalStyles from "../../styles/admin-withdrawals.module.css";
 import { AdminListExpandControl, useAdminListWindow } from "./AdminListWindow";
 import { AdminCompactOperationList } from "./AdminCompactOperationList";
 import type { DbId } from "../../types/db-id";
@@ -473,30 +475,26 @@ export function AdminVipNftRequestsPanel({ refreshRevision = 0 }: { refreshRevis
       data-admin-vip-search-mode="partial-substring"
     >
       <div
-        className="grid gap-2"
-        data-admin-summary-layout="compact-stack"
+        className="efhc-admin-withdraw-summary-grid efhc-admin-withdraw-mobile_kpis"
         data-admin-vip-nft-map="v211-top-summary"
         data-admin-vip-summary-position="top-v211"
         data-admin-vip-owner-correction="v354"
       >
-        {[
-          ["Всего заявок", counts.total],
-          ["Ожидают выдачи", counts.waiting],
-          ["Выдано", counts.issued],
-          ["Отклонено", counts.rejected],
-        ].map(([label, value], index) => (
-          <div key={String(label)} data-admin-visual-primitive="ADMIN_SUMMARY_KPI" data-eam-family="EAM-ADMIN-017" data-admin-instance={`vip-nft-summary-${["total", "waiting", "issued", "rejected"][index]}`}>
-            <div data-admin-summary-part="label" ref={fitAdminLabel}>{label}</div>
-            <strong data-admin-summary-part="value" ref={fitAdminLabel}>{String(value)}</strong>
-          </div>
+        {([
+          ["vip-nft-summary-total", "Всего заявок", counts.total],
+          ["vip-nft-summary-waiting", "Ожидают выдачи", counts.waiting],
+          ["vip-nft-summary-issued", "Выдано", counts.issued],
+          ["vip-nft-summary-rejected", "Отклонено", counts.rejected],
+        ] as const).map(([id, label, value]) => (
+          <AdminKpiCard key={id} instanceId={id} eamFamily="EAM-ADMIN-017" visualPrimitive="ADMIN_SUMMARY_KPI" label={label} value={value} tone="neutral" />
         ))}
       </div>
 
-      <AdminListShell
-        title="Заявки на выдачу VIP NFT"
-      >
-        <div className="mb-3 grid w-full min-w-0 grid-cols-2 items-end" data-admin-vip-search-panel="v454-export-line" data-admin-search-geometry="v425-v430" data-admin-global-id-search-canon="v435" style={{ gridTemplateColumns: "repeat(2,minmax(0,1fr))", gap: ".45rem" }}>
+      <section className="space-y-3" aria-label="Поиск и экспорт заявок VIP NFT">
+        <div className="grid grid-cols-2 items-end" data-admin-vip-search-panel="v454-export-line" data-admin-search-geometry="v425-v430" style={{ gridTemplateColumns: "repeat(2,minmax(0,1fr))", gap: ".45rem" }}>
+          <label className={`${styles.searchLabel} col-span-2`} htmlFor="vipIssuanceSearch">Поиск заявки</label>
           <input
+            id="vipIssuanceSearch"
             className="efhc-input col-span-2 w-full"
             value={searchInput}
             placeholder="Global ID, ShopOrder ID или TON-кошелёк"
@@ -531,32 +529,8 @@ export function AdminVipNftRequestsPanel({ refreshRevision = 0 }: { refreshRevis
           </Button>
         </div>
 
-        <div className="mb-3 grid min-w-0 gap-1" data-admin-status-filter-layout="segmented-four" role="group" aria-label="Статус заявки VIP NFT">
-          {([
-            ["waiting", "Ожидают выдачи"],
-            ["issued", "Выдано"],
-            ["rejected", "Отклонено"],
-            ["all", "Все"],
-          ] as Array<[StatusFilter, string]>).map(([key, label]) => (
-            <Button
-              key={key}
-              variant={!searchActive && filter === key ? "primary" : "secondary"}
-              aria-pressed={!searchActive && filter === key}
-              disabled={busy}
-              onClick={() => {
-                closeDecision();
-                setSearchInput("");
-                setSearchQuery("");
-                setFilter(key);
-              }}
-            >
-              <span className="efhc-admin-control-label" ref={fitAdminLabel}>{label}</span>
-            </Button>
-          ))}
-        </div>
-
         <div
-          className="efhc-admin-vip-export-v442 mb-3"
+          className="efhc-admin-vip-export-v442"
           data-admin-vip-audit-download="v442"
           data-admin-vip-export-transport="GET /admin/shop/nft-requests paginated"
         >
@@ -574,10 +548,38 @@ export function AdminVipNftRequestsPanel({ refreshRevision = 0 }: { refreshRevis
           ))}
         </div>
 
+      </section>
+
+      <AdminListShell title="Заявки на выдачу VIP NFT">
+        <div className={`grid min-w-0 gap-1 ${withdrawalStyles.statusControls}`} data-admin-status-filter-layout="segmented-four" role="group" aria-label="Статус заявки VIP NFT">
+          {([
+            ["all", "Все"],
+            ["waiting", "В ожидании"],
+            ["issued", "Выдано"],
+            ["rejected", "Отклонено"],
+          ] as Array<[StatusFilter, string]>).map(([key, label]) => (
+            <Button
+              key={key}
+              className="min-w-0"
+              variant={!searchActive && filter === key ? "primary" : "secondary"}
+              aria-pressed={!searchActive && filter === key}
+              disabled={busy}
+              onClick={() => {
+                closeDecision();
+                setSearchInput("");
+                setSearchQuery("");
+                setFilter(key);
+              }}
+            >
+              <span className={`efhc-admin-control-label ${withdrawalStyles.statusLabel}`} ref={fitAdminLabel}>{label}</span>
+            </Button>
+          ))}
+        </div>
+
         {items.length ? (
-          <div className="space-y-2" data-admin-list-density="compact-framed" data-admin-vip-request-list="fifo-oldest-first-v211">
+          <div className={styles.queue} data-admin-vip-request-list="fifo-oldest-first-v211">
             <AdminCompactOperationList
-              className="efhc-admin-vip-nft-issuance-list"
+              className="efhc-admin-withdrawal-payout-list"
               rows={requestWindow.visibleItems.map((item) => ({
                 id: item.id,
                 operation: `#${item.id} · ${stateLabel(item.status)}`,
@@ -596,6 +598,7 @@ export function AdminVipNftRequestsPanel({ refreshRevision = 0 }: { refreshRevis
               loadingMore={busy}
               onExpand={requestWindow.expand}
               onCollapse={requestWindow.collapse}
+              className="mt-3"
             />
           </div>
         ) : (
