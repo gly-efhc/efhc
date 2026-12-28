@@ -177,8 +177,16 @@ try{
    await welcome.waitFor({state:"visible",timeout:30000}).catch(async error=>{console.error("TEST_GUEST_TUTORIAL_NOT_VISIBLE",{issued,authenticatedReads,state:await newcomer.evaluate(()=>({path:location.pathname,shell:document.documentElement.dataset.efhcShell,active:document.querySelector("[data-tutorial-active]")?.getAttribute("data-tutorial-active")}))});throw error;});
    assert.ok(issued>=1&&authenticatedReads>=1,"guest bootstrap must actually issue and verify a credential");
    assert.match(await welcome.innerText(),/1\/44/);
-   const guideButton=welcome.getByRole("button",{name:"Начать обучение",exact:true});
-   await guideButton.click();
+   // New visitors may inherit any browser language. Select Russian through the
+   // same visible first-step picker before asserting the Russian action label.
+   const guestLanguage=welcome.locator(".efhc-compact-language-picker_button");
+   await guestLanguage.click();
+   await newcomer.locator('[role="option"][data-locale="ru"]').click();
+   const localizedGuest=newcomer.locator('[data-tutorial-active="welcome"][lang="ru"]');
+   await localizedGuest.waitFor({state:"visible"});
+   assert.equal(await newcomer.locator('[role="listbox"]').count(),0,"language selection closes picker");
+   const guideButton=localizedGuest.getByRole("button",{name:"Начать обучение",exact:true});
+   await guideButton.click().catch(async error=>{console.error("TEST_GUEST_START_NOT_AVAILABLE",await localizedGuest.getByRole("dialog").innerText());throw error;});
    const second=newcomer.locator('[data-tutorial-active="profile"]');
    await second.waitFor({state:"visible"});
    await second.getByRole("button",{name:"Прервать",exact:true}).click();
