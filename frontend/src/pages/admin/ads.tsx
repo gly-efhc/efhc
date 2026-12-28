@@ -369,14 +369,13 @@ export default function AdminAdsPage() {
   }
 
   return (
-    <AdminPage title={selected?.title || t("admin.ads")} compactNavigation backHref={selectedCode ? "/admin/ads" : "/admin"}>
+    <AdminPage title={selected?.title || t("admin.ads")} compactNavigation backHref={selectedCode ? "/admin/ads" : "/admin"} onRefresh={() => load()} refreshBusy={loading || Boolean(busyAction)}>
       <div className="space-y-4" data-eam-family="EAM-ADMIN-023" data-admin-ads-surface="tasks-simple-v192" data-admin-ads-owner-correction="v354">
         {errorMessage ? <TelegramEmptyState notification title="Не удалось обновить данные рекламных сервисов." detail={errorMessage} /> : null}
         {message ? <TelegramInfoBlock title="Результат">{message}</TelegramInfoBlock> : null}
 
         {!selectedCode ? <AdminSectionCard
           title="Карта рекламы"
-          actions={<Button variant="secondary" onClick={() => void load()} disabled={loading}>{loading ? "Обновление…" : "Обновить"}</Button>}
         >
           <div className="grid grid-cols-2 gap-2" data-admin-ads-map="v192" data-admin-ads-period-metrics="v387">
             {[

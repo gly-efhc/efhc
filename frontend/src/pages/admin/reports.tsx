@@ -79,6 +79,7 @@ export default function AdminReportsPage() {
     <AdminPage
       refreshBankSnapshot={false}
       title="Отчёты и журналы"
+      onRefresh={() => load()} refreshBusy={loading}
       compactNavigation
       backHref="/admin"
     >
@@ -90,7 +91,6 @@ export default function AdminReportsPage() {
       </div>
       {error ? <div role="alert" data-admin-feedback="error" className="grid gap-2">
         <p>{error}</p>
-        <Button variant="secondary" disabled={loading} onClick={() => void load()}>Обновить</Button>
       </div> : null}
 
       <div

@@ -31,3 +31,30 @@ test("compact Admin titles are centered in full frame even without local actions
  assert.match(compact[1],equalTracks);
  assert.match(profile[1],equalTracks);
 });
+
+test("OWNER dynamic Admin sections use the shared read-only header refresh",()=>{
+ const page=read("components/admin/AdminPage.tsx");
+ assert.match(page,/data-admin-page-refresh="true"/);
+ for(const name of ["ads","bank","bonuses","emergency","panels","referrals","reports","shop","tasks","withdrawals","withdrawals/analytics","vip-nft","efhc-deposits"]){
+  assert.match(read("pages/admin/"+name+".tsx"),/onRefresh=/,name);
+ }
+ assert.match(read("features/admin/AdminHubPage.tsx"),/onRefresh=/);
+ assert.match(read("features/admin/AdminSystemDiagnosticsPage.tsx"),/onRefresh=/);
+ assert.match(read("pages/admin/users.tsx"),/AdminRefreshButton onRefresh=/);
+ assert.doesNotMatch(read("pages/admin/api-workbench.tsx"),/onRefresh=/);
+ assert.match(read("pages/admin/withdrawals.tsx"),/onRefresh=\{\(\) => \{ void load\(\); if \(!investigation\) void loadDashboardSnapshots/);
+ assert.match(read("components/admin/AdminTonInboxHumanPanel.tsx"),/loadOperations\(appliedSearch, "fresh"\);\s*void loadSummary\("fresh"\)/);
+});
+test("OWNER Admin title and urgent queue controls share one horizontal row",()=>{
+ const section=read("styles/admin-primitives.css").split("/* OWNER Q1405:")[1].split("/* OWNER 23.12.2026:")[0];
+ assert.match(section,/grid-template-columns:minmax\(0,1fr\) minmax\(0,1fr\)/);
+ assert.match(section,/grid-row:1;\s*grid-column:2;\s*display:flex;\s*flex-direction:row/);
+});
+test("OWNER payout decision opens its complete existing body independent of transient stable viewport",()=>{
+ const page=read("pages/admin/withdrawals.tsx");
+ const css=read("styles/admin-primitives.css");
+ assert.match(page,/surface="admin-withdraw-decision"\s*open=\{decisionOpen && selected !== null && pending === null\}/);
+ const rule=css.split("/* OWNER Q1406:")[1];
+ assert.match(rule,/data-modal-surface="admin-withdraw-decision"[\s\S]*?max-block-size:min\(86dvh,calc\(100dvh/);
+ assert.doesNotMatch(rule,/tg-viewport-stable-height/);
+});

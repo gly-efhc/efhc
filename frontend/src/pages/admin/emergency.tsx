@@ -113,7 +113,7 @@ export default function AdminEmergencyPage() {
   }
 
   return (
-    <AdminPage title="Аварийные операции Банка EFHC" compactNavigation backHref="/admin/bank">
+    <AdminPage title="Аварийные операции Банка EFHC" compactNavigation backHref="/admin/bank" onRefresh={loadBank} refreshBusy={busy}>
       <AdminSectionCard
         title="Важно"
         subtitle="Это не обычный перевод пользователю и не способ исправлять пользовательские балансы. Для операций по Global ID используйте раздел «Пользователи»."
@@ -184,11 +184,7 @@ export default function AdminEmergencyPage() {
       </AdminSectionCard>
 
       {message ? (
-        <AdminSectionCard title="Результат" subtitle={message}>
-          <div className="flex justify-end">
-            <Button variant="secondary" onClick={() => void loadBank()}>Обновить баланс</Button>
-          </div>
-        </AdminSectionCard>
+        <AdminSectionCard title="Результат" subtitle={message} />
       ) : null}
 
       <AdminPromptModal

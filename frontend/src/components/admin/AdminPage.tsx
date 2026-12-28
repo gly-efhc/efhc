@@ -12,6 +12,13 @@ import { navigateBackWithinApp, navigateHomeWithinApp } from "../../lib/appBackN
 import { ADMIN_REPORTS_OVERVIEW_PATH } from "../../lib/api/generated/adminSeams";
 import { useAdminLinkedTransport } from "../../queries/useAdminLinkedTransport";
 
+export function AdminRefreshButton(props: { onRefresh: () => unknown; busy?: boolean }) {
+  const t = useT();
+  return <Button variant="secondary" data-admin-page-refresh="true" disabled={props.busy} onClick={() => void props.onRefresh()}>
+    <span className="efhc-admin-control-label" ref={fitAdminLabel}>{t("common.refresh")}</span>
+  </Button>;
+}
+
 export function AdminPage(
   props: React.PropsWithChildren<{
     title: string;
@@ -36,6 +43,8 @@ export function AdminPage(
     } | null;
     refreshBankSnapshot?: boolean;
     compactNavigation?: boolean;
+    onRefresh?: () => unknown;
+    refreshBusy?: boolean;
   }>,
 ) {
   const t = useT();
@@ -93,7 +102,7 @@ export function AdminPage(
             <span ref={fitAdminLabel}>← Назад</span>
           </Button>
           <h1 ref={fitAdminLabel}>{props.title}</h1>
-          {ctx.adminHeaderNavigation ? <span aria-hidden="true" /> : <Button href="/admin" variant="secondary" data-app-navigation="admin-menu"><span ref={fitAdminLabel}>☰ Меню</span></Button>}
+          {props.onRefresh ? <AdminRefreshButton onRefresh={props.onRefresh} busy={props.refreshBusy} /> : ctx.adminHeaderNavigation ? <span aria-hidden="true" /> : <Button href="/admin" variant="secondary" data-app-navigation="admin-menu"><span ref={fitAdminLabel}>☰ Меню</span></Button>}
         </div>
       ) : <div className="efhc-admin-header" data-admin-primitive="chrome" data-admin-instance="page-chrome">
         <div className="min-w-0">

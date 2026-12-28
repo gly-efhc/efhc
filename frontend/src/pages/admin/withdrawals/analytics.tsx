@@ -67,6 +67,7 @@ export default function AdminPayoutAnalyticsPage() {
   const adminApiRequest = useAdminLinkedTransport();
   const t = useT();
   const [period, setPeriod] = useState<Period>(PERIODS[1]);
+  const [refreshRevision, setRefreshRevision] = useState(0);
   const [data, setData] = useState<AdminPayoutAnalyticsOut | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -87,7 +88,7 @@ export default function AdminPayoutAnalyticsPage() {
       if (active) setLoading(false);
     });
     return () => { active = false; };
-  }, [ctx.isAdmin, period, adminApiRequest, t]);
+  }, [ctx.isAdmin, period, adminApiRequest, t, refreshRevision]);
 
   const max = (data?.confirmed_paid_dynamics ?? []).reduce(
     (value, point) => {
@@ -99,7 +100,7 @@ export default function AdminPayoutAnalyticsPage() {
     ? { timeZone: "UTC", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }
     : { timeZone: "UTC", day: "2-digit", month: "2-digit" });
   return <AdminPage title="Аналитика выплат" compactNavigation
-    backHref="/admin/withdrawals" refreshBankSnapshot={false}>
+    backHref="/admin/withdrawals" refreshBankSnapshot={false} onRefresh={() => setRefreshRevision(value => value + 1)} refreshBusy={loading}>
     <div className={styles.root} data-admin-payout-analytics="true">
       <div role="group" aria-label="Период выплат" className={styles.periods}>
         {PERIODS.map(option => <Button key={option.hours} variant="secondary"

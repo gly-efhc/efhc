@@ -176,7 +176,7 @@ function matchesSearch(item: VipNftRequest, query: string, linkedWallet = ""): b
     || String(linkedWallet || "").toLowerCase().includes(query);
 }
 
-export function AdminVipNftRequestsPanel() {
+export function AdminVipNftRequestsPanel({ refreshRevision = 0 }: { refreshRevision?: number }) {
   const request = useAdminLinkedTransport();
   const { selectedGlobalId, restored, rememberGlobalId, clearGlobalId } = useAdminPageGlobalIdSelection("vip-nft");
   const [filter, setFilter] = useState<StatusFilter>("waiting");
@@ -331,7 +331,7 @@ export function AdminVipNftRequestsPanel() {
 
   useEffect(() => {
     if (searchRestored) void load();
-  }, [filter, searchQuery, searchRestored]);
+  }, [filter, searchQuery, searchRestored, refreshRevision]);
 
   function openDecision(item: VipNftRequest) {
     setSelectedId(item.id);
@@ -481,11 +481,6 @@ export function AdminVipNftRequestsPanel() {
 
       <AdminListShell
         title="Заявки на выдачу VIP NFT"
-        actions={
-          <Button variant="secondary" disabled={busy} onClick={() => void load()}>
-            {busy ? "Обновляем…" : "Обновить заявки"}
-          </Button>
-        }
       >
         <div className="mb-3 grid w-full min-w-0 grid-cols-2 items-end" data-admin-vip-search-panel="v454-export-line" data-admin-search-geometry="v425-v430" data-admin-global-id-search-canon="v435" style={{ gridTemplateColumns: "repeat(2,minmax(0,1fr))", gap: ".45rem" }}>
           <input

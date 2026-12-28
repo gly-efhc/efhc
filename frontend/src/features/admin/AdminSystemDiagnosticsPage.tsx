@@ -6,15 +6,16 @@ import { AdminSystemHealthDashboardRuntime } from "../../components/admin/AdminS
 import { AdminTechnicalDiagnosticsEvidence } from "../../components/admin/AdminTechnicalDiagnosticsEvidence";
 
 export function AdminSystemDiagnosticsPage(props: { routeScope: "/admin/system" | "/admin/diagnostics" }) {
+  const [refreshRevision, setRefreshRevision] = React.useState(0);
   return (
-    <AdminPage title="Система и диагностика" compactNavigation backHref="/admin">
+    <AdminPage title="Система и диагностика" compactNavigation backHref="/admin" onRefresh={() => setRefreshRevision(value => value + 1)}>
       <div
         className="space-y-4"
         data-admin-system-simple="v192"
         data-admin-system-route={props.routeScope}
         data-eam-family={props.routeScope === "/admin/diagnostics" ? "EAM-ADMIN-027" : "EAM-ADMIN-024"}
       >
-        <AdminSystemHealthDashboardRuntime />
+        <AdminSystemHealthDashboardRuntime refreshRevision={refreshRevision} />
         <AdminActionGrid
           title="Инструменты"
           items={[
