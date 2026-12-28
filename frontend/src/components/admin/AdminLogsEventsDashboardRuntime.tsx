@@ -386,11 +386,13 @@ function downloadSafeLogs(
 type AdminLogsEventsDashboardRuntimeProps = {
   selectedGlobalId?: GlobalId | null;
   selectionRestored?: boolean;
+  exportScopeConfirmed?: boolean;
 };
 
 export function AdminLogsEventsDashboardRuntime({
   selectedGlobalId = null,
   selectionRestored = true,
+  exportScopeConfirmed = false,
 }: AdminLogsEventsDashboardRuntimeProps = {}) {
   const visualProof = isAdminVisualProofMode();
   const params = new URLSearchParams({ limit: "20" });
@@ -462,8 +464,10 @@ export function AdminLogsEventsDashboardRuntime({
     syncEventFilter,
   );
   const visibleEvents = largeFilter.filtered;
+  const canExport = selectionRestored && exportScopeConfirmed && !visualProof &&
+    selectedScopeProven && /^\d{10}$/.test(String(selectedGlobalId || ""));
   const downloadAllSafeLogs = useCallback(async (format: SafeLogExportFormat) => {
-    if (exporting) return;
+    if (exporting || !canExport) return;
     setExporting(format);
     setExportError(null);
     try {
@@ -474,7 +478,7 @@ export function AdminLogsEventsDashboardRuntime({
         return;
       }
       await downloadNativeAdminLog({
-        scope: "reports", format, rows: "all", global_id: scopedGlobalId || undefined,
+        scope: "reports", format, rows: "all", global_id: scopedGlobalId,
         source, severity, time,
       });
     } catch (err: unknown) {
@@ -482,7 +486,7 @@ export function AdminLogsEventsDashboardRuntime({
     } finally {
       setExporting(null);
     }
-  }, [exporting, selectedGlobalId, severity, source, time, visualProof, visibleEvents]);
+  }, [exporting, canExport, selectedGlobalId, severity, source, time, visualProof, visibleEvents]);
 
   return (
     <section
@@ -533,7 +537,7 @@ export function AdminLogsEventsDashboardRuntime({
       </div>
       <div className="efhc-admin-log-export-strip" data-admin-safe-log-export="json-csv-txt-xlsx" data-admin-safe-log-export-filtered="v440">
         {(["json", "csv", "txt", "xlsx"] as const).map((format) => (
-          <Button key={format} variant="secondary" className="w-full min-w-0" disabled={Boolean(exporting) || !selectionRestored}
+          <Button key={format} variant="secondary" className="w-full min-w-0" disabled={Boolean(exporting) || !canExport}
             aria-busy={exporting === format} data-admin-safe-log-export={format}
             onClick={() => void downloadAllSafeLogs(format)}>{format.toUpperCase()}</Button>
         ))}

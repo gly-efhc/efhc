@@ -1,6 +1,6 @@
 import { transportRawRequest } from "../data/transport";
 import { captureAdminSession, isAdminSessionCurrent } from "../lib/adminViewState";
-import { getTelegramWebApp } from "../lib/telegram";
+import { preparedDownloadUrl, runPreparedDownload } from "../lib/preparedFileDownload";
 import { newIdempotencyKey } from "../lib/idempotency";
 
 export type AdminLogExportScope = "bank" | "panels";
@@ -26,13 +26,10 @@ type NativeAdminLogRequest = {
   map_search?: string;
 };
 
-let nativeDownloadInFlight = false;
-
 export async function downloadNativeAdminLog(
   request: NativeAdminLogRequest,
   options: { signal?: AbortSignal; stillCurrent?: () => boolean } = {},
 ): Promise<AdminLogDownloadOutcome> {
-  if (nativeDownloadInFlight) throw new Error("ADMIN_LOG_EXPORT_BUSY");
   const adminSession = captureAdminSession();
   if (!adminSession || adminSession.expiresAt <= Date.now()) throw new Error("ADMIN_READ_CONTEXT_CHANGED");
   const confirmSession = () => isAdminSessionCurrent(adminSession) && adminSession.expiresAt > Date.now() &&
@@ -41,8 +38,10 @@ export async function downloadNativeAdminLog(
   if (selectedGlobalId && !/^\d{10}$/.test(selectedGlobalId)) {
     throw new Error("admin_log_export_invalid_global_id");
   }
-  nativeDownloadInFlight = true;
-  try {
+  if (["reports", "bonuses", "referrals", "user_orders"].includes(request.scope) && !selectedGlobalId) {
+    throw new Error("admin_log_export_invalid_global_id");
+  }
+  const outcome = await runPreparedDownload("admin:" + JSON.stringify(request), confirmSession, async () => {
     const response = await transportRawRequest(
       "/admin/logs/export-ticket", "POST", {
         headers: { "Content-Type": "application/json" },
@@ -52,7 +51,7 @@ export async function downloadNativeAdminLog(
         body: { ...request, global_id: selectedGlobalId || null },
       },
     );
-    if (!confirmSession()) return "session_changed";
+    if (!confirmSession()) return null;
     if (!response.ok || !response.headers.get("content-type")?.includes("application/json")) {
       const failure = await response.json().catch(() => null);
       if (failure?.detail === "ADMIN_LOG_EXPORT_CAPACITY") throw new Error("ADMIN_LOG_EXPORT_CAPACITY");
@@ -81,57 +80,13 @@ export async function downloadNativeAdminLog(
         !grant.filename.endsWith("." + request.format)) {
       throw new Error("admin_log_export_scope_unproven");
     }
-    if (!confirmSession()) return "session_changed";
-    const responseUrl = new URL(response.url);
-    const configuredOrigin = process.env.NEXT_PUBLIC_EFHC_DATA_SOURCE === "demo_backend"
-      ? process.env.NEXT_PUBLIC_EFHC_BACKEND_API_ORIGIN || process.env.NEXT_PUBLIC_EFHC_DEMO_API_ORIGIN || ""
-      : window.location.origin;
-    const expectedOrigin = new URL(configuredOrigin).origin;
-    if (responseUrl.origin !== expectedOrigin || responseUrl.pathname !== "/api/admin/logs/export-ticket" ||
-        responseUrl.username || responseUrl.password) throw new Error("admin_log_export_invalid_origin");
-    const url = new URL("export-download", responseUrl);
-    if (url.protocol !== "https:" && !(url.protocol === "http:" && ["localhost", "127.0.0.1"].includes(url.hostname))) {
-      throw new Error("admin_log_export_invalid_origin");
-    }
-    url.searchParams.set("download_token", grant.ticket);
-    const webApp = getTelegramWebApp();
-    if (url.protocol === "https:" && webApp?.initData &&
-        typeof webApp.downloadFile === "function" &&
-        (typeof webApp.isVersionAtLeast !== "function" || webApp.isVersionAtLeast("8.0"))) {
-      return await new Promise<AdminLogDownloadOutcome>((resolve, reject) => {
-        let settled = false;
-        const settle = (result: AdminLogDownloadOutcome) => {
-          if (settled) return;
-          settled = true;
-          window.clearTimeout(timer);
-          resolve(result);
-        };
-        const timer = window.setTimeout(() => settle("unknown"), 120_000);
-        try {
-          webApp.downloadFile({ url: url.href, file_name: grant.filename }, (accepted: unknown) => {
-            settle(accepted === true ? "requested" : accepted === false ? "cancelled" : "unknown");
-          });
-        } catch (error) {
-          if (!settled) {
-            settled = true;
-            window.clearTimeout(timer);
-            reject(error);
-          }
-        }
-      });
-    }
-    // An older Telegram host or browser uses the same HTTPS file, never a Blob.
-    const anchor = document.createElement("a");
-    anchor.href = url.href;
-    anchor.download = grant.filename;
-    anchor.rel = "noopener noreferrer";
-    anchor.referrerPolicy = "no-referrer";
-    document.body.appendChild(anchor);
-    try { anchor.click(); } finally { anchor.remove(); }
-    return "requested";
-  } finally {
-    nativeDownloadInFlight = false;
-  }
+    if (!confirmSession()) return null;
+    const url = preparedDownloadUrl(response.url, "/api/admin/logs/export-ticket",
+      grant.ticket, "admin_log_export_invalid_origin");
+    return { url, filename: grant.filename };
+  });
+  if (outcome === "busy") throw new Error("ADMIN_LOG_EXPORT_BUSY");
+  return outcome;
 }
 
 export async function downloadAdminLogExport(

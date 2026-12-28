@@ -147,6 +147,7 @@ export default function AdminReportsPage() {
         <AdminLogsEventsDashboardRuntime
           selectedGlobalId={selectedGlobalId}
           selectionRestored={restored}
+          exportScopeConfirmed={Boolean(selectedGlobalId && globalIdInput.trim() === String(selectedGlobalId))}
         />
       </section>
 

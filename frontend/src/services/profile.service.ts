@@ -3,7 +3,7 @@ import { z } from "zod";
 import { apiRequest } from "../lib/api";
 import { transportRawRequest } from "../data/transport";
 import { getAuthAuthorizationHeader, getAuthSessionRevision } from "../lib/auth-session";
-import { getTelegramWebApp } from "../lib/telegram";
+import { preparedDownloadUrl, runPreparedDownload } from "../lib/preparedFileDownload";
 import { parseGlobalId } from "../types/identity";
 import type { DbId } from "../types/db-id";
 import { dbIdSchema } from "../lib/api/db-id";
@@ -364,76 +364,30 @@ export async function downloadProfileHistoryExport(
   format: "csv" | "xlsx",
   category: ProfileHistoryExportCategory,
 ): Promise<ProfileDownloadOutcome> {
-  if (profileDownloadInFlight) return "busy";
-  profileDownloadInFlight = true;
-  try {
-    return await prepareProfileDownload(format, category);
-  } finally {
-    profileDownloadInFlight = false;
-  }
-}
-
-export type ProfileDownloadOutcome = "requested" | "cancelled" | "unknown" | "busy" | "session_changed";
-let profileDownloadInFlight = false;
-
-async function prepareProfileDownload(
-  format: "csv" | "xlsx",
-  category: ProfileHistoryExportCategory,
-): Promise<ProfileDownloadOutcome> {
   const actor = getAuthAuthorizationHeader();
   const revision = getAuthSessionRevision();
   if (!actor) throw new Error("profile_history_export_auth_required");
-  const query = new URLSearchParams({ category, format });
-  const response = await transportRawRequest(
-    `/profile/history/export-ticket?${query.toString()}`, "POST",
-  );
-  if (!response.ok || !response.headers.get("content-type")?.includes("application/json")) {
-    throw new Error("profile_history_export_failed");
-  }
-  const grant = profileExportGrantSchema.parse(await response.json());
-  if (getAuthAuthorizationHeader() !== actor || getAuthSessionRevision() !== revision) return "session_changed";
-  if (!grant.filename.startsWith(`EFHC_${category}_`) || !grant.filename.endsWith(`.${format}`)) {
-    throw new Error("profile_history_export_invalid_filename");
-  }
-  const url = new URL("export-download", response.url);
-  if (url.protocol !== "https:" && !(
-    url.protocol === "http:" && ["localhost", "127.0.0.1"].includes(url.hostname)
-  )) throw new Error("profile_history_export_invalid_origin");
-  url.searchParams.set("ticket", grant.ticket);
-  const webApp = getTelegramWebApp();
-  if (url.protocol === "https:" && webApp?.initData &&
-      typeof webApp.downloadFile === "function" &&
-      (typeof webApp.isVersionAtLeast !== "function" || webApp.isVersionAtLeast("8.0"))) {
-    return await new Promise<ProfileDownloadOutcome>((resolve, reject) => {
-      // Telegram acknowledges the request, not physical file persistence.
-      // Cancellation or an unknown result must never start a second adapter.
-      let settled = false;
-      const settle = (result: ProfileDownloadOutcome) => {
-        if (settled) return;
-        settled = true;
-        window.clearTimeout(timer);
-        resolve(result);
-      };
-      const timer = window.setTimeout(() => settle("unknown"), 120_000);
-      try {
-        webApp.downloadFile({ url: url.href, file_name: grant.filename }, (accepted: unknown) => {
-          settle(accepted === true ? "requested" : accepted === false ? "cancelled" : "unknown");
-        });
-      } catch (error) {
-        if (!settled) {
-          settled = true;
-          window.clearTimeout(timer);
-          reject(error);
-        }
-      }
-    });
-  }
-  const anchor = document.createElement("a");
-  anchor.href = url.href;
-  anchor.download = grant.filename;
-  anchor.rel = "noopener noreferrer";
-  anchor.referrerPolicy = "no-referrer";
-  document.body.appendChild(anchor);
-  try { anchor.click(); } finally { anchor.remove(); }
-  return "requested";
+  const current = () => getAuthAuthorizationHeader() === actor && getAuthSessionRevision() === revision;
+  return runPreparedDownload(`user:${category}:${format}`, current, async () => {
+    const query = new URLSearchParams({ category, format });
+    const response = await transportRawRequest(
+      `/profile/history/export-ticket?${query.toString()}`, "POST", { beforeSend: current },
+    );
+    if (!current()) return null;
+    if (!response.ok || !response.headers.get("content-type")?.includes("application/json")) {
+      throw new Error("profile_history_export_failed");
+    }
+    const parsed = profileExportGrantSchema.safeParse(await response.json());
+    if (!parsed.success) throw new Error("FILE_DOWNLOAD_GRANT_INVALID");
+    const grant = parsed.data;
+    if (!current()) return null;
+    if (!grant.filename.startsWith(`EFHC_${category}_`) || !grant.filename.endsWith(`.${format}`)) {
+      throw new Error("profile_history_export_invalid_filename");
+    }
+    const url = preparedDownloadUrl(response.url, "/api/profile/history/export-ticket",
+      grant.ticket, "profile_history_export_invalid_origin");
+    return { url, filename: grant.filename };
+  });
 }
+
+export type ProfileDownloadOutcome = "requested" | "cancelled" | "unknown" | "busy" | "session_changed";

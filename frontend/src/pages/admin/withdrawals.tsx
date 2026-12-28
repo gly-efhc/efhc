@@ -399,8 +399,12 @@ function AdminWithdrawalsContent({ investigation }: { investigation?: Withdrawal
   }
 
 
+  const withdrawalExportScopeReady = restored && !globalIdSearching &&
+    globalIdInput.trim() === selectedGlobalIdText &&
+    (!selectedGlobalIdText || /^\d{10}$/.test(selectedGlobalIdText));
+
   async function exportWithdrawalJournal(format: WithdrawalExportFormat) {
-    if (exporting) return;
+    if (exporting || !withdrawalExportScopeReady) return;
     setExporting(format);
     setExportError(null);
     try {
@@ -1000,7 +1004,7 @@ function AdminWithdrawalsContent({ investigation }: { investigation?: Withdrawal
               key={format}
               className="min-w-0 w-full"
               variant="secondary"
-              disabled={Boolean(exporting) || !restored}
+              disabled={Boolean(exporting) || !withdrawalExportScopeReady}
               onClick={() => void exportWithdrawalJournal(format)}
             >
               {exporting === format ? "…" : format.toUpperCase()}
