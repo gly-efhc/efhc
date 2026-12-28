@@ -185,6 +185,8 @@
   "history.reason.admin_credit": "เพิ่มยอดโดยผู้ดำเนินการ",
   "history.reason.admin_debit": "หักยอดโดยผู้ดำเนินการ",
   "history.reason.deposit": "เติม EFHC",
+  "history.reason.efhc_credit": "เพิ่ม EFHC",
+  "history.reason.efhc_debit": "หัก EFHC",
   "history.reason.exchange_kwh": "แลกเปลี่ยน kWh",
   "history.reason.panel_purchase": "เปิดใช้งานแผงพลังงาน",
   "history.reason.payment": "การชำระเงิน",

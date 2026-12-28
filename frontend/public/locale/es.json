@@ -185,6 +185,8 @@
   "history.reason.admin_credit": "Crédito del operador",
   "history.reason.admin_debit": "Débito del operador",
   "history.reason.deposit": "Recarga EFHC",
+  "history.reason.efhc_credit": "Abono de EFHC",
+  "history.reason.efhc_debit": "Cargo de EFHC",
   "history.reason.exchange_kwh": "Intercambio de kWh",
   "history.reason.panel_purchase": "Activación del panel",
   "history.reason.payment": "Pago",

@@ -184,6 +184,8 @@
   "history.reason.admin_credit": "Bijschrijving door beheerder",
   "history.reason.admin_debit": "Afschrijving door beheerder",
   "history.reason.deposit": "EFHC-storting",
+  "history.reason.efhc_credit": "EFHC bijgeschreven",
+  "history.reason.efhc_debit": "EFHC afgeschreven",
   "history.reason.exchange_kwh": "kWh omgewisseld",
   "history.reason.panel_purchase": "Paneel geactiveerd",
   "history.reason.payment": "Betaling",

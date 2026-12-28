@@ -185,6 +185,8 @@
   "history.reason.admin_credit": "Khoản ghi có do đơn vị vận hành thực hiện",
   "history.reason.admin_debit": "Khoản ghi nợ do đơn vị vận hành thực hiện",
   "history.reason.deposit": "Nạp EFHC",
+  "history.reason.efhc_credit": "Ghi có EFHC",
+  "history.reason.efhc_debit": "Ghi nợ EFHC",
   "history.reason.exchange_kwh": "Quy đổi kWh",
   "history.reason.panel_purchase": "Kích hoạt tấm năng lượng",
   "history.reason.payment": "Thanh toán",

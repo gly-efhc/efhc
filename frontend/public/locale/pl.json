@@ -185,6 +185,8 @@
   "history.reason.admin_credit": "Uznanie operatora",
   "history.reason.admin_debit": "Obciążenie operatora",
   "history.reason.deposit": "Doładowanie EFHC",
+  "history.reason.efhc_credit": "Dodanie EFHC",
+  "history.reason.efhc_debit": "Odjęcie EFHC",
   "history.reason.exchange_kwh": "Wymiana kWh",
   "history.reason.panel_purchase": "Aktywacja panelu",
   "history.reason.payment": "Płatność",

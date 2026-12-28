@@ -185,6 +185,8 @@
   "history.reason.admin_credit": "ऑपरेटर क्रेडिट",
   "history.reason.admin_debit": "ऑपरेटर डेबिट",
   "history.reason.deposit": "EFHC टॉप-अप",
+  "history.reason.efhc_credit": "EFHC जमा",
+  "history.reason.efhc_debit": "EFHC कटौती",
   "history.reason.exchange_kwh": "kWh विनिमय",
   "history.reason.panel_purchase": "पैनल सक्रियण",
   "history.reason.payment": "भुगतान",

@@ -185,6 +185,8 @@
   "history.reason.admin_credit": "Начисление оператора",
   "history.reason.admin_debit": "Списание оператора",
   "history.reason.deposit": "Пополнение EFHC",
+  "history.reason.efhc_credit": "Начисление EFHC",
+  "history.reason.efhc_debit": "Списание EFHC",
   "history.reason.exchange_kwh": "Обмен kWh",
   "history.reason.panel_purchase": "Активация панели",
   "history.reason.payment": "Платёж",

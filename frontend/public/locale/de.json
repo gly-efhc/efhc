@@ -185,6 +185,8 @@
   "history.reason.admin_credit": "Gutschrift durch Administrator",
   "history.reason.admin_debit": "Abbuchung durch Administrator",
   "history.reason.deposit": "EFHC-Aufladung",
+  "history.reason.efhc_credit": "EFHC-Gutschrift",
+  "history.reason.efhc_debit": "EFHC-Abbuchung",
   "history.reason.exchange_kwh": "kWh-Umtausch",
   "history.reason.panel_purchase": "Panelaktivierung",
   "history.reason.payment": "Zahlung",

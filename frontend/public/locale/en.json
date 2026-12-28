@@ -185,6 +185,8 @@
   "history.reason.admin_credit": "Administrator credit",
   "history.reason.admin_debit": "Administrator debit",
   "history.reason.deposit": "EFHC top-up",
+  "history.reason.efhc_credit": "EFHC credited",
+  "history.reason.efhc_debit": "EFHC debited",
   "history.reason.exchange_kwh": "kWh exchange",
   "history.reason.panel_purchase": "Panel activation",
   "history.reason.payment": "Payment",

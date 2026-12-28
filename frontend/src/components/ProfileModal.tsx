@@ -339,6 +339,13 @@ export function ProfileModal(props: Props) {
   const faqCatalog = faqCatalogState.catalog;
   const reasonLabel = (reason: string): string => {
     const labels: Record<string, string> = {
+      admin_manual_regular_credit: t("history.reason.efhc_credit"),
+      admin_manual_bonus_credit: t("history.reason.efhc_credit"),
+      admin_manual_regular_debit: t("history.reason.efhc_debit"),
+      admin_manual_bonus_debit: t("history.reason.efhc_debit"),
+      panel_protective_reversal: t("history.reason.efhc_debit"),
+      panel_reactivation: t("history.reason.efhc_debit"),
+      admin_force_fulfill_shop_order: t("history.reason.efhc_credit"),
       panel_purchase: t("profile.reason.panel_activation"),
       panel_activation: t("profile.reason.panel_activation"),
       exchange_kwh_to_efhc: t(
