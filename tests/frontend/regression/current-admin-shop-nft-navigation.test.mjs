@@ -28,6 +28,11 @@ test("VIP issuance opens a compact decision without automatic navigation or free
   assert.match(decision, /closeDecision\(\)/);
   assert.match(decision, /const cleanedReason = VIP_DECISION_REASONS\[decision\]/);
   assert.match(decision, /reasonKind !== decision/);
+  assert.doesNotMatch(decision, /buyerWalletLoading|!publicDeliveryWallet/);
+  assert.match(panel, /setReasonKind\(normalizedStatus\(item\) === "PAID_PENDING_MANUAL" \? "issued" : ""\)/);
+  assert.match(panel, /disabled=\{busy \|\| reasonKind === "rejected"\}\s*onClick=\{\(\) => void decide\("issued"\)\}/);
+  assert.match(panel, /requestRef\.current<BuyerWalletProfile>/);
+  assert.doesNotMatch(panel, /\[request, decisionOpen/);
   assert.doesNotMatch(decision, /setSearchInput|setSearchQuery|setFilter|autoOpenNext/);
   assert.doesNotMatch(panel, /GETGEMS_VIP_COLLECTION_URL|Порядок выдачи VIP NFT|autoOpenNextRef|<textarea/);
   assert.match(panel, /data-admin-vip-auto-open-next="false"/);
@@ -40,6 +45,11 @@ test("VIP issuance opens a compact decision without automatic navigation or free
   const style = read("components/admin/AdminVipNftRequestsPanel.module.css");
   assert.match(style, /align-items: center !important/);
   assert.match(style, /background: var\(--efhc-admin-active-plane, #000\) !important/);
+  assert.match(style, /:has\(\.decision\) > :global\(\.efhc-modal-sheet\) \{\s*transform:none!important;/);
+  assert.match(style, /:has\(\.decision\) :global\(\.efhc-modal-header\) \{\s*pointer-events:none;/);
+  assert.match(panel, /data-empty=\{!notice \? "true" : undefined\}/);
+  assert.doesNotMatch(panel, /active: decisionOpen && selectedId/);
+  assert.match(style, /\.queue :global\(button\.efhc-admin-compact-operation-row:is\(:focus,:active,\[data-active="true"\]\)\) \{\s*outline:0!important;/);
 });
 
 test("public VIP recipient preserves account identity and rejects malformed or wrong-chain references", () => {

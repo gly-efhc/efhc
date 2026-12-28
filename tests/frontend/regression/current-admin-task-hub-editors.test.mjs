@@ -1,5 +1,9 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, mkdtempSync, writeFileSync, rmSync, existsSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { execFileSync } from "node:child_process";
+import { pathToFileURL } from "node:url";
 import { stripTypeScriptTypes } from "node:module";
 import { runInNewContext } from "node:vm";
 import { test } from "node:test";
@@ -52,15 +56,46 @@ test("Hub link cards keep position and visibility while their shared modal is op
 });
 
 
-test("Admin Tasks keeps only the task list and compact controls without duplicated indicators", () => {
+test("Admin Tasks mobile geometry uses the active React stylesheet and preserves separate compact rows", (t) => {
   const page = read("frontend/src/pages/admin/tasks.tsx");
-  const css = read("frontend/src/styles/admin-theme03-canon.css");
+  const css = read("frontend/src/styles/admin-primitives.css");
+  assert.match(read("frontend/src/pages/_app.tsx"), /import "\.\.\/styles\/admin-primitives\.css"/);
   assert.doesNotMatch(page, /AdminKpiCard|tasks-summary-|efhc-admin-task-minimal-title|data-admin-task-summary=/);
   assert.match(page, /<AdminPage title="Задания"/);
   assert.match(page, /<Button className="w-full" onClick=\{openCreate\}>Создать<\/Button>/);
   assert.match(page, /data-admin-task-filters/);
   assert.match(page, /data-admin-task-catalog/);
-  assert.match(css, /\.efhc-admin-task-minimal-section \{\s*margin-top:0;\s*padding:0;\s*border:0;/);
+  assert.match(css, /\[data-admin-tasks-surface="minimal-v368"\] \.efhc-admin-task-minimal-section \{[\s\S]*?padding:0!important;\s*border:0!important;/);
+  assert.match(css, /grid-template-areas:"name name" "meta status"/);
+  const chrome = [process.env.CHROME_BIN,"/usr/bin/google-chrome","/usr/bin/google-chrome-stable","/usr/bin/chromium","/usr/bin/chromium-browser"].find(p => p && existsSync(p));
+  if (!chrome) {
+    if (process.env.CI) assert.fail("ADM-06 rendered regression requires the native Chromium executable");
+    t.skip("Native Chromium executable unavailable locally; CI must run the rendered check");
+    return;
+  }
+  const dir = mkdtempSync(join(tmpdir(),"efhc-admin-task-geometry-"));
+  try {
+    const rows = ["Просмотр рекламы","Запустить приложение","Перейти на сайт","Открыть приложение и ознакомиться","Вступить в Telegram группу/канал"];
+    const cards = rows.map((name,i)=>`<article class="efhc-admin-task-minimal-row" data-admin-task-row="${i}" data-admin-primitive="card"><button type="button" class="efhc-admin-task-minimal-open"><span class="efhc-admin-task-minimal-copy"><span class="efhc-admin-task-minimal-name">${name}</span><span class="efhc-admin-task-minimal-meta">0.01000000 EFHCb · выполнено 312</span></span><span class="efhc-admin-task-minimal-status"><span class="efhc-admin-ui-status efhc-admin-ui-tone--active">Активно</span></span></button><details class="efhc-admin-task-more"><summary class="efhc-admin-task-more-button">⋮</summary></details></article>`).join("");
+    const sheets = ["frontend/public/FRONTEND_v866.css","frontend/src/styles/admin-active-palette.css","frontend/src/styles/admin-primitives.css","frontend/public/react-runtime-layout.css","frontend/public/frame-thickness-contract.css"].map(path=>`<style>${read(path).replace(/<\/style/gi,"<\\/style")}</style>`).join("");
+    // Render the exact Admin class/element relationship in a local fixture, not a live user session.
+    const fixture = `<!doctype html><html data-admin-active-color-theme-id="CT-03"><head><meta charset="utf-8"><style>body{margin:8px;font-family:Arial,sans-serif}.efhc-independent-shell{width:100%}</style>${sheets}</head><body><div class="efhc-independent-shell" data-interface-app-mode="admin"><main data-admin-module-root="true"><div class="efhc-admin-shell" data-admin-page-marker="ADM-06" data-admin-theme-surface="true"><div data-admin-tasks-surface="minimal-v368"><section class="efhc-admin-task-minimal-section" data-admin-task-minimal-section><div class="efhc-admin-task-minimal-list" data-admin-task-catalog>${cards}</div></section></div></div></main></div><script>window.addEventListener('load',()=>{const rect=e=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,right:r.right,bottom:r.bottom}};const section=document.querySelector('[data-admin-task-minimal-section]');parent.postMessage({width:innerWidth,border:getComputedStyle(section).borderTopWidth,padding:getComputedStyle(section).paddingTop,rows:[...document.querySelectorAll('[data-admin-task-row]')].map(row=>{const name=row.querySelector('.efhc-admin-task-minimal-name'),meta=row.querySelector('.efhc-admin-task-minimal-meta'),status=row.querySelector('.efhc-admin-task-minimal-status'),menu=row.querySelector('summary'),open=row.querySelector('.efhc-admin-task-minimal-open');return {name:rect(name),meta:rect(meta),status:rect(status),menu:rect(menu),row:rect(row),display:getComputedStyle(open).display,align:getComputedStyle(open).textAlign}})},'*')});</script></body></html>`;
+    writeFileSync(join(dir,"frame.html"), fixture);
+    writeFileSync(join(dir,"index.html"), '<!doctype html><meta charset="utf-8"><pre id="result"></pre><script>const rows=[];window.addEventListener("message",e=>{if(e.data&&e.data.rows){rows.push(e.data);document.getElementById("result").textContent=JSON.stringify(rows)}});</script>'+[320,360,390,430].map(w=>`<iframe width="${w}" height="800" src="frame.html"></iframe>`).join(""));
+    const html = execFileSync(chrome, ["--headless","--no-sandbox","--disable-gpu","--disable-dev-shm-usage","--disable-background-networking","--allow-file-access-from-files","--virtual-time-budget=4000","--dump-dom",pathToFileURL(join(dir,"index.html")).href], {encoding:"utf8",timeout:30000,maxBuffer:8*1024*1024,stdio:["ignore","pipe","ignore"]});
+    const encoded = html.match(/<pre id="result">([^<]+)<\/pre>/)?.[1];
+    assert.ok(encoded,"ADM-06 geometry fixture did not render");
+    const measured=JSON.parse(encoded).sort((a,b)=>a.width-b.width);
+    assert.deepEqual(measured.map(x=>x.width),[320,360,390,430]);
+    for (const result of measured) {
+      assert.equal(result.border,"0px"); assert.equal(result.padding,"0px");
+      assert.equal(result.rows.length,rows.length);
+      for(const row of result.rows){
+        assert.equal(row.display,"grid"); assert.equal(row.align,"left");
+        assert.ok(row.name.bottom<=row.meta.y+1 && row.meta.right<=row.status.x+1 && row.status.right<=row.menu.x+1 && row.menu.right<=row.row.right+1,JSON.stringify({width:result.width,row}));
+      }
+    }
+  } finally { rmSync(dir,{recursive:true,force:true}); }
 });
 
 test("Admin Tasks card opens the existing editor while its separate menu retains all actions", () => {
