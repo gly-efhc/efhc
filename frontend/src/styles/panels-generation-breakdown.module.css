@@ -8,11 +8,11 @@
   white-space: nowrap !important;
   overflow-wrap: normal !important;
   word-break: normal !important;
-  /* Do not inherit the legacy single-tariff template’s compact value size. */
-  font-size: clamp(.875rem, 4.3vw, 1.0625rem);
+  /* One moderate scale for the three mixed rows. Never individually shrink a value. */
+  font-size: clamp(12px, 3.2vw, 13px);
   font-variant-numeric: tabular-nums lining-nums;
-  line-height: 1.25rem;
-  letter-spacing: normal;
+  line-height: 1.25;
+  letter-spacing: -.02em;
 }
 .mixedHero[data-panels-generation-mode="mixed"] :global(.panels-stat-value),
 .mixedHero[data-panels-generation-mode="mixed"] :global(.efhc-game-stat_value) {
@@ -39,12 +39,14 @@
 .mixedHero:is([data-ph="PH-01"],[data-ph="PH-21"],[data-ph="PH-22"])
   :global(.efhc-game-stat) {
   display: grid !important;
-  grid-template-columns: minmax(0,.85fr) minmax(0,1.15fr) !important;
+  grid-template-columns: minmax(0,1fr) max-content !important;
   align-items: center;
   gap: .3rem;
 }
 .mixedHero:is([data-ph="PH-01"],[data-ph="PH-21"],[data-ph="PH-22"])
   :global(.efhc-game-stat_value) {
+  width: max-content;
+  justify-self: end;
   text-align: end;
 }
 /* The two original top cells share width; the combined total keeps the
@@ -63,12 +65,14 @@
 .mixedHero:is([data-ph="PH-02"],[data-ph="PH-03"],[data-ph="PH-04"],[data-ph="PH-10"])
   :global(.panels-stat:last-child) {
   display: grid;
-  grid-template-columns: minmax(0,.85fr) minmax(0,1.15fr);
+  grid-template-columns: minmax(0,1fr) max-content;
   align-items: center;
   gap: .3rem;
 }
 .mixedHero:is([data-ph="PH-02"],[data-ph="PH-03"],[data-ph="PH-04"],[data-ph="PH-10"])
   :global(.panels-stat:last-child .panels-stat-value) {
+  width: max-content;
+  justify-self: end;
   text-align: end;
   margin-top: 0;
 }
@@ -96,4 +100,31 @@
 }
 .mixedHero[data-ph="PH-12"] :global(.panels-stat:nth-child(n+2) .panels-stat-value) {
   text-align: start;
+}
+
+/* Let captions wrap instead of compressing the rate. Only the two inner
+ * tracks of these already-horizontal metric rows adapt. */
+.mixedHero:is([data-ph="PH-01"],[data-ph="PH-21"],[data-ph="PH-22"])
+  :global(.efhc-game-stat:has(> [data-metric-fit="full"])),
+.mixedHero:is([data-ph="PH-02"],[data-ph="PH-03"],[data-ph="PH-04"],[data-ph="PH-10"])
+  :global(.panels-stat:last-child:has(> [data-metric-fit="full"])) {
+  grid-template-columns: minmax(0,1fr) !important;
+}
+
+/* Narrow two-column templates keep their frames and vertical rhythm;
+ * reclaim inner padding for the full eight-place amount + unit. */
+@media (max-width: 360px) {
+  .mixedHero:is([data-ph="PH-02"],[data-ph="PH-03"],[data-ph="PH-04"],[data-ph="PH-10"])
+    :global(.panels-stat:nth-child(-n+2)) {
+    padding-inline: .28rem !important;
+  }
+  .mixedHero[data-ph="PH-12"] :global(.panels-stats) {
+    grid-template-columns: minmax(0,.96fr) minmax(0,1.04fr) !important;
+  }
+  .mixedHero[data-ph="PH-12"] :global(.panels-stats::before) {
+    left: 48% !important;
+  }
+  .mixedHero[data-ph="PH-12"] :global(.panels-stat) {
+    padding-inline: .24rem !important;
+  }
 }

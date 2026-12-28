@@ -154,25 +154,25 @@ export async function verifyAdaptivePanelContents({browser,base,settingsKey}) {
   };
   for(const ph of canon.REGISTRY.PH){
    const hero=await fixture(ph,"mixed");
-   for(const width of [320,390]){
+   for(const width of [320,360,390]){
     await page.setViewportSize({width,height:844});
-    // The resize observer fits the full value and unit into the allocated cell.
+    // Wait for layout and font rendering of the actual compiled app.
     await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
     const output=await hero.evaluate(e=>{
      const values=[...e.querySelectorAll('[data-panel-metric]')];
      const rows=Object.fromEntries(values.map(n=>[n.dataset.panelMetric,n.closest('.panels-stat,.efhc-game-stat').textContent.replace(/\s+/g,' ').trim()]));
-     const clip=[], wrapped=[], tooSmall=[];
+     const clip=[], wrapped=[], sizeErrors=[], fontSizes=[];
      for(const node of values){
       const cell=node.closest('.panels-stat,.efhc-game-stat');
       const box=cell.getBoundingClientRect();
       const rateRange=document.createRange();rateRange.selectNodeContents(node);
       const rateRects=[...rateRange.getClientRects()];
       if(rateRects.length!==1)wrapped.push(node.dataset.panelMetric);
-      // A legacy inherited 8–10px value can pass no-wrap yet still be tiny.
-      // Require a readable base wherever the actual value cell has room.
+      // Bound both ends of the visual scale, and verify all three values
+      // rather than excusing a tiny number because its column is too narrow.
       const px=parseFloat(getComputedStyle(node).fontSize);
-      const requiredAt13=rateRange.getBoundingClientRect().width*13/px;
-      if(px<13 && requiredAt13<=node.clientWidth-1)tooSmall.push({metric:node.dataset.panelMetric,width:node.clientWidth,px,requiredAt13});
+      fontSizes.push(px);
+      if(px<11.99 || px>13.01)sizeErrors.push({metric:node.dataset.panelMetric,width:node.clientWidth,px});
       const walk=document.createTreeWalker(cell,NodeFilter.SHOW_TEXT);
       let text;
       while((text=walk.nextNode())){
@@ -181,15 +181,24 @@ export async function verifyAdaptivePanelContents({browser,base,settingsKey}) {
        for(const rect of range.getClientRects())if(rect.left<box.left-1||rect.right>box.right+1||rect.top<box.top-1||rect.bottom>box.bottom+1)clip.push(text.textContent);
       }
      }
-     return {rows,clip,wrapped,tooSmall,cells:e.querySelectorAll('.panels-stat,.efhc-game-stat').length};
+     return {rows,clip,wrapped,sizeErrors,fontSizes,cells:e.querySelectorAll('.panels-stat,.efhc-game-stat').length};
     });
+    const artifactDir=process.env.EFHC_PARITY_ARTIFACTS;
+    const typographyFailed=output.clip.length||output.wrapped.length||output.sizeErrors.length||
+      Math.max(...output.fontSizes)-Math.min(...output.fontSizes)>=0.15;
+    if(artifactDir&&(width===360||typographyFailed)){
+      await fs.mkdir(artifactDir,{recursive:true});
+      await hero.screenshot({path:`${artifactDir}/panel-mixed-${ph}-${width}.png`});
+    }
     assert.equal(output.cells,3,`${ph}/${width} existing metric frames`);
     assert.match(output.rows.base,/BASE.*12.*0\.00008304 kWh\/s/);
     assert.match(output.rows.vip,/VIP.*100.*0\.00074100 kWh\/s/);
     assert.match(output.rows.total,/Всего.*112.*0\.00082404 kWh\/s/);
     assert.deepEqual(output.clip,[],`${ph}/${width} no metric text crosses frame`);
     assert.deepEqual(output.wrapped,[],`${ph}/${width} number and kWh/s on one line`);
-    assert.deepEqual(output.tooSmall,[],`${ph}/${width} rates do not inherit unreadably small text despite available width`);
+    console.log(`PANELS_MIXED_TYPE ${ph}/${width} ${JSON.stringify({sizes:output.fontSizes,clip:output.clip,wrapped:output.wrapped})}`);
+    assert.deepEqual(output.sizeErrors,[],`${ph}/${width} font range 12–13px`);
+    assert.ok(Math.max(...output.fontSizes)-Math.min(...output.fontSizes)<0.15,`${ph}/${width} equal tier and total font sizes`);
    }
   }
   // Keep the selected identifier while the actual rates switch.

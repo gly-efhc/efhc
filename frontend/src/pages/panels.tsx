@@ -38,48 +38,9 @@ const PANELS_ROUTE_STATIC_GUARD = {
   portfolio: "/panels/portfolio",
 } as const;
 
-/** Only the mixed projection uses measured single-line amount text. */
+/** A shared, bounded size follows the mixed metric layout, not each cell. */
 function MixedPanelRate({ metric, value }: { metric: string; value: string }) {
-  const ref = useRef<HTMLSpanElement>(null);
-  useEffect(() => {
-    const node = ref.current;
-    if (!node) return;
-    let frame = 0;
-    let lastWidth = 0;
-    let disposed = false;
-    const fit = () => {
-      frame = 0;
-      const width = node.clientWidth;
-      if (!width) return;
-      lastWidth = width;
-      node.style.removeProperty("font-size");
-      const size = parseFloat(getComputedStyle(node).fontSize);
-      const range = document.createRange();
-      range.selectNodeContents(node);
-      const textWidth = range.getBoundingClientRect().width;
-      if (textWidth > width - 1 && size > 0) {
-        node.style.fontSize = size * (width - 1) / textWidth + "px";
-      }
-    };
-    const schedule = () => {
-      if (!disposed && !frame) frame = requestAnimationFrame(fit);
-    };
-    const observer = typeof ResizeObserver === "undefined" ? undefined :
-      new ResizeObserver(() => { if (node.clientWidth !== lastWidth) schedule(); });
-    observer?.observe(node);
-    window.addEventListener("resize", schedule);
-    document.fonts?.addEventListener("loadingdone", schedule);
-    schedule();
-    return () => {
-      disposed = true;
-      observer?.disconnect();
-      window.removeEventListener("resize", schedule);
-      document.fonts?.removeEventListener("loadingdone", schedule);
-      if (frame) cancelAnimationFrame(frame);
-      node.style.removeProperty("font-size");
-    };
-  }, [value]);
-  return <span ref={ref} className={generationStyles.rate} data-panel-metric={metric}>{value}</span>;
+  return <span className={generationStyles.rate} data-panel-metric={metric}>{value}</span>;
 }
 
 function groupCountLabel(count: number, lang: string, t: (key: string) => string) {
