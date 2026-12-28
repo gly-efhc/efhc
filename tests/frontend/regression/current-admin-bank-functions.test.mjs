@@ -25,6 +25,30 @@ test("One Bank modal preserves confirmation, session and actual Mint/Burn reques
   assert.match(source, /ensureAdminBankMutationRequest\(\{ amount, reason: reason.trim\(\) \}\)/);
   assert.match(source, /"POST", \{ idempotencyKey, body, beforeSend: current \}/);
   assert.match(source, /if \(!result.ok\) throw/);
+  // Qualified copy and the actual confirmation gate are operation-specific.
+  const declarations = source.match(/^const (?:MINT|BURN)_(?:CONFIRM_PHRASE|DEFAULT_REASON) = .*;$/gm);
+  assert.equal(declarations?.length, 4);
+  const readySource = source.slice(source.indexOf("  const CONFIRM_PHRASE ="), source.indexOf("\n  function open("));
+  const openSource = source.slice(source.indexOf("  function open("), source.indexOf("\n  function back("));
+  for (const mode of ["mint", "burn"]) {
+    const ownPhrase = mode === "mint" ? "ПОДТВЕРЖДАЮ ПЛАНОВУЮ ЭМИССИЮ" : "ПОДТВЕРЖДАЮ АВАРИЙНУЮ ОПЕРАЦИЮ";
+    const otherPhrase = mode === "mint" ? "ПОДТВЕРЖДАЮ АВАРИЙНУЮ ОПЕРАЦИЮ" : "ПОДТВЕРЖДАЮ ПЛАНОВУЮ ЭМИССИЮ";
+    let defaultReason = null, confirmReset = false;
+    const setup = {
+      mode, busyRef: {current:false}, bank: {}, current:()=>true,
+      setMode:()=>{}, setReason:v=>{defaultReason=v;}, setConfirm:v=>{confirmReset=v==="";},
+      setIdempotencyKey:()=>{}, newIdempotencyKey:()=>"new-key", setMessage:()=>{}, setError:()=>{},
+    };
+    runInNewContext(stripTypeScriptTypes(declarations.join("\n")+"\n"+openSource)+"\nopen(mode);",setup);
+    assert.equal(defaultReason,mode==="mint"?"Плановая эмиссия EFHC":"Аварийная корректировка запаса Банка EFHC");
+    assert.equal(confirmReset,true);
+    for (const phrase of ["",otherPhrase,ownPhrase]) {
+      const ctx={mode,bank:{},current:()=>true,projected:"1.00000000",amount:"1",reason:defaultReason,confirm:phrase,idempotencyKey:"fixture"};
+      assert.equal(runInNewContext(stripTypeScriptTypes(declarations.join("\n")+"\n"+readySource)+"\nready;",ctx),phrase===ownPhrase);
+    }
+  }
+  assert.ok(source.includes("Mint — плановая эмиссия"));
+  assert.ok(source.includes("Плановая эмиссия выполнена."));
   // Execute the actual handler up to its network boundary. No live financial write.
   const validators = read("lib/api/generated/adminSeamValidators.ts");
   const schemaText = validators.match(/export const AdminBankMutationRequestSchema = z\.object\(\{[\s\S]*?\}\);/)[0];
