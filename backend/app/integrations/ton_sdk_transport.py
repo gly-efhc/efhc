@@ -158,6 +158,16 @@ class ToncenterSdkReader:
             collection_address=[collection], limit=limit, offset=offset,
         ))
 
+    async def nft_transfer_actions(self, tx_hash: str) -> dict[str, Any]:
+        """Read the decoded NFT action for the supplied transaction ID."""
+        import base64
+        from app.integrations.ton_sdk_evidence import hash_bytes
+
+        encoded = base64.b64encode(hash_bytes(tx_hash)).decode("ascii")
+        return _raw_page(await self._client.v3.actions.get_actions(
+            tx_hash=[encoded], action_type=["nft_transfer", "nft_purchase"], limit=100,
+        ))
+
     async def nft_transfers_page(
         self, collection: str, *, limit: int, offset: int,
         start_utime: int, end_utime: int,

@@ -14,6 +14,10 @@ from typing import Any, Literal
 
 from app.services import nft_check_service, shop_service
 from app.services.admin.admin_logging import AdminLogger
+from app.core.config_core import get_settings
+from app.integrations.ton_sdk_transport import open_toncenter_reader
+from app.lib.ton_address import TonAddressError, canonicalize_ton_address
+from app.lib.ton_tx_hash import tx_hash_identity
 from app.crud.admin import admin_vip_nft_crud as crud
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -178,6 +182,50 @@ async def list_vip_nft_requests(
     }
 
 
+async def verify_nft_delivery_recipient(
+    db: AsyncSession, *, global_id: int, extra: dict[str, Any], transaction_id: str | None,
+) -> None:
+    """Compare the provider's actual NFT recipient to the order's wallet."""
+    _, _, tx_hash = tx_hash_identity(transaction_id or "")
+    if tx_hash is None:
+        raise ValueError("NFT_REQUEST_TRANSACTION_ID_INVALID")
+    raw_wallet = str(extra.get("delivery_wallet_address") or extra.get("payer_wallet_address") or "").strip()
+    if not raw_wallet:
+        try:
+            raw_wallet = await shop_service.verified_vip_delivery_wallet(db, global_id=global_id)
+        except ValueError as exc:
+            raise ValueError("NFT_REQUEST_RECIPIENT_UNAVAILABLE") from exc
+    try:
+        expected = canonicalize_ton_address(raw_wallet)
+    except TonAddressError as exc:
+        raise ValueError("NFT_REQUEST_RECIPIENT_UNAVAILABLE") from exc
+
+    settings = get_settings()
+    try:
+        async with open_toncenter_reader(
+            network="testnet" if settings.TON_NETWORK == "testnet" else "mainnet",
+            api_key=settings.TONCENTER_API_KEY, timeout=8.0,
+        ) as reader:
+            page = await reader.nft_transfer_actions(tx_hash)
+    except Exception as exc:
+        raise ValueError("NFT_REQUEST_TRANSACTION_UNAVAILABLE") from exc
+    recipients: set[str] = set()
+    for action in page.get("actions") or []:
+        if not isinstance(action, dict) or action.get("type") not in {"nft_transfer", "nft_purchase"} or action.get("success") is not True:
+            continue
+        details = action.get("details")
+        if not isinstance(details, dict):
+            continue
+        try:
+            recipients.add(canonicalize_ton_address(details.get("new_owner") or ""))
+        except TonAddressError:
+            continue
+    if not recipients:
+        raise ValueError("NFT_REQUEST_TRANSACTION_NOT_FOUND")
+    if expected not in recipients:
+        raise ValueError("NFT_REQUEST_WRONG_RECIPIENT")
+
+
 async def decide_vip_nft_request(
     db: AsyncSession,
     *,
@@ -225,6 +273,10 @@ async def decide_vip_nft_request(
     extra = row.get("extra") or {}
     if not isinstance(extra, dict):
         extra = {}
+    if decision == "issued":
+        await verify_nft_delivery_recipient(
+            db, global_id=int(row["global_id"]), extra=extra, transaction_id=delivery_hash,
+        )
     now = datetime.now(UTC).isoformat()
     extra = dict(extra)
     extra["nft_delivery"] = {

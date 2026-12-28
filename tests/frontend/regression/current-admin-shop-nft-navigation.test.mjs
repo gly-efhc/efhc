@@ -21,6 +21,10 @@ test("VIP issuance opens a compact decision without automatic navigation or free
   const decision = panel.split("async function decide(decision: DecisionKind)")[1]
     .split("\n  async function resolveAuditWallets")[0];
   assert.match(decision, /await load\(\)/);
+  assert.match(decision, /NFT_REQUEST_WRONG_RECIPIENT: "Неправильный получатель"/);
+  assert.match(decision, /finally \{\s*deciding\.current = false;\s*setBusy\(false\)/);
+  assert.match(panel, /<span className=\{styles\.label\}>ID транзакции<\/span>/);
+  assert.doesNotMatch(panel, /Хеш передачи NFT/);
   assert.match(decision, /closeDecision\(\)/);
   assert.match(decision, /const cleanedReason = VIP_DECISION_REASONS\[decision\]/);
   assert.match(decision, /reasonKind !== decision/);
