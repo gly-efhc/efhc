@@ -108,6 +108,11 @@ export default function PanelsPage(props: {
       value: effectiveDisplay,
     },
   ] : [];
+  // OWNER: visible template 6 uses physical PH-12. Swap the first and last
+  // mixed metric only; VIP and the single-tariff presentation stay unchanged.
+  const heroMixedRows = heroSurface.selection === "PH-06" && mixedContent
+    ? [mixedRows[2], mixedRows[1], mixedRows[0]]
+    : mixedRows;
   const generationTier = profile?.is_vip ? "VIP" : "BASE";
   const activating = activationMutation.isPending;
   const [pendingPurchaseKey, setPendingPurchaseKey] = useState<string | null>(null);
@@ -235,7 +240,7 @@ export default function PanelsPage(props: {
             ) : null}
           </div>
           <div className="panels-stats">
-            {mixedContent ? mixedRows.map(row => (
+            {mixedContent ? heroMixedRows.map(row => (
               <div className="panels-stat" key={row.metric}>
                 <div ref={fitMetricLabel} className="panels-stat-label">{row.label}</div>
                 <div className="panels-stat-value panels-number">

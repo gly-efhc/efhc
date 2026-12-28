@@ -138,18 +138,21 @@
   }
 }
 
-/* PH-06 keeps the same three frames at medium phone widths too. The
- * rendered 390px case needs the same inner width reservation as 320/360. */
+/* Visible template PH-06 resolves to physical PH-12. At 390px the
+ * rendered case needs the same inner width reservation as 320/360. */
 @media (min-width: 361px) and (max-width: 420px) {
-  .mixedHero[data-ph="PH-06"] :global(.panels-stats) {
+  .mixedHero:is([data-ph="PH-06"],[data-ph="PH-12"]) :global(.panels-stats) {
     grid-template-columns: repeat(2,minmax(0,1fr)) !important;
     column-gap: .20rem !important;
     padding-inline: .14rem !important;
   }
-  .mixedHero[data-ph="PH-06"] :global(.panels-stat) {
+  .mixedHero[data-ph="PH-12"] :global(.panels-stats::before) {
+    left: 50% !important;
+  }
+  .mixedHero:is([data-ph="PH-06"],[data-ph="PH-12"]) :global(.panels-stat) {
     padding-inline: .10rem !important;
   }
-  .mixedHero[data-ph="PH-06"] :global(.panels-stat:first-child .panels-stat-value) {
+  .mixedHero:is([data-ph="PH-06"],[data-ph="PH-12"]) :global(.panels-stat:first-child .panels-stat-value) {
     text-align: center;
   }
 }

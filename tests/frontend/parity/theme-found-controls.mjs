@@ -182,7 +182,8 @@ export async function verifyAdaptivePanelContents({browser,base,settingsKey}) {
        for(const rect of range.getClientRects())if(rect.left<box.left-1||rect.right>box.right+1||rect.top<box.top-1||rect.bottom>box.bottom+1)clip.push(text.textContent);
       }
      }
-     return {rows,clip,wrapped,sizeErrors,fontSizes,cells:e.querySelectorAll('.panels-stat,.efhc-game-stat').length};
+     const positions=Object.fromEntries(values.map(n=>{const box=n.closest('.panels-stat,.efhc-game-stat').getBoundingClientRect();return [n.dataset.panelMetric,{left:box.left,top:box.top,right:box.right,bottom:box.bottom}]}));
+     return {rows,positions,order:values.map(n=>n.dataset.panelMetric),clip,wrapped,sizeErrors,fontSizes,cells:e.querySelectorAll('.panels-stat,.efhc-game-stat').length};
     });
     const artifactDir=process.env.EFHC_PARITY_ARTIFACTS;
     const typographyFailed=output.clip.length||output.wrapped.length||output.sizeErrors.length||
@@ -191,9 +192,14 @@ export async function verifyAdaptivePanelContents({browser,base,settingsKey}) {
       await fs.mkdir(artifactDir,{recursive:true});
       await hero.screenshot({path:`${artifactDir}/panel-mixed-${ph}-${width}.png`});
     }
-    console.log(`PANELS_MIXED_TYPE ${ph}/${width} ${JSON.stringify({sizes:output.fontSizes,clip:output.clip,wrapped:output.wrapped})}`);
+    console.log(`PANELS_MIXED_TYPE ${ph}/${width} ${JSON.stringify({sizes:output.fontSizes,order:output.order,clip:output.clip,wrapped:output.wrapped})}`);
     try {
     assert.equal(output.cells,3,`${ph}/${width} existing metric frames`);
+    assert.deepEqual(output.order,ph==="PH-06"?["total","vip","base"]:["base","vip","total"],`${ph}/${width} OWNER mixed metric order`);
+    if(ph==="PH-06"){
+      const {total,vip,base}=output.positions;
+      assert.ok(total.right<=vip.left+1&&total.right<=base.left+1&&vip.top<base.top,`${ph}/${width} total left, VIP above BASE on right`);
+    }
     assert.match(output.rows.base,/BASE.*12.*0\.00008304 kWh\/s/);
     assert.match(output.rows.vip,/VIP.*100.*0\.00074100 kWh\/s/);
     assert.match(output.rows.total,/Всего.*112.*0\.00082404 kWh\/s/);
