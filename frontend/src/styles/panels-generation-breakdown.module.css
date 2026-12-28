@@ -118,13 +118,22 @@
     :global(.panels-stat:nth-child(-n+2)) {
     padding-inline: .28rem !important;
   }
-  .mixedHero[data-ph="PH-12"] :global(.panels-stats) {
-    grid-template-columns: minmax(0,.96fr) minmax(0,1.04fr) !important;
+  /* The left lens and two right cells of the asymmetric templates remain.
+   * At 320px the measured PH-06 rate crossed its narrow left border:
+   * reserve equal interior tracks, reduce the gap and horizontal padding,
+   * and keep the entire value at the shared readable font size. */
+  .mixedHero:is([data-ph="PH-06"],[data-ph="PH-12"]) :global(.panels-stats) {
+    grid-template-columns: repeat(2,minmax(0,1fr)) !important;
+    column-gap: .20rem !important;
+    padding-inline: .14rem !important;
   }
   .mixedHero[data-ph="PH-12"] :global(.panels-stats::before) {
-    left: 48% !important;
+    left: 50% !important;
   }
-  .mixedHero[data-ph="PH-12"] :global(.panels-stat) {
-    padding-inline: .24rem !important;
+  .mixedHero:is([data-ph="PH-06"],[data-ph="PH-12"]) :global(.panels-stat) {
+    padding-inline: .10rem !important;
+  }
+  .mixedHero:is([data-ph="PH-06"],[data-ph="PH-12"]) :global(.panels-stat:first-child .panels-stat-value) {
+    text-align: center;
   }
 }

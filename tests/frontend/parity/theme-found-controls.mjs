@@ -152,6 +152,7 @@ export async function verifyAdaptivePanelContents({browser,base,settingsKey}) {
    await hero.waitFor({state:'visible',timeout:16000});
    return hero;
   };
+  const typographyFailures=[];
   for(const ph of canon.REGISTRY.PH){
    const hero=await fixture(ph,"mixed");
    for(const width of [320,360,390]){
@@ -190,17 +191,22 @@ export async function verifyAdaptivePanelContents({browser,base,settingsKey}) {
       await fs.mkdir(artifactDir,{recursive:true});
       await hero.screenshot({path:`${artifactDir}/panel-mixed-${ph}-${width}.png`});
     }
+    console.log(`PANELS_MIXED_TYPE ${ph}/${width} ${JSON.stringify({sizes:output.fontSizes,clip:output.clip,wrapped:output.wrapped})}`);
+    try {
     assert.equal(output.cells,3,`${ph}/${width} existing metric frames`);
     assert.match(output.rows.base,/BASE.*12.*0\.00008304 kWh\/s/);
     assert.match(output.rows.vip,/VIP.*100.*0\.00074100 kWh\/s/);
     assert.match(output.rows.total,/Всего.*112.*0\.00082404 kWh\/s/);
     assert.deepEqual(output.clip,[],`${ph}/${width} no metric text crosses frame`);
     assert.deepEqual(output.wrapped,[],`${ph}/${width} number and kWh/s on one line`);
-    console.log(`PANELS_MIXED_TYPE ${ph}/${width} ${JSON.stringify({sizes:output.fontSizes,clip:output.clip,wrapped:output.wrapped})}`);
     assert.deepEqual(output.sizeErrors,[],`${ph}/${width} font range 12–13px`);
     assert.ok(Math.max(...output.fontSizes)-Math.min(...output.fontSizes)<0.15,`${ph}/${width} equal tier and total font sizes`);
+    } catch(error) {
+     typographyFailures.push({ph,width,message:error.message,output});
+    }
    }
   }
+  assert.deepEqual(typographyFailures,[],"All mixed tariffs fit the actual frames at all three widths");
   // Keep the selected identifier while the actual rates switch.
   for(const [mode,rate] of [["base","0.00000692"],["vip","0.00000741"],["vip-base","0.00000692"],["zero","0.00000741"]]){
    const single=await fixture("PH-06",mode);
@@ -209,6 +215,6 @@ export async function verifyAdaptivePanelContents({browser,base,settingsKey}) {
   }
   await fixture("PH-06","mixed");
 
-  console.log('PANELS_ADAPTIVE_GENERATION_PASS ph='+canon.REGISTRY.PH.length+' widths=2');
+  console.log('PANELS_ADAPTIVE_GENERATION_PASS ph='+canon.REGISTRY.PH.length+' widths=3');
  } finally {await ctx.close();}
 }
