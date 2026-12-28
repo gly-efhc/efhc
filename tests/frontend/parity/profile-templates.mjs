@@ -295,6 +295,17 @@ export async function verifyProfileSquareControls(args){
    await page.locator('[data-profile-tab="history"]').click();
    await page.locator('[data-profile-content="history"]').waitFor({state:'visible'});
    await corners(page,profileTabs,'square',4);
+   const more=page.locator('#profilePage button[data-history-load-more="true"]');
+   await more.waitFor({state:'visible'});
+   const material=await more.evaluate(button=>{
+    const expected=document.createElement("span");
+    expected.style.backgroundColor="var(--efhc-user-soft-inset,color-mix(in srgb,#000000 95%,var(--efhc-ct-accent) 5%))";
+    button.parentElement.append(expected);
+    try{return {actual:getComputedStyle(button).backgroundColor,expected:getComputedStyle(expected).backgroundColor,image:getComputedStyle(button).backgroundImage};}
+    finally{expected.remove();}
+   });
+   assert.equal(material.actual,material.expected,theme+" actual Balance load-more backing");
+   assert.equal(material.image,"none",theme+" no extra gradient");
    await page.locator('[data-profile-tab="profile"]').click();
    await page.locator('[data-profile-content="profile"]').waitFor({state:'visible'});
   }
