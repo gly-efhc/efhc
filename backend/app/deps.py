@@ -176,6 +176,24 @@ async def require_idempotency_key_header_only(
     return hashlib.sha256(value.encode("utf-8")).hexdigest()
 
 
+async def require_payout_reservation_key(
+    idempotency_key: str | None = Header(
+        default=None, convert_underscores=False, alias="Idempotency-Key",
+    ),
+) -> str:
+    """Exact server-issued payout reservation digest, not a new client nonce.
+
+    Only the payout-evidence continuation uses this. Its authenticated
+    service still checks the exact reservation, actor and payout reference.
+    """
+    value = validate_raw_idempotency_key(
+        idempotency_key, required_detail="Idempotency-Key обязателен",
+    )
+    if len(value) != 64 or any(ch not in "0123456789abcdef" for ch in value):
+        raise HTTPException(status_code=400, detail="WITHDRAWAL_PAYOUT_RESERVATION_KEY_INVALID")
+    return value
+
+
 async def accept_idempotency_key(
     idempotency_key: str | None = Header(
         default=None,
