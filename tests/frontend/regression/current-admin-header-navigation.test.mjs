@@ -51,11 +51,13 @@ test("OWNER Admin title and urgent queue controls share one horizontal row",()=>
  assert.match(section,/grid-template-columns:minmax\(0,1fr\) minmax\(0,1fr\)/);
  assert.match(section,/grid-row:1;\s*grid-column:2;\s*display:flex;\s*flex-direction:row/);
 });
-test("OWNER payout decision opens its complete existing body independent of transient stable viewport",()=>{
+test("OWNER shared USER and Admin modal bodies ignore transient Telegram stable height",()=>{
  const page=read("pages/admin/withdrawals.tsx");
  const css=read("styles/admin-primitives.css");
+ const global=read("styles/globals.css");
  assert.match(page,/surface="admin-withdraw-decision"\s*open=\{decisionOpen && selected !== null && pending === null\}/);
- const rule=css.split("/* OWNER Q1406:")[1];
- assert.match(rule,/data-modal-surface="admin-withdraw-decision"[\s\S]*?max-block-size:min\(86dvh,calc\(100dvh/);
- assert.doesNotMatch(rule,/tg-viewport-stable-height/);
+ assert.match(css,/max-block-size:var\(--efhc-modal-visible-cap,86vh\)!important/);
+ assert.doesNotMatch(css,/tg-viewport-stable-height/);
+ assert.match(global,/--efhc-modal-visible-cap: min\(86dvh, calc\(100dvh/);
+ assert.match(global,/max-height: calc\(var\(--efhc-modal-visible-cap, 86vh\) - 4rem\)/);
 });
