@@ -136,12 +136,12 @@ export function AdminBankFunctionsModal({ owner, onClose, onSuccess }: {
         {loading ? <p role="status">Загрузка баланса…</p> : null}
         {!loading && !bank ? <Button variant="secondary" onClick={() => void loadBank()} disabled={busy}>Обновить</Button> : null}
         {mode === null ? (
-          <div className="grid grid-cols-2 gap-2" data-admin-emergency-actions="v363">
+          <div className="grid grid-cols-2 gap-2" data-admin-emergency-actions="true">
             <Button variant="secondary" disabled={!bank || busy} onClick={() => open("mint")}>Mint</Button>
             <Button variant="secondary" disabled={!bank || busy} onClick={() => open("burn")}>Burn</Button>
           </div>
         ) : (
-          <div className="grid gap-3" data-admin-prompt-marker="emergency-v363">
+          <div className="grid gap-3" data-admin-prompt-marker="bank-functions">
             <strong>{mode === "mint" ? "Mint — увеличить запас" : "Burn — уменьшить запас"}</strong>
             <div className="grid gap-1">
               <span className="text-xs efhc-text-muted">Расчётный баланс после операции</span>

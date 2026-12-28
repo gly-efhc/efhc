@@ -10,6 +10,7 @@
   .efhc-independent-shell[data-interface-app-mode="admin"] #adminUsersPage[data-admin-page-marker="ADM-01"],
   .efhc-admin-shell[data-admin-page-marker="ADM-02"],
   .efhc-independent-shell[data-interface-app-mode="admin"] #adminBankPage[data-admin-page-marker="ADM-02"],
+  .efhc-modal-overlay:has([data-admin-bank-functions="true"]),
   .efhc-admin-shell[data-admin-page-marker="ADM-03"],
   .efhc-independent-shell[data-interface-app-mode="admin"] #adminWithdrawalsPage[data-admin-page-marker="ADM-03"],
   .efhc-admin-shell[data-admin-page-marker="ADM-04"],
@@ -38,12 +39,7 @@
   .efhc-admin-shell:has([data-admin-system-route="/admin/system"]),
   .efhc-independent-shell[data-interface-app-mode="admin"] #adminDetailPage[data-admin-page-marker="ADM-15"],
   .efhc-admin-shell:has([data-admin-api-workbench-surface="v352"]),
-  .efhc-independent-shell[data-interface-app-mode="admin"] #adminApiWorkbenchPage[data-admin-page-marker="ADM-16"],
-  .efhc-admin-shell:has([data-admin-system-route="/admin/diagnostics"]),
-  .efhc-independent-shell[data-interface-app-mode="admin"] #adminDetailPage[data-admin-page-marker="ADM-15"],
-  .efhc-admin-shell[data-admin-page-marker="ADM-19"],
-  .efhc-independent-shell[data-interface-app-mode="admin"] #adminDetailPage[data-admin-page-marker="ADM-19"],
-  .efhc-modal-overlay:has([data-admin-prompt-marker="emergency-v363"]) {
+  .efhc-independent-shell[data-interface-app-mode="admin"] #adminApiWorkbenchPage[data-admin-page-marker="ADM-16"] {
     --efhc-admin-canon-canvas:rgba(7,10,18,.98);
     --efhc-admin-canon-page:rgba(12,10,24,.98);
     --efhc-admin-canon-chrome:rgba(12,10,24,.98);
