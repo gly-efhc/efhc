@@ -112,3 +112,46 @@
   font-weight: 700;
   line-height: 1.1;
 }
+
+/* Q1434: only the VIP decision portal and its own queue are affected. */
+:global(.efhc-modal-overlay[data-modal-portal="body"]):has(.decision) > :global(.efhc-modal-sheet) {
+  transform:none!important;
+}
+:global(.efhc-modal-overlay[data-modal-portal="body"]):has(.decision) :global(.efhc-modal-header) {
+  pointer-events:none;
+  touch-action:auto;
+  cursor:default;
+}
+:global(.efhc-modal-overlay[data-modal-portal="body"]):has(.decision) :global(.efhc-modal-close) {
+  pointer-events:auto;
+}
+.address {
+  min-block-size:2.5em;
+  line-height:1.25;
+}
+.decisionHint {
+  margin:0;
+  min-block-size:1.3em;
+  color:var(--efhc-admin-canon-text-muted,#c4c9d2);
+  font-size:var(--efhc-admin-ui-label,13px);
+  line-height:1.3;
+}
+.feedback {
+  box-sizing:border-box;
+  block-size:3.4rem;
+  overflow-y:auto;
+}
+.decisionHint[data-empty="true"], .feedback[data-empty="true"] {
+  visibility:hidden;
+}
+.queue :global(button.efhc-admin-compact-operation-row:is(:focus,:active,[data-active="true"])) {
+  outline:0!important;
+  box-shadow:none!important;
+  border-left-color:transparent!important;
+  border-right-color:transparent!important;
+  border-top-color:transparent!important;
+  background:transparent!important;
+}
+.queue :global(button.efhc-admin-compact-operation-row:focus-visible) {
+  background:var(--efhc-admin-canon-accent-soft)!important;
+}

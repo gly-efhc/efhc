@@ -510,3 +510,83 @@ html[data-admin-active-color-theme-id] .efhc-admin-themed-select-option {
 .efhc-admin-themed-select-mark {flex:0 0 auto; color:var(--efhc-admin-canon-accent);}
 .efhc-admin-themed-select-option:disabled {opacity:.5;}
 .efhc-admin-themed-select-option:focus-visible {outline:1px solid var(--efhc-admin-canon-accent); outline-offset:1px;}
+
+
+/* Q1432 — ADM-06 only. React Admin loads this file, not the standalone
+   theme03 reference. Keep the frozen reference and all USER surfaces unchanged. */
+.efhc-independent-shell[data-interface-app-mode="admin"] .efhc-admin-shell[data-admin-page-marker="ADM-06"] [data-admin-tasks-surface] .efhc-admin-task-minimal-section {
+  margin:0;
+  padding:0!important;
+  border:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+}
+.efhc-independent-shell[data-interface-app-mode="admin"] .efhc-admin-shell[data-admin-page-marker="ADM-06"] [data-admin-tasks-surface] .efhc-admin-task-minimal-filters {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(88px,.48fr);
+  gap:8px;
+  min-width:0;
+}
+.efhc-independent-shell[data-interface-app-mode="admin"] .efhc-admin-shell[data-admin-page-marker="ADM-06"] [data-admin-tasks-surface] .efhc-admin-task-minimal-row {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  align-items:start;
+  gap:8px;
+  padding:10px;
+  min-width:0;
+}
+.efhc-independent-shell[data-interface-app-mode="admin"] .efhc-admin-shell[data-admin-page-marker="ADM-06"] [data-admin-tasks-surface] .efhc-admin-task-minimal-open {
+  appearance:none;
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  grid-template-areas:"name name" "meta status";
+  align-items:center;
+  gap:5px 8px;
+  width:100%;
+  min-width:0;
+  padding:0;
+  border:0;
+  background:transparent;
+  box-shadow:none;
+  font:inherit;
+  color:inherit;
+  text-align:left;
+  cursor:pointer;
+}
+.efhc-independent-shell[data-interface-app-mode="admin"] .efhc-admin-shell[data-admin-page-marker="ADM-06"] [data-admin-tasks-surface] .efhc-admin-task-minimal-copy {display:contents;}
+.efhc-independent-shell[data-interface-app-mode="admin"] .efhc-admin-shell[data-admin-page-marker="ADM-06"] [data-admin-tasks-surface] .efhc-admin-task-minimal-name {
+  grid-area:name;
+  display:block;
+  min-width:0;
+  font-size:clamp(12px,3.5vw,14px);
+  line-height:1.28;
+  overflow-wrap:anywhere;
+  text-align:left;
+}
+.efhc-independent-shell[data-interface-app-mode="admin"] .efhc-admin-shell[data-admin-page-marker="ADM-06"] [data-admin-tasks-surface] .efhc-admin-task-minimal-meta {
+  grid-area:meta;
+  display:block;
+  min-width:0;
+  margin:0;
+  font-size:12px;
+  line-height:1.35;
+  overflow-wrap:anywhere;
+  text-align:left;
+}
+.efhc-independent-shell[data-interface-app-mode="admin"] .efhc-admin-shell[data-admin-page-marker="ADM-06"] [data-admin-tasks-surface] .efhc-admin-task-minimal-status {
+  grid-area:status;
+  display:flex;
+  justify-self:end;
+  align-items:center;
+  white-space:nowrap;
+}
+.efhc-independent-shell[data-interface-app-mode="admin"] .efhc-admin-shell[data-admin-page-marker="ADM-06"] [data-admin-tasks-surface] .efhc-admin-task-more {
+  align-self:start;
+  justify-self:end;
+  margin:0;
+}
+.efhc-independent-shell[data-interface-app-mode="admin"] .efhc-admin-shell[data-admin-page-marker="ADM-06"] [data-admin-tasks-surface] .efhc-admin-task-minimal-open:focus-visible {
+  outline:1px solid var(--efhc-admin-canon-border-strong);
+  outline-offset:2px;
+}

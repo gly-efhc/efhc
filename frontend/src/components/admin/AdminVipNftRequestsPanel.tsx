@@ -181,6 +181,9 @@ function matchesSearch(item: VipNftRequest, query: string, linkedWallet = ""): b
 
 export function AdminVipNftRequestsPanel({ refreshRevision = 0 }: { refreshRevision?: number }) {
   const request = useAdminLinkedTransport();
+  // A profile read is keyed to the opened order, not transport callback identity.
+  const requestRef = useRef(request);
+  requestRef.current = request;
   const { selectedGlobalId, restored, rememberGlobalId, clearGlobalId } = useAdminPageGlobalIdSelection("vip-nft");
   const [filter, setFilter] = useState<StatusFilter>("waiting");
   const [items, setItems] = useState<VipNftRequest[]>([]);
@@ -229,7 +232,7 @@ export function AdminVipNftRequestsPanel({ refreshRevision = 0 }: { refreshRevis
       return () => { active = false; };
     }
     setBuyerWalletLoading(true);
-    void request<BuyerWalletProfile>(
+    void requestRef.current<BuyerWalletProfile>(
       adminPath(ADMIN_USERS_GLOBAL_ID_PATH, { global_id: globalId }),
       "GET",
       {},
@@ -244,7 +247,7 @@ export function AdminVipNftRequestsPanel({ refreshRevision = 0 }: { refreshRevis
       if (active) setBuyerWalletLoading(false);
     });
     return () => { active = false; };
-  }, [request, decisionOpen, selected?.global_id, selected?.id, orderDeliveryWallet, payerWallet]);
+  }, [decisionOpen, selected?.global_id, selected?.id, orderDeliveryWallet, payerWallet]);
 
   async function fetchAll(status: string, globalId = ""): Promise<{ items: VipNftRequest[]; counts: typeof counts }> {
     const collected: VipNftRequest[] = [];
@@ -339,7 +342,7 @@ export function AdminVipNftRequestsPanel({ refreshRevision = 0 }: { refreshRevis
   function openDecision(item: VipNftRequest) {
     setSelectedId(item.id);
     setDecisionOpen(true);
-    setReasonKind("");
+    setReasonKind(normalizedStatus(item) === "PAID_PENDING_MANUAL" ? "issued" : "");
     setBuyerWallet(null);
     setDeliveryHash(item.nft_delivery?.delivery_tx_hash || "");
     setNotice("");
@@ -355,10 +358,8 @@ export function AdminVipNftRequestsPanel({ refreshRevision = 0 }: { refreshRevis
 
   async function decide(decision: DecisionKind) {
     if (!selected || busy || deciding.current || normalizedStatus(selected) !== "PAID_PENDING_MANUAL") return;
-    if (decision === "issued" && (!publicDeliveryWallet || buyerWalletLoading)) {
-      setNotice("Нельзя подтвердить выдачу: криптокошелёк для отправки NFT не определён.");
-      return;
-    }
+    // The server is the authority for the exact order recipient. A temporary
+    // display-wallet fetch must not silently suppress a submitted transaction ID.
     if (decision === "issued" && !deliveryHash.trim()) {
       setNotice("Введите ID транзакции.");
       return;
@@ -587,7 +588,6 @@ export function AdminVipNftRequestsPanel({ refreshRevision = 0 }: { refreshRevis
                 subject: `${adminGlobalIdCaption(item.global_id)}${issuedVipNumber(item) ? ` · VIP #${issuedVipNumber(item)}` : ""}`,
                 time: `${humanDate(item.paid_at || item.created_at)} · ${requestAgeLabel(item)}`,
                 onClick: () => openDecision(item),
-                active: decisionOpen && selectedId === item.id,
                 ariaLabel: `Открыть заявку VIP NFT ${item.id}`,
               }))}
             />
@@ -696,12 +696,10 @@ export function AdminVipNftRequestsPanel({ refreshRevision = 0 }: { refreshRevis
                     maxLength={128}
                   />
                 </label>
-                {reasonKind === "rejected" ? (
-                  <p className={styles.label}>Оплата не возвращается автоматически.</p>
-                ) : null}
+                <p className={styles.decisionHint} data-empty={reasonKind !== "rejected" ? "true" : undefined}>Оплата не возвращается автоматически.</p>
                 <div className={styles.actions}>
                   <Button className="min-w-0"
-                    disabled={busy || buyerWalletLoading || !publicDeliveryWallet || reasonKind !== "issued"}
+                    disabled={busy || reasonKind === "rejected"}
                     onClick={() => void decide("issued")}>
                     Подтвердить выдачу
                   </Button>
@@ -713,7 +711,7 @@ export function AdminVipNftRequestsPanel({ refreshRevision = 0 }: { refreshRevis
                 </div>
               </div>
             ) : null}
-            {notice ? <p className={styles.feedback} data-admin-feedback="notice" role="status">{notice}</p> : null}
+            <p className={styles.feedback} data-admin-feedback="notice" data-empty={!notice ? "true" : undefined} role="status">{notice}</p>
           </div>
         ) : null}
       </Modal>
