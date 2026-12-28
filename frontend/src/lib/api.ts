@@ -309,11 +309,16 @@ export async function apiRequest<T>(
   opts: ApiRequestOptions = {},
 ): Promise<T> {
   const {allowAdminCommand}=await import("./adminViewState");
-  if(!await allowAdminCommand(path,method,()=>apiRequest("/admin/access","GET"))) {
+  const recovered: { check?: () => boolean } = {};
+  if(!await allowAdminCommand(path,method,()=>apiRequest("/admin/access","GET"),
+    check=>{recovered.check=check;})) {
     throw new ApiError({status:503,code:"ADMIN_READ_ONLY_REFRESH_REQUIRED"});
   }
-  // A single registered transport owns all requests; no browser-owned economy.
-  return await transportRequest<T>(path, method, opts);
+  // The original command has not been sent. Keep its body and idempotency key
+  // and fence a recovered credential through actual first transport dispatch.
+  const check = recovered.check;
+  const options = check ? { ...opts, beforeSend: () => check() && (opts.beforeSend?.() ?? true) } : opts;
+  return await transportRequest<T>(path, method, options);
 }
 
 /** Production HTTP adapter. Demo backend reuses the contract, not the origin. */
