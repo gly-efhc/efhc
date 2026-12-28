@@ -2,6 +2,9 @@ name: EFHC PUBLIC Graphify index
 on:
   push:
     branches: [main]
+    paths:
+      - '.github/workflows/graphify-public.yml'
+      - 'tools/graphify-public/prune_artifacts.py'
   workflow_dispatch:
     inputs:
       rebuild_if_both_unavailable:
@@ -9,7 +12,7 @@ on:
         type: boolean
         default: false
   schedule:
-    - cron: '17 3 * * 0'
+    - cron: '17 1 * * *'
 concurrency:
   group: efhc-public-graphify-index
   cancel-in-progress: true
@@ -18,7 +21,7 @@ permissions:
   actions: read
 jobs:
   build:
-    if: github.repository == 'gly-efhc/efhc' && github.ref == 'refs/heads/main'
+    if: github.event_name != 'push' && github.repository == 'gly-efhc/efhc' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     outputs:
@@ -120,3 +123,24 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GRAPHIFY_CANDIDATE: ${{ needs.build.outputs.candidate }}
         run: python3 tools/graphify-public/graphify_ci.py promote
+
+  prune:
+    needs: [build, promote]
+    if: always() && github.repository == 'gly-efhc/efhc' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || needs.promote.result == 'success')
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 1
+          submodules: false
+          lfs: false
+      - name: Retain two latest verified PUBLIC graph artifacts only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tools/graphify-public/prune_artifacts.py
