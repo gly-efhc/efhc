@@ -69,6 +69,12 @@ async def test_signed_shop_lifecycle(db_clean,integration_session_factory,monkey
   uid=uuid.uuid4().hex;sku='EFHC_VIP_NFT_ANY_NUMBER_7351' if kind=='NFT_VIP_NUMBER' else 'EFHC_VIP_NFT_ANY'
   async with factory() as db:
    owners=[(await db.execute(text('INSERT INTO efhc_core.users(main_balance,bonus_balance) VALUES(100,10) RETURNING global_id'))).scalar_one() for _ in range(2)]
+   # Real completed-withdrawal history for one scoped owner must not break Shop identity.
+   withdrawn_id=(await db.execute(text("""INSERT INTO efhc_core.withdraw_requests
+       (global_id, amount, status, idempotency_key, hold_done, refund_done, external_address,
+        processed_at, created_at, updated_at)
+       VALUES (:gid, 10, 'CANCELED', :key, TRUE, TRUE, :recipient, NOW(), NOW(), NOW())
+       RETURNING id"""), {"gid":owners[0],"key":uid+"-withdraw-history","recipient":"0:"+"22"*32})).scalar_one()
    identities=[]
    from app.lib.time import utcnow
    for index,oid in enumerate(owners):
@@ -120,6 +126,15 @@ async def test_signed_shop_lifecycle(db_clean,integration_session_factory,monkey
    assert profile.json()['global_id']==str(gid)
    assert profile.json()['main_balance']=='100.00000000'
    assert profile.json()['bonus_balance']=='10.00000000'
+   if oid==owners[0]:
+    assert str(profile.json()['latest_withdraw_request_id'])==str(withdrawn_id)
+    outcome=profile.json()['latest_withdraw_outcome']
+    assert str(outcome['request_id'])==str(withdrawn_id)
+    assert outcome['global_id']==str(gid)
+    assert outcome['outcome_kind']=='reject'
+    assert outcome['comment']['text']
+   else:
+    assert profile.json()['latest_withdraw_outcome'] is None
    assert (await client.get('/api/shopfront/profile',headers={**scope_headers,'Origin':'https://wrong-origin.invalid'})).status_code==401
    scoped.append(scope_headers)
    # Preserve the original legacy signed-lifecycle coverage for the

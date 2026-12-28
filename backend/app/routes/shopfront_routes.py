@@ -41,6 +41,11 @@ from app.services.shop_prepayment_store import ShopPreparationActiveError
 from app.services.transactions_service import IdempotencyPayloadConflictError
 import re
 from app.schemas.wallet_schemas import WalletItemOut
+from app.schemas.outcome_schemas import (
+    OutcomeCommentSchema,
+    OutcomePromoSchema,
+    WithdrawOutcomeBundleSchema,
+)
 from app.services import wallets_service
 from app.services.outcome_service import (
     get_withdraw_outcome_bundle,
@@ -128,10 +133,23 @@ async def shopfront_profile(
         if latest_withdraw:
             latest_withdraw_request_id = int(latest_withdraw[0])
             latest_withdraw_status = str(latest_withdraw[1])
-            latest_withdraw_outcome = await get_withdraw_outcome_bundle(
+            bundle = await get_withdraw_outcome_bundle(
                 db,
                 request_id=latest_withdraw_request_id,
                 global_id=global_id_to_database(global_id_from_database(latest_withdraw[2])),
+            )
+            latest_withdraw_outcome = WithdrawOutcomeBundleSchema(
+                request_id=bundle.request_id,
+                global_id=str(global_id_from_database(bundle.global_id)),
+                outcome_kind=bundle.outcome_kind,
+                locale=bundle.locale,
+                comment=OutcomeCommentSchema.model_validate(bundle.comment, from_attributes=True),
+                promo=(
+                    OutcomePromoSchema.model_validate(bundle.promo, from_attributes=True)
+                    if bundle.promo is not None else None
+                ),
+                top_zone_enabled=bundle.top_zone_enabled,
+                metadata=bundle.metadata,
             )
 
     wallet_items = [
