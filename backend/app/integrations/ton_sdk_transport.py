@@ -159,14 +159,14 @@ class ToncenterSdkReader:
         ))
 
     async def nft_transfer_actions(self, tx_hash: str) -> dict[str, Any]:
-        """Read the decoded NFT action for the supplied transaction ID."""
-        import base64
-        from app.integrations.ton_sdk_evidence import hash_bytes
-
-        encoded = base64.b64encode(hash_bytes(tx_hash)).decode("ascii")
-        return _raw_page(await self._client.v3.actions.get_actions(
-            tx_hash=[encoded], action_type=["nft_transfer", "nft_purchase"], limit=100,
-        ))
+        """Read the provider-decoded NFT actions for the supplied transaction ID."""
+        page = await self.trace_by_transaction(tx_hash, include_actions=True)
+        return {"actions": [
+            action
+            for trace in page.get("traces") or []
+            if isinstance(trace, dict)
+            for action in trace.get("actions") or []
+        ]}
 
     async def nft_transfers_page(
         self, collection: str, *, limit: int, offset: int,
@@ -261,13 +261,13 @@ class ToncenterSdkReader:
             msg_hash=hash_bytes(message_hash).hex(), direction="in", limit=2, offset=0,
         ))
 
-    async def trace_by_transaction(self, tx_hash: str) -> dict[str, Any]:
+    async def trace_by_transaction(self, tx_hash: str, *, include_actions: bool = False) -> dict[str, Any>:
         import base64
         from app.integrations.ton_sdk_evidence import hash_bytes
 
         encoded = base64.b64encode(hash_bytes(tx_hash)).decode("ascii")
         response = await self._client.v3.actions.get_traces(
-            tx_hash=[encoded], include_actions=False, limit=2, offset=0,
+            tx_hash=[encoded], include_actions=include_actions, limit=2, offset=0,
         )
         return _raw_page(response)
 

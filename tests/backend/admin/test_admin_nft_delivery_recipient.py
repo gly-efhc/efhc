@@ -7,6 +7,7 @@ import pytest
 
 from app.services.admin import admin_vip_nft_service as service
 from app.lib.ton_address import to_friendly_ton_address
+from app.integrations.ton_sdk_transport import ToncenterSdkReader
 
 RECIPIENT = "0:" + "ab" * 32
 OTHER = "0:" + "cd" * 32
@@ -26,10 +27,10 @@ async def test_nft_decision_compares_actual_provider_recipient_and_does_not_rese
     monkeypatch.setattr(service.crud, "write_nft_order_decision", write)
     audit = AsyncMock()
     monkeypatch.setattr(service.AdminLogger, "write", audit)
-    reader = MagicMock()
-    reader.nft_transfer_actions = AsyncMock(return_value={"actions": [{
+    reader = ToncenterSdkReader(MagicMock())
+    reader.trace_by_transaction = AsyncMock(return_value={"traces": [{"actions": [{
         "type": "nft_transfer", "success": True, "details": {"new_owner": OTHER}
-    }]})
+    }]}]})
 
     @asynccontextmanager
     async def open_reader(**kwargs):
@@ -43,17 +44,17 @@ async def test_nft_decision_compares_actual_provider_recipient_and_does_not_rese
     write.assert_not_awaited()
     audit.assert_not_awaited()
     db.commit.assert_not_awaited()
-    reader.nft_transfer_actions.assert_awaited_once_with(TX_ID)
+    reader.trace_by_transaction.assert_awaited_once_with(TX_ID, include_actions=True)
 
     # An immediate corrected attempt replaces the ID, normalizing raw/friendly address formats.
-    reader.nft_transfer_actions.return_value = {"actions": [{
+    reader.trace_by_transaction.return_value = {"traces": [{"actions": [{
         "type": "nft_transfer", "success": True,
         "details": {"new_owner": to_friendly_ton_address(RECIPIENT)},
-    }]}
+    }]}]}
     command["delivery_tx_hash"] = "aa" * 32
     result = await service.decide_vip_nft_request(db, **command)
     assert result["status"] == "APPROVED"
     write.assert_awaited_once()
     audit.assert_awaited_once()
     db.commit.assert_awaited_once()
-    assert reader.nft_transfer_actions.await_count == 2
+    assert reader.trace_by_transaction.await_count == 2
