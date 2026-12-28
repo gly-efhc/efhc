@@ -46,7 +46,14 @@ export function ProfileUsernameEditor({ confirmWithCheck = false, onConfirmed, o
       const snapshotKey = queryKeys.snapshot.current(owner);
       await Promise.all([client.cancelQueries({ queryKey: key }), client.cancelQueries({ queryKey: snapshotKey })]);
       if (!stillCurrent()) return;
-      client.setQueryData(key, result);
+      // The single-name PUT intentionally returns only the changed display
+      // name. Do not erase the independent Telegram identity from the prior
+      // verified same-owner profile response.
+      client.setQueryData<ReturnType<typeof usernameResponse.parse>>(key, (previous) =>
+        previous?.global_id === owner
+          ? { ...previous, username: result.username }
+          : result);
+      void client.invalidateQueries({ queryKey: key, exact: true });
       // Only the server-confirmed name changes; do not advance financial snapshot freshness.
       const snapshotState = client.getQueryState(snapshotKey);
       client.setQueryData<SyncSnapshot>(snapshotKey, (previous) =>
