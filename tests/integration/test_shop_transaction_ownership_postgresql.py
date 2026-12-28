@@ -227,15 +227,17 @@ async def test_admin_order_analytics_only_confirmed_currency_evidence(
         await db.execute(text("""
             INSERT INTO efhc_core.shop_orders(global_id,type,status,expected_amount,idempotency_key,extra,created_at,updated_at)
             VALUES (:owner,'NFT','PAID_PENDING_MANUAL',800,'order-vip',
-                '{"payment_method":"EFHC","sku":"EFHC_VIP_NFT","request_quantity":1}'::jsonb,NOW(),NOW()),
-                (:owner,'NFT','PENDING',900,'unpaid','{"payment_method":"EFHC"}'::jsonb,NOW(),NOW())
-        """), {"owner": owner})
+                CAST(:vip_extra AS jsonb),NOW(),NOW()),
+                (:owner,'NFT','PENDING',900,'unpaid',CAST(:unpaid_extra AS jsonb),NOW(),NOW())
+        """), {"owner": owner, "vip_extra": '{"payment_method":"EFHC","sku":"EFHC_VIP_NFT","request_quantity":1}',
+               "unpaid_extra": '{"payment_method":"EFHC"}'})
         for bal, amount in (("bonus", "200"), ("main", "600")):
             await db.execute(text("""
                 INSERT INTO efhc_core.efhc_transfers_log(global_id,amount,direction,balance_type,reason,idempotency_key,meta)
                 VALUES (:owner,:amount,'debit',:bal,'shop:EFHC_VIP_NFT',:key,
-                    '{"item_code":"EFHC_VIP_NFT","qty":1}' )
-            """), {"owner": owner,"amount": Decimal(amount),"bal": bal,"key": "order-vip:"+bal})
+                    CAST(:meta AS jsonb))
+            """), {"owner": owner,"amount": Decimal(amount),"bal": bal,"key": "order-vip:"+bal,
+                   "meta": '{"item_code":"EFHC_VIP_NFT","qty":1}' })
         result = (await admin_order_status_counters(db))["analytics"]
         assert result["confirmed_count"] == 3
         assert result["packages_count"] == 2
