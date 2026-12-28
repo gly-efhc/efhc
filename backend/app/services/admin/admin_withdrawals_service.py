@@ -111,7 +111,7 @@ async def _deliver_withdraw_notifications_after_commit(
         )
         await db.commit()
         bundle.metadata["telegram_delivery"] = (
-            "not_applicable" if bundle.tg_id is None else "sent" if delivered else "failed"
+            "not_applicable" if bundle.tg_id is None or bundle.outcome_kind != "success" else "sent" if delivered else "failed"
         )
     except Exception as exc:
         await db.rollback()
@@ -1412,6 +1412,8 @@ class WithdrawalsService:
         outcome_bundle.metadata.update(
             {
                 "status": WithdrawalStatus.PAID,
+                "amount": amount_s,
+                "external_message_hash": reserved_ref.external_message_hash if reserved_ref else None,
                 "tx_hash": req.tx_hash or "",
                 "payout_ref": req.payout_ref or "",
                 "wallet_send_confirmed": bool(
