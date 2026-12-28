@@ -16,6 +16,7 @@ from app.deps import (
     require_admin,
     require_admin_write,
     require_idempotency_key_header_only,
+    require_payout_reservation_key,
 )
 from app.identity.api_contract import ApiExternalGlobalId
 from app.schemas.id_schemas import ApiLifetimeId
@@ -172,7 +173,7 @@ async def admin_payout_evidence(
     db: AsyncSession = Depends(get_db),
     auth: Any = Depends(require_admin_write),
     idempotency_key: str = Depends(
-        require_idempotency_key_header_only,
+        require_payout_reservation_key,
     ),
 ) -> dict:
     """Сохранить успешный wallet-send как evidence; статус остаётся PENDING."""
