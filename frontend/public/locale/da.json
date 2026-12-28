@@ -185,6 +185,8 @@
   "history.reason.admin_credit": "Operatørkreditering",
   "history.reason.admin_debit": "Operatørtræk",
   "history.reason.deposit": "EFHC-opfyldning",
+  "history.reason.efhc_credit": "EFHC tilføjet",
+  "history.reason.efhc_debit": "EFHC trukket fra",
   "history.reason.exchange_kwh": "kWh-veksling",
   "history.reason.panel_purchase": "Panelaktivering",
   "history.reason.payment": "Betaling",

@@ -185,6 +185,8 @@
   "history.reason.admin_credit": "Crédit opérateur",
   "history.reason.admin_debit": "Débit opérateur",
   "history.reason.deposit": "Recharge EFHC",
+  "history.reason.efhc_credit": "Crédit d’EFHC",
+  "history.reason.efhc_debit": "Débit d’EFHC",
   "history.reason.exchange_kwh": "Échange de kWh",
   "history.reason.panel_purchase": "Activation du panneau",
   "history.reason.payment": "Paiement",

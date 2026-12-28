@@ -185,6 +185,8 @@
   "history.reason.admin_credit": "관리자 적립",
   "history.reason.admin_debit": "관리자 차감",
   "history.reason.deposit": "EFHC 충전",
+  "history.reason.efhc_credit": "EFHC 적립",
+  "history.reason.efhc_debit": "EFHC 차감",
   "history.reason.exchange_kwh": "kWh 교환",
   "history.reason.panel_purchase": "패널 활성화",
   "history.reason.payment": "결제",

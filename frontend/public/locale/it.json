@@ -185,6 +185,8 @@
   "history.reason.admin_credit": "Credito operatore",
   "history.reason.admin_debit": "Addebito operatore",
   "history.reason.deposit": "Ricarica EFHC",
+  "history.reason.efhc_credit": "Accredito EFHC",
+  "history.reason.efhc_debit": "Addebito EFHC",
   "history.reason.exchange_kwh": "Scambio kWh",
   "history.reason.panel_purchase": "Attivazione pannello",
   "history.reason.payment": "Pagamento",

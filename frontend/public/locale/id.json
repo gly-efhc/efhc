@@ -185,6 +185,8 @@
   "history.reason.admin_credit": "Kredit oleh administrator",
   "history.reason.admin_debit": "Debit oleh administrator",
   "history.reason.deposit": "Top-up EFHC",
+  "history.reason.efhc_credit": "Penambahan EFHC",
+  "history.reason.efhc_debit": "Pengurangan EFHC",
   "history.reason.exchange_kwh": "Penukaran kWh",
   "history.reason.panel_purchase": "Aktivasi panel",
   "history.reason.payment": "Pembayaran",

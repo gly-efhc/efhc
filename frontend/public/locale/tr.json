@@ -185,6 +185,8 @@
   "history.reason.admin_credit": "Operatör kredisi",
   "history.reason.admin_debit": "Operatör borçlandırması",
   "history.reason.deposit": "EFHC yükleme",
+  "history.reason.efhc_credit": "EFHC eklendi",
+  "history.reason.efhc_debit": "EFHC düşüldü",
   "history.reason.exchange_kwh": "kWh değişimi",
   "history.reason.panel_purchase": "Panel etkinleştirme",
   "history.reason.payment": "Ödeme",

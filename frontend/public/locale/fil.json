@@ -185,6 +185,8 @@
   "history.reason.admin_credit": "Pagdagdag sa balanse na ginawa ng operator",
   "history.reason.admin_debit": "Pagbawas sa balanse na ginawa ng operator",
   "history.reason.deposit": "Pag-top up ng EFHC",
+  "history.reason.efhc_credit": "Pagdagdag ng EFHC",
+  "history.reason.efhc_debit": "Pagbawas ng EFHC",
   "history.reason.exchange_kwh": "Pagpapalit ng kWh",
   "history.reason.panel_purchase": "Pag-activate ng panel",
   "history.reason.payment": "Pagbabayad",

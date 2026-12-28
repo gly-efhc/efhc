@@ -185,6 +185,8 @@
   "history.reason.admin_credit": "管理者による入金",
   "history.reason.admin_debit": "管理者による出金",
   "history.reason.deposit": "EFHC入金",
+  "history.reason.efhc_credit": "EFHCの加算",
+  "history.reason.efhc_debit": "EFHCの差し引き",
   "history.reason.exchange_kwh": "kWh交換",
   "history.reason.panel_purchase": "パネル有効化",
   "history.reason.payment": "支払い",

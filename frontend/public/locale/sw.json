@@ -185,6 +185,8 @@
   "history.reason.admin_credit": "Salio lililoongezwa na opereta",
   "history.reason.admin_debit": "Makato ya opereta",
   "history.reason.deposit": "Kujaza EFHC",
+  "history.reason.efhc_credit": "EFHC imeongezwa",
+  "history.reason.efhc_debit": "EFHC imekatwa",
   "history.reason.exchange_kwh": "Ubadilishaji wa kWh",
   "history.reason.panel_purchase": "Uwezeshaji wa paneli",
   "history.reason.payment": "Malipo",
