@@ -78,10 +78,10 @@ function storeAdapter(id: WalletAdapterId) {
   }
 }
 
-function signTonData(tonConnectUI: TonConnectUI, payload: Parameters<TonConnectUI["signData"]>[0], embedded = false) {
+async function signTonData(tonConnectUI: TonConnectUI, payload: Parameters<TonConnectUI["signData"]>[0], embedded = false) {
   return embedded ? tonConnectUI.signData(payload, { enableEmbeddedRequest: true }) : tonConnectUI.signData(payload);
 }
-function signTonMessage(tonConnectUI: TonConnectUI, payload: Parameters<TonConnectUI["signMessage"]>[0], embedded = false) {
+async function signTonMessage(tonConnectUI: TonConnectUI, payload: Parameters<TonConnectUI["signMessage"]>[0], embedded = false) {
   return embedded ? tonConnectUI.signMessage(payload, { enableEmbeddedRequest: true }) : tonConnectUI.signMessage(payload);
 }
 
