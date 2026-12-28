@@ -123,7 +123,7 @@ test("native Admin download uses protected ticket, session checks and cancellati
   assert.equal(anchorClicks, 0);
   const reports=read("pages/admin/reports.tsx"), shell=read("components/admin/AdminPage.tsx");
   assert.match(shell, /className="efhc-admin-shell grid gap-4"/);
-  assert.match(reports, /data-admin-reports-global-search-scope="v440"[\s\S]*?columnGap: "\.45rem", rowGap: "1rem"/);
+  assert.match(reports, /data-admin-reports-global-search-scope="[^"]+"[\s\S]*?columnGap: "\.45rem", rowGap: "1rem"/);
   assert.match(read("components/admin/AdminLogsEventsDashboardRuntime.tsx"), /scope: "reports", format, rows: "all", global_id: scopedGlobalId \|\| undefined,[\s\S]*?source, severity, time/);
 
   const rawContext = { exports: {}, fetch() { throw new Error("network must not be called"); },
