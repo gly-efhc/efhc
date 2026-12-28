@@ -50,10 +50,10 @@ test("Admin offline display only follows live access and same-session confirmed 
   assert.equal(h.view.cachedAdminView("0000003002"),null);
   assert.ok(!h.win.sessionStorage.getItem("efhc:admin-view"));
 });
-test("ReadOnly revalidates only; the pressed command is never replayed",async()=>{
+test("ReadOnly dispatches the original unsent command only after same-session live access",async()=>{
   const h=harness();h.issue();assert.ok(h.confirm());assert.ok(h.view.markAdminUnavailable(owner));
   let checks=0;
-  assert.equal(await h.view.allowAdminCommand("/api/admin/bank/mint","POST",async()=>{checks++;return {global_id:owner,role:"admin"};}),false);
+  assert.equal(await h.view.allowAdminCommand("/api/admin/bank/mint","POST",async()=>{checks++;return {global_id:owner,role:"admin"};}),true);
   assert.equal(checks,1);assert.equal(h.view.cachedAdminView(owner),"allowed");
   assert.equal(await h.view.allowAdminCommand("/admin/bank/mint","POST",async()=>{throw Error("unexpected recheck");}),true);
   h.view.markAdminUnavailable(owner);
@@ -173,4 +173,38 @@ test("A production HTTP 401 revokes only the credential and revision that sent t
   assert.ok(h.auth.readAuthSession());
   await reject(read());
   assert.equal(h.auth.readAuthSession(), null);
+});
+
+test("NFT issuance uses the recovered Admin transport once and never repeats a failed POST", async () => {
+  const h=harness();h.issue();h.confirm();h.view.markAdminUnavailable(owner);
+  const {registerTransport}=h.load("data/transport");
+  const {apiRequest}=h.load("lib/api");
+  const route="/admin/shop/nft-requests/42/decision";
+  const hash="ERERERERERERERERERERERERERERERERERERERERERE=";
+  const body={decision:"issued",reason:"VIP NFT передан пользователю",delivery_tx_hash:hash};
+  let attempts=0,checks=0,fail=false,changeSession=false;
+  registerTransport({request:async(path,method,options)=>{
+    if(path==="/admin/access"){
+      checks++;
+      return {global_id:owner,role:"admin"};
+    }
+    assert.equal(path,route);
+    assert.equal(method,"POST");
+    if(changeSession)h.issue("B");
+    if(options.beforeSend && !options.beforeSend())throw Error("CONFIRMED_OPERATION_CONTEXT_CHANGED");
+    attempts++;
+    assert.equal(options.idempotencyKey,"fixture-vip-issuance-42");
+    assert.deepEqual(options.body,body);
+    if(fail)throw Error("uncertain transport outcome");
+    return {ok:true,status:"APPROVED"};
+  },requestRaw:async()=>{throw Error("unexpected raw transport");}});
+  const options={body,idempotencyKey:"fixture-vip-issuance-42"};
+  assert.equal((await apiRequest(route,"POST",options)).status,"APPROVED");
+  assert.equal(attempts,1);assert.equal(checks,1);
+  assert.ok(h.view.markAdminUnavailable(owner));fail=true;
+  await assert.rejects(apiRequest(route,"POST",options),/uncertain transport outcome/);
+  assert.equal(attempts,2);assert.equal(checks,2);
+  assert.ok(h.view.markAdminUnavailable(owner));changeSession=true;fail=false;
+  await assert.rejects(apiRequest(route,"POST",options),/CONFIRMED_OPERATION_CONTEXT_CHANGED/);
+  assert.equal(attempts,2);assert.equal(checks,3);
 });

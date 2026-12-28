@@ -95,14 +95,19 @@ export function subscribeAdminView(listener: () => void): () => void {
   window.addEventListener(EVENT, listener);
   return () => window.removeEventListener(EVENT, listener);
 }
-/** A command attempted in ReadOnly can only revalidate access, never replay. */
-export async function allowAdminCommand(path: string, method: string, refresh: () => Promise<unknown>): Promise<boolean> {
+/** Revalidate before the original unsent command, never replay a sent request. */
+export async function allowAdminCommand(path: string, method: string, refresh: () => Promise<unknown>,
+  bindRecoveredContext?: (check: () => boolean) => void): Promise<boolean> {
   const normalized = path.replace(/^\/api(?=\/)/, "").split("?")[0];
   if (method === "GET" || !(normalized === "/admin" || normalized.startsWith("/admin/"))) return true;
   const current = view;
   if (!current?.readonly) return true;
+  const original = current.session;
   await revalidateAdminView(current.owner, refresh);
-  return false;
+  const stillCurrent = () => validView() === current && !current.readonly && isAdminSessionCurrent(original);
+  if (!stillCurrent()) return false;
+  bindRecoveredContext?.(stillCurrent);
+  return true;
 }
 
 /** Recover only the proof that was current when the live access check began. */

@@ -165,7 +165,7 @@ test('local activity preserves the snapshot without refetching; a new page entry
   await q.refreshStalePageQueries(c);assert.equal(calls,before+1,'fresh data is reused');
  }finally{stop();off();c.clear();}
 });
-test('cached Admin view permits reads, but a command only refreshes permission and never executes itself',async t=>{
+test('cached Admin view permits reads and an unsent command only after live same-session recovery',async t=>{
  const h=sourceRuntime(),view=h.load('lib/adminViewState.ts'),auth=h.load('lib/auth-session.ts');
  h.window.dispatchEvent=()=>true;
  auth.storeAuthSession({access_token:'A'.repeat(64),token_type:'Bearer',expires_at:new Date(Date.now()+60_000).toISOString()});
@@ -174,11 +174,11 @@ test('cached Admin view permits reads, but a command only refreshes permission a
  assert.equal(view.markAdminUnavailable(A),true);
  assert.equal(view.cachedAdminView(A),'readonly');
  let requests=0;
- assert.equal(await view.allowAdminCommand('/admin/bank/mint','POST',async()=>{requests++;return {global_id:A,role:'admin'};}),false);
+ assert.equal(await view.allowAdminCommand('/admin/bank/mint','POST',async()=>{requests++;return {global_id:A,role:'admin'};}),true);
  assert.equal(requests,1);assert.equal(view.cachedAdminView(A),'allowed');
  assert.equal(await view.allowAdminCommand('/admin/bank/mint','POST',async()=>{throw Error('must not refresh a confirmed view');}),true);
  view.markAdminUnavailable(A);
- await view.allowAdminCommand('/admin/bank/mint','POST',async()=>{throw Object.assign(Error('denied'),{status:403});});
+ assert.equal(await view.allowAdminCommand('/admin/bank/mint','POST',async()=>{throw Object.assign(Error('denied'),{status:403});}),false);
  assert.equal(view.cachedAdminView(A),null);assert.equal(view.cachedAdminView(B),null);
 });
 test('drafts survive reload as text only and reset for a new USER without clearing another window',()=>{
