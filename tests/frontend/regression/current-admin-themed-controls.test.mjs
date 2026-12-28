@@ -38,12 +38,12 @@ test("All sixteen Admin selectors use the shared accessible themed selection and
  const css=read("styles/admin-primitives.css");
  assert.match(css,/\.efhc-admin-themed-select-trigger[\s\S]*?border:1px solid var\(--efhc-admin-canon-border\)/);
 });
-test("Admin home urgent queue shortcuts are vertically ordered without changing routing or counters",()=>{
+test("Admin home urgent queue shortcuts are horizontally ordered without changing routing or counters",()=>{
  const page=read("pages/admin/index.tsx"),css=read("styles/admin-primitives.css");
  assert.ok(page.indexOf('label: "Выплатить"')<page.indexOf('label: "Выдать NFT"'));
  assert.match(page,/data-admin-queue-count=\{String\(count\)\}/);
  const rule=css.split('.efhc-admin-actions[data-admin-exit-actions="true"]:has([data-admin-queue]):not(:has([data-app-navigation="exit-admin"])) {')[1]?.split("}")[0];
- assert.match(rule??"",/flex-direction:column;/);assert.match(rule??"",/align-items:stretch;/);
+ assert.match(rule??"",/flex-direction:row;/);assert.match(rule??"",/align-items:center;/);
 });
 test("Ordinary Admin material uses black plus five percent without stronger borders or gradients",()=>{
  const css=read("styles/admin-active-palette.css");

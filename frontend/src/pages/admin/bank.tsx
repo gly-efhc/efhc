@@ -5,6 +5,7 @@ import { AdminPage } from "../../components/admin/AdminPage";
 import { AdminSectionCard } from "../../components/admin/AdminSectionCard";
 import { fitAdminLabel } from "../../components/admin/fitAdminLabel";
 import { Button } from "../../components/ui/Button";
+import { useT } from "../../hooks/useT";
 import { adminSafeLoadError, adminUiErrorMessage } from "../../lib/adminError";
 import { ADMIN_REPORTS_OVERVIEW_PATH } from "../../lib/api/generated/adminSeams";
 import { formatD8ToHuman, fromScaledBigint, toScaledBigintDown } from "../../lib/format";
@@ -88,6 +89,7 @@ function amountParts(value: string): { whole: string; fraction: string } {
 }
 
 export default function AdminBankPage() {
+  const t = useT();
   const adminApiRequest = useAdminLinkedTransport();
   const adminLogExport = useAdminLogExport();
   const [overview, setOverview] = useState<OverviewResponse | null>(null);
