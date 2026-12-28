@@ -76,7 +76,7 @@ const PROOF_ITEMS: ProofItem[] = [
   {
     key: "diagnostics",
     label: "Diagnostics",
-    route: "/admin/diagnostics",
+    route: "/admin/system",
     scope: "technical",
     cycle: "1345",
     components: ["KPI", "FilterBar", "ChartCard", "ActionTable"],

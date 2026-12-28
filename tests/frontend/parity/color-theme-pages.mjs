@@ -35,7 +35,7 @@ const layoutSelectors = [
 
 export async function verifyColorThemePages(page, { base, artifacts }) {
   assert.equal(catalog.length, 10, "All ten color themes are required");
-  assert.ok(routes.length >= 15, "USER route coverage shrank");
+  assert.deepEqual(routes, ["/", "/app", "/panels", "/panels/portfolio", "/exchange", "/tasks", "/referrals", "/referrals/my", "/ranks", "/hub", "/web-profile", "/faq", "/withdraw"], "all OWNER-retained USER routes must be covered");
   const outcomes = [];
   const failures = [];
   for (const width of [390, 1440]) {

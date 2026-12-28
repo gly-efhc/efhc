@@ -231,7 +231,6 @@ export async function verifyUserNoticeDialogs(page,{artifacts}){
     const buttonMarkup=(cls,marker,name)=>'<button type="button" class="'+cls+'" '+marker+'>'+name+'</button>';
     const setups=[
       {route:'/referrals/my',name:'referrals-my',mark:'<section class="efhc-referrals-shell efhc-referrals-my-page" data-rg="RG-01" data-referrals-my-route="/referrals/my"><div data-referrals-inline-list="active">'+buttonMarkup(primary,'data-referrals-load-more="true"','Загрузить ещё')+'</div></section>'},
-      ...['active','inactive'].map(tab=>({route:'/referrals/'+tab,name:'referrals-'+tab,mark:'<section class="efhc-referrals-shell" data-rg="RG-01" data-referrals-subpage="'+tab+'"><div data-referrals-active-inactive-boundary="1296">'+buttonMarkup(primary,'data-referrals-load-more="true"','Загрузить ещё')+'</div></section>'})),
       {route:'/exchange',name:'exchange',mark:'<section class="efhc-exchange-shell"><div class="efhc-card efhc-exchange-card-variant">'+buttonMarkup(secondary,'data-exchange-recovery-action="refresh"','Обновить')+'</div>'+buttonMarkup(secondary,'data-exchange-recovery-action="withdraw"','Вывод')+'</section>'},
     ];
     const rows=[];
@@ -301,7 +300,7 @@ export async function verifyUserNoticeDialogs(page,{artifacts}){
   assert.equal(row.buttons.length,3);
   for(const b of row.buttons)assert.deepEqual(b,['rgba(0, 0, 0, 0)','none','1px',row.activation[3],'none'],JSON.stringify(row));
  }
- assert.equal(recovery.length,50);
+ assert.equal(recovery.length,30);
  for(const row of recovery){
   assert.equal(row.background,row.expectedBackground,JSON.stringify(row));
   assert.equal(row.image,'none',JSON.stringify(row));

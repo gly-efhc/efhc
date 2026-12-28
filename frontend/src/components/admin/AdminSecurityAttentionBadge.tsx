@@ -34,7 +34,7 @@ export function AdminSecurityAttentionBadge() {
 
   return (
     <a
-      href="/admin/diagnostics"
+      href="/admin/system"
       className="efhc-admin-security-attention"
       data-security-attention="evidence-driven"
     >
