@@ -8,7 +8,7 @@ type PreferenceStorage = Pick<Storage, "getItem" | "setItem">;
 export function adminDisplayCheckboxKey(owner: string | null, page: DisplayPage): string | null {
   if (!owner || !/^\d{10}$/.test(owner) || owner === "0000000000") return null;
   if (page !== "bank" && page !== "bonuses") return null;
-  return `efhc:admin:display-checkboxes:v1:${owner}:${page}`;
+  return `efhc:admin:display-checkboxes:${owner}:${page}`;
 }
 
 function validatedChoices<K extends string>(raw: unknown, defaults: Record<K, boolean>): Record<K, boolean> {
