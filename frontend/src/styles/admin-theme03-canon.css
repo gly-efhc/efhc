@@ -2999,7 +2999,7 @@
    search controls visibly narrower than the canonical JSON/CSV/TXT/XLSX strip.
    Keep the outer search box at the same full content width and retain only a small
    inner inset; no filter/export geometry changes. */
-.efhc-admin-shell[data-admin-page-marker="ADM-11"] [data-admin-vip-search-panel="v454-export-line"] {
+.efhc-admin-shell[data-admin-page-marker="ADM-11"] [data-admin-vip-search-panel="compact"] {
   width:100%;
   min-width:0;
   max-width:none;

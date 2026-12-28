@@ -491,7 +491,7 @@ export function AdminVipNftRequestsPanel({ refreshRevision = 0 }: { refreshRevis
       </div>
 
       <section className="space-y-3" aria-label="Поиск и экспорт заявок VIP NFT">
-        <div className="grid grid-cols-2 items-end" data-admin-vip-search-panel="v454-export-line" data-admin-search-geometry="v425-v430" style={{ gridTemplateColumns: "repeat(2,minmax(0,1fr))", gap: ".45rem" }}>
+        <div className="grid grid-cols-2 items-end" data-admin-vip-search-panel="compact" data-admin-search-geometry="v425-v430" style={{ gridTemplateColumns: "repeat(2,minmax(0,1fr))", gap: ".45rem" }}>
           <label className={`${styles.searchLabel} col-span-2`} htmlFor="vipIssuanceSearch">Поиск заявки</label>
           <input
             id="vipIssuanceSearch"

@@ -101,7 +101,7 @@ test("VIP issuance uses the existing payout geometry without nested search or fr
   assert.match(panel, /className="efhc-admin-withdrawal-payout-list"/);
   assert.match(primitives, /ADM-03"\],\[data-admin-page-marker="ADM-11"\]\) \.efhc-admin-withdraw-summary-grid \{ display:grid; grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
   assert.match(css, /ADM-03"\],\[data-admin-page-marker="ADM-11"\]\) \.efhc-admin-withdraw-mobile_kpis \.efhc-admin-ui-kpi \{/);
-  assert.match(css, /data-admin-vip-search-panel="v454-export-line"\] \{[^}]+border:0;/);
+  assert.match(css, /data-admin-vip-search-panel="compact"\] \{[^}]+border:0;/);
 });
 
 test("NFT issuance comments remain Russian in Admin and localize to the buyer's language", () => {
