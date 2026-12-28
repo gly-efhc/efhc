@@ -245,3 +245,24 @@ async def test_admin_order_analytics_only_confirmed_currency_evidence(
         assert Decimal(result["gram_revenue"]) == Decimal("2.50")
         assert Decimal(result["usdt_revenue"]) == Decimal("3.75")
         assert Decimal(result["internal_efhc"]) == Decimal("800")
+
+
+async def test_vip_nft_decision_status_binding_has_one_postgresql_type(
+    db_clean, integration_session_factory,
+) -> None:
+    """Match the real #601 asyncpg ambiguity at the actual write boundary."""
+    from app.crud.admin.admin_vip_nft_crud import write_nft_order_decision
+
+    async with integration_session_factory() as db:
+        owner = (await db.execute(text("INSERT INTO efhc_core.users DEFAULT VALUES RETURNING global_id"))).scalar_one()
+        for status in ("APPROVED", "REJECTED"):
+            order = (await db.execute(text("""
+                INSERT INTO efhc_core.shop_orders(global_id,type,status,expected_amount,idempotency_key,extra,created_at,updated_at)
+                VALUES (:owner,'NFT','PAID_PENDING_MANUAL',800,:key,CAST(:extra AS jsonb),NOW(),NOW())
+                RETURNING id
+            """), {"owner": owner, "key": "vip-decision-bind-" + status, "extra": '{"payment_method":"EFHC"}'})).scalar_one()
+            await write_nft_order_decision(db, {"order_id": order, "status": status, "extra": '{"nft_delivery":{"decision":"confirmed"}}'})
+            row = (await db.execute(text("SELECT status, fulfilled_at, extra FROM efhc_core.shop_orders WHERE id=:id"), {"id": order})).mappings().one()
+            assert row["status"] == status
+            assert (row["fulfilled_at"] is not None) == (status == "APPROVED")
+            assert row["extra"]["nft_delivery"]["decision"] == "confirmed"
