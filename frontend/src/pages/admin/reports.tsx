@@ -103,7 +103,7 @@ export default function AdminReportsPage() {
           data-admin-selected-global-id={selectedGlobalId || "none"}
           data-admin-search-geometry="v425-v431"
           data-admin-reports-global-search-scope="v440"
-          style={{ gridTemplateColumns: "repeat(2,minmax(0,1fr))", gap: ".45rem" }}
+          style={{ gridTemplateColumns: "repeat(2,minmax(0,1fr))", columnGap: ".45rem", rowGap: "1rem" }}
         >
           <input
             className="efhc-input col-span-2 w-full"
