@@ -191,3 +191,42 @@ async def test_admin_bonus_debit_insufficient_bonus_is_friendly(
     assert "Недостаточно средств" in str(excinfo.value)
     assert await _balances(db_session, global_id) == before
     assert await _log_rows(db_session, "admin-bonus-debit-low") == []
+
+
+async def test_bonus_task_breakdown_matches_ledger_under_global_id_scope(db_session):
+    from datetime import datetime, timedelta, timezone
+    from app.services.admin.admin_bonus_service import AdminBonusesService, TASK_BONUS_KINDS
+    from app.services.transactions_service import credit_user_bonus_from_bank
+
+    owner = 5_112_050_001
+    another = 5_112_050_002
+    await _insert_user(db_session, global_id=owner)
+    await _insert_user(db_session, global_id=another)
+    for idx, kind in enumerate(TASK_BONUS_KINDS):
+        code = f"bonus-breakdown-{kind}"
+        await db_session.execute(text("""
+            INSERT INTO efhc_core.tasks
+                (code,title,type,active,bonus_efhc,limit_per_user,performed_count,created_at,updated_at)
+            VALUES (:code,:kind,:kind,true,1,1,0,NOW(),NOW())
+        """), {"code": code, "kind": kind})
+        await credit_user_bonus_from_bank(
+            db=db_session, global_id=owner, amount=Decimal(idx + 1),
+            reason=f"task_bonus:{code}", idempotency_key=f"test-{code}", meta={"task_code": code})
+    await credit_user_bonus_from_bank(
+        db=db_session, global_id=another, amount=Decimal("7"),
+        reason="task_bonus:bonus-breakdown-watch_ad", idempotency_key="test-bonus-breakdown-other",
+        meta={"task_code": "bonus-breakdown-watch_ad"})
+    data = await AdminBonusesService.list_activity(db_session, global_id=owner)
+    assert [item.kind for item in data.summary.task_breakdown] == list(TASK_BONUS_KINDS)
+    assert [Decimal(item.amount) for item in data.summary.task_breakdown] == [Decimal(x) for x in range(1, 6)]
+    assert [item.count for item in data.summary.task_breakdown] == [1] * 5
+    assert sum(Decimal(item.amount) for item in data.summary.task_breakdown) == Decimal(data.summary.tasks_amount)
+    assert sum(item.count for item in data.summary.task_breakdown) == data.summary.tasks_count == 5
+    assert data.summary.unclassified_task_count == 0
+    isolated = await AdminBonusesService.list_activity(db_session, global_id=another)
+    assert [(item.kind, item.count) for item in isolated.summary.task_breakdown if item.count] == [("watch_ad", 1)]
+    assert Decimal(isolated.summary.tasks_amount) == Decimal("7")
+    later = await AdminBonusesService.list_activity(
+        db_session, global_id=owner, date_from=datetime.now(timezone.utc) + timedelta(days=1))
+    assert later.summary.tasks_count == 0
+    assert all(item.count == 0 and Decimal(item.amount) == 0 for item in later.summary.task_breakdown)

@@ -31,7 +31,7 @@ const CORE_MODULES: AdminAppItem[] = [
   { href: "/admin/users", label: "Пользователи", category: "finance" },
   { href: "/admin/bank", label: "Банк EFHC", category: "finance" },
   { href: "/admin/withdrawals", label: "Выплаты", category: "finance" },
-  { href: "/admin/bonuses", label: "Аналитика начислений", category: "analytics" },
+  { href: "/admin/bonuses", label: "Аналитика бонусов", category: "analytics" },
   { href: "/admin/shop", label: "Магазин", category: "commerce" },
   { href: "/admin/tasks", label: "Задания", category: "engagement" },
   { href: "/admin/reports", label: "Отчёты и журналы", category: "analytics" },
