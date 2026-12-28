@@ -340,3 +340,38 @@ async def test_wallet_refusal_cannot_discard_recorded_signed_message(db_session,
             idempotency_key="refused-signed")
     assert exc.value.status_code == 409
     assert await _state(db_session, wid) == before
+
+
+async def test_pre_dispatch_rollback_releases_exact_attempt_without_wallet_refusal(db_session):
+    from app.services.admin import admin_withdraw_operations_service as operations
+
+    wid, req = await _claim(db_session, key="payout-not-dispatched")
+    reservation = await service.WithdrawalsService.reserve_payout_attempt(
+        db_session, withdrawal_id=wid, req=req, idempotency_key="not-dispatched-first", admin=ADMIN)
+    payload = _refusal(reservation)
+    payload.pop("wallet_rejection_code")
+    payload["wallet_outcome"] = "client_not_dispatched"
+    out = await operations.admin_payout_evidence_operation(
+        db_session, request_id=wid, admin=ADMIN, payload=payload,
+        idempotency_key="not-dispatched-first")
+    result = out["result"]
+    assert result["client_not_dispatched_recorded"] is True
+    assert result["wallet_rejection_recorded"] is False
+    assert result["reserved"] is False and result["safe_to_send"] is False
+    row = await _state(db_session, wid)
+    assert row.status == "PENDING" and row.hold_done and not row.refund_done
+    assert row.payout_ref is None and row.processing_idempotency_key is None and row.tx_hash is None
+    action = (await db_session.execute(text("""
+        SELECT action FROM efhc_admin.admin_action_log
+         WHERE target_type='withdrawal' AND target_id=:wid
+           AND action='WITHDRAWAL_PAYOUT_CLIENT_NOT_DISPATCHED'
+    """), {"wid": str(wid)})).scalar_one()
+    assert action == "WITHDRAWAL_PAYOUT_CLIENT_NOT_DISPATCHED"
+    second = await service.WithdrawalsService.reserve_payout_attempt(
+        db_session, withdrawal_id=wid, req=req, idempotency_key="not-dispatched-second", admin=ADMIN)
+    assert second["safe_to_send"] is True and second["query_id"] != reservation["query_id"]
+    with pytest.raises(operations.WithdrawOperationError) as exc:
+        await operations.admin_payout_evidence_operation(
+            db_session, request_id=wid, admin=ADMIN, payload=payload,
+            idempotency_key="not-dispatched-first")
+    assert exc.value.status_code == 409

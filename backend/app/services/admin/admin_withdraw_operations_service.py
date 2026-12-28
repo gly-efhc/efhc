@@ -95,7 +95,9 @@ async def admin_payout_evidence_operation(db: AsyncSession, *, request_id: int, 
         if "wallet_outcome" in data or "wallet_rejection_code" in data:
             # This additive callback has an intentionally disjoint strict
             # schema: no signed BOC, hash, arbitrary reason or status accepted.
-            if "idempotency_key" in data or type(data.get("wallet_rejection_code")) is not int:
+            if "idempotency_key" in data or (
+                "wallet_rejection_code" in data and type(data["wallet_rejection_code"]) is not int
+            ):
                 raise ValueError("WITHDRAW_PAYOUT_EVIDENCE_INVALID")
             refused = WithdrawalPayoutRejectionRequest.model_validate({
                 **data, "idempotency_key": str(idempotency_key),

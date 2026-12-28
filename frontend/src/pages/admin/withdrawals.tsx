@@ -59,7 +59,8 @@ import {
 import { TelegramEmptyState } from "../../components/ui/telegram/TelegramEmptyState";
 import { TelegramInfoBlock } from "../../components/ui/telegram/TelegramInfoBlock";
 import { adminSafeLoadError, adminUiErrorMessage } from "../../lib/adminError";
-import { useWalletProvider, WalletUserRejectedError } from "../../lib/wallet-provider";
+import { useWalletProvider, WalletAdapterUnavailableError, WalletUserRejectedError } from "../../lib/wallet-provider";
+import { TonConnectNotDispatchedError } from "../../lib/tonconnect";
 import { getAuthAuthorizationHeader } from "../../lib/auth-session";
 import { isDbId, type DbId } from "../../types/db-id";
 
@@ -556,6 +557,10 @@ function AdminWithdrawalsContent({ investigation }: { investigation?: Withdrawal
     );
     const reservation = parseAdminWithdrawPayoutReservationResponse(raw).result;
     noteServerReservation(item.id, reservation.reserved);
+    return reservation;
+  }
+
+  function validateServerPayoutAttempt(item: Withdrawal, senderWalletAddress: string, reservation: AdminWithdrawPayoutReservation) {
     if (!reservation.reserved || !reservation.idempotency_key || !reservation.payout_ref) {
       throw new Error("WITHDRAWAL_PAYOUT_RESERVATION_INVALID");
     }
@@ -571,7 +576,6 @@ function AdminWithdrawalsContent({ investigation }: { investigation?: Withdrawal
     if (reservation.amount_efhc !== item.amount_efhc) {
       throw new Error("WITHDRAWAL_AMOUNT_AUTHORITY_MISMATCH");
     }
-    return reservation;
   }
 
   function closeDecision() {
@@ -653,10 +657,12 @@ function AdminWithdrawalsContent({ investigation }: { investigation?: Withdrawal
     await load();
   }
 
-  async function submitPayoutRejection(item: Withdrawal, reservation: AdminWithdrawPayoutReservation) {
+  async function submitPayoutRejection(item: Withdrawal, reservation: AdminWithdrawPayoutReservation,
+    outcome: "user_rejected" | "client_not_dispatched" = "user_rejected") {
     const body = ensureAdminWithdrawPayoutRejectionRequest({
-      wallet_outcome: "user_rejected",
-      wallet_rejection_code: 300,
+      ...(outcome === "user_rejected"
+        ? { wallet_outcome: "user_rejected", wallet_rejection_code: 300 }
+        : { wallet_outcome: "client_not_dispatched" }),
       payout_ref: reservation.payout_ref,
       query_id: reservation.query_id,
       sender_wallet_address: reservation.sender_wallet_address,
@@ -666,7 +672,8 @@ function AdminWithdrawalsContent({ investigation }: { investigation?: Withdrawal
       "POST", { idempotencyKey: reservation.idempotency_key!, body },
     );
     const value = readPayoutActionResult(raw);
-    if (value.wallet_rejection_recorded !== true || value.evidence_only !== true ||
+    const recorded = outcome === "user_rejected" ? value.wallet_rejection_recorded : value.client_not_dispatched_recorded;
+    if (recorded !== true || value.evidence_only !== true ||
         value.reserved !== false || value.safe_to_send !== false || value.payout_ref !== null ||
         value.tx_hash !== null || String(value.request_id) !== String(item.id) ||
         value.query_id !== reservation.query_id || value.status !== "PENDING") {
@@ -676,7 +683,7 @@ function AdminWithdrawalsContent({ investigation }: { investigation?: Withdrawal
     noteServerReservation(item.id, false);
     setItems((current) => current.map((row) => row.id === item.id && row.status === "PENDING"
       ? { ...row, payout_pending_confirmation: false } : row));
-    setWalletRouteNotice("Оплата отменена в кошельке.");
+    setWalletRouteNotice(outcome === "user_rejected" ? "Оплата отменена в кошельке." : null);
     await load();
   }
 
@@ -709,14 +716,25 @@ function AdminWithdrawalsContent({ investigation }: { investigation?: Withdrawal
     if (!stillCurrent()) throw new Error("ADMIN_PAYOUT_SENDER_WALLET_MISMATCH");
 
     const reservation = await reserveServerPayoutAttempt(item, senderWalletAddress);
-    // After exclusive reservation, a changed auth/sender never permits Send.
-    if (!stillCurrent()) throw new Error("ADMIN_PAYOUT_SENDER_WALLET_MISMATCH");
-    if (!reservation.query_id || !reservation.valid_until) throw new Error("WITHDRAWAL_PAYOUT_INTENT_INVALID");
-    const boundTx = bindEfhcWithdrawPayoutIntent(tx, {
-      queryId: reservation.query_id, validUntil: reservation.valid_until,
-      sender: reservation.sender_wallet_address!, recipient: reservation.recipient_external_address!,
-      amountEfhc: reservation.amount_efhc!,
-    });
+    // Only a newly issued reservation is ours to roll back. Never release a
+    // recovered/previous one or change its immutable identity.
+    const canRollbackBeforeDispatch = () => reservation.reserved && reservation.safe_to_send &&
+      Boolean(reservation.idempotency_key && reservation.payout_ref && reservation.query_id &&
+        reservation.sender_wallet_address) && Boolean(getAuthAuthorizationHeader());
+    let boundTx: ReturnType<typeof bindEfhcWithdrawPayoutIntent>;
+    try {
+      validateServerPayoutAttempt(item, senderWalletAddress, reservation);
+      if (!stillCurrent()) throw new Error("ADMIN_PAYOUT_SENDER_WALLET_MISMATCH");
+      if (!reservation.query_id || !reservation.valid_until) throw new Error("WITHDRAWAL_PAYOUT_INTENT_INVALID");
+      boundTx = bindEfhcWithdrawPayoutIntent(tx, {
+        queryId: reservation.query_id, validUntil: reservation.valid_until,
+        sender: reservation.sender_wallet_address!, recipient: reservation.recipient_external_address!,
+        amountEfhc: reservation.amount_efhc!,
+      });
+    } catch (error) {
+      if (canRollbackBeforeDispatch()) await submitPayoutRejection(item, reservation, "client_not_dispatched");
+      throw error;
+    }
     let transactionResult: Awaited<ReturnType<typeof sendTransaction>>;
     try {
       transactionResult = await sendTransaction(boundTx);
@@ -726,7 +744,12 @@ function AdminWithdrawalsContent({ investigation }: { investigation?: Withdrawal
         await submitPayoutRejection(item, reservation);
         return;
       }
-      // Unknown transport/RPC failure may have broadcast: retain the claim.
+      // These exact errors originate before the official SDK invocation.
+      // Any other post-invocation failure may have broadcast.
+      if (canRollbackBeforeDispatch() && (error instanceof TonConnectNotDispatchedError ||
+          (error instanceof WalletAdapterUnavailableError && error.adapterId === "tonconnect"))) {
+        await submitPayoutRejection(item, reservation, "client_not_dispatched");
+      }
       throw error;
     }
     const attempt: WalletPayoutAttempt = {
