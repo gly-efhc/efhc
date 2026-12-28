@@ -1,1 +1,1 @@
-{"pages":[{"bytes":24933,"max":"tests/frontend/regression/current-exchange-withdraw-visual-contract.test.mjs","min":"backend/app/integrations/ton_sdk_payout_receipt.py","name":"page-0000.json","records":83,"sha256":"16dbf6d3bf324308cb593a09786671e68078f6656cedc3bdf593a6e82b07b72c"}]}
+{"pages":[{"bytes":24933,"max":"tests/frontend/regression/current-exchange-withdraw-visual-contract.test.mjs","min":"backend/app/integrations/ton_sdk_payout_receipt.py","name":"page-0000.json","records":83,"sha256":"a813a4d3bbc2aa92eb93970e01e63b8c5ec0dc6f0312d1afa9b983c55032a818"}]}
