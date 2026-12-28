@@ -1,1 +1,1 @@
-{"pages":[{"bytes":46437,"max":"tests/frontend/regression/current-followup-notifications.test.mjs","min":"backend/app/crud/wallets_crud.py","name":"page-0000.json","records":134,"sha256":"91578c46306dcade288fa15943bac220d9b5e39902cc32473f0e9cf8aebbe18a"}]}
+{"pages":[{"bytes":46363,"max":"tests/frontend/regression/current-followup-notifications.test.mjs","min":"backend/app/crud/wallets_crud.py","name":"page-0000.json","records":134,"sha256":"9d83d790c330802a4452216729d6caba801429fdd3b968582ad23cc9be7994e2"}]}
