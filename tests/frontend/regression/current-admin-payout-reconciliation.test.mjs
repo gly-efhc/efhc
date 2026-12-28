@@ -128,6 +128,8 @@ test("Only a precise TonConnect refusal reports rejection; unknown results remai
 test("payout reservation does not invalidate the wallet context; definite pre-dispatch errors restore the attempt", () => {
   const transport = read("queries/useAdminLinkedTransport.ts");
   const page = read("pages/admin/withdrawals.tsx");
+  assert.match(page, /cmp8\(reservation\.amount_efhc, item\.amount_efhc\) !== 0/);
+  assert.doesNotMatch(page, /reservation\.amount_efhc !== item\.amount_efhc/);
   const sdk = read("lib/tonconnect.ts");
   const reserve = transport.slice(transport.indexOf("onSuccess: async"), transport.indexOf("return useCallback", transport.indexOf("onSuccess: async")));
   assert.ok(reserve.indexOf("payout-reserve") < reserve.indexOf("invalidateQueries"));

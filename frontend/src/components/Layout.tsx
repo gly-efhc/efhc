@@ -1,3 +1,4 @@
+import { publicRecipientAddress } from "../lib/ton/publicRecipientAddress";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { getColorThemeDefinition } from "../lib/colorThemeRegistry";
 import Link from "next/link";
@@ -1295,7 +1296,7 @@ export function Layout(
           <div data-admin-primitive="modal" data-admin-payout-wallet-dialog="true" className="grid gap-3">
             {activeAdapterId === "tonconnect" && walletSession ? (
               <>
-                <p className="text-sm break-all">{walletSession.address}</p>
+                <p className="text-sm break-all">{publicRecipientAddress(walletSession.address) || "—"}</p>
                 <button type="button" className="efhc-btn-secondary"
                   onClick={() => void connectHeaderPayoutWallet(true)}>Сменить кошелёк</button>
               </>

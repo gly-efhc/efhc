@@ -81,7 +81,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from .admin_logging import AdminLogger
 from .admin_notifications import AdminNotifier
-from .admin_rbac import RBAC, AdminRole, AdminUser, EFHC_SUPERADMIN_GLOBAL_ID
+from .admin_rbac import RBAC, AdminRole, AdminUser
 from .admincommoncrud import AdminCommonCrud
 
 logger = get_logger(__name__)
@@ -942,7 +942,7 @@ class WithdrawalsService:
         parsed = _parse_payout_reservation_ref(ref)
         if not ik or parsed is None:
             return {"ok": True, "status": WithdrawalStatus.PENDING, "reserved": False}
-        if parsed.withdrawal_id != withdrawal_id or parsed.admin_global_id != EFHC_SUPERADMIN_GLOBAL_ID:
+        if parsed.withdrawal_id != withdrawal_id:
             raise EfhcConflictError("WITHDRAWAL_PAYOUT_INTENT_MISMATCH")
         rows = (await crud.read_payout_intent(db, {"target_id": str(withdrawal_id), "ik": ik},
                     SCHEMA_ADMIN=SCHEMA_ADMIN)).fetchall()
@@ -960,7 +960,8 @@ class WithdrawalsService:
             raise EfhcConflictError("WITHDRAWAL_PAYOUT_INTENT_MISMATCH")
         actor_global_id = audit.actor_global_id if audit.actor_global_id is not None else details.get("actor_global_id")
         actor_id = audit.admin_id if audit.admin_id is not None else details.get("admin_id_raw")
-        if actor_global_id != parsed.admin_global_id or type(actor_id) is not int or actor_id <= 0:
+        if (actor_global_id != parsed.admin_global_id or type(actor_id) is not int
+                or not RBAC.is_original_payout_actor(actor_global_id, actor_id, modern=intent is not None)):
             raise EfhcConflictError("WITHDRAWAL_PAYOUT_ORIGINAL_AUTHORITY_REQUIRED")
         if intent is not None and (not isinstance(intent, dict)
                 or intent.get("actor_global_id") != actor_global_id
@@ -1138,7 +1139,8 @@ class WithdrawalsService:
         """
         if authority is not _NETWORK_SETTLEMENT_AUTHORITY:
             raise EfhcConflictError("WITHDRAWAL_SCHEDULER_CONFIRMATION_ONLY")
-        if admin.global_id != EFHC_SUPERADMIN_GLOBAL_ID or admin.role != AdminRole.SUPERADMIN:
+        if (admin.role != AdminRole.SUPERADMIN
+                or not RBAC.is_original_payout_actor(admin.global_id, admin.id, modern=True)):
             raise EfhcConflictError("WITHDRAWAL_PAYOUT_ORIGINAL_AUTHORITY_REQUIRED")
         if not req.idempotency_key.strip():
             raise ValueError("idempotency_key обязателен")
@@ -1470,7 +1472,7 @@ class WithdrawalsService:
                 or parsed.external_message_hash is not None or row.tx_hash
                 or parsed.admin_global_id != admin.global_id
                 or parsed.withdrawal_id != withdrawal_id
-                or parsed.admin_global_id != EFHC_SUPERADMIN_GLOBAL_ID
+                or not RBAC.is_superadmin(admin)
                 or not row.hold_done or row.refund_done
                 or not ref.startswith(f"{_PAYOUT_RESERVATION_PREFIX}:")
                 or ref.rsplit(":", 1)[-1] != f"{nonce:016x}"):

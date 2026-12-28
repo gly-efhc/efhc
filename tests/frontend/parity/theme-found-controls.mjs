@@ -171,7 +171,8 @@ export async function verifyAdaptivePanelContents({browser,base,settingsKey}) {
       // A legacy inherited 8–10px value can pass no-wrap yet still be tiny.
       // Require a readable base wherever the actual value cell has room.
       const px=parseFloat(getComputedStyle(node).fontSize);
-      if(node.clientWidth>=125 && px<13)tooSmall.push({metric:node.dataset.panelMetric,width:node.clientWidth,px});
+      const requiredAt13=rateRange.getBoundingClientRect().width*13/px;
+      if(px<13 && requiredAt13<=node.clientWidth-1)tooSmall.push({metric:node.dataset.panelMetric,width:node.clientWidth,px,requiredAt13});
       const walk=document.createTreeWalker(cell,NodeFilter.SHOW_TEXT);
       let text;
       while((text=walk.nextNode())){

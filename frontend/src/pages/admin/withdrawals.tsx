@@ -44,7 +44,7 @@ import {
 } from "../../lib/api/generated/adminSeamValidators";
 import { useT } from "../../hooks/useT";
 import { useAdminPageGlobalIdSelection } from "../../hooks/admin/useAdminPageGlobalIdSelection";
-import { formatD8ToHuman } from "../../lib/format";
+import { cmp8, formatD8ToHuman } from "../../lib/format";
 import { downloadNativeAdminLog } from "../../services/adminLogExport.service";
 import { isGlobalId, parseGlobalId, type GlobalId } from "../../types/identity";
 import {
@@ -573,7 +573,7 @@ function AdminWithdrawalsContent({ investigation }: { investigation?: Withdrawal
     if (!reservation.recipient_external_address || !item.external_address || !samePayoutAddress(reservation.recipient_external_address, item.external_address)) {
       throw new Error("WITHDRAWAL_RECIPIENT_AUTHORITY_MISMATCH");
     }
-    if (reservation.amount_efhc !== item.amount_efhc) {
+    if (reservation.amount_efhc == null || cmp8(reservation.amount_efhc, item.amount_efhc) !== 0) {
       throw new Error("WITHDRAWAL_AMOUNT_AUTHORITY_MISMATCH");
     }
   }
