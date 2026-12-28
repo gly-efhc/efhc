@@ -432,6 +432,67 @@ async def count_order_payment_methods(db: AsyncSession):
             ))
 
 
+async def read_confirmed_order_analytics(db: AsyncSession):
+    """Same-owner immutable payment evidence, not an order's quoted price."""
+    return await db.execute(text("""
+        WITH candidate_orders AS (
+            SELECT id, global_id, type, status, expected_amount, tx_hash,
+                   idempotency_key, extra
+              FROM efhc_core.shop_orders
+             WHERE status IN ('PAID_AUTO','PAID_PENDING_MANUAL','APPROVED','FULFILLED')
+        ), external_paid AS (
+            SELECT o.id, o.type, o.status, i.asset AS asset,
+                   i.amount_asset_d8::numeric AS amount
+              FROM candidate_orders o
+              JOIN efhc_core.payment_intents i
+                ON i.id::text = o.extra->>'intent_id'
+               AND i.global_id = o.global_id
+               AND i.external_tx_hash = o.tx_hash
+             WHERE i.purpose = 'shop_external'
+               AND i.status = 'CONFIRMED'
+               AND i.asset IN ('TON','USDT')
+               AND i.asset = o.extra->>'payment_method'
+               AND i.external_tx_hash IS NOT NULL
+               AND i.amount_asset_d8 > 0
+        ), internal_paid AS (
+            SELECT o.id, o.type, o.status, 'EFHC'::text AS asset,
+                   SUM(e.amount)::numeric AS amount
+              FROM candidate_orders o
+              JOIN efhc_core.efhc_transfers_log e
+                ON e.global_id = o.global_id
+               AND e.idempotency_key IN (concat(o.idempotency_key, chr(58), 'bonus'),concat(o.idempotency_key, chr(58), 'main'))
+             WHERE o.type = 'NFT'
+               AND o.extra->>'payment_method' = 'EFHC'
+               AND o.expected_amount > 0
+               AND o.idempotency_key IS NOT NULL
+             GROUP BY o.id, o.type, o.status, o.expected_amount, o.idempotency_key,
+                      o.extra->>'sku', o.extra->>'request_quantity'
+            HAVING SUM(e.amount) = o.expected_amount
+               AND BOOL_AND(
+                   e.direction = 'debit'
+                   AND e.reason = 'shop:'||(o.extra->>'sku')
+                   AND e.meta::jsonb->>'item_code' = o.extra->>'sku'
+                   AND e.meta::jsonb->>'qty' = COALESCE(o.extra->>'request_quantity','1')
+                   AND (
+                       (e.balance_type = 'bonus' AND e.idempotency_key = concat(o.idempotency_key, chr(58), 'bonus'))
+                       OR (e.balance_type = 'main' AND e.idempotency_key = concat(o.idempotency_key, chr(58), 'main'))
+                   )
+               ) IS TRUE
+        ), paid AS (
+            SELECT * FROM external_paid
+            UNION ALL SELECT * FROM internal_paid
+        )
+        SELECT COUNT(*)::bigint AS confirmed_count,
+               COUNT(*) FILTER (WHERE type = 'EFHC')::bigint AS packages_count,
+               COUNT(*) FILTER (WHERE type = 'NFT')::bigint AS vip_count,
+               COUNT(*) FILTER (WHERE type = 'NFT' AND status = 'PAID_PENDING_MANUAL')::bigint AS awaiting_nft_count,
+               COALESCE(SUM(amount) FILTER (WHERE asset = 'TON'),0) AS gram_revenue,
+               COALESCE(SUM(amount) FILTER (WHERE asset = 'USDT'),0) AS usdt_revenue,
+               COALESCE(SUM(amount) FILTER (WHERE asset = 'EFHC'),0) AS internal_efhc
+          FROM paid
+    """))
+
+
 async def lock_order_for_fulfillment(db: AsyncSession, params: dict[str, Any]):
     return await db.execute(text(
             """

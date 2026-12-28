@@ -192,3 +192,56 @@ async def test_crud_savepoint_сохраняет_предыдущую_root_mutat
             ).scalar_one()
         )
     assert owner_count == 1
+
+
+async def test_admin_order_analytics_only_confirmed_currency_evidence(
+    async_engine, db_clean, integration_session_factory,
+) -> None:
+    from decimal import Decimal
+    from app.services.shop_service import admin_order_status_counters
+
+    async with integration_session_factory() as db:
+        owner = (await db.execute(text("INSERT INTO efhc_core.users DEFAULT VALUES RETURNING global_id"))).scalar_one()
+        for asset, value, tx_hash, state in (
+            ("TON", "2.50", "a" * 64, "CONFIRMED"),
+            ("USDT", "3.75", "b" * 64, "CONFIRMED"),
+            ("TON", "99", "c" * 64, "PENDING"),
+        ):
+            iid = (await db.execute(text("""
+                INSERT INTO efhc_core.payment_intents
+                    (global_id,purpose,asset,amount_asset_d8,efhc_amount_d8,status,
+                     idempotency_key,payload,to_address,external_tx_hash,created_at,expires_at,updated_at)
+                VALUES (:owner,'shop_external',:asset,:amount,10,:state,
+                        :key,:payload,:receiver,:tx,NOW(),NOW()+interval '1 hour',NOW())
+                RETURNING id
+            """), {"owner": owner, "asset": asset, "amount": Decimal(value), "state": state,
+                   "key": "intent-" + tx_hash[0], "payload": "intent-" + tx_hash[0], "receiver": "0:" + "22" * 32, "tx": tx_hash})).scalar_one()
+            await db.execute(text("""
+                INSERT INTO efhc_core.shop_orders(global_id,type,status,quantity_efhc,expected_amount,
+                    tx_hash,idempotency_key,extra,created_at,updated_at)
+                VALUES (:owner,'EFHC','PAID_AUTO',10,:amount,:tx,:key,
+                    jsonb_build_object('payment_method',CAST(:asset AS text),'intent_id',CAST(:iid AS text)),
+                    NOW(),NOW())
+            """), {"owner": owner,"amount": Decimal(value),"tx": tx_hash,"key": "order-"+tx_hash[0],
+                   "asset": asset,"iid": str(iid)})
+        await db.execute(text("""
+            INSERT INTO efhc_core.shop_orders(global_id,type,status,expected_amount,idempotency_key,extra,created_at,updated_at)
+            VALUES (:owner,'NFT','PAID_PENDING_MANUAL',800,'order-vip',
+                CAST(:vip_extra AS jsonb),NOW(),NOW()),
+                (:owner,'NFT','PENDING',900,'unpaid',CAST(:unpaid_extra AS jsonb),NOW(),NOW())
+        """), {"owner": owner, "vip_extra": '{"payment_method":"EFHC","sku":"EFHC_VIP_NFT","request_quantity":1}',
+               "unpaid_extra": '{"payment_method":"EFHC"}'})
+        for bal, amount in (("bonus", "200"), ("main", "600")):
+            await db.execute(text("""
+                INSERT INTO efhc_core.efhc_transfers_log(global_id,amount,direction,balance_type,reason,idempotency_key,meta)
+                VALUES (:owner,:amount,'debit',:bal,'shop:EFHC_VIP_NFT',:key,
+                    CAST(:meta AS jsonb))
+            """), {"owner": owner,"amount": Decimal(amount),"bal": bal,"key": "order-vip:"+bal,
+                   "meta": '{"item_code":"EFHC_VIP_NFT","qty":1}' })
+        result = (await admin_order_status_counters(db))["analytics"]
+        assert result["confirmed_count"] == 3
+        assert result["packages_count"] == 2
+        assert result["vip_count"] == result["awaiting_nft_count"] == 1
+        assert Decimal(result["gram_revenue"]) == Decimal("2.50")
+        assert Decimal(result["usdt_revenue"]) == Decimal("3.75")
+        assert Decimal(result["internal_efhc"]) == Decimal("800")

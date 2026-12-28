@@ -10,6 +10,8 @@ import { AdminCompactOperationList } from "../../components/admin/AdminCompactOp
 import { AdminListExpandControl, useAdminListWindow } from "../../components/admin/AdminListWindow";
 import { AdminPromptModal } from "../../components/admin/AdminPromptModal";
 import { AdminSectionCard } from "../../components/admin/AdminSectionCard";
+import { AdminKpiCard } from "../../components/admin/AdminDashboardUiKit";
+import { AdminDecimalText } from "../../components/admin/AdminDecimalText";
 import { fitAdminLabel } from "../../components/admin/fitAdminLabel";
 import { AdminSettingsCard } from "../../components/admin/AdminSettingsCard";
 import { Button } from "../../components/ui/Button";
@@ -105,6 +107,25 @@ async function readOwnedVipMap(globalId: string, signal?: AbortSignal): Promise<
   }
   return result.numbers.map(number => ({ number, state: "occupied", owner: globalId, deliveryWallet: "" }));
 }
+
+type AdminOrderCounters = {
+    total: number;
+    pending: number;
+    paid_auto: number;
+    pending_manual: number;
+    approved: number;
+    rejected: number;
+    cancelled: number;
+  analytics?: {
+    confirmed_count: number;
+    packages_count: number;
+    vip_count: number;
+    awaiting_nft_count: number;
+    gram_revenue: string;
+    usdt_revenue: string;
+    internal_efhc: string;
+  };
+};
 
 type AdminOrder = {
   order_id: DbId;
@@ -226,15 +247,7 @@ export default function AdminShopPage() {
   const [ordersLoadingMore, setOrdersLoadingMore] = useState(false);
   const [ordersExportRows, setOrdersExportRows] = useState<AdminLogExportRows>("100000");
   const [ordersExporting, setOrdersExporting] = useState<AdminLogExportFormat | null>(null);
-  const [orderCounters, setOrderCounters] = useState<{
-    total: number;
-    pending: number;
-    paid_auto: number;
-    pending_manual: number;
-    approved: number;
-    rejected: number;
-    cancelled: number;
-  } | null>(null);
+  const [orderCounters, setOrderCounters] = useState<AdminOrderCounters | null>(null);
   const [catalog, setCatalog] = useState<CatalogItem[]>([]);
   const [catalogReady, setCatalogReady] = useState(false);
   const [selectedOrder, setSelectedOrder] = useState<AdminOrder | null>(null);
@@ -321,15 +334,7 @@ export default function AdminShopPage() {
 
   async function loadOrderCounters(mode: "page" | "display-refresh" = "display-refresh") {
     try {
-      const res = await adminApiRequest<{
-        total: number;
-        pending: number;
-        paid_auto: number;
-        pending_manual: number;
-        approved: number;
-        rejected: number;
-        cancelled: number;
-      }>(ADMIN_SHOP_ORDERS_STATUS_COUNTERS_PATH, "GET", {}, mode);
+      const res = await adminApiRequest<AdminOrderCounters>(ADMIN_SHOP_ORDERS_STATUS_COUNTERS_PATH, "GET", {}, mode);
       setOrderCounters(res);
     } catch (e: any) {
       setMessage(adminUiErrorMessage(e, t));
@@ -827,7 +832,7 @@ export default function AdminShopPage() {
   }
 
   const pageTitle = activeTab === "orders"
-    ? "Заказы"
+    ? "Аналитика заказов"
     : shopView === "vip-input"
       ? "Магазин · Управление номерами VIP NFT"
       : shopView === "vip-map"
@@ -935,6 +940,31 @@ export default function AdminShopPage() {
 
       {activeTab === "orders" ? (
         <div className="grid gap-4">
+          <section data-admin-order-analytics="confirmed-only" className="grid gap-3">
+            <div className="efhc-admin-withdraw-summary-grid efhc-admin-withdraw-mobile_kpis grid grid-cols-2 gap-2">
+              {([
+                ["orders-confirmed","Всего оплачено","confirmed_count"],
+                ["orders-packages","Пакеты EFHC","packages_count"],
+                ["orders-vip","VIP NFT","vip_count"],
+                ["orders-awaiting-vip","Ожидают выдачи","awaiting_nft_count"],
+              ] as const).map(([id,label,key]) => <AdminKpiCard key={id} instanceId={id}
+                eamFamily="EAM-ADMIN-022" visualPrimitive="ADMIN_SUMMARY_KPI" label={label}
+                value={orderCounters?.analytics?.[key] ?? "—"} tone="neutral" />)}
+            </div>
+            <AdminSectionCard title="Доход от заказов">
+              <div className="grid gap-2" data-admin-order-revenue-currencies="separate">
+                {([
+                  ["gram_revenue","GRAM"],
+                  ["usdt_revenue","USDT"],
+                  ["internal_efhc","EFHC (внутренние оплаты)"],
+                ] as const).map(([key,label]) => <div key={key}
+                  className="flex justify-between items-center gap-2 min-w-0">
+                  <span>{label}</span>
+                  <strong className="min-w-0"><AdminDecimalText value={orderCounters?.analytics?.[key] ?? "—"} /></strong>
+                </div>)}
+              </div>
+            </AdminSectionCard>
+          </section>
           <AdminSectionCard
             title="Поиск заказа"
           >
@@ -1111,7 +1141,7 @@ export default function AdminShopPage() {
                 <AdminCompactOperationList
                   rows={ordersWindow.visibleItems.map((row, idx) => {
                     const orderId = String(row.id || row.order_id || idx);
-                    const orderType = String(row.type || "").trim().toUpperCase();
+                    const orderType = String(row.item_type || row.type || "").trim().toUpperCase();
                     const amount = String(row.expected_amount || row.quantity_efhc || "—");
                     const payment = String(row.payment_method || "");
                     return {
