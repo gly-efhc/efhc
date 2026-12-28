@@ -14,7 +14,7 @@ pytestmark = pytest.mark.asyncio
 async def test_successful_payout_sends_one_localized_notice_with_stable_links(monkeypatch, source):
     from app.bot import bot as bot_module, keyboards
 
-    bot = SimpleNamespace(send_message=AsyncMock())
+    bot = SimpleNamespace(send_animation=AsyncMock())
     monkeypatch.setattr(bot_module, "get_bot", lambda: bot)
     monkeypatch.setattr(keyboards, "_webapp_url", lambda path: "https://example.com/app/")
     mark = AsyncMock()
@@ -25,11 +25,12 @@ async def test_successful_payout_sends_one_localized_notice_with_stable_links(mo
                   "tx_hash":"11" * 32 if source == "network_receipt" else "",
                   "external_message_hash":"22" * 32 if source == "tonconnect_response" else ""})
     assert await outcome_service.send_withdraw_outcome_telegram_notification(AsyncMock(), bundle=bundle)
-    bot.send_message.assert_awaited_once()
-    kwargs=bot.send_message.await_args.kwargs
+    bot.send_animation.assert_awaited_once()
+    kwargs=bot.send_animation.await_args.kwargs
     assert kwargs["chat_id"] == 123
-    assert "Выплата №42" in kwargs["text"] and "11.00000000 EFHC" in kwargs["text"]
-    assert "http" not in kwargs["text"] and "Web-Profile" not in kwargs["text"]
+    assert "Выплата №42" in kwargs["caption"] and "11.00000000 EFHC" in kwargs["caption"]
+    assert "http" not in kwargs["caption"] and "Web-Profile" not in kwargs["caption"]
+    assert str(kwargs["animation"].path).endswith("efhc-daily-earth.mp4")
     buttons=kwargs["reply_markup"].inline_keyboard
     assert buttons[0][0].text == "Открыть приложение"
     assert buttons[0][0].web_app.url == "https://example.com/app/"
@@ -44,12 +45,12 @@ async def test_successful_payout_sends_one_localized_notice_with_stable_links(mo
 async def test_non_successful_payout_never_sends_bot_message(monkeypatch, kind, status):
     from app.bot import bot as bot_module
 
-    bot = SimpleNamespace(send_message=AsyncMock())
+    bot = SimpleNamespace(send_animation=AsyncMock())
     monkeypatch.setattr(bot_module, "get_bot", lambda: bot)
     mark = AsyncMock()
     monkeypatch.setattr(outcome_service, "mark_withdraw_outcome_delivery", mark)
     bundle = SimpleNamespace(tg_id=123, global_id=456, request_id=42,
         outcome_kind=kind, locale="ru", metadata={"status":status})
     assert not await outcome_service.send_withdraw_outcome_telegram_notification(AsyncMock(), bundle=bundle)
-    bot.send_message.assert_not_awaited()
+    bot.send_animation.assert_not_awaited()
     assert mark.await_args.kwargs["status"] == "not_applicable"
