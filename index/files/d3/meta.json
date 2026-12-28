@@ -1,1 +1,1 @@
-{"pages":[{"bytes":46211,"max":"tests/integration/test_account_registration_postgresql.py","min":"backend/app/models/settings_models.py","name":"page-0000.json","records":138,"sha256":"7b0f729638c53bb551806e3d61c0cc5e935a1893fdec4ddf01c5d500a2742378"}]}
+{"pages":[{"bytes":46197,"max":"tests/integration/test_account_registration_postgresql.py","min":"backend/app/models/settings_models.py","name":"page-0000.json","records":138,"sha256":"1550bdc96902af89d501ed3414b104a96ae323088f91d577fc93903523d26b08"}]}
