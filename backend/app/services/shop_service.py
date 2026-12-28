@@ -2954,7 +2954,17 @@ async def admin_order_status_counters(db: AsyncSession) -> dict[str, Any]:
     ).mappings().all()
     statuses = {str(row["status"]): int(row["count"]) for row in status_rows}
     methods = {str(row["method"]): int(row["count"]) for row in payment_rows}
+    proof = (await crud.read_confirmed_order_analytics(db)).mappings().one()
     return {
+        "analytics": {
+            "confirmed_count": int(proof["confirmed_count"]),
+            "packages_count": int(proof["packages_count"]),
+            "vip_count": int(proof["vip_count"]),
+            "awaiting_nft_count": int(proof["awaiting_nft_count"]),
+            "gram_revenue": str(d8(proof["gram_revenue"])),
+            "usdt_revenue": str(d8(proof["usdt_revenue"])),
+            "internal_efhc": str(d8(proof["internal_efhc"])),
+        },
         "total": sum(statuses.values()),
         "statuses": statuses,
         "payment_methods": methods,

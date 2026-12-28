@@ -71,3 +71,15 @@ test("public VIP recipient preserves account identity and rejects malformed or w
   assert.equal(parsed.isBounceable, false);
   assert.ok(parsed.address.equals(account));
 });
+
+test("Admin order analytics header uses confirmed server counts and distinct revenue currencies",()=>{
+ const shop=read("pages/admin/shop.tsx");
+ const home=read("pages/admin/index.tsx");
+ assert.match(home,/label: "Аналитика заказов"/);
+ const analytics=shop.split('data-admin-order-analytics="confirmed-only"')[1].split('title="Поиск заказа"')[0];
+ for(const key of ["confirmed_count","packages_count","vip_count","awaiting_nft_count","gram_revenue","usdt_revenue","internal_efhc"])assert.ok(analytics.includes(key),key);
+ assert.match(analytics,/grid-cols-2/);
+ assert.match(analytics,/data-admin-order-revenue-currencies="separate"/);
+ assert.match(analytics,/orderCounters\?\.analytics\?\.\[key\] \?\? "—"/);
+ assert.match(shop,/await Promise\.all\(\[loadOrders\(\), loadOrderCounters\(\)\]\)/);
+});

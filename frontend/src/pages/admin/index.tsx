@@ -44,7 +44,7 @@ const OPERATION_MODULES: AdminAppItem[] = [
   { href: "/admin/vip-nft", label: "Выдача / VIP NFT", category: "commerce" },
   { href: "/admin/efhc-deposits", label: "Входящие платежи EFHC", category: "finance" },
   { href: "/admin/ads", label: "Рекламные сервисы", category: "engagement" },
-  { href: "/admin/shop?module=orders", label: "Заказы", category: "commerce" },
+  { href: "/admin/shop?module=orders", label: "Аналитика заказов", category: "commerce" },
   { href: "/admin/system", label: "Система и диагностика", category: "system" },
   { href: "/admin/api-workbench", label: "Admin API Workbench", category: "system" },
 ];
