@@ -170,6 +170,23 @@ export async function verifyProfileTemplateLayouts(args){
 export async function verifyProfileTemplateActions(args){
  await fixture({...args,telegramUsername:'fixture_user'},async (page,nameFixture)=>{
   await pick(page,'PM-01','CT-03');
+  for (const width of [390, 900]) {
+    await page.setViewportSize({width,height:844});
+    await page.locator('.source-profile-language-button').click();
+    const menu=page.locator('.source-profile-language-menu');
+    await menu.waitFor({state:'visible'});
+    const geometry=await menu.evaluate(node=>{
+      const r=node.getBoundingClientRect();
+      return {x:r.left+r.width/2,y:r.top+r.height/2,w:document.documentElement.clientWidth,h:window.innerHeight,
+        left:r.left,right:r.right,top:r.top,bottom:r.bottom,placement:node.dataset.placement};
+    });
+    assert.equal(geometry.placement,'center');
+    assert.ok(Math.abs(geometry.x-geometry.w/2)<=1 && Math.abs(geometry.y-geometry.h/2)<=1,JSON.stringify(geometry));
+    assert.ok(geometry.left>=11 && geometry.right<=geometry.w-11 && geometry.top>=11 && geometry.bottom<=geometry.h-11,JSON.stringify(geometry));
+    await menu.locator('[aria-selected="true"]').press('Escape');
+    await menu.waitFor({state:'hidden'});
+  }
+  await page.setViewportSize({width:390,height:844});
   const gear=page.locator('.efhc-interface-customization-button');
   await gear.click();
   const surface=profile(page);
