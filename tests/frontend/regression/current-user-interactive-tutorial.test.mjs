@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import {createHash} from "node:crypto";
-import { noteTutorialRegistration, noteTutorialFirstEntry, readTutorialProgress, writeTutorialProgress, TUTORIAL_STEPS } from "../../../frontend/src/features/tutorial/tutorial-state.ts";
+import { noteTutorialRegistration, noteTutorialFirstEntry, readTutorialProgress, writeTutorialProgress, hasGuestTutorialCompletion, markGuestTutorialCompletion, TUTORIAL_STEPS } from "../../../frontend/src/features/tutorial/tutorial-state.ts";
 import { tutorialCopy } from "../../../frontend/src/features/tutorial/tutorial-copy.ts";
 const read=(path)=>fs.readFileSync(new URL("../../../"+path,import.meta.url),"utf8");
 test("only a server registration creates an opening tutorial; progress is isolated",()=>{
@@ -237,4 +237,23 @@ test("all 22 guided dictionaries carry all 44 canonical titles and descriptions 
   }
   assert.notDeepEqual(all["pt-PT"],all["pt-BR"],"regional Portuguese is independently adapted");
   assert.match(loader,/edition==="pt-BR"|locale==="pt-BR"/);
+});
+
+
+test("a new TEST browser guest starts the full guide without becoming a signed account",()=>{
+  const state=new Map(), previous=globalThis.window;
+  globalThis.window={localStorage:{getItem:key=>state.get(key)??null,setItem:(key,value)=>state.set(key,value)}};
+  try {
+    assert.equal(hasGuestTutorialCompletion(),false);
+    assert.equal(readTutorialProgress("0000000000"),null);
+    markGuestTutorialCompletion();
+    assert.equal(hasGuestTutorialCompletion(),true);
+    assert.equal(state.get("efhc.tutorial.guest.completed"),"1");
+    assert.equal(state.size,1);
+    const host=read("frontend/src/features/tutorial/TutorialHost.tsx");
+    assert.match(host,/!props\.demo \|\| !props\.guest \|\| props\.owner/);
+    assert.match(host,/void start\("guest"\)/);
+    assert.match(host,/guide\.mode!=="signin"/);
+    assert.match(read("frontend/src/features/tutorial/TutorialRoot.tsx"),/currentDemoSessionScope\(\)==="guest"/);
+  }finally{globalThis.window=previous;}
 });

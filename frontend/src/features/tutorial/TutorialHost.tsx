@@ -8,13 +8,13 @@ import { getTelegramInitData } from "../../lib/telegram";
 import { tutorialCopy, type TutorialKey } from "./tutorial-copy";
 import { TUTORIAL_TARGETS } from "./tutorial-route";
 import { loadGuidedCopy, type GuidedCopy } from "./guided-copy";
-import { readTutorialProgress, writeTutorialProgress, TUTORIAL_STEPS, TUTORIAL_LAUNCH_EVENT, TUTORIAL_REGISTRATION_EVENT, launchTutorial, hasTutorialLanguageConfirmation, confirmTutorialLanguage, type TutorialStep } from "./tutorial-state";
+import { readTutorialProgress, writeTutorialProgress, TUTORIAL_STEPS, TUTORIAL_LAUNCH_EVENT, TUTORIAL_REGISTRATION_EVENT, launchTutorial, hasTutorialLanguageConfirmation, confirmTutorialLanguage, hasGuestTutorialCompletion, markGuestTutorialCompletion, type TutorialStep } from "./tutorial-state";
 import {RUSSIAN_TUTORIAL_STEPS,RUSSIAN_TUTORIAL_TARGETS,RUSSIAN_TUTORIAL_COPY,readRussianTutorialProgress,writeRussianTutorialProgress,type RussianTutorialStep,type TutorialTarget} from "./tutorial-russian";
 import styles from "./tutorial.module.css";
 import {useTutorialLaunchReady,type TutorialVisualPreview} from "./presentation-bridge";
 
 type LanguageChoice = {lang: Lang; portuguese: PortugueseLocale | null};
-type Mode = "auto" | "manual" | "signin";
+type Mode = "auto" | "manual" | "signin" | "guest";
 type GuideStep=TutorialStep|RussianTutorialStep;
 type Guide = {owner: string|null; step: GuideStep; mode: Mode; language: LanguageChoice};
 // All authenticated/manual guides use the accepted 44-step route; sign-in stays separate.
@@ -30,7 +30,7 @@ function migrateLegacyStep(step:TutorialStep):RussianTutorialStep|null{
 }
 type Bounds = {left:number;top:number;width:number;height:number;radius?:string};
 type Viewport = Bounds;
-type Props = {owner:string|null; authStatus:string; ready:boolean; disabled:boolean; demo:boolean; lang:Lang; locale:PortugueseLocale|null; accent:string; onVisualPreview:(preview:TutorialVisualPreview)=>void; onThemePreview:(preview:boolean)=>void; onNamePreview:(preview:boolean)=>void; onPortfolioPreview:(tab:"active"|"archive"|null)=>void; t:(key:string)=>string; selectLanguage:(lang:Lang, portuguese?:PortugueseLocale)=>void};
+type Props = {owner:string|null; authStatus:string; ready:boolean; disabled:boolean; demo:boolean; guest:boolean; lang:Lang; locale:PortugueseLocale|null; accent:string; onVisualPreview:(preview:TutorialVisualPreview)=>void; onThemePreview:(preview:boolean)=>void; onNamePreview:(preview:boolean)=>void; onPortfolioPreview:(tab:"active"|"archive"|null)=>void; t:(key:string)=>string; selectLanguage:(lang:Lang, portuguese?:PortugueseLocale)=>void};
 const usePresentationEffect=typeof window==="undefined"?useEffect:useLayoutEffect;
 function targetFor(step: GuideStep,guidedMode:boolean): HTMLElement|null {
   const selector = targetForGuide(step,guidedMode).selector;
@@ -103,6 +103,7 @@ export function TutorialHost(props: Props) {
   const [retryCount,setRetryCount]=useState(0);
   const seen=useRef<string|null>(null);
   const signInSeen=useRef(false);
+  const guestSeen=useRef(false);
   const dialog=useRef<HTMLDivElement|null>(null);
   const automaticRoute=router.pathname==="/" || router.pathname==="/app" ||
     (router.pathname==="/web-profile" && router.query.section==="providers");
@@ -188,6 +189,15 @@ export function TutorialHost(props: Props) {
     window.addEventListener(TUTORIAL_REGISTRATION_EVENT,maybe);
     return ()=>window.removeEventListener(TUTORIAL_REGISTRATION_EVENT,maybe);
   },[automaticRoute,guide,props.ready,props.disabled,props.owner,props.authStatus,router.isReady,start]);
+  // TEST browser guests may take the full visual tour without gaining a
+  // signed account or creating account-bound registration progress.
+  useEffect(()=>{
+    if(!props.ready || props.disabled || !props.demo || !props.guest || props.owner ||
+      props.authStatus!=="authenticated" || !router.isReady || !automaticRoute ||
+      getTelegramInitData() || guestSeen.current || guide || hasGuestTutorialCompletion()) return;
+    guestSeen.current=true;
+    void start("guest");
+  },[props.ready,props.disabled,props.demo,props.guest,props.owner,props.authStatus,router.isReady,automaticRoute,guide,start]);
   useEffect(()=>{
     if(!props.ready || props.disabled || props.demo || props.owner || props.authStatus!=="anonymous" || router.pathname!=="/" || !router.isReady ||
       router.asPath.includes("?") || getTelegramInitData() || signInSeen.current || guide) return;
@@ -289,6 +299,7 @@ export function TutorialHost(props: Props) {
   },[canShow,guide?.step]);
 
   function close(status:"finished"|"skipped"){
+    if(guide?.mode==="guest")markGuestTutorialCompletion();
     if(guide?.owner && guidedMode && status==="finished")writeRussianTutorialProgress(guide.owner,"finish","finished");
     if(guide?.owner && (guide.mode==="auto" || readTutorialProgress(guide.owner)?.status==="active"))writeTutorialProgress(guide.owner,guidedMode?(status==="finished"?"finish":"welcome"):guide.step as TutorialStep,status);
     setGuide(null);setBounds(null);setFailedStep(null);

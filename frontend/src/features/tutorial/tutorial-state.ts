@@ -54,3 +54,16 @@ export function confirmTutorialLanguage() {
   languageConfirmed = true;
   try { window.sessionStorage.setItem(LANGUAGE_CONFIRMED_KEY, "1"); } catch { /* Session memory fallback. */ }
 }
+
+
+// Browser-only marker, deliberately not an owner identity or server privilege.
+const GUEST_TUTORIAL_KEY = "efhc.tutorial.guest.completed";
+let guestCompleted = false;
+export function hasGuestTutorialCompletion(): boolean {
+  if (guestCompleted) return true;
+  try { return window.localStorage.getItem(GUEST_TUTORIAL_KEY) === "1"; } catch { return false; }
+}
+export function markGuestTutorialCompletion(): void {
+  guestCompleted = true;
+  try { window.localStorage.setItem(GUEST_TUTORIAL_KEY, "1"); } catch { /* Session memory fallback. */ }
+}
