@@ -217,10 +217,13 @@ export async function verifyProfileTemplateActions(args){
     assert.equal(await profile(page).getAttribute('data-profile-template'),'PM-02');
   }
   await page.locator('[data-profile-tab="faq"]').click();
+  await page.waitForURL(url=>url.pathname.endsWith('/faq/'));
   await page.locator('.efhc-faq-shell').waitFor({state:'visible'});
   await page.goBack({waitUntil:'domcontentloaded'});
+  await page.waitForURL(url=>url.pathname.endsWith('/web-profile/'));
   await page.locator('#profilePage[data-profile-template="PM-02"]').waitFor({state:'visible'});
   await page.locator('[data-provider-entry="profile-footer"]').click();
+  await page.waitForURL(url=>url.pathname.endsWith('/web-profile/')&&url.searchParams.get('section')==='providers');
   await page.locator('[data-profile-content="providers"]').waitFor({state:'visible'});
   assert.equal(await profile(page).getAttribute('data-profile-template'),'PM-02');
   const status=page.locator('[data-provider="telegram"]');
