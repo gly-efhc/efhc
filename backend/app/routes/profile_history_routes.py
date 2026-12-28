@@ -394,11 +394,15 @@ async def profile_history_export_policy(
 async def profile_history_export_ticket(
     format: Literal["csv", "xlsx"] = Query(...),
     category: HistoryCategory = Query("all"),
-    delivery: Literal["browser", "telegram"] = Query("browser"),
+    delivery: Literal["browser", "telegram"] | None = Query(None),
     pay: bool = Query(False),
     idempotency_key: str | None = Header(None, alias="Idempotency-Key"),
     owner: FinancialReadOwner = Depends(get_financial_read_owner),
 ) -> JSONResponse:
+    # An older cached client uses a native metadata GET followed by a second GET.
+    # It cannot be allowed to consume the new free entitlement on that probe.
+    if delivery is None:
+        raise HTTPException(status_code=409, detail="JOURNAL_EXPORT_CLIENT_UPDATE_REQUIRED")
     chat_id: int | None = None
     if delivery == "telegram":
         try:
