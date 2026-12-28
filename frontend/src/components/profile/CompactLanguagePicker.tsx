@@ -43,7 +43,7 @@ export function CompactLanguagePicker(props: Props) {
     else props.onChange(value);
   };
   const [open, setOpen] = useState(false);
-  const [placement, setPlacement] = useState({ direction: "up", space: 0, left: 0, width: 0, edge: 0 });
+  const [placement, setPlacement] = useState({ direction: "center", space: 0, left: 0, width: 0 });
   const menuRef = useRef<HTMLDivElement | null>(null);
   const [activeIndex, setActiveIndex] = useState(() =>
     Math.max(0, LANGUAGE_OPTIONS.indexOf(selectedOption)),
@@ -53,30 +53,20 @@ export function CompactLanguagePicker(props: Props) {
   const optionRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   const measurePlacement = useCallback(() => {
-    if (!triggerRef.current) return;
-    const trigger = triggerRef.current.getBoundingClientRect();
     const viewportWidth = document.documentElement.clientWidth;
     const viewportHeight = window.innerHeight;
     const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
     const inset = 12;
-    const menuGap = rem * 0.25;
-    // Reserve all two-column rows, their gaps, padding and border.
-    const menuHeight = Math.ceil((Math.ceil(LANGUAGE_OPTIONS.length / 2) * 2.5 + 0.5) * rem + 2);
-    const above = Math.max(0, Math.floor(trigger.top - inset - menuGap));
-    const below = Math.max(0, Math.floor(viewportHeight - trigger.bottom - inset - menuGap));
-    const direction = above >= menuHeight ? "up" : below >= menuHeight ? "down" : "center";
     const width = Math.min(30 * rem, Math.max(0, viewportWidth - 2 * inset));
-    const left = Math.max(inset, Math.min((trigger.left + trigger.right - width) / 2, viewportWidth - inset - width));
     const next = {
-      direction,
-      space: direction === "up" ? above : direction === "down" ? below : Math.max(0, viewportHeight - 2 * inset),
-      left,
+      direction: "center",
+      space: Math.max(0, viewportHeight - 2 * inset),
+      left: (viewportWidth - width) / 2,
       width,
-      edge: direction === "up" ? viewportHeight - trigger.top : trigger.bottom,
     };
     setPlacement(previous => previous.direction === next.direction &&
       previous.space === next.space && previous.left === next.left &&
-      previous.width === next.width && previous.edge === next.edge ? previous : next);
+      previous.width === next.width ? previous : next);
   }, []);
 
   useEffect(() => {
@@ -92,12 +82,10 @@ export function CompactLanguagePicker(props: Props) {
       }
     };
     window.addEventListener("resize", measurePlacement);
-    window.addEventListener("scroll", measurePlacement, { capture: true, passive: true });
     document.addEventListener("pointerdown", dismissOutside, true);
     return () => {
       document.removeEventListener("pointerdown", dismissOutside, true);
       window.removeEventListener("resize", measurePlacement);
-      window.removeEventListener("scroll", measurePlacement, true);
     };
   }, [measurePlacement, open, props.profileSurface]);
 
@@ -140,7 +128,7 @@ export function CompactLanguagePicker(props: Props) {
           <>
             <span aria-hidden="true">{flagFor(selectedOption)}</span>
             <strong className={isPortugueseOption(selectedOption) ? styles.regionalLabel : undefined}>{visibleName(selectedOption)}</strong>
-            <span aria-hidden="true">{placement.direction === "down" ? "▾" : "▴"}</span>
+            <span aria-hidden="true">▴</span>
           </>
         ) : (
           <>
@@ -163,7 +151,6 @@ export function CompactLanguagePicker(props: Props) {
               "--efhc-language-menu-space": `${placement.space}px`,
               "--efhc-language-menu-left": `${placement.left}px`,
               "--efhc-language-menu-width": `${placement.width}px`,
-              "--efhc-language-menu-edge": `${placement.edge}px`,
             } as CSSProperties
             : undefined}
           className={props.profileSurface ? "efhc-compact-language-picker_menu source-profile-language-menu" : "efhc-compact-language-picker_menu"}
