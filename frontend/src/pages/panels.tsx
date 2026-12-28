@@ -108,10 +108,10 @@ export default function PanelsPage(props: {
       value: effectiveDisplay,
     },
   ] : [];
-  // OWNER: visible template 6 uses physical PH-12. Swap the first and last
-  // mixed metric only; VIP and the single-tariff presentation stay unchanged.
+  // OWNER: visible template 6 uses physical PH-12: total left, BASE above
+  // VIP on the right. The single-tariff and other templates stay unchanged.
   const heroMixedRows = heroSurface.selection === "PH-06" && mixedContent
-    ? [mixedRows[2], mixedRows[1], mixedRows[0]]
+    ? [mixedRows[2], mixedRows[0], mixedRows[1]]
     : mixedRows;
   const generationTier = profile?.is_vip ? "VIP" : "BASE";
   const activating = activationMutation.isPending;

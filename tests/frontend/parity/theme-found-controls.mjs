@@ -195,10 +195,10 @@ export async function verifyAdaptivePanelContents({browser,base,settingsKey}) {
     console.log(`PANELS_MIXED_TYPE ${ph}/${width} ${JSON.stringify({sizes:output.fontSizes,order:output.order,clip:output.clip,wrapped:output.wrapped})}`);
     try {
     assert.equal(output.cells,3,`${ph}/${width} existing metric frames`);
-    assert.deepEqual(output.order,ph==="PH-06"?["total","vip","base"]:["base","vip","total"],`${ph}/${width} OWNER mixed metric order`);
+    assert.deepEqual(output.order,ph==="PH-06"?["total","base","vip"]:["base","vip","total"],`${ph}/${width} OWNER mixed metric order`);
     if(ph==="PH-06"){
       const {total,vip,base}=output.positions;
-      assert.ok(total.right<=vip.left+1&&total.right<=base.left+1&&vip.top<base.top,`${ph}/${width} total left, VIP above BASE on right`);
+      assert.ok(total.right<=vip.left+1&&total.right<=base.left+1&&base.top<vip.top,`${ph}/${width} total left, BASE above VIP on right`);
     }
     assert.match(output.rows.base,/BASE.*12.*0\.00008304 kWh\/s/);
     assert.match(output.rows.vip,/VIP.*100.*0\.00074100 kWh\/s/);
