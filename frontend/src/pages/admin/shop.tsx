@@ -835,17 +835,22 @@ export default function AdminShopPage() {
         : "Магазин · Товары и цены";
 
   return (
-    <AdminPage title={pageTitle} compactNavigation backHref="/admin">
+    <AdminPage title={pageTitle} compactNavigation backHref="/admin" refreshBusy={loading || saving}
+      onRefresh={async () => {
+        if (activeTab === "catalog") { await loadCatalog(); return; }
+        await Promise.all([loadOrders(), loadOrderCounters()]);
+        if (selectedOrder) await loadOrder(String(selectedOrder.order_id));
+        else if (searchedGlobalId) await loadUserOrders(searchedGlobalId);
+      }}>
       <div data-admin-shop-cycle="FRONTEND_ADMIN_CYCLE_0082" />
 
       {activeTab === "catalog" ? (
         <div className="space-y-4" data-admin-shop-composition="15-fixed-plus-custom-plus-one-vip-owner-catalog">
           <div className="space-y-2" data-admin-shop-navigation="true">
-            <div className="grid grid-cols-4 gap-2" role="navigation" aria-label="Подстраницы Магазина">
+            <div className="grid grid-cols-3 gap-2" role="navigation" aria-label="Подстраницы Магазина">
               <Button variant={shopView === "products" ? undefined : "secondary"} onClick={() => openShopView("products")}>Товары</Button>
               <Button variant={shopView === "vip-input" ? undefined : "secondary"} onClick={() => openShopView("vip-input")} aria-label="Управление номерами">Номера</Button>
               <Button variant={shopView === "vip-map" ? undefined : "secondary"} onClick={() => openShopView("vip-map")} aria-label="Карта номеров">Карта</Button>
-              <Button variant="secondary" onClick={() => void loadCatalog()} disabled={loading || saving} aria-label="Обновить" title="Обновить">{loading ? "…" : "↻"}</Button>
             </div>
             {message ? <div data-notification data-admin-feedback="notice" className="text-sm" role="status">{message}</div> : null}
           </div>

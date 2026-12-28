@@ -89,9 +89,9 @@ function amountParts(value: string): { whole: string; fraction: string } {
 }
 
 export default function AdminBankPage() {
+  const t = useT();
   const adminApiRequest = useAdminLinkedTransport();
   const adminLogExport = useAdminLogExport();
-  const t = useT();
   const [overview, setOverview] = useState<OverviewResponse | null>(null);
   const [bankMapVisible, setBankMapVisible] = useState<Record<BankMapSeriesKey, boolean>>({
     reserve: true,
@@ -259,17 +259,14 @@ export default function AdminBankPage() {
     <AdminPage
       refreshBankSnapshot={false}
       title="Банк EFHC"
+      onRefresh={() => load()} refreshBusy={loading}
       compactNavigation
       backHref="/admin"
     >
       <div data-admin-bank-cycle="FRONTEND_v182_BANK_INTEGER_SNAPSHOT" data-bank-state={loading ? "loading" : overview ? "ready" : "unavailable"} />
 
       {msg ? (
-        <AdminSectionCard notification title="Не удалось обновить данные Банка." subtitle={msg}>
-          <Button variant="secondary" onClick={() => void load()}>
-            {t("common.refresh")}
-          </Button>
-        </AdminSectionCard>
+        <AdminSectionCard notification title="Не удалось обновить данные Банка." subtitle={msg} />
       ) : null}
 
       <AdminSectionCard
@@ -323,11 +320,6 @@ export default function AdminBankPage() {
                   : <>Отклонение <span data-admin-bank-amount="exact"><em data-admin-bank-exact-part="whole">{deltaAmount.whole}</em><em data-admin-bank-exact-part="fraction">{deltaAmount.fraction}</em> EFHC</span></>}
             </small>
           </div>
-        </div>
-        <div className="efhc-admin-bank-refresh-row">
-          <Button variant="secondary" onClick={() => void load()} disabled={loading}>
-            <span className="efhc-admin-control-label" ref={fitAdminLabel}>{loading ? "Проверяется" : t("common.refresh")}</span>
-          </Button>
         </div>
       </AdminSectionCard>
 

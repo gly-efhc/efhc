@@ -189,6 +189,8 @@ export default function AdminPanelsPage() {
   const [results, setResults] = useState<PanelItem[]>([]);
   const [searchLoading, setSearchLoading] = useState(false);
   const [searchCompleted, setSearchCompleted] = useState(false);
+  const [refreshRevision, setRefreshRevision] = useState(0);
+  const lastSearch = useRef<{ term: string; contour: SearchContour } | null>(null);
   const [searchError, setSearchError] = useState("");
   const [operationNotice, setOperationNotice] = useState("");
   const [exportError, setExportError] = useState("");
@@ -223,6 +225,7 @@ export default function AdminPanelsPage() {
       setSearchError("Введите 10-значный Global ID или PNL-00000001.");
       return;
     }
+    lastSearch.current = { term: rawTerm ?? searchTerm, contour };
     setSearchLoading(true);
     setSearchError("");
     setOperationNotice("");
@@ -379,10 +382,15 @@ export default function AdminPanelsPage() {
     <AdminPage
       refreshBankSnapshot={false}
       title={t("admin.panels")}
+      onRefresh={() => {
+        setRefreshRevision(value => value + 1);
+        const previous = lastSearch.current;
+        if (previous?.contour === searchContour) void searchPanels(undefined, previous.contour, previous.term);
+      }} refreshBusy={searchLoading || operationPending}
       compactNavigation
       backHref="/admin"
     >
-      <AdminPanelsObligationsRuntime />
+      <AdminPanelsObligationsRuntime refreshRevision={refreshRevision} />
 
       <AdminSectionCard
         title="Панели"

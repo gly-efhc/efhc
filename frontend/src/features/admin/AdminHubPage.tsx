@@ -226,7 +226,7 @@ export default function AdminHubPage() {
   }
 
   return (
-    <AdminPage title={t("admin.hub")} compactNavigation backHref="/admin">
+    <AdminPage title={t("admin.hub")} compactNavigation backHref="/admin" onRefresh={() => load()} refreshBusy={loading || busy}>
       <div
         className="space-y-4"
         data-admin-hub-surface="shop-style-list-modal-v252"

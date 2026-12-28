@@ -89,7 +89,7 @@ async function loadHealthSnapshot(apiRequest: LinkedRequest): Promise<Omit<Healt
   };
 }
 
-export function AdminSystemHealthDashboardRuntime() {
+export function AdminSystemHealthDashboardRuntime({ refreshRevision = 0 }: { refreshRevision?: number }) {
   const apiRequest = useAdminLinkedTransport();
   const [snapshot, setSnapshot] = useState<HealthSnapshot>(initialSnapshot);
 
@@ -102,7 +102,7 @@ export function AdminSystemHealthDashboardRuntime() {
       });
   }, [apiRequest]);
 
-  useEffect(() => { refresh(); }, [refresh]);
+  useEffect(() => { refresh(); }, [refresh, refreshRevision]);
 
   const rows = useMemo<HealthRow[]>(() => {
     const appOk = isOk(snapshot.basic?.status) || snapshot.runtime?.backend?.ok === true;

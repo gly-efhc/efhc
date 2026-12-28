@@ -8,7 +8,7 @@ const source = readFileSync(new URL("../../../frontend/src/components/admin/Admi
 
 test("GRAM refresh accepts only 1–168 hours and never reports a failed reconciliation as completed", () => {
   const start = source.indexOf("function parseReconcileHours(");
-  const end = source.indexOf("export function AdminTonInboxHumanPanel()");
+  const end = source.indexOf("export function AdminTonInboxHumanPanel(");
   assert.ok(start >= 0 && end > start);
   const functions = runInNewContext(stripTypeScriptTypes(source.slice(start, end)) + "\n({ parseReconcileHours, reconcileResultMessage });");
   for (const value of ["", "0", "-1", "1.5", "169", "1000", "abc"]) assert.equal(functions.parseReconcileHours(value), null);

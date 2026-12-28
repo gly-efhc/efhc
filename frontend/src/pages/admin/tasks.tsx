@@ -281,7 +281,7 @@ export default function AdminTasksPage() {
   }, [message]);
 
   return (
-    <AdminPage title="Задания" compactNavigation backHref="/admin">
+    <AdminPage title="Задания" compactNavigation backHref="/admin" onRefresh={() => loadTasks()} refreshBusy={loading || saving}>
       <div className="space-y-[14px]" data-admin-tasks-surface="minimal-v368" data-eam-family="EAM-ADMIN-018">
         <div
           className="efhc-admin-task-summary-kpis-v366"

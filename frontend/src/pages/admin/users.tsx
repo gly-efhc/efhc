@@ -1,4 +1,5 @@
 import { AdminThemedSelect } from "../../components/admin/AdminThemedSelect";
+import { AdminRefreshButton } from "../../components/admin/AdminPage";
 import React, { useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/router";
 
@@ -586,7 +587,7 @@ function AdminUsersContent({ adminOwner }: { adminOwner: GlobalId | null }) {
         </button>
         <strong>Пользователь</strong>
         <div className="efhc-profile-topbar_actions">
-          {!ctx.adminHeaderNavigation ? <button type="button" onClick={() => void router.push("/admin")}>☰ Меню</button> : null}
+          {!ctx.adminHeaderNavigation ? <button type="button" onClick={() => void router.push("/admin")}>☰ Меню</button> : <AdminRefreshButton onRefresh={() => { if (selected) return loadUser(String(selected.global_id), activeTab, "live"); }} busy={loading || Boolean(busyAction) || !selected} />}
         </div>
       </div>
 

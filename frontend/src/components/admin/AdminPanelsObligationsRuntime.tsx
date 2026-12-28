@@ -5,7 +5,6 @@ import { AdminSectionCard } from "./AdminSectionCard";
 import { ADMIN_REPORTS_OVERVIEW_PATH } from "../../lib/api/generated/adminSeams";
 import { adminSafeLoadError } from "../../lib/adminError";
 import { useAdminLinkedTransport } from "../../queries/useAdminLinkedTransport";
-import { Button } from "../ui/Button";
 
 type OverviewResponse = {
   ok: boolean;
@@ -58,7 +57,7 @@ function PanelMapRow(props: {
   );
 }
 
-export function AdminPanelsObligationsRuntime() {
+export function AdminPanelsObligationsRuntime({ refreshRevision = 0 }: { refreshRevision?: number }) {
   const adminApiRequest = useAdminLinkedTransport();
   const [overview, setOverview] = useState<OverviewResponse | null>(null);
   const [loading, setLoading] = useState(false);
@@ -82,8 +81,8 @@ export function AdminPanelsObligationsRuntime() {
   }, [adminApiRequest]);
 
   useEffect(() => {
-    void load("page");
-  }, [load]);
+    void load(refreshRevision ? "fresh" : "page");
+  }, [load, refreshRevision]);
 
   const model = useMemo<PanelOverviewModel>(() => {
     const facts = overview?.facts ?? {};
@@ -99,16 +98,12 @@ export function AdminPanelsObligationsRuntime() {
   return (
     <section
       className="space-y-4"
+      aria-busy={loading}
       data-admin-panels-overview="FRONTEND_v188"
       data-admin-panels-source="GET /admin/reports/overview"
     >
       <AdminSectionCard
         title="Карта Панелей"
-        actions={
-          <Button variant="secondary" onClick={() => void load()} disabled={loading}>
-            {loading ? "Проверяется" : "Обновить"}
-          </Button>
-        }
       >
         <div className="efhc-admin-panels-map-v188" data-eam-family="EAM-ADMIN-019">
           <PanelMapRow

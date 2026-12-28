@@ -166,7 +166,7 @@ function reconcileResultMessage(result: GramReconcileResult, lastHours: number):
   };
 }
 
-export function AdminTonInboxHumanPanel() {
+export function AdminTonInboxHumanPanel({ refreshRevision = 0 }: { refreshRevision?: number }) {
   const adminApiRequest = useAdminLinkedTransport();
   const t = useT();
   const [reconcileOpen, setReconcileOpen] = useState(false);
@@ -297,6 +297,14 @@ export function AdminTonInboxHumanPanel() {
     void loadOperations(remembered);
     void loadSummary();
   }, [restored]);
+
+  const lastRefresh = useRef(refreshRevision);
+  useEffect(() => {
+    if (!restored || lastRefresh.current === refreshRevision) return;
+    lastRefresh.current = refreshRevision;
+    void loadOperations(appliedSearch, "fresh");
+    void loadSummary("fresh");
+  }, [refreshRevision, restored, appliedSearch, loadOperations, loadSummary]);
 
   async function runReconcile() {
     const lastHours = parseReconcileHours(reconcile.last_hours || "");

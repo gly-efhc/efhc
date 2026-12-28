@@ -118,6 +118,7 @@ export default function AdminReferralsPage() {
   return (
     <AdminPage
       title={t("admin.referrals")}
+      onRefresh={() => { if (searchedId) return search(String(searchedId)); }} refreshBusy={loading || !searchedId}
       compactNavigation
       backHref="/admin"
     >

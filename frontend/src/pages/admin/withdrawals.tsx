@@ -904,6 +904,8 @@ function AdminWithdrawalsContent({ investigation }: { investigation?: Withdrawal
     <AdminPage
       title={investigation ? "Заявка на вывод" : "Выплаты"}
       compactNavigation
+      onRefresh={() => { void load(); if (!investigation) void loadDashboardSnapshots("display-refresh"); }}
+      refreshBusy={loading || Boolean(payingId)}
       refreshBankSnapshot={investigation ? false : undefined}
       backHref="/admin"
     >
@@ -911,7 +913,6 @@ function AdminWithdrawalsContent({ investigation }: { investigation?: Withdrawal
         <section className="grid gap-2" data-admin-exact-withdrawal="true">
           <div>Global ID {investigation.globalId} · Заявка #{investigation.requestId}</div>
           <Link prefetch={false} href={`/admin/users?${new URLSearchParams({ global_id: investigation.globalId, section: "history" }).toString()}`}>Вернуться в историю</Link>
-          <Button variant="secondary" disabled={loading} onClick={() => void load()}>Обновить заявку</Button>
         </section>
       ) : <>
       <div className="efhc-admin-withdraw-summary-grid efhc-admin-withdraw-mobile_kpis" data-admin-withdraw-summary="true">
@@ -1059,6 +1060,7 @@ function AdminWithdrawalsContent({ investigation }: { investigation?: Withdrawal
       </AdminListShell>
 
       <Modal
+        surface="admin-withdraw-decision"
         open={decisionOpen && selected !== null && pending === null}
         onClose={closeDecision}
         closeDisabled={payingId === selected?.id}

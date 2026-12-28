@@ -193,7 +193,7 @@ export default function AdminBonusesPage() {
   const hasActiveResultFilters = source !== "all" || period !== "all";
 
   return (
-    <AdminPage title="Аналитика начислений" compactNavigation backHref="/admin">
+    <AdminPage title="Аналитика начислений" compactNavigation backHref="/admin" onRefresh={refresh} refreshBusy={first.isFetching}>
       <div
         className="efhc-bonuses-analytics"
         data-admin-selected-global-id={selectedGlobalId || "none"}
@@ -202,8 +202,7 @@ export default function AdminBonusesPage() {
       >
         <div className="grid gap-2" data-admin-bonuses-navigation-actions>
           <span className="text-xs efhc-text-muted">Только просмотр</span>
-          <div className="grid grid-cols-2 gap-2">
-            <Button onClick={refresh} variant="secondary">Обновить данные</Button>
+          <div className="grid gap-2">
             <Button
               href={validGlobalId ? `/admin/users?global_id=${encodeURIComponent(userFilterTrimmed)}` : "/admin/users"}
               variant="secondary"
