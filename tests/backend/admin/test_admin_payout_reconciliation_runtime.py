@@ -326,12 +326,25 @@ async def test_wallet_refusal_cannot_discard_recorded_signed_message(db_session,
     reservation = await service.WithdrawalsService.reserve_payout_attempt(
         db_session, withdrawal_id=wid, req=req, idempotency_key="refused-signed", admin=ADMIN)
     monkeypatch.setattr(service, "external_message_commitment", lambda *args, **kwargs: "ab" * 32)
+    monkeypatch.setattr(service, "_deliver_withdraw_notifications_after_commit", AsyncMock())
+    forbidden_read = AsyncMock(side_effect=AssertionError("wallet success must not wait for the chain"))
+    monkeypatch.setattr(service, "resolve_external_payout_receiver", forbidden_read)
+    monkeypatch.setattr(service, "discover_reserved_payout_receiver", forbidden_read)
     evidence = await service.WithdrawalsService.record_payout_evidence(
         db_session, withdrawal_id=wid, admin=ADMIN, req=service.WithdrawalApproveRequest(
             idempotency_key="refused-signed", payout_ref=reservation["payout_ref"],
             sender_wallet_address=SENDER, external_message_boc="fixture", wallet_send_confirmed=True,
         ))
-    assert evidence["status"] == "PENDING" and evidence["safe_to_send"] is False
+    assert evidence["status"] == "PAID" and evidence["safe_to_send"] is False
+    assert evidence["tx_hash"] is None  # the signed message is not a recipient tx hash
+    await service.WithdrawalsService.reconcile_payout(db_session, withdrawal_id=wid)
+    assert (await _state(db_session, wid)).status == "PAID"
+    forbidden_read.assert_not_called()
+    replay = await service.WithdrawalsService.record_payout_evidence(
+        db_session, withdrawal_id=wid, admin=ADMIN, req=service.WithdrawalApproveRequest(
+            idempotency_key="refused-signed", payout_ref=reservation["payout_ref"],
+            sender_wallet_address=SENDER, external_message_boc="fixture", wallet_send_confirmed=True))
+    assert replay["status"] == "PAID"
     before = await _state(db_session, wid)
     refusal = {**_refusal(reservation), "payout_ref": before.payout_ref}
     with pytest.raises(operations.WithdrawOperationError) as exc:
@@ -385,3 +398,32 @@ async def test_pre_dispatch_rollback_releases_exact_attempt_without_wallet_refus
             db_session, request_id=wid, admin=admin, payload=payload,
             idempotency_key="not-dispatched-first")
     assert exc.value.status_code == 409
+
+
+@pytest.mark.parametrize("coverage", ["complete", "candidate", "unavailable"])
+async def test_unknown_payout_expires_only_with_verified_absence(db_session, monkeypatch, coverage):
+    from datetime import datetime, timezone
+    wid, req = await _claim(db_session, key="payout-timeout")
+    reservation = await service.WithdrawalsService.reserve_payout_attempt(
+        db_session, withdrawal_id=wid, req=req, idempotency_key="reserve-timeout", admin=ADMIN)
+    before = await _state(db_session, wid)
+    await db_session.rollback()
+    issued = reservation["valid_until"] - 600
+    class Clock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return datetime.fromtimestamp(issued + 45 * 60 + 1, tz=timezone.utc)
+    monkeypatch.setattr(service, "datetime", Clock)
+    checkpoint = {"covered": ["11" * 32, 1, 1, "22" * 32, "33" * 32, issued + 2700],
+                  "anchor": None, "cursor": None, "candidates": ["ab" * 32] if coverage == "candidate" else []}
+    proof = AsyncMock(return_value=(checkpoint, None))
+    if coverage == "unavailable":
+        proof.side_effect = RuntimeError("provider unavailable")
+    monkeypatch.setattr(service, "discover_reserved_payout_receiver", proof)
+    await service.WithdrawalsService.reconcile_payout(db_session, withdrawal_id=wid)
+    after = await _state(db_session, wid)
+    assert after.status == "PENDING" and after.hold_done and not after.refund_done and after.tx_hash is None
+    if coverage == "complete":
+        assert after.payout_ref is None and after.processing_idempotency_key is None
+    else:
+        assert after == before
