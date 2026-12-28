@@ -75,16 +75,23 @@ export function CompactLanguagePicker(props: Props) {
     if (menu && typeof menu.showPopover === "function" && !menu.matches(":popover-open")) {
       menu.showPopover();
     }
-    const dismissOutside = (event: PointerEvent) => {
+    const dismissOutside = (event: MouseEvent) => {
       const target = event.target;
-      if (target instanceof Node && !menu?.contains(target) && !triggerRef.current?.contains(target)) {
+      if (!menu) return;
+      const bounds = menu.getBoundingClientRect();
+      // Native popover backdrop clicks can be retargeted to the menu itself.
+      const outside = event.detail > 0 && (event.clientX < bounds.left || event.clientX >= bounds.right ||
+        event.clientY < bounds.top || event.clientY >= bounds.bottom);
+      if (outside || (target instanceof Node && !menu.contains(target))) {
+        event.preventDefault();
+        event.stopPropagation();
         setOpen(false);
       }
     };
     window.addEventListener("resize", measurePlacement);
-    document.addEventListener("pointerdown", dismissOutside, true);
+    document.addEventListener("click", dismissOutside, true);
     return () => {
-      document.removeEventListener("pointerdown", dismissOutside, true);
+      document.removeEventListener("click", dismissOutside, true);
       window.removeEventListener("resize", measurePlacement);
     };
   }, [measurePlacement, open, props.profileSurface]);
