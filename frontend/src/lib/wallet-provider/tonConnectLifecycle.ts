@@ -16,12 +16,16 @@ const lastObserved = new Map<EventName, number>();
 const connectionEndListeners = new Set<(end: ConnectionEnd) => void>();
 
 export function observeTonConnectLifecycle(target: EventTarget) {
-  const cleanups = TON_CONNECT_EVENTS.map(name => {
-    const eventName = "ton-connect-" + name;
-    const handle = () => { lastObserved.set(name, Date.now()); };
-    target.addEventListener(eventName, handle);
-    return () => target.removeEventListener(eventName, handle);
-  });
+  // UI and underlying SDK publish separate official prefixes. Record the
+  // event kind only; overlapping observations replace one timestamp.
+  const cleanups = TON_CONNECT_EVENTS.flatMap(name =>
+    ["ton-connect-", "ton-connect-ui-"].map(prefix => {
+      const eventName = prefix + name;
+      const handle = () => { lastObserved.set(name, Date.now()); };
+      target.addEventListener(eventName, handle);
+      return () => target.removeEventListener(eventName, handle);
+    }),
+  );
   return () => { cleanups.forEach(cleanup => cleanup()); lastObserved.clear(); };
 }
 

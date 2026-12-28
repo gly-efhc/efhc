@@ -488,13 +488,13 @@ export function Layout(
   // a financial action. A wallet-selected handoff is not cancellation.
   useEffect(() => subscribeTonConnectConnectionEnd(end => {
     connectionEndRevision.current++;
-    if (activeAdapterId !== "tonconnect" || walletSession) return;
+    if (activeAdapterId !== "tonconnect") return;
     if (!accountLogin && !accountLoginPreparation.current && connectionPhase !== "connecting") return;
     setAccountLogin(null);
     clearPendingTonProof(browserTonProofStorage());
     setProofState(null);
     setWalletModalOpened(false);
-    setConnectionPhase(end === "cancelled" ? "rejected" : "error");
+    setConnectionPhase(walletSession ? "connected" : end === "cancelled" ? "rejected" : "error");
     setWalletHint(end === "cancelled" ? t("wallet.connection_rejected") : t("wallet.connection_failed"));
   }), [accountLogin, activeAdapterId, connectionPhase, t, walletSession]);
 
