@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import uuid
 from dataclasses import dataclass
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta
 from decimal import Decimal
 from typing import Any, Final, cast
 
@@ -195,26 +195,6 @@ async def _load_task_policy(db: AsyncSession, task_code: str) -> AdTaskPolicy:
     fallback_enabled = False
     required_format = str(ads.get("required_format") or "rewarded").strip().lower()
     placement = str(ads.get("placement") or ads.get("provider_placement") or "").strip() or None
-
-    def _schedule_time(value: Any) -> datetime | None:
-        raw = str(value or "").strip()
-        if not raw:
-            return None
-        try:
-            parsed = datetime.fromisoformat(raw.replace("Z", "+00:00"))
-        except ValueError as exc:
-            raise AdManagerError("NOT_SUPPORTED", status_code=409) from exc
-        return parsed.replace(tzinfo=UTC) if parsed.tzinfo is None else parsed.astimezone(UTC)
-
-    starts_at = _schedule_time(ads.get("starts_at"))
-    ends_at = _schedule_time(ads.get("ends_at"))
-    now = _now()
-    if starts_at is not None and now < starts_at:
-        raise AdManagerError("DISABLED", status_code=409)
-    if ends_at is not None and now >= ends_at:
-        raise AdManagerError("DISABLED", status_code=409)
-    if starts_at is not None and ends_at is not None and starts_at >= ends_at:
-        raise AdManagerError("NOT_SUPPORTED", status_code=409)
 
     return AdTaskPolicy(
         task_code=str(task.code),
