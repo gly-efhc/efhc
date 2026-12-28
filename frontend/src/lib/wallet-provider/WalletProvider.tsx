@@ -78,6 +78,13 @@ function storeAdapter(id: WalletAdapterId) {
   }
 }
 
+function signTonData(tonConnectUI: TonConnectUI, payload: Parameters<TonConnectUI["signData"]>[0], embedded = false) {
+  return embedded ? tonConnectUI.signData(payload, { enableEmbeddedRequest: true }) : tonConnectUI.signData(payload);
+}
+function signTonMessage(tonConnectUI: TonConnectUI, payload: Parameters<TonConnectUI["signMessage"]>[0], embedded = false) {
+  return embedded ? tonConnectUI.signMessage(payload, { enableEmbeddedRequest: true }) : tonConnectUI.signMessage(payload);
+}
+
 type WalletProviderValue = {
   activeAdapterId: WalletAdapterId;
   activeAdapterLabel: string;
@@ -101,8 +108,8 @@ type WalletProviderValue = {
     tx: TonWalletTransaction,
   ): Promise<WalletTransactionResult>;
   isUserRejected(error: unknown): boolean;
-  requestTonDataSignature(payload: Parameters<TonConnectUI["signData"]>[0]): ReturnType<TonConnectUI["signData"]>;
-  requestTonMessageSignature(payload: Parameters<TonConnectUI["signMessage"]>[0]): ReturnType<TonConnectUI["signMessage"]>;
+  requestTonDataSignature(payload: Parameters<TonConnectUI["signData"]>[0], embedded?: boolean): ReturnType<typeof signTonData>;
+  requestTonMessageSignature(payload: Parameters<TonConnectUI["signMessage"]>[0], embedded?: boolean): ReturnType<typeof signTonMessage>;
 };
 
 type WalletProviderProps = React.PropsWithChildren<{
@@ -505,13 +512,13 @@ function WalletProviderRuntime(
   );
   // Optional official signing methods remain opt-in. No existing payment
   // or login calls these methods automatically; no relay is introduced.
-  const requestTonDataSignature = useCallback(async (payload: Parameters<TonConnectUI["signData"]>[0]) => {
+  const requestTonDataSignature = useCallback(async (payload: Parameters<TonConnectUI["signData"]>[0], embedded = false) => {
     if (!tonConnectUI) throw new WalletAdapterUnavailableError("tonconnect");
-    return tonConnectUI.signData(payload);
+    return signTonData(tonConnectUI, payload, embedded);
   }, [tonConnectUI]);
-  const requestTonMessageSignature = useCallback(async (payload: Parameters<TonConnectUI["signMessage"]>[0]) => {
+  const requestTonMessageSignature = useCallback(async (payload: Parameters<TonConnectUI["signMessage"]>[0], embedded = false) => {
     if (!tonConnectUI) throw new WalletAdapterUnavailableError("tonconnect");
-    return tonConnectUI.signMessage(payload);
+    return signTonMessage(tonConnectUI, payload, embedded);
   }, [tonConnectUI]);
   const isUserRejected = useCallback(
     (error: unknown) => activeAdapter.isUserRejected(error),
