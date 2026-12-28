@@ -31,6 +31,7 @@
   .efhc-profile-topbar button,
   .efhc-profile-tabs .efhc-profile-tab,
   .efhc-history-head-actions > button,.efhc-history-head-actions > a,
+  button[data-history-load-more="true"],
   .efhc-history-filter-row .efhc-history-filter,
   .source-profile-topbar .source-button,
   .source-profile-tabs button,

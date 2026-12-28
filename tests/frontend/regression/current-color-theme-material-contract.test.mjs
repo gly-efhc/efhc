@@ -198,3 +198,12 @@ test("shared refresh indicator reuses the theme-aware canonical logo without cha
   assert.equal(new Set(catalog.map(theme => theme.accent)).size, 10);
   assert.match(style, /prefers-reduced-motion: reduce/);
 });
+
+
+test("USER Balance load-more uses the same palette material as other controls", () => {
+  const sheet = read("src/styles/faq-balance-themes.css");
+  const button = read("src/components/profile/history/BalanceHistoryLoadMore.tsx");
+  assert.match(button, /data-history-load-more="true"/);
+  const normal = sheet.slice(sheet.indexOf("/* Normal Balance buttons:"), sheet.indexOf("/* The React topbar"));
+  assert.match(normal, /data-interface-app-mode="user"[\s\S]*?data-profile-active-tab="history"[\s\S]*?button\[data-history-load-more="true"\][\s\S]*?background-color:rgba\(var\(--efhc-ct-accent-rgb\),\.045\)!important/);
+});
