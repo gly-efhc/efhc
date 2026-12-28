@@ -20,8 +20,11 @@ import { formatD8ToHuman, sumScaledDown } from "../../lib/format";
 import { newIdempotencyKey } from "../../lib/idempotency";
 import { useAdminLinkedTransport } from "../../queries/useAdminLinkedTransport";
 
-type EmergencyMode = "mint" | "burn" | null;
-const CONFIRM_PHRASE = "ПОДТВЕРЖДАЮ АВАРИЙНУЮ ОПЕРАЦИЮ";
+type BankFunctionMode = "mint" | "burn" | null;
+const MINT_CONFIRM_PHRASE = "ПОДТВЕРЖДАЮ ПЛАНОВУЮ ЭМИССИЮ";
+const BURN_CONFIRM_PHRASE = "ПОДТВЕРЖДАЮ АВАРИЙНУЮ ОПЕРАЦИЮ";
+const MINT_DEFAULT_REASON = "Плановая эмиссия EFHC";
+const BURN_DEFAULT_REASON = "Аварийная корректировка запаса Банка EFHC";
 
 /** Mounted only for the current authenticated, server-verified Admin session. */
 export function AdminBankFunctionsModal({ owner, onClose, onSuccess }: {
@@ -33,9 +36,9 @@ export function AdminBankFunctionsModal({ owner, onClose, onSuccess }: {
   const t = useT();
   const [session] = useState(captureAdminSession);
   const [bank, setBank] = useState<AdminBankBalanceResponse | null>(null);
-  const [mode, setMode] = useState<EmergencyMode>(null);
+  const [mode, setMode] = useState<BankFunctionMode>(null);
   const [amount, setAmount] = useState("100.00000000");
-  const [reason, setReason] = useState("Аварийная корректировка запаса Банка EFHC");
+  const [reason, setReason] = useState("");
   const [confirm, setConfirm] = useState("");
   const [idempotencyKey, setIdempotencyKey] = useState("");
   const [busy, setBusy] = useState(false);
@@ -73,6 +76,7 @@ export function AdminBankFunctionsModal({ owner, onClose, onSuccess }: {
     }
   }, [amount, bank, balance, mode]);
 
+  const CONFIRM_PHRASE = mode === "mint" ? MINT_CONFIRM_PHRASE : BURN_CONFIRM_PHRASE;
   const amountNumber = Number(String(amount).replace(",", "."));
   const ready = Boolean(
     bank && current() && mode && projected !== "—"
@@ -83,9 +87,10 @@ export function AdminBankFunctionsModal({ owner, onClose, onSuccess }: {
       && idempotencyKey,
   );
 
-  function open(modeValue: Exclude<EmergencyMode, null>) {
+  function open(modeValue: Exclude<BankFunctionMode, null>) {
     if (busyRef.current || !bank || !current()) return;
     setMode(modeValue);
+    setReason(modeValue === "mint" ? MINT_DEFAULT_REASON : BURN_DEFAULT_REASON);
     setConfirm("");
     setIdempotencyKey(newIdempotencyKey());
     setMessage(null);
@@ -113,7 +118,7 @@ export function AdminBankFunctionsModal({ owner, onClose, onSuccess }: {
       const result = parseAdminBankMutationResponse(raw) as AdminBankMutationResponse;
       if (!current()) return;
       if (!result.ok) throw new Error("ADMIN_BANK_MUTATION_NOT_CONFIRMED");
-      setMessage(`Аварийная операция выполнена. Баланс Банка EFHC: ${result.bank_balance_after}`);
+      setMessage(`${mode === "mint" ? "Плановая эмиссия выполнена." : "Аварийная операция выполнена."} Баланс Банка EFHC: ${result.bank_balance_after}`);
       setMode(null);
       setConfirm("");
       setIdempotencyKey("");
@@ -129,7 +134,7 @@ export function AdminBankFunctionsModal({ owner, onClose, onSuccess }: {
   return (
     <Modal open onClose={() => { if (!busyRef.current) onClose(); }} closeDisabled={busy} title="Функции Банка">
       <div className="grid gap-3" data-admin-primitive="modal" data-admin-bank-functions="true" data-eam-family="EAM-ADMIN-028">
-        <p className="text-xs efhc-text-muted">Аварийная корректировка запаса Банка EFHC. Не изменяет баланс отдельного пользователя.</p>
+        <p className="text-xs efhc-text-muted">{mode === "mint" ? "Плановая эмиссия EFHC по решению OWNER." : mode === "burn" ? "Аварийная корректировка запаса Банка EFHC." : "Управление запасом Банка EFHC."} Не изменяет баланс отдельного пользователя.</p>
         <div className="grid gap-1">
           <span className="text-xs efhc-text-muted">Текущий баланс Банка</span>
           <strong>{balance} EFHCm</strong>
@@ -143,7 +148,7 @@ export function AdminBankFunctionsModal({ owner, onClose, onSuccess }: {
           </div>
         ) : (
           <div className="grid gap-3" data-admin-prompt-marker="bank-functions">
-            <strong>{mode === "mint" ? "Mint — увеличить запас" : "Burn — уменьшить запас"}</strong>
+            <strong>{mode === "mint" ? "Mint — плановая эмиссия" : "Burn — уменьшить запас"}</strong>
             <div className="grid gap-1">
               <span className="text-xs efhc-text-muted">Расчётный баланс после операции</span>
               <strong>{projected} EFHCm</strong>
