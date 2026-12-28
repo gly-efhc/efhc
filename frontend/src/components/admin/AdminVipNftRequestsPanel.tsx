@@ -4,6 +4,7 @@ import { adminGlobalIdValue, adminGlobalIdCaption } from "../../lib/adminGlobalI
 import React, { useEffect, useMemo, useRef, useState } from "react";
 
 import { adminUiErrorMessage } from "../../lib/adminError";
+import { ApiError } from "../../lib/api";
 import { newIdempotencyKey } from "../../lib/idempotency";
 import {
   adminPath,
@@ -356,6 +357,10 @@ export function AdminVipNftRequestsPanel({ refreshRevision = 0 }: { refreshRevis
       setNotice("Нельзя подтвердить выдачу: криптокошелёк для отправки NFT не определён.");
       return;
     }
+    if (decision === "issued" && !deliveryHash.trim()) {
+      setNotice("Введите ID транзакции.");
+      return;
+    }
     if (reasonKind !== decision) {
       setNotice("Выберите комментарий для этого решения.");
       return;
@@ -392,7 +397,15 @@ export function AdminVipNftRequestsPanel({ refreshRevision = 0 }: { refreshRevis
       closeDecision();
       if (await load()) setNotice(result.message || "Решение сохранено.");
     } catch (caught: unknown) {
-      setNotice(adminUiErrorMessage(caught));
+      const code = caught instanceof ApiError ? (caught.payload as {detail?: string} | undefined)?.detail || caught.code : undefined;
+      const errors: Record<string, string> = {
+        NFT_REQUEST_WRONG_RECIPIENT: "Неправильный получатель",
+        NFT_REQUEST_TRANSACTION_ID_INVALID: "Неправильный ID транзакции",
+        NFT_REQUEST_TRANSACTION_NOT_FOUND: "Передача NFT по этому ID не найдена",
+        NFT_REQUEST_TRANSACTION_UNAVAILABLE: "Не удалось получить данные транзакции. Повторите попытку.",
+        NFT_REQUEST_RECIPIENT_UNAVAILABLE: "Кошелёк получателя не определён",
+      };
+      setNotice(code && errors[code] ? errors[code] : adminUiErrorMessage(caught));
     } finally {
       deciding.current = false;
       setBusy(false);
@@ -646,7 +659,7 @@ export function AdminVipNftRequestsPanel({ refreshRevision = 0 }: { refreshRevis
                 <div><dt>Решение администратора</dt><dd>{selected.nft_delivery?.reason || "—"}</dd></div>
                 <div><dt>Решено</dt><dd>{humanDate(selected.nft_delivery?.decided_at)}</dd></div>
                 <div><dt>Выполнено</dt><dd>{humanDate(selected.fulfilled_at)}</dd></div>
-                <div><dt>Tx передачи NFT</dt><dd>{selected.nft_delivery?.delivery_tx_hash || "Не указан"}</dd></div>
+                <div><dt>ID транзакции</dt><dd>{selected.nft_delivery?.delivery_tx_hash || "Не указан"}</dd></div>
               </dl>
             ) : null}
 
@@ -670,13 +683,13 @@ export function AdminVipNftRequestsPanel({ refreshRevision = 0 }: { refreshRevis
                   </AdminThemedSelect>
                 </label>
                 <label className="grid gap-1">
-                  <span className={styles.label}>Хеш передачи NFT (необязательно)</span>
+                  <span className={styles.label}>ID транзакции</span>
                   <input
                     className="efhc-input w-full min-w-0"
                     value={deliveryHash}
                     onChange={(event) => setDeliveryHash(event.target.value)}
                     disabled={busy || reasonKind === "rejected"}
-                    placeholder="Хеш передачи NFT"
+                    placeholder="ID транзакции"
                     maxLength={128}
                   />
                 </label>
