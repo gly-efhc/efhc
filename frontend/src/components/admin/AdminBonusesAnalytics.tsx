@@ -1,6 +1,7 @@
 import React from "react";
 import { AdminDecimalText } from "./AdminDecimalText";
 import { adminGlobalIdCaption } from "../../lib/adminGlobalIdDisplay";
+import { TASK_TEMPLATES } from "../../lib/tasks/templates";
 
 import { TelegramStatusBadge } from "../ui/telegram/TelegramStatusBadge";
 import { Button } from "../ui/Button";
@@ -22,6 +23,9 @@ export type AdminBonusSummary = {
   tasks_count: number;
   referrals_count: number;
   manual_count: number;
+  task_breakdown?: Array<{ kind: string; amount: string; count: number }>;
+  unclassified_task_amount?: string;
+  unclassified_task_count?: number;
 };
 
 export type AdminBonusItem = {
@@ -118,11 +122,11 @@ export function AdminBonusesCompactOverview(props: {
 
   return (
     <AdminSectionCard
-      title="Карта начислений"
+      title="Карта бонусов"
       subtitle={`Всего ${props.summary.total_count.toLocaleString("ru-RU")} событий · точные суммы EFHCb`}
     >
       <div className="efhc-bonuses-bank-map" data-eam-family="EAM-ADMIN-012">
-        <div className="efhc-admin-bank-map-v154_toggles" data-admin-map-toggles="neutral" aria-label="Источники карты начислений" data-admin-bonuses-checkboxes="admin-bank-parity">
+        <div className="efhc-admin-bank-map-v154_toggles" data-admin-map-toggles="neutral" aria-label="Источники карты бонусов" data-admin-bonuses-checkboxes="admin-bank-parity">
           {rows.map((row) => (
             <label key={row.id}>
               <input
@@ -167,6 +171,24 @@ export function AdminBonusesCompactOverview(props: {
                 <small>
                   {row.count.toLocaleString("ru-RU")} событий · среднее <AdminDecimalText value={formatD8ToHuman(averageAmount(row.amount, row.count))} /> EFHCb
                 </small>
+                {row.id === "tasks" && props.summary.task_breakdown ? (
+                  <div className="grid gap-1 col-span-full" data-admin-bonus-task-breakdown="true">
+                    {TASK_TEMPLATES.map(template => {
+                      const detail = props.summary.task_breakdown?.find(item => item.kind === template.kind);
+                      return <div key={template.id} data-admin-bonus-task-kind={template.kind}
+                        className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-2 text-xs min-w-0">
+                        <span className="min-w-0">{template.adminLabel}</span>
+                        <span className="text-right">
+                          <AdminDecimalText value={formatD8ToHuman(detail?.amount ?? "0")} /> EFHCb
+                          <small className="block efhc-text-muted">{(detail?.count ?? 0).toLocaleString("ru-RU")} начислений</small>
+                        </span>
+                      </div>;
+                    })}
+                    {Boolean(props.summary.unclassified_task_count) && <div className="text-xs efhc-text-muted">
+                      Исторические записи без вида: <AdminDecimalText value={formatD8ToHuman(props.summary.unclassified_task_amount ?? "0")} /> EFHCb
+                    </div>}
+                  </div>
+                ) : null}
               </div>
             );
           })}
@@ -196,7 +218,7 @@ export function AdminBonusHistoryCards(props: {
             <strong><AdminDecimalText value={formatD8ToHuman(item.amount)} /> EFHCb</strong>
           </div>
           <div className="efhc-bonuses-mobile-identity">
-            <span>{item.username ? `@${item.username}` : "Пользователь"}</span>
+            <span>{item.username || "Пользователь"}</span>
             <strong>{adminGlobalIdCaption(item.global_id)}</strong>
           </div>
           <div className="efhc-bonuses-mobile-reason">{item.reason}</div>

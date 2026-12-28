@@ -54,3 +54,18 @@ test("Ordinary Admin material uses black plus five percent without stronger bord
  assert.match(rule,/border:1px solid var\(--efhc-admin-canon-border\)!important/);
  assert.match(rule,/box-shadow:none!important/);
 });
+
+test("bonus analytics displays the five existing task kinds inside the tasks total without extra provider rows",()=>{
+ const page=read("pages/admin/bonuses.tsx"),home=read("pages/admin/index.tsx");
+ const panel=read("components/admin/AdminBonusesAnalytics.tsx");
+ const templates=read("lib/tasks/templates.ts");
+ assert.match(page,/title="Аналитика бонусов"/);
+ assert.match(home,/href: "\/admin\/bonuses", label: "Аналитика бонусов"/);
+ assert.match(panel,/id: "tasks", label: "За задания", amount: summary\.tasks_amount/);
+ assert.match(panel,/row\.id === "tasks" && props\.summary\.task_breakdown/);
+ assert.match(panel,/TASK_TEMPLATES\.map\(template =>/);
+ for (const kind of ["join_channel","watch_ad","visit","partner_webapp","partner_bot"]) assert.ok(templates.includes('kind: "'+kind+'"'));
+ assert.match(panel,/detail\?\.amount \?\? "0"/);
+ assert.match(panel,/detail\?\.count \?\? 0/);
+ assert.match(page,/useAdminFirstPage<BonusActivity>\([\s\S]*?ADMIN_BONUSES_PATH, queryString, filterRestored && !invalidGlobalId, periodMs/);
+});

@@ -24,10 +24,13 @@ WITH bonus_events AS (
             NULLIF(COALESCE(e.meta, '{}')::jsonb ->> 'admin_global_id', '')::bigint,
             aw.global_id
         )::bigint AS admin_global_id,
-        e.created_at AS created_at
+        e.created_at AS created_at,
+        COALESCE(NULLIF(COALESCE(e.meta, '{}')::jsonb ->> 'task_type', ''), t.type)::text AS task_type
     FROM efhc_core.efhc_transfers_log AS e
     LEFT JOIN efhc_core.users AS u
       ON u.global_id = e.global_id
+    LEFT JOIN efhc_core.tasks AS t
+      ON e.reason LIKE 'task_bonus:%' AND t.code = SUBSTRING(e.reason FROM 12)
     LEFT JOIN efhc_admin.admin_whitelist AS aw
       ON aw.id = NULLIF(
           COALESCE(e.meta, '{}')::jsonb ->> 'admin_id',
@@ -55,7 +58,19 @@ SELECT
     COUNT(*)::bigint AS total_count,
     COUNT(*) FILTER (WHERE source = 'tasks')::bigint AS tasks_count,
     COUNT(*) FILTER (WHERE source = 'referrals')::bigint AS referrals_count,
-    COUNT(*) FILTER (WHERE source = 'manual')::bigint AS manual_count
+    COUNT(*) FILTER (WHERE source = 'manual')::bigint AS manual_count,
+    COALESCE(SUM(amount) FILTER (WHERE source = 'tasks' AND task_type = 'join_channel'), 0) AS join_channel_amount,
+    COUNT(*) FILTER (WHERE source = 'tasks' AND task_type = 'join_channel')::bigint AS join_channel_count,
+    COALESCE(SUM(amount) FILTER (WHERE source = 'tasks' AND task_type = 'watch_ad'), 0) AS watch_ad_amount,
+    COUNT(*) FILTER (WHERE source = 'tasks' AND task_type = 'watch_ad')::bigint AS watch_ad_count,
+    COALESCE(SUM(amount) FILTER (WHERE source = 'tasks' AND task_type = 'visit'), 0) AS visit_amount,
+    COUNT(*) FILTER (WHERE source = 'tasks' AND task_type = 'visit')::bigint AS visit_count,
+    COALESCE(SUM(amount) FILTER (WHERE source = 'tasks' AND task_type = 'partner_webapp'), 0) AS partner_webapp_amount,
+    COUNT(*) FILTER (WHERE source = 'tasks' AND task_type = 'partner_webapp')::bigint AS partner_webapp_count,
+    COALESCE(SUM(amount) FILTER (WHERE source = 'tasks' AND task_type = 'partner_bot'), 0) AS partner_bot_amount,
+    COUNT(*) FILTER (WHERE source = 'tasks' AND task_type = 'partner_bot')::bigint AS partner_bot_count,
+    COALESCE(SUM(amount) FILTER (WHERE source = 'tasks' AND (task_type IS NULL OR task_type NOT IN ('join_channel', 'watch_ad', 'visit', 'partner_webapp', 'partner_bot'))), 0) AS unclassified_task_amount,
+    COUNT(*) FILTER (WHERE source = 'tasks' AND (task_type IS NULL OR task_type NOT IN ('join_channel', 'watch_ad', 'visit', 'partner_webapp', 'partner_bot')))::bigint AS unclassified_task_count
 FROM bonus_events
 WHERE (CAST(:global_id AS BIGINT) IS NULL OR global_id = :global_id)
   AND (CAST(:date_from AS TIMESTAMPTZ) IS NULL OR created_at >= :date_from)

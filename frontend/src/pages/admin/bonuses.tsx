@@ -193,7 +193,7 @@ export default function AdminBonusesPage() {
   const hasActiveResultFilters = source !== "all" || period !== "all";
 
   return (
-    <AdminPage title="Аналитика начислений" compactNavigation backHref="/admin" onRefresh={refresh} refreshBusy={first.isFetching}>
+    <AdminPage title="Аналитика бонусов" compactNavigation backHref="/admin" onRefresh={refresh} refreshBusy={first.isFetching}>
       <div
         className="efhc-bonuses-analytics"
         data-admin-selected-global-id={selectedGlobalId || "none"}
