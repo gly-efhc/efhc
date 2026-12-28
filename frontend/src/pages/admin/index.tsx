@@ -97,7 +97,7 @@ export default function AdminHome() {
   return (
     <AdminPage
       refreshBankSnapshot={false}
-      title="Административный режим"
+      title="Админ режим"
       exitActions={urgentQueues.length ? urgentQueues.map(({ href, label, queue, count }) => (
         <Button key={href} href={href} variant="secondary"
           className="efhc-admin-home-urgent-button"
