@@ -107,7 +107,8 @@ export function AdminBankFunctionsModal({ owner, onClose, onSuccess }: {
     setError(null);
     try {
       const path = mode === "mint" ? ADMIN_BANK_MINT_PATH : ADMIN_BANK_BURN_PATH;
-      const body = ensureAdminBankMutationRequest({ amount, reason: reason.trim() });
+      // The live MintBurnRequest requires the same key in JSON and in Idempotency-Key.
+      const body = { ...ensureAdminBankMutationRequest({ amount, reason: reason.trim() }), idempotency_key: idempotencyKey };
       const raw = await adminApiRequest<unknown>(path, "POST", { idempotencyKey, body, beforeSend: current });
       const result = parseAdminBankMutationResponse(raw) as AdminBankMutationResponse;
       if (!current()) return;
