@@ -23,7 +23,8 @@ test("All remaining Admin selectors use the shared accessible themed selection a
   assert.equal((source.match(/<AdminThemedSelect\b/g)||[]).length,n,path);
   assert.doesNotMatch(source,/<select\b/,path);
  }
- assert.match(read("pages/admin/tasks.tsx"),/event\.currentTarget\.closest\("details"\)\?\.removeAttribute\("open"\); void toggleTask\(task\)/);
+ assert.match(read("pages/admin/tasks.tsx"),/closeAdminTaskMenu\(event\.currentTarget\); void toggleTask\(task\)/);
+ assert.match(read("lib/tasks/adminTaskMenu.ts"),/target\.closest\("details\.efhc-admin-task-more"\)\?\.removeAttribute\("open"\)/);
  const helper=read("components/admin/adminSelectChoice.ts").replace(/^export /gm,"");
  const {commitAdminSelectChoice}=runInNewContext(stripTypeScriptTypes(helper)+"\n({commitAdminSelectChoice});");
  const options=[{value:"0",disabled:false},{value:"adsgram",disabled:false},{value:"reserved",disabled:true}];
