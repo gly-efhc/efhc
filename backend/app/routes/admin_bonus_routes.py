@@ -28,6 +28,7 @@ async def admin_bonus_activity(
     date_to: datetime | None = Query(default=None),
     limit: int = Query(default=100, ge=1, le=200),
     offset: int = Query(default=0, ge=0),
+    summary_only: bool = Query(default=False),
     _auth=Depends(require_admin),
     db: AsyncSession = Depends(get_db),
 ) -> AdminBonusActivity:
@@ -42,6 +43,7 @@ async def admin_bonus_activity(
             date_to=date_to,
             limit=limit,
             offset=offset,
+            summary_only=summary_only,
         )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc

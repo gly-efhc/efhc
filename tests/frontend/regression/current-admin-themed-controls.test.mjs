@@ -10,14 +10,14 @@ const locations = {
  "components/admin/AdminTasksEditorPanel.tsx":2,
  "features/admin/AdminHubPage.tsx":1,
  "components/admin/AdminVipNftRequestsPanel.tsx":1,
- "pages/admin/bonuses.tsx":1,
+ "pages/admin/bonuses.tsx":0,
  "pages/admin/bank.tsx":1,
  "pages/admin/panels.tsx":1,
  "pages/admin/users.tsx":2,
  "pages/admin/shop.tsx":2,
  "pages/admin/tasks.tsx":1,
 };
-test("All sixteen Admin selectors use the shared accessible themed selection and preserve enabled values", () => {
+test("All remaining Admin selectors use the shared accessible themed selection and preserve enabled values", () => {
  for(const [path,n] of Object.entries(locations)){
   const source=read(path);
   assert.equal((source.match(/<AdminThemedSelect\b/g)||[]).length,n,path);
@@ -67,5 +67,5 @@ test("bonus analytics displays the five existing task kinds inside the tasks tot
  for (const kind of ["join_channel","watch_ad","visit","partner_webapp","partner_bot"]) assert.ok(templates.includes('kind: "'+kind+'"'));
  assert.match(panel,/detail\?\.amount \?\? "0"/);
  assert.match(panel,/detail\?\.count \?\? 0/);
- assert.match(page,/useAdminFirstPage<BonusActivity>\([\s\S]*?ADMIN_BONUSES_PATH, queryString, filterRestored && !invalidGlobalId, periodMs/);
+ assert.match(page,/useAdminFirstPage<BonusActivity>\([\s\S]*?ADMIN_BONUSES_PATH, queryString, true, periodMs/);
 });

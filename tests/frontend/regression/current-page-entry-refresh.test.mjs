@@ -363,10 +363,11 @@ test("Admin display catalogs refresh on each entry but task pre-command checks r
   }finally{client.clear();}
 });
 
-test("Admin bonus summary waits for the remembered subject before its first read",()=>{
+test("Admin bonus analytics requests only the aggregate, without a personal list or export",()=>{
   const source=readFileSync(new URL("../../../frontend/src/pages/admin/bonuses.tsx",import.meta.url),"utf8");
-  assert.match(source,/if \(!restored\) return;\s*if \(selectedGlobalId && !userFilter\) setUserFilter\(String\(selectedGlobalId\)\);\s*setFilterRestored\(true\);/);
-  assert.match(source,/useAdminFirstPage<BonusActivity>\(\s*ADMIN_BONUSES_PATH, queryString, filterRestored && !invalidGlobalId,/);
+  assert.match(source,/summary_only: "true"/);
+  assert.match(source,/useAdminFirstPage<BonusActivity>\(\s*ADMIN_BONUSES_PATH, queryString, true, periodMs/);
+  assert.doesNotMatch(source,/useAdminPageGlobalIdSelection|downloadNativeAdminLog|Начисления по Global ID|Операции пользователя|Источник истории|global_id",/);
 });
 
 test("Admin first pages share only validated results within the operator, session and filters", async () => {
