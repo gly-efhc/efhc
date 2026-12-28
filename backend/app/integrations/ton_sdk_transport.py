@@ -261,7 +261,7 @@ class ToncenterSdkReader:
             msg_hash=hash_bytes(message_hash).hex(), direction="in", limit=2, offset=0,
         ))
 
-    async def trace_by_transaction(self, tx_hash: str, *, include_actions: bool = False) -> dict[str, Any>:
+    async def trace_by_transaction(self, tx_hash: str, *, include_actions: bool = False) -> dict[str, Any]:
         import base64
         from app.integrations.ton_sdk_evidence import hash_bytes
 
