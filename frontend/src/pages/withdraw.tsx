@@ -80,7 +80,11 @@ export default function WithdrawPage(props: {
   const amountInputRef = useRef<HTMLInputElement | null>(null);
   const createSurfaceRef = useRef<HTMLDivElement | null>(null);
   const [statusFilter, setStatusFilter] = useState("all");
-  const historyExport = useProfileHistoryExport();
+  const historyExport = useProfileHistoryExport((nextFreeAt) => confirm(
+    "journal-export", t("history.export_payment_title"),
+    t("history.export_payment_detail").replace("{date}", new Date(nextFreeAt).toLocaleString(lang)),
+    t("history.export_pay"),
+  ));
   const historyExporting = historyExport.isPending;
   const withdrawalsQ = useWithdrawalsPage({ statusFilter: "all" });
   const items = useMemo(() => {
@@ -230,8 +234,8 @@ export default function WithdrawPage(props: {
     if (historyExporting) return;
     try {
       await historyExport.mutateAsync({ format, category: "withdraw" });
-    } catch {
-      toast(t("withdraw.export_error"), "error");
+    } catch (error) {
+      toast(publicApiErrorMessage(error, t, "withdraw.export_error"), "error");
     }
   }
 

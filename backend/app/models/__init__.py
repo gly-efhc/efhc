@@ -28,6 +28,7 @@ _MODEL_MODULE_CANDIDATES: list[str] = [
     "bank_metrics_snapshot_models",
     "settings_models",
     "notification_models",
+    "journal_export_models",
     # панели/архив/ранги/скины/достижения/вывод
     "panels_models",
     "skins_models",

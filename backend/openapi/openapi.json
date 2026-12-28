@@ -3154,6 +3154,24 @@
         "x-efhc-generated-from": "backend route source static scan"
       }
     },
+    "/profile/history/export-policy": {
+      "get": {
+        "tags": [
+          "profile-history"
+        ],
+        "summary": "Read USER export price and next free date",
+        "operationId": "profile_history_export_policy",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "x-efhc-ssot-handler": "profile_history_export_policy",
+        "x-efhc-ssot-file": "backend/app/routes/profile_history_routes.py",
+        "x-efhc-ssot-line": "382",
+        "x-efhc-generated-from": "backend route source static scan"
+      }
+    },
     "/profile/history/export-ticket": {
       "post": {
         "tags": [

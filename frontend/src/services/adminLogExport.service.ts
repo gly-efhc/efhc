@@ -1,12 +1,12 @@
 import { transportRawRequest } from "../data/transport";
 import { captureAdminSession, isAdminSessionCurrent } from "../lib/adminViewState";
-import { preparedDownloadUrl, runPreparedDownload } from "../lib/preparedFileDownload";
+import { journalExportErrorCode, preparedDownloadUrl, runPreparedDownload, verifyPreparedResponseOrigin } from "../lib/preparedFileDownload";
 import { newIdempotencyKey } from "../lib/idempotency";
 
 export type AdminLogExportScope = "bank" | "panels";
 export type AdminLogExportFormat = "json" | "csv" | "txt" | "xlsx";
 export type AdminLogExportRows = "100" | "1000" | "100000" | "1000000" | "all";
-export type AdminLogDownloadOutcome = "requested" | "cancelled" | "unknown" | "session_changed" | "busy";
+export type AdminLogDownloadOutcome = "requested" | "telegram_sent" | "cancelled" | "unknown" | "session_changed" | "busy";
 
 type NativeAdminLogRequest = {
   scope: AdminLogExportScope | "reports" | "bonuses" | "referrals" | "withdrawals" | "orders" | "user_orders" | "vip_issuance" | "deposits" | "vip_map";
@@ -41,9 +41,9 @@ export async function downloadNativeAdminLog(
   if (["reports", "bonuses", "referrals", "user_orders"].includes(request.scope) && !selectedGlobalId) {
     throw new Error("admin_log_export_invalid_global_id");
   }
-  const outcome = await runPreparedDownload("admin:" + JSON.stringify(request), confirmSession, async () => {
+  const outcome = await runPreparedDownload("admin:" + JSON.stringify(request), confirmSession, async (delivery) => {
     const response = await transportRawRequest(
-      "/admin/logs/export-ticket", "POST", {
+      `/admin/logs/export-ticket?delivery=${delivery}`, "POST", {
         headers: { "Content-Type": "application/json" },
         idempotencyKey: newIdempotencyKey(),
         beforeSend: confirmSession,
@@ -55,6 +55,8 @@ export async function downloadNativeAdminLog(
     if (!response.ok || !response.headers.get("content-type")?.includes("application/json")) {
       const failure = await response.json().catch(() => null);
       if (failure?.detail === "ADMIN_LOG_EXPORT_CAPACITY") throw new Error("ADMIN_LOG_EXPORT_CAPACITY");
+      const code = journalExportErrorCode(failure?.detail);
+      if (code) throw new Error(code);
       throw new Error("admin_log_export_failed");
     }
     const grant = await response.json();
@@ -74,13 +76,19 @@ export async function downloadNativeAdminLog(
       vip_map: "efhc-vip-number-map" + globalHyphen + "-",
     };
     const prefix = prefixes[request.scope];
-    if (typeof grant?.ticket !== "string" || !/^[A-Za-z0-9_-]{43}$/.test(grant.ticket) ||
-        typeof grant?.filename !== "string" || !grant.filename.startsWith(prefix) ||
-        !/^\d{4}-\d{2}-\d{2}\.(json|csv|txt|xlsx)$/.test(grant.filename.slice(prefix.length)) ||
-        !grant.filename.endsWith("." + request.format)) {
+    if (typeof grant?.filename !== "string" || !grant.filename.startsWith(prefix) ||
+        !/^\d{4}-\d{2}-\d{2}\.(?:(json|csv|txt)(?:\.zip)?|xlsx)$/.test(grant.filename.slice(prefix.length)) ||
+        !(grant.filename.endsWith("." + request.format) || (request.format !== "xlsx" && grant.filename.endsWith("." + request.format + ".zip")))) {
       throw new Error("admin_log_export_scope_unproven");
     }
     if (!confirmSession()) return null;
+    verifyPreparedResponseOrigin(response.url, "/api/admin/logs/export-ticket", "admin_log_export_invalid_origin");
+    if (delivery === "telegram" && grant.delivery === "telegram" && grant.ticket === undefined) {
+      return { telegram: true as const, filename: grant.filename };
+    }
+    if (delivery !== "browser" || grant.delivery || typeof grant.ticket !== "string" || !/^[A-Za-z0-9_-]{43}$/.test(grant.ticket)) {
+      throw new Error("admin_log_export_scope_unproven");
+    }
     const url = preparedDownloadUrl(response.url, "/api/admin/logs/export-ticket",
       grant.ticket, "admin_log_export_invalid_origin");
     return { url, filename: grant.filename };

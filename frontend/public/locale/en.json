@@ -709,5 +709,18 @@
   "profile.avatar_crop_horizontal": "Horizontal",
   "profile.avatar_crop_vertical": "Vertical",
   "profile.avatar_restore_default": "Default avatar",
-  "profile.username_saved": "Name saved"
+  "profile.username_saved": "Name saved",
+  "history.export_telegram_wait": "Please wait for the file in Telegram.",
+  "history.export_telegram_sent": "The file was sent to Telegram.",
+  "history.export_too_large": "The original file exceeds 50 MB. Narrow the journal filters.",
+  "history.export_telegram_required": "Link Telegram to receive the file.",
+  "history.export_telegram_rejected": "Telegram rejected the file. Check the bot chat.",
+  "history.export_telegram_uncertain": "File delivery was not confirmed. Check the bot chat.",
+  "history.export_payment_title": "Paid export",
+  "history.export_payment_detail": "Cost: 1 EFHC. Next free export: {date}.",
+  "history.export_pay": "Pay 1 EFHC",
+  "history.export_payment_required": "The next export costs 1 EFHC.",
+  "history.export_busy": "A file is already being prepared. Please wait.",
+  "history.export_insufficient_funds": "Insufficient EFHC to pay for the export.",
+  "history.reason.journal_export": "Journal export fee"
 }

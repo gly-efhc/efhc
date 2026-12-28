@@ -7,9 +7,10 @@
 // Guard marker: Open Web-Profile
 // Guard marker: return `Active payment · ${asset}`;
 import Router from "next/router";
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { primeBackgroundMusicFromGesture } from "./BackgroundMusicController";
 import { Modal } from "./ui/Modal";
+import { LayoutContext } from "./Layout";
 import { Button } from "./ui/Button";
 import { TelegramSectionRow } from "./ui/telegram/TelegramSectionRow";
 import { TelegramStatusBadge } from "./ui/telegram/TelegramStatusBadge";
@@ -358,6 +359,7 @@ export function ProfileModal(props: Props) {
       withdraw_refund: t("profile.reason.withdraw_refund"),
       withdraw_payout: t("profile.reason.withdraw_payout"),
       shop_purchase: t("profile.reason.hub_operation"),
+      journal_export: t("history.reason.journal_export"),
     };
     return labels[reason] || reason;
   };
@@ -375,7 +377,12 @@ export function ProfileModal(props: Props) {
   const [historyLoading, setHistoryLoading] = useState(false);
   const [historyError, setHistoryError] = useState<string | null>(null);
   const [historyCursor, setHistoryCursor] = useState<string | null>(null);
-  const historyExport = useProfileHistoryExport();
+  const { confirm, lang: exportLang } = useContext(LayoutContext);
+  const historyExport = useProfileHistoryExport((nextFreeAt) => confirm(
+    "journal-export", t("history.export_payment_title"),
+    t("history.export_payment_detail").replace("{date}", new Date(nextFreeAt).toLocaleString(exportLang)),
+    t("history.export_pay"),
+  ));
   const profileWalletSnapshot = useProfileWalletSnapshot();
   const unifiedHistoryPageLoader = useUnifiedProfileHistoryPageLoader();
   const withdrawHistoryPageLoader = useProfileWithdrawHistoryPageLoader();

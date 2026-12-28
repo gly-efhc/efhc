@@ -3,10 +3,11 @@ import { z } from "zod";
 import { apiRequest } from "../lib/api";
 import { transportRawRequest } from "../data/transport";
 import { getAuthAuthorizationHeader, getAuthSessionRevision } from "../lib/auth-session";
-import { preparedDownloadUrl, runPreparedDownload } from "../lib/preparedFileDownload";
+import { journalExportErrorCode, preparedDownloadUrl, runPreparedDownload, verifyPreparedResponseOrigin } from "../lib/preparedFileDownload";
 import { parseGlobalId } from "../types/identity";
 import type { DbId } from "../types/db-id";
 import { dbIdSchema } from "../lib/api/db-id";
+import { newIdempotencyKey } from "../lib/idempotency";
 
 export const walletItemSchema = z.object({
   id: dbIdSchema,
@@ -356,38 +357,66 @@ export async function getUnifiedProfileHistoryPage(args?: {
 export type ProfileHistoryExportCategory = "all" | "purchases" | "exchange" | "withdraw" | "bonuses" | "panels";
 
 const profileExportGrantSchema = z.object({
-  ticket: z.string().regex(/^[A-Za-z0-9_-]{43}$/),
-  filename: z.string().regex(/^EFHC_[a-z]+_\d{4}-\d{2}-\d{2}\.(csv|xlsx)$/),
+  ticket: z.string().regex(/^[A-Za-z0-9_-]{43}$/).optional(),
+  delivery: z.literal("telegram").optional(),
+  filename: z.string().regex(/^EFHC_[a-z]+_\d{4}-\d{2}-\d{2}\.(csv(?:\.zip)?|xlsx)$/),
+});
+
+export type JournalExportConfirm = (nextFreeAt: string) => Promise<boolean>;
+const profileExportPolicySchema = z.object({
+  free: z.boolean(), amount_efhc: z.enum(["0.00000000", "1.00000000"]),
+  next_free_at: z.string().datetime({offset:true}).nullable(),
 });
 
 export async function downloadProfileHistoryExport(
   format: "csv" | "xlsx",
   category: ProfileHistoryExportCategory,
+  confirmPayment?: JournalExportConfirm,
 ): Promise<ProfileDownloadOutcome> {
   const actor = getAuthAuthorizationHeader();
   const revision = getAuthSessionRevision();
   if (!actor) throw new Error("profile_history_export_auth_required");
   const current = () => getAuthAuthorizationHeader() === actor && getAuthSessionRevision() === revision;
-  return runPreparedDownload(`user:${category}:${format}`, current, async () => {
-    const query = new URLSearchParams({ category, format });
+  const policyResponse = await transportRawRequest("/profile/history/export-policy", "GET", { beforeSend: current });
+  if (!current()) return "session_changed";
+  if (!policyResponse.ok) throw new Error("profile_history_export_failed");
+  const policy = profileExportPolicySchema.parse(await policyResponse.json());
+  if (policy.free !== (policy.amount_efhc === "0.00000000") ||
+      (!policy.free && !policy.next_free_at)) throw new Error("FILE_DOWNLOAD_GRANT_INVALID");
+  let pay = false;
+  if (!policy.free) {
+    if (!confirmPayment || !policy.next_free_at || !await confirmPayment(policy.next_free_at)) return "cancelled";
+    if (!current()) return "session_changed";
+    pay = true;
+  }
+  return runPreparedDownload(`user:${category}:${format}`, current, async (delivery) => {
+    const query = new URLSearchParams({ category, format, delivery, pay: String(pay) });
     const response = await transportRawRequest(
-      `/profile/history/export-ticket?${query.toString()}`, "POST", { beforeSend: current },
+      `/profile/history/export-ticket?${query.toString()}`, "POST", { beforeSend: current,
+        ...(pay ? { idempotencyKey: newIdempotencyKey() } : {}) },
     );
     if (!current()) return null;
     if (!response.ok || !response.headers.get("content-type")?.includes("application/json")) {
-      throw new Error("profile_history_export_failed");
+      const failure = await response.json().catch(() => null);
+      throw new Error(journalExportErrorCode(failure?.detail?.code ?? failure?.detail) ?? "profile_history_export_failed");
     }
     const parsed = profileExportGrantSchema.safeParse(await response.json());
     if (!parsed.success) throw new Error("FILE_DOWNLOAD_GRANT_INVALID");
     const grant = parsed.data;
     if (!current()) return null;
-    if (!grant.filename.startsWith(`EFHC_${category}_`) || !grant.filename.endsWith(`.${format}`)) {
+    if (!grant.filename.startsWith(`EFHC_${category}_`) ||
+        !(grant.filename.endsWith(`.${format}`) || (format === "csv" && grant.filename.endsWith(".csv.zip")))) {
       throw new Error("profile_history_export_invalid_filename");
     }
+    verifyPreparedResponseOrigin(response.url, "/api/profile/history/export-ticket", "profile_history_export_invalid_origin");
+    if (delivery === "telegram" && grant.delivery === "telegram" && !grant.ticket) {
+      return { telegram: true as const, filename: grant.filename };
+    }
+    if (delivery !== "browser" || grant.delivery || !grant.ticket) throw new Error("FILE_DOWNLOAD_GRANT_INVALID");
     const url = preparedDownloadUrl(response.url, "/api/profile/history/export-ticket",
       grant.ticket, "profile_history_export_invalid_origin");
     return { url, filename: grant.filename };
   });
 }
 
-export type ProfileDownloadOutcome = "requested" | "cancelled" | "unknown" | "busy" | "session_changed";
+export type ProfileDownloadOutcome = "requested" | "telegram_sent" | "cancelled" | "unknown" | "busy" | "session_changed";

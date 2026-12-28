@@ -709,5 +709,18 @@
   "profile.avatar_crop_horizontal": "가로 위치",
   "profile.avatar_crop_vertical": "세로 위치",
   "profile.avatar_restore_default": "기본 아바타",
-  "profile.username_saved": "이름이 저장되었습니다"
+  "profile.username_saved": "이름이 저장되었습니다",
+  "history.export_telegram_wait": "Telegram에서 파일을 기다려 주세요.",
+  "history.export_telegram_sent": "파일이 Telegram으로 전송되었습니다.",
+  "history.export_too_large": "원본 파일이 50MB를 초과합니다. 기록 필터 범위를 줄여 주세요.",
+  "history.export_telegram_required": "파일을 받으려면 Telegram을 연결하세요.",
+  "history.export_telegram_rejected": "Telegram에서 파일을 거부했습니다. 봇 채팅을 확인하세요.",
+  "history.export_telegram_uncertain": "파일 전송이 확인되지 않았습니다. 봇 채팅을 확인하세요.",
+  "history.export_payment_title": "유료 내보내기",
+  "history.export_payment_detail": "비용: 1 EFHC. 다음 무료 내보내기: {date}.",
+  "history.export_pay": "1 EFHC 결제",
+  "history.export_payment_required": "다음 내보내기에는 1 EFHC가 필요합니다.",
+  "history.export_busy": "이미 파일을 준비 중입니다. 잠시 기다려 주세요.",
+  "history.export_insufficient_funds": "내보내기 결제에 필요한 EFHC가 부족합니다.",
+  "history.reason.journal_export": "기록 내보내기 수수료"
 }

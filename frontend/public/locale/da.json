@@ -709,5 +709,18 @@
   "profile.avatar_crop_horizontal": "Vandret",
   "profile.avatar_crop_vertical": "Lodret",
   "profile.avatar_restore_default": "Standardavatar",
-  "profile.username_saved": "Navn gemt"
+  "profile.username_saved": "Navn gemt",
+  "history.export_telegram_wait": "Vent på filen i Telegram.",
+  "history.export_telegram_sent": "Filen er sendt til Telegram.",
+  "history.export_too_large": "Originalfilen overstiger 50 MB. Begræns logfiltrene.",
+  "history.export_telegram_required": "Tilknyt Telegram for at modtage filen.",
+  "history.export_telegram_rejected": "Telegram afviste filen. Tjek botchatten.",
+  "history.export_telegram_uncertain": "Filens levering er ikke bekræftet. Tjek botchatten.",
+  "history.export_payment_title": "Betalt eksport",
+  "history.export_payment_detail": "Pris: 1 EFHC. Næste gratis eksport: {date}.",
+  "history.export_pay": "Betal 1 EFHC",
+  "history.export_payment_required": "Næste eksport koster 1 EFHC.",
+  "history.export_busy": "En fil er allerede under klargøring. Vent venligst.",
+  "history.export_insufficient_funds": "Utilstrækkelig EFHC-saldo til eksporten.",
+  "history.reason.journal_export": "Gebyr for logeksport"
 }

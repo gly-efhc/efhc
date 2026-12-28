@@ -709,5 +709,18 @@
   "profile.avatar_crop_horizontal": "क्षैतिज",
   "profile.avatar_crop_vertical": "लंबवत",
   "profile.avatar_restore_default": "डिफ़ॉल्ट अवतार",
-  "profile.username_saved": "नाम सहेजा गया"
+  "profile.username_saved": "नाम सहेजा गया",
+  "history.export_telegram_wait": "Telegram में फ़ाइल की प्रतीक्षा करें।",
+  "history.export_telegram_sent": "फ़ाइल Telegram पर भेज दी गई है।",
+  "history.export_too_large": "मूल फ़ाइल 50 MB से बड़ी है। लॉग फ़िल्टर सीमित करें।",
+  "history.export_telegram_required": "फ़ाइल प्राप्त करने के लिए Telegram लिंक करें।",
+  "history.export_telegram_rejected": "Telegram ने फ़ाइल अस्वीकार कर दी। बॉट चैट देखें।",
+  "history.export_telegram_uncertain": "फ़ाइल भेजने की पुष्टि नहीं हुई। बॉट चैट देखें।",
+  "history.export_payment_title": "सशुल्क एक्सपोर्ट",
+  "history.export_payment_detail": "शुल्क: 1 EFHC। अगला निःशुल्क एक्सपोर्ट: {date}।",
+  "history.export_pay": "1 EFHC का भुगतान करें",
+  "history.export_payment_required": "अगले एक्सपोर्ट के लिए 1 EFHC का शुल्क है।",
+  "history.export_busy": "एक फ़ाइल पहले से तैयार हो रही है। प्रतीक्षा करें।",
+  "history.export_insufficient_funds": "एक्सपोर्ट के भुगतान के लिए पर्याप्त EFHC नहीं है।",
+  "history.reason.journal_export": "लॉग एक्सपोर्ट शुल्क"
 }

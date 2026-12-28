@@ -7,7 +7,9 @@ import { runInNewContext } from "node:vm";
 const root = new URL("../../../frontend/", import.meta.url);
 const source = path => readFileSync(new URL(path, root), "utf8");
 const moduleSource = stripTypeScriptTypes(source("src/lib/publicError.ts")
-  .replace(/^import .*$/m, "").replace(/^export /gm, ""));
+  .replace(/^import .*$/gm, "").replace(/^export /gm, ""));
+const preparedSource = source("src/lib/preparedFileDownload.ts");
+const journalErrorSource = stripTypeScriptTypes(preparedSource.slice(preparedSource.indexOf("export const JOURNAL_EXPORT_ERROR_KEYS"), preparedSource.indexOf("\n}", preparedSource.indexOf("export function journalExportErrorCode")) + 2).replace(/^export /gm, ""));
 class ApiError extends Error {
   constructor(status) {
     super("Request failed");
@@ -16,7 +18,7 @@ class ApiError extends Error {
   }
 }
 const cases = online => runInNewContext(
-  moduleSource + "\n({ mapErrorToUi, publicApiErrorMessage });", { ApiError, navigator: { onLine: online } },
+  journalErrorSource + "\n" + moduleSource + "\n({ mapErrorToUi, publicApiErrorMessage });", { ApiError, Error, navigator: { onLine: online } },
 );
 const catalog = path => JSON.parse(source(path));
 const localeFiles = readdirSync(new URL("public/locale/", root))

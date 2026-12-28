@@ -26,6 +26,13 @@ export function adminUiError(
   error: unknown,
   fallbackKey = "admin.errors.action_failed",
 ): UiError {
+  const exportFailure = error instanceof Error ? ({
+    JOURNAL_EXPORT_TOO_LARGE: "Размер исходного файла превышает 50 МБ. Уточните фильтр журнала.",
+    JOURNAL_EXPORT_TELEGRAM_REQUIRED: "Для получения файла нужен привязанный Telegram.",
+    JOURNAL_EXPORT_TELEGRAM_REJECTED: "Telegram отклонил отправку файла. Проверьте чат бота.",
+    JOURNAL_EXPORT_TELEGRAM_UNCERTAIN: "Отправка файла не подтверждена. Проверьте чат бота.",
+  } as Record<string, string>)[error.message] : undefined;
+  if (exportFailure) return {kind: "validation", i18nKey: "", fallbackText: exportFailure, retryable: false, severity: "inline"};
   if (error instanceof Error && error.message === "ADMIN_LOG_EXPORT_CAPACITY") {
     fallbackKey = "admin.errors.export_capacity";
   } else if (error instanceof Error && error.message === "ADMIN_LOG_EXPORT_BUSY") {
@@ -49,7 +56,7 @@ export function adminUiErrorMessage(
   fallbackKey = "admin.errors.action_failed",
 ): string {
   const ui = adminUiError(error, fallbackKey);
-  if (t) {
+  if (t && ui.i18nKey) {
     const translated = t(ui.i18nKey);
     if (translated && translated !== ui.i18nKey) return translated;
   }

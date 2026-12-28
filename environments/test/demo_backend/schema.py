@@ -22,7 +22,7 @@ REQUIRED_TABLES = {
         "referral_links", "scheduler_task_log", "shop_items", "shop_orders",
         "system_templates", "task_bonus_log", "task_complete_lock", "task_submissions",
         "tasks", "ton_inbox_logs", "tx_hash_locks", "unmatched_incoming",
-        "user_cosmetics", "user_identities", "user_roles", "user_skins",
+        "user_cosmetics", "user_identities", "user_journal_export_checkpoint", "user_roles", "user_skins",
         "user_tasks_status", "users", "wallet_bindings", "wallet_connect_idempotency",
         "vip_nft_owners", "vip_wallet_binding_history", "vip_periods",
         "wallet_proof_token_uses", "withdraw_outcome_events", "withdraw_requests",

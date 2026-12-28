@@ -709,5 +709,18 @@
   "profile.avatar_crop_horizontal": "Mlalo",
   "profile.avatar_crop_vertical": "Wima",
   "profile.avatar_restore_default": "Avatari chaguo-msingi",
-  "profile.username_saved": "Jina limehifadhiwa"
+  "profile.username_saved": "Jina limehifadhiwa",
+  "history.export_telegram_wait": "Subiri faili kwenye Telegram.",
+  "history.export_telegram_sent": "Faili limetumwa kwenye Telegram.",
+  "history.export_too_large": "Faili asili linazidi MB 50. Punguza vichujio vya rekodi.",
+  "history.export_telegram_required": "Unganisha Telegram ili kupokea faili.",
+  "history.export_telegram_rejected": "Telegram imekataa faili. Angalia mazungumzo ya boti.",
+  "history.export_telegram_uncertain": "Utumaji wa faili haujathibitishwa. Angalia mazungumzo ya boti.",
+  "history.export_payment_title": "Utoaji wa faili kwa malipo",
+  "history.export_payment_detail": "Gharama: 1 EFHC. Utoaji unaofuata bila malipo: {date}.",
+  "history.export_pay": "Lipa 1 EFHC",
+  "history.export_payment_required": "Utoaji unaofuata unagharimu 1 EFHC.",
+  "history.export_busy": "Faili tayari linaandaliwa. Tafadhali subiri.",
+  "history.export_insufficient_funds": "EFHC haitoshi kulipia utoaji wa faili.",
+  "history.reason.journal_export": "Ada ya kutoa faili ya rekodi"
 }

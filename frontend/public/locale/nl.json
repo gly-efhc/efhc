@@ -709,5 +709,18 @@
   "profile.avatar_crop_vertical": "Verticaal",
   "profile.avatar_restore_default": "Standaardprofielfoto",
   "profile.username_saved": "Naam opgeslagen",
-  "history.export_title": "Geschiedenis exporteren"
+  "history.export_title": "Geschiedenis exporteren",
+  "history.export_telegram_wait": "Wacht op het bestand in Telegram.",
+  "history.export_telegram_sent": "Het bestand is naar Telegram verzonden.",
+  "history.export_too_large": "Het oorspronkelijke bestand is groter dan 50 MB. Verfijn de logfilters.",
+  "history.export_telegram_required": "Koppel Telegram om het bestand te ontvangen.",
+  "history.export_telegram_rejected": "Telegram heeft het bestand geweigerd. Controleer de botchat.",
+  "history.export_telegram_uncertain": "De aflevering is niet bevestigd. Controleer de botchat.",
+  "history.export_payment_title": "Betaalde export",
+  "history.export_payment_detail": "Kosten: 1 EFHC. Volgende gratis export: {date}.",
+  "history.export_pay": "Betaal 1 EFHC",
+  "history.export_payment_required": "De volgende export kost 1 EFHC.",
+  "history.export_busy": "Er wordt al een bestand voorbereid. Wacht even.",
+  "history.export_insufficient_funds": "Onvoldoende EFHC om de export te betalen.",
+  "history.reason.journal_export": "Kosten voor logexport"
 }

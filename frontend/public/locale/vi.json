@@ -709,5 +709,18 @@
   "profile.avatar_crop_horizontal": "Theo chiều ngang",
   "profile.avatar_crop_vertical": "Theo chiều dọc",
   "profile.avatar_restore_default": "Ảnh đại diện mặc định",
-  "profile.username_saved": "Đã lưu tên"
+  "profile.username_saved": "Đã lưu tên",
+  "history.export_telegram_wait": "Vui lòng chờ tệp trong Telegram.",
+  "history.export_telegram_sent": "Tệp đã được gửi đến Telegram.",
+  "history.export_too_large": "Tệp gốc vượt quá 50 MB. Hãy thu hẹp bộ lọc nhật ký.",
+  "history.export_telegram_required": "Liên kết Telegram để nhận tệp.",
+  "history.export_telegram_rejected": "Telegram đã từ chối tệp. Hãy kiểm tra cuộc trò chuyện với bot.",
+  "history.export_telegram_uncertain": "Chưa xác nhận được việc gửi tệp. Hãy kiểm tra cuộc trò chuyện với bot.",
+  "history.export_payment_title": "Xuất dữ liệu có phí",
+  "history.export_payment_detail": "Phí: 1 EFHC. Lần xuất miễn phí tiếp theo: {date}.",
+  "history.export_pay": "Thanh toán 1 EFHC",
+  "history.export_payment_required": "Lần xuất tiếp theo có phí 1 EFHC.",
+  "history.export_busy": "Đang chuẩn bị một tệp. Vui lòng chờ.",
+  "history.export_insufficient_funds": "Không đủ EFHC để thanh toán phí xuất dữ liệu.",
+  "history.reason.journal_export": "Phí xuất nhật ký"
 }

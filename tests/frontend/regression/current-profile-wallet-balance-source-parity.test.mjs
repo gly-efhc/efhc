@@ -203,7 +203,7 @@ test("profile and withdraw CSV/XLSX exports use the same server stream with dist
   const history = file("../../../frontend/src/components/profile/ProfileHistorySection.tsx");
 
   const downloadExport = service.slice(service.indexOf("export async function downloadProfileHistoryExport("));
-  assert.match(downloadExport, /new URLSearchParams\(\{ category, format \}\)/);
+  assert.match(downloadExport, /new URLSearchParams\(\{ category, format, delivery, pay: String\(pay\) \}\)/);
   assert.match(downloadExport, /response\.headers\.get\("content-type"\)/);
   assert.match(downloadExport, /profileExportGrantSchema\.safeParse/);
   assert.match(downloadExport, /if \(!parsed\.success\) throw/);
@@ -213,10 +213,12 @@ test("profile and withdraw CSV/XLSX exports use the same server stream with dist
   assert.match(downloadExport, /preparedDownloadUrl\(response\.url, "\/api\/profile\/history\/export-ticket",\s*grant\.ticket/);
   const coordinator = file("../../../frontend/src/lib/preparedFileDownload.ts");
   assert.match(coordinator, /url\.searchParams\.set\(ticketPath === "\/api\/admin\/logs\/export-ticket" \? "download_token" : "ticket", ticket\)/);
-  assert.match(coordinator, /webApp\.downloadFile/);
+  assert.match(coordinator, /isTelegramMiniApp\(\) \? "telegram" : "browser"/);
+  assert.match(coordinator, /return "telegram_sent"/);
+  assert.doesNotMatch(coordinator, /webApp\.downloadFile/);
   assert.doesNotMatch(coordinator, /URL\.createObjectURL/);
   assert.doesNotMatch(downloadExport, /URL\.createObjectURL/);
-  assert.match(query, /downloadProfileHistoryExport\(format, category\)/);
+  assert.match(query, /downloadProfileHistoryExport\(format, category, confirmPayment\)/);
   assert.match(profile, /mutateAsync\(\{ format, category: historyFilter \}\)/);
   assert.match(profile, /useState<HistoryFilter>\("all"\)/);
   assert.match(withdraw, /mutateAsync\(\{ format, category: "withdraw" \}\)/);

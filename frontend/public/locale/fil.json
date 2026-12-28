@@ -709,5 +709,18 @@
   "profile.avatar_crop_horizontal": "Pahalang",
   "profile.avatar_crop_vertical": "Patayo",
   "profile.avatar_restore_default": "Default na avatar",
-  "profile.username_saved": "Na-save na ang pangalan"
+  "profile.username_saved": "Na-save na ang pangalan",
+  "history.export_telegram_wait": "Hintayin ang file sa Telegram.",
+  "history.export_telegram_sent": "Naipadala na ang file sa Telegram.",
+  "history.export_too_large": "Lampas sa 50 MB ang orihinal na file. Paliitin ang saklaw ng mga filter ng log.",
+  "history.export_telegram_required": "I-link ang Telegram para matanggap ang file.",
+  "history.export_telegram_rejected": "Tinanggihan ng Telegram ang file. Tingnan ang chat ng bot.",
+  "history.export_telegram_uncertain": "Hindi nakumpirma ang pagpapadala ng file. Tingnan ang chat ng bot.",
+  "history.export_payment_title": "Bayad na export",
+  "history.export_payment_detail": "Halaga: 1 EFHC. Susunod na libreng export: {date}.",
+  "history.export_pay": "Magbayad ng 1 EFHC",
+  "history.export_payment_required": "Ang susunod na export ay nagkakahalaga ng 1 EFHC.",
+  "history.export_busy": "May inihahanda nang file. Maghintay muna.",
+  "history.export_insufficient_funds": "Kulang ang EFHC para bayaran ang export.",
+  "history.reason.journal_export": "Bayad sa pag-export ng log"
 }

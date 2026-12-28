@@ -1,3 +1,4 @@
+import { JOURNAL_EXPORT_FEEDBACK, type JournalExportFeedback } from "../lib/preparedFileDownload";
 import { publicRecipientAddress } from "../lib/ton/publicRecipientAddress";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { getColorThemeDefinition } from "../lib/colorThemeRegistry";
@@ -82,7 +83,8 @@ export type LayoutContextValue = {
       | "withdraw"
       | "convert"
       | "watch_ad"
-      | "generic",
+      | "generic"
+      | "journal-export",
     title: string,
     detail?: string,
     actionLabel?: string,
@@ -152,7 +154,7 @@ export const LayoutContext = React.createContext<LayoutContextValue>({
   },
   setLang: () => undefined,
   setSettings: () => undefined,
-  confirm: async () => true,
+  confirm: async (kind) => kind !== "journal-export",
   toast: () => undefined,
   openProfile: () => undefined,
   openDeposit: () => undefined,
@@ -630,18 +632,34 @@ export function Layout(
     }, kind === "error" ? 6500 : 4200);
   }
 
+  useEffect(() => {
+    const onExportFeedback = (event: Event) => {
+      const detail = (event as CustomEvent<JournalExportFeedback>).detail;
+      if (!detail || (detail.role === "admin") !== isAdminRoute) return;
+      if (detail.stage !== "waiting" && detail.stage !== "sent") return;
+      const message = isAdminRoute
+        ? (detail.stage === "waiting" ? "Ожидайте файл в Telegram." : "Файл отправлен в Telegram.")
+        : t(detail.stage === "waiting" ? "history.export_telegram_wait" : "history.export_telegram_sent");
+      toast(message, detail.stage === "waiting" ? "info" : "success", "theme-border");
+    };
+    window.addEventListener(JOURNAL_EXPORT_FEEDBACK, onExportFeedback);
+    return () => window.removeEventListener(JOURNAL_EXPORT_FEEDBACK, onExportFeedback);
+  });
+
   async function confirm(
     kind:
       | "purchase"
       | "withdraw"
       | "convert"
       | "watch_ad"
-      | "generic",
+      | "generic"
+      | "journal-export",
     title: string,
     detail?: string,
     actionLabel = t("exchange.interactive_confirm"),
     purpose?: "withdraw-create",
   ): Promise<boolean> {
+    if (kind === "journal-export") return await confirmOperation(title, detail, actionLabel, purpose);
     if (kind === "watch_ad") return true;
     if (!props.settings.confirm_actions) return true;
     const gate = {

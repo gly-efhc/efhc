@@ -10,6 +10,7 @@ import { useAuthOwnerGlobalId } from "../auth/AuthSessionProvider";
 import {
   deleteWallet,
   downloadProfileHistoryExport,
+  type JournalExportConfirm,
   type ProfileHistoryExportCategory,
   getProfileBalanceHistoryPage,
   getProfilePhotoSources,
@@ -189,12 +190,12 @@ export function useProfilePhotoSources(enabled = true) {
   });
 }
 
-export function useProfileHistoryExport() {
+export function useProfileHistoryExport(confirmPayment?: JournalExportConfirm) {
   return useMutation({
     mutationFn: ({ format, category }: {
       format: "csv" | "xlsx";
       category: ProfileHistoryExportCategory;
-    }) => downloadProfileHistoryExport(format, category),
+    }) => downloadProfileHistoryExport(format, category, confirmPayment),
   });
 }
 

@@ -1,4 +1,5 @@
 import { ApiError } from "./api";
+import { JOURNAL_EXPORT_ERROR_KEYS, journalExportErrorCode } from "./preparedFileDownload";
 
 export type UiErrorKind =
   | "validation"
@@ -78,6 +79,12 @@ export function mapErrorToUi(
   error: unknown,
   fallbackKey = "common.load_error",
 ): UiError {
+  const journalCode = journalExportErrorCode(error instanceof Error ? error.message : null);
+  if (journalCode) {
+    const key = JOURNAL_EXPORT_ERROR_KEYS[journalCode as keyof typeof JOURNAL_EXPORT_ERROR_KEYS];
+    return {kind: journalCode === "JOURNAL_EXPORT_BUSY" ? "rate_limit" : "validation",
+      i18nKey: key, fallbackText: FALLBACKS.validation, retryable: false, severity: "inline"};
+  }
   if (error instanceof ApiError) {
     if (error.status === 401) {
       return apiUi(
