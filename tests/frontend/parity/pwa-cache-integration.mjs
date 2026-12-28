@@ -220,7 +220,7 @@ try {
       await assertProfileWidth();
       const language=tab.locator("#profilePage .source-profile-language-button");
       await square("#profilePage .source-profile-language-button");await language.click();
-      await square("#profilePage .source-profile-language-menu");await language.click({force:true});
+      await square("#profilePage .source-profile-language-menu");await tab.mouse.click(4,4);
       await tab.locator("#profilePage .source-profile-language-menu").waitFor({state:"hidden"});
       await tab.locator('[data-profile-settings-entry="interface-card"]').click();
       await square('[data-modal-surface="profile-settings"] > .efhc-modal-sheet');
@@ -454,7 +454,7 @@ try {
         const openPaint=await menu.evaluate(el=>{
           const m=getComputedStyle(el),b=getComputedStyle(el,"::backdrop");return [m.backgroundColor,m.backgroundImage,b.backgroundColor];
         });
-        await trigger.click({force:true});
+        await tab.mouse.click(4,4);
         await menu.waitFor({state:"hidden"});
         await tab.locator('[data-profile-settings-entry="interface-card"]').click();
         const overlay=tab.locator('[data-modal-reference-layout="settings"]');
@@ -2862,8 +2862,8 @@ try {
         assert.deepEqual(await menu.getByRole("option").evaluateAll(options => options.map(option => option.dataset.locale)),
           locales, ct+" shows all 22 app language options in order");
       }
-      const trigger = profile.locator('#profilePage .source-profile-language-button');
-      await trigger.click();
+      await profile.mouse.click(4,4);
+      await profile.locator("#profilePage .source-profile-language-menu").waitFor({state:"hidden"});
       await profile.locator('[data-profile-settings-entry="interface-card"]').click();
       const settings = profile.locator('[data-modal-reference-layout="settings"]');
       const maintenance = settings.locator('[data-profile-settings-maintenance="visible"]');

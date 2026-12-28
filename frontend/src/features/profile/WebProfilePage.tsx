@@ -607,7 +607,7 @@ export default function WebProfilePage(props: Props) {
             <div className="source-profile-compact-controls">
               <div className="source-profile-compact-control">
               <CompactLanguagePicker
-                profileSurface
+                profileSurface centerOnScreen
                 value={props.settings.lang}
                 label={t("profile.language")}
                 showLabel={false}

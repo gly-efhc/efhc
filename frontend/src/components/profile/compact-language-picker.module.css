@@ -20,7 +20,8 @@
   background-image: none !important;
 }
 
-/* Only the main Profile uses the expanded, viewport-centered two-column menu. */
+/* Only the main Profile uses the expanded two-column menu. A centered
+   panel keeps all rows visible when neither side of the trigger fits. */
 .profileLanguageSurface > :global(.source-profile-language-menu)[data-placement] {
   position: fixed;
   inset: auto;
@@ -35,6 +36,14 @@
   overscroll-behavior-y: contain;
   box-sizing: border-box;
   z-index: 85;
+}
+
+.profileLanguageSurface > :global(.source-profile-language-menu)[data-placement="up"] {
+  bottom: calc(var(--efhc-language-menu-edge) + 0.25rem);
+}
+
+.profileLanguageSurface > :global(.source-profile-language-menu)[data-placement="down"] {
+  top: calc(var(--efhc-language-menu-edge) + 0.25rem);
 }
 
 .profileLanguageSurface > :global(.source-profile-language-menu)[data-placement="center"] {
