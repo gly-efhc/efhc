@@ -161,13 +161,17 @@ export async function verifyAdaptivePanelContents({browser,base,settingsKey}) {
     const output=await hero.evaluate(e=>{
      const values=[...e.querySelectorAll('[data-panel-metric]')];
      const rows=Object.fromEntries(values.map(n=>[n.dataset.panelMetric,n.closest('.panels-stat,.efhc-game-stat').textContent.replace(/\s+/g,' ').trim()]));
-     const clip=[], wrapped=[];
+     const clip=[], wrapped=[], tooSmall=[];
      for(const node of values){
       const cell=node.closest('.panels-stat,.efhc-game-stat');
       const box=cell.getBoundingClientRect();
       const rateRange=document.createRange();rateRange.selectNodeContents(node);
       const rateRects=[...rateRange.getClientRects()];
       if(rateRects.length!==1)wrapped.push(node.dataset.panelMetric);
+      // A legacy inherited 8–10px value can pass no-wrap yet still be tiny.
+      // Require a readable base wherever the actual value cell has room.
+      const px=parseFloat(getComputedStyle(node).fontSize);
+      if(node.clientWidth>=125 && px<13)tooSmall.push({metric:node.dataset.panelMetric,width:node.clientWidth,px});
       const walk=document.createTreeWalker(cell,NodeFilter.SHOW_TEXT);
       let text;
       while((text=walk.nextNode())){
@@ -176,7 +180,7 @@ export async function verifyAdaptivePanelContents({browser,base,settingsKey}) {
        for(const rect of range.getClientRects())if(rect.left<box.left-1||rect.right>box.right+1||rect.top<box.top-1||rect.bottom>box.bottom+1)clip.push(text.textContent);
       }
      }
-     return {rows,clip,wrapped,cells:e.querySelectorAll('.panels-stat,.efhc-game-stat').length};
+     return {rows,clip,wrapped,tooSmall,cells:e.querySelectorAll('.panels-stat,.efhc-game-stat').length};
     });
     assert.equal(output.cells,3,`${ph}/${width} existing metric frames`);
     assert.match(output.rows.base,/BASE.*12.*0\.00008304 kWh\/s/);
@@ -184,6 +188,7 @@ export async function verifyAdaptivePanelContents({browser,base,settingsKey}) {
     assert.match(output.rows.total,/Всего.*112.*0\.00082404 kWh\/s/);
     assert.deepEqual(output.clip,[],`${ph}/${width} no metric text crosses frame`);
     assert.deepEqual(output.wrapped,[],`${ph}/${width} number and kWh/s on one line`);
+    assert.deepEqual(output.tooSmall,[],`${ph}/${width} rates do not inherit unreadably small text despite available width`);
    }
   }
   // Keep the selected identifier while the actual rates switch.
