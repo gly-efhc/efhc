@@ -143,6 +143,61 @@ try{
  assert.deepEqual(attempts,[],'tutorial must not trigger user/financial mutations');
  assert.deepEqual(errors,[],'tutorial runtime exceptions');
  console.log('TUTORIAL_RENDERED_READ_ONLY=PASS '+visited.length+' steps; '+localeVisits.length+' effective editions rendered; narrow visual viewport; FAQ replay');
+ // New isolated TEST visitor: actual guest bootstrap, automatic guided welcome,
+ // one step forward and cancel; the full 44-step controls were exercised above.
+ const guest=await browser.newContext({viewport:{width:390,height:844},locale:"ru-RU",serviceWorkers:"block"});
+ try {
+   const origin=new URL(base).origin;
+   let issued=0, authenticatedReads=0;
+   const fixtureBearer="synthetic_guest_tutorial_not_a_real_credential_abcdef";
+   await guest.addInitScript(({defaults,key})=>{if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({lang:"ru",interface_settings_version:4,color_theme_id:"CT-01",interface_variants:defaults,music_enabled:false}));},{defaults:contract.DEFAULTS,key:settingsStorageKey});
+   await guest.route('**/*',async route=>{
+     const req=route.request(),url=new URL(req.url());
+     if(url.origin===origin)return route.continue();
+     const headers={"Access-Control-Allow-Origin":origin,"Access-Control-Allow-Credentials":"true","Access-Control-Allow-Methods":"GET,POST,OPTIONS","Access-Control-Allow-Headers":req.headers()["access-control-request-headers"]||"Authorization,Content-Type"};
+     if(req.method()==="OPTIONS")return route.fulfill({status:204,headers});
+     let body;
+     if(url.pathname.endsWith("/staging/guest")&&req.method()==="POST"){issued++;body={
+       ok:true,global_id:"0000019999",csrf:"guest-fixture",scope:"guest",mode:"test",
+       demo_bearer_token:fixtureBearer,
+       expires_at_epoch:Math.floor(Date.now()/1000)+3600,guest_resume_token:"guest_fixture_resume_token_not_real_abcdef",
+     };}
+     else if(url.pathname.endsWith("/auth/session")){
+       if(req.headers().authorization!==`Bearer ${fixtureBearer}`)return route.fulfill({status:401,headers,contentType:"application/json",body:"{}"});
+       authenticatedReads++;body={global_id:"0000019999",provider:"demo_guest",roles:[]};
+     }
+     else if(url.pathname.endsWith("/staging/session"))body={ok:true,global_id:"0000019999",csrf:"guest-fixture",scope:"guest"};
+     else if(url.pathname.endsWith("/wallets/me"))body={is_connected:false,wallets:[]};
+     else return route.fulfill({status:503,headers,contentType:"application/json",body:"{}"});
+     return route.fulfill({status:200,headers,contentType:"application/json",body:JSON.stringify(body)});
+   });
+   const newcomer=await guest.newPage();
+   await newcomer.goto(base,{waitUntil:"domcontentloaded"});
+   const welcome=newcomer.locator('[data-tutorial-active="welcome"]');
+   await welcome.waitFor({state:"visible",timeout:30000}).catch(async error=>{console.error("TEST_GUEST_TUTORIAL_NOT_VISIBLE",{issued,authenticatedReads,state:await newcomer.evaluate(()=>({path:location.pathname,shell:document.documentElement.dataset.efhcShell,active:document.querySelector("[data-tutorial-active]")?.getAttribute("data-tutorial-active")}))});throw error;});
+   assert.ok(issued>=1&&authenticatedReads>=1,"guest bootstrap must actually issue and verify a credential");
+   assert.match(await welcome.innerText(),/1\/44/);
+   // New visitors may inherit any browser language. Select Russian through the
+   // same visible first-step picker before asserting the Russian action label.
+   const guestLanguage=welcome.locator(".efhc-compact-language-picker_button");
+   await guestLanguage.click();
+   await newcomer.locator('[role="option"][data-locale="ru"]').click();
+   const localizedGuest=newcomer.locator('[data-tutorial-active="welcome"][lang="ru"]');
+   await localizedGuest.waitFor({state:"visible"});
+   assert.equal(await newcomer.locator('[role="listbox"]').count(),0,"language selection closes picker");
+   const guideButton=localizedGuest.getByRole("button",{name:"Начать обучение",exact:true});
+   await guideButton.click().catch(async error=>{console.error("TEST_GUEST_START_NOT_AVAILABLE",await localizedGuest.getByRole("dialog").innerText());throw error;});
+   const second=newcomer.locator('[data-tutorial-active="profile"]');
+   await second.waitFor({state:"visible"});
+   await second.getByRole("button",{name:"Прервать",exact:true}).click();
+   await second.waitFor({state:"hidden"});
+   assert.equal(await newcomer.evaluate(()=>localStorage.getItem("efhc.tutorial.guest.completed")),"1");
+   await newcomer.goto(base,{waitUntil:"domcontentloaded"});
+   await newcomer.waitForFunction(()=>document.documentElement.dataset.efhcShell==="ready",null,{timeout:30000});
+   assert.equal(await newcomer.locator("[data-tutorial-active]").count(),0);
+   console.log("TUTORIAL_TEST_GUEST_FULL_AUTO_WELCOME_PASS");
+ } finally { await guest.close(); }
+
 }finally{
  if(process.env.EFHC_PARITY_ARTIFACTS){await fs.mkdir(process.env.EFHC_PARITY_ARTIFACTS,{recursive:true});await fs.writeFile(process.env.EFHC_PARITY_ARTIFACTS+'/tutorial-rendered-review.json',JSON.stringify({visited,localeVisits,attempts,errors},null,2)+'\n')}
  await browser.close();

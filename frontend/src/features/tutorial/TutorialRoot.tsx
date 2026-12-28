@@ -1,6 +1,6 @@
 import React,{useState,type ReactNode} from "react";
 import {useAuthSessionController} from "../../auth/AuthSessionProvider";
-import {isDemoBackendMode,isDemoGuestSession} from "../../demo/session";
+import {currentDemoSessionScope,isDemoBackendMode,isDemoGuestSession} from "../../demo/session";
 import {getColorThemeDefinition} from "../../lib/colorThemeRegistry";
 import type {UserSettings} from "../../lib/settings";
 import type {Lang} from "../../lib/i18n";
@@ -21,7 +21,7 @@ export function TutorialRoot(props:Props){
     <TutorialVisualPreviewContext.Provider value={props.disabled?null:visualPreview}>
     {props.children}
     <TutorialHost owner={owner} authStatus={auth.status} ready={props.ready} disabled={props.disabled}
-      demo={isDemoBackendMode()} lang={props.lang} locale={props.locale} t={props.t}
+      demo={isDemoBackendMode()} guest={auth.status==="authenticated"&&currentDemoSessionScope()==="guest"} lang={props.lang} locale={props.locale} t={props.t}
       accent={getColorThemeDefinition(props.settings.color_theme_id).accent}
       onThemePreview={setThemePreview} onNamePreview={setNamePreview} onPortfolioPreview={setPortfolioPreview} onVisualPreview={setVisualPreview} selectLanguage={props.selectLanguage}/>
     </TutorialVisualPreviewContext.Provider></TutorialNamePreviewContext.Provider></TutorialPortfolioPreviewContext.Provider>
