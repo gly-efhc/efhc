@@ -118,6 +118,10 @@ export function useNotificationPreferencesController(snapshot: VerifiedSnapshot,
       const hasCurrent = server.success && server.data.revision >= preference.revision;
       if (hasCurrent && server.success) await apply(server.data);
       if (!current()) return;
+      // A validated conflict projection already confirming the requested
+      // language is a successful no-op, not an error or another write.
+      if (conflict && hasCurrent && server.success && changes.language !== undefined &&
+          changes.enabled === undefined && server.data.language === changes.language) return;
       setFailure({ scope, readId: verified.readId, mustRefresh: !hasCurrent,
         kind: changes.language ? "language" : "enabled",
         key: conflict ? "error.fallback_conflict" : "common.error" });

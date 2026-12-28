@@ -526,3 +526,11 @@ html[data-interface-app-mode="user"][data-color-theme-id] #__next .efhc-independ
 .efhc-panels-shell[data-panels-canon-scope] > .efhc-panels-activation-card[data-pa="PA-01"] + [data-panels-portfolio-entrypoint="canonical"] {
   margin-block-start:.02rem!important;
 }
+
+/* USER Balance load-more: same ordinary CT rim as the existing Balance buttons. */
+html[data-interface-app-mode="user"][data-color-theme-id]
+#__next .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id]
+#efhc-main-content #profilePage[data-profile-active-tab="history"]
+.efhc-history-financial-section button[data-history-load-more="true"] {
+  border: 1px solid rgba(var(--efhc-ct-accent-rgb), .31) !important;
+}
