@@ -20,7 +20,8 @@ import type { TonConnectUI } from "@tonconnect/ui";
 import { GENESIS_WALLET_CHAIN, requireGenesisWalletNetwork } from "../ton/testnet-guard";
 import { OFFICIAL_WALLET_ROOT_ID } from "./officialOverlay";
 import type { Lang } from "../i18n";
-import { tonConnectLanguage, tonConnectTheme } from "../tonconnect";
+import { isTonConnectUserRejected, tonConnectLanguage, tonConnectTheme } from "../tonconnect";
+import { observeTonConnectLifecycle, publishTonConnectConnectionEnd } from "./tonConnectLifecycle";
 import { requestTonAccountLoginChallenge, type TonAccountLoginChallenge } from "../ton-auth";
 import {
   createNativeGramWalletAdapter,
@@ -77,6 +78,13 @@ function storeAdapter(id: WalletAdapterId) {
   }
 }
 
+async function signTonData(tonConnectUI: TonConnectUI, payload: Parameters<TonConnectUI["signData"]>[0], embedded = false) {
+  return embedded ? tonConnectUI.signData(payload, { enableEmbeddedRequest: true }) : tonConnectUI.signData(payload);
+}
+async function signTonMessage(tonConnectUI: TonConnectUI, payload: Parameters<TonConnectUI["signMessage"]>[0], embedded = false) {
+  return embedded ? tonConnectUI.signMessage(payload, { enableEmbeddedRequest: true }) : tonConnectUI.signMessage(payload);
+}
+
 type WalletProviderValue = {
   activeAdapterId: WalletAdapterId;
   activeAdapterLabel: string;
@@ -100,6 +108,8 @@ type WalletProviderValue = {
     tx: TonWalletTransaction,
   ): Promise<WalletTransactionResult>;
   isUserRejected(error: unknown): boolean;
+  requestTonDataSignature(payload: Parameters<TonConnectUI["signData"]>[0], embedded?: boolean): ReturnType<typeof signTonData>;
+  requestTonMessageSignature(payload: Parameters<TonConnectUI["signMessage"]>[0], embedded?: boolean): ReturnType<typeof signTonMessage>;
 };
 
 type WalletProviderProps = React.PropsWithChildren<{
@@ -142,6 +152,8 @@ const DISCONNECTED_WALLET_CONTEXT: WalletProviderValue = {
   disconnect: async () => undefined,
   sendTransaction: async () => { throw new WalletAdapterUnavailableError("tonconnect"); },
   isUserRejected: () => false,
+  requestTonDataSignature: async () => { throw new WalletAdapterUnavailableError("tonconnect"); },
+  requestTonMessageSignature: async () => { throw new WalletAdapterUnavailableError("tonconnect"); },
 };
 
 /**
@@ -213,7 +225,9 @@ function TonConnectRuntimeBridge(props: {
   const [tonConnectUI, setTonConnectOptions] = useTonConnectUI();
   const tonWallet = useTonWallet();
   const tonAddress = useTonAddress();
-  const restoreSettled = useIsConnectionRestored();
+  const restored = useIsConnectionRestored();
+  const [restoreFailed, setRestoreFailed] = useState(false);
+  const restoreSettled = restored || restoreFailed;
   const [modalOpened, setModalOpened] = useState(false);
   const [singleModalOpened, setSingleModalOpened] = useState(false);
 
@@ -225,7 +239,10 @@ function TonConnectRuntimeBridge(props: {
     void tonConnectUI.connectionRestored.then((restored) => {
       if (active) console.info("EFHC_TONCONNECT_RESTORE", restored ? "restored" : "disconnected");
     }, () => {
-      if (active) console.info("EFHC_TONCONNECT_RESTORE", "error");
+      if (active) {
+        setRestoreFailed(true);
+        console.info("EFHC_TONCONNECT_RESTORE", "error");
+      }
     });
     return () => { active = false; };
   }, [tonConnectUI]);
@@ -254,11 +271,27 @@ function TonConnectRuntimeBridge(props: {
     setTonConnectOptions,
   ]);
 
+  useEffect(() => observeTonConnectLifecycle(window), []);
+
+  useEffect(() => {
+    if (typeof tonConnectUI?.onStatusChange !== "function") return;
+    return tonConnectUI.onStatusChange(() => {
+      // The official React hooks already propagate the connected account.
+    }, error => {
+      tonConnectUI.setConnectRequestParameters(null);
+      publishTonConnectConnectionEnd(isTonConnectUserRejected(error) ? "cancelled" : "failed");
+    });
+  }, [tonConnectUI]);
+
   useEffect(() => {
     const api = tonConnectUI;
     if (typeof api?.onModalStateChange !== "function") return;
     const unsubscribe = api.onModalStateChange((state) => {
       setModalOpened(state?.status === "opened");
+      if (state?.status === "closed" && state.closeReason === "action-cancelled") {
+        api.setConnectRequestParameters(null);
+        publishTonConnectConnectionEnd("cancelled");
+      }
     });
     return () => {
       try {
@@ -274,6 +307,10 @@ function TonConnectRuntimeBridge(props: {
     if (typeof api?.onSingleWalletModalStateChange !== "function") return;
     const unsubscribe = api.onSingleWalletModalStateChange((state) => {
       setSingleModalOpened(state?.status === "opened");
+      if (state?.status === "closed" && state.closeReason === "action-cancelled") {
+        api.setConnectRequestParameters(null);
+        publishTonConnectConnectionEnd("cancelled");
+      }
     });
     return () => { try { unsubscribe?.(); } catch { /* SDK cleanup */ } };
   }, [tonConnectUI]);
@@ -411,6 +448,7 @@ function WalletProviderRuntime(
     if (!stillCurrent()) throw new Error("AUTH_SESSION_REPLACED");
     setActiveAdapterId("tonconnect");
     storeAdapter("tonconnect");
+    tonConnectUI.setConnectionNetwork(GENESIS_WALLET_CHAIN);
     tonConnectUI.setConnectRequestParameters({ state: "ready", value: { tonProof: challenge.payload } });
     try {
       await tonConnectUI.openModal();
@@ -472,6 +510,16 @@ function WalletProviderRuntime(
     (tx: TonWalletTransaction) => activeAdapter.sendTransaction(tx),
     [activeAdapter],
   );
+  // Optional official signing methods remain opt-in. No existing payment
+  // or login calls these methods automatically; no relay is introduced.
+  const requestTonDataSignature = useCallback(async (payload: Parameters<TonConnectUI["signData"]>[0], embedded = false) => {
+    if (!tonConnectUI) throw new WalletAdapterUnavailableError("tonconnect");
+    return signTonData(tonConnectUI, payload, embedded);
+  }, [tonConnectUI]);
+  const requestTonMessageSignature = useCallback(async (payload: Parameters<TonConnectUI["signMessage"]>[0], embedded = false) => {
+    if (!tonConnectUI) throw new WalletAdapterUnavailableError("tonconnect");
+    return signTonMessage(tonConnectUI, payload, embedded);
+  }, [tonConnectUI]);
   const isUserRejected = useCallback(
     (error: unknown) => activeAdapter.isUserRejected(error),
     [activeAdapter],
@@ -507,6 +555,8 @@ function WalletProviderRuntime(
     disconnect,
     sendTransaction,
     isUserRejected,
+    requestTonDataSignature,
+    requestTonMessageSignature,
   }), [
     activeAdapter.id,
     activeAdapter.label,
@@ -524,6 +574,8 @@ function WalletProviderRuntime(
     prepareProof,
     selectAdapter,
     sendTransaction,
+    requestTonDataSignature,
+    requestTonMessageSignature,
   ]);
 
   return (

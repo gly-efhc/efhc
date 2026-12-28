@@ -251,3 +251,22 @@ test("Telegram return routing is configured before the one official provider, wi
   assert.equal(link("https://t.me/example_bot/app?startapp=abc"), "https://t.me/example_bot/app?startapp=abc");
   for (const value of [undefined, "", "https://other.example/bot/app", "http://t.me/example_bot/app", "https://t.me/", "https://name@t.me/app", "https://t.me/app#fragment"]) assert.equal(link(value), undefined);
 });
+
+test("official lifecycle observes all applicable signals and closes only explicit connection cancellations",()=>{
+ const provider=get("src/lib/wallet-provider/WalletProvider.tsx");
+ const lifecycle=get("src/lib/wallet-provider/tonConnectLifecycle.ts");
+ const layout=get("src/components/Layout.tsx");
+ const shop=get("src/features/browser-shop/BrowserShopPage.tsx");
+ for (const name of ["connection-completed","connection-error","connection-restoring-completed","connection-restoring-error","transaction-sent-for-signature","transaction-signed","transaction-signing-failed","sign-data-request-completed","sign-data-request-failed"]) assert.ok(lifecycle.includes(name));
+ assert.match(provider,/onStatusChange\(\(\) =>/);
+ assert.match(provider,/state\?\.status === "closed" && state\.closeReason === "action-cancelled"/);
+ assert.match(layout,/subscribeTonConnectConnectionEnd[\s\S]*?setAccountLogin\(null\)/);
+ assert.match(shop,/subscribeTonConnectConnectionEnd[\s\S]*?setPendingPrimaryPayment\(null\)/);
+ assert.match(provider,/tonConnectUI\.signData\(payload\)/);
+ assert.match(provider,/tonConnectUI\.signMessage\(payload\)/);
+ assert.doesNotMatch(lifecycle,/event\.detail|console\.|fetch\(/);
+ assert.match(get("src/components/DepositModal.tsx"),/String\(latestOwner\.current \|\| ""\) !== ready\.ownerGlobalId/);
+ assert.match(get("src/components/DepositModal.tsx"),/recordTonConnectReceipt\(ready\.ownerGlobalId, "deposit", result\)/);
+ assert.match(shop,/recordTonConnectReceipt\(scopedShopOwner, "shop", walletResult\)/);
+ assert.match(get("src/lib/wallet-provider/tonConnectReceipt.ts"),/forceRef: true/);
+});

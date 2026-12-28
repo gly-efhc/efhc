@@ -24,6 +24,7 @@ import {
 } from "../lib/telegram";
 import {
   useWalletProvider,
+  subscribeTonConnectConnectionEnd,
   type PreparedWalletProof,
   type WalletConnectionPhase,
   type WalletView,
@@ -330,6 +331,7 @@ export function Layout(
     challenge: TonAccountLoginChallenge; username?: string; revision: number; authorization: string | null;
   } | null>(null);
   const accountLoginPreparation = useRef(false);
+  const connectionEndRevision = useRef(0);
   const accountLoginAttempt = useRef("");
   const [registrationProvider, setRegistrationProvider] = useState<"ton" | "telegram" | null>(null);
   const [registrationName, setRegistrationName] = useState("");
@@ -481,6 +483,20 @@ export function Layout(
   useEffect(() => {
     setWalletModalOpened(providerModalOpened);
   }, [providerModalOpened]);
+
+  // An explicit SDK cancellation/error ends the pending connection, not
+  // a financial action. A wallet-selected handoff is not cancellation.
+  useEffect(() => subscribeTonConnectConnectionEnd(end => {
+    connectionEndRevision.current++;
+    if (activeAdapterId !== "tonconnect") return;
+    if (!accountLogin && !accountLoginPreparation.current && connectionPhase !== "connecting") return;
+    setAccountLogin(null);
+    clearPendingTonProof(browserTonProofStorage());
+    setProofState(null);
+    setWalletModalOpened(false);
+    setConnectionPhase(walletSession ? "connected" : end === "cancelled" ? "rejected" : "error");
+    setWalletHint(end === "cancelled" ? t("wallet.connection_rejected") : t("wallet.connection_failed"));
+  }), [accountLogin, activeAdapterId, connectionPhase, t, walletSession]);
 
   useEffect(() => {
     listWallets()
@@ -701,6 +717,7 @@ export function Layout(
     if (authSession.context && ["telegram", "ton"].includes(authSession.context.provider)) return;
     if (connectionPhase === "connecting" || connectionPhase === "verifying") return;
     accountLoginPreparation.current = true;
+    const endRevision = connectionEndRevision.current;
     const revision = getAuthSessionRevision();
     const authorization = getAuthAuthorizationHeader();
     const stillCurrent = () => getAuthSessionRevision() === revision
@@ -711,7 +728,7 @@ export function Layout(
       bindingAttemptRef.current = "";
       setAccountLogin(null);
       const challenge = await beginTonAccountLogin(stillCurrent);
-      if (!stillCurrent()) return;
+      if (!stillCurrent() || connectionEndRevision.current !== endRevision) return;
       accountLoginAttempt.current = "";
       setAccountLogin({ challenge, username: name, revision, authorization });
       setRegistrationProvider(null);

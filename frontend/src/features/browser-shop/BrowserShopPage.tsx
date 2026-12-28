@@ -22,6 +22,7 @@ import {
   useLatestShopPurchase,
   useBrowserShopProfile,
 } from "../../queries/useBrowserShop";
+import { recordTonConnectReceipt } from "../../lib/wallet-provider/tonConnectReceipt";
 import { normalizeTonConnectTx } from "./browserShopTonTx";
 import { BrowserShopPreSignChecklist } from "./BrowserShopPreSignChecklist";
 import { useShopPrepayment } from "./useShopPrepayment";
@@ -40,6 +41,7 @@ import type { DbId } from "../../types/db-id";
 import { dbIdSchema } from "../../lib/api/db-id";
 import {
   useWalletProvider,
+  subscribeTonConnectConnectionEnd,
   type PreparedWalletProof,
   type WalletTransactionPhase,
 } from "../../lib/wallet-provider";
@@ -925,6 +927,18 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
     && sameTonAddress(walletSession.address, selectedPaymentWallet.wallet_address),
   );
 
+  useEffect(() => subscribeTonConnectConnectionEnd(end => {
+    if (!pendingPrimaryPayment && !tonConnectBindingRequested) return;
+    setPendingPrimaryPayment(null);
+    setTonConnectBindingRequested(false);
+    setTonConnectProofState(null);
+    setPendingInitialSessionAddress("");
+    setPendingSawDisconnect(false);
+    shopBindingAttemptRef.current = "";
+    setWalletTxPhase("idle");
+    if (end === "failed") setLocalError(t("wallet.connection_failed"));
+  }), [pendingPrimaryPayment, tonConnectBindingRequested, t]);
+
   useEffect(() => {
     if (!pendingPrimaryPayment || !primaryPaymentSessionReady) return;
     const queued = pendingPrimaryPayment;
@@ -1267,8 +1281,11 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
         throw new Error("PRIMARY_WALLET_MISMATCH");
       }
       walletDispatchStarted = true;
-      setWalletTxPhase("signing"); await sendTransaction(tx);
-      if (samePaymentScope()) setWalletTxPhase("signed");
+      setWalletTxPhase("signing"); const walletResult = await sendTransaction(tx);
+      if (samePaymentScope()) {
+        recordTonConnectReceipt(scopedShopOwner, "shop", walletResult);
+        setWalletTxPhase("signed");
+      }
     } catch (caught) {
       if (!samePaymentScope()) return;
       if (walletDispatchStarted && isUserRejected(caught)) {

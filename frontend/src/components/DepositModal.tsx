@@ -11,6 +11,7 @@ import {
   type WalletTransactionPhase,
   type WalletConnectionPhase,
 } from "../lib/wallet-provider";
+import { recordTonConnectReceipt } from "../lib/wallet-provider/tonConnectReceipt";
 import { sameTonAddress } from "../lib/wallet-provider/primaryWalletRouting";
 import { notifyDirectDepositSubmitted } from "../services/directDeposit.service";
 import {
@@ -93,6 +94,8 @@ export function DepositModal(props: {
   const t = useT();
   const authSession = useAuthSessionController();
   const globalId = authSession.status === "authenticated" ? authSession.context?.global_id ?? null : null;
+  const latestOwner = useRef(globalId);
+  latestOwner.current = globalId;
   const { colorThemeId } = useContext(InterfaceCustomizationContext);
   const {
     address: walletAddress,
@@ -306,13 +309,18 @@ export function DepositModal(props: {
     sendInProgress.current = true;
     setTransactionPhase("signing");
     // This call must occur before the first await following the click.
-    void sendTransaction(ready.tx).then(() => {
+    void sendTransaction(ready.tx).then(result => {
+      // TonConnect may finish after leaving the original account. Never
+      // apply the resulting UI state or wake-up to a different Global ID.
+      if (String(latestOwner.current || "") !== ready.ownerGlobalId) return;
+      recordTonConnectReceipt(ready.ownerGlobalId, "deposit", result);
       setPreparedDeposit(null);
       setTransactionPhase("signed");
       setWalletOpened(true);
       // Best-effort wake-up only after an official successful wallet response.
       void notifyDirectDepositSubmitted().catch(() => undefined);
     }).catch((caught: unknown) => {
+      if (String(latestOwner.current || "") !== ready.ownerGlobalId) return;
       setPreparedDeposit(null);
       if (isUserRejected(caught)) {
         // Confirmed cancellation: silently re-prepare, require a new click.

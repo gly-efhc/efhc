@@ -213,18 +213,19 @@ test("official cancellation re-arms only unsigned preparation; unknown outcome l
   const start = src.indexOf("const sendPreparedDirectDeposit = useCallback(");
   const end = src.indexOf("async function sendDirectEfhcDeposit()", start);
   const code = ts.transpileModule(src.slice(start,end), {compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;
-  const exercise = async (outcome) => {
+  const exercise = async (outcome, currentOwner = "0000001001") => {
     const calls = [], state = {}, busy = {current:false};
     const ready = {senderAddress:"owner", ownerGlobalId:"0000001001", amount:"100", tx:{validUntil:Math.floor(Date.now()/1000)+600}};
     const handler = new Function("scope", `with(scope){${code}; return sendPreparedDirectDeposit;}`)({
       useCallback:fn=>fn, verifiedSessionReady:true, sameTonAddress:(a,b)=>a===b,
-      globalId:"0000001001", walletAddress:"owner", amount:"100", creditAmount:"100",
+      globalId:"0000001001", latestOwner:{current:currentOwner}, walletAddress:"owner", amount:"100", creditAmount:"100",
       sendInProgress:busy, isUserRejected:error=>error.message==="rejected",
       directDepositFailureCode:error=>error.message,
       setPreparedDeposit:value=>{state.prepared=value}, setTransactionPhase:value=>{state.phase=value},
       setPreparationFailures:value=>{state.failures=value}, setWalletOpened:value=>{state.opened=value},
       setManualStatusRequested:value=>{state.unknown=value},
       sendTransaction:()=>{calls.push("send");return outcome==="signed"?Promise.resolve({boc:"signed"}):Promise.reject(new Error(outcome));},
+      recordTonConnectReceipt:()=>{calls.push("receipt");},
       notifyDirectDepositSubmitted:()=>{calls.push("watcher");return Promise.resolve()},
     });
     handler(ready); handler(ready);
@@ -242,7 +243,9 @@ test("official cancellation re-arms only unsigned preparation; unknown outcome l
   assert.equal(ambiguous.state.phase,"error");
   assert.equal(ambiguous.state.unknown,true);
   const signed=await exercise("signed");
-  assert.deepEqual(signed.calls,["send","watcher"]);
+  assert.deepEqual(signed.calls,["send","receipt","watcher"]);
   assert.equal(signed.state.opened,true);
   assert.equal(signed.state.phase,"signed");
+  const switched=await exercise("signed","0000001002");
+  assert.deepEqual(switched.calls,["send"]);
 });

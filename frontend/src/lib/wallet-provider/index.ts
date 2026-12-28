@@ -12,3 +12,5 @@ export type {
   EfhcWalletAdapterBridgeV1,
 } from "./adapters/bridgeAdapter";
 export * from "./types";
+
+export { subscribeTonConnectConnectionEnd, tonConnectLifecycleSnapshot } from "./tonConnectLifecycle";
