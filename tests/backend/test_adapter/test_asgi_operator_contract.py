@@ -37,6 +37,9 @@ import demo_backend.asgi as demo_asgi
 from contextlib import asynccontextmanager
 from unittest.mock import patch
 from app.core.database_core import fastapi_db_dependency
+from app.routes import admin_logs_routes
+import tempfile
+from pathlib import Path
 
 class GuardResult:
     def __init__(self, allowed): self.allowed = allowed
@@ -84,6 +87,33 @@ async def main():
         assert forbidden.status_code == 403, forbidden.text
         unauth = await client.get("/api/staging/routes")
         assert unauth.status_code == 401, unauth.text
+        # The real TEST gateway must forward only the two exact download
+        # paths, not Admin ticket creation or any other Admin read.
+        denied_ticket = await client.post("/api/admin/logs/export-ticket", json={})
+        assert denied_ticket.status_code == 401, denied_ticket.text
+        denied_admin = await client.get("/api/admin/reports/overview")
+        assert denied_admin.status_code == 401, denied_admin.text
+        endpoint = "/api/admin/logs/export-download"
+        wrong = await client.get(endpoint, params={"download_token": "Z" * 43})
+        assert wrong.status_code == 404, wrong.text
+        with tempfile.TemporaryDirectory() as directory:
+            file = Path(directory) / "scoped.csv"
+            file.write_bytes(b"isolated-fixture\n")
+            token = admin_logs_routes.DOWNLOADS.issue(file, "scoped.csv", "text/csv")
+            try:
+                origin_headers = {"Origin": "https://web.telegram.org"}
+                forbidden_origin = await client.get(endpoint, params={"download_token": token},
+                    headers={"Origin": "https://untrusted.example"})
+                assert forbidden_origin.status_code == 403, forbidden_origin.text
+                head = await client.head(endpoint, params={"download_token": token}, headers=origin_headers)
+                assert head.status_code == 200, head.text
+                assert head.headers["content-disposition"] == 'attachment; filename="scoped.csv"'
+                downloaded = await client.get(endpoint, params={"download_token": token}, headers=origin_headers)
+                assert downloaded.status_code == 200, downloaded.text
+                assert downloaded.content == b"isolated-fixture\n"
+                assert downloaded.headers["cache-control"] == "no-store" or downloaded.headers["cache-control"] == "private, no-store"
+            finally:
+                admin_logs_routes.DOWNLOADS.release(token)
         protected = SESSIONS.issue("0000000088")
         denied = await client.get("/api/auth/session", headers={"Authorization": "Bearer " + protected.token})
         assert denied.status_code == 403, denied.text

@@ -123,11 +123,14 @@ async def demo_isolation(request: Request, call_next):
     if method == "OPTIONS":
         return await call_next(request)
     origin = request.headers.get("origin")
-    profile_export_download = (
-        path == "/api/profile/history/export-download" and method in {"GET", "HEAD"}
-    )
+    # Both exact prepared-file endpoints redeem their own opaque, short-lived
+    # capability in the backend. No session bypass for preparation or other APIs.
+    prepared_export_download = method in {"GET", "HEAD"} and path in {
+        "/api/profile/history/export-download",
+        "/api/admin/logs/export-download",
+    }
     if origin and origin not in CONFIG.cors_origins and not (
-        profile_export_download and origin == "https://web.telegram.org"
+        prepared_export_download and origin == "https://web.telegram.org"
     ):
         return JSONResponse({"detail": "DEMO_ORIGIN_FORBIDDEN"}, status_code=403)
     # Retain original external integrations (including TON Proof). The real
@@ -156,7 +159,7 @@ async def demo_isolation(request: Request, call_next):
         supplied = request.headers.get("X-Telegram-Bot-Api-Secret-Token", "")
         if not secrets.compare_digest(supplied.encode("utf-8"), secret.encode("utf-8")):
             return JSONResponse({"detail": "TELEGRAM_WEBHOOK_SECRET_INVALID"}, status_code=401)
-    public = telegram_callback or profile_export_download or path in {
+    public = telegram_callback or prepared_export_download or path in {
         "/api/staging/login", "/api/staging/guest", "/api/staging/health", "/api/staging/visual-access", "/meta/health_db",
         "/openapi.json", "/docs", "/redoc",
         "/api/auth/ton/challenge", "/api/auth/ton/proof",
