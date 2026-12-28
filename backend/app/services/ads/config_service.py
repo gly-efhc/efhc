@@ -7,7 +7,9 @@ from typing import Any
 
 from app.core.config_core import get_settings
 from app.contracts.ads_provider_contract import ProviderDescriptor, ProviderRuntimeConfig
-from app.services.ads.provider_registry import PROVIDER_DESCRIPTORS, get_descriptor
+from app.services.ads.provider_registry import (
+    PROVIDER_DESCRIPTORS, get_descriptor, is_pending_integration,
+)
 from cryptography.fernet import Fernet, InvalidToken
 from app.crud import ads_config_crud as crud
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -79,6 +81,7 @@ def _env_provider_config(descriptor: ProviderDescriptor) -> tuple[bool, dict[str
 async def load_provider_config(db: AsyncSession, code: str) -> ProviderRuntimeConfig:
     descriptor = get_descriptor(code)
     env_enabled, env_public, env_secret, env_bot_enabled = _env_provider_config(descriptor)
+    unavailable = is_pending_integration(descriptor)
     row = (
         await crud.read_provider_config(db, descriptor.code)
     ).scalar_one_or_none()
@@ -88,7 +91,7 @@ async def load_provider_config(db: AsyncSession, code: str) -> ProviderRuntimeCo
         priority = order.index(descriptor.code) if descriptor.code in order else 1000
         return ProviderRuntimeConfig(
             descriptor=descriptor,
-            enabled=env_enabled,
+            enabled=env_enabled and not unavailable,
             priority=priority,
             miniapp_enabled=True,
             bot_enabled=env_bot_enabled,
@@ -98,7 +101,7 @@ async def load_provider_config(db: AsyncSession, code: str) -> ProviderRuntimeCo
             countries_allow=(), countries_block=(), languages_allow=(), languages_block=(),
             verification_level=descriptor.verification_level,
             verification_mode=descriptor.verification_mode,
-            health_status="unknown",
+            health_status="not_integrated" if unavailable else "unknown",
             moderation_status=None,
             last_success_at=None,
             last_error_at=None,
@@ -115,7 +118,7 @@ async def load_provider_config(db: AsyncSession, code: str) -> ProviderRuntimeCo
         secret.update(decrypt_secret_config(row.secret_config_encrypted))
     return ProviderRuntimeConfig(
         descriptor=descriptor,
-        enabled=bool(row.enabled),
+        enabled=bool(row.enabled) and not unavailable,
         priority=int(row.priority),
         miniapp_enabled=bool(row.miniapp_enabled),
         bot_enabled=bool(row.bot_enabled),
@@ -128,7 +131,7 @@ async def load_provider_config(db: AsyncSession, code: str) -> ProviderRuntimeCo
         languages_block=tuple(str(x) for x in (row.languages_block or []) if str(x).strip()),
         verification_level=str(row.verification_level or descriptor.verification_level),
         verification_mode=str(row.verification_mode or descriptor.verification_mode),
-        health_status=str(row.health_status or "unknown"),
+        health_status="not_integrated" if unavailable else str(row.health_status or "unknown"),
         moderation_status=(str(row.moderation_status) if row.moderation_status else None),
         last_success_at=row.last_success_at,
         last_error_at=row.last_error_at,
@@ -154,7 +157,8 @@ def public_admin_view(config: ProviderRuntimeConfig) -> dict[str, Any]:
         "bot_enabled": config.bot_enabled,
         "rewarded_enabled": config.rewarded_enabled,
         "is_configured": config.is_configured(),
-        "configuration_status": "READY" if config.is_configured() else "NOT_CONFIGURED",
+        "configuration_status": ("NOT_SUPPORTED" if is_pending_integration(config.descriptor)
+                                 else "READY" if config.is_configured() else "NOT_CONFIGURED"),
         "verification_level": config.verification_level,
         "verification_mode": config.verification_mode,
         "health": config.health_status,

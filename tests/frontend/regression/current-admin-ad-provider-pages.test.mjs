@@ -20,7 +20,7 @@ test("seven approved TON provider schemas open independently with only required 
   for (const provider of ["gigapub","cleanads","adloop","adsun"]) {
     assert.ok(registry.split("PENDING_PROVIDER_DESCRIPTORS:")[1].includes(`"${provider}": ProviderDescriptor(`));
   }
-  assert.match(page, /disabled=\{selected.contract_status === "PENDING_RUNTIME_INTEGRATION"\}/);
+  assert.match(page, /disabled=\{\["PENDING_RUNTIME_INTEGRATION", "CABINET_CONTRACT_REQUIRED"\]\.includes\(selected\.contract_status\)\}/);
   for (const provider of ["adsgram","monetag","adexium","gigapub","cleanads","adloop","adsun"]) {
     assert.ok(registry.includes('"' + provider + '": ProviderDescriptor('));
   }

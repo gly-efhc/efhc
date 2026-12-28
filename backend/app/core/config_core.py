@@ -193,7 +193,7 @@ class Settings(BaseSettings):
         description="Приоритет конфигурации ADS: Admin DB, затем ENV.",
     )
     ADS_DEFAULT_PROVIDER_ORDER: str = Field(
-        default="monetag,adsgram,richads,tads,mybid,admaven,adexium",
+        default="monetag,adsgram,richads,admaven,adexium",
         description="Глобальная fallback-очередь коммерческих провайдеров.",
     )
     ADS_SECRETS_ENCRYPTION_KEY: str = Field(
