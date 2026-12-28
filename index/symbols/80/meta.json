@@ -1,1 +1,1 @@
-{"pages":[{"bytes":16996,"max":"суточный отчёт внешней рекламной сети, не сумма событий efhc.","min":"# note: audit log хранит admin_id как обычный bigint без fk.","name":"page-0000.json","records":73,"sha256":"69686a6784281b92b118c622dba6ee24775a3306b3653e017f4116579992cbed"}]}
+{"pages":[{"bytes":16996,"max":"суточный отчёт внешней рекламной сети, не сумма событий efhc.","min":"# note: audit log хранит admin_id как обычный bigint без fk.","name":"page-0000.json","records":73,"sha256":"33edc56e6089c909f36b53937952db8b5233bf1b72f4d8622d38ddeb8b08e006"}]}
