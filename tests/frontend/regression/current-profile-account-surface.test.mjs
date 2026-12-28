@@ -92,3 +92,10 @@ test("provider rows and text are flat without changing the provider card frames"
   assert.match(css, /box-shadow: none !important/);
   assert.doesNotMatch(css, /border:|efhc-account-provider-card/);
 });
+
+
+test("linked accounts do not duplicate the tutorial sign-in language step", () => {
+  assert.doesNotMatch(page, /TutorialSignInIntro/);
+  assert.match(page, /data-profile-content="providers"[\s\S]*?<AccountProviders/);
+  assert.match(page, /<CompactLanguagePicker\s+profileSurface/);
+});
