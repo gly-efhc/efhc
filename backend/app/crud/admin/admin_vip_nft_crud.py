@@ -34,10 +34,10 @@ async def write_nft_order_decision(db: AsyncSession, params: dict[str, Any]):
     return await db.execute(text(
             """
             UPDATE efhc_core.shop_orders
-               SET status = :status,
+               SET status = CAST(:status AS VARCHAR(24)),
                    extra = CAST(:extra AS jsonb),
                    fulfilled_at = CASE
-                       WHEN :status = 'APPROVED'
+                       WHEN CAST(:status AS VARCHAR(24)) = 'APPROVED'
                        THEN COALESCE(fulfilled_at, NOW())
                        ELSE fulfilled_at
                    END,
