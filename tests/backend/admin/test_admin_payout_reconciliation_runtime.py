@@ -168,6 +168,9 @@ async def test_finalized_predecessor_resume_no_gap_and_late_head(monkeypatch):
     monkeypatch.setattr(receipt, "_candidate_commitments", lambda row, **kwargs: {digest(99)} if row["lt"] == "7" else set())
     resolve = AsyncMock(return_value=RECEIPT)
     monkeypatch.setattr(receipt, "resolve_external_payout_receiver", resolve)
+    original_direct = receipt.resolve_reserved_payout_receiver_direct
+    direct = AsyncMock(return_value=None)
+    monkeypatch.setattr(receipt, "resolve_reserved_payout_receiver_direct", direct)
     args = {"sender": SENDER, "recipient": RECIPIENT, "amount_atomic": Decimal("1000000000"),
             "query_id": 1, "issued_at": 100, "valid_until": 700, "now": 200}
     # A gap after two verified rows preserves the exact next predecessor,
@@ -197,9 +200,43 @@ async def test_finalized_predecessor_resume_no_gap_and_late_head(monkeypatch):
     tip["n"] = 7  # later confirmed transfer remains eligible, not time-filtered out
     head.update(seqno=12, gen_utime=202, root_hash="55" * 32, file_hash="66" * 32)
     third, match = await receipt.discover_reserved_payout_receiver(**args, progress=refreshed)
-    assert match == (RECEIPT, digest(99))
+    assert match is None  # a sender command is not the receiving transaction
     assert third["covered"][:2] == [digest(7), 7]
-    assert resolve.await_count == 1
+    assert third["candidates"] == [digest(99)]
+    assert resolve.await_count == 0  # no reconstruction of the trace
+    direct.return_value = RECEIPT
+    checkpoint, match = await receipt.discover_reserved_payout_receiver(**args, progress=third)
+    assert match == (RECEIPT, None) and checkpoint == third
+
+    # Network's own finalized receiver transaction, exact nonce, token wallets
+    # and atomic amount, not sender trace reconstruction.
+    from types import SimpleNamespace
+    master = receipt._address(receipt.get_settings().EFHC_JETTON_MASTER_ADDRESS)
+    sender_wallet, receiver_wallet = "0:" + "11" * 32, "0:" + "22" * 32
+    receiver_tx = {"account": receiver_wallet, "hash": RECEIPT, "now": 150,
+        "finality": "finalized", "mc_block_seqno": 10, "emulated": False,
+        "in_msg": {"source": sender_wallet, "destination": receiver_wallet,
+                   "opcode": 0x178d4519, "bounced": False},
+        "description": {"aborted": False, "compute_ph": {"success": True, "skipped": False}}}
+    class DirectReader:
+        async def jetton_wallet(self, owner, requested_master):
+            assert requested_master == master
+            return {"jetton_wallets": [{"owner": owner, "jetton": master,
+                "address": receiver_wallet if owner == RECIPIENT else sender_wallet}]}
+        async def native_page(self, account, **kwargs):
+            assert account == receiver_wallet
+            return {"transactions": [receiver_tx]}
+    @asynccontextmanager
+    async def direct_reader(*args, **kwargs):
+        yield DirectReader()
+    monkeypatch.setattr(receipt, "open_provider_reader", direct_reader)
+    monkeypatch.setattr(receipt, "decode_jetton_body", lambda *a, **k:
+        SimpleNamespace(query_id=1, atomic=1000000000, sender=SENDER))
+    direct_args = {k: v for k, v in args.items() if k != "valid_until"}
+    assert await original_direct(**direct_args, budget=receipt.PayoutReadBudget()) == RECEIPT
+    receiver_tx["finality"] = "pending"
+    with pytest.raises(ValueError, match="finalized"):
+        await original_direct(**direct_args, budget=receipt.PayoutReadBudget())
 
 
 async def test_network_reconciliation_registered_in_existing_scheduler_only():

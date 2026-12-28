@@ -10,6 +10,7 @@ import base64
 from decimal import Decimal
 from dataclasses import dataclass, field
 from time import monotonic
+from app.core.logging_core import get_logger
 
 from app.core.config_core import get_settings
 from app.domain.ton_provider_schedule import ProviderPassBudget, RequestAdmissionClosed
@@ -18,7 +19,7 @@ from app.integrations.ton_jetton_body import (
 )
 from app.integrations.ton_sdk_evidence import (
     _address, _opcode, _successful_jetton_tx, hash_bytes,
-    jetton_wallet_observation, masterchain_head_seqno, trace_transactions,
+    jetton_wallet_observation, masterchain_head_seqno, trace_transactions, toncenter_finality_observation,
 )
 from app.integrations.ton_sdk_incoming import open_provider_reader
 from app.integrations.ton_sdk_provider_pass import (
@@ -26,6 +27,7 @@ from app.integrations.ton_sdk_provider_pass import (
 )
 
 _MAX_TRACE_NODES = 64
+logger = get_logger(__name__)
 
 
 @dataclass(frozen=True, slots=True)
@@ -277,11 +279,77 @@ def _candidate_commitments(row: dict, *, sender: str, recipient: str,
     return found
 
 
+async def resolve_reserved_payout_receiver_direct(
+    *, sender: str, recipient: str, amount_atomic: Decimal, query_id: int,
+    issued_at: int, now: int, budget: ProviderPassBudget,
+) -> str | None:
+    """Use the network provider's finalized recipient transaction directly.
+
+    The recipient's EFHC Jetton wallet, trusted sender wallet, immutable
+    request nonce and exact amount identify the actual credited transaction.
+    No trace reconstruction or normalized external-message lookup is needed.
+    """
+    from app.integrations.ton_sdk_pagination import unsigned_int
+
+    sender, recipient = _address(sender), _address(recipient)
+    master = _address(get_settings().EFHC_JETTON_MASTER_ADDRESS)
+    async with open_provider_reader("toncenter", budget=budget) as reader:
+        async def admitted(call, *args, **kwargs):
+            budget.require_admission()
+            return await call(*args, **kwargs)
+
+        receiver_wallet = jetton_wallet_observation("toncenter",
+            await admitted(reader.jetton_wallet, recipient, master), owner=recipient, master=master)
+        sender_wallet = jetton_wallet_observation("toncenter",
+            await admitted(reader.jetton_wallet, sender, master), owner=sender, master=master)
+        if receiver_wallet == sender_wallet:
+            raise ValueError("self-payout")
+        matches = set()
+        for offset in range(0, 400, 100):
+            page = await admitted(reader.native_page, receiver_wallet, limit=100, offset=offset,
+                start_utime=max(1, issued_at - 30), end_utime=now)
+            rows = page.get("transactions")
+            if not isinstance(rows, list):
+                raise ValueError("invalid receiver transactions")
+            for row in rows:
+                if _address(row.get("account")) != receiver_wallet:
+                    raise ValueError("receiver account mismatch")
+                inbound = row.get("in_msg")
+                if (not isinstance(inbound, dict) or inbound.get("source") is None
+                        or _address(inbound["source"]) != sender_wallet
+                        or inbound.get("opcode") is None or _opcode("toncenter", inbound) != 0x178d4519):
+                    continue
+                body = decode_jetton_body("toncenter", inbound, opcode=0x178d4519)
+                if body.query_id != query_id or body.atomic != amount_atomic or body.sender != sender:
+                    continue
+                if (_address(inbound.get("destination")) != receiver_wallet or inbound.get("bounced") is not False
+                        or not issued_at - 30 <= unsigned_int(row.get("now")) <= now):
+                    raise ValueError("receiver message mismatch")
+                receipt = hash_bytes(row.get("hash")).hex()
+                toncenter_finality_observation({"transactions": [row]}, receipt)
+                # Provider reports whether the actual recipient transaction
+                # executed, rather than the success of the sender command.
+                description = row.get("description")
+                if not isinstance(description, dict) or description.get("aborted") is not False:
+                    raise ValueError("receiver transaction aborted")
+                compute, action = description.get("compute_ph"), description.get("action")
+                if (not isinstance(compute, dict) or compute.get("success") is not True
+                        or compute.get("skipped") is not False
+                        or (action is not None and (not isinstance(action, dict) or action.get("success") is not True))):
+                    raise ValueError("receiver execution not successful")
+                matches.add(receipt)
+            if len(rows) < 100:
+                break
+        if len(matches) > 1:
+            raise ValueError("ambiguous recipient receipt")
+        return next(iter(matches), None)
+
+
 async def discover_reserved_payout_receiver(
     *, sender: str, recipient: str, amount_atomic: Decimal,
     query_id: int, issued_at: int, valid_until: int, now: int,
     progress: dict | None = None, budget: ProviderPassBudget | None = None,
-) -> tuple[dict, tuple[str, str] | None]:
+) -> tuple[dict, tuple[str, str | None] | None]:
     """Bounded positive tracking with a verified predecessor checkpoint.
 
     The current EFHC provider-trust model attests historical account state at
@@ -305,17 +373,16 @@ async def discover_reserved_payout_receiver(
     candidates = set(state["candidates"])
     if len(candidates) > 4 or any(hash_bytes(h).hex() != h for h in candidates):
         raise ValueError("invalid payout progress candidates")
-    async def qualify():
-        proofs = []
-        for commitment in sorted(candidates):
-            try:
-                receipt = await resolve_external_payout_receiver(message_hash=commitment,
-                    sender=sender, recipient=recipient, amount_atomic=amount_atomic, query_id=query_id, budget=budget)
-            except Exception:
-                continue
-            if receipt is not None:
-                proofs.append((receipt, commitment))
-        return proofs[0] if len(proofs) == 1 else None
+    try:
+        receipt = await resolve_reserved_payout_receiver_direct(sender=sender, recipient=recipient,
+            amount_atomic=amount_atomic, query_id=query_id, issued_at=issued_at, now=now, budget=budget)
+        if receipt is not None:
+            return state, (receipt, None)
+    except Exception as exc:
+        # A provider failure is never evidence of absence. Continue only the
+        # existing sender coverage path, preserving any discovered command.
+        logger.warning("direct payout receipt unavailable (%s): %s", type(exc).__name__,
+                       str(exc)[:120] if isinstance(exc, ValueError) else "provider error")
 
     covered, anchor, cursor = state["covered"], state["anchor"], state["cursor"]
     if covered is not None and (len(covered) != 6 or hash_bytes(covered[0]).hex() != covered[0]
@@ -349,14 +416,8 @@ async def discover_reserved_payout_receiver(
                     pass  # indexed lookup is not coverage evidence
                 if len(candidates) > 4:
                     raise ValueError("ambiguous payout command history")
-                if candidates:
-                    indexed_proof = await qualify()
-                    if indexed_proof is not None:
-                        return state, indexed_proof
-                    # Persist exact lookup candidates even when the provider's
-                    # finalized-history proof is temporarily unavailable.
-                    if not budget.admission_open:
-                        return {**state, "candidates": sorted(candidates)}, None
+                if candidates and not budget.admission_open:
+                    return {**state, "candidates": sorted(candidates)}, None
             if anchor is None:
                 if cursor is not None:
                     raise ValueError("payout cursor lacks anchor")
@@ -456,18 +517,12 @@ async def discover_reserved_payout_receiver(
                         break
 
     except Exception:
-        # A positive exact receipt does not require a complete historical scan.
-        # In a gap, never advance the prior cursor, but preserve any independently
-        # found commitment or exact verified receipt.
-        if candidates:
-            proof = await qualify()
-            if proof is not None:
-                return state, proof
-            if sorted(candidates) != state["candidates"]:
-                return {**state, "candidates": sorted(candidates)}, None
+        # Preserve candidates even when sender coverage is incomplete.
+        if sorted(candidates) != state["candidates"]:
+            return {**state, "candidates": sorted(candidates)}, None
         raise
 
     checkpoint = {"covered": covered, "anchor": anchor, "cursor": cursor,
                   "candidates": sorted(candidates)}
     # Unresolved commitments remain durable while verified chain progress advances.
-    return checkpoint, await qualify()
+    return checkpoint, None

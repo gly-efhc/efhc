@@ -392,6 +392,11 @@ async def list_pending_payout_claims(db: AsyncSession, params: dict[str, Any], *
            AND w.processing_idempotency_key IS NOT NULL
            AND w.refund_done IS FALSE
            AND w.id > :after_id
+           AND NOT EXISTS (
+                SELECT 1 FROM {SCHEMA_ADMIN}.admin_action_log finished
+                 WHERE finished.action = 'WITHDRAWAL_PAYOUT_RECONCILIATION_EXPIRED'
+                   AND finished.target_type = 'withdrawal' AND finished.target_id = CAST(w.id AS text)
+                   AND finished.details_json->'meta'->>'idempotency_key' = w.processing_idempotency_key)
            AND (w.tx_hash IS NOT NULL OR w.payout_ref LIKE 'wpr3:%' OR EXISTS (
                 SELECT 1 FROM {SCHEMA_ADMIN}.admin_action_log a
                  WHERE a.action = 'WITHDRAWAL_PAYOUT_ATTEMPT_RESERVED'
