@@ -709,5 +709,18 @@
   "profile.avatar_crop_horizontal": "横位置",
   "profile.avatar_crop_vertical": "縦位置",
   "profile.avatar_restore_default": "既定のアバター",
-  "profile.username_saved": "名前を保存しました"
+  "profile.username_saved": "名前を保存しました",
+  "history.export_telegram_wait": "Telegramでファイルが届くまでお待ちください。",
+  "history.export_telegram_sent": "ファイルをTelegramに送信しました。",
+  "history.export_too_large": "元のファイルが50 MBを超えています。ログの条件を絞り込んでください。",
+  "history.export_telegram_required": "ファイルを受け取るにはTelegramを連携してください。",
+  "history.export_telegram_rejected": "Telegramがファイルを拒否しました。ボットのチャットをご確認ください。",
+  "history.export_telegram_uncertain": "ファイルの送信を確認できませんでした。ボットのチャットをご確認ください。",
+  "history.export_payment_title": "有料エクスポート",
+  "history.export_payment_detail": "料金：1 EFHC。次回無料エクスポート：{date}。",
+  "history.export_pay": "1 EFHCを支払う",
+  "history.export_payment_required": "次回のエクスポートは1 EFHCです。",
+  "history.export_busy": "すでにファイルを準備中です。お待ちください。",
+  "history.export_insufficient_funds": "エクスポート料金を支払うためのEFHCが不足しています。",
+  "history.reason.journal_export": "履歴エクスポート料金"
 }

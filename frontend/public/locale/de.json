@@ -709,5 +709,18 @@
   "profile.avatar_crop_horizontal": "Horizontal",
   "profile.avatar_crop_vertical": "Vertikal",
   "profile.avatar_restore_default": "Standardavatar",
-  "profile.username_saved": "Name gespeichert"
+  "profile.username_saved": "Name gespeichert",
+  "history.export_telegram_wait": "Bitte warten Sie auf die Datei in Telegram.",
+  "history.export_telegram_sent": "Die Datei wurde an Telegram gesendet.",
+  "history.export_too_large": "Die Originaldatei ist größer als 50 MB. Grenzen Sie die Protokollfilter ein.",
+  "history.export_telegram_required": "Verknüpfen Sie Telegram, um die Datei zu erhalten.",
+  "history.export_telegram_rejected": "Telegram hat die Datei abgelehnt. Prüfen Sie den Bot-Chat.",
+  "history.export_telegram_uncertain": "Die Zustellung wurde nicht bestätigt. Prüfen Sie den Bot-Chat.",
+  "history.export_payment_title": "Kostenpflichtiger Export",
+  "history.export_payment_detail": "Kosten: 1 EFHC. Nächster kostenloser Export: {date}.",
+  "history.export_pay": "1 EFHC bezahlen",
+  "history.export_payment_required": "Der nächste Export kostet 1 EFHC.",
+  "history.export_busy": "Eine Datei wird bereits erstellt. Bitte warten.",
+  "history.export_insufficient_funds": "Nicht genügend EFHC für den Export.",
+  "history.reason.journal_export": "Gebühr für Protokollexport"
 }

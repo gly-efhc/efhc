@@ -235,6 +235,9 @@ async def demo_isolation(request: Request, call_next):
             guest_export_grant = (
                 operator_session.scope in {"guest", "visual"} and method == "POST"
                 and path == "/api/profile/history/export-ticket"
+                and (operator_session.scope == "guest" or all(
+                    value.lower() in {"false", "0"} for value in request.query_params.getlist("pay")
+                ))
             )
             guest_write = (
                 guest_export_grant or guest_ton_route == "write" or (

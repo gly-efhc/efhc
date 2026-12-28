@@ -709,5 +709,18 @@
   "profile.avatar_crop_horizontal": "Mendatar",
   "profile.avatar_crop_vertical": "Menegak",
   "profile.avatar_restore_default": "Avatar lalai",
-  "profile.username_saved": "Nama telah disimpan"
+  "profile.username_saved": "Nama telah disimpan",
+  "history.export_telegram_wait": "Sila tunggu fail di Telegram.",
+  "history.export_telegram_sent": "Fail telah dihantar ke Telegram.",
+  "history.export_too_large": "Fail asal melebihi 50 MB. Kecilkan skop penapis log.",
+  "history.export_telegram_required": "Pautkan Telegram untuk menerima fail.",
+  "history.export_telegram_rejected": "Telegram menolak fail. Semak sembang bot.",
+  "history.export_telegram_uncertain": "Penghantaran fail belum disahkan. Semak sembang bot.",
+  "history.export_payment_title": "Eksport berbayar",
+  "history.export_payment_detail": "Kos: 1 EFHC. Eksport percuma seterusnya: {date}.",
+  "history.export_pay": "Bayar 1 EFHC",
+  "history.export_payment_required": "Eksport seterusnya berharga 1 EFHC.",
+  "history.export_busy": "Fail sedang disediakan. Sila tunggu.",
+  "history.export_insufficient_funds": "EFHC tidak mencukupi untuk membayar eksport.",
+  "history.reason.journal_export": "Bayaran eksport log"
 }

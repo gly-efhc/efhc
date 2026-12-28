@@ -44,6 +44,7 @@ export function balanceHistoryReasonLabel(
 ): string {
   const value = norm(reason);
   if (!value) return t("history.reason.unknown");
+  if (value === "journal_export") return t("history.reason.journal_export");
   if (value.startsWith("task_bonus")) {
     return t("history.reason.task_bonus");
   }

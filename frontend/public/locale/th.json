@@ -709,5 +709,18 @@
   "profile.avatar_crop_horizontal": "แนวนอน",
   "profile.avatar_crop_vertical": "แนวตั้ง",
   "profile.avatar_restore_default": "รูปโปรไฟล์เริ่มต้น",
-  "profile.username_saved": "บันทึกชื่อแล้ว"
+  "profile.username_saved": "บันทึกชื่อแล้ว",
+  "history.export_telegram_wait": "โปรดรอรับไฟล์ใน Telegram",
+  "history.export_telegram_sent": "ส่งไฟล์ไปยัง Telegram แล้ว",
+  "history.export_too_large": "ไฟล์ต้นฉบับมีขนาดเกิน 50 MB โปรดจำกัดตัวกรองบันทึก",
+  "history.export_telegram_required": "เชื่อมโยง Telegram เพื่อรับไฟล์",
+  "history.export_telegram_rejected": "Telegram ปฏิเสธไฟล์ โปรดตรวจสอบแชตของบอต",
+  "history.export_telegram_uncertain": "ยังไม่ได้รับการยืนยันการส่งไฟล์ โปรดตรวจสอบแชตของบอต",
+  "history.export_payment_title": "ส่งออกข้อมูลแบบชำระเงิน",
+  "history.export_payment_detail": "ค่าใช้จ่าย: 1 EFHC ส่งออกฟรีครั้งถัดไป: {date}",
+  "history.export_pay": "ชำระ 1 EFHC",
+  "history.export_payment_required": "การส่งออกครั้งถัดไปมีค่าใช้จ่าย 1 EFHC",
+  "history.export_busy": "กำลังเตรียมไฟล์อยู่ โปรดรอ",
+  "history.export_insufficient_funds": "EFHC ไม่เพียงพอสำหรับชำระค่าการส่งออก",
+  "history.reason.journal_export": "ค่าธรรมเนียมการส่งออกบันทึก"
 }

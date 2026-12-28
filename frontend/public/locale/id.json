@@ -709,5 +709,18 @@
   "profile.avatar_crop_horizontal": "Horizontal",
   "profile.avatar_crop_vertical": "Vertikal",
   "profile.avatar_restore_default": "Avatar bawaan",
-  "profile.username_saved": "Nama disimpan"
+  "profile.username_saved": "Nama disimpan",
+  "history.export_telegram_wait": "Tunggu file di Telegram.",
+  "history.export_telegram_sent": "File telah dikirim ke Telegram.",
+  "history.export_too_large": "File asli melebihi 50 MB. Persempit filter log.",
+  "history.export_telegram_required": "Hubungkan Telegram untuk menerima file.",
+  "history.export_telegram_rejected": "Telegram menolak file. Periksa chat bot.",
+  "history.export_telegram_uncertain": "Pengiriman file belum dikonfirmasi. Periksa chat bot.",
+  "history.export_payment_title": "Ekspor berbayar",
+  "history.export_payment_detail": "Biaya: 1 EFHC. Ekspor gratis berikutnya: {date}.",
+  "history.export_pay": "Bayar 1 EFHC",
+  "history.export_payment_required": "Ekspor berikutnya dikenakan biaya 1 EFHC.",
+  "history.export_busy": "File sedang disiapkan. Mohon tunggu.",
+  "history.export_insufficient_funds": "EFHC tidak cukup untuk membayar ekspor.",
+  "history.reason.journal_export": "Biaya ekspor log"
 }

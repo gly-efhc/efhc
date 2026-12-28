@@ -8,6 +8,7 @@ import os
 import re
 import shutil
 import tempfile
+from app.services.journal_export_delivery import ExportTooLarge, MAX_EXPORT_BYTES
 from collections.abc import AsyncIterator
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -314,6 +315,16 @@ async def _write_text(path: Path, request: AdminNativeExportRequest, headers: li
     budget = _SpaceBudget()
     csv_bom = adapter.csv_bom if adapter is not None else request.scope != "reports"
     with path.open("w", encoding="utf-8-sig" if request.format == "csv" and csv_bom else "utf-8", newline="") as handle:
+        row_count = 0
+
+        def check_size_periodically() -> None:
+            nonlocal row_count
+            row_count += 1
+            if row_count % 1024 == 0:
+                handle.flush()
+                if path.stat().st_size > MAX_EXPORT_BYTES:
+                    raise ExportTooLarge("JOURNAL_EXPORT_TOO_LARGE")
+
         if request.format == "json":
             metadata = json.dumps(adapter.metadata if adapter is not None else _metadata(request, now, count), ensure_ascii=False)
             handle.write(metadata[:-1] + ', "items": [')
@@ -323,6 +334,7 @@ async def _write_text(path: Path, request: AdminNativeExportRequest, headers: li
                 budget.consume(len(value.encode("utf-8")) + 2)
                 handle.write(("" if first else ",\n") + value)
                 first = False
+                check_size_periodically()
             handle.write("]}\n")
         elif request.format == "csv":
             writer = csv.writer(
@@ -334,6 +346,7 @@ async def _write_text(path: Path, request: AdminNativeExportRequest, headers: li
             async for row in rows:
                 budget.consume(sum(len(str(value).encode("utf-8")) * 2 + 4 for value in row))
                 writer.writerow([_safe_cell(value) for value in row] if adapter is not None or request.scope == "reports" else row)
+                check_size_periodically()
         elif request.scope == "reports":
             labels = _filters(request)
             handle.write(
@@ -347,12 +360,14 @@ async def _write_text(path: Path, request: AdminNativeExportRequest, headers: li
                         f"{row[4]} · {row[8]}\n{row[2]}\nСкрыто полей: {row[9]}\n\n")
                 budget.consume(len(text.encode("utf-8")))
                 handle.write(text)
+                check_size_periodically()
         else:
             handle.write("\t".join(headers) + "\n")
             async for row in rows:
                 line = "\t".join(("true" if value else "false") if isinstance(value, bool) else str(value) for value in row) + "\n"
                 budget.consume(len(line.encode("utf-8")))
                 handle.write(line)
+                check_size_periodically()
 
 async def _write_xlsx(path: Path, request: AdminNativeExportRequest, headers: list[str],
                       rows: AsyncIterator[list[Any]], now: datetime, count: int,

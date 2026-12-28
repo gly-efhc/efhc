@@ -191,7 +191,11 @@ export default function WebProfilePage(props: Props) {
   const [avatarEditorOpen, setAvatarEditorOpen] = useState(false);
   const [usernameEditorOpen, setUsernameEditorOpen] = useState(false);
   useEffect(() => { setUsernameEditorOpen(false); }, [globalId]);
-  const historyExport = useProfileHistoryExport();
+  const historyExport = useProfileHistoryExport((nextFreeAt) => ctx.confirm(
+    "journal-export", t("history.export_payment_title"),
+    t("history.export_payment_detail").replace("{date}", new Date(nextFreeAt).toLocaleString(ctx.lang)),
+    t("history.export_pay"),
+  ));
   const historyExporting = historyExport.isPending;
   const section = String(router.query.section || "profile");
   const activeTab: Tab =
@@ -310,8 +314,8 @@ export default function WebProfilePage(props: Props) {
     if (historyExporting) return;
     try {
       await historyExport.mutateAsync({ format, category: historyFilter });
-    } catch {
-      ctx.toast(t("history.export_error"), "error");
+    } catch (error) {
+      ctx.toast(publicApiErrorMessage(error, t, "history.export_error"), "error");
     }
   };
 

@@ -709,5 +709,18 @@
   "profile.avatar_crop_horizontal": "По горизонталі",
   "profile.avatar_crop_vertical": "По вертикалі",
   "profile.avatar_restore_default": "Стандартний аватар",
-  "profile.username_saved": "Ім’я збережено"
+  "profile.username_saved": "Ім’я збережено",
+  "history.export_telegram_wait": "Очікуйте файл у Telegram.",
+  "history.export_telegram_sent": "Файл надіслано в Telegram.",
+  "history.export_too_large": "Розмір вихідного файлу перевищує 50 МБ. Уточніть фільтри журналу.",
+  "history.export_telegram_required": "Щоб отримати файл, прив’яжіть Telegram.",
+  "history.export_telegram_rejected": "Telegram відхилив надсилання файлу. Перевірте чат бота.",
+  "history.export_telegram_uncertain": "Надсилання файлу не підтверджено. Перевірте чат бота.",
+  "history.export_payment_title": "Платне вивантаження",
+  "history.export_payment_detail": "Вартість: 1 EFHC. Наступне безкоштовне вивантаження: {date}.",
+  "history.export_pay": "Сплатити 1 EFHC",
+  "history.export_payment_required": "Наступне вивантаження коштує 1 EFHC.",
+  "history.export_busy": "Файл уже формується. Зачекайте.",
+  "history.export_insufficient_funds": "Недостатньо EFHC для оплати вивантаження.",
+  "history.reason.journal_export": "Оплата вивантаження журналу"
 }

@@ -35,7 +35,7 @@ ECONOMIC_GUARD_MARKER = (
     "payment_intents external tx hash partial unique index"
 )
 
-EXPECTED_TABLE_COUNT = 59
+EXPECTED_TABLE_COUNT = 60
 EXPECTED_TABLES = frozenset({
     ('efhc_admin', 'admin_action_log'),
     ('efhc_admin', 'admin_nft_whitelist'),
@@ -82,6 +82,7 @@ EXPECTED_TABLES = frozenset({
     ('efhc_core', 'user_cosmetics'),
     ('efhc_core', 'user_daily_report_state'),
     ('efhc_core', 'user_identities'),
+    ('efhc_core', 'user_journal_export_checkpoint'),
     ('efhc_core', 'user_notification_preferences'),
     ('efhc_core', 'user_roles'),
     ('efhc_core', 'user_skins'),
@@ -104,6 +105,43 @@ def _build_release_metadata() -> sa.MetaData:
     global_id_sequence = sa.Sequence(
         'users_global_id_seq', schema=CORE, start=1, increment=1,
         minvalue=1, maxvalue=9_999_999_999, cycle=False,
+    )
+    # One renewable USER export quota record per canonical owner.
+    sa.Table(
+        'user_journal_export_checkpoint', metadata,
+        sa.Column(
+            'global_id', sa.BigInteger,
+            sa.ForeignKey('efhc_core.users.global_id', ondelete='CASCADE'),
+            primary_key=True, autoincrement=False, nullable=False,
+        ),
+        sa.Column('last_free_at', sa.DateTime(timezone=True)),
+        sa.Column('claim_id', sa.String(64), nullable=False),
+        sa.Column('state', sa.String(16), nullable=False),
+        sa.Column('paid', sa.Boolean, nullable=False),
+        sa.Column('reserved_bonus', sa.Numeric(30, 8), nullable=False),
+        sa.Column('reserved_main', sa.Numeric(30, 8), nullable=False),
+        sa.Column(
+            'lease_until', sa.DateTime(timezone=True), nullable=False,
+        ),
+        sa.CheckConstraint(
+            "state IN ('pending', 'sending', 'sent', 'uncertain', "
+            "'rejected')",
+            name='ck_user_journal_export_state',
+        ),
+        sa.CheckConstraint(
+            "reserved_bonus >= 0 AND reserved_main >= 0 AND "
+            "reserved_bonus + reserved_main = CASE WHEN paid "
+            "THEN 1 ELSE 0 END",
+            name='ck_user_journal_export_reserve',
+        ),
+        schema=CORE,
+    )
+    sa.Index(
+        'ix_user_journal_export_active_lease',
+        metadata.tables['efhc_core.user_journal_export_checkpoint'].c.lease_until,
+        postgresql_where=sa.text(
+            "state IN ('pending', 'sending', 'uncertain')"
+        ),
     )
     # Снимок источника: achievements_models.py:Achievement
     sa.Table('achievements', metadata,

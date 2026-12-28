@@ -26,6 +26,10 @@ from typing import Any, Literal
 
 from app.deps import decode_cursor_or_400, get_db, require_admin
 from app.identity.api_contract import ApiExternalGlobalId
+from app.services.journal_export_delivery import (
+    ExportDeliveryRejected, ExportDeliveryUncertain, ExportRecipientUnavailable,
+    ExportTooLarge, prepare_delivery_file, send_export_document, verified_export_recipient,
+)
 from app.services.admin.admin_log_export_service import (
     AdminLogExportScope,
     export_headers,
@@ -199,12 +203,11 @@ async def admin_logs_export_csv(
             detail="ADMIN_LOG_EXPORT_UNAVAILABLE",
         ) from exc
     day = datetime.now(UTC).date().isoformat()
-    return FileResponse(
-        path=path,
-        media_type="text/csv; charset=utf-8",
-        filename=(f"EFHC_{scope}_global_{global_id}_{day}.csv" if global_id is not None
-                  else f"EFHC_{scope}_log_{day}.csv"),
-        background=BackgroundTask(_delete_export, str(path)),
+    return await _admin_plain_file_response(
+        path,
+        f"EFHC_{scope}_global_{global_id}_{day}.csv" if global_id is not None
+        else f"EFHC_{scope}_log_{day}.csv",
+        "text/csv; charset=utf-8",
     )
 
 
@@ -227,28 +230,67 @@ async def admin_logs_export_xlsx(
             detail="ADMIN_LOG_EXPORT_UNAVAILABLE",
         ) from exc
     day = datetime.now(UTC).date().isoformat()
-    return FileResponse(
-        path=path,
-        media_type=(
-            "application/vnd.openxmlformats-officedocument."
-            "spreadsheetml.sheet"
-        ),
-        filename=(f"EFHC_{scope}_global_{global_id}_{day}.xlsx" if global_id is not None
-                  else f"EFHC_{scope}_log_{day}.xlsx"),
-        background=BackgroundTask(_delete_export, str(path)),
+    return await _admin_plain_file_response(
+        path,
+        f"EFHC_{scope}_global_{global_id}_{day}.xlsx" if global_id is not None
+        else f"EFHC_{scope}_log_{day}.xlsx",
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     )
+
+
+async def _admin_plain_file_response(path: Path, filename: str, media_type: str) -> FileResponse:
+    try:
+        file = await prepare_delivery_file(path, filename, media_type)
+    except ExportTooLarge as exc:
+        path.unlink(missing_ok=True)
+        raise HTTPException(status_code=413, detail="JOURNAL_EXPORT_TOO_LARGE") from exc
+    except BaseException:
+        path.unlink(missing_ok=True)
+        raise
+    return FileResponse(path=file.path, media_type=file.media_type, filename=file.filename,
+                        background=BackgroundTask(_delete_export, str(file.path)))
+
 
 @router.post("/export-ticket", summary="Prepare one protected Admin journal download")
 async def admin_logs_export_ticket(
     body: AdminNativeExportRequest,
+    delivery: Literal["browser", "telegram"] = Query("browser"),
     ctx=Depends(require_admin),
 ) -> JSONResponse:
     path: Path | None = None
+    chat_id: int | None = None
     if body.scope != "reports" and (body.source != "all" or body.severity != "all" or body.time != "latest"):
         raise HTTPException(status_code=422, detail="ADMIN_LOG_EXPORT_FILTER_INVALID")
+    if delivery == "telegram":
+        try:
+            chat_id = await verified_export_recipient(ctx.global_id)
+        except ExportRecipientUnavailable as exc:
+            raise HTTPException(status_code=409, detail="JOURNAL_EXPORT_TELEGRAM_REQUIRED") from exc
+    headers = {"Cache-Control": "private, no-store", "Referrer-Policy": "no-referrer"}
     try:
         path, filename, media_type = await build_native_admin_export(body)
-        ticket = DOWNLOADS.issue(path, filename, media_type)
+        file = await prepare_delivery_file(path, filename, media_type)
+        path = file.path
+        if delivery == "telegram":
+            if chat_id is None:
+                raise ExportRecipientUnavailable("JOURNAL_EXPORT_TELEGRAM_REQUIRED")
+            await send_export_document(ctx.global_id, chat_id, file)
+            path.unlink(missing_ok=True)
+            return JSONResponse({"delivery": "telegram", "filename": file.filename}, headers=headers)
+        ticket = DOWNLOADS.issue(path, file.filename, file.media_type)
+        return JSONResponse({"ticket": ticket, "filename": file.filename}, headers=headers)
+    except ExportTooLarge as exc:
+        if path is not None:
+            path.unlink(missing_ok=True)
+        raise HTTPException(status_code=413, detail="JOURNAL_EXPORT_TOO_LARGE") from exc
+    except (ExportRecipientUnavailable, ExportDeliveryRejected) as exc:
+        if path is not None:
+            path.unlink(missing_ok=True)
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except ExportDeliveryUncertain as exc:
+        if path is not None:
+            path.unlink(missing_ok=True)
+        raise HTTPException(status_code=503, detail="JOURNAL_EXPORT_TELEGRAM_UNCERTAIN") from exc
     except ExportCapacityError as exc:
         if path is not None:
             path.unlink(missing_ok=True)
@@ -261,10 +303,6 @@ async def admin_logs_export_ticket(
         if path is not None:
             path.unlink(missing_ok=True)
         raise HTTPException(status_code=503, detail="ADMIN_LOG_EXPORT_UNAVAILABLE") from exc
-    return JSONResponse(
-        {"ticket": ticket, "filename": filename},
-        headers={"Cache-Control": "private, no-store", "Referrer-Policy": "no-referrer"},
-    )
 
 
 @router.get("/export-download", summary="Redeem a prepared Admin journal capability")

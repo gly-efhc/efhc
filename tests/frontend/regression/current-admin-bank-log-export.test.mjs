@@ -24,13 +24,14 @@ test("only exact GET log exports wait for file preparation; Bank reports export 
  const download=read("services/adminLogExport.service.ts");
 });
 
-test("native Admin download uses protected ticket, session checks and cancellation without Blob fallback", async () => {
+test("Admin export uses scoped browser tickets or verified Telegram receipts, without native download fallback", async () => {
   const transpile = path => ts.transpileModule(read(path), {
     compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS },
   }).outputText;
-  let current = true, cancelled = false, anchorClicks = 0, calls = 0, callbackValue = false;
+  let current = true, cancelled = false, anchorClicks = 0, calls = 0, telegram = true;
   let responseOrigin = "https://api.example";
-  let nativeRequest;
+  const feedback = [];
+  let browserFilename, browserUrl;
   let expectedScope = "bank", expectedFormat = "csv", expectedGlobalId = "0000000042";
   let expectedFilename = "EFHC_bank_global_0000000042_2026-12-25.csv";
   const issuedKeys = new Set();
@@ -43,9 +44,10 @@ test("native Admin download uses protected ticket, session checks and cancellati
       NEXT_PUBLIC_EFHC_DATA_SOURCE: "demo_backend",
       NEXT_PUBLIC_EFHC_BACKEND_API_ORIGIN: "https://api.example",
     }},
-    window: { setTimeout, clearTimeout, location: { origin: "https://app.example" } },
+    CustomEvent: class { constructor(type, options) { this.type=type;this.detail=options.detail; } },
+    window: { setTimeout, clearTimeout, location: { origin: "https://app.example" }, dispatchEvent:e=>feedback.push(e.detail) },
     document: {
-      createElement() { return { click() { anchorClicks++; }, remove() {} }; },
+      createElement() { return { click() { anchorClicks++;browserFilename=this.download;browserUrl=this.href; }, remove() {} }; },
       body: { appendChild() {} },
     },
     require(path) {
@@ -53,7 +55,7 @@ test("native Admin download uses protected ticket, session checks and cancellati
         case "../data/transport":
           return { async transportRawRequest(url, method, options) {
             calls++;
-            assert.equal(url, "/admin/logs/export-ticket");
+            assert.equal(url, "/admin/logs/export-ticket?delivery="+(telegram?"telegram":"browser"));
             assert.equal(method, "POST");
             assert.equal(options.beforeSend(), true);
             assert.equal(options.body.global_id, expectedGlobalId);
@@ -71,25 +73,21 @@ test("native Admin download uses protected ticket, session checks and cancellati
             if (cancelled) current = false;
             return { ok: true, url: responseOrigin + "/api/admin/logs/export-ticket",
               headers: { get: () => "application/json" },
-              json: async () => ({ ticket: token, filename: expectedFilename }),
+              json: async () => telegram ? ({ delivery:"telegram", filename:expectedFilename }) : ({ ticket: token, filename: expectedFilename }),
             };
           }};
         case "../lib/idempotency": return keyModule.exports;
         case "../lib/preparedFileDownload": return coordinator.exports;
         case "../lib/adminViewState":
           return { captureAdminSession: () => session, isAdminSessionCurrent: () => current };
-        case "../lib/telegram":
-          return { getTelegramWebApp: () => ({
-            initData: "test-fixture", isVersionAtLeast: () => true,
-            downloadFile(request, cb) { nativeRequest = request; cb(callbackValue); },
-          }) };
+
         default: throw new Error("Unexpected module " + path);
       }
     },
   };
   const coordinator = { ...context, exports: {}, require(path) {
     if (path === "./telegram") return {
-      ...context.require("../lib/telegram"), isTelegramMiniApp: () => true,
+      isTelegramMiniApp: () => telegram,
     };
     if (path === "../demo/config") return { demoApiOrigin: () => "https://api.example" };
     throw new Error("Unexpected module " + path);
@@ -98,22 +96,21 @@ test("native Admin download uses protected ticket, session checks and cancellati
   vm.runInNewContext(transpile("services/adminLogExport.service.ts"), context);
   const request = { scope: "bank", format: "csv", rows: "100", global_id: "0000000042" };
   const download = context.exports.downloadNativeAdminLog;
-  assert.equal(await download(request), "cancelled");
+  assert.equal(await download(request), "telegram_sent");
   assert.equal(anchorClicks, 0);
-  assert.equal(nativeRequest.url, "https://api.example/api/admin/logs/export-download?download_token=" + token);
-  assert.equal(nativeRequest.file_name, "EFHC_bank_global_0000000042_2026-12-25.csv");
-  callbackValue = true;
+  assert.deepEqual(feedback.map(x=>x.stage),["waiting","sent"]);
+  telegram=false;
   assert.equal(await download(request), "requested");
+  assert.equal(browserFilename, expectedFilename);
+  assert.equal(browserUrl, "https://api.example/api/admin/logs/export-download?download_token=" + token);
   cancelled = true;
-  nativeRequest = undefined;
   assert.equal(await download(request), "session_changed");
-  assert.equal(nativeRequest, undefined);
-  assert.equal(anchorClicks, 0);
+  assert.equal(anchorClicks, 1);
   current = true;
   cancelled = false;
   responseOrigin = "https://untrusted.example";
   await assert.rejects(download(request), /admin_log_export_invalid_origin/);
-  assert.equal(anchorClicks, 0);
+  assert.equal(anchorClicks, 1);
   assert.equal(calls, 4);
 
   responseOrigin = "https://api.example";
@@ -122,8 +119,8 @@ test("native Admin download uses protected ticket, session checks and cancellati
     expectedFormat = format;
     expectedFilename = `efhc-admin-safe-logs-global-0000000042-2026-12-25.${format}`;
     assert.equal(await download({ scope: "reports", format, rows: "all", global_id: "0000000042", source: "bank", severity: "success", time: "day" }), "requested");
-    assert.equal(nativeRequest.file_name, `efhc-admin-safe-logs-global-0000000042-2026-12-25.${format}`);
-    assert.equal(nativeRequest.url, "https://api.example/api/admin/logs/export-download?download_token=" + token);
+    assert.equal(browserFilename, `efhc-admin-safe-logs-global-0000000042-2026-12-25.${format}`);
+    assert.equal(browserUrl, "https://api.example/api/admin/logs/export-download?download_token=" + token);
   }
   assert.equal(calls, 8);
   for (const scope of ["reports", "bonuses", "referrals", "user_orders"]) {
@@ -152,15 +149,15 @@ test("native Admin download uses protected ticket, session checks and cancellati
       expectedFormat = format;
       expectedFilename = prefix + "2026-12-25." + format;
       assert.equal(await download({scope, format, rows:"all", global_id:globalId || undefined}), "requested");
-      assert.equal(nativeRequest.file_name, expectedFilename);
-      assert.equal(nativeRequest.url, "https://api.example/api/admin/logs/export-download?download_token=" + token);
+      assert.equal(browserFilename, expectedFilename);
+      assert.equal(browserUrl, "https://api.example/api/admin/logs/export-download?download_token=" + token);
       scopeAttempts++;
     }
   }
   assert.equal(scopeAttempts, 36);
   assert.equal(calls, 8 + scopeAttempts);
   assert.equal(issuedKeys.size, calls);
-  assert.equal(anchorClicks, 0);
+  assert.equal(anchorClicks, 1+4+scopeAttempts);
   const reports=read("pages/admin/reports.tsx"), shell=read("components/admin/AdminPage.tsx");
   assert.match(shell, /className="efhc-admin-shell grid gap-4"/);
   assert.match(reports, /data-admin-reports-global-search-scope="[^"]+"[\s\S]*?columnGap: "\.45rem", rowGap: "1rem"/);
@@ -183,4 +180,6 @@ test("native Admin download uses protected ticket, session checks and cancellati
   const timeoutContext = { exports: {}, URL };
   vm.runInNewContext(transpile("demo/request.ts"), timeoutContext);
   assert.equal(timeoutContext.exports.demoRequestTimeoutMs("https://api.example/api/admin/logs/export-ticket", "POST"), 930000);
+  assert.equal(timeoutContext.exports.demoRequestTimeoutMs("https://api.example/api/admin/logs/export-ticket?delivery=telegram", "POST"), 1040000);
+  assert.equal(timeoutContext.exports.demoRequestTimeoutMs("https://api.example/api/profile/history/export-ticket?delivery=telegram", "POST"), 250000);
 });

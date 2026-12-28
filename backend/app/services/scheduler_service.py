@@ -305,6 +305,9 @@ class SchedulerService:
             ),
             daily=True,
         )
+        from app.services.journal_export_quota import recover_expired_export_reserves
+
+        self._add_job("journal_export_reserve_recovery", lambda: recover_expired_export_reserves)
         self._add_job(
             "financial_retention",
             _factory_or_skip(

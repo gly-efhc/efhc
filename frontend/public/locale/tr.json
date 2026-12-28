@@ -709,5 +709,18 @@
   "profile.avatar_crop_horizontal": "Yatay",
   "profile.avatar_crop_vertical": "Dikey",
   "profile.avatar_restore_default": "Varsayılan avatar",
-  "profile.username_saved": "Ad kaydedildi"
+  "profile.username_saved": "Ad kaydedildi",
+  "history.export_telegram_wait": "Dosyayı Telegram’da bekleyin.",
+  "history.export_telegram_sent": "Dosya Telegram’a gönderildi.",
+  "history.export_too_large": "Orijinal dosya 50 MB’ı aşıyor. Kayıt filtrelerini daraltın.",
+  "history.export_telegram_required": "Dosyayı almak için Telegram’ı bağlayın.",
+  "history.export_telegram_rejected": "Telegram dosyayı reddetti. Bot sohbetini kontrol edin.",
+  "history.export_telegram_uncertain": "Dosyanın gönderildiği doğrulanamadı. Bot sohbetini kontrol edin.",
+  "history.export_payment_title": "Ücretli dışa aktarma",
+  "history.export_payment_detail": "Ücret: 1 EFHC. Sonraki ücretsiz dışa aktarma: {date}.",
+  "history.export_pay": "1 EFHC öde",
+  "history.export_payment_required": "Sonraki dışa aktarma 1 EFHC tutarındadır.",
+  "history.export_busy": "Bir dosya zaten hazırlanıyor. Lütfen bekleyin.",
+  "history.export_insufficient_funds": "Dışa aktarma için yeterli EFHC yok.",
+  "history.reason.journal_export": "Kayıt dışa aktarma ücreti"
 }

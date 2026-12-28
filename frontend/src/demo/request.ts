@@ -3,8 +3,11 @@
  * Keep the ordinary request timeout intact, matching only exact GET exports.
  */
 export function demoRequestTimeoutMs(url: string, method = "GET"): number {
-  const path = new URL(url, "https://invalid.example").pathname;
+  const parsed = new URL(url, "https://invalid.example");
+  const path = parsed.pathname;
   const operation = method.toUpperCase();
+  if (operation === "POST" && path === "/api/profile/history/export-ticket") return 250_000;
+  if (operation === "POST" && path === "/api/admin/logs/export-ticket" && parsed.searchParams.get("delivery") === "telegram") return 1_040_000;
   return (operation === "GET" && (
     path === "/api/admin/logs/export.csv" || path === "/api/admin/logs/export.xlsx"
   )) || (operation === "POST" && path === "/api/admin/logs/export-ticket")

@@ -709,5 +709,18 @@
   "profile.avatar_crop_horizontal": "Orizzontale",
   "profile.avatar_crop_vertical": "Verticale",
   "profile.avatar_restore_default": "Avatar predefinito",
-  "profile.username_saved": "Nome salvato"
+  "profile.username_saved": "Nome salvato",
+  "history.export_telegram_wait": "Attendi il file su Telegram.",
+  "history.export_telegram_sent": "Il file è stato inviato su Telegram.",
+  "history.export_too_large": "Il file originale supera 50 MB. Restringi i filtri del registro.",
+  "history.export_telegram_required": "Collega Telegram per ricevere il file.",
+  "history.export_telegram_rejected": "Telegram ha rifiutato il file. Controlla la chat del bot.",
+  "history.export_telegram_uncertain": "L’invio del file non è stato confermato. Controlla la chat del bot.",
+  "history.export_payment_title": "Esportazione a pagamento",
+  "history.export_payment_detail": "Costo: 1 EFHC. Prossima esportazione gratuita: {date}.",
+  "history.export_pay": "Paga 1 EFHC",
+  "history.export_payment_required": "La prossima esportazione costa 1 EFHC.",
+  "history.export_busy": "È già in preparazione un file. Attendi.",
+  "history.export_insufficient_funds": "Saldo EFHC insufficiente per pagare l’esportazione.",
+  "history.reason.journal_export": "Pagamento esportazione registro"
 }
