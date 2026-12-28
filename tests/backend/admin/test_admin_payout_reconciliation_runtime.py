@@ -233,10 +233,10 @@ async def test_finalized_predecessor_resume_no_gap_and_late_head(monkeypatch):
     monkeypatch.setattr(receipt, "decode_jetton_body", lambda *a, **k:
         SimpleNamespace(query_id=1, atomic=1000000000, sender=SENDER))
     direct_args = {k: v for k, v in args.items() if k != "valid_until"}
-    assert await original_direct(**direct_args, budget=receipt.PayoutReadBudget()) == RECEIPT
+    assert await original_direct(**direct_args, budget=receipt.PayoutReadBudget(receipt.monotonic())) == RECEIPT
     receiver_tx["finality"] = "pending"
     with pytest.raises(ValueError, match="finalized"):
-        await original_direct(**direct_args, budget=receipt.PayoutReadBudget())
+        await original_direct(**direct_args, budget=receipt.PayoutReadBudget(receipt.monotonic()))
 
 
 async def test_network_reconciliation_registered_in_existing_scheduler_only():
