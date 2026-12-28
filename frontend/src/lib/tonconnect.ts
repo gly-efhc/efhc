@@ -52,6 +52,14 @@ export class TonConnectUserRejectedError extends Error {
   }
 }
 
+// Raised only before the official SDK sendTransaction is invoked.
+export class TonConnectNotDispatchedError extends Error {
+  constructor(cause: unknown) {
+    super(cause instanceof Error ? cause.message : "TONCONNECT_NOT_DISPATCHED");
+    this.name = "TonConnectNotDispatchedError";
+  }
+}
+
 // Only the SDK's concrete UserRejectsError or the exact RPC response code
 // qualifies as an explicit refusal. Message text is presentation-only.
 export function isExplicitTonConnectRpcRejection(error: unknown): boolean {
@@ -289,9 +297,13 @@ export async function sendTonConnectTransaction(
 ): Promise<{ boc: string | null; traceId: string | null }> {
   const request = tx as { network?: unknown } | null;
   const connected = wallet as { account?: { chain?: unknown } } | null;
-  requireGenesisTransactionNetwork(
-    request?.network, connected?.account?.chain,
-  );
+  try {
+    requireGenesisTransactionNetwork(
+      request?.network, connected?.account?.chain,
+    );
+  } catch (error) {
+    throw new TonConnectNotDispatchedError(error);
+  }
   let out: unknown;
   try {
     out = await tonConnectUI.sendTransaction(tx as Parameters<TonConnectUI["sendTransaction"]>[0]);

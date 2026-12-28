@@ -55,13 +55,22 @@ export const AdminWithdrawApproveRequestSchema = z.object({
   comment_auto_translated: z.boolean().optional(),
 }).strict();
 
-export const AdminWithdrawPayoutRejectionRequestSchema = z.object({
-  wallet_outcome: z.literal("user_rejected"),
-  wallet_rejection_code: z.literal(300),
+const payoutRejectionIdentity = {
   payout_ref: z.string().min(1).max(128),
   query_id: z.string().regex(/^[1-9][0-9]{0,19}$/),
   sender_wallet_address: z.string().min(1).max(255),
-}).strict();
+};
+export const AdminWithdrawPayoutRejectionRequestSchema = z.discriminatedUnion("wallet_outcome", [
+  z.object({
+    ...payoutRejectionIdentity,
+    wallet_outcome: z.literal("user_rejected"),
+    wallet_rejection_code: z.literal(300),
+  }).strict(),
+  z.object({
+    ...payoutRejectionIdentity,
+    wallet_outcome: z.literal("client_not_dispatched"),
+  }).strict(),
+]);
 
 export const AdminWithdrawPayoutReserveRequestSchema = z.object({
   sender_wallet_address: z.string().nullable().optional(),

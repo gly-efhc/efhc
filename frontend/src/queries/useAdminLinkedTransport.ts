@@ -98,7 +98,10 @@ export function useAdminLinkedTransport() {
   const { mutateAsync } = useMutation({
     mutationFn: (request: AdminLinkedRequest) =>
       adminLinkedRequest<unknown>(request),
-    onSuccess: async () => {
+    onSuccess: async (_result, request) => {
+      // The payout reservation is not a balance mutation. Do not delay or
+      // replace the authenticated wallet context before its Send command.
+      if (request.method === "POST" && /^\/admin\/withdrawals\/[^/]+\/payout-reserve$/.test(request.path)) return;
       await queryClient.invalidateQueries({
         predicate: query => ["admin-linked", "syncSnapshot", "panels", "exchangePreview", "ranks", "profile", "browser-shop"].includes(String(query.queryKey[0])),
       });

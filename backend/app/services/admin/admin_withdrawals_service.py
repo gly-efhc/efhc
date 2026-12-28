@@ -73,7 +73,7 @@ from app.services.transactions_service import (
     credit_user_from_bank_nocommit,
     debit_user_to_bank_nocommit,
 )
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from app.crud.admin import admin_withdrawals_crud as crud
 from app.crud import scheduler_maintenance_crud as progress_crud
 from sqlalchemy.engine import Result
@@ -370,19 +370,28 @@ class WithdrawalApproveRequest(BaseModel):
 
 
 class WithdrawalPayoutRejectionRequest(BaseModel):
-    """Explicit TonConnect user refusal for one exact, current reservation.
+    """Authenticated terminal pre-send outcome for one exact reservation.
 
-    This is an authenticated Admin client signal, not independent TON proof.
-    Timeout, transport failures and unsigned legacy claims cannot use it.
+    A wallet refusal requires RPC code 300. A proven local non-dispatch
+    event is distinct; unknown outcomes after wallet invocation cannot use it.
     """
 
     model_config = ConfigDict(extra="forbid", strict=True)
-    wallet_outcome: Literal["user_rejected"]
-    wallet_rejection_code: Literal[300]
+    wallet_outcome: Literal["user_rejected", "client_not_dispatched"]
+    wallet_rejection_code: Literal[300] | None = None
     query_id: str = Field(pattern=r"^[1-9][0-9]{0,19}$")
     payout_ref: str = Field(min_length=1, max_length=128)
     sender_wallet_address: str = Field(min_length=1, max_length=255)
     idempotency_key: str = Field(min_length=1, max_length=128)
+
+    @model_validator(mode="after")
+    def _validate_wallet_outcome(self) -> WithdrawalPayoutRejectionRequest:
+        if self.wallet_outcome == "user_rejected":
+            if self.wallet_rejection_code != 300:
+                raise ValueError("WITHDRAW_PAYOUT_EVIDENCE_INVALID")
+        elif "wallet_rejection_code" in self.model_fields_set:
+            raise ValueError("WITHDRAW_PAYOUT_EVIDENCE_INVALID")
+        return self
 
 
 class BonusAwardProcessRequest(BaseModel):
@@ -1442,12 +1451,11 @@ class WithdrawalsService:
         db: AsyncSession, *, withdrawal_id: int,
         req: WithdrawalPayoutRejectionRequest, admin: AdminUser,
     ) -> dict[str, Any]:
-        """Release only a current unsigned attempt on explicit client refusal.
+        """Release the exact unsigned attempt on refusal or proven non-dispatch.
 
-        Admin authorization plus the exact immutable intent binds this callback.
-        The TonConnect client attests refusal; the server cannot independently
-        authenticate the wallet's encrypted RPC response. No absence-of-chain-
-        evidence, expiry, generic error, or historical claim can cause release.
+        Admin authorization and immutable intent bind the client attestation.
+        No absence-of-chain-evidence, expiry, generic post-dispatch error or
+        historical claim can cause release.
         """
         RBAC.require_role(admin, AdminRole.MODERATOR)
         row = (await crud.lock_payout_evidence(db, {"wid": withdrawal_id})).fetchone()
@@ -1505,18 +1513,23 @@ class WithdrawalsService:
                     "ik": ik, "ref": ref}, SCHEMA_CORE=SCHEMA_CORE)
         if int(getattr(released, "rowcount", 0) or 0) != 1:
             raise EfhcConflictError("WITHDRAWAL_PAYOUT_RESERVATION_RACE")
+        wallet_refusal = req.wallet_outcome == "user_rejected"
+        outcome_meta = {"wallet_rejection_code": 300, "source": "tonconnect_admin_client"} if wallet_refusal else {
+            "wallet_outcome": "client_not_dispatched", "source": "admin_client_pre_dispatch",
+        }
         await AdminLogger.write(
             db, actor_global_id=admin.global_id, admin_id=admin.id,
-            action="WITHDRAWAL_PAYOUT_ATTEMPT_REJECTED", entity="withdrawal",
-            entity_id=withdrawal_id,
-            meta={"query_id": req.query_id, "idempotency_key": ik, "payout_ref": ref,
-                  "wallet_rejection_code": 300, "source": "tonconnect_admin_client"},
+            action="WITHDRAWAL_PAYOUT_ATTEMPT_REJECTED" if wallet_refusal else "WITHDRAWAL_PAYOUT_CLIENT_NOT_DISPATCHED",
+            entity="withdrawal", entity_id=withdrawal_id,
+            meta={"query_id": req.query_id, "idempotency_key": ik, "payout_ref": ref, **outcome_meta},
             required=True,
         )
         await crud.delete_payout_progress(db, progress_key)
         await db.commit()
         return {"ok": True, "status": WithdrawalStatus.PENDING, "reserved": False,
-                "safe_to_send": False, "evidence_only": True, "wallet_rejection_recorded": True,
+                "safe_to_send": False, "evidence_only": True,
+                "wallet_rejection_recorded": wallet_refusal,
+                "client_not_dispatched_recorded": not wallet_refusal,
                 "query_id": req.query_id, "request_id": withdrawal_id, "payout_ref": None,
                 "tx_hash": None}
 

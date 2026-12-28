@@ -124,3 +124,17 @@ test("Only a precise TonConnect refusal reports rejection; unknown results remai
   assert.match(rejection, /value\.tx_hash !== null[\s\S]*?String\(value\.request_id\) !== String\(item\.id\)[\s\S]*?value\.query_id !== reservation\.query_id/);
   assert.match(rejection, /throw new Error\("WITHDRAWAL_PAYOUT_EVIDENCE_INVALID"\);[\s\S]*?noteServerReservation\(item\.id, false\)/);
 });
+
+test("payout reservation does not invalidate the wallet context; definite pre-dispatch errors restore the attempt", () => {
+  const transport = read("queries/useAdminLinkedTransport.ts");
+  const page = read("pages/admin/withdrawals.tsx");
+  const sdk = read("lib/tonconnect.ts");
+  const reserve = transport.slice(transport.indexOf("onSuccess: async"), transport.indexOf("return useCallback", transport.indexOf("onSuccess: async")));
+  assert.ok(reserve.indexOf("payout-reserve") < reserve.indexOf("invalidateQueries"));
+  assert.match(reserve, /payout-reserve[^\n]*return;/);
+  const flow = page.slice(page.indexOf("async function executeWalletPayout"), page.indexOf("async function payWithWallet"));
+  assert.match(flow, /validateServerPayoutAttempt[\s\S]*?bindEfhcWithdrawPayoutIntent[\s\S]*?catch \(error\)[\s\S]*?submitPayoutRejection\(item, reservation, "client_not_dispatched"\)[\s\S]*?sendTransaction\(boundTx\)/);
+  assert.match(flow, /reservation\.reserved && reservation\.safe_to_send/);
+  assert.match(flow, /error instanceof TonConnectNotDispatchedError/);
+  assert.match(sdk, /requireGenesisTransactionNetwork\([\s\S]*?throw new TonConnectNotDispatchedError\(error\);[\s\S]*?tonConnectUI\.sendTransaction\(/);
+});
