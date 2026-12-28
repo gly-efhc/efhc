@@ -874,3 +874,34 @@ async def test_energy_deficit_naturally_recovers_without_efhc_debit(db_session, 
         WHERE idempotency_key IN ('energy-deficit-rejected','energy-deficit-empty')
     """))).scalar_one() == 0
     await db_session.rollback()
+
+
+@pytest.mark.asyncio
+async def test_admin_bonus_aggregate_does_not_return_personal_rows(db_session):
+    from app.services.admin.admin_bonus_service import AdminBonusesService
+    from app.services.transactions_service import credit_user_bonus_from_bank
+
+    first = await _seed_control_bank_and_owner(db_session, tg_id=None)
+    second = await _seed_control_bank_and_owner(db_session, tg_id=None)
+    await db_session.commit()
+    for owner, amount, reason, key in (
+        (first, Decimal("0.01000000"), "task_bonus:aggregate", "aggregate-a"),
+        (second, Decimal("0.10000000"), "referral_active_unit", "aggregate-b"),
+    ):
+        await credit_user_bonus_from_bank(
+            db_session, global_id=owner, amount=amount, reason=reason,
+            idempotency_key=key,
+        )
+
+    aggregate = await AdminBonusesService.list_activity(
+        db_session, summary_only=True, limit=1,
+    )
+    ordinary = await AdminBonusesService.list_activity(db_session)
+    assert aggregate.summary == ordinary.summary
+    assert aggregate.summary.total_count == 2
+    assert Decimal(aggregate.summary.total_amount) == Decimal("0.11000000")
+    assert aggregate.items == []
+    assert len(ordinary.items) == 2
+    personal = await AdminBonusesService.list_activity(db_session, global_id=first)
+    assert len(personal.items) == 1
+    assert personal.items[0].global_id == f"{first:010d}"

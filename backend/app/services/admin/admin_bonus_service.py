@@ -96,6 +96,7 @@ class AdminBonusesService:
         date_to: datetime | None = None,
         limit: int = 100,
         offset: int = 0,
+        summary_only: bool = False,
     ) -> AdminBonusActivity:
         """Вернуть статистику и историю из активных источников бонусов."""
 
@@ -118,7 +119,8 @@ class AdminBonusesService:
         list_params["limit"] = safe_limit
         list_params["offset"] = safe_offset
 
-        rows = (await crud.read_activity_items(db, list_params)).mappings().all()
+        # Aggregate-only analytics must not fetch any individual transactions.
+        rows = [] if summary_only else (await crud.read_activity_items(db, list_params)).mappings().all()
 
         labels = {
             "tasks": "Задания",
