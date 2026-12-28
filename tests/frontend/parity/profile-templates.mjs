@@ -300,12 +300,23 @@ export async function verifyProfileSquareControls(args){
    const material=await more.evaluate(button=>{
     const expected=document.createElement("span");
     expected.style.backgroundColor="var(--efhc-user-soft-inset,color-mix(in srgb,#000000 95%,var(--efhc-ct-accent) 5%))";
+    expected.style.border="1px solid rgba(var(--efhc-ct-accent-rgb), .31)";
     button.parentElement.append(expected);
-    try{return {actual:getComputedStyle(button).backgroundColor,expected:getComputedStyle(expected).backgroundColor,image:getComputedStyle(button).backgroundImage};}
-    finally{expected.remove();}
+    try{
+     const applied=getComputedStyle(button),target=getComputedStyle(expected);
+     return {actual:applied.backgroundColor,expected:target.backgroundColor,image:applied.backgroundImage,
+      rim:[applied.borderTopColor,applied.borderRightColor,applied.borderBottomColor,applied.borderLeftColor],
+      width:[applied.borderTopWidth,applied.borderRightWidth,applied.borderBottomWidth,applied.borderLeftWidth],
+      style:[applied.borderTopStyle,applied.borderRightStyle,applied.borderBottomStyle,applied.borderLeftStyle],
+      expectedRim:target.borderTopColor};
+    } finally{expected.remove();}
    });
    assert.equal(material.actual,material.expected,theme+" actual Balance load-more backing");
    assert.equal(material.image,"none",theme+" no extra gradient");
+   console.log("BALANCE_LOAD_MORE_FRAME",theme,JSON.stringify(material));
+   assert.deepEqual(material.rim,Array(4).fill(material.expectedRim),theme+" all four borders inherit the selected CT");
+   assert.deepEqual(material.width,Array(4).fill("1px"),theme+" exact 1px border");
+   assert.deepEqual(material.style,Array(4).fill("solid"),theme+" continuous border");
    await page.locator('[data-profile-tab="profile"]').click();
    await page.locator('[data-profile-content="profile"]').waitFor({state:'visible'});
   }
