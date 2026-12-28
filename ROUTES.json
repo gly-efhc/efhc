@@ -592,6 +592,9 @@
     ],
     "/withdraw/{request_id}/cancel": [
       "POST"
+    ],
+    "/shopfront/intent-abort": [
+      "POST"
     ]
   },
   "test_adapter": {
