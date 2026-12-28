@@ -212,17 +212,17 @@ async def test_admin_order_analytics_only_confirmed_currency_evidence(
                     (global_id,purpose,asset,amount_asset_d8,efhc_amount_d8,status,
                      idempotency_key,payload,to_address,external_tx_hash,created_at,expires_at,updated_at)
                 VALUES (:owner,'shop_external',:asset,:amount,10,:state,
-                        :key,:key,:receiver,:tx,NOW(),NOW()+interval '1 hour',NOW())
+                        :key,:payload,:receiver,:tx,NOW(),NOW()+interval '1 hour',NOW())
                 RETURNING id
-            """), {"owner": owner, "asset": asset, "amount": value, "state": state,
-                   "key": "intent-" + tx_hash[0], "receiver": "0:" + "22" * 32, "tx": tx_hash})).scalar_one()
+            """), {"owner": owner, "asset": asset, "amount": Decimal(value), "state": state,
+                   "key": "intent-" + tx_hash[0], "payload": "intent-" + tx_hash[0], "receiver": "0:" + "22" * 32, "tx": tx_hash})).scalar_one()
             await db.execute(text("""
                 INSERT INTO efhc_core.shop_orders(global_id,type,status,quantity_efhc,expected_amount,
                     tx_hash,idempotency_key,extra,created_at,updated_at)
                 VALUES (:owner,'EFHC','PAID_AUTO',10,:amount,:tx,:key,
                     jsonb_build_object('payment_method',CAST(:asset AS text),'intent_id',CAST(:iid AS text)),
                     NOW(),NOW())
-            """), {"owner": owner,"amount": value,"tx": tx_hash,"key": "order-"+tx_hash[0],
+            """), {"owner": owner,"amount": Decimal(value),"tx": tx_hash,"key": "order-"+tx_hash[0],
                    "asset": asset,"iid": iid})
         await db.execute(text("""
             INSERT INTO efhc_core.shop_orders(global_id,type,status,expected_amount,idempotency_key,extra,created_at,updated_at)
@@ -235,7 +235,7 @@ async def test_admin_order_analytics_only_confirmed_currency_evidence(
                 INSERT INTO efhc_core.efhc_transfers_log(global_id,amount,direction,balance_type,reason,idempotency_key,meta)
                 VALUES (:owner,:amount,'debit',:bal,'shop:EFHC_VIP_NFT',:key,
                     '{"item_code":"EFHC_VIP_NFT","qty":1}' )
-            """), {"owner": owner,"amount": amount,"bal": bal,"key": "order-vip:"+bal})
+            """), {"owner": owner,"amount": Decimal(amount),"bal": bal,"key": "order-vip:"+bal})
         result = (await admin_order_status_counters(db))["analytics"]
         assert result["confirmed_count"] == 3
         assert result["packages_count"] == 2
