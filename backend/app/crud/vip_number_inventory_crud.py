@@ -21,6 +21,9 @@ OCCUPIED_KEY = STOCK_KEY + ".occupied"
 BITSET_BYTES = 1250  # 10,000 bits; base64 is 1668 chars, within varchar(2048).
 OBSERVATION_KEY = "scheduler.vip_collection.observation"
 CUSTODY_WALLET = "0:4795616959ff5c3eac1dae7db7cc56ee55eec34c3ac90ba52f8086a40d79a0e0"
+# OWNER Q1417: canonical Admin NFT #0113 is protected stock, even when
+# NFT-based Admin authentication is disabled. This never grants Admin access.
+RESERVED_ADMIN_NFT_ITEM = "EQDvvZCMEs5WIOrdO4r-F9NmsyEU5HyVN0uo1yfAqLG3qyLj"
 _NUMBER = re.compile(r"(?!0000)[0-9]{4}")
 
 
@@ -32,12 +35,13 @@ class VipNumberStock:
 
 
 def admin_nft_addresses() -> set[str]:
-    """Use exact configured Admin NFT item identities, never the wallet role."""
-    return {
+    """Sale-only protected NFT item identities; never an RBAC authorization."""
+    configured = {
         parse_ton_address(str(value).strip()).raw
         for value in (getattr(get_settings(), "TON_ADMIN_NFT_IDS", []) or [])
         if str(value).strip()
     }
+    return configured | {parse_ton_address(RESERVED_ADMIN_NFT_ITEM).raw}
 
 
 async def lock_number(db: AsyncSession, number: str) -> None:

@@ -836,7 +836,7 @@ export default function AdminShopPage() {
     : shopView === "vip-input"
       ? "Магазин · Управление номерами VIP NFT"
       : shopView === "vip-map"
-        ? "Магазин · Карта номеров VIP NFT"
+        ? "Карта номеров VIP NFT"
         : "Магазин · Товары и цены";
 
   return (
@@ -922,11 +922,13 @@ export default function AdminShopPage() {
                       <option value="not-listed">Не выставленные</option>
                     </AdminThemedSelect>
                   ) : null}
-                  {(["json", "csv", "xlsx"] as const).map(format => (
-                    <Button key={format} variant="secondary" disabled={!restored || vipMapExporting || !(selectedGlobalId ? scopedVipMap : occupiedVipNumbers)} onClick={() => void exportVipNumberMap(format)}>
-                      Карта {format.toUpperCase()}
-                    </Button>
-                  ))}
+                  <div className="efhc-admin-vip-number-map_exports">
+                    {(["json", "csv", "xlsx"] as const).map(format => (
+                      <Button key={format} variant="secondary" disabled={!restored || vipMapExporting || !(selectedGlobalId ? scopedVipMap : occupiedVipNumbers)} onClick={() => void exportVipNumberMap(format)}>
+                        {format.toUpperCase()}
+                      </Button>
+                    ))}
+                  </div>
                 </div>
                 <div className="efhc-admin-vip-number-map_grid" role="list" aria-label="Карта номеров EFHC VIP NFT">{vipNumberMapPage.map((entry) => (<div key={entry.number} role="listitem" data-vip-number-state={entry.state} title={entry.owner ? `${adminGlobalIdCaption(entry.owner)}${publicRecipientAddress(entry.deliveryWallet) ? ` · ${publicRecipientAddress(entry.deliveryWallet)}` : ""}` : entry.state}><button type="button" className="w-full min-w-0 flex flex-col items-center justify-center" disabled={saving || loading || !editableVipMapItem(entry)} aria-label={`${entry.number} — ${entry.state === "available" ? "доступен" : entry.state === "unavailable" ? "недоступен" : entry.state === "occupied" ? "занят" : "не выставлен"}`} onClick={() => void toggleVipMapNumber(entry)}><strong>{entry.number}</strong><small>{entry.state === "available" ? "✓" : entry.state === "occupied" ? `занят${entry.owner ? ` · ${adminGlobalIdCaption(entry.owner)}` : ""}` : entry.state === "unavailable" ? "✕" : "—"}</small></button></div>))}</div>
                 <div className="efhc-admin-vip-number-map_pager"><Button variant="secondary" disabled={vipMapPage <= 0} onClick={() => setVipMapPage((page) => Math.max(0, page - 1))}>Предыдущие 100</Button><span>{vipNumberMap.length ? `${vipMapPage * 100 + 1}–${Math.min(vipNumberMap.length, vipMapPage * 100 + 100)} из ${vipNumberMap.length}` : "Нет номеров"}</span><Button variant="secondary" disabled={(vipMapPage + 1) * 100 >= vipNumberMap.length} onClick={() => setVipMapPage((page) => page + 1)}>Следующие 100</Button></div>
