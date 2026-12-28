@@ -99,7 +99,7 @@ async def fetch_profile_history_rows(
                      ELSE NULL END AS executed_at,
                 NULL::text AS panel_public_id
             FROM efhc_core.withdraw_requests w
-            WHERE w.global_id = :global_id
+            WHERE w.global_id = :global_id AND w.status <> 'CANCELED'
 
         ), categorized AS (
             SELECT unified.*,
