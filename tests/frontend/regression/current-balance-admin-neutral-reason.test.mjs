@@ -30,6 +30,9 @@ test("neutral EFHC labels have explicit translations in all supported dictionari
     }
     assert.notEqual(dict["history.reason.efhc_credit"], dict["history.reason.efhc_debit"]);
   }
+  const brazil = JSON.parse(fs.readFileSync(new URL("../../../frontend/src/lib/portuguese-brazil.json", import.meta.url), "utf8"));
+  assert.equal(brazil["history.reason.efhc_credit"], "Crédito de EFHC");
+  assert.equal(brazil["history.reason.efhc_debit"], "Débito de EFHC");
   const ru = JSON.parse(fs.readFileSync(new URL("ru.json", root), "utf8"));
   assert.equal(ru["history.reason.efhc_credit"], "Начисление EFHC");
   assert.equal(ru["history.reason.efhc_debit"], "Списание EFHC");
