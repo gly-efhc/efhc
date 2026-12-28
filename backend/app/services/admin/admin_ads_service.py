@@ -24,6 +24,7 @@ from app.services.ads.provider_registry import (
     PENDING_PROVIDER_DESCRIPTORS,
     TON_PROVIDER_CODES,
     get_descriptor,
+    is_pending_integration,
 )
 from app.crud.admin import admin_ads_crud as crud
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -146,8 +147,10 @@ async def save_provider(
     descriptor = get_descriptor(code)
     row = await _get_or_create_row(db, descriptor.code)
 
-    if enabled is not None:
-        row.enabled = bool(enabled) and descriptor.code not in PENDING_PROVIDER_DESCRIPTORS
+    if is_pending_integration(descriptor):
+        row.enabled = False
+    elif enabled is not None:
+        row.enabled = bool(enabled)
     if priority is not None:
         if int(priority) < 0:
             raise ValueError("INVALID_PRIORITY")
@@ -281,10 +284,16 @@ async def test_provider(
     """Configuration/SDK/request test без EFHCb reward и без ad_session payout."""
 
     config = await load_provider_config(db, code)
-    adapter = get_provider_adapter(code)
     normalized_mode = str(mode or "configuration").strip().lower()
-    configured = adapter.is_configured(config)
-    eligible, reason = adapter.is_eligible(config, context, surface="miniapp")
+    if normalized_mode not in {"configuration", "sdk", "request"}:
+        raise ValueError("UNKNOWN_TEST_MODE")
+    unavailable = is_pending_integration(config.descriptor)
+    adapter = None if unavailable else get_provider_adapter(code)
+    configured = config.is_configured() if adapter is None else adapter.is_configured(config)
+    eligible, reason = (
+        (False, "NOT_SUPPORTED") if adapter is None
+        else adapter.is_eligible(config, context, surface="miniapp")
+    )
     result: dict[str, Any] = {
         "provider": code,
         "mode": normalized_mode,
@@ -293,8 +302,10 @@ async def test_provider(
         "reason": reason,
         "verification_level": config.verification_level,
     }
-    if normalized_mode == "configuration":
-        pass
+    if adapter is None:
+        result["status"] = "NOT_SUPPORTED"
+    elif normalized_mode == "configuration":
+        result["status"] = "CONFIGURATION_VALID" if configured else "NOT_CONFIGURED"
     elif normalized_mode == "sdk":
         if not eligible:
             result["status"] = reason or ("NOT_CONFIGURED" if not configured else "NOT_SUPPORTED")
@@ -327,7 +338,7 @@ async def test_provider(
             except Exception as exc:
                 result["status"] = adapter.normalize_error(exc)
             else:
-                result["status"] = "HEALTHY"
+                result["status"] = "READY_FOR_CLIENT_SDK_TEST"
                 # Секреты из config сюда никогда не копируются; только публичный provider payload.
                 result["public_config"] = dict(prepared.public_config)
     else:
@@ -337,11 +348,9 @@ async def test_provider(
         await crud.read_provider_config(db, code)
     ).scalar_one_or_none()
     if row is not None:
-        if result.get("status") in {"HEALTHY", "READY_FOR_CLIENT_SDK_TEST"} or (normalized_mode == "configuration" and configured):
-            row.health_status = "healthy"
-            row.last_success_at = datetime.now(tz=UTC)
-            row.last_error_code = None
-        elif result.get("status"):
+        if unavailable:
+            row.health_status = "unknown"
+        elif result.get("status") not in {"CONFIGURATION_VALID", "READY_FOR_CLIENT_SDK_TEST"}:
             row.health_status = "degraded"
             row.last_error_at = datetime.now(tz=UTC)
             row.last_error_code = str(result["status"])[:64]

@@ -35,3 +35,48 @@ async def test_daily_provider_report_upsert_and_rollback(integration_session_fac
         assert result.impressions == 120
         assert result.revenue_usd == Decimal("0.24")
         await db.delete(result)
+
+
+async def test_unintegrated_providers_cannot_be_enabled_or_reported_healthy(db_session):
+    from app.integrations.ads.base import AdContext
+    from app.integrations.ads.registry import get_provider_adapter
+    from app.models.ads_models import AdProviderConfig
+    from app.services.ads.provider_registry import get_descriptor
+    from app.services.admin import admin_ads_service
+
+    for code in ("tads", "mybid", "gigapub", "cleanads", "adloop", "adsun"):
+        descriptor = get_descriptor(code)
+        saved = await admin_ads_service.save_provider(
+            db_session, code=code, admin_global_id=10001, enabled=True,
+            public_config={field: "configured" for field in descriptor.required_public_fields},
+        )
+        assert saved["enabled"] is False
+        assert saved["configuration_status"] == "NOT_SUPPORTED"
+        assert saved["health"] == "not_integrated"
+        with pytest.raises(ValueError, match="UNKNOWN_PROVIDER"):
+            get_provider_adapter(code)
+        result = await admin_ads_service.test_provider(
+            db_session, code=code, admin_global_id=10001,
+            context=AdContext(app_language="ru"), mode="configuration",
+        )
+        assert result["status"] == "NOT_SUPPORTED"
+        assert result["eligible"] is False
+        row = (await db_session.execute(
+            select(AdProviderConfig).where(AdProviderConfig.code == code)
+        )).scalar_one()
+        assert row.enabled is False
+        assert row.health_status != "healthy"
+
+    await admin_ads_service.save_provider(
+        db_session, code="adsgram", admin_global_id=10001,
+        enabled=True, public_config={"reward_block_id": "123"},
+    )
+    result = await admin_ads_service.test_provider(
+        db_session, code="adsgram", admin_global_id=10001,
+        context=AdContext(app_language="ru"), mode="configuration",
+    )
+    assert result["status"] == "CONFIGURATION_VALID"
+    row = (await db_session.execute(
+        select(AdProviderConfig).where(AdProviderConfig.code == "adsgram")
+    )).scalar_one()
+    assert row.health_status != "healthy"

@@ -40,7 +40,7 @@ from app.services.ads.config_service import (
     load_all_provider_configs,
     load_provider_config,
 )
-from app.services.ads.provider_registry import PRODUCTION_PROVIDER_CODES
+from app.services.ads.provider_registry import RUNTIME_PROVIDER_CODES
 from app.services.tasks_service import confirm_ad_view_and_credit
 from app.crud import ads_manager_crud as crud
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -402,11 +402,11 @@ def _candidate_codes(
     test_mode: bool,
 ) -> list[str]:
     ordered = [item.code for item in configs]
-    production = [code for code in ordered if code in PRODUCTION_PROVIDER_CODES]
+    production = [code for code in ordered if code in RUNTIME_PROVIDER_CODES]
     if test_mode and bool(getattr(settings, "ADS_BUILTIN_TIMER_ENABLED", False)):
         production.append("builtin_timer")
     if policy.primary_provider:
-        result = [policy.primary_provider]
+        result = [policy.primary_provider] if policy.primary_provider in production else []
         if policy.fallback_enabled:
             result.extend(code for code in production if code != policy.primary_provider)
         return result
@@ -424,7 +424,7 @@ def _provider_supports_format(config: ProviderRuntimeConfig, required_format: st
         "rewarded_popup": frozenset({"monetag"}),
         "interstitial_video": frozenset({"richads", "adexium"}),
         "task_reward": frozenset({"admaven"}),
-        "rewarded_video": frozenset({"adsgram", "tads", "mybid"}),
+        "rewarded_video": frozenset({"adsgram"}),
     }
     allowed = aliases.get(value)
     return config.code in allowed if allowed is not None else value in config.descriptor.capabilities
@@ -910,6 +910,8 @@ async def client_complete(
     if not provider:
         raise AdManagerError("NO_FILL", status_code=409)
     cfg = await load_provider_config(db, provider)
+    if provider not in RUNTIME_PROVIDER_CODES and provider != "builtin_timer":
+        raise AdManagerError("NOT_SUPPORTED", status_code=409)
     adapter = get_provider_adapter(provider)
     # OWNER: the isolated Genesis TEST accepts standard AdsGram SDK completion.
     # This is explicitly weaker than independent provider evidence and cannot
@@ -1011,6 +1013,8 @@ async def provider_postback(
         session, frozenset({"provider_selected", "loading", "shown", "completed", "verified"})
     )
     cfg = await load_provider_config(db, code)
+    if code not in RUNTIME_PROVIDER_CODES and code != "builtin_timer":
+        raise AdManagerError("NOT_SUPPORTED", status_code=403)
     adapter = get_provider_adapter(code)
     verification = await adapter.verify_callback(cfg, dict(payload or {}), session_id=session.session_id)
     await _append_event(

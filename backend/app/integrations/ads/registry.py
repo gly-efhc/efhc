@@ -10,9 +10,7 @@ from app.integrations.ads.adsgram import AdsGramAdapter
 from app.integrations.ads.base import ProviderAdapter
 from app.integrations.ads.builtin_timer import BuiltinTimerAdapter
 from app.integrations.ads.monetag import MonetagAdapter
-from app.integrations.ads.mybid import MyBidAdapter
 from app.integrations.ads.richads import RichAdsAdapter
-from app.integrations.ads.tads import TadsAdapter
 
 ADAPTERS: Final[dict[str, ProviderAdapter]] = {
     "adsgram": AdsGramAdapter(),
@@ -20,8 +18,6 @@ ADAPTERS: Final[dict[str, ProviderAdapter]] = {
     "richads": RichAdsAdapter(),
     "admaven": AdMavenAdapter(),
     "adexium": AdexiumAdapter(),
-    "tads": TadsAdapter(),
-    "mybid": MyBidAdapter(),
     "builtin_timer": BuiltinTimerAdapter(),
 }
 

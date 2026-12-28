@@ -13,8 +13,6 @@ const adapters: Record<string, AdProviderClientAdapter> = {
   richads: richadsClientAdapter,
   admaven: admavenClientAdapter,
   adexium: adexiumClientAdapter,
-  tads: unsupportedProviderAdapter("tads"),
-  mybid: unsupportedProviderAdapter("mybid"),
   builtin_timer: builtinTimerClientAdapter,
 };
 

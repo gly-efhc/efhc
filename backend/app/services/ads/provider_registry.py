@@ -168,6 +168,13 @@ PRODUCTION_PROVIDER_CODES: Final[tuple[str, ...]] = (
 )
 
 
+# Historical provider codes remain available for reports. Only verified runtime
+# adapters participate in mediation; incomplete integrations are not adapters.
+UNAVAILABLE_PROVIDER_CODES: Final[frozenset[str]] = frozenset({"tads", "mybid"})
+RUNTIME_PROVIDER_CODES: Final[tuple[str, ...]] = tuple(
+    code for code in PRODUCTION_PROVIDER_CODES if code not in UNAVAILABLE_PROVIDER_CODES
+)
+
 # The approved Admin catalog is independent of historical/runtime providers.
 # Pending cards are configuration only; no SDK or reward authority is implied.
 PENDING_PROVIDER_DESCRIPTORS: Final[dict[str, ProviderDescriptor]] = {
@@ -242,3 +249,9 @@ def get_descriptor(code: str) -> ProviderDescriptor:
         return PROVIDER_DESCRIPTORS[key]
     except KeyError as exc:
         raise ValueError("UNKNOWN_PROVIDER") from exc
+
+
+def is_pending_integration(descriptor: ProviderDescriptor) -> bool:
+    return descriptor.official_contract_status in {
+        "CABINET_CONTRACT_REQUIRED", "PENDING_RUNTIME_INTEGRATION",
+    }

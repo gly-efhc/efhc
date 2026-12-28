@@ -193,6 +193,7 @@ function healthLabel(value: string): string {
     circuit_open: "Временно пропускается",
     probe: "Проверяется после паузы",
     unknown: "Ещё не проверен",
+    not_integrated: "Не подключён",
   };
   return map[String(value || "").toLowerCase()] || "Статус не определён";
 }
@@ -422,7 +423,7 @@ export default function AdminAdsPage() {
                     </span>
                   </div>
 
-                  <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={edit.enabled} disabled={selected.contract_status === "PENDING_RUNTIME_INTEGRATION"} onChange={(e) => setEdit({ ...edit, enabled: e.target.checked })} />Включить сервис</label>
+                  <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={edit.enabled} disabled={["PENDING_RUNTIME_INTEGRATION", "CABINET_CONTRACT_REQUIRED"].includes(selected.contract_status)} onChange={(e) => setEdit({ ...edit, enabled: e.target.checked })} />Включить сервис</label>
 
                   <div className="grid gap-3" data-admin-ads-api-connection-panel={selected.code} data-admin-flat-group="true">
                     {publicFields.map((field) => (
