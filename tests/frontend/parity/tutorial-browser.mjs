@@ -1,5 +1,7 @@
 import {localPagesBase} from './pages-base.mjs';
-import {settingsStorageKey} from './storage-contract.mjs';
+import {settingsStorageKey,sourceStorageKey} from './storage-contract.mjs';
+const demoScopeKey=sourceStorageKey('../../../frontend/src/demo/session.ts','DEMO_SCOPE_KEY');
+const credentialStorageKey=sourceStorageKey('../../../frontend/src/lib/auth-session.ts','STORAGE_KEY');
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import {createRequire} from 'node:module';
@@ -174,7 +176,7 @@ try{
    const newcomer=await guest.newPage();
    await newcomer.goto(base,{waitUntil:"domcontentloaded"});
    const welcome=newcomer.locator('[data-tutorial-active="welcome"]');
-   await welcome.waitFor({state:"visible",timeout:30000}).catch(async error=>{console.error("TEST_GUEST_TUTORIAL_NOT_VISIBLE",{issued,authenticatedReads,state:await newcomer.evaluate(()=>({path:location.pathname,shell:document.documentElement.dataset.efhcShell,scope:sessionStorage.getItem("efhc.demo.session.scope.v1"),credentialPresent:!!sessionStorage.getItem("efhc.auth.session.v1"),active:document.querySelector("[data-tutorial-active]")?.getAttribute("data-tutorial-active")}))});throw error;});
+   await welcome.waitFor({state:"visible",timeout:30000}).catch(async error=>{console.error("TEST_GUEST_TUTORIAL_NOT_VISIBLE",{issued,authenticatedReads,state:await newcomer.evaluate(({scopeKey,credentialKey})=>({path:location.pathname,shell:document.documentElement.dataset.efhcShell,scope:sessionStorage.getItem(scopeKey),credentialPresent:!!sessionStorage.getItem(credentialKey),active:document.querySelector("[data-tutorial-active]")?.getAttribute("data-tutorial-active")}),{scopeKey:demoScopeKey,credentialKey:credentialStorageKey})});throw error;});
    assert.ok(issued>=1&&authenticatedReads>=1,"guest bootstrap must actually issue and verify a credential");
    assert.match(await welcome.innerText(),/1\/44/);
    const guideButton=welcome.getByRole("button",{name:"Начать обучение",exact:true});
