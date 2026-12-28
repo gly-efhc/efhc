@@ -16,7 +16,7 @@ ROOT = Path(os.environ.get('EFHC_READ_CONTRACT_ROOT', Path(__file__).resolve().p
 
 def handler(filename, name, values):
     tree = ast.parse((ROOT / filename).read_text())
-    fn = next(n for n in tree.body if isinstance(n, ast.AsyncFunctionDef) and n.name == name)
+    fn = next(n for n in tree.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)) and n.name == name)
     fn.decorator_list = []
     fn.args.defaults = [ast.Constant(None) for _ in fn.args.defaults]
     fn.args.kw_defaults = [ast.Constant(None) if v is not None else None for v in fn.args.kw_defaults]
@@ -148,37 +148,55 @@ class ProfileExportDownloads(unittest.IsolatedAsyncioTestCase):
 
         with TemporaryDirectory() as directory:
             for extension, payload, media in (
-                ("csv", b"amount\n100\n", "text/csv"),
-                ("xlsx", b"PK\x03\x04test", "application/test"),
+                ("csv", b"amount\\n100\\n", "text/csv"),
+                ("xlsx", b"PK\\x03\\x04test", "application/test"),
             ):
                 with self.subTest(extension=extension):
                     store = ProfileExportDownloadStore(ttl=0.5)
                     path = Path(directory) / f"history.{extension}"
                     path.write_bytes(payload)
-                    ticket = store.issue(path, f"EFHC_all_2026-11-27.{extension}", media)
-                    fn = handler("profile_history_routes.py", "profile_history_export_download", {
+                    claim = SimpleNamespace(global_id=88, claim_id="a"*64, paid=False)
+                    ticket = store.issue(path, f"EFHC_all_2026-11-27.{extension}", media, claim=claim)
+                    # Real handler and stream. Isolate the persistence boundary here;
+                    # the transaction and actual settlement run in PostgreSQL CI.
+                    transitions = []
+                    async def transition(given, before, after):
+                        self.assertIs(given, claim)
+                        self.assertEqual(before, transitions[-1][1] if transitions else "pending")
+                        transitions.append((before, after))
+                        return True
+
+                    # Store cleanup normally invokes the persistence callback.
+                    async def release_claim(given):
+                        self.assertIs(given, claim)
+                    import sys
+                    sys.modules[store.__class__.__module__]._release_expired_claim = release_claim
+                    values = {
                         "_PROFILE_EXPORT_DOWNLOADS": store, "asyncio": asyncio,
                         "HTTPException": HTTPError,
+                        "ExportFile": lambda path, filename, media_type: SimpleNamespace(path=path, filename=filename, media_type=media_type),
                         "Response": lambda **kw: SimpleNamespace(**kw),
                         "StreamingResponse": lambda stream, **kw: SimpleNamespace(stream=stream, **kw),
-                        "BackgroundTask": lambda close, handle: lambda: close(handle),
-                        "_close_profile_export": lambda handle: asyncio.to_thread(handle.close),
-                    })
+                        "transition_export_claim": transition,
+                    }
+                    handler("profile_history_routes.py", "_profile_headers", values)
+                    handler("profile_history_routes.py", "_profile_file_response", values)
+                    fn = handler("profile_history_routes.py", "profile_history_export_download", values)
                     for _ in range(2):
                         head = await fn(SimpleNamespace(method="HEAD"), ticket)
                         self.assertEqual(head.headers["Content-Length"], str(len(payload)))
-                    for _ in range(3):
-                        response = await fn(SimpleNamespace(method="GET"), ticket)
-                        self.assertEqual(response.headers["Cache-Control"], "private, no-store")
-                        self.assertEqual(response.headers["Content-Type"], media)
-                        self.assertEqual(b"".join([chunk async for chunk in response.stream]), payload)
-                        await response.background()
-                        self.assertTrue(path.exists())
+                    self.assertEqual(transitions, [])
+                    response = await fn(SimpleNamespace(method="GET"), ticket)
+                    self.assertEqual(transitions, [("pending", "sending")])
+                    self.assertEqual(response.headers["Cache-Control"], "private, no-store")
+                    self.assertEqual(response.headers["Content-Type"], media)
+                    self.assertEqual(b"".join([chunk async for chunk in response.stream]), payload)
+                    self.assertEqual(transitions, [("pending", "sending"), ("sending", "sent")])
+                    self.assertFalse(path.exists())
                     with self.assertRaises(HTTPError) as denied:
                         await fn(SimpleNamespace(method="GET"), ticket)
                     self.assertEqual(denied.exception.status_code, 404)
-                    await asyncio.sleep(0.6)
-                    self.assertFalse(path.exists())
+                    await asyncio.sleep(0)
 
     async def test_expired_download_and_pending_capacity(self):
         from tempfile import TemporaryDirectory

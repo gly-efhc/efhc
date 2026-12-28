@@ -9,7 +9,7 @@ from app import models as models_pkg
 from app.models.base import Base
 
 EXPECTED_SCHEMAS = frozenset({"efhc_core", "efhc_admin"})
-EXPECTED_TABLE_COUNT = 59
+EXPECTED_TABLE_COUNT = 60
 ALEMBIC_SCHEMA = "efhc_core"
 ALEMBIC_TABLE = "alembic_version"
 

@@ -6,14 +6,11 @@ from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from secrets import token_hex
 
-from sqlalchemy import select
-from sqlalchemy.dialects.postgresql import insert
-
 from app.core.database_core import db_session
+from app.crud import journal_export_crud as checkpoint_crud
 from app.models.journal_export_models import UserJournalExportCheckpoint
 from app.services import transactions_service as bank
 
-_CHECKPOINT = UserJournalExportCheckpoint
 _LEASE = timedelta(minutes=5)
 _FREE_PERIOD = timedelta(days=30)
 _COST = Decimal("1.00000000")
@@ -53,7 +50,7 @@ def _next_free(row: UserJournalExportCheckpoint) -> datetime | None:
 
 async def read_export_policy(global_id: int) -> tuple[bool, datetime | None]:
     async with db_session() as db:
-        row = await db.get(_CHECKPOINT, global_id)
+        row = await checkpoint_crud.read_checkpoint(db, global_id)
         next_free = _next_free(row) if row is not None else None
         return next_free is None or next_free <= datetime.now(UTC), next_free
 
@@ -93,27 +90,9 @@ async def _release(db, row: UserJournalExportCheckpoint) -> None:
     row.state = "rejected"
 
 
-async def _lock_checkpoint(db, global_id: int, now: datetime) -> UserJournalExportCheckpoint:
-    stmt = insert(_CHECKPOINT).values(
-        global_id=global_id, last_free_at=None, claim_id=token_hex(16),
-        state="rejected", lease_until=now, paid=False,
-        reserved_bonus=_ZERO, reserved_main=_ZERO,
-    ).on_conflict_do_nothing(index_elements=[_CHECKPOINT.global_id])
-    await db.execute(stmt)
-    return (await db.execute(
-        select(_CHECKPOINT).where(_CHECKPOINT.global_id == global_id).with_for_update()
-    )).scalar_one()
-
-
 async def _recover_owner_expired(global_id: int, now: datetime) -> None:
     async with db_session() as db, db.begin():
-        row = (await db.execute(
-            select(_CHECKPOINT).where(
-                _CHECKPOINT.global_id == global_id,
-                _CHECKPOINT.state.in_(("pending", "sending", "uncertain")),
-                _CHECKPOINT.lease_until <= now,
-            ).with_for_update()
-        )).scalar_one_or_none()
+        row = await checkpoint_crud.lock_expired_checkpoint(db, global_id, now)
         if row is not None:
             await _release(db, row)
 
@@ -125,7 +104,7 @@ async def claim_user_export(
     now = now or datetime.now(UTC)
     await _recover_owner_expired(global_id, now)
     async with db_session() as db, db.begin():
-        row = await _lock_checkpoint(db, global_id, now)
+        row = await checkpoint_crud.lock_checkpoint(db, global_id, now, token_hex(16))
         if row.state in {"pending", "sending", "uncertain"}:
             if row.lease_until > now:
                 raise ExportBusy("JOURNAL_EXPORT_BUSY")
@@ -176,13 +155,7 @@ async def claim_user_export(
 
 async def transition_export_claim(claim: ExportClaim, before: str, after: str) -> bool:
     async with db_session() as db, db.begin():
-        row = (await db.execute(
-            select(_CHECKPOINT).where(
-                _CHECKPOINT.global_id == claim.global_id,
-                _CHECKPOINT.claim_id == claim.claim_id,
-                _CHECKPOINT.state == before,
-            ).with_for_update()
-        )).scalar_one_or_none()
+        row = await checkpoint_crud.lock_claim_state(db, claim.global_id, claim.claim_id, before)
         if row is None:
             return False
         if after == "sent":
@@ -202,21 +175,13 @@ async def recover_expired_export_reserves(limit: int = 100) -> int:
     """Bounded recovery of abandoned, unconfirmed reservations."""
     now = datetime.now(UTC)
     async with db_session() as db, db.begin():
-        keys = (await db.execute(
-            select(_CHECKPOINT.global_id, _CHECKPOINT.claim_id)
-            .where(_CHECKPOINT.state.in_(("pending", "sending", "uncertain")), _CHECKPOINT.lease_until <= now)
-            .order_by(_CHECKPOINT.lease_until).limit(limit)
-        )).all()
+        keys = await checkpoint_crud.expired_claim_keys(db, now, limit)
     recovered = 0
     for global_id, claim_id in keys:
         async with db_session() as db, db.begin():
-            row = (await db.execute(
-                select(_CHECKPOINT).where(
-                    _CHECKPOINT.global_id == global_id, _CHECKPOINT.claim_id == claim_id,
-                    _CHECKPOINT.state.in_(("pending", "sending", "uncertain")),
-                    _CHECKPOINT.lease_until <= now,
-                ).with_for_update(skip_locked=True)
-            )).scalar_one_or_none()
+            row = await checkpoint_crud.lock_expired_checkpoint(
+                db, global_id, now, claim_id=claim_id, skip_locked=True,
+            )
             if row is not None:
                 await _release(db, row)
                 recovered += 1
