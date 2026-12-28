@@ -13,7 +13,6 @@ import { AdminSectionCard } from "../../components/admin/AdminSectionCard";
 import { AdminKpiCard } from "../../components/admin/AdminDashboardUiKit";
 import { AdminDecimalText } from "../../components/admin/AdminDecimalText";
 import { fitAdminLabel } from "../../components/admin/fitAdminLabel";
-import { AdminSettingsCard } from "../../components/admin/AdminSettingsCard";
 import { Button } from "../../components/ui/Button";
 import { AdminShopPriceTable, type PriceField } from "../../features/admin/AdminShopPriceTable";
 import { useT } from "../../hooks/useT";
@@ -37,7 +36,6 @@ import {
   ADMIN_USERS_RESOLVE_PROVIDER_PATH,
 } from "../../lib/api/generated/adminSeams";
 import { adminUiErrorMessage } from "../../lib/adminError";
-import { ApiError } from "../../lib/api";
 import { useAdminPageGlobalIdSelection } from "../../hooks/admin/useAdminPageGlobalIdSelection";
 import { useAdminLinkedTransport } from "../../queries/useAdminLinkedTransport";
 import { dbIdFromApi, type DbId } from "../../types/db-id";
@@ -197,13 +195,6 @@ function ownerShopCatalogPositions(catalog: CatalogItem[]): CatalogItem[] {
   return [...packages, custom, vip];
 }
 
-function parseVipNumbers(value: string): { numbers: string[]; invalid: string[] } {
-  const tokens = value.split(/[\s,;]+/).map((token) => token.trim()).filter(Boolean);
-  const invalid = tokens.filter((token) => !/^\d{4}$/.test(token) || token === "0000");
-  const numbers = Array.from(new Set(tokens.filter((token) => /^\d{4}$/.test(token) && token !== "0000"))).sort();
-  return { numbers, invalid };
-}
-
 function vipNumberFromCatalog(item: CatalogItem, baseCode: string): string {
   const code = catalogCode(item);
   if (!["EFHC_VIP_NFT_ANY", "EFHC_VIP_NFT"].includes(baseCode)) return "";
@@ -263,7 +254,6 @@ export default function AdminShopPage() {
   const [orderSearchInput, setOrderSearchInput] = useState("");
 
   const [activeTab, setActiveTab] = useState<"catalog" | "orders" | null>(null);
-  const [vipInventory, setVipInventory] = useState({available: "", unavailable: ""});
   const [vipMapFilter, setVipMapFilter] = useState<"all" | "available" | "unavailable" | "occupied" | "not-listed">("all");
   const [vipMapSearch, setVipMapSearch] = useState("");
   const [vipMapPage, setVipMapPage] = useState(0);
@@ -588,51 +578,9 @@ export default function AdminShopPage() {
     }
   }
 
-  async function saveVipNumberLists() {
-    if (!catalogReady || !vipProduct?.id || !occupiedVipNumbers || saving) return;
-    const baseCode = catalogCode(vipProduct);
-    const available = parseVipNumbers(vipInventory.available);
-    const unavailable = parseVipNumbers(vipInventory.unavailable);
-    const invalid = [...available.invalid, ...unavailable.invalid];
-    if (invalid.length) { setMessage("Неверные номера: " + invalid.slice(0,5).join(", ")); return; }
-    if (available.numbers.some(number => unavailable.numbers.includes(number))) { setMessage("Один номер не может быть одновременно доступным и недоступным."); return; }
-    const occupied = new Set(occupiedVipNumbers);
-    for (const row of catalog) if (isOwnedVipNumberItem(row)) {
-      const number = vipNumberFromCatalog(row, baseCode);
-      if (number) occupied.add(number);
-    }
-    const candidates = [...available.numbers.map(number => ({number, status: "live"})), ...unavailable.numbers.map(number => ({number, status: "hidden"}))].filter(({number}) => !occupied.has(number));
-    setSaving(true);
-    setMessage(null);
-    let excluded = available.numbers.length + unavailable.numbers.length - candidates.length;
-    try {
-      for (const {number, status} of candidates) {
-        const aliases = catalog.filter(item => item.item_type.trim().toUpperCase() === "NFT_VIP_NUMBER" && vipNumberFromCatalog(item, baseCode) === number);
-        if (aliases.length > 1) { excluded++; continue; }
-        const existing = aliases[0];
-        if (!existing || !["live", "hidden"].includes(statusOf(existing))) { excluded++; continue; }
-        const code = catalogCode(existing);
-        try {
-          if (statusOf(existing) !== status) await adminApiRequest(ADMIN_SHOP_ITEMS_STATUS_PATH, "POST", { idempotencyKey: newIdempotencyKey(), body: { code, status } });
-        } catch (e: unknown) {
-          if (!(e instanceof ApiError) || !["VIP_NUMBER_ALREADY_SOLD", "VIP_NUMBER_NOT_AVAILABLE", "VIP_NUMBER_RESERVED"].includes((e.payload as {detail?: string})?.detail || "")) throw e;
-          excluded++;
-        }
-      }
-      await loadCatalog("live");
-      setMessage("Списки номеров сохранены. Исключено недоступных: " + excluded + ".");
-    } catch (e: unknown) {
-      setMessage(adminUiErrorMessage(e, t));
-      // Earlier separately saved inventory rows may have completed; show actual server state.
-      await loadCatalog("live");
-    } finally {
-      setSaving(false);
-    }
-  }
-
   const ownerCatalog = useMemo(() => ownerShopCatalogPositions(catalog), [catalog]);
   const requestedShopView = Array.isArray(router.query.view) ? router.query.view[0] : router.query.view;
-  const shopView = requestedShopView === "vip-input" || requestedShopView === "vip-map" ? requestedShopView : "products";
+  const shopView = requestedShopView === "vip-input" || requestedShopView === "vip-map" ? "vip-map" : "products";
   const vipProduct = ownerCatalog.find((item) => String(item.item_type || "").trim().toUpperCase() === "NFT_VIP") || null;
 
   const ordersWindow = useAdminListWindow(orders, "shop-orders");
@@ -792,21 +740,7 @@ export default function AdminShopPage() {
     };
   }, [selectedGlobalId, shopView]);
 
-  useEffect(() => {
-    if (shopView !== "vip-input" || !vipProduct || !catalogReady) return;
-    const baseCode = catalogCode(vipProduct);
-    const inStock: string[] = [];
-    const outOfStock: string[] = [];
-    for (const row of catalog) {
-      if (row.item_type.trim().toUpperCase() !== "NFT_VIP_NUMBER") continue;
-      const number = vipNumberFromCatalog(row, baseCode);
-      if (!number || !["live", "hidden"].includes(statusOf(row))) continue;
-      (statusOf(row) === "live" ? inStock : outOfStock).push(number);
-    }
-    setVipInventory({available: inStock.sort().join("\n"), unavailable: outOfStock.sort().join("\n")});
-  }, [shopView, catalog, vipProduct, catalogReady]);
-
-  function openShopView(view: "products" | "vip-input" | "vip-map") {
+  function openShopView(view: "products" | "vip-map") {
     const query = view === "products" ? {} : { view };
     void router.push({ pathname: "/admin/shop", query }, undefined, { shallow: true });
   }
@@ -833,11 +767,9 @@ export default function AdminShopPage() {
 
   const pageTitle = activeTab === "orders"
     ? "Аналитика заказов"
-    : shopView === "vip-input"
-      ? "Магазин · Управление номерами VIP NFT"
-      : shopView === "vip-map"
-        ? "Карта номеров VIP NFT"
-        : "Магазин · Товары и цены";
+    : shopView === "vip-map"
+      ? "Карта доступности VIP NFT"
+      : "Магазин · Товары и цены";
 
   return (
     <AdminPage title={pageTitle} compactNavigation backHref="/admin" refreshBusy={loading || saving}
@@ -852,9 +784,8 @@ export default function AdminShopPage() {
       {activeTab === "catalog" ? (
         <div className="space-y-4" data-admin-shop-composition="15-fixed-plus-custom-plus-one-vip-owner-catalog">
           <div className="space-y-2" data-admin-shop-navigation="true">
-            <div className="grid grid-cols-3 gap-2" role="navigation" aria-label="Подстраницы Магазина">
+            <div className="grid grid-cols-2 gap-2" role="navigation" aria-label="Подстраницы Магазина">
               <Button variant={shopView === "products" ? undefined : "secondary"} onClick={() => openShopView("products")}>Товары</Button>
-              <Button variant={shopView === "vip-input" ? undefined : "secondary"} onClick={() => openShopView("vip-input")} aria-label="Управление номерами">Номера</Button>
               <Button variant={shopView === "vip-map" ? undefined : "secondary"} onClick={() => openShopView("vip-map")} aria-label="Карта номеров">Карта</Button>
             </div>
             {message ? <div data-notification data-admin-feedback="notice" className="text-sm" role="status">{message}</div> : null}
@@ -870,22 +801,6 @@ export default function AdminShopPage() {
                 onActivity={saveCatalogActivity}
               />
             </AdminSectionCard>
-          ) : null}
-
-          {shopView === "vip-input" ? (
-            <AdminSettingsCard
-              title="Управление номерами EFHC VIP NFT"
-            >
-              {vipProduct?.id != null ? (
-                <>
-                  <div className="grid gap-3 md:grid-cols-2" data-admin-shop-vip-input-page="v231">
-                    <label className="grid gap-1"><span className="text-xs text-[color:var(--tg-hint)]">Сделать доступными</span><textarea className="efhc-input min-h-[260px] font-mono" value={vipInventory.available} onChange={(e) => setVipInventory((prev) => ({ ...prev, available: e.target.value }))} placeholder={"0001\n0002\n0123"} /></label>
-                    <label className="grid gap-1"><span className="text-xs text-[color:var(--tg-hint)]">Сделать недоступными</span><textarea className="efhc-input min-h-[260px] font-mono" value={vipInventory.unavailable} onChange={(e) => setVipInventory((prev) => ({ ...prev, unavailable: e.target.value }))} placeholder={"0007\n0042\n9999"} /><small className="text-xs text-[color:var(--tg-hint)]">Номера сохраняются в карте, но не показываются покупателю.</small></label>
-                  </div>
-                  <div className="mt-3 flex flex-wrap gap-2"><Button onClick={() => void saveVipNumberLists()} disabled={saving || !catalogReady || !occupiedVipNumbers}>{saving ? t("admin.working") : "Сохранить списки номеров"}</Button><Button variant="secondary" onClick={() => openShopView("vip-map")}>Открыть карту номеров</Button></div>
-                </>
-              ) : <TelegramEmptyState title="VIP NFT загружается" detail="Обновите каталог, если карточка VIP NFT ещё не получена." />}
-            </AdminSettingsCard>
           ) : null}
 
           {shopView === "vip-map" ? (

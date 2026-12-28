@@ -49,14 +49,17 @@ test("The map changes only listed editable numbers, uses the shared status write
   await toggleVipMapNumber(entry);
   assert.equal(calls.length, 2);
   assert.match(page, /await loadCatalog\("live"\)/);
-  assert.match(page, /setVipInventory\(\{available: inStock\.sort\(\)\.join/);
+  assert.doesNotMatch(page, /saveVipNumberLists|setVipInventory|parseVipNumbers/);
   assert.match(page, /onClick=\{\(\) => void toggleVipMapNumber\(entry\)\}/);
 });
 
 
 test("OWNER VIP map keeps compact ten columns and three equal export controls", () => {
   const css = readFileSync(new URL("../../../frontend/src/styles/globals.css", import.meta.url), "utf8");
-  assert.match(page, /\? "Карта номеров VIP NFT"/);
+  assert.match(page, /\? "Карта доступности VIP NFT"/);
+  assert.match(page, /requestedShopView === "vip-input" \|\| requestedShopView === "vip-map" \? "vip-map" : "products"/);
+  assert.match(page, /grid grid-cols-2 gap-2" role="navigation" aria-label="Подстраницы Магазина"/);
+  assert.doesNotMatch(page, /openShopView\("vip-input"\)|Управление номерами VIP NFT|data-admin-shop-vip-input-page/);
   assert.doesNotMatch(page, /Магазин · Карта номеров VIP NFT/);
   assert.match(page, /efhc-admin-vip-number-map_exports[\s\S]*?\["json", "csv", "xlsx"\][\s\S]*?\{format\.toUpperCase\(\)\}/);
   assert.match(css, /\.efhc-admin-vip-number-map_exports\{[^}]*grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
