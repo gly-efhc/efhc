@@ -74,9 +74,16 @@ async def test_user_download_owner_scope_and_shared_one_daily_checkpoint(
     monkeypatch.setattr(profile_routes, "_PROFILE_EXPORT_DOWNLOADS", store)
     owner_headers = {"Authorization": "Bearer user-fixture"}
     async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
-        path = f"/profile/history/export-ticket?category=all&format=csv&global_id={other_id:010d}"
+        legacy_path = f"/profile/history/export-ticket?category=all&format=csv&global_id={other_id:010d}"
+        path = legacy_path + "&delivery=browser"
         assert (await client.post(path)).status_code == 401
         assert calls == []
+        legacy = await client.post(legacy_path, headers=owner_headers)
+        assert legacy.status_code == 409
+        assert legacy.json()["detail"] == "JOURNAL_EXPORT_CLIENT_UPDATE_REQUIRED"
+        assert calls == []
+        async with integration_session_factory() as db:
+            assert await db.get(UserJournalExportCheckpoint, own_id) is None
         response = await client.post(path, headers=owner_headers)
         assert response.status_code == 200, response.text
         assert calls == [(own_id, "all")]
@@ -93,7 +100,7 @@ async def test_user_download_owner_scope_and_shared_one_daily_checkpoint(
             assert (await client.get(target, params={"ticket": ticket})).status_code == 404
             assert (await client.post(path, headers=owner_headers)).status_code == 402
             assert (await client.get("/profile/history/export.csv", headers=owner_headers)).status_code == 402
-            assert (await client.post(path + "&delivery=telegram", headers=owner_headers)).status_code == 402
+            assert (await client.post(legacy_path + "&delivery=telegram", headers=owner_headers)).status_code == 402
             assert calls == [(own_id, "all")]
             policy = await client.get("/profile/history/export-policy", headers=owner_headers)
             assert policy.json()["free"] is False
