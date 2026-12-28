@@ -7,6 +7,7 @@ from datetime import UTC, datetime, timedelta
 import io
 import json
 from types import SimpleNamespace
+from uuid import uuid4
 
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
@@ -58,21 +59,33 @@ def test_native_admin_ticket_protected_immutable_scoped_formats(monkeypatch):
 
     app = FastAPI()
     app.include_router(routes.router)
+    app.add_middleware(MonetaryIdempotencyMiddleware, path_prefixes=("/admin",))
     app.dependency_overrides[deps.get_db] = lambda: object()
     tickets = []
     owner = {"Authorization": "Bearer owner"}
     request = {"scope": "bank", "format": "csv", "rows": "100", "global_id": selected_id}
     with TestClient(app) as client:
+        def post_ticket(*, json, headers=None):
+            return client.post("/admin/logs/export-ticket", json=json,
+                               headers={**(headers or {}), "Idempotency-Key": str(uuid4())})
+
         try:
-            assert client.post("/admin/logs/export-ticket", json=request).status_code == 401
-            assert client.post("/admin/logs/export-ticket", json=request,
+            for scope in ("bank", "panels", "reports", "bonuses", "referrals",
+                          "withdrawals", "orders", "user_orders", "vip_issuance",
+                          "deposits", "vip_map"):
+                blocked = client.post("/admin/logs/export-ticket",
+                                      json={**request, "scope": scope}, headers=owner)
+                assert blocked.status_code == 400
+                assert "Idempotency-Key header is required" in blocked.text
+            assert post_ticket(json=request).status_code == 401
+            assert post_ticket(json=request,
                                headers={"Authorization": "Bearer other"}).status_code == 403
             assert calls == []
-            assert client.post("/admin/logs/export-ticket", json={**request, "global_id": "42"},
+            assert post_ticket(json={**request, "global_id": "42"},
                                headers=owner).status_code == 422
-            assert client.post("/admin/logs/export-ticket", json={**request, "scope": "orders"},
+            assert post_ticket(json={**request, "scope": "orders"},
                                headers=owner).status_code == 422
-            assert client.post("/admin/logs/export-ticket", json={
+            assert post_ticket(json={
                 "scope": "vip_issuance", "format": "json", "rows": "all", "vip_status": "waiting",
             }, headers=owner).status_code == 422
             assert calls == []
@@ -80,8 +93,7 @@ def test_native_admin_ticket_protected_immutable_scoped_formats(monkeypatch):
                               params={"download_token": "Z" * 43}).status_code == 404
             for scope in ("bank", "panels"):
                 for file_format in ("csv", "json", "txt", "xlsx"):
-                    response = client.post("/admin/logs/export-ticket",
-                                           json={**request, "scope": scope, "format": file_format},
+                    response = post_ticket(json={**request, "scope": scope, "format": file_format},
                                            headers=owner)
                     assert response.status_code == 200, response.text
                     assert response.headers["cache-control"] == "private, no-store"
@@ -235,7 +247,7 @@ def test_native_admin_ticket_protected_immutable_scoped_formats(monkeypatch):
                 ("orders", None, [("6", "CANCELED"), ("5", "REJECTED")]),
                 ("user_orders", selected_id, [("6", "CANCELED")]),
             ):
-                response = client.post("/admin/logs/export-ticket", json={
+                response = post_ticket(json={
                     "scope": scope, "rows": "all", "format": "json", "global_id": gid,
                 }, headers=owner)
                 assert response.status_code == 200, response.text
@@ -249,9 +261,9 @@ def test_native_admin_ticket_protected_immutable_scoped_formats(monkeypatch):
                 tickets.remove(ticket)
 
             leak_wrong_owner = True
-            assert client.post("/admin/logs/export-ticket", json=request, headers=owner).status_code == 503
+            assert post_ticket(json=request, headers=owner).status_code == 503
             leak_wrong_owner = False
-            response = client.post("/admin/logs/export-ticket", json=request, headers=owner)
+            response = post_ticket(json=request, headers=owner)
             ticket = response.json()["ticket"]
             tickets.append(ticket)
             stored = store.lookup(ticket)

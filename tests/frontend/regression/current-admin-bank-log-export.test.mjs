@@ -31,7 +31,8 @@ test("native Admin download uses protected ticket, session checks and cancellati
   let current = true, cancelled = false, anchorClicks = 0, calls = 0, callbackValue = false;
   let responseOrigin = "https://api.example";
   let nativeRequest;
-  let expectedScope = "bank", expectedFormat = "csv";
+  let expectedScope = "bank", expectedFormat = "csv", expectedGlobalId = "0000000042";
+  let expectedFilename = "EFHC_bank_global_0000000042_2026-12-25.csv";
   const issuedKeys = new Set();
   const keyModule = { exports: {} };
   vm.runInNewContext(transpile("lib/idempotency.ts"), keyModule);
@@ -55,26 +56,22 @@ test("native Admin download uses protected ticket, session checks and cancellati
             assert.equal(url, "/admin/logs/export-ticket");
             assert.equal(method, "POST");
             assert.equal(options.beforeSend(), true);
-            assert.equal(options.body.global_id, "0000000042");
+            assert.equal(options.body.global_id, expectedGlobalId);
             assert.equal(options.body.scope, expectedScope);
             assert.equal(options.body.format, expectedFormat);
+            assert.match(options.idempotencyKey, /^[0-9a-f-]{36}$/i);
+            assert.equal(issuedKeys.has(options.idempotencyKey), false);
+            issuedKeys.add(options.idempotencyKey);
             if (expectedScope === "reports") {
-              assert.match(options.idempotencyKey, /^[0-9a-f-]{36}$/i);
-              assert.equal(issuedKeys.has(options.idempotencyKey), false);
-              issuedKeys.add(options.idempotencyKey);
               assert.equal(options.body.source, "bank");
               assert.equal(options.body.severity, "success");
               assert.equal(options.body.time, "day");
               assert.equal(options.body.rows, "all");
-            } else {
-              assert.equal(options.idempotencyKey, undefined);
             }
             if (cancelled) current = false;
             return { ok: true, url: responseOrigin + "/api/admin/logs/export-ticket",
               headers: { get: () => "application/json" },
-              json: async () => ({ ticket: token, filename: expectedScope === "reports"
-                ? `efhc-admin-safe-logs-global-0000000042-2026-12-25.${expectedFormat}`
-                : "EFHC_bank_global_0000000042_2026-12-25.csv" }),
+              json: async () => ({ ticket: token, filename: expectedFilename }),
             };
           }};
         case "../lib/idempotency": return keyModule.exports;
@@ -114,12 +111,42 @@ test("native Admin download uses protected ticket, session checks and cancellati
   expectedScope = "reports";
   for (const format of ["json", "csv", "txt", "xlsx"]) {
     expectedFormat = format;
+    expectedFilename = `efhc-admin-safe-logs-global-0000000042-2026-12-25.${format}`;
     assert.equal(await download({ scope: "reports", format, rows: "all", global_id: "0000000042", source: "bank", severity: "success", time: "day" }), "requested");
     assert.equal(nativeRequest.file_name, `efhc-admin-safe-logs-global-0000000042-2026-12-25.${format}`);
     assert.equal(nativeRequest.url, "https://api.example/api/admin/logs/export-download?download_token=" + token);
   }
   assert.equal(calls, 8);
-  assert.equal(issuedKeys.size, 4);
+  // All remaining native scope contracts already use this protected ticket;
+  // retain valid per-scope filenames and filters (no unsupported TXT).
+  const scopeCases = [
+    ["bank", "EFHC_bank_global_0000000042_", "0000000042", true],
+    ["panels", "EFHC_panels_global_0000000042_", "0000000042", true],
+    ["bonuses", "EFHC_bonus_0000000042_", "0000000042", false],
+    ["referrals", "EFHC_referrals_0000000042_", "0000000042", true],
+    ["withdrawals", "EFHC_withdrawals_global_0000000042_", "0000000042", true],
+    ["orders", "efhc-shop-orders-", null, false],
+    ["user_orders", "efhc-shop-orders-global-0000000042-", "0000000042", false],
+    ["vip_issuance", "efhc-vip-nft-issuance-global-0000000042-", "0000000042", true],
+    ["deposits", "efhc-direct-deposits-global-0000000042-", "0000000042", true],
+    ["vip_map", "efhc-vip-number-map-", null, false],
+  ];
+  let scopeAttempts = 0;
+  for (const [scope, prefix, globalId, txtAllowed] of scopeCases) {
+    expectedScope = scope;
+    expectedGlobalId = globalId;
+    for (const format of txtAllowed ? ["json", "csv", "txt", "xlsx"] : ["json", "csv", "xlsx"]) {
+      expectedFormat = format;
+      expectedFilename = prefix + "2026-12-25." + format;
+      assert.equal(await download({scope, format, rows:"all", global_id:globalId || undefined}), "requested");
+      assert.equal(nativeRequest.file_name, expectedFilename);
+      assert.equal(nativeRequest.url, "https://api.example/api/admin/logs/export-download?download_token=" + token);
+      scopeAttempts++;
+    }
+  }
+  assert.equal(scopeAttempts, 36);
+  assert.equal(calls, 8 + scopeAttempts);
+  assert.equal(issuedKeys.size, calls);
   assert.equal(anchorClicks, 0);
   const reports=read("pages/admin/reports.tsx"), shell=read("components/admin/AdminPage.tsx");
   assert.match(shell, /className="efhc-admin-shell grid gap-4"/);

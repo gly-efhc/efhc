@@ -46,7 +46,7 @@ export async function downloadNativeAdminLog(
     const response = await transportRawRequest(
       "/admin/logs/export-ticket", "POST", {
         headers: { "Content-Type": "application/json" },
-        ...(request.scope === "reports" ? { idempotencyKey: newIdempotencyKey() } : {}),
+        idempotencyKey: newIdempotencyKey(),
         beforeSend: confirmSession,
         signal: options.signal,
         body: { ...request, global_id: selectedGlobalId || null },
