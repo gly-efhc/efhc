@@ -50,3 +50,27 @@ test("Hub link cards keep position and visibility while their shared modal is op
   assert.match(geometry, /:has\(\[data-admin-hub-editor-modal\],\[data-admin-task-editor-portal\]\) > \.efhc-modal-sheet > \.efhc-modal-body \{[\s\S]*?padding:var\(--efhc-admin-ui-card-inset\)!important;/);
   assert.match(geometry, /\[data-admin-hub-link-copy\] :is\(strong,small\) \{[\s\S]*?overflow-wrap:anywhere/);
 });
+
+
+test("Admin Tasks keeps only the task list and compact controls without duplicated indicators", () => {
+  const page = read("frontend/src/pages/admin/tasks.tsx");
+  const css = read("frontend/src/styles/admin-theme03-canon.css");
+  assert.doesNotMatch(page, /AdminKpiCard|tasks-summary-|efhc-admin-task-minimal-title|data-admin-task-summary=/);
+  assert.match(page, /<AdminPage title="Задания"/);
+  assert.match(page, /<Button className="w-full" onClick=\{openCreate\}>Создать<\/Button>/);
+  assert.match(page, /data-admin-task-filters/);
+  assert.match(page, /data-admin-task-catalog/);
+  assert.match(css, /\.efhc-admin-task-minimal-section \{\s*margin-top:0;\s*padding:0;\s*border:0;/);
+});
+
+test("Admin Tasks card opens the existing editor while its separate menu retains all actions", () => {
+  const page = read("frontend/src/pages/admin/tasks.tsx");
+  const card = page.slice(page.indexOf("<article className=\"efhc-admin-task-minimal-row\""), page.indexOf("</article>"));
+  assert.match(card, /<button[\s\S]*?className="efhc-admin-task-minimal-open"[\s\S]*?onClick=\{\(\) => openEdit\(task.id\)\}[\s\S]*?<\/button>\s*<details/);
+  assert.doesNotMatch(card, />Изменить<|efhc-admin-task-minimal-edit/);
+  assert.match(card, /void toggleTask\(task\)/);
+  assert.match(card, /void confirmDelete\(task.id\)/);
+  assert.match(card, /task\.bonus_efhc/);
+  assert.match(card, /task\.performed_count/);
+  assert.match(page, /<Modal open=\{editorMode !== null\} onClose=\{closeEditor\}/);
+});

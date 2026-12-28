@@ -4,7 +4,6 @@ import React, { useEffect, useMemo, useState } from "react";
 
 import { AdminPage } from "../../components/admin/AdminPage";
 import { AdminListExpandControl, useAdminListWindow } from "../../components/admin/AdminListWindow";
-import { AdminKpiCard } from "../../components/admin/AdminDashboardUiKit";
 import {
   AdminTasksEditorPanel,
   type AdminTaskEditorItem,
@@ -91,13 +90,6 @@ export default function AdminTasksPage() {
     () => tasks.find((task) => task.id === selectedTaskId) || null,
     [selectedTaskId, tasks],
   );
-  const activeCount = useMemo(() => tasks.filter((task) => task.is_active && !taskExhausted(task)).length, [tasks]);
-  const completedTotal = useMemo(
-    () => tasks.reduce((total, task) => total + Math.max(0, task.performed_count || 0), 0),
-    [tasks],
-  );
-  const exhaustedCount = useMemo(() => tasks.filter(taskExhausted).length, [tasks]);
-
   async function loadTasks(nextCursor?: string | null, overrides?: { q?: string; active?: "all" | "active" | "inactive" }, readMode: "page" | "display-refresh" = "display-refresh"): Promise<void> {
     setLoading(true);
     setLoadError(null);
@@ -283,21 +275,9 @@ export default function AdminTasksPage() {
   return (
     <AdminPage title="Задания" compactNavigation backHref="/admin" onRefresh={() => loadTasks()} refreshBusy={loading || saving}>
       <div className="space-y-[14px]" data-admin-tasks-surface="minimal-v368" data-eam-family="EAM-ADMIN-018">
-        <div
-          className="efhc-admin-task-summary-kpis-v366"
-          data-admin-task-summary="withdrawals-compact-v366"
-          data-admin-task-summary-reference="EAM-ADMIN-015"
-        >
-          <AdminKpiCard instanceId="tasks-summary-total" eamFamily="EAM-ADMIN-018" visualPrimitive="ADMIN_SUMMARY_KPI" label="Заданий" value={tasks.length.toLocaleString("ru-RU")} tone="neutral" />
-          <AdminKpiCard instanceId="tasks-summary-active" eamFamily="EAM-ADMIN-018" visualPrimitive="ADMIN_SUMMARY_KPI" label="Активных" value={activeCount.toLocaleString("ru-RU")} tone="neutral" />
-          <AdminKpiCard instanceId="tasks-summary-completed" eamFamily="EAM-ADMIN-018" visualPrimitive="ADMIN_SUMMARY_KPI" label="Выполнено" value={completedTotal.toLocaleString("ru-RU")} tone="neutral" />
-          <AdminKpiCard instanceId="tasks-summary-exhausted" eamFamily="EAM-ADMIN-018" visualPrimitive="ADMIN_SUMMARY_KPI" label="Лимит исчерпан" value={exhaustedCount.toLocaleString("ru-RU")} tone="neutral" />
-        </div>
-
-        <section className="efhc-admin-task-minimal-section" data-admin-primitive="section" data-admin-task-minimal-section>
+        <section className="efhc-admin-task-minimal-section" data-admin-task-minimal-section aria-label="Список заданий">
           <div className="efhc-admin-task-minimal-head">
-            <div className="efhc-admin-task-minimal-title">Задания</div>
-            <Button onClick={openCreate}>Создать</Button>
+            <Button className="w-full" onClick={openCreate}>Создать</Button>
           </div>
 
           <div className="efhc-admin-task-minimal-filters" data-admin-task-filters>
@@ -332,23 +312,28 @@ export default function AdminTasksPage() {
               const statusTone = exhausted ? "warning" : task.is_active ? "active" : "inactive";
               return (
                 <article className="efhc-admin-task-minimal-row" key={String(task.id)} data-admin-task-row={String(task.id)} data-admin-primitive="card">
-                  <div className="efhc-admin-task-minimal-copy">
-                    <div className="efhc-admin-task-minimal-name">{adminTaskTemplateForRecord(task)?.adminLabel || task.title}</div>
-                    <div className="efhc-admin-task-minimal-meta">{task.bonus_efhc} EFHCb · выполнено {task.performed_count.toLocaleString("ru-RU")}</div>
-                  </div>
-                  <div className="efhc-admin-task-minimal-status">
-                    <TelegramStatusBadge label={statusLabel} tone={statusTone} dataStatus={exhausted ? "limit" : task.is_active ? "active" : "inactive"} />
-                  </div>
-                  <div className="efhc-admin-task-minimal-actions">
-                    <Button variant="secondary" className="efhc-admin-task-minimal-edit" onClick={() => openEdit(task.id)} disabled={saving}>Изменить</Button>
-                    <details className="efhc-admin-task-more">
-                      <summary className="efhc-admin-task-more-button" aria-label="Действия">⋮</summary>
-                      <div className="efhc-admin-task-more-menu">
-                        <button type="button" onClick={(event) => { event.currentTarget.closest("details")?.removeAttribute("open"); void toggleTask(task); }} disabled={saving}>{task.is_active ? "Отключить" : "Включить"}</button>
-                        <button className="danger" type="button" onClick={() => void confirmDelete(task.id)} disabled={saving}>Удалить</button>
-                      </div>
-                    </details>
-                  </div>
+                  <button
+                    type="button"
+                    className="efhc-admin-task-minimal-open"
+                    aria-label={`Открыть задание ${adminTaskTemplateForRecord(task)?.adminLabel || task.title}`}
+                    onClick={() => openEdit(task.id)}
+                    disabled={saving}
+                  >
+                    <span className="efhc-admin-task-minimal-copy">
+                      <span className="efhc-admin-task-minimal-name">{adminTaskTemplateForRecord(task)?.adminLabel || task.title}</span>
+                      <span className="efhc-admin-task-minimal-meta">{task.bonus_efhc} EFHCb · выполнено {task.performed_count.toLocaleString("ru-RU")}</span>
+                    </span>
+                    <span className="efhc-admin-task-minimal-status">
+                      <TelegramStatusBadge label={statusLabel} tone={statusTone} dataStatus={exhausted ? "limit" : task.is_active ? "active" : "inactive"} />
+                    </span>
+                  </button>
+                  <details className="efhc-admin-task-more">
+                    <summary className="efhc-admin-task-more-button" aria-label="Действия">⋮</summary>
+                    <div className="efhc-admin-task-more-menu">
+                      <button type="button" onClick={(event) => { event.currentTarget.closest("details")?.removeAttribute("open"); void toggleTask(task); }} disabled={saving}>{task.is_active ? "Отключить" : "Включить"}</button>
+                      <button className="danger" type="button" onClick={() => void confirmDelete(task.id)} disabled={saving}>Удалить</button>
+                    </div>
+                  </details>
                 </article>
               );
             })}
