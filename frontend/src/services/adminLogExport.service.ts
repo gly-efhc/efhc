@@ -1,6 +1,7 @@
 import { transportRawRequest } from "../data/transport";
 import { captureAdminSession, isAdminSessionCurrent } from "../lib/adminViewState";
 import { getTelegramWebApp } from "../lib/telegram";
+import { newIdempotencyKey } from "../lib/idempotency";
 
 export type AdminLogExportScope = "bank" | "panels";
 export type AdminLogExportFormat = "json" | "csv" | "txt" | "xlsx";
@@ -45,6 +46,7 @@ export async function downloadNativeAdminLog(
     const response = await transportRawRequest(
       "/admin/logs/export-ticket", "POST", {
         headers: { "Content-Type": "application/json" },
+        ...(request.scope === "reports" ? { idempotencyKey: newIdempotencyKey() } : {}),
         beforeSend: confirmSession,
         signal: options.signal,
         body: { ...request, global_id: selectedGlobalId || null },

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import csv
 from contextlib import asynccontextmanager
+from datetime import UTC, datetime, timedelta
 import io
 import json
 from types import SimpleNamespace
@@ -12,6 +13,7 @@ from fastapi.testclient import TestClient
 from openpyxl import load_workbook
 
 from app import deps
+from app.core.system_locks import MonetaryIdempotencyMiddleware
 from app.routes import admin_logs_routes as routes
 from app.services.admin import admin_native_log_export as native
 from app.services.admin import admin_native_export_adapters as adapters
@@ -137,6 +139,78 @@ def test_native_admin_ticket_protected_immutable_scoped_formats(monkeypatch):
             @asynccontextmanager
             async def no_database():
                 yield object()
+
+            # Reports use the deployed Admin-prefix middleware, not only the
+            # naked route. A protected ticket POST must carry an idempotency key.
+            now = datetime.now(UTC)
+
+            async def report_rows(_db, *, global_id, reason, limit, before):
+                assert global_id == selected_id and reason == "" and limit == 200 and before is None
+                entries = [
+                    ("6", "bank visible-ok token=not-for-export", "user_credit", now),
+                    ("5", "bank old-entry", "user_credit", now - timedelta(days=2)),
+                    ("4", "task other-source", "user_credit", now),
+                    ("3", "bank fail other-status", "user_credit", now),
+                ]
+                return SimpleNamespace(ok=True, next_cursor=None, items=[
+                    SimpleNamespace(id=ident, global_id=selected_id, reason=summary,
+                                    direction=direction, balance_type="main",
+                                    amount="1.00000000", created_at=created.isoformat())
+                    for ident, summary, direction, created in entries
+                ])
+
+            report_app = FastAPI()
+            report_app.include_router(routes.router)
+            report_app.add_middleware(MonetaryIdempotencyMiddleware, path_prefixes=("/admin",))
+            report_app.dependency_overrides[deps.get_db] = lambda: object()
+            report_request = {"scope": "reports", "format": "json", "rows": "all",
+                              "global_id": selected_id, "source": "bank",
+                              "severity": "success", "time": "day"}
+            with monkeypatch.context() as report_patch:
+                report_patch.setattr(native, "db_session", no_database)
+                report_patch.setattr(native, "list_transfers", report_rows)
+                with TestClient(report_app) as report_client:
+                    missing_key = report_client.post("/admin/logs/export-ticket", json=report_request,
+                                                     headers=owner)
+                    assert missing_key.status_code == 400
+                    assert "Idempotency-Key header is required" in missing_key.text
+                    assert report_client.post("/admin/logs/export-ticket", json=report_request,
+                                              headers={"Authorization": "Bearer other",
+                                                       "Idempotency-Key": "reports-denied"}).status_code == 403
+                    for file_format in ("json", "csv", "txt", "xlsx"):
+                        response = report_client.post("/admin/logs/export-ticket",
+                            json={**report_request, "format": file_format},
+                            headers={**owner, "Idempotency-Key": f"reports-{file_format}"})
+                        assert response.status_code == 200, response.text
+                        grant = response.json()
+                        assert grant["filename"].startswith(f"efhc-admin-safe-logs-global-{selected_id}-")
+                        assert grant["filename"].endswith("." + file_format)
+                        ticket = grant["ticket"]
+                        tickets.append(ticket)
+                        downloaded = report_client.get("/admin/logs/export-download",
+                                                       params={"download_token": ticket})
+                        assert downloaded.status_code == 200
+                        if file_format == "json":
+                            payload = downloaded.json()
+                            assert payload["count"] == 1
+                            assert [item["event_id"] for item in payload["items"]] == ["6"]
+                            assert payload["filters"] == {"source": "Банк", "severity": "Успешные", "time": "За сутки"}
+                            extracted = downloaded.text
+                        elif file_format == "xlsx":
+                            workbook = load_workbook(io.BytesIO(downloaded.content), read_only=True)
+                            try:
+                                extracted = "\n".join(str(value) for row in workbook.active.values for value in row)
+                            finally:
+                                workbook.close()
+                        else:
+                            extracted = downloaded.text
+                        assert "visible-ok" in extracted
+                        assert "not-for-export" not in extracted
+                        assert "old-entry" not in extracted
+                        assert "other-source" not in extracted
+                        assert "other-status" not in extracted
+                        store.release(ticket)
+                        tickets.remove(ticket)
 
             async def orders(_db, *, limit, cursor, item_type, global_id, include_export_snapshot):
                 assert limit == 200 and cursor is None and item_type is None
