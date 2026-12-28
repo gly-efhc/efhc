@@ -460,7 +460,7 @@ async def read_confirmed_order_analytics(db: AsyncSession):
               FROM candidate_orders o
               JOIN efhc_core.efhc_transfers_log e
                 ON e.global_id = o.global_id
-               AND e.idempotency_key IN (o.idempotency_key||':bonus',o.idempotency_key||':main')
+               AND e.idempotency_key IN (concat(o.idempotency_key, chr(58), 'bonus'),concat(o.idempotency_key, chr(58), 'main'))
              WHERE o.type = 'NFT'
                AND o.extra->>'payment_method' = 'EFHC'
                AND o.expected_amount > 0
@@ -474,8 +474,8 @@ async def read_confirmed_order_analytics(db: AsyncSession):
                    AND e.meta::jsonb->>'item_code' = o.extra->>'sku'
                    AND e.meta::jsonb->>'qty' = COALESCE(o.extra->>'request_quantity','1')
                    AND (
-                       (e.balance_type = 'bonus' AND e.idempotency_key = o.idempotency_key||':bonus')
-                       OR (e.balance_type = 'main' AND e.idempotency_key = o.idempotency_key||':main')
+                       (e.balance_type = 'bonus' AND e.idempotency_key = concat(o.idempotency_key, chr(58), 'bonus'))
+                       OR (e.balance_type = 'main' AND e.idempotency_key = concat(o.idempotency_key, chr(58), 'main'))
                    )
                ) IS TRUE
         ), paid AS (
