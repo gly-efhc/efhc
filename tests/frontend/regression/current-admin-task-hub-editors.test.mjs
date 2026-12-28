@@ -40,6 +40,10 @@ test("only the five exact legacy tasks recover their canonical form, with safe p
   assert.match(editor, /provider.enabled \|\| provider.code === form.adPrimaryProvider \|\| provider.contract_status === "PENDING_RUNTIME_INTEGRATION"/);
   assert.match(editor, /disabled=\{provider.contract_status === "PENDING_RUNTIME_INTEGRATION"\}/);
   assert.match(editor, /form.adPrimaryProvider && !providers.some/);
+  assert.doesNotMatch(editor, /adStartsAt|adEndsAt|datetime-local|Начало показа|Окончание показа/);
+  assert.match(editor, /delete clean.starts_at;[\s\S]*?delete clean.ends_at;/);
+  assert.match(editor, /Просмотров в сутки/);
+  assert.match(editor, /dailyLimit > 100/);
 });
 test("Hub link cards keep position and visibility while their shared modal is opaque, themed and padded", () => {
   const page = read("frontend/src/features/admin/AdminHubPage.tsx");
@@ -66,7 +70,7 @@ test("Admin Tasks mobile geometry uses the active React stylesheet and preserves
   assert.match(page, /data-admin-task-filters/);
   assert.match(page, /data-admin-task-catalog/);
   assert.match(css, /\[data-admin-tasks-surface\] \.efhc-admin-task-minimal-section \{[\s\S]*?padding:0!important;\s*border:0!important;/);
-  assert.match(css, /grid-template-areas:"name name" "meta status"/);
+  assert.match(css, /grid-template-areas:"name status" "meta meta"/);
   const chrome = [process.env.CHROME_BIN,"/usr/bin/google-chrome","/usr/bin/google-chrome-stable","/usr/bin/chromium","/usr/bin/chromium-browser"].find(p => p && existsSync(p));
   if (!chrome) {
     if (process.env.CI) assert.fail("ADM-06 rendered regression requires the native Chromium executable");
@@ -76,12 +80,47 @@ test("Admin Tasks mobile geometry uses the active React stylesheet and preserves
   const dir = mkdtempSync(join(tmpdir(),"efhc-admin-task-geometry-"));
   try {
     const rows = ["Просмотр рекламы","Запустить приложение","Перейти на сайт","Открыть приложение и ознакомиться","Вступить в Telegram группу/канал"];
-    const cards = rows.map((name,i)=>`<article class="efhc-admin-task-minimal-row" data-admin-task-row="${i}" data-admin-primitive="card"><button type="button" class="efhc-admin-task-minimal-open"><span class="efhc-admin-task-minimal-copy"><span class="efhc-admin-task-minimal-name">${name}</span><span class="efhc-admin-task-minimal-meta">0.01000000 EFHCb · выполнено 312</span></span><span class="efhc-admin-task-minimal-status"><span class="efhc-admin-ui-status efhc-admin-ui-tone--active">Активно</span></span></button><details class="efhc-admin-task-more"><summary class="efhc-admin-task-more-button">⋮</summary></details></article>`).join("");
+    const cards = rows.map((name,i)=>`<article class="efhc-admin-task-minimal-row" data-admin-task-row="${i}" data-admin-primitive="card"><button type="button" class="efhc-admin-task-minimal-open"><span class="efhc-admin-task-minimal-copy"><span class="efhc-admin-task-minimal-name">${name}</span><span class="efhc-admin-task-minimal-meta">0.01000000 EFHCb · выполнено 312</span></span><span class="efhc-admin-task-minimal-status"><span class="efhc-admin-ui-status efhc-admin-ui-tone--active">Активно</span></span></button><details class="efhc-admin-task-more"><summary class="efhc-admin-task-more-button">⋮</summary><div class="efhc-admin-task-more-menu"><button type="button">Отключить</button><button type="button">Удалить</button></div></details></article>`).join("");
     const frozenCss = read("frontend/src/pages/_app.tsx").match(/href=\{`[^`]*\/([^/`]+\.css)`\}\s+data-efhc-visual-authority=/)?.[1];
     assert.ok(frozenCss,"Active reference stylesheet is not declared");
     const sheets = [`frontend/public/${frozenCss}`,"frontend/src/styles/admin-active-palette.css","frontend/src/styles/admin-primitives.css","frontend/public/react-runtime-layout.css","frontend/public/frame-thickness-contract.css"].map(path=>`<style>${read(path).replace(/<\/style/gi,"<\\/style")}</style>`).join("");
+    const dismissalScript = stripTypeScriptTypes(read("frontend/src/lib/tasks/adminTaskMenu.ts").replace(/^export /gm, ""));
     // Render the exact Admin class/element relationship in a local fixture, not a live user session.
-    const fixture = `<!doctype html><html data-admin-active-color-theme-id="CT-03"><head><meta charset="utf-8"><style>body{margin:8px;font-family:Arial,sans-serif}.efhc-independent-shell{width:100%}</style>${sheets}</head><body><div class="efhc-independent-shell" data-interface-app-mode="admin"><main data-admin-module-root="true"><div class="efhc-admin-shell" data-admin-page-marker="ADM-06" data-admin-theme-surface="true"><div data-admin-tasks-surface><section class="efhc-admin-task-minimal-section" data-admin-task-minimal-section><div class="efhc-admin-task-minimal-list" data-admin-task-catalog>${cards}</div></section></div></div></main></div><script>window.addEventListener('load',()=>{const rect=e=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,right:r.right,bottom:r.bottom}};const section=document.querySelector('[data-admin-task-minimal-section]');parent.postMessage({width:innerWidth,border:getComputedStyle(section).borderTopWidth,padding:getComputedStyle(section).paddingTop,rows:[...document.querySelectorAll('[data-admin-task-row]')].map(row=>{const name=row.querySelector('.efhc-admin-task-minimal-name'),meta=row.querySelector('.efhc-admin-task-minimal-meta'),status=row.querySelector('.efhc-admin-task-minimal-status'),menu=row.querySelector('summary'),open=row.querySelector('.efhc-admin-task-minimal-open');return {name:rect(name),meta:rect(meta),status:rect(status),menu:rect(menu),row:rect(row),display:getComputedStyle(open).display,align:getComputedStyle(open).textAlign}})},'*')});</script></body></html>`;
+    const fixture = `<!doctype html><html data-admin-active-color-theme-id="CT-03"><head><meta charset="utf-8"><style>body{margin:8px;font-family:Arial,sans-serif}.efhc-independent-shell{width:100%}</style>${sheets}</head><body><div class="efhc-independent-shell" data-interface-app-mode="admin"><main data-admin-module-root="true"><div class="efhc-admin-shell" data-admin-page-marker="ADM-06" data-admin-theme-surface="true"><div data-admin-tasks-surface><section class="efhc-admin-task-minimal-section" data-admin-task-minimal-section><div class="efhc-admin-task-minimal-list" data-admin-task-catalog>${cards}</div></section></div></div></main></div><script>${dismissalScript}
+window.addEventListener('load',()=>{
+  const dispose=bindAdminTaskMenuDismissal(document);
+  const cards=[...document.querySelectorAll('[data-admin-task-row]')];
+  const first=cards[0].querySelector('details'),second=cards[1].querySelector('details');
+  const editor=cards[1].querySelector('.efhc-admin-task-minimal-open');
+  let edits=0,actions=0,closedBeforeAction=true;
+  editor.addEventListener('click',()=>edits++);
+  first.querySelectorAll('.efhc-admin-task-more-menu button').forEach(button=>button.addEventListener('click',()=>{
+    closeAdminTaskMenu(button);
+    closedBeforeAction=closedBeforeAction&&!first.open;
+    actions++;
+  }));
+  const tap=element=>{
+    element.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true,pointerType:'touch'}));
+    element.click();
+  };
+  tap(first.querySelector('summary'));
+  const opened=first.open;
+  tap(editor);
+  const firstOutsideConsumed=!first.open&&edits===0;
+  tap(editor);
+  const nextTapNormal=edits===1;
+  tap(first.querySelector('summary'));
+  tap(second.querySelector('summary'));
+  const otherMenuConsumed=!first.open&&!second.open;
+  tap(first.querySelector('summary'));
+  tap(first.querySelectorAll('.efhc-admin-task-more-menu button')[0]);
+  const toggleWorked=actions===1&&!first.open;
+  tap(first.querySelector('summary'));
+  tap(first.querySelectorAll('.efhc-admin-task-more-menu button')[1]);
+  const deleteWorked=actions===2&&!first.open;
+  dispose();
+  const behavior={opened,firstOutsideConsumed,nextTapNormal,otherMenuConsumed,toggleWorked,deleteWorked,closedBeforeAction};
+  const rect=e=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,right:r.right,bottom:r.bottom}};const section=document.querySelector('[data-admin-task-minimal-section]');parent.postMessage({width:innerWidth,behavior,border:getComputedStyle(section).borderTopWidth,padding:getComputedStyle(section).paddingTop,rows:[...document.querySelectorAll('[data-admin-task-row]')].map(row=>{const name=row.querySelector('.efhc-admin-task-minimal-name'),meta=row.querySelector('.efhc-admin-task-minimal-meta'),status=row.querySelector('.efhc-admin-task-minimal-status'),menu=row.querySelector('summary'),open=row.querySelector('.efhc-admin-task-minimal-open');return {name:rect(name),meta:rect(meta),status:rect(status),menu:rect(menu),row:rect(row),display:getComputedStyle(open).display,align:getComputedStyle(open).textAlign}})},'*')});</script></body></html>`;
     writeFileSync(join(dir,"frame.html"), fixture);
     writeFileSync(join(dir,"index.html"), '<!doctype html><meta charset="utf-8"><pre id="result"></pre><script>const rows=[];window.addEventListener("message",e=>{if(e.data&&e.data.rows){rows.push(e.data);document.getElementById("result").textContent=JSON.stringify(rows)}});</script>'+[320,360,390,430].map(w=>`<iframe width="${w}" height="800" src="frame.html"></iframe>`).join(""));
     const html = execFileSync(chrome, ["--headless","--no-sandbox","--disable-gpu","--disable-dev-shm-usage","--disable-background-networking","--allow-file-access-from-files","--virtual-time-budget=4000","--dump-dom",pathToFileURL(join(dir,"index.html")).href], {encoding:"utf8",timeout:30000,maxBuffer:8*1024*1024,stdio:["ignore","pipe","ignore"]});
@@ -91,10 +130,11 @@ test("Admin Tasks mobile geometry uses the active React stylesheet and preserves
     assert.deepEqual(measured.map(x=>x.width),[320,360,390,430]);
     for (const result of measured) {
       assert.equal(result.border,"0px"); assert.equal(result.padding,"0px");
+      assert.deepEqual(result.behavior,{opened:true,firstOutsideConsumed:true,nextTapNormal:true,otherMenuConsumed:true,toggleWorked:true,deleteWorked:true,closedBeforeAction:true});
       assert.equal(result.rows.length,rows.length);
       for(const row of result.rows){
         assert.equal(row.display,"grid"); assert.equal(row.align,"left");
-        assert.ok(row.name.bottom<=row.meta.y+1 && row.meta.right<=row.status.x+1 && row.status.right<=row.menu.x+1 && row.menu.right<=row.row.right+1,JSON.stringify({width:result.width,row}));
+        assert.ok(row.name.bottom<=row.meta.y+1 && row.status.bottom<=row.meta.y+1 && row.name.right<=row.status.x+1 && Math.abs(row.name.y-row.status.y)<=1 && row.status.right<=row.menu.x+1 && row.meta.right<=row.menu.x+1 && row.menu.right<=row.row.right+1,JSON.stringify({width:result.width,row}));
       }
     }
   } finally { rmSync(dir,{recursive:true,force:true}); }
@@ -105,8 +145,9 @@ test("Admin Tasks card opens the existing editor while its separate menu retains
   const card = page.slice(page.indexOf("<article className=\"efhc-admin-task-minimal-row\""), page.indexOf("</article>"));
   assert.match(card, /<button[\s\S]*?className="efhc-admin-task-minimal-open"[\s\S]*?onClick=\{\(\) => openEdit\(task.id\)\}[\s\S]*?<\/button>\s*<details/);
   assert.doesNotMatch(card, />Изменить<|efhc-admin-task-minimal-edit/);
-  assert.match(card, /void toggleTask\(task\)/);
-  assert.match(card, /void confirmDelete\(task.id\)/);
+  assert.match(page, /useEffect\(\(\) => bindAdminTaskMenuDismissal\(document\), \[\]\)/);
+  assert.match(card, /closeAdminTaskMenu\(event.currentTarget\); void toggleTask\(task\)/);
+  assert.match(card, /closeAdminTaskMenu\(event.currentTarget\); void confirmDelete\(task.id\)/);
   assert.match(card, /task\.bonus_efhc/);
   assert.match(card, /task\.performed_count/);
   assert.match(page, /<Modal open=\{editorMode !== null\} onClose=\{closeEditor\}/);

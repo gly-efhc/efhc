@@ -14,15 +14,21 @@ pytestmark = pytest.mark.asyncio
 @pytest.mark.parametrize(
     ("meta", "expected"),
     [
-        ({"ads": {"daily_limit": 25, "primary_provider": "adsgram", "fallback_enabled": True}}, 20),
+        ({"ads": {"daily_limit": 25, "primary_provider": "adsgram", "fallback_enabled": True}}, 25),
         ({"ads": {"daily_limit": 10}}, 10),
         ({"ads": {"daily_limit": 20}}, 20),
+        ({"ads": {"daily_limit": 100}}, 100),
+        ({"ads": {"daily_limit": 101}}, 100),
+        ({"daily_limit": 101}, 100),
         ({"ads": {"daily_limit": 3}}, 3),
-        ({"daily_limit": 25}, 20),
+        ({"daily_limit": 25}, 25),
         ({"daily_limit": 3}, 3),
         ({"ads": {"daily_limit": 0}}, 1),
         ({"ads": {"daily_limit": "invalid"}}, 10),
         ({"ads": {}}, 10),
+        ({"ads": {"daily_limit": 3, "primary_provider": "adsgram", "starts_at": "2999-01-01T00:00:00Z"}}, 3),
+        ({"ads": {"daily_limit": 10, "ends_at": "2000-01-01T00:00:00Z"}}, 10),
+        ({"daily_limit": 3, "starts_at": "invalid", "ends_at": "invalid"}, 3),
     ],
 )
 async def test_task_policy_enforces_rewarded_daily_upper_bound(

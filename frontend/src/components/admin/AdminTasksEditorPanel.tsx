@@ -79,8 +79,6 @@ type FormState = {
   adPrimaryProvider: string;
   adDailyLimit: string;
   adFallbackEnabled: boolean;
-  adStartsAt: string;
-  adEndsAt: string;
   legacyTitle: string;
   legacyDescription: string;
 };
@@ -95,8 +93,6 @@ const EMPTY_FORM: FormState = {
   adPrimaryProvider: "",
   adDailyLimit: "10",
   adFallbackEnabled: false,
-  adStartsAt: "",
-  adEndsAt: "",
   legacyTitle: "",
   legacyDescription: "",
 };
@@ -157,21 +153,25 @@ function normalizeHttpTarget(value: string, label: string): string {
   }
 }
 
-function datetimeLocalFromIso(value: unknown): string {
-  const raw = String(value || "").trim();
-  if (!raw) return "";
-  const parsed = new Date(raw);
-  if (Number.isNaN(parsed.getTime())) return "";
-  const shift = parsed.getTimezoneOffset() * 60_000;
-  return new Date(parsed.getTime() - shift).toISOString().slice(0, 16);
+// Retire only the calendar availability fields when an existing ad task is saved.
+function withoutAdCalendar(meta: Record<string, unknown> | null): Record<string, unknown> | null {
+  if (!meta) return null;
+  const clean = { ...meta };
+  delete clean.starts_at;
+  delete clean.ends_at;
+  if (clean.ads && typeof clean.ads === "object" && !Array.isArray(clean.ads)) {
+    const ads = { ...record(clean.ads) };
+    delete ads.starts_at;
+    delete ads.ends_at;
+    clean.ads = ads;
+  }
+  return clean;
 }
 
-function isoFromDatetimeLocal(value: string, label: string): string | null {
-  const raw = value.trim();
-  if (!raw) return null;
-  const parsed = new Date(raw);
-  if (Number.isNaN(parsed.getTime())) throw new Error(`${label}: укажите корректные дату и время.`);
-  return parsed.toISOString();
+function hasAdCalendar(meta: Record<string, unknown> | null): boolean {
+  const root = meta || {};
+  const ads = record(root.ads);
+  return ["starts_at", "ends_at"].some(key => key in root || key in ads);
 }
 
 function formFromTask(task: AdminTaskEditorItem): FormState {
@@ -185,8 +185,6 @@ function formFromTask(task: AdminTaskEditorItem): FormState {
     adPrimaryProvider: String(ads.primary_provider || ""),
     adDailyLimit: String(ads.daily_limit ?? 10),
     adFallbackEnabled: Boolean(ads.fallback_enabled),
-    adStartsAt: datetimeLocalFromIso(ads.starts_at),
-    adEndsAt: datetimeLocalFromIso(ads.ends_at),
     legacyTitle: task.title || "",
     legacyDescription: task.description || "",
   };
@@ -247,21 +245,14 @@ export function AdminTasksEditorPanel(props: Props) {
 
     if (template.advertising) {
       const dailyLimit = integerOrNull(form.adDailyLimit, "Дневной лимит рекламы");
-      if (!dailyLimit || dailyLimit < 1 || dailyLimit > 20) throw new Error("Дневной лимит рекламы: от 1 до 20.");
+      if (!dailyLimit || dailyLimit < 1 || dailyLimit > 100) throw new Error("Дневной лимит рекламы: от 1 до 100.");
       if (!form.adPrimaryProvider.trim()) throw new Error("Выберите рекламный сервис.");
-      const startsAt = isoFromDatetimeLocal(form.adStartsAt, "Начало показа");
-      const endsAt = isoFromDatetimeLocal(form.adEndsAt, "Окончание показа");
-      if (startsAt && endsAt && Date.parse(startsAt) >= Date.parse(endsAt)) {
-        throw new Error("Окончание показа должно быть позже начала.");
-      }
       meta.ads = {
         primary_provider: form.adPrimaryProvider.trim(),
         daily_limit: dailyLimit,
         fallback_enabled: form.adFallbackEnabled,
         required_format: "rewarded",
         ...retainExistingPlacement(props.mode === "edit" && props.task ? adsMeta(props.task.meta) : null),
-        ...(startsAt ? { starts_at: startsAt } : {}),
-        ...(endsAt ? { ends_at: endsAt } : {}),
       };
       return meta;
     }
@@ -306,7 +297,9 @@ export function AdminTasksEditorPanel(props: Props) {
         total_limit: props.task.total_limit,
         proof_type: null,
         proof_hint: null,
-        meta: props.task.meta,
+        meta: ["watch_ad", "ads"].includes(props.task.kind)
+          ? withoutAdCalendar(props.task.meta)
+          : props.task.meta,
       };
     }
 
@@ -340,7 +333,7 @@ export function AdminTasksEditorPanel(props: Props) {
       patch.total_limit = integerOrNull(form.totalLimit, "Общий лимит");
     }
     const changedConfig = selectedTemplate.advertising
-      ? (["adPrimaryProvider", "adDailyLimit", "adFallbackEnabled", "adStartsAt", "adEndsAt"] as const).some(key => form[key] !== original[key])
+      ? (["adPrimaryProvider", "adDailyLimit", "adFallbackEnabled"] as const).some(key => form[key] !== original[key])
       : form.targetUrl !== original.targetUrl;
     if (changedConfig) {
       const configured = buildTemplateMeta(selectedTemplate);
@@ -348,9 +341,6 @@ export function AdminTasksEditorPanel(props: Props) {
       const meta: Record<string, unknown> = { ...existing };
       if (selectedTemplate.advertising) {
         const ads = { ...record(existing.ads), ...record(configured.ads) };
-        for (const key of ["starts_at", "ends_at"]) {
-          if (!(key in record(configured.ads))) delete ads[key];
-        }
         meta.ads = ads;
       } else {
         meta.automatic = { ...record(existing.automatic), ...record(configured.automatic) };
@@ -359,8 +349,11 @@ export function AdminTasksEditorPanel(props: Props) {
           meta.channels = [...configured.channels, ...additional];
         }
       }
-      // No automatic metadata migration, title/description rewrite, proof change or activation.
-      patch.meta = meta;
+      // No unrelated metadata migration, title/description rewrite, proof change or activation.
+      patch.meta = selectedTemplate.advertising ? withoutAdCalendar(meta) : meta;
+    } else if (selectedTemplate.advertising && hasAdCalendar(task.meta)) {
+      // Retire obsolete keys without rewriting an unchanged provider configuration.
+      patch.meta = withoutAdCalendar(task.meta);
     }
     return patch;
   }
@@ -440,14 +433,6 @@ export function AdminTasksEditorPanel(props: Props) {
               <label className="grid min-w-0 gap-1">
                 <span>Просмотров в сутки</span>
                 <input className={fieldClass()} inputMode="numeric" value={form.adDailyLimit} onChange={(event) => update("adDailyLimit", event.target.value)} />
-              </label>
-              <label className="grid min-w-0 gap-1">
-                <span>Начало показа</span>
-                <input className={fieldClass()} type="datetime-local" value={form.adStartsAt} onChange={(event) => update("adStartsAt", event.target.value)} />
-              </label>
-              <label className="grid min-w-0 gap-1">
-                <span>Окончание показа</span>
-                <input className={fieldClass()} type="datetime-local" value={form.adEndsAt} onChange={(event) => update("adEndsAt", event.target.value)} />
               </label>
               <label className="flex gap-2 items-center sm:col-span-2">
                 <input type="checkbox" checked={form.adFallbackEnabled} onChange={(event) => update("adFallbackEnabled", event.target.checked)} />

@@ -1,5 +1,5 @@
 import { LoadingIndicator } from "../components/ui/LoadingIndicator";
-import React, { useContext, useEffect, useMemo, useState } from "react";
+import React, { useContext, useEffect, useMemo, useRef, useState } from "react";
 
 import { useAuthOwnerGlobalId } from "../auth/AuthSessionProvider";
 import { LayoutContext } from "../components/Layout";
@@ -14,7 +14,7 @@ import { useInterfaceVariantSurface } from "../hooks/useInterfaceVariantSurface"
 import { useT } from "../hooks/useT";
 import type { SyncSnapshot } from "../hooks/useSnapshot";
 import { AdManager, adManagerErrorCode } from "../lib/ads/AdManager";
-import { readAdDailyLimits, writeAdDailyLimits, utcAdDay } from "../lib/ads/dailyLimitCache";
+import { readAdDailyLimits, reconcileAdDailyLimits, writeAdDailyLimits, utcAdDay } from "../lib/ads/dailyLimitCache";
 import { adDailyProgress } from "../lib/ads/dailyProgress";
 import { isSystemAdPlacementCode } from "../lib/ads/systemPlacements";
 import { formatD8ToHuman } from "../lib/format";
@@ -83,6 +83,24 @@ export default function TasksPage(props: { snap: SyncSnapshot | null }) {
     () => new Map((myTasksQuery.data || []).map((item) => [item.task_id, item])),
     [myTasksQuery.data],
   );
+  const reconciledDailyRead = useRef<{ owner: string; updatedAt: number } | null>(null);
+  useEffect(() => {
+    if (!globalId || !catalogQuery.data || !myTasksQuery.isFetchedAfterMount ||
+        !myTasksQuery.isSuccess || myTasksQuery.isFetching) return;
+    const updatedAt = myTasksQuery.dataUpdatedAt;
+    if (!updatedAt || (reconciledDailyRead.current?.owner === globalId &&
+        reconciledDailyRead.current.updatedAt === updatedAt)) return;
+    const day = utcAdDay();
+    const freshProgress = catalogQuery.data.flatMap(item => {
+      if (!isAdTask(item)) return [];
+      const progress = adDailyProgress(statesByTaskId.get(item.id)?.progress, day);
+      return progress ? [{ code: item.code, limit: progress.limit, remaining: progress.remaining }] : [];
+    });
+    const codes = reconcileAdDailyLimits(globalId, freshProgress);
+    if (codes) setDailyLimits({ owner: globalId, day, codes });
+    reconciledDailyRead.current = { owner: globalId, updatedAt };
+  }, [globalId, catalogQuery.data, statesByTaskId, myTasksQuery.isFetchedAfterMount,
+      myTasksQuery.isSuccess, myTasksQuery.isFetching, myTasksQuery.dataUpdatedAt]);
   const loading = catalogQuery.isFetching || (Boolean(globalId) && myTasksQuery.isFetching);
   const hasError = Boolean(catalogQuery.error || (globalId && myTasksQuery.error));
   const targetOf = (item: TaskCatalogItem): string => taskTemplateTarget(item.meta);
@@ -183,7 +201,8 @@ export default function TasksPage(props: { snap: SyncSnapshot | null }) {
       if (code === "DAILY_LIMIT_REACHED") {
         const next = readAdDailyLimits(globalId);
         next.add(item.code);
-        writeAdDailyLimits(globalId, next);
+        const progress = adDailyProgress(statesByTaskId.get(item.id)?.progress, utcAdDay());
+        writeAdDailyLimits(globalId, next, Date.now(), progress ? { [item.code]: progress.limit } : {});
         setDailyLimits({ owner: globalId, day: utcAdDay(), codes: next });
         await refreshTaskState();
       }

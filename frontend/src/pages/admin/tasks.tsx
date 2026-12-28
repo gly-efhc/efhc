@@ -28,6 +28,7 @@ import {
 } from "../../lib/api/generated/adminSeams";
 import { adminSafeLoadError, adminUiErrorMessage } from "../../lib/adminError";
 import { newIdempotencyKey } from "../../lib/idempotency";
+import { bindAdminTaskMenuDismissal, closeAdminTaskMenu } from "../../lib/tasks/adminTaskMenu";
 import { useAdminLinkedTransport } from "../../queries/useAdminLinkedTransport";
 import type { DbId } from "../../types/db-id";
 
@@ -266,6 +267,8 @@ export default function AdminTasksPage() {
     return () => window.clearTimeout(timer);
   }, [queryText, activeFilter]);
 
+  useEffect(() => bindAdminTaskMenuDismissal(document), []);
+
   useEffect(() => {
     if (!message) return;
     const timer = window.setTimeout(() => setMessage(null), 2200);
@@ -330,8 +333,8 @@ export default function AdminTasksPage() {
                   <details className="efhc-admin-task-more">
                     <summary className="efhc-admin-task-more-button" aria-label="Действия">⋮</summary>
                     <div className="efhc-admin-task-more-menu">
-                      <button type="button" onClick={(event) => { event.currentTarget.closest("details")?.removeAttribute("open"); void toggleTask(task); }} disabled={saving}>{task.is_active ? "Отключить" : "Включить"}</button>
-                      <button className="danger" type="button" onClick={() => void confirmDelete(task.id)} disabled={saving}>Удалить</button>
+                      <button type="button" onClick={(event) => { closeAdminTaskMenu(event.currentTarget); void toggleTask(task); }} disabled={saving}>{task.is_active ? "Отключить" : "Включить"}</button>
+                      <button className="danger" type="button" onClick={(event) => { closeAdminTaskMenu(event.currentTarget); void confirmDelete(task.id); }} disabled={saving}>Удалить</button>
                     </div>
                   </details>
                 </article>
