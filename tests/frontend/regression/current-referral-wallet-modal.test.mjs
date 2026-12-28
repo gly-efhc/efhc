@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync, existsSync, readdirSync } from "node:fs";
 const read = (p) => readFileSync(new URL("../../../frontend/" + p, import.meta.url), "utf8");
 test("referral list retains pagination and error retry, not redundant end or normal refresh",()=>{
-  for(const p of ["ReferralRoster.tsx","ReferralListPage.tsx"]){
+  for(const p of ["ReferralRoster.tsx"]){
     const source=read("src/components/referrals/"+p);
     assert.match(source,/!listQ\.isFetching && !listQ\.isError/);
     assert.match(source,/listQ\.hasNextPage && !listQ\.isError/);
@@ -11,6 +11,7 @@ test("referral list retains pagination and error retry, not redundant end or nor
     assert.match(source,/intent="error"/);
   }
   assert.match(read("src/pages/referrals/my.tsx"), /<ReferralRoster tab=\{tab\}/);
+  assert.equal(existsSync(new URL("../../../frontend/src/components/referrals/ReferralListPage.tsx", import.meta.url)), false);
 });
 test("official TonConnect owns wallet UI geometry without EFHC CSS overrides",()=>{
   assert.doesNotMatch(read("src/pages/_app.tsx"), /tonconnect-modal\.css/);

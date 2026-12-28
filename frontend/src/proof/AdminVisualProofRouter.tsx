@@ -23,14 +23,10 @@ const ADMIN_PROOF_COMPONENTS: Record<string, AdminPageComponent> = {
   "/admin/emergency": proofPage(() => import("../pages/admin/emergency")),
   "/admin/bonuses": proofPage(() => import("../pages/admin/bonuses")),
   "/admin/bank": proofPage(() => import("../pages/admin/bank")),
-  "/admin/diagnostics": proofPage(
-    () => import("../pages/admin/diagnostics"),
-  ),
   "/admin/efhc-deposits": proofPage(
     () => import("../pages/admin/efhc-deposits"),
   ),
   "/admin/hub": proofPage(() => import("../pages/admin/hub")),
-  "/admin/logs": proofPage(() => import("../pages/admin/logs")),
   "/admin/panels": proofPage(
     () => import("../pages/admin/panels"),
   ),
@@ -47,7 +43,6 @@ const ADMIN_PROOF_COMPONENTS: Record<string, AdminPageComponent> = {
   "/admin/tasks": proofPage(() => import("../pages/admin/tasks")),
   "/admin/users": proofPage(() => import("../pages/admin/users")),
   "/admin/vip-nft": proofPage(() => import("../pages/admin/vip-nft")),
-  "/admin/user-history": proofPage(() => import("../pages/admin/user-history")),
   "/admin/withdrawals": proofPage(
     () => import("../pages/admin/withdrawals"),
   ),
