@@ -190,6 +190,7 @@ test("CT02 square create-withdraw sheet and Balance template four preserve indep
 
 
 test("Confirmed exchange clears only its submitted draft before balance refresh", () => {
+  const panel = source("../../../frontend/src/components/ExchangePanel.tsx");
   const page = source("../../../frontend/src/pages/exchange.tsx");
   const query = source("../../../frontend/src/queries/useExchange.ts");
   assert.match(panel, /props\.onExchange\(normalizedAmount, amountStillSelected, \(\) => \{[\s\S]*?if \(!amountStillSelected\(\)\) return;[\s\S]*?setAmount\(""\);[\s\S]*?setLimitNoticeVisible\(false\)/);
