@@ -1,1 +1,1 @@
-{"pages":[{"bytes":32411,"max":"tests/frontend/regression/current-ranks-profile-name.test.mjs","min":"backend/app/crud/admin/admin_notifications_crud.py","name":"page-0000.json","records":97,"sha256":"02b2c579144710c31d44fca2215be97a314e043c47ef48610bed819ebf904f0b"}]}
+{"pages":[{"bytes":33461,"max":"tests/frontend/regression/current-ranks-profile-name.test.mjs","min":"backend/app/crud/admin/admin_notifications_crud.py","name":"page-0000.json","records":100,"sha256":"7a39bac7373874ea4233d63ac897457c8aef955ebf32f3375372fe80fda97c97"}]}
