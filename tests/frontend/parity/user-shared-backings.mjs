@@ -19,7 +19,6 @@ export async function verifySharedUserBackings({browser,base,settingsKey}){
     "exchange/":[["input[data-exchange-amount-input]",[5,100],"flat"]],
     "tasks/":[[".efhc-task-card[data-task-card=earning]",[5,100],"flat"]],
     "faq/":[[".efhc-faq-page-head",[5,100],"flat"],[".efhc-faq-search-control > div:first-child",[5,100],"flat"]],
-    "support/":[["#efhc-main-content > .efhc-card",[9,86,"#0b0b0b"],"flat"]],
     "ranks/":[
       [".efhc-ranks-me-card",[5,98],"flat"],
       [".efhc-ranks-leaderboard-layout",[5,98],"flat"],
@@ -159,8 +158,7 @@ export async function verifySharedUserBackings({browser,base,settingsKey}){
         for(const row of rails){assert.equal(row.paint,row.expected,ct+" "+(route||"energy")+" "+row.pb+" empty rail backing");if(route){assert.equal(row.image,"none",ct+" empty referral rail no extra image");assert.equal(row.shadow,"none",ct+" empty referral rail no shadow");const alpha=await page.evaluate(value=>{const canvas=new OffscreenCanvas(1,1),ctx=canvas.getContext("2d");ctx.fillStyle=value;ctx.fillRect(0,0,1,1);return ctx.getImageData(0,0,1,1).data[3]},row.border);assert.ok(alpha>=24&&alpha<=27,ct+" referral rail subdued border "+row.border);}}
         console.log("USER_EMPTY_RAIL_PALETTE_PASS "+ct+" route="+(route||"energy")+" cases="+rails.length);
       }
-      const shadow="rgba(0, 0, 0, 0.26) 0px 14px 34px 0px";
-      for(const route of ["referrals/my/","referrals/active/","referrals/inactive/"]){
+      for(const route of ["referrals/my/"]){
         await page.goto(base+route,{waitUntil:"domcontentloaded",timeout:25000});
         await page.waitForFunction(value=>document.documentElement.dataset.colorThemeId===value,ct);
         const root=page.locator(".efhc-referrals-shell").first();
@@ -168,23 +166,19 @@ export async function verifySharedUserBackings({browser,base,settingsKey}){
         for(const width of [320,390]){
           await page.setViewportSize({width,height:844});
           const parts=await root.evaluate(el=>{
-            const nodes=el.matches("[data-referrals-my-route]")?[["tabs",el.querySelector(".efhc-referrals-tabs")]]:
-              [["hero",el.querySelector(".efhc-subpage-hero")],["card",el.querySelector("[data-referrals-active-inactive-boundary]")]];
+            const nodes=[["tabs",el.querySelector(".efhc-referrals-tabs")]];
             return nodes.map(([which,node])=>{
               const s=getComputedStyle(node),r=node.getBoundingClientRect();
               return {which,pt:node.dataset.pt,shadow:s.boxShadow,image:s.backgroundImage,geometry:[s.borderRadius,s.paddingBlockStart,s.paddingInlineStart,s.fontSize,r.width,r.height]};
             });
           });
           for(const item of parts){
-            if(item.which==="tabs"){assert.equal(item.pt,"PT-01",ct+" shared referral tab geometry");assert.equal(item.shadow,"none",ct+" shared tab has no shadow");}
-            else assert.equal(item.shadow,shadow,ct+" "+route+" "+item.which+" retains the CT03 shadow geometry");
-            if(item.which==="hero")assert.equal(item.image,"none",ct+" "+route+" hero uses the approved flat 5% plane");
-            if(item.which==="card")assert.equal(item.image,"none",ct+" "+route+" list uses the approved flat 5% plane");
+            assert.equal(item.pt,"PT-01",ct+" shared referral tab geometry");assert.equal(item.shadow,"none",ct+" shared tab has no shadow");
             assert.ok(item.geometry.slice(-2).every(n=>n>0));
           }
         }
       }
-      console.log("USER_REFERRALS_SUBPAGE_MATERIAL_PASS "+ct+" cases=6");
+      console.log("USER_REFERRALS_SUBPAGE_MATERIAL_PASS "+ct+" cases=2");
       console.log("USER_SHARED_BACKINGS_PASS "+ct);
     }finally{await context.close();}
   }

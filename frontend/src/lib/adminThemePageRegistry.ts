@@ -16,7 +16,6 @@ export const ADMIN_THEME_PAGE_MARKERS = Object.freeze({
   "/admin/system": "ADM-15",
   "/admin/vip-nft": "ADM-11",
   "/admin/api-workbench": "ADM-16",
-  "/admin/emergency": "ADM-19",
 } as const);
 
 export type AdminThemePageRoute = keyof typeof ADMIN_THEME_PAGE_MARKERS;

@@ -20,7 +20,6 @@ const ADMIN_PROOF_COMPONENTS: Record<string, AdminPageComponent> = {
   "/admin": proofPage(() => import("../pages/admin")),
   "/admin/ads": proofPage(() => import("../pages/admin/ads")),
   "/admin/api-workbench": proofPage(() => import("../pages/admin/api-workbench")),
-  "/admin/emergency": proofPage(() => import("../pages/admin/emergency")),
   "/admin/bonuses": proofPage(() => import("../pages/admin/bonuses")),
   "/admin/bank": proofPage(() => import("../pages/admin/bank")),
   "/admin/efhc-deposits": proofPage(

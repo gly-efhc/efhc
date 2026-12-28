@@ -42,7 +42,13 @@
         "EAM-ADMIN-001",
         "EAM-ADMIN-004",
         "EAM-ADMIN-011",
-        "EAM-ADMIN-014"
+        "EAM-ADMIN-014",
+        "EAM-ADMIN-002",
+        "EAM-ADMIN-005",
+        "EAM-ADMIN-028"
+      ],
+      "portalSelectors": [
+        ".efhc-modal-overlay:has([data-admin-bank-functions=\"true\"])"
       ]
     },
     {
@@ -210,34 +216,6 @@
         "EAM-ADMIN-025"
       ],
       "productionSelectorExact": ".efhc-admin-shell:has([data-admin-api-workbench-surface=\"v352\"])"
-    },
-    {
-      "route": "/admin/diagnostics",
-      "marker": "ADM-15",
-      "standaloneId": "adminDetailPage",
-      "eam": [
-        "EAM-ADMIN-001",
-        "EAM-ADMIN-002",
-        "EAM-ADMIN-004",
-        "EAM-ADMIN-005",
-        "EAM-ADMIN-027"
-      ],
-      "productionSelectorExact": ".efhc-admin-shell:has([data-admin-system-route=\"/admin/diagnostics\"])"
-    },
-    {
-      "route": "/admin/emergency",
-      "marker": "ADM-19",
-      "standaloneId": "adminDetailPage",
-      "portalSelectors": [
-        ".efhc-modal-overlay:has([data-admin-prompt-marker=\"emergency-v363\"])"
-      ],
-      "eam": [
-        "EAM-ADMIN-001",
-        "EAM-ADMIN-002",
-        "EAM-ADMIN-004",
-        "EAM-ADMIN-005",
-        "EAM-ADMIN-028"
-      ]
     }
   ],
   "protectedExceptions": [
