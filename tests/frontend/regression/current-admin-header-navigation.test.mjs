@@ -46,6 +46,7 @@ test("OWNER dynamic Admin sections use the shared read-only header refresh",()=>
  assert.match(read("components/admin/AdminTonInboxHumanPanel.tsx"),/loadOperations\(appliedSearch, "fresh"\);\s*void loadSummary\("fresh"\)/);
 });
 test("OWNER Admin title and urgent queue controls share one horizontal row",()=>{
+ assert.match(read("pages/admin/index.tsx"),/title="Админ режим"/);
  const section=read("styles/admin-primitives.css").split("/* OWNER Q1405:")[1].split("/* OWNER 23.12.2026:")[0];
  assert.match(section,/grid-template-columns:minmax\(0,1fr\) minmax\(0,1fr\)/);
  assert.match(section,/grid-row:1;\s*grid-column:2;\s*display:flex;\s*flex-direction:row/);
