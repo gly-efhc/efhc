@@ -13,6 +13,7 @@ import {
 } from "../../lib/format";
 
 export type AdminBonusSource = "tasks" | "referrals" | "manual";
+export type AdminBonusMapKey = AdminBonusSource | "total";
 
 export type AdminBonusSummary = {
   total_amount: string;
@@ -113,10 +114,14 @@ export function adminBonusSourceLabel(source: AdminBonusSource): string {
 
 export function AdminBonusesCompactOverview(props: {
   summary: AdminBonusSummary;
-  visibleSources: Record<AdminBonusSource, boolean>;
-  onToggleSource: (source: AdminBonusSource) => void;
+  visibleSources: Record<AdminBonusMapKey, boolean>;
+  onToggleSource: (source: AdminBonusMapKey, checked: boolean) => void;
 }) {
   const rows = sourceRows(props.summary);
+  const choices: Array<{ id: AdminBonusMapKey; label: string }> = [
+    { id: "total", label: "Всего начислено" },
+    ...rows,
+  ];
   const totalAmount = nonNegativeScaled(props.summary.total_amount);
   const visibleRows = rows.filter((row) => props.visibleSources[row.id]);
 
@@ -127,11 +132,11 @@ export function AdminBonusesCompactOverview(props: {
     >
       <div className="efhc-bonuses-bank-map" data-eam-family="EAM-ADMIN-012">
         <div className="efhc-admin-bank-map-v154_toggles" data-admin-map-toggles="neutral" aria-label="Источники карты бонусов" data-admin-bonuses-checkboxes="admin-bank-parity">
-          {rows.map((row) => (
+          {choices.map((row) => (
             <label key={row.id}>
               <input
                 checked={props.visibleSources[row.id]}
-                onChange={() => props.onToggleSource(row.id)}
+                onChange={(event) => props.onToggleSource(row.id, event.target.checked)}
                 type="checkbox"
                 aria-label={row.label}
                 title={row.label}
@@ -141,6 +146,7 @@ export function AdminBonusesCompactOverview(props: {
         </div>
 
         <div className="efhc-bonuses-bank-map-rows">
+          {props.visibleSources.total ? (
           <div className="efhc-bonuses-bank-map-row is-total" data-source="total">
             <div className="efhc-bonuses-bank-map-copy">
               <strong>Всего начислено</strong>
@@ -152,6 +158,8 @@ export function AdminBonusesCompactOverview(props: {
             </div>
             <small>{props.summary.total_count.toLocaleString("ru-RU")} событий</small>
           </div>
+
+          ) : null}
 
           {visibleRows.map((row) => {
             const scaled = nonNegativeScaled(row.amount);
@@ -193,7 +201,7 @@ export function AdminBonusesCompactOverview(props: {
             );
           })}
 
-          {!visibleRows.length ? (
+          {!props.visibleSources.total && !visibleRows.length ? (
             <div className="efhc-bonuses-bank-map-empty">Выберите хотя бы один источник.</div>
           ) : null}
         </div>

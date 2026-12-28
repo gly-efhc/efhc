@@ -2,10 +2,11 @@ import React, { useMemo, useState } from "react";
 
 import {
   AdminBonusesCompactOverview,
-  type AdminBonusSource,
+  type AdminBonusMapKey,
   type AdminBonusSummary,
 } from "../../components/admin/AdminBonusesAnalytics";
 import { AdminPage } from "../../components/admin/AdminPage";
+import { useAdminDisplayCheckboxes } from "../../hooks/admin/useAdminDisplayCheckboxes";
 import { AdminSectionCard } from "../../components/admin/AdminSectionCard";
 import { Button } from "../../components/ui/Button";
 import { LoadingIndicator } from "../../components/ui/LoadingIndicator";
@@ -36,16 +37,19 @@ function customDateIso(value: string, endOfDay: boolean): string | null {
   return Number.isNaN(parsed.getTime()) ? null : parsed.toISOString();
 }
 
+const BONUS_MAP_DEFAULTS: Record<AdminBonusMapKey, boolean> = {
+  total: true,
+  tasks: true,
+  referrals: true,
+  manual: true,
+};
+
 export default function AdminBonusesPage() {
   const t = useT();
   const [period, setPeriod] = useState<PeriodPreset>("all");
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
-  const [visibleSources, setVisibleSources] = useState<Record<AdminBonusSource, boolean>>({
-    tasks: true,
-    referrals: true,
-    manual: true,
-  });
+  const [visibleSources, setVisibleSources] = useAdminDisplayCheckboxes("bonuses", BONUS_MAP_DEFAULTS);
 
   const queryString = useMemo(() => {
     const q = new URLSearchParams({ summary_only: "true", limit: "1", offset: "0" });
@@ -83,12 +87,7 @@ export default function AdminBonusesPage() {
           <AdminBonusesCompactOverview
             summary={summary}
             visibleSources={visibleSources}
-            onToggleSource={(selected) => {
-              setVisibleSources((current) => ({
-                ...current,
-                [selected]: !current[selected],
-              }));
-            }}
+            onToggleSource={setVisibleSources}
           />
         ) : null}
         {readError ? (
