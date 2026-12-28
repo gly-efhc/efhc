@@ -17,6 +17,8 @@ test("Admin Header payout transport is role/session/route bound and cannot bind 
  assert.match(layout,/\|\| transientAdminPayout\.current\s*\|\| !walletSession/);
  assert.match(layout,/if \(prepared && authorization && getAuthAuthorizationHeader\(\) === authorization\) \{\s*transientAdminPayout\.current = false/);
  assert.match(layout,/connectHeaderPayoutWallet\(true\)/);
+ assert.match(layout,/publicRecipientAddress\(walletSession\.address\)/);
+ assert.doesNotMatch(layout,/<p className="text-sm break-all">\{walletSession\.address\}/);
  const transport=read("lib/wallet-provider/WalletProvider.tsx").split("const beginAdminPayoutConnection = ")[1].split("const connect = ")[0];
  assert.match(transport,/setConnectRequestParameters\(null\)/);
  assert.match(transport,/requireGenesisWalletNetwork/);

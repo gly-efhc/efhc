@@ -39,7 +39,7 @@
 .mixedHero:is([data-ph="PH-01"],[data-ph="PH-21"],[data-ph="PH-22"])
   :global(.efhc-game-stat) {
   display: grid !important;
-  grid-template-columns: minmax(0,.95fr) minmax(0,1.05fr) !important;
+  grid-template-columns: minmax(0,.85fr) minmax(0,1.15fr) !important;
   align-items: center;
   gap: .3rem;
 }
@@ -63,7 +63,7 @@
 .mixedHero:is([data-ph="PH-02"],[data-ph="PH-03"],[data-ph="PH-04"],[data-ph="PH-10"])
   :global(.panels-stat:last-child) {
   display: grid;
-  grid-template-columns: minmax(0,.95fr) minmax(0,1.05fr);
+  grid-template-columns: minmax(0,.85fr) minmax(0,1.15fr);
   align-items: center;
   gap: .3rem;
 }

@@ -16,14 +16,14 @@ RECEIPT = "ef" * 32
 ADMIN = AdminUser(id=1, global_id=EFHC_SUPERADMIN_GLOBAL_ID, role=AdminRole.SUPERADMIN)
 
 
-async def _claim(db, *, key: str, sender: str = SENDER, gid: int = 8000000071):
+async def _claim(db, *, key: str, sender: str = SENDER, gid: int = 8000000071, admin_gid: int = ADMIN.global_id):
     await db.execute(text("""
         INSERT INTO efhc_core.users
         (global_id, username, is_vip, is_active, main_balance, bonus_balance,
          total_generated_kwh, exchanged_kwh_total, created_at, updated_at)
         VALUES (:gid, 'payout-proof-admin', false, true, 0, 0, 0, 0, NOW(), NOW())
         ON CONFLICT (global_id) DO NOTHING
-    """), {"gid": ADMIN.global_id})
+    """), {"gid": admin_gid})
     await db.execute(text("""
         INSERT INTO efhc_core.users
         (global_id, username, is_vip, is_active, main_balance, bonus_balance,
@@ -342,17 +342,27 @@ async def test_wallet_refusal_cannot_discard_recorded_signed_message(db_session,
     assert await _state(db_session, wid) == before
 
 
-async def test_pre_dispatch_rollback_releases_exact_attempt_without_wallet_refusal(db_session):
+@pytest.mark.parametrize("test_owner", [False, True])
+async def test_pre_dispatch_rollback_releases_exact_attempt_without_wallet_refusal(db_session, monkeypatch, test_owner):
     from app.services.admin import admin_withdraw_operations_service as operations
 
-    wid, req = await _claim(db_session, key="payout-not-dispatched")
+    admin = ADMIN
+    if test_owner:
+        admin = AdminUser(id=0, global_id=16003, role=AdminRole.SUPERADMIN)
+        original_require = service.RBAC.require_role
+        original_is_superadmin = service.RBAC.is_superadmin
+        monkeypatch.setattr(service.RBAC, "require_role",
+            lambda actor, role: None if actor == admin else original_require(actor, role))
+        monkeypatch.setattr(service.RBAC, "is_superadmin",
+            lambda actor: actor == admin or original_is_superadmin(actor))
+    wid, req = await _claim(db_session, key="payout-not-dispatched", admin_gid=admin.global_id)
     reservation = await service.WithdrawalsService.reserve_payout_attempt(
-        db_session, withdrawal_id=wid, req=req, idempotency_key="not-dispatched-first", admin=ADMIN)
+        db_session, withdrawal_id=wid, req=req, idempotency_key="not-dispatched-first", admin=admin)
     payload = _refusal(reservation)
     payload.pop("wallet_rejection_code")
     payload["wallet_outcome"] = "client_not_dispatched"
     out = await operations.admin_payout_evidence_operation(
-        db_session, request_id=wid, admin=ADMIN, payload=payload,
+        db_session, request_id=wid, admin=admin, payload=payload,
         idempotency_key="not-dispatched-first")
     result = out["result"]
     assert result["client_not_dispatched_recorded"] is True
@@ -368,10 +378,10 @@ async def test_pre_dispatch_rollback_releases_exact_attempt_without_wallet_refus
     """), {"wid": str(wid)})).scalar_one()
     assert action == "WITHDRAWAL_PAYOUT_CLIENT_NOT_DISPATCHED"
     second = await service.WithdrawalsService.reserve_payout_attempt(
-        db_session, withdrawal_id=wid, req=req, idempotency_key="not-dispatched-second", admin=ADMIN)
+        db_session, withdrawal_id=wid, req=req, idempotency_key="not-dispatched-second", admin=admin)
     assert second["safe_to_send"] is True and second["query_id"] != reservation["query_id"]
     with pytest.raises(operations.WithdrawOperationError) as exc:
         await operations.admin_payout_evidence_operation(
-            db_session, request_id=wid, admin=ADMIN, payload=payload,
+            db_session, request_id=wid, admin=admin, payload=payload,
             idempotency_key="not-dispatched-first")
     assert exc.value.status_code == 409

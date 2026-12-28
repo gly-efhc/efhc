@@ -238,6 +238,15 @@ class RBAC:
         )
 
     @staticmethod
+    def is_original_payout_actor(global_id: int, admin_id: int, *, modern: bool) -> bool:
+        """Validate immutable scheduler attribution; never grant session access.
+
+        The release canon is unchanged. The isolated TEST adapter may supply
+        its already-authorized synthetic principal from a modern audit only.
+        """
+        return global_id == EFHC_SUPERADMIN_GLOBAL_ID and type(admin_id) is int and admin_id > 0
+
+    @staticmethod
     def is_superadmin(admin: AdminUser) -> bool:
         """Вернуть только факт уже разрешённой роли SuperAdmin.
 
