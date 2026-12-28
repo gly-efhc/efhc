@@ -135,3 +135,13 @@ def test_verified_stock_projection_excludes_admin_and_stale_snapshot(monkeypatch
         assert not stock.fresh and not stock.available
 
     asyncio.run(run())
+
+
+def test_reserved_admin_nft_is_protected_even_without_active_nft_access(monkeypatch):
+    inventory = shop.vip_number_inventory_crud
+    expected = "0:efbd908c12ce5620eadd3b8afe17d366b32114e47c95374ba8d727c0a8b1b7ab"
+    monkeypatch.setattr(inventory, "get_settings", lambda: SimpleNamespace(TON_ADMIN_NFT_IDS=[]))
+    assert inventory.admin_nft_addresses() == {expected}
+    additional = "0:" + "2" * 64
+    monkeypatch.setattr(inventory, "get_settings", lambda: SimpleNamespace(TON_ADMIN_NFT_IDS=[additional]))
+    assert inventory.admin_nft_addresses() == {expected, additional}

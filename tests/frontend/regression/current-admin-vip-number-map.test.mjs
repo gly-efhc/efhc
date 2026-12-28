@@ -52,3 +52,14 @@ test("The map changes only listed editable numbers, uses the shared status write
   assert.match(page, /setVipInventory\(\{available: inStock\.sort\(\)\.join/);
   assert.match(page, /onClick=\{\(\) => void toggleVipMapNumber\(entry\)\}/);
 });
+
+
+test("OWNER VIP map keeps compact ten columns and three equal export controls", () => {
+  const css = readFileSync(new URL("../../../frontend/src/styles/globals.css", import.meta.url), "utf8");
+  assert.match(page, /\? "Карта номеров VIP NFT"/);
+  assert.doesNotMatch(page, /Магазин · Карта номеров VIP NFT/);
+  assert.match(page, /efhc-admin-vip-number-map_exports[\s\S]*?\["json", "csv", "xlsx"\][\s\S]*?\{format\.toUpperCase\(\)\}/);
+  assert.match(css, /\.efhc-admin-vip-number-map_exports\{[^}]*grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
+  assert.match(css, /@media\(max-width:600px\)\{\.efhc-admin-vip-number-map_summary\{grid-template-columns:repeat\(4,minmax\(0,1fr\)\)\}[^\n]*\.efhc-admin-vip-number-map_grid\{grid-template-columns:repeat\(10,minmax\(0,1fr\)\)/);
+  assert.doesNotMatch(css, /\.efhc-admin-vip-number-map_grid\{grid-template-columns:repeat\(5,/);
+});
