@@ -2,6 +2,7 @@ import { AdminThemedSelect } from "../../components/admin/AdminThemedSelect";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 
 import { AdminPage } from "../../components/admin/AdminPage";
+import { useAdminDisplayCheckboxes } from "../../hooks/admin/useAdminDisplayCheckboxes";
 import { AdminSectionCard } from "../../components/admin/AdminSectionCard";
 import { fitAdminLabel } from "../../components/admin/fitAdminLabel";
 import { Button } from "../../components/ui/Button";
@@ -32,6 +33,20 @@ type BankMapSeriesKey =
   | "panel-generated"
   | "panel-converted"
   | "panel-pending-conversion";
+
+const BANK_MAP_DEFAULTS: Record<BankMapSeriesKey, boolean> = {
+  reserve: true,
+  circulation: true,
+  "panel-new-obligations": true,
+  main: true,
+  bonus: true,
+  actual: true,
+  "panel-obligations": true,
+  "panel-spend": true,
+  "panel-generated": true,
+  "panel-converted": true,
+  "panel-pending-conversion": true,
+};
 
 type BankMapRow = {
   key: BankMapSeriesKey;
@@ -93,19 +108,7 @@ export default function AdminBankPage() {
   const adminApiRequest = useAdminLinkedTransport();
   const adminLogExport = useAdminLogExport();
   const [overview, setOverview] = useState<OverviewResponse | null>(null);
-  const [bankMapVisible, setBankMapVisible] = useState<Record<BankMapSeriesKey, boolean>>({
-    reserve: true,
-    circulation: true,
-    "panel-new-obligations": true,
-    main: true,
-    bonus: true,
-    actual: true,
-    "panel-obligations": true,
-    "panel-spend": true,
-    "panel-generated": true,
-    "panel-converted": true,
-    "panel-pending-conversion": true,
-  });
+  const [bankMapVisible, setBankMapVisible] = useAdminDisplayCheckboxes("bank", BANK_MAP_DEFAULTS);
   const [loading, setLoading] = useState(false);
   const [exporting, setExporting] = useState<AdminLogExportFormat | null>(null);
   const [exportRows, setExportRows] = useState<AdminLogExportRows>("100000");
@@ -334,7 +337,7 @@ export default function AdminBankPage() {
                   title={row.label}
                   checked={bankMapVisible[row.key]}
                   onChange={(event) =>
-                    setBankMapVisible((current) => ({ ...current, [row.key]: event.target.checked }))
+                    setBankMapVisible(row.key, event.target.checked)
                   }
                 />
               </label>

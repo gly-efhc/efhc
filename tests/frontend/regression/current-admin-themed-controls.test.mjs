@@ -69,3 +69,46 @@ test("bonus analytics displays the five existing task kinds inside the tasks tot
  assert.match(panel,/detail\?\.count \?\? 0/);
  assert.match(page,/useAdminFirstPage<BonusActivity>\([\s\S]*?ADMIN_BONUSES_PATH, queryString, true, periodMs/);
 });
+
+test("Admin display checkbox preferences restore booleans by authenticated Global ID and page", () => {
+ const code=read("lib/adminDisplayCheckboxes.ts").replace(/^export /gm,"");
+ const {adminDisplayCheckboxKey,readAdminDisplayCheckboxes,writeAdminDisplayCheckboxes}=runInNewContext(stripTypeScriptTypes(code)+"\n({adminDisplayCheckboxKey,readAdminDisplayCheckboxes,writeAdminDisplayCheckboxes});");
+ const records=new Map();
+ const storage={getItem:key=>records.get(key)??null,setItem:(key,value)=>records.set(key,value)};
+ const defaults={total:true,tasks:true,referrals:true,manual:true};
+ const ownerA=adminDisplayCheckboxKey("0000000001","bonuses");
+ const ownerB=adminDisplayCheckboxKey("0000000002","bonuses");
+ const bankA=adminDisplayCheckboxKey("0000000001","bank");
+ const readChoices=(key)=>JSON.stringify(readAdminDisplayCheckboxes(storage,key,defaults));
+ assert.equal(readChoices(ownerA),JSON.stringify(defaults));
+ assert.equal(records.size,0,"restoration does not save defaults");
+ const none={total:false,tasks:false,referrals:false,manual:false};
+ writeAdminDisplayCheckboxes(storage,ownerA,defaults,none);
+ assert.equal(readChoices(ownerA),JSON.stringify(none));
+ assert.equal(readChoices(ownerB),JSON.stringify(defaults));
+ assert.equal(readChoices(bankA),JSON.stringify(defaults));
+ records.set(ownerA,JSON.stringify({total:false,tasks:"false",referrals:0,manual:true,allowWrite:true}));
+ assert.equal(readChoices(ownerA),JSON.stringify({...defaults,total:false}));
+ records.set(ownerA,"invalid json");
+ assert.equal(readChoices(ownerA),JSON.stringify(defaults));
+ for(const owner of [null,"","0000000000","bad"]) {
+  const key=adminDisplayCheckboxKey(owner,"bonuses");
+  assert.equal(key,null);writeAdminDisplayCheckboxes(storage,key,defaults,none);
+ }
+ assert.equal(records.size,1);
+ const blocked={getItem(){throw Error("blocked")},setItem(){throw Error("blocked")}};
+ assert.equal(JSON.stringify(readAdminDisplayCheckboxes(blocked,ownerA,defaults)),JSON.stringify(defaults));
+ assert.doesNotThrow(()=>writeAdminDisplayCheckboxes(blocked,ownerA,defaults,none));
+});
+test("Admin bonus total visibility is independent of the percentage denominator", () => {
+ const page=read("pages/admin/bonuses.tsx"),bank=read("pages/admin/bank.tsx");
+ const panel=read("components/admin/AdminBonusesAnalytics.tsx"),hook=read("hooks/admin/useAdminDisplayCheckboxes.ts");
+ assert.match(page,/useAdminDisplayCheckboxes\("bonuses", BONUS_MAP_DEFAULTS\)/);
+ assert.match(bank,/useAdminDisplayCheckboxes\("bank", BANK_MAP_DEFAULTS\)/);
+ assert.match(panel,/id: "total", label: "Всего начислено"/);
+ assert.match(panel,/props\.visibleSources\.total \? \(\s*<div[^>]*data-source="total"/);
+ assert.match(panel,/const totalAmount = nonNegativeScaled\(props\.summary\.total_amount\)/);
+ assert.match(panel,/percentHundredths\(scaled, totalAmount\)/);
+ assert.match(panel,/!props\.visibleSources\.total && !visibleRows\.length/);
+ assert.match(hook,/auth\.status === "authenticated" \? auth\.context\?\.global_id/);
+});
