@@ -223,7 +223,7 @@ async def test_admin_order_analytics_only_confirmed_currency_evidence(
                     jsonb_build_object('payment_method',CAST(:asset AS text),'intent_id',CAST(:iid AS text)),
                     NOW(),NOW())
             """), {"owner": owner,"amount": Decimal(value),"tx": tx_hash,"key": "order-"+tx_hash[0],
-                   "asset": asset,"iid": iid})
+                   "asset": asset,"iid": str(iid)})
         await db.execute(text("""
             INSERT INTO efhc_core.shop_orders(global_id,type,status,expected_amount,idempotency_key,extra,created_at,updated_at)
             VALUES (:owner,'NFT','PAID_PENDING_MANUAL',800,'order-vip',
