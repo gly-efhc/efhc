@@ -1,22 +1,14 @@
+from decimal import Decimal
+
 import pytest
+
+from app.services.shop_service import _normalize_shop_internal_price
 
 
 @pytest.mark.smoke
-def test_smoke_test_shop_items():
-    # Placeholder smoke-test: ensures test discovery works.
-    """Функция `test_smoke_test_shop_items` выполняет операцию
-    в контуре EFHC.
-    Назначение: бизнес-логика модуля (см. имя функции и вызывающий код).
-
-    Возвращает:
-    - Результат операции (данные/DTO/модель) либо `None`.
-
-    Инварианты и безопасность:
-    - Повторный вызов не создаёт дубли; идемпотентность обеспечивается
-      ключами/уникальными ограничениями.
-    - Денежные значения EFHC учитываются с точностью d8 и
-      округлением вниз (ROUND_DOWN), если применимо по модулю.
-    - Операции, затрагивающие баланс/банк, проходят через банковский
-      сервис транзакций (transactions_service).
-    """
-    assert True
+def test_shop_internal_price_preserves_exact_d8():
+    assert _normalize_shop_internal_price("800.00000001") == Decimal("800.00000001")
+    with pytest.raises(ValueError, match="SHOP_PRICE_D8_REQUIRED"):
+        _normalize_shop_internal_price("800.000000001")
+    with pytest.raises(ValueError, match="SHOP_PRICE_INVALID"):
+        _normalize_shop_internal_price("-0.01")

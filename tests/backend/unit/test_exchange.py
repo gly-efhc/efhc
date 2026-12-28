@@ -1,23 +1,12 @@
 import pytest
 
+from app.services.exchange_service import (
+    ExchangeDirectionForbidden,
+    forbid_reverse_exchange,
+)
+
 
 @pytest.mark.smoke
-def test_smoke_test_exchange():
-    # Placeholder smoke-test: ensures test discovery works.
-    """Функция `test_smoke_test_exchange` выполняет операцию
-    в контуре EFHC.
-    Назначение: бизнес-логика модуля (см. имя функции и вызывающий код).
-
-    Возвращает:
-    - Результат операции (данные/DTO/модель) либо `None`.
-
-    Инварианты и безопасность:
-    - Повторный вызов не создаёт дубли; идемпотентность обеспечивается
-      ключами/уникальными ограничениями.
-    - Денежные значения EFHC учитываются с точностью d8 и
-      округлением вниз (ROUND_DOWN), если применимо по модулю.
-      (ROUND_DOWN), если применимо по модулю.
-    - Операции, затрагивающие баланс/банк, проходят через банковский
-      сервис транзакций (transactions_service).
-    """
-    assert True
+def test_reverse_efhc_exchange_is_forbidden():
+    with pytest.raises(ExchangeDirectionForbidden):
+        forbid_reverse_exchange()

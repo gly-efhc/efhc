@@ -1,22 +1,15 @@
+from decimal import Decimal
+
 import pytest
+
+from app.services.transactions_service import _available_from_total_exchanged
 
 
 @pytest.mark.smoke
-def test_smoke_test_transactions():
-    # Placeholder smoke-test: ensures test discovery works.
-    """Функция `test_smoke_test_transactions` выполняет операцию
-    в контуре EFHC.
-    Назначение: бизнес-логика модуля (см. имя функции и вызывающий код).
-
-    Возвращает:
-    - Результат операции (данные/DTO/модель) либо `None`.
-
-    Инварианты и безопасность:
-    - Повторный вызов не создаёт дубли; идемпотентность обеспечивается
-      ключами/уникальными ограничениями.
-    - Денежные значения EFHC учитываются с точностью d8 и
-      округлением вниз (ROUND_DOWN), если применимо по модулю.
-    - Операции, затрагивающие баланс/банк, проходят через банковский
-      сервис транзакций (transactions_service).
-    """
-    assert True
+def test_available_energy_uses_exact_d8_and_never_becomes_negative():
+    assert _available_from_total_exchanged(
+        Decimal("10.00000001"), Decimal("9.99999999")
+    ) == Decimal("0.00000002")
+    assert _available_from_total_exchanged(
+        Decimal("0.00000001"), Decimal("0.00000002")
+    ) == Decimal("0")
