@@ -208,8 +208,10 @@ export function ProfileHistorySection(props: Props) {
   const variant = historySurface.variant;
   const activeFilter = normalizeHistoryFilter(props.activeFilter);
 
+  const visibleItems = useMemo(() => props.items.filter((item) =>
+    item.source !== "withdraw_request" || item.status !== "CANCELED"), [props.items]);
   const operations = useMemo<HistoryOperationModel[]>(() => (
-    props.items
+    visibleItems
       .filter((item) => activeFilter === "all" || categoryForItem(item) === activeFilter)
       .map((item) => {
         if (isReferenceBalance) return presentHistoryOperation(item, lang, t, props.reasonLabel);
@@ -250,10 +252,10 @@ export function ProfileHistorySection(props: Props) {
           details,
         };
       })
-  ), [activeFilter, isReferenceBalance, lang, props.items, props.reasonLabel, t]);
+  ), [activeFilter, isReferenceBalance, lang, visibleItems, props.reasonLabel, t]);
 
-  const showReadError = Boolean(props.error) && !props.loading && props.items.length === 0;
-  const showFilterEmpty = !props.error && !props.loading && props.items.length > 0 && operations.length === 0;
+  const showReadError = Boolean(props.error) && !props.loading && visibleItems.length === 0;
+  const showFilterEmpty = !props.error && !props.loading && visibleItems.length > 0 && operations.length === 0;
   const showEmptyFeed = isReferenceBalance && !props.loading && operations.length === 0;
   const layout = variant === "HI-04" || variant === "HI-07" ? "flat" : "grouped";
 
@@ -351,7 +353,7 @@ export function ProfileHistorySection(props: Props) {
         <div className="efhc-history-bank-page-hint">{t(pageHintKey(activeFilter))}</div>
       </div>
 
-      {props.error && props.items.length > 0 ? (
+      {props.error && visibleItems.length > 0 ? (
         <div className="efhc-history-bank-source-warning" role="status">
           {t("history.partial_data_warning")}
         </div>
@@ -373,7 +375,7 @@ export function ProfileHistorySection(props: Props) {
       ) : showEmptyFeed ? (
         <div
           className="efhc-history-bank-feed"
-          data-history-state={props.items.length ? "filter-empty" : "true-empty"}
+          data-history-state={visibleItems.length ? "filter-empty" : "true-empty"}
           data-history-layout={layout === "flat" ? "flat-bank-feed" : "date-grouped-bank-feed"}
         >
           {props.nextCursor ? <BalanceHistoryLoadMore onLoadMore={props.onLoadMore} /> : null}

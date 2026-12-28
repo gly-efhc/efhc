@@ -88,7 +88,7 @@ export default function WithdrawPage(props: {
     return (Array.isArray(pages)
       ? pages.flatMap((page) => Array.isArray(page?.items) ? page.items : [])
       : []
-    ).filter((item) => statusFilter === "all" || item.status === statusFilter);
+    ).filter((item) => item.status !== "CANCELED" && (statusFilter === "all" || item.status === statusFilter));
   }, [withdrawalsQ.data, statusFilter]);
 
   useEffect(() => {
@@ -420,7 +420,6 @@ export default function WithdrawPage(props: {
             ["all", t("withdraw.filter_all")],
             ["PENDING", t("withdraw.status_pending")],
             ["PAID", t("withdraw.status_paid")],
-            ["CANCELED", t("withdraw.status_canceled")],
             ["REJECTED", t("withdraw.status_rejected")],
           ]}
         />

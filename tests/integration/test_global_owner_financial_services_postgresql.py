@@ -735,6 +735,14 @@ async def test_withdraw_cancel_before_reservation_refunds_once_and_blocks_reserv
         "WHERE global_id=:gid AND idempotency_key=:key"
     ), {"gid": gid, "key": key + ":refund"})).all()
     assert refunds == [(Decimal("10"),)]
+    from app.services.profile_history_service import list_profile_history_page
+    from app.services.withdraw_service import list_user_withdraws
+
+    user_page = await list_user_withdraws(db_session, global_id=gid)
+    assert all(item.id != request.id for item in user_page.items)
+    history = await list_profile_history_page(db_session, global_id=gid, category="withdraw")
+    assert all(item.id != request.id for item in history.items)
+    # The Admin record and financial refund above remain unchanged.
     await db_session.rollback()
 
 

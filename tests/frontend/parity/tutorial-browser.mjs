@@ -148,18 +148,24 @@ try{
  const guest=await browser.newContext({viewport:{width:390,height:844},locale:"ru-RU",serviceWorkers:"block"});
  try {
    const origin=new URL(base).origin;
+   let issued=0, authenticatedReads=0;
+   const fixtureBearer="synthetic_guest_tutorial_not_a_real_credential_abcdef";
+   await guest.addInitScript(({defaults,key})=>{if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({lang:"ru",interface_settings_version:4,color_theme_id:"CT-01",interface_variants:defaults,music_enabled:false}));},{defaults:contract.DEFAULTS,key:settingsStorageKey});
    await guest.route('**/*',async route=>{
      const req=route.request(),url=new URL(req.url());
      if(url.origin===origin)return route.continue();
      const headers={"Access-Control-Allow-Origin":origin,"Access-Control-Allow-Credentials":"true","Access-Control-Allow-Methods":"GET,POST,OPTIONS","Access-Control-Allow-Headers":req.headers()["access-control-request-headers"]||"Authorization,Content-Type"};
      if(req.method()==="OPTIONS")return route.fulfill({status:204,headers});
      let body;
-     if(url.pathname.endsWith("/staging/guest")&&req.method()==="POST")body={
+     if(url.pathname.endsWith("/staging/guest")&&req.method()==="POST"){issued++;body={
        ok:true,global_id:"0000019999",csrf:"guest-fixture",scope:"guest",mode:"test",
-       demo_bearer_token:"synthetic_guest_tutorial_not_a_real_credential_abcdef",
+       demo_bearer_token:fixtureBearer,
        expires_at_epoch:Math.floor(Date.now()/1000)+3600,guest_resume_token:"guest_fixture_resume_token_not_real_abcdef",
-     };
-     else if(url.pathname.endsWith("/auth/session"))body={global_id:"0000019999",provider:"demo_guest",roles:[]};
+     };}
+     else if(url.pathname.endsWith("/auth/session")){
+       if(req.headers().authorization!==`Bearer ${fixtureBearer}`)return route.fulfill({status:401,headers,contentType:"application/json",body:"{}"});
+       authenticatedReads++;body={global_id:"0000019999",provider:"demo_guest",roles:[]};
+     }
      else if(url.pathname.endsWith("/staging/session"))body={ok:true,global_id:"0000019999",csrf:"guest-fixture",scope:"guest"};
      else if(url.pathname.endsWith("/wallets/me"))body={is_connected:false,wallets:[]};
      else return route.fulfill({status:503,headers,contentType:"application/json",body:"{}"});
@@ -168,7 +174,8 @@ try{
    const newcomer=await guest.newPage();
    await newcomer.goto(base,{waitUntil:"domcontentloaded"});
    const welcome=newcomer.locator('[data-tutorial-active="welcome"]');
-   await welcome.waitFor({state:"visible",timeout:30000});
+   await welcome.waitFor({state:"visible",timeout:30000}).catch(async error=>{console.error("TEST_GUEST_TUTORIAL_NOT_VISIBLE",{issued,authenticatedReads,state:await newcomer.evaluate(()=>({path:location.pathname,shell:document.documentElement.dataset.efhcShell,scope:sessionStorage.getItem("efhc.demo.session.scope.v1"),credentialPresent:!!sessionStorage.getItem("efhc.auth.session.v1"),active:document.querySelector("[data-tutorial-active]")?.getAttribute("data-tutorial-active")}))});throw error;});
+   assert.ok(issued>=1&&authenticatedReads>=1,"guest bootstrap must actually issue and verify a credential");
    assert.match(await welcome.innerText(),/1\/44/);
    const guideButton=welcome.getByRole("button",{name:"Начать обучение",exact:true});
    await guideButton.click();

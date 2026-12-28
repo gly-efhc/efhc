@@ -455,7 +455,7 @@ async def read_owner_requests(db: AsyncSession, *, global_id: int, limit: int, s
           hold_done, refund_done, payout_ref,
           created_at, updated_at, global_id
           FROM efhc_core.withdraw_requests
-         WHERE global_id = :global_id
+         WHERE global_id = :global_id AND status <> 'CANCELED'
         """
     params: dict[str, Any] = {
         "global_id": int(global_id),

@@ -235,7 +235,7 @@ test("withdraw owner-approved form and page-entry contracts remain independent o
   const layout = file("../../../frontend/src/components/Layout.tsx");
   const css = file("../../../frontend/src/styles/globals.css");
   assert.match(withdraw, /useWithdrawalsPage\(\{ statusFilter: "all" \}\)/);
-  assert.match(withdraw, /\.filter\(\(item\) => statusFilter === "all" \|\| item\.status === statusFilter\)/);
+  assert.match(withdraw, /\.filter\(\(item\) => item\.status !== "CANCELED" && \(statusFilter === "all" \|\| item\.status === statusFilter\)\)/);
   assert.doesNotMatch(withdraw, /refreshOnActivity|lastRefreshAtRef|withdrawalsRef/);
   assert.match(withdraw, /data-withdraw-action="load-more"/);
   assert.match(withdraw, /onClick=\{\(\) => void withdrawalsQ\.fetchNextPage\(\)\}/);
