@@ -6,7 +6,7 @@ from sqlalchemy import and_, desc, literal, select, tuple_
 from sqlalchemy.ext.asyncio import AsyncSession
 
 
-async def list_transfer_rows(db: AsyncSession, *, global_id: str | None, reason_s: str, limit: int, before: tuple[datetime, int] | None):
+async def list_transfer_rows(db: AsyncSession, *, global_id: str | None, reason_s: str, limit: int, before: tuple[datetime, int] | None, since: datetime | None = None):
     params_limit = int(limit) + 1
 
     filters = []
@@ -16,6 +16,9 @@ async def list_transfer_rows(db: AsyncSession, *, global_id: str | None, reason_
 
     if reason_s:
         filters.append(EfhcTransferLog.reason.ilike(f"%{reason_s}%"))
+
+    if since is not None:
+        filters.append(EfhcTransferLog.created_at >= since)
 
     if before is not None:
         dt, c_id = before

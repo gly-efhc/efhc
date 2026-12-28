@@ -1,6 +1,7 @@
 """Practical native Admin journal security and format check (synthetic fixtures only)."""
 from __future__ import annotations
 
+import asyncio
 import csv
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
@@ -12,9 +13,11 @@ from uuid import uuid4
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from openpyxl import load_workbook
+from sqlalchemy.dialects import postgresql
 
 from app import deps
 from app.core.system_locks import MonetaryIdempotencyMiddleware
+from app.crud.admin import admin_transfer_log_crud as transfer_crud
 from app.routes import admin_logs_routes as routes
 from app.services.admin import admin_native_log_export as native
 from app.services.admin import admin_native_export_adapters as adapters
@@ -156,8 +159,9 @@ def test_native_admin_ticket_protected_immutable_scoped_formats(monkeypatch):
             # naked route. A protected ticket POST must carry an idempotency key.
             now = datetime.now(UTC)
 
-            async def report_rows(_db, *, global_id, reason, limit, before):
-                assert global_id == selected_id and reason == "" and limit == 200 and before is None
+            async def report_rows(_db, *, global_id, reason, limit, before, since):
+                assert global_id == selected_id and reason == "" and limit == 5000 and before is None
+                assert now - timedelta(days=1) <= since <= datetime.now(UTC) - timedelta(days=1)
                 entries = [
                     ("6", "bank visible-ok token=not-for-export", "user_credit", now),
                     ("5", "bank old-entry", "user_credit", now - timedelta(days=2)),
@@ -276,3 +280,32 @@ def test_native_admin_ticket_protected_immutable_scoped_formats(monkeypatch):
         finally:
             for ticket in tickets:
                 store.release(ticket)
+
+
+def test_report_export_query_uses_inclusive_indexed_time_bound_and_keyset():
+    since = datetime(2026, 12, 27, 13, 0, tzinfo=UTC)
+    before = (datetime(2026, 12, 28, 12, 0, tzinfo=UTC), 123)
+    executed = []
+
+    class CaptureQuery:
+        async def execute(self, statement):
+            executed.append(statement.compile(dialect=postgresql.dialect()))
+            return SimpleNamespace(all=lambda: [])
+
+    async def check():
+        await transfer_crud.list_transfer_rows(
+            CaptureQuery(), global_id="0000000042", reason_s="",
+            limit=5000, before=before, since=since,
+        )
+    asyncio.run(check())
+    assert len(executed) == 1
+    query = executed[0]
+    sql = str(query)
+    assert "created_at >=" in sql
+    assert "(efhc_core.efhc_transfers_log.created_at, efhc_core.efhc_transfers_log.id) <" in sql
+    assert "ORDER BY efhc_core.efhc_transfers_log.created_at DESC, efhc_core.efhc_transfers_log.id DESC" in sql
+    assert since in query.params.values()
+    assert before[0] in query.params.values()
+    assert 5001 in query.params.values()
+    assert 42 in query.params.values()
+    assert 123 in query.params.values()

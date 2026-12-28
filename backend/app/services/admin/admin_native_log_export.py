@@ -15,7 +15,11 @@ from typing import Any, Literal
 
 from app.core.database_core import db_session
 from app.identity.api_contract import ApiExternalGlobalId
-from app.services.admin.admin_log_export_service import export_headers, iter_admin_log_export
+from app.services.admin.admin_log_export_service import (
+    ADMIN_LOG_EXPORT_BATCH_SIZE,
+    export_headers,
+    iter_admin_log_export,
+)
 from app.services.admin.admin_native_export_adapters import NativeAdapter, prepare_other_adapter
 from app.lib.ton_address import canonicalize_ton_address
 from app.services.admin.admin_transfer_log_service import list_transfers
@@ -234,10 +238,14 @@ def _report_row(item: Any, request: AdminNativeExportRequest, now: datetime) -> 
 async def _report_rows(request: AdminNativeExportRequest, now: datetime) -> AsyncIterator[list[Any]]:
     before: tuple[datetime, int] | None = None
     remaining = None if request.rows == "all" else int(request.rows)
+    delta = _TIME_DELTAS.get(request.time)
+    # The same inclusive UTC cutoff used by _report_row is indexed in SQL.
+    since = now - delta if delta is not None else None
     while remaining is None or remaining > 0:
         async with db_session() as db:
             page = await list_transfers(
-                db, global_id=request.global_id, reason="", limit=200, before=before,
+                db, global_id=request.global_id, reason="",
+                limit=ADMIN_LOG_EXPORT_BATCH_SIZE, before=before, since=since,
             )
         if not page.ok:
             raise RuntimeError("ADMIN_LOG_EXPORT_INVALID_PAGE")
