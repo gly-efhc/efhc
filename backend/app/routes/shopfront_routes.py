@@ -23,7 +23,10 @@ from app.routes.hub_shop_http_boundary import (
     _wallet_sync_url,
     create_efhc_handoff_dependency,
 )
+from app.services.hub_shop_write_service import recover_unpaid_shop_intent
 from app.schemas.hub_schemas import (
+    ShopfrontIntentAbortIn,
+    ShopfrontIntentAbortOut,
     BrowserShopBootstrapOut,
     BrowserShopCatalogOut,
     BrowserShopCreateIntentIn,
@@ -361,3 +364,27 @@ async def shopfront_intent_status(
         intent_id=int(intent_id), origin=request.headers.get("origin"),
         allow_scope=bool(request.headers.get("X-EFHC-Handoff")),
     )
+
+
+@router.post(
+    "/intent-abort", response_model=ShopfrontIntentAbortOut,
+    summary="Recover an exact unpaid Shop intent after known wallet non-dispatch",
+)
+async def shopfront_intent_abort(
+    request: Request, payload: ShopfrontIntentAbortIn,
+    idempotency_key: str = Depends(require_idempotency_key),
+) -> ShopfrontIntentAbortOut:
+    credential = str(request.headers.get("X-EFHC-Handoff") or "").strip()
+    claims = _decode_shop_operation(
+        credential, origin=request.headers.get("origin"), allow_scope=True, require_origin=True,
+    )
+    async with new_session() as db:
+        owner = await _resolve_handoff_owner(db, claims)
+        recovered = await recover_unpaid_shop_intent(
+            db, global_id=owner, intent_id=int(payload.intent_id),
+            wallet_outcome=payload.wallet_outcome,
+        )
+        if not recovered:
+            raise HTTPException(status_code=409, detail="SHOP_INTENT_NOT_RECOVERABLE")
+        await db.commit()
+    return ShopfrontIntentAbortOut(intent_id=payload.intent_id)

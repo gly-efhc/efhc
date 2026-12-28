@@ -25,3 +25,61 @@ async def bind_order_intent_snapshot(db: AsyncSession, *, params: dict[str, Any]
         ),
         params,
     )
+
+
+async def lock_shop_abort_intent(db: AsyncSession, params: dict[str, Any]):
+    return await db.execute(text("""
+        SELECT id, status, payload, idempotency_key, external_tx_hash
+          FROM efhc_core.payment_intents
+         WHERE id=:iid AND global_id=:owner AND purpose='shop_external'
+         FOR UPDATE
+    """), params)
+
+
+async def lock_shop_abort_order(db: AsyncSession, params: dict[str, Any]):
+    return await db.execute(text("""
+        SELECT id, status, tx_hash, paid_at, extra
+          FROM efhc_core.shop_orders
+         WHERE global_id=:owner AND idempotency_key=:key
+           AND extra->>'intent_id'=:iid_text AND memo=:memo
+         FOR UPDATE
+    """), params)
+
+
+async def shop_abort_has_inbox_evidence(db: AsyncSession, params: dict[str, Any]):
+    return (await db.execute(text("""
+        SELECT EXISTS (
+            SELECT 1 FROM efhc_core.ton_inbox_logs WHERE memo=:memo
+        )
+    """), params)).scalar_one()
+
+
+async def cancel_unpaid_shop_intent(db: AsyncSession, params: dict[str, Any]):
+    await db.execute(text("""
+        UPDATE efhc_core.payment_intents
+           SET status='CANCELED', updated_at=NOW()
+         WHERE id=:iid AND global_id=:owner AND status='PENDING'
+           AND external_tx_hash IS NULL
+    """), params)
+    await db.execute(text("""
+        UPDATE efhc_core.shop_orders
+           SET status='CANCELED', updated_at=NOW(),
+               extra=extra || jsonb_build_object(
+                   'wallet_abort', jsonb_build_object('outcome', CAST(:outcome AS text), 'at', NOW())
+               )
+         WHERE id=:oid AND global_id=:owner AND status='PENDING'
+           AND tx_hash IS NULL AND paid_at IS NULL
+    """), params)
+
+
+async def release_exact_shop_vip_reservation(db: AsyncSession, params: dict[str, Any]):
+    await db.execute(text("""
+        UPDATE efhc_core.shop_items
+           SET extra=extra-'vip_number_reservation', updated_at=NOW()
+         WHERE sku=:sku
+           AND extra->'vip_number_reservation'->>'global_id'=:owner_wire
+           AND extra->'vip_number_reservation'->>'order_id'=:oid_text
+           AND extra->'vip_number_reservation'->>'intent_id'=:iid_text
+           AND extra->'vip_number_reservation'->>'idempotency_key'=:key
+           AND NOT (extra ? 'vip_number_claim')
+    """), params)

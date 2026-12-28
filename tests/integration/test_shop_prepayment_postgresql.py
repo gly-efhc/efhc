@@ -270,3 +270,36 @@ async def test_internal_vip_receipt_replay_preserves_paid_at_and_recipient(
     current_wallet = "0:" + "33" * 32
     assert await pay() == receipt
     assert await order_and_balances() == (order, balances)
+
+
+async def test_exact_unpaid_wallet_abort_recovers_checkout_without_financial_mutation(
+    db_clean, integration_session_factory, monkeypatch,
+):
+    from app.services.hub_shop_write_service import recover_unpaid_shop_intent
+
+    factory = integration_session_factory
+    owner, wire, request, checkout, store, review_id = await _prepare(factory, monkeypatch, "wallet-abort")
+    issued = await pay_external(wire, request, review_id, store=store, ops=CanonicalExternalPay())
+    iid = int(issued["intent_id"])
+    before = await _state(factory, owner)
+    async with factory() as db:
+        assert not await recover_unpaid_shop_intent(
+            db, global_id=f"{owner+1:010d}", intent_id=iid, wallet_outcome="client_not_dispatched",
+        )
+        assert await recover_unpaid_shop_intent(
+            db, global_id=wire, intent_id=iid, wallet_outcome="client_not_dispatched",
+        )
+        await db.commit()
+    after = await _state(factory, owner)
+    assert after[0][0]["status"] == after[1][0]["status"] == "CANCELED"
+    assert after[0][0]["memo"] == before[0][0]["memo"] == after[1][0]["payload"]
+    assert after[0][0]["tx_hash"] is after[1][0]["external_tx_hash"] is None
+    assert after[2] == before[2] == 0
+    async with factory() as db:
+        assert await recover_unpaid_shop_intent(
+            db, global_id=wire, intent_id=iid, wallet_outcome="client_not_dispatched",
+        )
+        await db.commit()
+    assert (await checkout.status(wire, request)).outcome == Outcome.TERMINAL_UNPAID
+    next_request = ShopRequest("wallet-abort-retry", PACKAGE, "TON", 1)
+    assert (await checkout.prepare(wire, next_request)).outcome == Outcome.PREPARED

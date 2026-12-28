@@ -3464,6 +3464,42 @@
         "x-efhc-money-surface": true
       }
     },
+    "/shopfront/intent-abort": {
+      "post": {
+        "tags": [
+          "shopfront"
+        ],
+        "summary": "Recover an exact unpaid Shop intent after known wallet non-dispatch",
+        "operationId": "shopfront_intent_abort",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShopfrontIntentAbortIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShopfrontIntentAbortOut"
+                }
+              }
+            }
+          }
+        },
+        "x-efhc-ssot-handler": "shopfront_intent_abort",
+        "x-efhc-ssot-file": "backend/app/routes/shopfront_routes.py",
+        "x-efhc-ssot-line": "373",
+        "x-efhc-generated-from": "backend route source static scan",
+        "x-efhc-money-surface": true
+      }
+    },
     "/shopfront/intent-status": {
       "get": {
         "tags": [
@@ -11637,6 +11673,69 @@
           "updated_at"
         ],
         "title": "ShopOrderViewOut"
+      },
+      "ShopfrontIntentAbortIn": {
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "maxLength": 19,
+            "minLength": 1,
+            "pattern": "^[1-9][0-9]{0,18}$",
+            "format": "efhc-lifetime-id",
+            "title": "EFHC Lifetime ID",
+            "description": "Положительный PostgreSQL lifetime identifier. Canonical JSON representation — десятичная строка; legacy integer input временно принимается для обратной совместимости.",
+            "examples": [
+              "1"
+            ]
+          },
+          "wallet_outcome": {
+            "type": "string",
+            "enum": [
+              "client_not_dispatched",
+              "user_rejected"
+            ],
+            "title": "Wallet Outcome"
+          }
+        },
+        "type": "object",
+        "required": [
+          "intent_id",
+          "wallet_outcome"
+        ],
+        "title": "ShopfrontIntentAbortIn"
+      },
+      "ShopfrontIntentAbortOut": {
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "maxLength": 19,
+            "minLength": 1,
+            "pattern": "^[1-9][0-9]{0,18}$",
+            "format": "efhc-lifetime-id",
+            "title": "EFHC Lifetime ID",
+            "description": "Положительный PostgreSQL lifetime identifier. Canonical JSON representation — десятичная строка; legacy integer input временно принимается для обратной совместимости.",
+            "examples": [
+              "1"
+            ]
+          },
+          "ok": {
+            "type": "boolean",
+            "const": true,
+            "default": true,
+            "title": "Ok"
+          },
+          "status": {
+            "type": "string",
+            "const": "CANCELED",
+            "default": "CANCELED",
+            "title": "Status"
+          }
+        },
+        "type": "object",
+        "required": [
+          "intent_id"
+        ],
+        "title": "ShopfrontIntentAbortOut"
       },
       "ShopPurchaseByEFHCIn": {
         "properties": {

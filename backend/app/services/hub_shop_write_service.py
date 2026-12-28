@@ -1,7 +1,9 @@
 from __future__ import annotations
 
-from typing import cast
+from typing import cast, Literal
+from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.database_core import new_session
+from app.crud import hub_shop_write_crud as shop_write_crud
 from app.crud.hub_shop_write_crud import bind_order_intent_snapshot
 from app.identity.types import global_id_from_database, global_id_to_database, parse_global_id
 from app.identity.shopfront_session import ShopSessionError, is_shop_session_claims, require_active_shop_source
@@ -256,3 +258,41 @@ async def create_browser_shop_order(
         usdt_checkout_mode=intent.get("usdt_checkout_mode"),
         expires_at=intent["expires_at"],
     )
+
+
+async def recover_unpaid_shop_intent(
+    db: AsyncSession, *, global_id: str, intent_id: int,
+    wallet_outcome: Literal["client_not_dispatched", "user_rejected"],
+) -> bool:
+    """Recover only the exact unpaid intent; caller owns the transaction.
+
+    A wallet outcome is a client observation, not proof of chain absence.
+    Preserve any observed incoming transaction and the original memo/history;
+    late incoming transfers remain in the existing TON inbox reconciliation.
+    """
+    if wallet_outcome not in {"client_not_dispatched", "user_rejected"}:
+        return False
+    owner = _global_id_db(global_id)
+    params = {"iid": intent_id, "owner": owner, "iid_text": str(intent_id)}
+    intent = (await shop_write_crud.lock_shop_abort_intent(db, params)).mappings().one_or_none()
+    if not intent or intent["external_tx_hash"]:
+        return False
+    params.update({"memo": str(intent["payload"]), "key": str(intent["idempotency_key"])})
+    order = (await shop_write_crud.lock_shop_abort_order(db, params)).mappings().one_or_none()
+    if not order or order["tx_hash"] or order["paid_at"]:
+        return False
+    extra = order["extra"] or {}
+    if intent["status"] == order["status"] == "CANCELED" and extra.get("wallet_abort"):
+        return True
+    if intent["status"] != "PENDING" or order["status"] != "PENDING":
+        return False
+    if await shop_write_crud.shop_abort_has_inbox_evidence(db, params):
+        return False
+    params.update({"oid": int(order["id"]), "outcome": wallet_outcome})
+    await shop_write_crud.cancel_unpaid_shop_intent(db, params)
+    if extra.get("vip_number_reserved"):
+        await shop_write_crud.release_exact_shop_vip_reservation(db, {
+            **params, "sku": str(extra.get("sku") or ""),
+            "owner_wire": global_id, "oid_text": str(order["id"]),
+        })
+    return True
