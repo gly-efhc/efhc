@@ -23675,7 +23675,6 @@ html body .efhc-independent-shell[data-interface-app-mode="user"] :is(.efhc-ads-
   html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"] #efhc-main-content
   :is(.efhc-exchange-shell,.efhc-ranks-shell,.efhc-referrals-shell,.efhc-withdraw-shell,.efhc-ads-trust-shell,.efhc-tasks-shell) .efhc-card > .text-lg.font-semibold.mb-2,
   html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"] #efhc-main-content .efhc-panels-shell .efhc-panels-activation-card > .text-lg.font-semibold.mb-2,
-  html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"][data-theme-page-route="/support"] #efhc-main-content > .efhc-card > .text-lg.font-semibold.mb-2,
   html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"] #efhc-main-content .efhc-referrals-shell :is(.efhc-subpage-centered-title,.efhc-subpage-hero .text-2xl.font-bold) {
     color: var(--efhc-color-text) !important;
   }
@@ -23786,7 +23785,6 @@ body .efhc-independent-shell.efhc-frontend-shell[data-interface-app-mode="user"]
     background-color:transparent!important;
     background-image:none!important;
   }
-  html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"][data-color-theme-id][data-theme-page-route="/support"] #efhc-main-content > .efhc-card,
   html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"][data-color-theme-id] #efhc-main-content
   .efhc-referrals-shell:not([data-referrals-reference]) .efhc-list-row {
     background-color:var(--efhc-user-shade-card)!important;
@@ -23994,5 +23992,18 @@ body .efhc-independent-shell.efhc-frontend-shell[data-interface-app-mode="user"]
   html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-faq-shell[data-fq-family="global-theme"] :is(.efhc-faq-page-index-row,.efhc-user-empty-block button):hover {
     background-color:var(--efhc-user-soft-inset,color-mix(in srgb,#000000 95%,var(--efhc-ct-accent) 5%))!important;
     background-image:none!important;
+  }
+}
+
+/* OWNER Q1460: ordinary USER pagination and error-recovery buttons only.
+   Keep route geometry, status feedback, real operations and other controls unchanged. */
+@layer efhc-user-palette-shades {
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content
+  .efhc-referrals-shell:is([data-referrals-subpage],[data-referrals-my-route]) button[data-referrals-load-more="true"],
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content
+  .efhc-exchange-shell button[data-exchange-recovery-action] {
+    background-color:var(--efhc-user-soft-inset,color-mix(in srgb,#000000 95%,var(--efhc-ct-accent) 5%))!important;
+    background-image:none!important;
+    border:1px solid rgba(var(--efhc-ct-accent-rgb),.31)!important;
   }
 }

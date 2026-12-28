@@ -51,7 +51,7 @@ function ExchangeRecovery(props: { retry: () => void }) {
       <div role="status" data-notification className="text-sm efhc-text-muted">
         {t("exchange.preview_unavailable_detail")}
       </div>
-      <Button type="button" variant="secondary" onClick={props.retry}>
+      <Button type="button" variant="secondary" data-exchange-recovery-action="refresh" onClick={props.retry}>
         {t("common.refresh")}
       </Button>
     </Card>
@@ -67,7 +67,7 @@ export default function ExchangePage(props: ExchangePageProps) {
       <GamePageShell className="efhc-exchange-shell">
         <GameHero title={t("exchange.title")} />
         <ExchangeRecovery retry={retry} />
-        <Button type="button" variant="secondary" onClick={() => void router.push("/withdraw")}>
+        <Button type="button" variant="secondary" data-exchange-recovery-action="withdraw" onClick={() => void router.push("/withdraw")}>
           {t("exchange.withdraw_title")} EFHCm
         </Button>
       </GamePageShell>

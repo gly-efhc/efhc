@@ -192,6 +192,7 @@ export function ReferralListPage(props: Props) {
           {listQ.hasNextPage && !listQ.isError ? (
             <div className="flex flex-wrap items-center gap-2 mt-2">
               <Button
+                data-referrals-load-more="true"
                 disabled={listQ.isFetching}
                 onClick={() => void onLoadMore()}
               >

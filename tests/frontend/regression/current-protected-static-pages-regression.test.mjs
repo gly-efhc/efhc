@@ -48,7 +48,6 @@ const protectedPages = [
   "referrals/active.tsx",
   "referrals/inactive.tsx",
   "referrals/my.tsx",
-  "support.tsx",
   "tasks.tsx",
   "web-profile.tsx",
   "withdraw.tsx"
@@ -69,4 +68,15 @@ test("backend/auth failure must not redirect away from a protected Admin route",
   assert.match(source, /const adminRouteChecking = isAdminRoute\s*&& !isAdmin/);
   assert.match(source, /authSession\.status === "authenticated"/);
   assert.match(source, /AdminRouteGuardState/);
+});
+
+// OWNER 28.12.2026: the unused support page is intentionally retired.
+test("retired support page is absent from frontend and route registries", () => {
+  assert.equal(existsSync(resolve(frontend, "src/pages/support.tsx")), false);
+  assert.equal(existsSync(resolve(frontend, "src/queries/useSupport.ts")), false);
+  assert.equal(existsSync(resolve(frontend, "src/services/support.service.ts")), false);
+  const routes = JSON.parse(readFileSync(resolve(frontend, "../ROUTES.json"), "utf8"));
+  assert.equal(routes.pages.includes("/support"), false);
+  const themes = readFileSync(resolve(frontend, "src/lib/themePageRegistry.ts"), "utf8");
+  assert.doesNotMatch(themes, /"\/support"/);
 });
