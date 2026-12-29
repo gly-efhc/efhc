@@ -50,14 +50,16 @@ settings = get_settings()
 def _normalise_asyncpg_connect(
     dsn: str,
 ) -> tuple[str, dict[str, object]]:
-    """Adapt libpq Neon URL options for SQLAlchemy's asyncpg driver.
-
-    asyncpg.connect does not accept the libpq query keywords ``sslmode``
-    and ``channel_binding``. A strict channel-binding request cannot be
-    represented as an asyncpg argument. To avoid an unverified-TLS downgrade,
-    it is replaced by mandatory CA + hostname verification for this driver.
-    This is verified TLS, not SCRAM-SHA-256-PLUS channel binding.
-    """
+    (
+        "Adapt libpq Neon URL options for SQLAlchemy's asyncpg "
+        'driver.\n\n    asyncpg.connect does not accept the libpq '
+        'query keywords ``sslmode``\n    and ``channel_binding``. A '
+        'strict channel-binding request cannot be\n    represented as '
+        'an asyncpg argument. To avoid an unverified-TLS downgrade,\n  '
+        '  it is replaced by mandatory CA + hostname verification for '
+        'this driver.\n    This is verified TLS, not '
+        'SCRAM-SHA-256-PLUS channel binding.\n    '
+    )
     parts = urlsplit(dsn)
     pairs = parse_qsl(parts.query, keep_blank_values=True)
     clean_pairs: list[tuple[str, str]] = []
@@ -89,8 +91,11 @@ def _normalise_asyncpg_connect(
         and settings.env_normalized == "prod"
     ):
         raise ValueError(
-            "Production channel_binding=require needs a driver enforcing "
-            "SCRAM-SHA-256-PLUS; asyncpg cannot enforce this DSN option"
+            
+                'Production channel_binding=require needs a driver '
+                'enforcing SCRAM-SHA-256-PLUS; asyncpg cannot enforce '
+                'this DSN option'
+            
         )
 
     clean_query = urlencode(clean_pairs, doseq=True)
@@ -105,7 +110,8 @@ def _normalise_asyncpg_connect(
     )
     connect_args: dict[str, object] = {}
     if channel_binding in {"require", "prefer"}:
-        # Unlike ssl=True, a default SSLContext explicitly validates both
+        # Unlike ssl=True, a default SSLContext explicitly validates
+        # both
         # the certificate chain and the server DNS name.
         connect_args["ssl"] = ssl.create_default_context()
     elif sslmode in {"require", "verify-ca", "verify-full"}:
@@ -209,11 +215,12 @@ async def reset_engine() -> None:
 
 
 async def dispose_engine() -> None:
-    """Детерминированно закрыть process-scoped DB engine.
-
-    Сначала атомарно снимаем глобальные ссылки под lock, затем выполняем
-    потенциально долгий ``dispose()`` вне lock. Повторный вызов безопасен.
-    """
+    (
+        'Детерминированно закрыть process-scoped DB engine.\n\n    '
+        'Сначала атомарно снимаем глобальные ссылки под lock, затем '
+        'выполняем\n    потенциально долгий ``dispose()`` вне lock. '
+        'Повторный вызов безопасен.\n    '
+    )
     global _engine, _SessionFactory
 
     async with _engine_lock:
@@ -269,11 +276,12 @@ def get_session_factory() -> async_sessionmaker[AsyncSession]:
 # FastAPI-совместимая зависимость: выдача сессии
 # --------------------------------------------------------------------
 async def fastapi_db_dependency() -> AsyncGenerator[AsyncSession, None]:
-    """FastAPI-зависимость поверх канонического ``db_session``.
-
-    HTTP/application use-case остаётся владельцем commit/rollback.
-    При аварийном выходе dependency гарантирует rollback и закрытие сессии.
-    """
+    (
+        'FastAPI-зависимость поверх канонического ``db_session``.\n\n  '
+        '  HTTP/application use-case остаётся владельцем '
+        'commit/rollback.\n    При аварийном выходе dependency '
+        'гарантирует rollback и закрытие сессии.\n    '
+    )
     async with db_session() as session:
         try:
             yield session

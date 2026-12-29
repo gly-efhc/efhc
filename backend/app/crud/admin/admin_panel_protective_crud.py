@@ -38,13 +38,15 @@ async def lock_owner_energy_state(
 ):
     return await db.execute(
         text(
-            """
-                SELECT global_id, is_vip, main_balance, bonus_balance,
-                       total_generated_kwh, exchanged_kwh_total, available_kwh
-                  FROM efhc_core.users
-                 WHERE global_id = :global_id
-                 FOR UPDATE
-                """
+            
+                '\n                SELECT global_id, is_vip, '
+                'main_balance, bonus_balance,\n                       '
+                'total_generated_kwh, exchanged_kwh_total, '
+                'available_kwh\n                  FROM '
+                'efhc_core.users\n                 WHERE global_id = '
+                ':global_id\n                 FOR UPDATE\n             '
+                '   '
+            
         ),
         params,
     )
