@@ -339,7 +339,10 @@ async def _resolve_public_key(
     address: str,
     state_init: str | None,
 ) -> tuple[bytes | None, str]:
-    """Получить authoritative public key только из verified state-init."""
+    (
+        'Получить authoritative public key только из verified '
+        'state-init.'
+    )
     if not state_init:
         raise TonProofInvalid("STATE_INIT_REQUIRED")
     settings = get_settings()

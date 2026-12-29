@@ -73,7 +73,8 @@ async def _try_acquire_advisory_lock(db: AsyncSession) -> bool:
 
 
 async def _release_advisory_lock(db: AsyncSession) -> None:
-    # XACT advisory lock is released by COMMIT / ROLLBACK (or session close).
+    # XACT advisory lock is released by COMMIT / ROLLBACK (or session
+    # close).
     # Session-level pg_advisory_unlock is intentionally never called.
     return None
 
@@ -138,12 +139,13 @@ async def _insert_scheduler_log(
     duration_sec: float,
     stats: dict[str, int],
 ) -> None:
-    """Audit one shared check using the deployed Genesis PostgreSQL schema.
-
-    A failed SQL statement cannot be suppressed inside a PostgreSQL
-    transaction: it leaves the transaction aborted and may silently discard
-    the preceding activity watermark and financial watcher work.
-    """
+    (
+        'Audit one shared check using the deployed Genesis PostgreSQL '
+        'schema.\n\n    A failed SQL statement cannot be suppressed '
+        'inside a PostgreSQL\n    transaction: it leaves the '
+        'transaction aborted and may silently discard\n    the '
+        'preceding activity watermark and financial watcher work.\n    '
+    )
     await maintenance.insert_ton_scheduler_log(
         db,
         {
@@ -243,7 +245,10 @@ async def run_tick(
 
 
 async def _activity_last_success(db: AsyncSession) -> datetime | None:
-    """Persistent throttle across Render replicas and process restarts."""
+    (
+        'Persistent throttle across Render replicas and process '
+        'restarts.'
+    )
     value = (
         await maintenance.read_ton_activity_last_success(db)
     ).scalar_one_or_none()
@@ -265,7 +270,10 @@ async def _activity_record_success(db: AsyncSession) -> None:
 async def _run_activity_check(
     db: AsyncSession, *, provider: Provider
 ) -> dict[str, object]:
-    """One bounded on-demand watcher pass; all credits use canonical bank service."""
+    (
+        'One bounded on-demand watcher pass; all credits use canonical '
+        'bank service.'
+    )
     now = datetime.now(UTC)
     last = await _activity_last_success(db)
     if (
@@ -275,7 +283,8 @@ async def _run_activity_check(
         return {"status": "skipped", "reason": "cooldown", "stats": {}}
 
     # Replay since the last successful check, with a one-day overlap.
-    # First run replays seven days. Exact tx_hash settlement prevents double credit.
+    # First run replays seven days. Exact tx_hash settlement prevents
+    # double credit.
     since = (
         max(0, int(last.timestamp()) - 86400)
         if last is not None
@@ -290,10 +299,13 @@ async def _run_activity_check(
     )
     if int(incoming.get("error_network", 0) or 0):
         raise RuntimeError("TON_ACTIVITY_UPSTREAM_UNAVAILABLE")
-    # The scheduled maintenance job owns retries; a submission wakes one SDK only.
+    # The scheduled maintenance job owns retries; a submission wakes one
+    # SDK only.
     stats = {f"incoming_{k}": int(v) for k, v in incoming.items()}
-    # Persist retryable outcomes for the next pass, but never advance the
-    # activity success watermark while any settlement is still retryable.
+    # Persist retryable outcomes for the next pass, but never advance
+    # the
+    # activity success watermark while any settlement is still
+    # retryable.
     error_code = watcher.watcher_retry_error(incoming)
     status = "error" if error_code else "ok"
     if error_code is None:
@@ -315,7 +327,10 @@ async def _run_activity_check(
 async def _run_deposit_submission(
     db: AsyncSession, lock_db: AsyncSession
 ) -> dict[str, object]:
-    """Reuse both provider guards; scheduled jobs retain their independent phases."""
+    (
+        'Reuse both provider guards; scheduled jobs retain their '
+        'independent phases.'
+    )
     cfg = get_settings()
     if not cfg.TON_MAIN_WALLET:
         return {
@@ -356,9 +371,12 @@ async def _run_deposit_submission(
         result = await _run_activity_check(db, provider=provider)
         return result
     finally:
-        # Use the existing dedicated lock transaction for dispatch suppression.
-        # Its commit publishes the skip markers and releases both guards together.
-        # A skipped admission is not an executed scan; never record coverage here.
+        # Use the existing dedicated lock transaction for dispatch
+        # suppression.
+        # Its commit publishes the skip markers and releases both guards
+        # together.
+        # A skipped admission is not an executed scan; never record
+        # coverage here.
         if result is None or result.get("status") != "skipped":
             ended = int(datetime.now(UTC).timestamp())
             for scope in scopes:
@@ -373,16 +391,22 @@ async def _run_deposit_submission(
 async def run_once(
     *, activity_trigger: bool = False, scan_new: bool = True
 ) -> dict[str, object]:
-    """One watcher pass; activity mode is user-triggered, bounded and throttled."""
+    (
+        'One watcher pass; activity mode is user-triggered, bounded '
+        'and throttled.'
+    )
     if activity_trigger and _LOCAL_LOCK.locked():
         return {
             "status": "skipped",
             "reason": "local_lock_held",
             "stats": {},
         }
-    # The canonical ledger commits each credited operation inside its own
-    # transaction. Hold the cross-replica XACT advisory lock on a DIFFERENT
-    # DB session; otherwise those bank commits release the lock mid-scan.
+    # The canonical ledger commits each credited operation inside its
+    # own
+    # transaction. Hold the cross-replica XACT advisory lock on a
+    # DIFFERENT
+    # DB session; otherwise those bank commits release the lock
+    # mid-scan.
     async with _LOCAL_LOCK, db_session() as lock_db, db_session() as db:
         got_lock = await _try_acquire_advisory_lock(lock_db)
         if not got_lock:
@@ -430,14 +454,16 @@ async def run_once(
                 "stats": {},
             }
         finally:
-            # XACT lock is held until the dedicated session explicitly ends.
+            # XACT lock is held until the dedicated session explicitly
+            # ends.
             await lock_db.rollback()
             await _release_advisory_lock(lock_db)
 
 
 async def run_scheduled_maintenance() -> dict[str, object]:
-    """Retry and reconcile under the legacy-compatible maintenance lock.
-
-    New transactions are collected by the two independently phased SDK jobs.
-    """
+    (
+        'Retry and reconcile under the legacy-compatible maintenance '
+        'lock.\n\n    New transactions are collected by the two '
+        'independently phased SDK jobs.\n    '
+    )
     return await run_once(scan_new=False)

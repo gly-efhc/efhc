@@ -480,7 +480,10 @@ def _is_transient_tx_error(exc: Exception) -> bool:
 
 
 class LedgerMirrorIntegrityError(RuntimeError):
-    """A previous user operation lacks verifiable canonical bank evidence."""
+    (
+        'A previous user operation lacks verifiable canonical bank '
+        'evidence.'
+    )
 
 
 async def _require_bank_mirror(
@@ -501,7 +504,8 @@ async def _require_bank_mirror(
         or mirror.get("reason") != f"mirror:{user_log['reason']}"
         or d8(mirror["amount"]) != d8(user_log["amount"])
     ):
-        # Never recreate an uncertain historical payment or silently credit it.
+        # Never recreate an uncertain historical payment or silently
+        # credit it.
         raise LedgerMirrorIntegrityError(
             f"LEDGER_MIRROR_NOT_VERIFIED:{idempotency_key}"
         )
@@ -1343,7 +1347,10 @@ async def debit_user_bonus_to_bank_nocommit(
     idempotency_key: str,
     meta: dict[str, Any] | None = None,
 ) -> TxResult:
-    """Списать BONUS в банк без commit; DB transaction принадлежит caller."""
+    (
+        'Списать BONUS в банк без commit; DB transaction принадлежит '
+        'caller.'
+    )
     if amount is None and amount_efhc is None:
         raise ValueError("Необходимо указать amount или amount_efhc")
     if amount is None:
@@ -1703,7 +1710,10 @@ async def mint_bank_efhc_nocommit(
     idempotency_key: str,
     meta: dict[str, Any] | None = None,
 ) -> BankSupplyResult:
-    """Начислить supply BANK_EFHC без commit; граница у Admin service."""
+    (
+        'Начислить supply BANK_EFHC без commit; граница у Admin '
+        'service.'
+    )
     return await _run_bank_supply_change_nocommit(
         db,
         amount=amount,
@@ -1742,7 +1752,10 @@ async def burn_bank_efhc_nocommit(
     idempotency_key: str,
     meta: dict[str, Any] | None = None,
 ) -> BankSupplyResult:
-    """Уменьшить supply BANK_EFHC без commit; граница у Admin service."""
+    (
+        'Уменьшить supply BANK_EFHC без commit; граница у Admin '
+        'service.'
+    )
     return await _run_bank_supply_change_nocommit(
         db,
         amount=amount,
@@ -2397,7 +2410,8 @@ async def _read_through_bonus_then__main__spend(
     converted_main_key: str | None = None,
 ) -> TxResult:
     # A single derived key is enough to find a candidate, not to prove
-    # the complete request. Verify both nonzero parts against the payload.
+    # the complete request. Verify both nonzero parts against the
+    # payload.
     total = Decimal("0")
     parts = [
         (f"{idempotency_key}:bonus", "bonus"),
@@ -2563,7 +2577,10 @@ async def spend_user_to_bank_bonus_then__main__nocommit(
 
 @dataclass(frozen=True)
 class EnergyBackedSpend:
-    """Payment through current EFHCb, EFHCm, and the exact kWh deficit."""
+    (
+        'Payment through current EFHCb, EFHCm, and the exact kWh '
+        'deficit.'
+    )
 
     payment: TxResult
     bonus_part: Decimal
@@ -2572,7 +2589,10 @@ class EnergyBackedSpend:
 
 
 class InsufficientPanelCoverage(ValueError):
-    """The locked balances and available energy cannot cover the purchase."""
+    (
+        'The locked balances and available energy cannot cover the '
+        'purchase.'
+    )
 
 
 _PANEL_ENERGY_REASON = "panel_spend_kwh_conversion"

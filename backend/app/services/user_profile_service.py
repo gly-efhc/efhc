@@ -142,7 +142,10 @@ async def update_profile_username(
     global_id: int,
     username: str,
 ) -> str:
-    """Persist a nonempty display name for a server-authenticated owner."""
+    (
+        'Persist a nonempty display name for a server-authenticated '
+        'owner.'
+    )
     if not isinstance(username, str):
         raise ProfileUsernameError("username_required")
     try:
@@ -170,8 +173,10 @@ async def read_account_summary(
     )
     if user is None:
         return None
-    # Current VIP is reconciled at verified wallet mutation and collection
-    # refresh. A profile read never calls the provider or changes status.
+    # Current VIP is reconciled at verified wallet mutation and
+    # collection
+    # refresh. A profile read never calls the provider or changes
+    # status.
 
     return {
         "global_id": (

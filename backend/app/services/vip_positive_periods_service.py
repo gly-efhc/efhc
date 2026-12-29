@@ -1,10 +1,11 @@
-"""Local financial replay of the central collection feed in the existing scheduler.
-
-Collect only NFTs touching a recorded eligible binding; never scan per
-user. A positive cursor is not a complete collection absence watermark.
-Current account VIP is resolved only by the local registry reconciliation.
-This pass materializes the confirmed account-status timeline for finance.
-"""
+(
+    'Local financial replay of the central collection feed in the '
+    'existing scheduler.\n\nCollect only NFTs touching a recorded '
+    'eligible binding; never scan per\nuser. A positive cursor is not '
+    'a complete collection absence watermark.\nCurrent account VIP is '
+    'resolved only by the local registry reconciliation.\nThis pass '
+    'materializes the confirmed account-status timeline for finance.\n'
+)
 
 from __future__ import annotations
 
@@ -79,7 +80,8 @@ async def qualify_positive_periods(db: AsyncSession) -> dict[str, Any]:
     if not await crud.try_collection_lock(db):
         return {"status": "busy", "periods_changed": 0}
     # Exclusive only during DB finalization, never during provider I/O.
-    # Shared binding writers hold their gate until commit. If any event is
+    # Shared binding writers hold their gate until commit. If any event
+    # is
     # in flight, retry the window instead of advancing beyond it.
     if not await crud.try_binding_history_finalization_lock(db):
         return {"status": "binding_history_busy", "periods_changed": 0}
@@ -95,7 +97,8 @@ async def qualify_positive_periods(db: AsyncSession) -> dict[str, Any]:
     ).scalar_one_or_none()
     if current != raw or current_observation != observed:
         return {"status": "replay_required", "periods_changed": 0}
-    # Both cursors and binding history are stable under their transaction
+    # Both cursors and binding history are stable under their
+    # transaction
     # gates. All ownership evidence is already in the central registry.
     count, ownership = await crud.read_collection_event_window(
         db,
@@ -126,7 +129,8 @@ async def qualify_positive_periods(db: AsyncSession) -> dict[str, Any]:
         ownership=ownership,
     )
     # Explicit rollout gate, default disabled. No separate scheduler or
-    # per-owner provider calls. Existing transaction owns the collection lock.
+    # per-owner provider calls. Existing transaction owns the collection
+    # lock.
     base_enrolled = await crud.enroll_base_temporal_batch(
         db,
         batch_size=int(
@@ -134,7 +138,8 @@ async def qualify_positive_periods(db: AsyncSession) -> dict[str, Any]:
         ),
     )
     # Current VIP has already been reconciled from the local registry by
-    # the observation pass (or wallet transaction). Historical evidence can
+    # the observation pass (or wallet transaction). Historical evidence
+    # can
     # arrive later and must never overwrite current cached status.
     next_raw = json.dumps(
         {
