@@ -27,29 +27,24 @@ type Overview = {
   notes?: string | null;
 };
 
-const CORE_MODULES: AdminAppItem[] = [
+const ADMIN_MODULES: AdminAppItem[] = [
   { href: "/admin/users", label: "Пользователи", category: "finance" },
   { href: "/admin/bank", label: "Банк EFHC", category: "finance" },
   { href: "/admin/withdrawals", label: "Выплаты", category: "finance" },
-  { href: "/admin/bonuses", label: "Аналитика бонусов", category: "analytics" },
+  { href: "/admin/vip-nft", label: "Выдача VIP NFT", category: "commerce" },
   { href: "/admin/shop", label: "Магазин", category: "commerce" },
   { href: "/admin/tasks", label: "Задания", category: "engagement" },
-  { href: "/admin/reports", label: "Отчёты и журналы", category: "analytics" },
+  { href: "/admin/ads", label: "Рекламные сервисы", category: "engagement" },
+  { href: "/admin/hub", label: "Центр ссылок", category: "engagement" },
   { href: "/admin/referrals", label: "Рефералы", category: "engagement" },
   { href: "/admin/panels", label: "Панели", category: "analytics" },
-];
-
-const OPERATION_MODULES: AdminAppItem[] = [
-  { href: "/admin/hub", label: "Центр ссылок", category: "engagement" },
-  { href: "/admin/vip-nft", label: "Выдача / VIP NFT", category: "commerce" },
   { href: "/admin/efhc-deposits", label: "Входящие платежи EFHC", category: "finance" },
-  { href: "/admin/ads", label: "Рекламные сервисы", category: "engagement" },
+  { href: "/admin/bonuses", label: "Аналитика бонусов", category: "analytics" },
+  { href: "/admin/reports", label: "Отчёты и журналы", category: "analytics" },
   { href: "/admin/shop?module=orders", label: "Аналитика заказов", category: "commerce" },
   { href: "/admin/system", label: "Система и диагностика", category: "system" },
   { href: "/admin/api-workbench", label: "Admin API Workbench", category: "system" },
 ];
-
-const ADMIN_MODULES: AdminAppItem[] = [...CORE_MODULES, ...OPERATION_MODULES];
 
 function bankPercentWidth(value: string | undefined): string {
   try {
