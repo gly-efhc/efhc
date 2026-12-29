@@ -1,4 +1,7 @@
-"""AdRevenueOptimizer: рекомендации только по фактической telemetry EFHC."""
+(
+    'AdRevenueOptimizer: рекомендации только по фактической telemetry '
+    'EFHC.'
+)
 
 from __future__ import annotations
 
@@ -35,8 +38,10 @@ async def revenue_recommendation(
         confirmed = Decimal(provider["confirmed_revenue_usd"])
         estimated = Decimal(provider["estimated_revenue_usd"])
         observed_revenue = confirmed if confirmed > 0 else estimated
-        # Главный показатель = доход на фактический request. Completion/fill
-        # уже входят в него естественным образом и дополнительно показываются.
+        # Главный показатель = доход на фактический request.
+        # Completion/fill
+        # уже входят в него естественным образом и дополнительно
+        # показываются.
         score = observed_revenue / Decimal(requests)
         rows.append(
             {
@@ -63,7 +68,10 @@ async def revenue_recommendation(
         "auto_apply_enabled": bool(
             getattr(settings, "ADS_AUTO_REVENUE_OPTIMIZER", False)
         ),
-        "note": "Порядок основан на фактической telemetry EFHC, а не на постоянном рейтинге рекламных сетей.",
+        "note": (
+            'Порядок основан на фактической telemetry EFHC, а не на '
+            'постоянном рейтинге рекламных сетей.'
+        ),
     }
 
 

@@ -1,8 +1,9 @@
-"""Расширяемый реестр рекламных провайдеров EFHC.
-
-Tasks и публичные страницы не знают provider-specific SDK/API. Реестр хранит
-только описание capability/config schema; runtime adapter выбирает AdManager.
-"""
+(
+    'Расширяемый реестр рекламных провайдеров EFHC.\n\nTasks и '
+    'публичные страницы не знают provider-specific SDK/API. Реестр '
+    'хранит\nтолько описание capability/config schema; runtime adapter '
+    'выбирает AdManager.\n'
+)
 
 from __future__ import annotations
 
@@ -31,7 +32,10 @@ PROVIDER_DESCRIPTORS: Final[dict[str, ProviderDescriptor]] = {
         required_public_fields=("reward_block_id",),
         required_secret_fields=(),
         official_contract_status="VERIFIED_2026_08",
-        note="Mini App Reward/Interstitial через официальный AdsGram SDK; bot API отдельно.",
+        note=(
+            'Mini App Reward/Interstitial через официальный AdsGram '
+            'SDK; bot API отдельно.'
+        ),
     ),
     "monetag": ProviderDescriptor(
         code="monetag",
@@ -52,7 +56,10 @@ PROVIDER_DESCRIPTORS: Final[dict[str, ProviderDescriptor]] = {
         required_public_fields=("rewarded_zone_id", "sdk_src"),
         required_secret_fields=("postback_secret",),
         official_contract_status="VERIFIED_2026_08",
-        note="Rewarded Interstitial/Popup; ymid связывает SDK call с server postback.",
+        note=(
+            'Rewarded Interstitial/Popup; ymid связывает SDK call с '
+            'server postback.'
+        ),
     ),
     "richads": ProviderDescriptor(
         code="richads",
@@ -79,7 +86,10 @@ PROVIDER_DESCRIPTORS: Final[dict[str, ProviderDescriptor]] = {
         required_public_fields=("ssp_id", "publisher_id"),
         required_secret_fields=(),
         official_contract_status="VERIFIED_2026_08",
-        note="Telegram SSP interstitial video; motivated=true для rewarded flow.",
+        note=(
+            'Telegram SSP interstitial video; motivated=true для '
+            'rewarded flow.'
+        ),
     ),
     "admaven": ProviderDescriptor(
         code="admaven",
@@ -98,7 +108,10 @@ PROVIDER_DESCRIPTORS: Final[dict[str, ProviderDescriptor]] = {
         required_public_fields=("script_src",),
         required_secret_fields=("postback_secret",),
         official_contract_status="VERIFIED_PARTIAL_2026_08",
-        note="TMA task integration; CLICK_ID/postback correlation. Account-specific script is runtime config.",
+        note=(
+            'TMA task integration; CLICK_ID/postback correlation. '
+            'Account-specific script is runtime config.'
+        ),
     ),
     "adexium": ProviderDescriptor(
         code="adexium",
@@ -118,7 +131,10 @@ PROVIDER_DESCRIPTORS: Final[dict[str, ProviderDescriptor]] = {
         required_public_fields=("widget_id", "sdk_src"),
         required_secret_fields=(),
         official_contract_status="VERIFIED_2026_08",
-        note="Manual widget mode + adPlaybackCompleted; backend task/check повышает доверие.",
+        note=(
+            'Manual widget mode + adPlaybackCompleted; backend '
+            'task/check повышает доверие.'
+        ),
     ),
     "tads": ProviderDescriptor(
         code="tads",
@@ -136,7 +152,10 @@ PROVIDER_DESCRIPTORS: Final[dict[str, ProviderDescriptor]] = {
         required_public_fields=("widget_id", "sdk_src"),
         required_secret_fields=(),
         official_contract_status="CABINET_CONTRACT_REQUIRED",
-        note="Rewarded publisher adapter подготовлен; точный SDK/callback задаётся после выдачи кабинетом.",
+        note=(
+            'Rewarded publisher adapter подготовлен; точный '
+            'SDK/callback задаётся после выдачи кабинетом.'
+        ),
     ),
     "mybid": ProviderDescriptor(
         code="mybid",
@@ -154,7 +173,10 @@ PROVIDER_DESCRIPTORS: Final[dict[str, ProviderDescriptor]] = {
         required_public_fields=("widget_id", "sdk_src"),
         required_secret_fields=(),
         official_contract_status="CABINET_CONTRACT_REQUIRED",
-        note="Rewarded Video capability подтверждена; точный runtime contract не выдумывается до кабинета.",
+        note=(
+            'Rewarded Video capability подтверждена; точный runtime '
+            'contract не выдумывается до кабинета.'
+        ),
     ),
     "builtin_timer": ProviderDescriptor(
         code="builtin_timer",
@@ -172,7 +194,10 @@ PROVIDER_DESCRIPTORS: Final[dict[str, ProviderDescriptor]] = {
         required_public_fields=("min_view_sec",),
         required_secret_fields=("secret",),
         official_contract_status="DEV_CI_ONLY",
-        note="Не рекламная сеть; запрещён в production mediation и production EFHCb reward.",
+        note=(
+            'Не рекламная сеть; запрещён в production mediation и '
+            'production EFHCb reward.'
+        ),
     ),
 }
 
@@ -187,8 +212,10 @@ PRODUCTION_PROVIDER_CODES: Final[tuple[str, ...]] = (
 )
 
 
-# Historical provider codes remain available for reports. Only verified runtime
-# adapters participate in mediation; incomplete integrations are not adapters.
+# Historical provider codes remain available for reports. Only verified
+# runtime
+# adapters participate in mediation; incomplete integrations are not
+# adapters.
 UNAVAILABLE_PROVIDER_CODES: Final[frozenset[str]] = frozenset(
     {"tads", "mybid"}
 )
@@ -198,8 +225,10 @@ RUNTIME_PROVIDER_CODES: Final[tuple[str, ...]] = tuple(
     if code not in UNAVAILABLE_PROVIDER_CODES
 )
 
-# The approved Admin catalog is independent of historical/runtime providers.
-# Pending cards are configuration only; no SDK or reward authority is implied.
+# The approved Admin catalog is independent of historical/runtime
+# providers.
+# Pending cards are configuration only; no SDK or reward authority is
+# implied.
 PENDING_PROVIDER_DESCRIPTORS: Final[dict[str, ProviderDescriptor]] = {
     "gigapub": ProviderDescriptor(
         code="gigapub",

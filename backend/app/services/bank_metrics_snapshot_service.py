@@ -1,7 +1,8 @@
-"""Серверный целочисленный authority метрик Admin → Банк.
-
-Frontend отображает готовые значения и не пересобирает финансовые формулы.
-"""
+(
+    'Серверный целочисленный authority метрик Admin → Банк.\n\n'
+    'Frontend отображает готовые значения и не пересобирает финансовые '
+    'формулы.\n'
+)
 
 from __future__ import annotations
 
@@ -26,7 +27,10 @@ PANEL_PRICE_D8 = efhc_to_atomic(PANEL_ACTIVATION_PRICE)
 
 
 def _pct_d8(numerator: int, denominator: int) -> int:
-    """Вернуть знаковый процент ×1e8 с целочисленным half-up округлением."""
+    (
+        'Вернуть знаковый процент ×1e8 с целочисленным half-up '
+        'округлением.'
+    )
     if denominator == 0:
         return 0
     negative = (numerator < 0) != (denominator < 0)
@@ -39,7 +43,10 @@ def _pct_d8(numerator: int, denominator: int) -> int:
 def calculate_bank_metrics_snapshot(
     source: Mapping[str, Any],
 ) -> dict[str, int]:
-    """Рассчитать метрики Банка из нормализованных целочисленных D8-входов."""
+    (
+        'Рассчитать метрики Банка из нормализованных целочисленных '
+        'D8-входов.'
+    )
     reserve = int(source.get("reserve_efhc_d8") or 0)
     users_main = int(source.get("users_main_efhc_d8") or 0)
     users_bonus = int(source.get("users_bonus_efhc_d8") or 0)
@@ -56,7 +63,8 @@ def calculate_bank_metrics_snapshot(
     expected_supply = INITIAL_SUPPLY_D8 + minted - burned
 
     # Владелец утвердил положительный знак расходов перед вычитанием.
-    # Пример: 150 - 100 = 50; двойное вычитание отрицательного расхода запрещено.
+    # Пример: 150 - 100 = 50; двойное вычитание отрицательного расхода
+    # запрещено.
     new_obligations = generated - panel_spent
     fixed_obligations = (
         fixed_generated - fixed_population * PANEL_PRICE_D8
@@ -79,10 +87,12 @@ def calculate_bank_metrics_snapshot(
         "pending_kwh_d8": pending,
         "expected_supply_efhc_d8": expected_supply,
         "integrity_delta_efhc_d8": integrity_delta,
-        # Базы процентов задаются server-side; исключения перечислены ниже.
+        # Базы процентов задаются server-side; исключения перечислены
+        # ниже.
         "reserve_pct_d8": _pct_d8(reserve, expected_supply),
         "circulation_pct_d8": _pct_d8(circulation, expected_supply),
-        # Новые обязательства показываются относительно текущей фактической массы.
+        # Новые обязательства показываются относительно текущей
+        # фактической массы.
         "new_obligations_pct_d8": _pct_d8(new_obligations, actual_mass),
         "users_main_pct_d8": _pct_d8(users_main, expected_supply),
         "users_bonus_pct_d8": _pct_d8(users_bonus, expected_supply),
@@ -92,11 +102,13 @@ def calculate_bank_metrics_snapshot(
         ),
         # Расход Панелей считается относительно пользовательского EFHCm.
         "panel_spent_pct_d8": _pct_d8(panel_spent, users_main),
-        # Генерация kWh сравнивается с расходами на панели + фиксированными обязательствами.
+        # Генерация kWh сравнивается с расходами на панели +
+        # фиксированными обязательствами.
         "generated_pct_d8": _pct_d8(generated, generated_base)
         if generated_base > 0
         else 0,
-        # Конвертация и ожидание считаются относительно сгенерированного kWh.
+        # Конвертация и ожидание считаются относительно сгенерированного
+        # kWh.
         "converted_pct_d8": _pct_d8(converted, generated),
         "pending_pct_d8": _pct_d8(pending, generated),
         "integrity_pct_d8": _pct_d8(actual_mass, expected_supply),
@@ -106,7 +118,10 @@ def calculate_bank_metrics_snapshot(
 async def refresh_bank_metrics_snapshot(
     db: AsyncSession,
 ) -> dict[str, Any]:
-    """Обновить singleton-снимок из канонических таблиц без скрытого commit."""
+    (
+        'Обновить singleton-снимок из канонических таблиц без скрытого '
+        'commit.'
+    )
     await crud.set_snapshot_statement_timeout(db)
     source_row = await crud.read_snapshot_source(db)
     metrics = calculate_bank_metrics_snapshot(dict(source_row))
@@ -130,7 +145,10 @@ def format_percent_d8(value: int) -> str:
 
 
 def snapshot_to_facts(snapshot: Mapping[str, Any]) -> dict[str, str]:
-    """Преобразовать снимок в display-safe строки без клиентских формул."""
+    (
+        'Преобразовать снимок в display-safe строки без клиентских '
+        'формул.'
+    )
     amount_fields = {
         "bank_metrics_reserve_efhc": "reserve_efhc_d8",
         "bank_metrics_circulation_efhc": "circulation_efhc_d8",

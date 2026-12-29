@@ -1,4 +1,7 @@
-"""Provider reporting only; never changes rewards, mediation, or pricing."""
+(
+    'Provider reporting only; never changes rewards, mediation, or '
+    'pricing.'
+)
 
 from __future__ import annotations
 
@@ -54,7 +57,8 @@ async def provider_report_dashboard(
     start: datetime,
     end: datetime,
 ) -> dict[str, Any]:
-    # Provider reports are closed calendar days, not realtime trailing hours.
+    # Provider reports are closed calendar days, not realtime trailing
+    # hours.
     last = (
         end.date()
         if period == "custom"
@@ -120,7 +124,8 @@ async def provider_report_dashboard(
 async def import_provider_reports(today: date) -> dict[str, int | str]:
     outcome: dict[str, int | str] = {}
     start, end = today - timedelta(days=7), today - timedelta(days=1)
-    # Each network is independent. Do not hold a DB transaction during HTTP.
+    # Each network is independent. Do not hold a DB transaction during
+    # HTTP.
     for name in REPORTING_PROVIDERS:
         try:
             async with db_session() as db:
@@ -144,7 +149,8 @@ async def import_provider_reports(today: date) -> dict[str, int | str]:
                 await db.commit()
             outcome[name] = len(rows)
         except Exception as exc:
-            # Provider errors are independent; never log response, URL or credentials.
+            # Provider errors are independent; never log response, URL
+            # or credentials.
             logger.warning(
                 "ADS_PROVIDER_REPORT_FAILED provider=%s type=%s",
                 name,

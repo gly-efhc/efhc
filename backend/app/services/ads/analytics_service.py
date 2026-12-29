@@ -1,9 +1,10 @@
-"""Admin ADS analytics поверх server-owned ad_sessions/ad_events.
-
-Метрики строятся из фактических EFHC событий. Провайдерный CPM никогда не
-используется как единственный критерий доходности: dashboard показывает
-fill/completion/fallback и revenue per request/completed view.
-"""
+(
+    'Admin ADS analytics поверх server-owned ad_sessions/ad_events.\n\n'
+    'Метрики строятся из фактических EFHC событий. Провайдерный CPM '
+    'никогда не\nиспользуется как единственный критерий доходности: '
+    'dashboard показывает\nfill/completion/fallback и revenue per '
+    'request/completed view.\n'
+)
 
 from __future__ import annotations
 
@@ -121,11 +122,15 @@ async def ads_dashboard(
         else Decimal(overall.estimated or 0)
     )
 
-    # Provider mediation analytics считается по append-only ad_events, а не
-    # только по финальному ``actual_provider`` session. Иначе при A → no-fill
+    # Provider mediation analytics считается по append-only ad_events, а
+    # не
+    # только по финальному ``actual_provider`` session. Иначе при A →
+    # no-fill
     # → B successful запрос/ошибка A исчезают из статистики и Revenue
-    # Optimizer получает ложную картину доходности. Revenue при этом берём
-    # отдельно из финальной session, где он принадлежит фактически показавшей
+    # Optimizer получает ложную картину доходности. Revenue при этом
+    # берём
+    # отдельно из финальной session, где он принадлежит фактически
+    # показавшей
     # сети.
     grouped = (await crud.read_provider_events(db, start, end)).all()
     revenue_rows = (
@@ -216,7 +221,8 @@ async def ads_dashboard(
         for row in timeline_rows
     ]
 
-    # Лучший provider по GEO определяется по наблюдаемому подтверждённому или оценочному доходу.
+    # Лучший provider по GEO определяется по наблюдаемому
+    # подтверждённому или оценочному доходу.
     geo_provider_rows = (
         await crud.read_geo_provider_revenue(db, start, end)
     ).all()
