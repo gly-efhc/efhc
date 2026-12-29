@@ -1,4 +1,4 @@
-name: C0063 — exact grouped source residual formatting and byte proofs
+name: C0063 — exact functional Tasks/Shop and control source E501/B008
 on:
   push:
     branches: [audit/strict-control-baseline]
@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          ref: 0501aad3915f7c4301e389c8b4228f80c1da6b53
+          ref: 5b476c61d67a6f668de998c5892200f1c3c341e0
           persist-credentials: false
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
         with:
@@ -31,7 +31,7 @@ jobs:
           repo = pathlib.Path.cwd()
           out = pathlib.Path(os.environ['RUNNER_TEMP']) / 'strict-e501-residual'
           candidate = out / 'candidate'
-          RESERVED = set(json.loads("[\"backend/app/services/tasks_service.py\",\"backend/app/crud/tasks_crud.py\",\"backend/app/routes/tasks_routes.py\",\"backend/app/services/admin/admin_task_operations_service.py\",\"backend/app/identity/partner_task_attempt.py\",\"backend/app/schemas/tasks_api_schemas.py\",\"backend/app/services/ads/ad_manager.py\",\"backend/app/routes/admin_tasks_routes.py\",\"backend/app/services/admin/admin_tasks_service.py\",\"backend/app/contracts/ads_task_policy.py\",\"backend/app/integrations/telegram_bot_api.py\",\"backend/app/__init__.py\",\"backend/app/core/logging_core.py\"]"))
+          RESERVED = set(json.loads("[\"backend/app/crud/admin/admin_panel_protective_crud.py\",\"backend/app/services/admin/admin_panel_protective_service.py\",\"backend/app/services/admin/admin_panels_read_service.py\",\"backend/app/schemas/admin/admin_panels_api_schemas.py\",\"backend/app/routes/admin_panels_routes.py\",\"backend/app/services/admin/admin_panel_origin.py\"]"))
           directive = re.compile(r'#\s*(?:!|coding[:=]|noqa\b|type\s*:|fmt\s*:|ruff\s*:|pylint\s*:|isort\s*:|pragma\b|mypy\b|pyright\b|nosec\b|no\s+cover\b)', re.I)
           
           def run_ruff(paths, strict):
