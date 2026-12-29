@@ -652,6 +652,7 @@
   "withdraw.balance_unknown": "Saldo sconosciuto",
   "withdraw.cancel_request": "Annulla richiesta",
   "withdraw.canceling": "Annullamento...",
+  "withdraw.cancel_verifying": "Verifica dell’annullamento in corso",
   "withdraw.confirm_cancel_detail": "I fondi tornano al saldo principale se la richiesta non è ancora stata elaborata.",
   "withdraw.confirm_cancel_title": "Annulla richiesta di prelievo",
   "withdraw.confirm_create_detail": "Dopo la creazione, apri l’elenco richieste e segui lì lo stato.",

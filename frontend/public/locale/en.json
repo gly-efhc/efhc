@@ -652,6 +652,7 @@
   "withdraw.balance_unknown": "Unknown balance",
   "withdraw.cancel_request": "Cancel request",
   "withdraw.canceling": "Canceling...",
+  "withdraw.cancel_verifying": "Cancellation under review",
   "withdraw.confirm_cancel_detail": "Funds return to the main balance if the request is not processed yet.",
   "withdraw.confirm_cancel_title": "Cancel withdraw request",
   "withdraw.confirm_create_detail": "Open the request list after creation and track the status there.",

@@ -14517,6 +14517,11 @@
             "type": "string",
             "title": "Updated At"
           },
+          "cancel_requested": {
+            "type": "boolean",
+            "title": "Cancel Requested",
+            "default": false
+          },
           "idempotency_key": {
             "type": "string",
             "title": "Idempotency Key"
@@ -14588,6 +14593,11 @@
           "updated_at": {
             "type": "string",
             "title": "Updated At"
+          },
+          "cancel_requested": {
+            "type": "boolean",
+            "title": "Cancel Requested",
+            "default": false
           }
         },
         "type": "object",

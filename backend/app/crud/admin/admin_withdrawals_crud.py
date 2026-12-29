@@ -48,7 +48,7 @@ async def lock_payout_reservation(db: AsyncSession, params: dict[str, Any], *, S
     return await db.execute(text(
                     f"""
                     SELECT id, global_id, amount, status, external_address,
-                           processing_idempotency_key, payout_ref, tx_hash, hold_done, refund_done
+                           processing_idempotency_key, payout_ref, tx_hash, hold_done, refund_done, cancel_requested_at
                       FROM {SCHEMA_CORE}.withdraw_requests
                      WHERE id = :wid
                      FOR UPDATE
@@ -66,6 +66,7 @@ async def write_payout_reservation(db: AsyncSession, params: dict[str, Any], *, 
                        updated_at = NOW() AT TIME ZONE 'UTC'
                  WHERE id = :wid
                    AND status = 'PENDING'
+                   AND cancel_requested_at IS NULL
                    AND processing_idempotency_key IS NULL
                    AND payout_ref IS NULL
                    AND tx_hash IS NULL
@@ -91,7 +92,7 @@ async def read_payout_reservation(db: AsyncSession, params: dict[str, Any], *, S
     return await db.execute(text(
                     f"""
                     SELECT id, amount, status, external_address,
-                           processing_idempotency_key, payout_ref, tx_hash
+                           processing_idempotency_key, payout_ref, tx_hash, cancel_requested_at
                       FROM {SCHEMA_CORE}.withdraw_requests
                      WHERE id = :wid
                     """
@@ -396,8 +397,15 @@ async def list_pending_payout_claims(db: AsyncSession, params: dict[str, Any], *
                 SELECT 1 FROM {SCHEMA_ADMIN}.admin_action_log finished
                  WHERE finished.action = 'WITHDRAWAL_PAYOUT_RECONCILIATION_EXPIRED'
                    AND finished.target_type = 'withdrawal' AND finished.target_id = CAST(w.id AS text)
-                   AND finished.details_json->'meta'->>'idempotency_key' = w.processing_idempotency_key)
-           AND (w.tx_hash IS NOT NULL OR w.payout_ref LIKE 'wpr3:%' OR EXISTS (
+                   AND finished.details_json->'meta'->>'idempotency_key' = w.processing_idempotency_key
+                   AND (w.cancel_requested_at IS NULL OR finished.created_at >= w.cancel_requested_at))
+           AND (w.tx_hash IS NOT NULL OR w.payout_ref LIKE 'wpr3:%'
+                OR (w.cancel_requested_at IS NOT NULL
+                    AND w.cancel_requested_at >= now() - interval '45 minutes'
+                    AND (w.payout_ref LIKE 'wpr1:%' OR w.payout_ref LIKE 'wpr2:%')
+                    AND NOT EXISTS (SELECT 1 FROM efhc_core.app_settings s
+                        WHERE s.key = 'payout.legacy.review.' || w.id::text))
+                OR EXISTS (
                 SELECT 1 FROM {SCHEMA_ADMIN}.admin_action_log a
                  WHERE a.action = 'WITHDRAWAL_PAYOUT_ATTEMPT_RESERVED'
                    AND a.target_type = 'withdrawal' AND a.target_id = CAST(w.id AS text)
@@ -409,7 +417,7 @@ async def list_pending_payout_claims(db: AsyncSession, params: dict[str, Any], *
 
 async def read_legacy_payout_authority(db: AsyncSession, params: dict[str, Any], *, SCHEMA_ADMIN: str):
     return await db.execute(text(f"""
-        SELECT details_json, admin_id, actor_global_id
+        SELECT details_json, admin_id, actor_global_id, created_at
           FROM {SCHEMA_ADMIN}.admin_action_log
          WHERE action = 'WITHDRAWAL_PAYOUT_ATTEMPT_RESERVED'
            AND target_type = 'withdrawal' AND target_id = :target_id

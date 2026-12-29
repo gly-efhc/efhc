@@ -279,16 +279,11 @@ def _candidate_commitments(row: dict, *, sender: str, recipient: str,
     return found
 
 
-async def resolve_reserved_payout_receiver_direct(
-    *, sender: str, recipient: str, amount_atomic: Decimal, query_id: int,
+async def _scan_recipient_payout_receipts(
+    *, sender: str, recipient: str, amount_atomic: Decimal, query_id: int | None,
     issued_at: int, now: int, budget: ProviderPassBudget,
-) -> str | None:
-    """Use the network provider's finalized recipient transaction directly.
-
-    The recipient's EFHC Jetton wallet, trusted sender wallet, immutable
-    request nonce and exact amount identify the actual credited transaction.
-    No trace reconstruction or normalized external-message lookup is needed.
-    """
+) -> tuple[set[str], bool]:
+    """Only finalized matching receiver executions; indexed pages are not absence proof."""
     from app.integrations.ton_sdk_pagination import unsigned_int
 
     sender, recipient = _address(sender), _address(recipient)
@@ -304,7 +299,8 @@ async def resolve_reserved_payout_receiver_direct(
             await admitted(reader.jetton_wallet, sender, master), owner=sender, master=master)
         if receiver_wallet == sender_wallet:
             raise ValueError("self-payout")
-        matches = set()
+        matches: set[str] = set()
+        complete_page_window = False
         for offset in range(0, 400, 100):
             page = await admitted(reader.native_page, receiver_wallet, limit=100, offset=offset,
                 start_utime=max(1, issued_at - 30), end_utime=now)
@@ -320,7 +316,7 @@ async def resolve_reserved_payout_receiver_direct(
                         or inbound.get("opcode") is None or _opcode("toncenter", inbound) != 0x178d4519):
                     continue
                 body = decode_jetton_body("toncenter", inbound, opcode=0x178d4519)
-                if body.query_id != query_id or body.atomic != amount_atomic or body.sender != sender:
+                if (query_id is not None and body.query_id != query_id) or body.atomic != amount_atomic or body.sender != sender:
                     continue
                 if (_address(inbound.get("destination")) != receiver_wallet or inbound.get("bounced") is not False
                         or not issued_at - 30 <= unsigned_int(row.get("now")) <= now):
@@ -339,10 +335,38 @@ async def resolve_reserved_payout_receiver_direct(
                     raise ValueError("receiver execution not successful")
                 matches.add(receipt)
             if len(rows) < 100:
+                complete_page_window = True
                 break
-        if len(matches) > 1:
-            raise ValueError("ambiguous recipient receipt")
-        return next(iter(matches), None)
+        return matches, complete_page_window
+
+
+async def resolve_reserved_payout_receiver_direct(
+    *, sender: str, recipient: str, amount_atomic: Decimal, query_id: int,
+    issued_at: int, now: int, budget: ProviderPassBudget,
+) -> str | None:
+    """Positive settlement still requires the exact immutable modern nonce."""
+    if not 0 < query_id < 2**64:
+        raise ValueError("invalid payout nonce")
+    matches, _ = await _scan_recipient_payout_receipts(
+        sender=sender, recipient=recipient, amount_atomic=amount_atomic,
+        query_id=query_id, issued_at=issued_at, now=now, budget=budget)
+    if len(matches) > 1:
+        raise ValueError("ambiguous recipient receipt")
+    return next(iter(matches), None)
+
+
+async def observe_legacy_payout_receiver(
+    *, sender: str, recipient: str, amount_atomic: Decimal,
+    issued_at: int, now: int, budget: ProviderPassBudget | None = None,
+) -> dict:
+    """Read-only OWNER review for pre-nonce reservations. Never release or settle a claim."""
+    matches, complete = await _scan_recipient_payout_receipts(
+        sender=sender, recipient=recipient, amount_atomic=amount_atomic,
+        query_id=None, issued_at=issued_at, now=now,
+        budget=budget or ProviderPassBudget.start())
+    return {"candidate_count": len(matches), "candidate_hashes": sorted(matches)[:4],
+            "indexed_window_complete": complete, "absence_proven": False}
+
 
 
 async def discover_reserved_payout_receiver(

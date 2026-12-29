@@ -27,6 +27,7 @@ export function adminUiError(
   fallbackKey = "admin.errors.action_failed",
 ): UiError {
   const exportFailure = error instanceof Error ? ({
+    WITHDRAWAL_CANCEL_REQUESTED: "Пользователь запросил отмену заявки. Новую выплату не запускаем до проверки.",
     JOURNAL_EXPORT_TOO_LARGE: "Размер исходного файла превышает 50 МБ. Уточните фильтр журнала.",
     JOURNAL_EXPORT_TELEGRAM_REQUIRED: "Для получения файла нужен привязанный Telegram.",
     JOURNAL_EXPORT_TELEGRAM_REJECTED: "Telegram отклонил отправку файла. Проверьте чат бота.",

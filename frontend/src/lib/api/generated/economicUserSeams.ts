@@ -97,6 +97,7 @@ export type WithdrawItem = {
   status: string;
   created_at: string;
   updated_at: string;
+  cancel_requested?: boolean;
 };
 
 export type WithdrawDetail = WithdrawItem & {

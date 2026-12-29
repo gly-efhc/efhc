@@ -58,7 +58,7 @@ from app.core.utils_core import (
 from app.identity.api_contract import ApiExternalGlobalId
 from app.contracts.ton_watcher_contract import TonAPIEvent
 from app.integrations.ton_sdk_incoming import lookup_exact_sdk_incoming
-from app.integrations.ton_sdk_payout_receipt import PayoutReadBudget, external_message_commitment, resolve_external_payout_receiver, discover_reserved_payout_receiver
+from app.integrations.ton_sdk_payout_receipt import PayoutReadBudget, external_message_commitment, resolve_external_payout_receiver, discover_reserved_payout_receiver, observe_legacy_payout_receiver
 from app.lib.ton_tx_hash import tx_hash_identity
 from app.schemas.id_schemas import ApiLifetimeId
 from app.services.common_errors import EfhcConflictError
@@ -753,6 +753,8 @@ class WithdrawalsService:
             raise ValueError("Заявка на вывод не найдена")
         if str(row.status) != WithdrawalStatus.PENDING:
             raise EfhcConflictError("withdrawal is not pending")
+        if getattr(row, "cancel_requested_at", None) is not None:
+            raise EfhcConflictError("WITHDRAWAL_CANCEL_REQUESTED")
         if not str(row.external_address or "").strip():
             raise EfhcConflictError("WITHDRAWAL_RECIPIENT_ADDRESS_REQUIRED")
 
@@ -960,6 +962,47 @@ class WithdrawalsService:
         details = audit.details_json
         if intent is None and isinstance(details.get("meta"), dict) and details["meta"].get("query_id") is not None:
             raise EfhcConflictError("WITHDRAWAL_PAYOUT_INTENT_MISMATCH")
+        if (intent is None and getattr(row, "cancel_requested_at", None) is not None
+                and not row.tx_hash and not parsed.external_message_hash
+                and ref.startswith(("wpr1:", "wpr2:"))):
+            # Old format has no immutable nonce/valid_until. Its original audit
+            # can identify a read-only review, but never authorize money movement.
+            legacy = dict(part.split("=", 1) for part in str(details.get("details") or "").split("; ") if "=" in part)
+            sender = _normalize_payout_sender(legacy.get("sender_wallet"))
+            recipient = _normalize_payout_sender(str(row.external_address or ""))
+            if (legacy.get("payout_ref") != ref or not sender or not recipient or sender == recipient
+                    or _normalize_payout_sender(legacy.get("recipient")) != recipient
+                    or d8(legacy.get("amount")) != d8(row.amount)
+                    or not isinstance(audit.created_at, datetime)):
+                raise EfhcConflictError("WITHDRAWAL_LEGACY_REVIEW_AUTHORITY_REQUIRED")
+            amount_atomic = d8(row.amount) * (Decimal(10) ** EFHC_DECIMALS)
+            issued_at = int(audit.created_at.timestamp())
+            now = int(datetime.now(timezone.utc).timestamp())
+            review_key = f"payout.legacy.review.{withdrawal_id}"
+            previous = (await progress_crud.read_ton_provider_progress(db, review_key)).scalar_one_or_none()
+            await db.rollback()
+            if previous is None:
+                observed = await observe_legacy_payout_receiver(
+                    sender=sender, recipient=recipient, amount_atomic=amount_atomic,
+                    issued_at=issued_at, now=now, budget=budget)
+                current = (await crud.lock_payout_evidence(db, {"wid": withdrawal_id})).fetchone()
+                if (current is None or current.status != WithdrawalStatus.PENDING or current.tx_hash
+                        or current.refund_done or str(current.payout_ref or "") != ref
+                        or str(current.processing_idempotency_key or "") != ik):
+                    await db.rollback()
+                    raise EfhcConflictError("WITHDRAWAL_PAYOUT_RESERVATION_RACE")
+                result = {"checked_at": now, "request_id": withdrawal_id,
+                          "reservation_digest": hashlib.sha256(ref.encode()).hexdigest(),
+                          **observed}
+                if await progress_crud.compare_set_ton_provider_progress(
+                        db, review_key, None, json.dumps(result, sort_keys=True)):
+                    await db.commit()
+                    logger.warning("legacy payout review recorded request=%s candidate_count=%s absence_proven=false",
+                                   withdrawal_id, observed["candidate_count"])
+                else:
+                    await db.rollback()
+            return {"ok": True, "status": WithdrawalStatus.PENDING, "reserved": True,
+                    "request_id": withdrawal_id, "legacy_review": True}
         actor_global_id = audit.actor_global_id if audit.actor_global_id is not None else details.get("actor_global_id")
         actor_id = audit.admin_id if audit.admin_id is not None else details.get("admin_id_raw")
         if (actor_global_id != parsed.admin_global_id or type(actor_id) is not int
@@ -2211,6 +2254,30 @@ async def run_network_reconciliation_once() -> dict[str, int]:
                 await db.commit()
                 raw = str(claim_id)
                 checked += 1
+            from app.services.withdraw_service import finalize_ready_cancellations, read_pending_payout_cancel_review
+            await finalize_ready_cancellations(db)
+            # Independent bounded consistency check: even a legacy claim excluded
+            # from settlement must be visible to OWNER, without repeated alerts.
+            review_count, review_ids = await read_pending_payout_cancel_review(db)
+            review_key = "withdrawal.cancel.review.summary"
+            review_payload = json.dumps({"count": review_count, "request_ids": review_ids}, sort_keys=True)
+            previous_review = (await progress_crud.read_ton_provider_progress(db, review_key)).scalar_one_or_none()
+            if review_payload != previous_review:
+                notice = None
+                if await progress_crud.compare_set_ton_provider_progress(db, review_key, previous_review, review_payload):
+                    if review_count:
+                        review_message = f"Требуется проверка резервов вывода: {review_count}. Заявки: {', '.join(map(str, review_ids))}"
+                        notice = await AdminNotifier.notify_generic(
+                            db, event="withdrawals.cancel_review", message=review_message,
+                            payload_json=review_payload, send_telegram=False)
+                    await db.commit()
+                    if notice is not None:
+                        await AdminNotifier.send_telegram_after_commit(
+                            notification_id=notice, event="withdrawals.cancel_review", message=review_message)
+                else:
+                    await db.rollback()
+            else:
+                await db.rollback()
             return {"checked": checked, "settled": settled}
 
 

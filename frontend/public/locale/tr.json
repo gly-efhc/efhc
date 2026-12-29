@@ -652,6 +652,7 @@
   "withdraw.balance_unknown": "Bilinmeyen bakiye",
   "withdraw.cancel_request": "Talebi iptal et",
   "withdraw.canceling": "İptal ediliyor...",
+  "withdraw.cancel_verifying": "İptal işlemi doğrulanıyor",
   "withdraw.confirm_cancel_detail": "Talep henüz işlenmediyse fonlar ana bakiyeye döner.",
   "withdraw.confirm_cancel_title": "Çekim talebini iptal et",
   "withdraw.confirm_create_detail": "Oluşturduktan sonra talep listesini aç ve durumu oradan takip et.",

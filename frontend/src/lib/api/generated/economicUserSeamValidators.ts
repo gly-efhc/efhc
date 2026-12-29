@@ -75,6 +75,7 @@ export const WithdrawItemSchema = z.object({
   status: z.string(),
   created_at: z.string(),
   updated_at: z.string(),
+  cancel_requested: z.boolean().optional(),
 });
 
 export const WithdrawDetailSchema = WithdrawItemSchema.extend({

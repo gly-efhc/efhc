@@ -282,15 +282,19 @@ export default function WithdrawPage(props: {
   async function cancelWithdraw(requestId: DbId) {
     await withConfirmation(
       () => confirm("withdraw", t("withdraw.confirm_cancel_title"), t("withdraw.confirm_cancel_detail"), t("withdraw.cancel_request")),
-      (latest) => latest.pendingRequests.some((item) => item.id === requestId && item.status === "PENDING"),
+      (latest) => latest.pendingRequests.some((item) => item.id === requestId && item.status === "PENDING" && !item.cancel_requested),
       async (beforeSend, sameActor) => {
         try {
-          await cancelWithdrawMutation.mutateAsync({
+          const result = await cancelWithdrawMutation.mutateAsync({
             requestId,
             beforeSend,
             idempotencyKey: newIdempotencyKey(),
           });
-          if (!sameActor || sameActor()) toast(t("withdraw.toast_canceled"), "success");
+          if (!sameActor || sameActor()) {
+            if (result.status === "CANCELED") toast(t("withdraw.toast_canceled"), "success");
+            else if (result.cancel_requested) toast(t("withdraw.cancel_verifying"), "info");
+            else toast(statusLabel(result.status), "info");
+          }
         } catch {
           // The mutation error is rendered through the safe public error helper.
         }
@@ -441,7 +445,8 @@ export default function WithdrawPage(props: {
           {items.length > 0 ? <div className="efhc-history-bank-feed" data-withdraw-requests-layout="history-style">
             <div className="efhc-history-bank-operation-list" role="list">
               {items.map((item) => {
-                const status = statusLabel(item.status);
+                const cancellationPending = item.status === "PENDING" && item.cancel_requested === true;
+                const status = cancellationPending ? t("withdraw.cancel_verifying") : statusLabel(item.status);
                 const statusKind = item.status === "PAID"
                   ? "done"
                   : item.status === "PENDING"
@@ -479,7 +484,7 @@ export default function WithdrawPage(props: {
                         <span>{t("withdraw.updated_at")}</span>
                         <strong>{formatDate(item.updated_at, lang)}</strong>
                       </div>
-                      {item.status === "PENDING" ? (
+                      {item.status === "PENDING" && !cancellationPending ? (
                         <div className="efhc-withdraw-request-inline-action">
                           <Button
                             variant="secondary"

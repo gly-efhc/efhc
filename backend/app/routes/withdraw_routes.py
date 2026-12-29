@@ -108,6 +108,7 @@ def _as_detail(dto: WithdrawRequestDTO) -> WithdrawDetailOut:
         payout_ref=dto.payout_ref,
         created_at=dto.created_at,
         updated_at=dto.updated_at,
+        cancel_requested=dto.cancel_requested,
     )
 
 
@@ -246,6 +247,7 @@ async def get_withdraw_list(
             status=i.status,
             created_at=i.created_at,
             updated_at=i.updated_at,
+            cancel_requested=i.cancel_requested,
         )
         for i in page.items
     ]
@@ -308,6 +310,7 @@ async def get_withdraw_detail(
         created_at=row[7].astimezone(UTC).isoformat(),
         updated_at=row[8].astimezone(UTC).isoformat(),
         global_id=int(row[9]),
+        cancel_requested=(str(row[2]) == "PENDING" and getattr(row, "cancel_requested_at", None) is not None),
     )
 
     out = _as_detail(dto)

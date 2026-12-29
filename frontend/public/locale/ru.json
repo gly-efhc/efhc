@@ -652,6 +652,7 @@
   "withdraw.balance_unknown": "Баланс не определён",
   "withdraw.cancel_request": "Отменить заявку",
   "withdraw.canceling": "Отмена...",
+  "withdraw.cancel_verifying": "Проверяется отмена",
   "withdraw.confirm_cancel_detail": "Средства вернутся на основной баланс, если заявка ещё не обработана.",
   "withdraw.confirm_cancel_title": "Отменить заявку на вывод",
   "withdraw.confirm_create_detail": "После создания откройте список заявок и отслеживайте статус там.",
