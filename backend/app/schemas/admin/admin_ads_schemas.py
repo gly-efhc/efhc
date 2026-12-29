@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 from typing import Any
-from pydantic import BaseModel, Field
 
 from app.schemas.admin.admin_schemas import (
     AdminActor,
@@ -33,6 +32,7 @@ from app.schemas.admin.admin_schemas import (
     WithdrawPage,
     WithdrawRow,
 )
+from pydantic import BaseModel, Field
 
 __all__ = [
     "AdminActor",

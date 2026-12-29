@@ -7,8 +7,8 @@
 
 from __future__ import annotations
 
-from app.models.shop_models import ShopOrder
 from app.crud import order_crud as crud
+from app.models.shop_models import ShopOrder
 from sqlalchemy.ext.asyncio import AsyncSession
 
 

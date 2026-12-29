@@ -2,12 +2,16 @@ from __future__ import annotations
 
 from datetime import datetime
 from typing import Any
+
 from app.core.utils_core import format_decimal_str
-from app.deps import d8
 from app.crud.admin import admin_users_read_crud as crud
 from app.crud.temporal_energy_projection import project_owner_generation
+from app.deps import d8
 from app.lib.time import utcnow
-from app.schemas.admin.admin_users_api_schemas import UserItem, UserDetail
+from app.schemas.admin.admin_users_api_schemas import (
+    UserDetail,
+    UserItem,
+)
 from app.schemas.ranks_schemas import RankAvatarOut
 from app.services.rank_avatar_service import read_rank_avatars
 from sqlalchemy.ext.asyncio import AsyncSession

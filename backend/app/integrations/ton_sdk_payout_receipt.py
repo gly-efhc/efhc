@@ -7,23 +7,40 @@ Never broadcast, emulate, or search for payments by amount/time.
 from __future__ import annotations
 
 import base64
-from decimal import Decimal
 from dataclasses import dataclass, field
+from decimal import Decimal
 from time import monotonic
-from app.core.logging_core import get_logger
 
 from app.core.config_core import get_settings
-from app.domain.ton_provider_schedule import ProviderPassBudget, RequestAdmissionClosed
+from app.core.logging_core import get_logger
+from app.domain.ton_provider_schedule import (
+    ProviderPassBudget,
+    RequestAdmissionClosed,
+)
 from app.integrations.ton_jetton_body import (
-    MAX_BOC_BYTES, decode_jetton_body, _Slice, _body_bytes, _cells, _ordinary_commitment, _ordinary_commitments,
+    MAX_BOC_BYTES,
+    _body_bytes,
+    _cells,
+    _ordinary_commitment,
+    _ordinary_commitments,
+    _Slice,
+    decode_jetton_body,
 )
 from app.integrations.ton_sdk_evidence import (
-    _address, _opcode, _successful_jetton_tx, hash_bytes,
-    jetton_wallet_observation, masterchain_head_seqno, trace_transactions, toncenter_finality_observation,
+    _address,
+    _opcode,
+    _successful_jetton_tx,
+    hash_bytes,
+    jetton_wallet_observation,
+    masterchain_head_seqno,
+    toncenter_finality_observation,
+    trace_transactions,
 )
 from app.integrations.ton_sdk_incoming import open_provider_reader
 from app.integrations.ton_sdk_provider_pass import (
-    _finality_for_transaction, hydrate_tonapi_jetton_trace, resolve_exact_incoming,
+    _finality_for_transaction,
+    hydrate_tonapi_jetton_trace,
+    resolve_exact_incoming,
 )
 
 _MAX_TRACE_NODES = 64
@@ -196,7 +213,7 @@ async def resolve_external_payout_receiver(
                     wallets={sender_wallet, receiver_wallet})
                 found = trace_transactions(provider, trace, max_nodes=_MAX_TRACE_NODES)
             candidates = []
-            for tx_id, tx in found.items():
+            for _tx_id, tx in found.items():
                 if _address(tx.get("account")) != sender_wallet:
                     continue
                 if not _linked(provider, exact, tx, source=sender,
@@ -389,7 +406,9 @@ async def discover_reserved_payout_receiver(
     """
     from app.integrations.ton_sdk_evidence import account_predecessor
     from app.integrations.ton_sdk_pagination import unsigned_int
-    from app.integrations.ton_sdk_provider_pass import _pinned_masterchain_matches
+    from app.integrations.ton_sdk_provider_pass import (
+        _pinned_masterchain_matches,
+    )
 
     sender, recipient = _address(sender), _address(recipient)
     if not 0 < query_id < 2**64 or not 0 < issued_at <= now or valid_until <= issued_at or sender == recipient:

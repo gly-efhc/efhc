@@ -18,13 +18,15 @@ from decimal import ROUND_DOWN, Decimal
 from typing import Any
 
 from app.core.config_core import get_settings
-from app.domain.finance.efhc_amounts import EFHC_DECIMALS as EFHC_DECIMALS
 from app.core.logging_core import get_logger
 from app.deps import (
     decode_cursor,
     encode_cursor,
     get_db,
     require_idempotency_key,
+)
+from app.domain.finance.efhc_amounts import (
+    EFHC_DECIMALS as EFHC_DECIMALS,
 )
 from app.identity.financial_owner import FinancialReadOwner
 from app.identity.financial_read_dependency import (
@@ -33,10 +35,18 @@ from app.identity.financial_read_dependency import (
 from app.identity.idempotency_readthrough import (
     choose_idempotency_key_with_history,
 )
-from app.services.exchange_history_read_service import list_exchange_history
-from app.schemas.id_schemas import ApiLifetimeId
+from app.schemas.exchange_api_schemas import (
+    ExchangeConvertIn,
+    ExchangeConvertOut,
+    ExchangeHistoryItem,
+    ExchangeHistoryOut,
+    ExchangePreviewOut,
+)
 from app.services.energy_service import (
     generate_energy_for_user as svc_generate_for_user,
+)
+from app.services.exchange_history_read_service import (
+    list_exchange_history,
 )
 from app.services.exchange_service import (
     exchange_kwh_to_efhc as svc_exchange_kwh_to_efhc,
@@ -55,13 +65,6 @@ from fastapi import (
     status,
 )
 from fastapi.responses import JSONResponse
-from app.schemas.exchange_api_schemas import (
-    ExchangePreviewOut,
-    ExchangeConvertIn,
-    ExchangeConvertOut,
-    ExchangeHistoryItem,
-    ExchangeHistoryOut,
-)
 from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger(__name__)

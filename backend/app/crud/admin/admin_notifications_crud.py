@@ -1,9 +1,10 @@
 from __future__ import annotations
 
 from typing import Any
-from sqlalchemy.ext.asyncio import AsyncSession
+
 from app.core.sql_aliases_core import canon_schema
 from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncSession
 
 
 async def insert_notification(db: AsyncSession, schema: str, params: dict[str, Any]):

@@ -40,25 +40,35 @@ import hashlib
 import json
 import secrets
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from decimal import ROUND_DOWN, Decimal
 from time import monotonic
 from typing import Any, Literal
 
+from app.contracts.ton_watcher_contract import TonAPIEvent
 from app.core.config_core import get_settings
 from app.core.database_core import db_session
-from app.core.scheduler_config import SchedulerSettings
-from app.domain.finance.efhc_amounts import EFHC_DECIMALS as EFHC_DECIMALS
-from app.domain.ton_provider_schedule import ProviderPassBudget
 from app.core.logging_core import get_logger
+from app.core.scheduler_config import SchedulerSettings
 from app.core.sql_aliases_core import canon_schema
 from app.core.utils_core import (
     format_decimal_str,
 )
+from app.crud import scheduler_maintenance_crud as progress_crud
+from app.crud.admin import admin_withdrawals_crud as crud
+from app.domain.finance.efhc_amounts import (
+    EFHC_DECIMALS as EFHC_DECIMALS,
+)
+from app.domain.ton_provider_schedule import ProviderPassBudget
 from app.identity.api_contract import ApiExternalGlobalId
-from app.contracts.ton_watcher_contract import TonAPIEvent
 from app.integrations.ton_sdk_incoming import lookup_exact_sdk_incoming
-from app.integrations.ton_sdk_payout_receipt import PayoutReadBudget, external_message_commitment, resolve_external_payout_receiver, discover_reserved_payout_receiver, observe_legacy_payout_receiver
+from app.integrations.ton_sdk_payout_receipt import (
+    PayoutReadBudget,
+    discover_reserved_payout_receiver,
+    external_message_commitment,
+    observe_legacy_payout_receiver,
+    resolve_external_payout_receiver,
+)
 from app.lib.ton_tx_hash import tx_hash_identity
 from app.schemas.id_schemas import ApiLifetimeId
 from app.services.common_errors import EfhcConflictError
@@ -67,15 +77,22 @@ from app.services.outcome_service import (
     save_withdraw_outcome_event,
     send_withdraw_outcome_telegram_notification,
 )
-from app.services.wallets_service import InvalidWalletAddress, normalize_wallet_address
 from app.services.transactions_service import (
     credit_user_bonus_from_bank,
     credit_user_from_bank_nocommit,
     debit_user_to_bank_nocommit,
 )
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
-from app.crud.admin import admin_withdrawals_crud as crud
-from app.crud import scheduler_maintenance_crud as progress_crud
+from app.services.wallets_service import (
+    InvalidWalletAddress,
+    normalize_wallet_address,
+)
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    field_validator,
+    model_validator,
+)
 from sqlalchemy.engine import Result
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -817,7 +834,7 @@ class WithdrawalsService:
                 break
         else:
             raise EfhcConflictError("WITHDRAWAL_PAYOUT_NONCE_UNAVAILABLE")
-        issued_at = int(datetime.now(timezone.utc).timestamp())
+        issued_at = int(datetime.now(UTC).timestamp())
         valid_until = issued_at + 600
         payout_ref = _build_payout_reservation_ref(
             admin_global_id=int(admin.global_id),
@@ -979,7 +996,7 @@ class WithdrawalsService:
                 raise EfhcConflictError("WITHDRAWAL_LEGACY_REVIEW_AUTHORITY_REQUIRED")
             amount_atomic = d8(row.amount) * (Decimal(10) ** EFHC_DECIMALS)
             issued_at = int(audit.created_at.timestamp())
-            now = int(datetime.now(timezone.utc).timestamp())
+            now = int(datetime.now(UTC).timestamp())
             cancellation_at = row.cancel_requested_at
             digest = hashlib.sha256(ref.encode()).hexdigest()
             review_key = f"payout.legacy.review.{withdrawal_id}"
@@ -1113,7 +1130,7 @@ class WithdrawalsService:
                     legacy_receipt_authorized = True
         await db.rollback()  # release the read snapshot before network IO
         tx_hash = None
-        now = int(datetime.now(timezone.utc).timestamp())
+        now = int(datetime.now(UTC).timestamp())
         expired = bool(nonce is not None and not commitment and not persisted_hash
                        and now >= int(intent["issued_at"]) + _PAYOUT_RECOVERY_SECONDS)
         if legacy_receipt_authorized:
@@ -2296,7 +2313,10 @@ async def run_network_reconciliation_once() -> dict[str, int]:
                 await db.commit()
                 raw = str(claim_id)
                 checked += 1
-            from app.services.withdraw_service import finalize_ready_cancellations, read_pending_payout_cancel_review
+            from app.services.withdraw_service import (
+                finalize_ready_cancellations,
+                read_pending_payout_cancel_review,
+            )
             await finalize_ready_cancellations(db)
             # Independent bounded consistency check: even a legacy claim excluded
             # from settlement must be visible to OWNER, without repeated alerts.

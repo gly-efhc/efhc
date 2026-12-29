@@ -1,8 +1,8 @@
 from __future__ import annotations
 
-from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.system_templates_models import SystemTemplate
 from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 
 async def list_templates(db: AsyncSession):

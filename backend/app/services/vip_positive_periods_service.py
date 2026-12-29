@@ -11,13 +11,12 @@ import json
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from sqlalchemy.ext.asyncio import AsyncSession
-
 from app.core.config_core import get_settings
 from app.crud import scheduler_maintenance_crud as progress_crud
 from app.crud import vip_registry_crud as crud
 from app.domain.finance.ton_assets import TON_MAINNET
 from app.domain.temporal_energy import Interval
+from sqlalchemy.ext.asyncio import AsyncSession
 
 POSITIVE_PROGRESS_KEY = "scheduler.vip_collection.positive_periods"
 BOOTSTRAP_KEY = "scheduler.vip_binding_history.bootstrap"

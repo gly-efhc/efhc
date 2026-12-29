@@ -3,7 +3,6 @@ from __future__ import annotations
 from typing import Any
 
 from app.core.sql_aliases_core import canon_admin_table
-
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 

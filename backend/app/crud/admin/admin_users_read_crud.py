@@ -1,7 +1,13 @@
 from __future__ import annotations
 
-from app.lib.ton_address import TonAddressError, canonicalize_ton_address
-from sqlalchemy import text
+from typing import Any
+
+from app.lib.ton_address import (
+    TonAddressError,
+    canonicalize_ton_address,
+)
+from app.models.referral_models import ReferralLink
+from sqlalchemy import func, select, text
 from sqlalchemy.engine import Result
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -176,9 +182,6 @@ async def get_detail_row(db: AsyncSession, *, global_id: str):
     return row
 
 
-from typing import Any
-from sqlalchemy import func, select
-from app.models.referral_models import ReferralLink
 
 
 async def read_user_balance_snapshot(db: AsyncSession, params: dict[str, Any]):

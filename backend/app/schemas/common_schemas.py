@@ -12,7 +12,9 @@ from datetime import UTC, datetime
 from decimal import ROUND_DOWN, Decimal, InvalidOperation
 from typing import Any, Generic, TypeVar  # noqa: E402
 
-from app.domain.finance.efhc_amounts import EFHC_DECIMALS as EFHC_DECIMALS  # noqa: E402
+from app.domain.finance.efhc_amounts import (
+    EFHC_DECIMALS as EFHC_DECIMALS,  # noqa: E402
+)
 from app.domain.finance.efhc_amounts import EFHC_QUANTUM as _Q8  # noqa: E402
 from app.schemas.id_schemas import ApiLifetimeId  # noqa: E402
 from pydantic import (  # noqa: E402

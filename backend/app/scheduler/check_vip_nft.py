@@ -31,7 +31,9 @@ async def run_check_vip_nft_once(
     """Один канонический прогон NFT/VIP/Admin-NFT проверки."""
     # One central VIP ownership feed. Admin credential and collection
     # number metadata are independent, scoped tasks, never USER wallet scans.
-    from app.services.vip_collection_monitor import run_once as observe_collection_once
+    from app.services.vip_collection_monitor import (
+        run_once as observe_collection_once,
+    )
 
     collection = {}
     try:

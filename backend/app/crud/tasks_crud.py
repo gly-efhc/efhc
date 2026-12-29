@@ -51,12 +51,16 @@ from app.deps import (
 # единые курсоры (id, tie)
 from app.models.ads_models import AdDailyCounter
 from app.models.tasks_models import (
-    Task, TaskBonusLog, TaskCompleteLock, TaskSubmission, UserTaskStatus,
+    Task,
+    TaskBonusLog,
+    TaskCompleteLock,
+    TaskSubmission,
+    UserTaskStatus,
 )
 from sqlalchemy import Select, and_, delete, func, select, text, update
-from sqlalchemy.orm import aliased
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import aliased
 
 logger = get_logger(__name__)
 

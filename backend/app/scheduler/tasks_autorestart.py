@@ -21,7 +21,9 @@ from app.core.database_core import db_session
 from app.core.logging_core import get_logger
 from app.core.scheduler_config import tasks_lock_retention_days
 from app.lib.time import utcnow
-from app.services.scheduler_maintenance_service import delete_credited_task_locks
+from app.services.scheduler_maintenance_service import (
+    delete_credited_task_locks,
+)
 
 logger = get_logger("efhc.scheduler.tasks")
 

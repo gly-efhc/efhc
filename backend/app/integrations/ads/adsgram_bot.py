@@ -10,8 +10,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 import httpx
-from app.core.config_core import get_settings
 from app.contracts.ads_provider_contract import ProviderRuntimeConfig
+from app.core.config_core import get_settings
 
 settings = get_settings()
 

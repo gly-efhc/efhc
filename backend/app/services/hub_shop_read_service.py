@@ -1,11 +1,18 @@
 from __future__ import annotations
 
 from typing import cast
+
+from app.crud.hub_shop_read_crud import (
+    read_active_owner,
+    read_active_shop_intent,
+)
 from app.identity.types import global_id_to_database, parse_global_id
-from app.crud.hub_shop_read_crud import read_active_shop_intent, read_active_owner
 from app.schemas.hub_schemas import BrowserShopActiveIntentOut
-from app.services.payment_intents_service import get_intent_status_for_user
+from app.services.payment_intents_service import (
+    get_intent_status_for_user,
+)
 from sqlalchemy.ext.asyncio import AsyncSession
+
 
 def _global_id_db(global_id: str) -> int:
     return cast(int, global_id_to_database(parse_global_id(global_id)))

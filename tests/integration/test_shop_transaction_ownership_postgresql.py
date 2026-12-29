@@ -87,8 +87,10 @@ async def test_external_order_откатывается_если_intent_creation_
                 )
             ]
 
+        from app.services import wallets_service
+
         monkeypatch.setattr(
-            shop_routes.wallets_service,
+            wallets_service,
             "list_wallets",
             primary_wallets,
         )

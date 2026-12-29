@@ -1,8 +1,14 @@
 from __future__ import annotations
 
 from urllib.parse import urlsplit
-from app.crud.profile_photo_sources_crud import read_verified_photo_identities
-from app.schemas.auth_session_api_schemas import ProfilePhotoSourceResponse, ProfilePhotoSourcesResponse
+
+from app.crud.profile_photo_sources_crud import (
+    read_verified_photo_identities,
+)
+from app.schemas.auth_session_api_schemas import (
+    ProfilePhotoSourceResponse,
+    ProfilePhotoSourcesResponse,
+)
 from sqlalchemy.ext.asyncio import AsyncSession
 
 

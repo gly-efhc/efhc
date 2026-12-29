@@ -44,6 +44,7 @@ from typing import Any
 
 from app.core.config_core import get_settings
 from app.core.logging_core import get_logger
+from app.crud import reports_crud as crud
 
 # deps: d8 + cursor codec (single source)
 from app.deps import (
@@ -52,7 +53,6 @@ from app.deps import (
     encode_cursor,
 )
 from app.lib.time import utcnow
-from app.crud import reports_crud as crud
 from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger(__name__)

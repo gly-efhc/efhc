@@ -20,6 +20,8 @@ from typing import cast
 
 from app.core.config_core import get_settings
 from app.core.logging_core import get_logger
+from app.crud import vip_registry_crud as vip_history
+from app.crud import wallets_crud as crud
 from app.crud.transactions_crud import list_user_transfers_desc_cursor
 from app.identity.types import (
     global_id_from_database,
@@ -28,9 +30,10 @@ from app.identity.types import (
 )
 from app.lib.time import utcnow
 from app.services import transactions_service as tx
-from app.crud import wallets_crud as crud
-from app.crud import vip_registry_crud as vip_history
-from genesis_project_wallet import PROJECT_WALLET_SOURCE, project_wallet_addresses
+from genesis_project_wallet import (
+    PROJECT_WALLET_SOURCE,
+    project_wallet_addresses,
+)
 from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger(__name__)

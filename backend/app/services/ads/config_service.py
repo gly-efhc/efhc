@@ -5,13 +5,18 @@ from __future__ import annotations
 import json
 from typing import Any
 
+from app.contracts.ads_provider_contract import (
+    ProviderDescriptor,
+    ProviderRuntimeConfig,
+)
 from app.core.config_core import get_settings
-from app.contracts.ads_provider_contract import ProviderDescriptor, ProviderRuntimeConfig
+from app.crud import ads_config_crud as crud
 from app.services.ads.provider_registry import (
-    PROVIDER_DESCRIPTORS, get_descriptor, is_pending_integration,
+    PROVIDER_DESCRIPTORS,
+    get_descriptor,
+    is_pending_integration,
 )
 from cryptography.fernet import Fernet, InvalidToken
-from app.crud import ads_config_crud as crud
 from sqlalchemy.ext.asyncio import AsyncSession
 
 settings = get_settings()

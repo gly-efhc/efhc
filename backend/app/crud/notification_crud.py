@@ -2,15 +2,18 @@
 from __future__ import annotations
 
 from datetime import datetime
-from sqlalchemy import func, or_, select
-from sqlalchemy.dialects.postgresql import insert
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.identity.provider_registry import AuthProvider
 from app.models.external_events_models import ProcessedExternalEvent
 from app.models.identity_models import UserIdentity
-from app.models.notification_models import UserDailyReportState, UserNotificationPreference
+from app.models.notification_models import (
+    UserDailyReportState,
+    UserNotificationPreference,
+)
 from app.models.user_models import User
+from sqlalchemy import func, or_, select
+from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.ext.asyncio import AsyncSession
 
 
 async def read_eligible_owner_batch(

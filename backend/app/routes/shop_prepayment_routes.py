@@ -2,23 +2,35 @@
 
 from __future__ import annotations
 
-from decimal import Decimal
 from collections.abc import Awaitable, Callable
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Request, Response
+from app.identity.nonfinancial_owner import NonFinancialReadOwner
+from app.identity.nonfinancial_read_dependency import (
+    get_nonfinancial_read_owner,
+)
+from app.schemas.shop_prepayment_api_schemas import (
+    PayInput,
+    RequestInput,
+    StatusInput,
+)
+from fastapi import (
+    APIRouter,
+    Depends,
+    Header,
+    HTTPException,
+    Request,
+    Response,
+)
 from fastapi.exceptions import RequestValidationError
 from fastapi.routing import APIRoute
-from app.schemas.shop_prepayment_api_schemas import (
-    StatusInput,
-    RequestInput,
-    PayInput,
+
+from ..services.shop_prepayment import (
+    Attempt,
+    Checkout,
+    ShopRequest,
+    ShopRequestError,
 )
-from app.identity.nonfinancial_owner import NonFinancialReadOwner
-from app.identity.nonfinancial_read_dependency import get_nonfinancial_read_owner
-
-from ..services.shop_prepayment import Attempt, Checkout, ShopRequest, ShopRequestError
-
 
 _NO_STORE = {"Cache-Control": "no-store"}
 
@@ -168,7 +180,10 @@ def get_external_pay():
 def build_staged_external_pay():
     from functools import partial
 
-    from ..services.shop_prepayment_external_pay import CanonicalExternalPay, pay_external
+    from ..services.shop_prepayment_external_pay import (
+        CanonicalExternalPay,
+        pay_external,
+    )
     from ..services.shop_prepayment_store import build_local_store
 
     return partial(pay_external, store=build_local_store(), ops=CanonicalExternalPay())
@@ -193,19 +208,21 @@ def get_balance_pay():
 
 def build_staged_balance_pay():
     from app.core.database_core import new_session
+
+    from ..services.shop_prepared_vip_balance import (
+        pay_prepared_vip_balance,
+    )
     from ..services.shop_prepayment import freeze_review, verify_review
-    from ..services.shop_prepared_vip_balance import pay_prepared_vip_balance
 
     async def run(owner: int, request: ShopRequest, review_id: str) -> dict:
         def require_review(saved: dict, incoming_id: str) -> None:
             verify_review(freeze_review(owner, request, saved), incoming_id)
 
-        async with new_session() as db:
-            async with db.begin():
-                result = await pay_prepared_vip_balance(
-                    db, verified_global_id=owner, request=request,
-                    review_id=review_id, require_review=require_review,
-                )
+        async with new_session() as db, db.begin():
+            result = await pay_prepared_vip_balance(
+                db, verified_global_id=owner, request=request,
+                review_id=review_id, require_review=require_review,
+            )
         return result
 
     return run

@@ -8,7 +8,6 @@ from sqlalchemy import DateTime, text
 from sqlalchemy.orm import (
     DeclarativeBase,
     Mapped,
-    declarative_mixin,
     mapped_column,
 )
 
@@ -23,7 +22,6 @@ class Base(DeclarativeBase):
     """Единый Declarative Base проекта."""
 
 
-@declarative_mixin
 class TimestampMixin:
     """Примесь created_at / updated_at (UTC, tz-aware)."""
 

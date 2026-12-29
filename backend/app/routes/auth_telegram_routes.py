@@ -5,16 +5,11 @@ from __future__ import annotations
 from typing import Annotated
 
 from app.core.config_core import get_settings
+from app.core.database_core import get_session_factory
+from app.core.security_core import validate_telegram__init__data
 from app.deps import get_db
 from app.identity.auth_context import AuthContext
 from app.identity.auth_dependencies import require_auth_context
-from app.identity.telegram_referral_invite import (
-    INVITATION_LOCALES, ReferralInviteUnavailable, prepare_telegram_referral_invite,
-)
-from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy.ext.asyncio import AsyncSession
-from app.core.database_core import get_session_factory
-from app.core.security_core import validate_telegram__init__data
 from app.identity.referral_ingress import (
     ReferralIngress,
     ReferralIngressError,
@@ -27,6 +22,11 @@ from app.identity.telegram_auth_session import (
 from app.identity.telegram_init_data import (
     TelegramInitDataAdapter,
     TelegramInitDataError,
+)
+from app.identity.telegram_referral_invite import (
+    INVITATION_LOCALES,
+    ReferralInviteUnavailable,
+    prepare_telegram_referral_invite,
 )
 from app.schemas.auth_telegram_schemas import (
     TelegramAuthSessionIn,
@@ -42,6 +42,8 @@ from fastapi import (
     Response,
     status,
 )
+from pydantic import BaseModel, ConfigDict, Field
+from sqlalchemy.ext.asyncio import AsyncSession
 
 router = APIRouter(
     prefix="/auth/telegram",

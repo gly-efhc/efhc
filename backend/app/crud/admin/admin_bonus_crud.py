@@ -5,7 +5,6 @@ from typing import Any
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-
 _BONUS_SUMMARY_SQL = """
 WITH bonus_events AS (
     SELECT

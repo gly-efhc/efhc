@@ -7,15 +7,17 @@
 from __future__ import annotations
 
 from app.core.config_core import get_settings
+from app.deps import get_db
 from app.identity.nonfinancial_owner import NonFinancialReadOwner
 from app.identity.nonfinancial_read_dependency import (
     get_nonfinancial_read_owner,
 )
-from app.services.vip_positive_periods_service import wallet_in_current_vip_registry
-from app.deps import get_db
-from sqlalchemy.ext.asyncio import AsyncSession
 from app.lib.ton_address import TonAddressError, parse_ton_address
+from app.services.vip_positive_periods_service import (
+    wallet_in_current_vip_registry,
+)
 from fastapi import APIRouter, Depends, HTTPException, Query
+from sqlalchemy.ext.asyncio import AsyncSession
 
 settings = get_settings()
 router = APIRouter(prefix="/nft", tags=["nft"])

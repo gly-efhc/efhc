@@ -2,12 +2,16 @@ from __future__ import annotations
 
 from datetime import datetime
 from typing import Any
+
 from app.core.utils_core import format_decimal_str
+from app.crud.admin import admin_panels_read_crud as crud
 from app.deps import d8
 from app.lib.time import utcnow
 from app.models.panels_models import Panel
-from app.crud.admin import admin_panels_read_crud as crud
-from app.schemas.admin.admin_panels_api_schemas import PanelItem, PanelsOut
+from app.schemas.admin.admin_panels_api_schemas import (
+    PanelItem,
+    PanelsOut,
+)
 from app.utils.cursor_codec import encode_cursor
 from sqlalchemy.ext.asyncio import AsyncSession
 

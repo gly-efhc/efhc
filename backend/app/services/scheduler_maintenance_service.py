@@ -4,10 +4,14 @@ from __future__ import annotations
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from typing import Any
-from sqlalchemy.ext.asyncio import AsyncSession
-from app.models.ads_models import AdProviderDailyMetric
+
 from app.crud import scheduler_maintenance_crud as crud
-from app.domain.ton_provider_schedule import ProviderProgress, ProviderScope
+from app.domain.ton_provider_schedule import (
+    ProviderProgress,
+    ProviderScope,
+)
+from app.models.ads_models import AdProviderDailyMetric
+from sqlalchemy.ext.asyncio import AsyncSession
 
 
 def _day_bounds(day: date) -> tuple[datetime, datetime]:
@@ -183,7 +187,10 @@ async def stage_provider_window_completion(
     db: AsyncSession, scope: ProviderScope, *, expected: str, progress: ProviderProgress, slot: int,
 ) -> bool:
     """Persist a runtime completion transition after Watcher proves coverage."""
-    from app.domain.ton_provider_schedule import PERIOD_SEC, PHASE_RESERVE_SEC
+    from app.domain.ton_provider_schedule import (
+        PERIOD_SEC,
+        PHASE_RESERVE_SEC,
+    )
 
     old = ProviderProgress.decode(scope, expected)
     next_end = max(old.window_end + PERIOD_SEC, slot - PHASE_RESERVE_SEC)
@@ -232,8 +239,13 @@ async def record_provider_pass_warning(
     """Separate diagnostic transaction; no financial status or coverage change."""
     import json
     import math
+
     from app.core.database_core import db_session
-    from app.domain.ton_provider_schedule import PHASE_SEC, PASS_WARNING_SEC, latest_due_slot
+    from app.domain.ton_provider_schedule import (
+        PASS_WARNING_SEC,
+        PHASE_SEC,
+        latest_due_slot,
+    )
 
     if provider not in PHASE_SEC or latest_due_slot(provider, slot) != slot:
         raise ValueError("invalid warning provider or slot")

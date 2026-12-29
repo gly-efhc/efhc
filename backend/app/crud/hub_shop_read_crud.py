@@ -1,7 +1,8 @@
 from __future__ import annotations
 
-from app.domain.finance.shop_payment_window import CONFIRMATION_INTERVAL_SQL
-
+from app.domain.finance.shop_payment_window import (
+    CONFIRMATION_INTERVAL_SQL,
+)
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 

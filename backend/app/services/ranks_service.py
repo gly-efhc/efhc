@@ -8,14 +8,14 @@ from time import perf_counter
 from typing import Any
 
 from app.core.logging_core import get_logger
+from app.crud import ranks_crud as crud
+from app.crud.temporal_energy_projection import project_owner_generation
 from app.deps import d8
 from app.identity.nonfinancial_owner import (
     resolve_nonfinancial_read_owner,
 )
 from app.lib.time import utcnow
 from app.utils.cursor_codec import decode_cursor, encode_cursor
-from app.crud import ranks_crud as crud
-from app.crud.temporal_energy_projection import project_owner_generation
 from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger(__name__)

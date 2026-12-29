@@ -9,8 +9,8 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Literal, cast
 
-from pydantic import BaseModel, Field
 from app.crud.admin import admin_bonus_crud as crud
+from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
 BonusSource = Literal["tasks", "referrals", "manual"]

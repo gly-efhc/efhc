@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from pydantic import BaseModel, Field
 
+
 class RejectIn(BaseModel):
     reason: str = Field(..., min_length=1, max_length=500)
     comment_override: str | None = Field(default=None, max_length=1500)

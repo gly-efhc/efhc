@@ -7,19 +7,29 @@
 
 from __future__ import annotations
 
-from app.core.logging_core import get_logger
 from app.core.config_core import get_settings
+from app.core.logging_core import get_logger
 from app.core.sql_aliases_core import canon_schema
 from app.deps import decode_cursor, encode_cursor
 from app.identity.auth_provider import AuthProvider
+from app.identity.telegram_profile import split_display_name
 from app.identity.user_identities_storage_contract import (
     USER_IDENTITY_DEFAULT_TENANT,
 )
 from app.models.identity_models import UserIdentity
-from app.identity.telegram_profile import split_display_name
 from app.models.user_models import User
 from app.models.wallets_models import WalletBinding
-from sqlalchemy import Select, and_, cast, exists, func, or_, select, text, update
+from sqlalchemy import (
+    Select,
+    and_,
+    cast,
+    exists,
+    func,
+    or_,
+    select,
+    text,
+    update,
+)
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.ext.asyncio import AsyncSession
 

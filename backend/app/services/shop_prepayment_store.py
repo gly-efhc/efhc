@@ -9,7 +9,14 @@ from typing import Any
 
 from app.crud import shop_prepayment_crud as crud
 
-from .shop_prepayment import Attempt, Outcome, References, ShopRequest, ShopRequestError, freeze_review
+from .shop_prepayment import (
+    Attempt,
+    Outcome,
+    References,
+    ShopRequest,
+    ShopRequestError,
+    freeze_review,
+)
 
 PREPARATION_KEY = "shop_prepayment"
 SELECTED = "SELECTED"
@@ -132,17 +139,20 @@ class PostgresCheckoutStore:
     async def owner_unit(self, verified_owner: str, *, issuing: ShopRequest | None = None):
         if issuing is not None:
             raise ShopRequestError("SHOP_REQUEST_ISSUE_DISABLED")
-        async with self.session_factory() as db:
-            async with db.begin():
-                owner = await self.owner_lock(db, global_id=int(verified_owner))
-                yield _Unit(db, owner.global_id, self.sql, self.resolve_type)
+        async with self.session_factory() as db, db.begin():
+            owner = await self.owner_lock(db, global_id=int(verified_owner))
+            yield _Unit(db, owner.global_id, self.sql, self.resolve_type)
 
 
 async def _resolve_type(db: Any, request: ShopRequest) -> tuple[str, dict]:
     from app.services.shop_service import (
-        ITEM_TYPE_EFHC_PACKAGE, _get_item_by_code, _order_type_for_item,
+        ITEM_TYPE_EFHC_PACKAGE,
+        _get_item_by_code,
+        _order_type_for_item,
         _quote_external_checkout_amount,
-        _scaled_item_quantity_text, d8, settings,
+        _scaled_item_quantity_text,
+        d8,
+        settings,
     )
 
     try:
@@ -182,7 +192,9 @@ async def _resolve_type(db: Any, request: ShopRequest) -> tuple[str, dict]:
 
 def build_local_store() -> PostgresCheckoutStore:
     from app.core.database_core import new_session
-    from app.identity.financial_write_owner import resolve_and_lock_financial_write_owner
+    from app.identity.financial_write_owner import (
+        resolve_and_lock_financial_write_owner,
+    )
     from sqlalchemy import text
 
     return PostgresCheckoutStore(new_session, resolve_and_lock_financial_write_owner, text, _resolve_type)

@@ -11,10 +11,10 @@ from typing import Any, Final, cast
 from urllib.parse import parse_qsl, urlsplit
 
 from app.identity.auth_provider import AuthProvider
-from app.identity.telegram_profile import TelegramProfileFields
 from app.identity.provider_registry import (
     finalize_verified_provider_subject,
 )
+from app.identity.telegram_profile import TelegramProfileFields
 from app.identity.types import InvalidTelegramId, TelegramId
 from app.identity.verified_identity import VerifiedIdentity
 from app.lib.time import utcnow

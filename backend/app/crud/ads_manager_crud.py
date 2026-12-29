@@ -1,11 +1,18 @@
 from __future__ import annotations
 
-from sqlalchemy.ext.asyncio import AsyncSession
 from datetime import date, datetime
-from app.models.ads_models import AdDailyCounter, AdEvent, AdProviderClaim, AdProviderConfig, AdSession
+
+from app.models.ads_models import (
+    AdDailyCounter,
+    AdEvent,
+    AdProviderClaim,
+    AdProviderConfig,
+    AdSession,
+)
 from app.models.tasks_models import Task
 from sqlalchemy import func, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
+from sqlalchemy.ext.asyncio import AsyncSession
 
 
 async def read_task_policy(db: AsyncSession, task_code: str):

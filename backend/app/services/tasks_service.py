@@ -13,6 +13,7 @@ from app.core.errors_core import (
     ValidationError,
 )
 from app.core.logging_core import get_logger
+from app.crud import tasks_crud as crud
 from app.deps import d8
 from app.identity.financial_write_owner import (
     FinancialWriteOwner,
@@ -28,7 +29,6 @@ from app.services.transactions_service import (
     credit_user_bonus_from_bank,
     credit_user_bonus_from_bank_nocommit,
 )
-from app.crud import tasks_crud as crud
 from sqlalchemy.ext.asyncio import AsyncSession
 
 SUPPORTED_TEMPLATE_LANGS = (
@@ -728,10 +728,6 @@ async def _credit_bonus_and_finalize(
 
 from app.models.tasks_models import (  # noqa: E402
     Task,
-    TaskBonusLog,
-    TaskCompleteLock,
-    TaskSubmission,
-    UserTaskStatus,
 )
 
 

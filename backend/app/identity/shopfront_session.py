@@ -11,8 +11,12 @@ from app.core.database_core import get_session_factory, new_session
 from app.core.security_core import create_jwt_token, decode_jwt_token
 from app.crud.auth_runtime_crud import read_active_shop_source
 from app.identity.auth_context import AuthContext
+from app.identity.auth_errors import (
+    AuthChallengeNotConsumable,
+    AuthChallengeRateLimited,
+    InvalidAuthRuntimeInput,
+)
 from app.identity.auth_provider import AuthProvider
-from app.identity.auth_errors import AuthChallengeRateLimited, AuthChallengeNotConsumable, InvalidAuthRuntimeInput
 from app.identity.auth_runtime_services import AuthChallengeService
 from app.identity.types import parse_global_id
 from app.lib.time import utcnow

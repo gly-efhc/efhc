@@ -12,16 +12,25 @@
 
 from __future__ import annotations
 
-from decimal import Decimal
-from typing import Any, Literal, cast
+from typing import Any, cast
 
 from app.core.logging_core import get_logger
 from app.deps import get_db, require_admin, require_admin_write
 from app.domain.finance.shop_prices import (
     SHOP_PRICE_ERROR_CODES,
-    normalize_shop_external_price_d2,
 )
 from app.identity.api_contract import ApiExternalGlobalId
+from app.schemas.admin.admin_shop_api_schemas import (
+    AdminOrderOut,
+    AdminOwnedVipNumbersOut,
+    AdminShopItemOut,
+    AdminShopItemUpsertIn,
+    DeleteItemIn,
+    ForceFulfillOrderIn,
+    NftRequestDecisionIn,
+    SetItemStatusIn,
+    SetPriceIn,
+)
 from app.schemas.id_schemas import ApiLifetimeId
 from app.services.admin.admin_shop_service import (
     admin_delete_item,
@@ -37,21 +46,13 @@ from app.services.admin.admin_vip_nft_service import (
     decide_vip_nft_request,
     list_vip_nft_requests,
 )
+from app.services.nft_check_service import (
+    NftCheckError,
+    NftCheckService,
+)
 from app.services.orders_service import get_order, list_user_orders
 from app.services.shop_service import list_occupied_vip_numbers
-from app.services.nft_check_service import NftCheckError, NftCheckService
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
-from app.schemas.admin.admin_shop_api_schemas import (
-    AdminOrderOut,
-    AdminOwnedVipNumbersOut,
-    AdminShopItemOut,
-    AdminShopItemUpsertIn,
-    SetPriceIn,
-    SetItemStatusIn,
-    DeleteItemIn,
-    ForceFulfillOrderIn,
-    NftRequestDecisionIn,
-)
 from sqlalchemy.ext.asyncio import AsyncSession
 
 router = APIRouter(prefix="/admin/shop", tags=["admin:shop"])

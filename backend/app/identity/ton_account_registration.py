@@ -249,7 +249,9 @@ class TonAccountRegistrationService:
                 session, proof=proof, username=username,
             )
         if referral_start_param is not None:
-            from app.services.referral_service import bind_existing_referral_in_transaction
+            from app.services.referral_service import (
+                bind_existing_referral_in_transaction,
+            )
 
             await bind_existing_referral_in_transaction(
                 session, verified_owner=account.global_id,

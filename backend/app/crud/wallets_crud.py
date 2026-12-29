@@ -6,10 +6,10 @@
 
 from __future__ import annotations
 
-from app.identity.types import global_id_to_database, parse_global_id
-from app.models.wallets_models import WalletBinding
 from typing import Any
 
+from app.identity.types import global_id_to_database, parse_global_id
+from app.models.wallets_models import WalletBinding
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 

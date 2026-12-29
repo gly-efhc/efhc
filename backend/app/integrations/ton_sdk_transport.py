@@ -11,7 +11,6 @@ from contextlib import asynccontextmanager
 from typing import Any, Literal, cast
 
 import aiohttp
-
 from app.domain.ton_provider_schedule import ProviderPassBudget
 
 NetworkName = Literal["mainnet", "testnet"]
@@ -243,6 +242,7 @@ class ToncenterSdkReader:
 
     async def exact_transaction(self, tx_hash: str) -> dict[str, Any]:
         import base64
+
         from app.integrations.ton_sdk_evidence import hash_bytes
         encoded = base64.b64encode(hash_bytes(tx_hash)).decode("ascii")
         return await self._indexed_transactions(
@@ -261,6 +261,7 @@ class ToncenterSdkReader:
 
     async def trace_by_transaction(self, tx_hash: str, *, include_actions: bool = False) -> dict[str, Any]:
         import base64
+
         from app.integrations.ton_sdk_evidence import hash_bytes
 
         encoded = base64.b64encode(hash_bytes(tx_hash)).decode("ascii")
@@ -312,12 +313,11 @@ async def open_tonapi_reader(
     async with aiohttp.ClientSession(
         timeout=aiohttp.ClientTimeout(total=timeout),
         trace_configs=[_trace_config(budget)],
-    ) as session:
-        async with TonapiRestClient(
-            network=Network(network_id), api_key=api_key, timeout=timeout,
-            session=session, retry_policy=None,
-        ) as client:
-            yield TonapiSdkReader(client)
+    ) as session, TonapiRestClient(
+        network=Network(network_id), api_key=api_key, timeout=timeout,
+        session=session, retry_policy=None,
+    ) as client:
+        yield TonapiSdkReader(client)
 
 
 @asynccontextmanager
@@ -334,9 +334,8 @@ async def open_toncenter_reader(
     async with aiohttp.ClientSession(
         timeout=aiohttp.ClientTimeout(total=timeout),
         trace_configs=[_trace_config(budget)],
-    ) as session:
-        async with ToncenterRestClient(
-            network=Network(network_id), api_key=api_key, timeout=timeout,
-            session=session, retry_policy=None,
-        ) as client:
-            yield ToncenterSdkReader(client)
+    ) as session, ToncenterRestClient(
+        network=Network(network_id), api_key=api_key, timeout=timeout,
+        session=session, retry_policy=None,
+    ) as client:
+        yield ToncenterSdkReader(client)

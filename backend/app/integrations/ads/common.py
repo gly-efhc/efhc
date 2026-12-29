@@ -7,8 +7,8 @@ import hmac
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
-from app.integrations.ads.base import AdContext
 from app.contracts.ads_provider_contract import ProviderRuntimeConfig
+from app.integrations.ads.base import AdContext
 
 
 def basic_eligibility(

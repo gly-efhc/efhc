@@ -9,7 +9,15 @@ from app.identity.nonfinancial_owner import NonFinancialReadOwner
 from app.identity.nonfinancial_read_dependency import (
     get_nonfinancial_read_owner,
 )
-from app.schemas.id_schemas import ApiLifetimeId
+from app.schemas.tasks_api_schemas import (
+    ClaimIn,
+    ClaimOut,
+    CursorPage,
+    TaskEarningsOut,
+    TaskItem,
+    UserTaskItem,
+    UserTasksPage,
+)
 from app.services.tasks_service import (
     claim_task_bonus,
     get_task_bonus_earned_total,
@@ -23,15 +31,6 @@ from fastapi import (
     HTTPException,
     Response,
     status,
-)
-from app.schemas.tasks_api_schemas import (
-    TaskItem,
-    CursorPage,
-    UserTaskItem,
-    UserTasksPage,
-    ClaimIn,
-    ClaimOut,
-    TaskEarningsOut,
 )
 from sqlalchemy.ext.asyncio import AsyncSession
 

@@ -1,10 +1,21 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime
+
 from app.crud import profile_avatar_crud as crud
 from app.models.identity_models import UserIdentity
 from app.models.user_models import User
-from app.schemas.profile_avatar_api_schemas import AvatarPreference, AvatarEnvelope, AvatarUpdate, AvatarSource, AvatarSources, SystemChoice, UrlChoice, Selection, validate_https_avatar_url
+from app.schemas.profile_avatar_api_schemas import (
+    AvatarEnvelope,
+    AvatarPreference,
+    AvatarSource,
+    AvatarSources,
+    AvatarUpdate,
+    Selection,
+    SystemChoice,
+    UrlChoice,
+    validate_https_avatar_url,
+)
 from sqlalchemy.ext.asyncio import AsyncSession
 
 

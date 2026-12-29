@@ -6,8 +6,8 @@ from decimal import Decimal
 from typing import Any
 
 from app.core.config_core import get_settings
-from app.services.ads.analytics_service import ads_dashboard
 from app.crud import ads_config_crud as crud
+from app.services.ads.analytics_service import ads_dashboard
 from sqlalchemy.ext.asyncio import AsyncSession
 
 settings = get_settings()

@@ -10,16 +10,23 @@ from typing import Any
 
 from app.core.logging_core import get_logger
 from app.deps import d8, get_db
-from app.utils.cursor_codec import encode_cursor
 from app.identity.nonfinancial_owner import NonFinancialReadOwner
 from app.identity.nonfinancial_read_dependency import (
     get_nonfinancial_read_owner,
 )
+from app.schemas.ranks_schemas import (
+    MyPlusTopOut,
+    RankAvatarOut,
+    RankItemOut,
+    TopPageOut,
+)
+from app.services.rank_avatar_service import read_rank_avatars
 from app.services.ranks_service import (
     get_my_plus_top,
     get_user_rank_context,
     list_top_page,
 )
+from app.utils.cursor_codec import encode_cursor
 from fastapi import (
     APIRouter,
     Depends,
@@ -27,13 +34,6 @@ from fastapi import (
     HTTPException,
     Response,
     status,
-)
-from app.services.rank_avatar_service import read_rank_avatars
-from app.schemas.ranks_schemas import (
-    RankAvatarOut,
-    RankItemOut,
-    MyPlusTopOut,
-    TopPageOut,
 )
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession

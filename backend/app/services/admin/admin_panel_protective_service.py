@@ -14,6 +14,7 @@ from decimal import Decimal, InvalidOperation
 from typing import Any
 
 from app.core.system_locks import get_rate_base_d8
+from app.crud.admin import admin_panel_protective_crud as crud
 from app.deps import d8
 from app.domain.panels_rules import (
     PANEL_PRICE_D8,
@@ -27,7 +28,6 @@ from app.services import transactions_service as bank
 from app.services.energy_service import checkpoint_user_energy_nocommit
 from app.services.panels_service import MAX_PANELS, PANEL_LIFETIME_DAYS
 from app.standards.finance_rules import SpendBreakdown
-from app.crud.admin import admin_panel_protective_crud as crud
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from .admin_logging import AdminLogger

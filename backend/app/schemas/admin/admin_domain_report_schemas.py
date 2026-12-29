@@ -2,9 +2,10 @@ from __future__ import annotations
 
 from typing import Literal
 
+from pydantic import BaseModel, Field
+
 Bucket = Literal["hour", "day"]
 Domain = Literal["users", "bank", "panels", "withdrawals", "deposits"]
-from pydantic import BaseModel, Field
 
 
 class AdminDomainReportTrendPoint(BaseModel):

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from decimal import Decimal
+
 from app.schemas.id_schemas import ApiLifetimeId
 from pydantic import BaseModel, Field, field_validator
 

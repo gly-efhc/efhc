@@ -3,7 +3,10 @@
 from typing import Final
 
 from app.domain.finance.efhc_amounts import EFHC_DECIMALS
-from app.domain.finance.external_amounts import TON_DECIMALS, USDT_DECIMALS
+from app.domain.finance.external_amounts import (
+    TON_DECIMALS,
+    USDT_DECIMALS,
+)
 
 TON_MAINNET: Final[str] = "mainnet"
 TON_MAINNET_CHAIN_ID: Final[str] = "-239"

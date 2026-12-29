@@ -27,7 +27,9 @@ class ProfileExportGrant:
 
 
 async def _release_expired_claim(claim: ExportClaim) -> None:
-    from app.services.journal_export_quota import transition_export_claim
+    from app.services.journal_export_quota import (
+        transition_export_claim,
+    )
     try:
         await transition_export_claim(claim, "pending", "rejected")
     except Exception:

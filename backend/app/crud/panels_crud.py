@@ -14,10 +14,8 @@
 # ======================================================================
 from __future__ import annotations
 
-from app.models.user_models import User
-
 from collections.abc import Sequence
-from datetime import datetime, timedelta
+from datetime import datetime
 from decimal import Decimal
 from typing import Any, cast
 
@@ -30,10 +28,19 @@ from app.core.system_locks import (
 )
 from app.deps import d8
 from app.domain.panels_rules import PANEL_LIFETIME_DAYS
-from app.lib.time import utcnow
 from app.models.panels_models import Panel, panel_is_operational_clause
+from app.models.user_models import User
 from app.utils.cursor_codec import decode_cursor, encode_cursor
-from sqlalchemy import and_, desc, func, or_, select, text, tuple_, update
+from sqlalchemy import (
+    and_,
+    desc,
+    func,
+    or_,
+    select,
+    text,
+    tuple_,
+    update,
+)
 from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger(__name__)

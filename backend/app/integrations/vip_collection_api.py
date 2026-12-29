@@ -5,15 +5,16 @@ import asyncio
 import base64
 import binascii
 import re
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any
 
-from collections.abc import Awaitable, Callable
-
-from app.domain.finance.ton_assets import EFHC_VIP_NFT_COLLECTION_ADDRESS
-from app.lib.ton_address import canonicalize_ton_address
+from app.domain.finance.ton_assets import (
+    EFHC_VIP_NFT_COLLECTION_ADDRESS,
+)
 from app.integrations.ton_sdk_transport import open_toncenter_reader
+from app.lib.ton_address import canonicalize_ton_address
 
 COLLECTION = canonicalize_ton_address(EFHC_VIP_NFT_COLLECTION_ADDRESS)
 PAGE_SIZE = 1000

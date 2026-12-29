@@ -2,10 +2,14 @@ from __future__ import annotations
 
 from datetime import datetime
 from typing import Any
+
 from app.core.utils_core import format_decimal_str
-from app.deps import d8
 from app.crud.admin.admin_transfer_log_crud import list_transfer_rows
-from app.schemas.admin.admin_transfer_log_schemas import TransferLogItem, TransferLogsOut
+from app.deps import d8
+from app.schemas.admin.admin_transfer_log_schemas import (
+    TransferLogItem,
+    TransferLogsOut,
+)
 from app.utils.cursor_codec import encode_cursor
 from sqlalchemy.ext.asyncio import AsyncSession
 

@@ -4,8 +4,13 @@ from __future__ import annotations
 import uuid
 from datetime import datetime
 
-from app.identity.auth_runtime_storage_contract import AuthSessionStatus, UserRoleStatus
-from app.identity.user_identities_storage_contract import UserIdentityStatus
+from app.identity.auth_runtime_storage_contract import (
+    AuthSessionStatus,
+    UserRoleStatus,
+)
+from app.identity.user_identities_storage_contract import (
+    UserIdentityStatus,
+)
 from app.models.auth_models import AuthChallenge, AuthSession, UserRole
 from app.models.identity_models import UserIdentity
 from app.models.user_models import User

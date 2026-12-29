@@ -22,7 +22,9 @@ from app.core.logging_core import get_logger
 from app.lib.time import utcnow
 from app.services.admin.admin_notifications import AdminNotifier
 from app.services.reports_service import daily_admin_summary
-from app.services.scheduler_maintenance_service import insert_daily_report_log
+from app.services.scheduler_maintenance_service import (
+    insert_daily_report_log,
+)
 from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger("efhc.scheduler.reports_daily")

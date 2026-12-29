@@ -8,9 +8,9 @@
 from __future__ import annotations
 
 from datetime import datetime
-from app.models.shop_models import ShopItem
 from typing import Any
 
+from app.models.shop_models import ShopItem
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 

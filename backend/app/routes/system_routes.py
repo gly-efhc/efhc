@@ -31,11 +31,14 @@ from app.deps import (
     require_admin_or_nft_or_key,
 )
 from app.lib.time import utcnow
+from app.services import system_health_service as health_service
 from app.services.scheduler_service import SchedulerService
-from app.services.telegram_webhook_service import TelegramWebhookUnavailable, process_verified_update
+from app.services.telegram_webhook_service import (
+    TelegramWebhookUnavailable,
+    process_verified_update,
+)
 from fastapi import APIRouter, Depends, Header, HTTPException, Request
 from fastapi.responses import JSONResponse
-from app.services import system_health_service as health_service
 from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger("efhc.routes.system")

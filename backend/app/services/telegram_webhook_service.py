@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from collections.abc import Awaitable, Callable
 from typing import Any
+
 from app.core.logging_core import get_logger
 from app.deps import ExternalEventDedupeUnavailable
 from fastapi import HTTPException

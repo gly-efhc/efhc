@@ -13,7 +13,14 @@
 from __future__ import annotations
 
 from app.deps import AuthContext, get_db, require_admin
-from app.schemas.admin.admin_observability_schemas import (AdminObservabilitySeriesPoint, AdminObservabilityTimeseriesOut, AdminObservabilitySummaryMetric, AdminObservabilitySummaryOut, AdminObservabilityEvent, AdminObservabilityEventsOut, AdminObservabilityHealthOut, Bucket, MetricName, Severity)
+from app.schemas.admin.admin_observability_schemas import (
+    AdminObservabilityEventsOut,
+    AdminObservabilityHealthOut,
+    AdminObservabilitySummaryOut,
+    AdminObservabilityTimeseriesOut,
+    Bucket,
+    MetricName,
+)
 from app.services.admin import admin_observability_service as service
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession

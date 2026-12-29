@@ -4,11 +4,20 @@ from collections.abc import Mapping
 from datetime import UTC, datetime
 from decimal import Decimal
 from typing import Any, cast
+
 from app.core.utils_core import format_decimal_str
-from app.domain.finance.efhc_amounts import exact_efhc_d8
 from app.crud.admin import admin_domain_report_crud as crud
-from app.schemas.admin.admin_domain_report_schemas import (AdminDomainReportTrendPoint, AdminBankPolicyOut, AdminDomainReportOut, AdminPayoutAnalyticsOut, AdminPayoutAnalyticsPoint, Bucket, Domain)
+from app.domain.finance.efhc_amounts import exact_efhc_d8
+from app.schemas.admin.admin_domain_report_schemas import (
+    AdminBankPolicyOut,
+    AdminDomainReportOut,
+    AdminDomainReportTrendPoint,
+    AdminPayoutAnalyticsOut,
+    AdminPayoutAnalyticsPoint,
+    Bucket,
+)
 from sqlalchemy.ext.asyncio import AsyncSession
+
 
 def _iso(value: Any) -> str:
     if isinstance(value, datetime):

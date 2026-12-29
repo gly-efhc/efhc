@@ -12,9 +12,9 @@ from decimal import Decimal
 from typing import Any
 
 from app.core.decimal_utils import d8
+from app.crud import ads_analytics_crud as crud
 from app.lib.time import utcnow
 from app.models.ads_models import AdSession
-from app.crud import ads_analytics_crud as crud
 from sqlalchemy.ext.asyncio import AsyncSession
 
 

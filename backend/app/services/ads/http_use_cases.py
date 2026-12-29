@@ -8,7 +8,9 @@ from typing import Any
 from app.core.config_core import get_settings
 from app.core.decimal_utils import d8
 from app.crud import ads_http_crud
-from app.identity.telegram_auth_session import resolve_telegram_subject_global_id
+from app.identity.telegram_auth_session import (
+    resolve_telegram_subject_global_id,
+)
 from app.integrations.ads_providers import issue_builtin_timer_token
 from app.lib.time import utcnow
 from app.schemas.ads_schemas import AdSlotOut

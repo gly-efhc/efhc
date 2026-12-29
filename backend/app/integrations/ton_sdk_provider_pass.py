@@ -5,15 +5,32 @@ from dataclasses import dataclass, field
 from functools import partial
 from typing import Any
 
-from app.integrations.ton_sdk_evidence import (
-    native_trace_evidence, jetton_observation, jetton_direction, native_observation,
-    toncenter_finality_observation, trace_transaction, jetton_wallet_observation,
-    jetton_notification_link, jetton_payload_evidence, masterchain_head_seqno, tonapi_masterchain_reference,
-    tonapi_block_membership, toncenter_block_membership,
-)
-from app.integrations.ton_sdk_pagination import ProviderScan, scan_tonapi, scan_toncenter
 from app.domain.ton_provider_schedule import (
-    Provider, ProviderPassBudget, ProviderProgress, ProviderScope, RequestAdmissionClosed,
+    Provider,
+    ProviderPassBudget,
+    ProviderProgress,
+    ProviderScope,
+    RequestAdmissionClosed,
+)
+from app.integrations.ton_sdk_evidence import (
+    jetton_direction,
+    jetton_notification_link,
+    jetton_observation,
+    jetton_payload_evidence,
+    jetton_wallet_observation,
+    masterchain_head_seqno,
+    native_observation,
+    native_trace_evidence,
+    tonapi_block_membership,
+    tonapi_masterchain_reference,
+    toncenter_block_membership,
+    toncenter_finality_observation,
+    trace_transaction,
+)
+from app.integrations.ton_sdk_pagination import (
+    ProviderScan,
+    scan_tonapi,
+    scan_toncenter,
 )
 
 
@@ -150,7 +167,9 @@ async def run_provider_pass(
             try:
                 if capability == "native":
                     from app.integrations.ton_sdk_evidence import (
-                        nondeposit_external_command, external_command_outgoing_evidence, hash_bytes,
+                        external_command_outgoing_evidence,
+                        hash_bytes,
+                        nondeposit_external_command,
                     )
                     classification = nondeposit_external_command(provider, row, account=wallet)
                     if classification is not None:
@@ -251,7 +270,9 @@ async def run_provider_pass(
                 item["masterchain_seqno"] = path_finality[obs.hash_binary.hex()]
                 if capability == "jetton" and direction == "incoming":
                     path = item["jetton_path"]
-                    from app.integrations.ton_sdk_pagination import unsigned_int
+                    from app.integrations.ton_sdk_pagination import (
+                        unsigned_int,
+                    )
                     receiver_tx = trace_transaction(provider, trace, path["receiver_tx"])
                     receiver_utime = unsigned_int(receiver_tx["utime" if provider == "tonapi" else "now"])
                     if not obs.utime <= receiver_utime:
@@ -287,7 +308,10 @@ def attested_settlement_observations(
     result: ProviderPass, *, receiver_hash: str | None = None,
 ) -> list[dict[str, Any]]:
     """Select incoming observations matched by a complete account-window comparison."""
-    from app.integrations.ton_sdk_evidence import NativeObservation, TransferObservation
+    from app.integrations.ton_sdk_evidence import (
+        NativeObservation,
+        TransferObservation,
+    )
 
     windows = result.provider_attested_windows
     if result.admission_closed or set(windows) != {"native", "EFHC", "USDT"}:
@@ -331,7 +355,11 @@ async def resolve_exact_incoming(
     from app.contracts.ton_watcher_contract import TonAPIEvent
     from app.integrations.ton_jetton_body import decode_jetton_body
     from app.integrations.ton_sdk_evidence import (
-        JettonWalletNotIndexed, _address, _message_body_agreement, _successful_jetton_tx, hash_bytes,
+        JettonWalletNotIndexed,
+        _address,
+        _message_body_agreement,
+        _successful_jetton_tx,
+        hash_bytes,
     )
     from app.integrations.ton_sdk_pagination import unsigned_int
 
@@ -446,11 +474,16 @@ async def resolve_settlement_references(reader, result: ProviderPass, *, wallet:
     A missing/conflicting reference remains unresolved for a later pass.
     """
     from decimal import Decimal
+
     from app.contracts.ton_watcher_contract import TonAPIEvent
     from app.integrations.ton_jetton_body import decode_jetton_body
     from app.integrations.ton_sdk_evidence import (
-        NativeObservation, TransferObservation, _address, _message_body_agreement,
-        _successful_jetton_tx, hash_bytes,
+        NativeObservation,
+        TransferObservation,
+        _address,
+        _message_body_agreement,
+        _successful_jetton_tx,
+        hash_bytes,
     )
     from app.integrations.ton_sdk_pagination import unsigned_int
     from app.lib.ton_address import canonicalize_ton_address
@@ -562,7 +595,12 @@ def _classify_linked_jetton_notifications(
     notifications: dict[str, tuple[dict[str, Any], int] | None],
 ) -> None:
     """Join native history to a verified Jetton notification, even if compute skipped."""
-    from app.integrations.ton_sdk_evidence import _address, _message_body_agreement, _opcode, hash_bytes
+    from app.integrations.ton_sdk_evidence import (
+        _address,
+        _message_body_agreement,
+        _opcode,
+        hash_bytes,
+    )
     from app.integrations.ton_sdk_pagination import unsigned_int
 
     if not notifications:
@@ -610,7 +648,11 @@ async def hydrate_tonapi_jetton_trace(admitted, reader, trace, *, wallets: set[s
     trace transaction and exact transaction. A conflicting response fails closed.
     """
     from copy import deepcopy
-    from app.integrations.ton_sdk_evidence import trace_transactions, hash_bytes
+
+    from app.integrations.ton_sdk_evidence import (
+        hash_bytes,
+        trace_transactions,
+    )
     from app.integrations.ton_sdk_pagination import unsigned_int
     from app.lib.ton_address import canonicalize_ton_address
 
@@ -676,7 +718,9 @@ async def collect_account_state_candidates(reader, result: ProviderPass, *, netw
                                            wallet: str, masters: dict[str, str],
                                            budget: ProviderPassBudget, snapshot_seqno: int | None = None):
     """Obtain provider-specific pinned account state, never an authenticated anchor."""
-    from app.integrations.ton_account_state import historical_jetton_wallet_binding
+    from app.integrations.ton_account_state import (
+        historical_jetton_wallet_binding,
+    )
     from app.integrations.ton_sdk_evidence import _address, hash_bytes
     from app.integrations.ton_sdk_pagination import _rows, unsigned_int
 
@@ -815,7 +859,9 @@ def provider_attested_anchors(result: ProviderPass, *, network: str,
     ShardAccount. Its first chain row must still pass exact membership before
     becoming window evidence. A proved zero USDT interval has its own evidence.
     """
-    from app.integrations.ton_account_state import tonapi_pinned_last_transaction
+    from app.integrations.ton_account_state import (
+        tonapi_pinned_last_transaction,
+    )
     from app.integrations.ton_sdk_evidence import _address, hash_bytes
     from app.integrations.ton_sdk_pagination import unsigned_int
 
@@ -897,7 +943,10 @@ async def collect_provider_attested_windows(reader, result: ProviderPass, *, net
     Store separately from injected CI fixtures. The result is read-only and
     requires historical wallet binding before comparing a provider window.
     """
-    from app.integrations.ton_usdt_zero_window import tonapi_usdt_zero_window, toncenter_usdt_zero_window
+    from app.integrations.ton_usdt_zero_window import (
+        tonapi_usdt_zero_window,
+        toncenter_usdt_zero_window,
+    )
 
     if ("wallet:USDT" in result.errors and "USDT" not in result.zero_operation_windows
             and not result.admission_closed):
@@ -1011,7 +1060,10 @@ async def fetch_account_chain_window(
     returning a complete chain. It is a qualification-only building block.
     """
     from app.integrations.ton_sdk_evidence import (
-        _address, account_chain_window, account_predecessor, hash_bytes,
+        _address,
+        account_chain_window,
+        account_predecessor,
+        hash_bytes,
     )
     from app.integrations.ton_sdk_pagination import unsigned_int
 
@@ -1083,7 +1135,12 @@ def compare_native_account_window(
     the anchor, finalized inclusion and provenance of membership separately.
     No inbound-only filter: outgoing, failed and nonfinancial rows matter.
     """
-    from app.integrations.ton_sdk_evidence import _address, account_chain_window, account_predecessor, hash_bytes
+    from app.integrations.ton_sdk_evidence import (
+        _address,
+        account_chain_window,
+        account_predecessor,
+        hash_bytes,
+    )
     from app.integrations.ton_sdk_pagination import unsigned_int
 
     if (resumed is not False or scan.exhausted is not True
@@ -1135,8 +1192,12 @@ def compare_jetton_account_window(
     unresolved. No settlement identity selection or financial watermark.
     """
     from app.integrations.ton_sdk_evidence import (
-        _address, _message_body_agreement, _opcode, _successful_jetton_tx,
-        account_chain_window, hash_bytes,
+        _address,
+        _message_body_agreement,
+        _opcode,
+        _successful_jetton_tx,
+        account_chain_window,
+        hash_bytes,
     )
     from app.integrations.ton_sdk_pagination import unsigned_int
 
@@ -1170,7 +1231,7 @@ def compare_jetton_account_window(
     matched: set[str] = set()
     matched_senders: set[str] = set()
     time_key = "utime" if provider == "tonapi" else "now"
-    for raw, item in zip(scan.records, observations):
+    for raw, item in zip(scan.records, observations, strict=False):
         if item.get("capability") != "jetton" or item.get("raw") != raw:
             raise ValueError("Jetton history/observation conflict")
         obs = jetton_observation(provider, raw)

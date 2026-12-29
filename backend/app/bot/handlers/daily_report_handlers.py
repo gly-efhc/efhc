@@ -4,11 +4,16 @@ from __future__ import annotations
 from aiogram import F
 from aiogram.exceptions import TelegramBadRequest
 from aiogram.types import CallbackQuery, Message
-
-from app.bot.daily_report import daily_report_keyboard, decode_daily_callback, render_daily_caption
+from app.bot.daily_report import (
+    daily_report_keyboard,
+    decode_daily_callback,
+    render_daily_caption,
+)
 from app.bot.handlers.start_handlers import cmd_referral_invite, router
 from app.bot.keyboards import _webapp_url
-from app.services.daily_report_interaction_service import resolve_daily_interaction
+from app.services.daily_report_interaction_service import (
+    resolve_daily_interaction,
+)
 
 
 async def handle_daily_report_callback(query: CallbackQuery) -> None:

@@ -13,6 +13,13 @@ from app.deps import (
 )
 from app.identity.types import format_global_id, global_id_from_database
 from app.integrations.ads.base import AdContext
+from app.schemas.admin.admin_ads_schemas import (
+    ProviderSaveIn,
+    ProviderTestIn,
+    RevenueOptimizerApplyIn,
+    SecretDeleteIn,
+    SecretReplaceIn,
+)
 from app.services.admin.admin_ads_service import (
     delete_secret,
     get_provider,
@@ -23,16 +30,11 @@ from app.services.admin.admin_ads_service import (
     test_provider,
 )
 from app.services.ads.analytics_service import ads_dashboard
-from app.services.ads.provider_reporting_service import provider_report_dashboard
+from app.services.ads.provider_reporting_service import (
+    provider_report_dashboard,
+)
 from app.services.ads.revenue_optimizer import revenue_recommendation
 from fastapi import APIRouter, Depends, HTTPException, Request
-from app.schemas.admin.admin_ads_schemas import (
-    ProviderSaveIn,
-    SecretReplaceIn,
-    SecretDeleteIn,
-    ProviderTestIn,
-    RevenueOptimizerApplyIn,
-)
 from sqlalchemy.ext.asyncio import AsyncSession
 
 router = APIRouter(prefix="/admin/ads", tags=["admin:ads"])

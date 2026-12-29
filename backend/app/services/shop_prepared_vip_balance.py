@@ -4,8 +4,9 @@ from collections.abc import Callable
 from decimal import Decimal, InvalidOperation
 
 from app.crud import shop_prepayment_crud as crud
-
-from app.identity.financial_write_owner import resolve_and_lock_financial_write_owner
+from app.identity.financial_write_owner import (
+    resolve_and_lock_financial_write_owner,
+)
 from app.services import shop_service as shop
 from app.services.shop_prepayment import ShopRequest, ShopRequestError
 from app.services.shop_prepayment_store import (

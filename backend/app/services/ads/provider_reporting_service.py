@@ -2,19 +2,20 @@
 from __future__ import annotations
 
 from datetime import date, datetime, timedelta
-from decimal import Decimal, ROUND_HALF_UP
+from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
-
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database_core import db_session
 from app.core.logging_core import get_logger
 from app.crud import ads_provider_reporting_crud as crud
 from app.integrations.ads.provider_reporting import (
-    REPORTING_PROVIDERS, fetch_provider_report_once, reporting_ready,
+    REPORTING_PROVIDERS,
+    fetch_provider_report_once,
+    reporting_ready,
 )
 from app.services.ads.config_service import load_provider_config
 from app.services.ads.provider_registry import PRODUCTION_PROVIDER_CODES
+from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger("efhc.ads.provider_reporting")
 

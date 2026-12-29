@@ -31,25 +31,24 @@ import hashlib
 from decimal import ROUND_DOWN, Decimal
 from typing import Any
 
-from app.domain.finance.efhc_amounts import EFHC_DECIMALS as EFHC_DECIMALS
-from app.domain.finance.efhc_amounts import EFHC_QUANTUM as Q8
 from app.core.config_core import get_settings
 from app.core.logging_core import get_logger
 from app.core.system_locks import get_rate_base_d8, get_rate_vip_d8
 from app.deps import get_db
+from app.domain.finance.efhc_amounts import (
+    EFHC_DECIMALS as EFHC_DECIMALS,
+)
+from app.domain.finance.efhc_amounts import EFHC_QUANTUM as Q8
 from app.identity.nonfinancial_owner import NonFinancialReadOwner
 from app.identity.nonfinancial_read_dependency import (
     get_nonfinancial_read_owner,
 )
-from app.schemas.id_schemas import ApiLifetimeId
-from app.services.energy_service import (
-    generate_energy_for_user as svc_generate_for_user,
+from app.schemas.sync_api_schemas import (
+    SyncSnapshotOut,
 )
-from app.services.exchange_service import (
-    preview_exchange as svc_preview_exchange,
-)
-from app.services.panels_service import (
-    panels_summary as svc_panels_summary,
+from app.services.sync_snapshot_service import (
+    SyncSnapshotError,
+    build_snapshot,
 )
 from fastapi import (
     APIRouter,
@@ -61,14 +60,6 @@ from fastapi import (
     status,
 )
 from fastapi.encoders import jsonable_encoder
-from app.schemas.sync_api_schemas import (
-    ProfilePart,
-    PanelsPart,
-    ExchangePart,
-    SyncMeta,
-    SyncSnapshotOut,
-)
-from app.services.sync_snapshot_service import build_snapshot, SyncSnapshotError, _enqueue_resync_energy, _is_transient_error, _calc_next_tick_eta_sec
 from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger(__name__)

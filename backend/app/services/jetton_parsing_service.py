@@ -10,7 +10,10 @@ from app.domain.finance.ton_assets import (
     USDT_DECIMALS,
     USDT_JETTON_MASTER_ADDRESS,
 )
-from app.lib.ton_address import TonAddressError, canonicalize_ton_address
+from app.lib.ton_address import (
+    TonAddressError,
+    canonicalize_ton_address,
+)
 from app.services.watcher_transport import (
     WatcherIntentTransportCheck,
     WatcherTransportDecision,

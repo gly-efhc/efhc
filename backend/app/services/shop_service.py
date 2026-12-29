@@ -33,6 +33,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import json
 from collections.abc import Sequence
 from dataclasses import asdict, dataclass, replace
@@ -43,6 +44,8 @@ from typing import Any, cast
 from app.contracts.shop_contract import ShopContract
 from app.core.config_core import get_settings
 from app.core.logging_core import get_logger
+from app.crud import shop_crud as crud
+from app.crud import vip_number_inventory_crud
 from app.deps import d8, decode_cursor, encode_cursor, get_db
 from app.domain.finance.external_amounts import (
     external_amount_from_atomic,
@@ -54,7 +57,10 @@ from app.domain.finance.shop_prices import (
 )
 from app.identity.financial_owner import resolve_financial_read_owner
 from app.lib.time import utcnow
-from app.lib.ton_address import canonicalize_ton_address, TonAddressError
+from app.lib.ton_address import (
+    TonAddressError,
+    canonicalize_ton_address,
+)
 from app.schemas.shop_schemas import (
     ShopCatalogItemOut,
     ShopCatalogOut,
@@ -63,17 +69,16 @@ from app.schemas.shop_schemas import (
     ShopPurchaseByEFHCIn,
     ShopPurchaseByEFHCOut,
 )
-from app.services import transactions_service as bank, wallets_service
+from app.services import transactions_service as bank
+from app.services import wallets_service
+from app.services.financial_execution_window import (
+    validate_external_financial_execution,
+)
 from app.services.shop_prepayment_store import (
     require_no_active_legacy_shop_intent,
     require_no_active_shop_preparation,
 )
-from app.services.financial_execution_window import (
-    validate_external_financial_execution,
-)
 from fastapi import Depends
-from app.crud import shop_crud as crud
-from app.crud import vip_number_inventory_crud
 from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger(__name__)
@@ -2590,9 +2595,7 @@ async def _apply_locked_admin_prices(
     allowed: set[str] = set()
     if code in CANONICAL_FIXED_PACKAGE_SKUS or code == CUSTOM_EFHC_PACKAGE_SKU:
         allowed = {PAY_TON, PAY_USDT}
-    elif code in VIP_PARENT_SKUS:
-        allowed = {PAY_EFHC, PAY_TON, PAY_USDT}
-    elif code in VIP_PRICE_TIER_SKUS:
+    elif code in VIP_PARENT_SKUS or code in VIP_PRICE_TIER_SKUS:
         allowed = {PAY_EFHC, PAY_TON, PAY_USDT}
     if enable_price_methods and any(asset in allowed and value is not None for asset, value in price_edits.items()):
         configured = _pay_methods_from_item({"extra": extra})
@@ -3208,15 +3211,13 @@ async def admin_list_orders(
             # Legacy internal orders may omit paid_at. Only the authenticated
             # owner/order key's exact financial ledger proves a paid timestamp.
             proven: list[datetime] = []
-            try:
+            with contextlib.suppress(RuntimeError, ValueError, TypeError, bank.IdempotencyPayloadConflictError):
                 await _shop_spend_breakdown_from_ledger(
                     db, global_id=int(r[1]), item_code=str(item_code),
                     request_quantity=int(extra.get("request_quantity") or 1),
                     expected_amount=d8(r[11]), idempotency_key=str(r[15]),
                     proof_paid_at=proven,
                 )
-            except (RuntimeError, ValueError, TypeError, bank.IdempotencyPayloadConflictError):
-                pass
             if proven:
                 paid_at = proven[0]
         items.append(

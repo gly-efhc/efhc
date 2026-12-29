@@ -1,9 +1,13 @@
 """Persistence-only primitives; caller retains locks and transaction ownership."""
 from __future__ import annotations
 
-from app.domain.finance.shop_payment_window import CONFIRMATION_INTERVAL_SQL
-
 from typing import Any
+
+from app.domain.finance.shop_payment_window import (
+    CONFIRMATION_INTERVAL_SQL,
+)
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncSession
 
 _LEGACY_LANE = f"""
 SELECT EXISTS (
@@ -125,8 +129,6 @@ async def link_external_intent(db: Any, sql: Any, params: dict[str, Any]):
     return await db.execute(sql(_LINK_NEW_INTENT), params)
 
 
-from sqlalchemy import text
-from sqlalchemy.ext.asyncio import AsyncSession
 
 
 async def lock_prepared_vip_order(db: AsyncSession, params: dict[str, Any]):

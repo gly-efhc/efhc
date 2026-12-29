@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from typing import Any, Literal
 
+from pydantic import BaseModel, Field
+
 Bucket = Literal["hour", "day"]
 MetricName = Literal[
     "users_created",
@@ -14,7 +16,6 @@ MetricName = Literal[
     "efhc_debit_amount",
 ]
 Severity = Literal["info", "success", "warning", "danger"]
-from pydantic import BaseModel, Field
 
 
 class AdminObservabilitySeriesPoint(BaseModel):

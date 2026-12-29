@@ -1,13 +1,13 @@
 from __future__ import annotations
 
-from app.domain.finance.shop_payment_window import CONFIRMATION_INTERVAL_SQL
-
 from typing import Any
 
+from app.domain.finance.shop_payment_window import (
+    CONFIRMATION_INTERVAL_SQL,
+)
+from app.models.shop_models import ShopItem
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
-
-from app.models.shop_models import ShopItem
 
 _PI_SEQUENCE_EXPR = "pg_get_serial_sequence(:pi_table, 'id')"
 

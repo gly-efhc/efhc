@@ -1,8 +1,10 @@
 from __future__ import annotations
 
 from typing import Any
+
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
+
 
 async def read_notification_language_meta(db: AsyncSession, params: dict[str, Any]):
     return await db.execute(text(

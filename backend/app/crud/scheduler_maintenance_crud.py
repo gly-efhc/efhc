@@ -1,13 +1,16 @@
 from __future__ import annotations
 
-from typing import Any
-from sqlalchemy import text
-from sqlalchemy.ext.asyncio import AsyncSession
-
 from datetime import date, datetime
-from app.models.ads_models import AdEvent, AdSession, AdProviderDailyMetric
+from typing import Any
+
+from app.models.ads_models import (
+    AdEvent,
+    AdProviderDailyMetric,
+    AdSession,
+)
 from app.models.transactions_models import WithdrawalRequest
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, select, text
+from sqlalchemy.ext.asyncio import AsyncSession
 
 
 async def clear_ads_daily_metrics(db: AsyncSession, day: date):

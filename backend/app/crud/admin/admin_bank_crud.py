@@ -5,7 +5,6 @@ from typing import Any
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-
 _LEDGER_META_JSON = """
     CASE WHEN pg_input_is_valid(ledger.meta, 'jsonb')
          THEN CAST(ledger.meta AS jsonb) END

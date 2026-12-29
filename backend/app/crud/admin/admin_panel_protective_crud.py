@@ -1,12 +1,11 @@
 from __future__ import annotations
 
-from typing import Any
-from sqlalchemy import text
-from sqlalchemy.ext.asyncio import AsyncSession
-
 from datetime import datetime
+from typing import Any
+
 from app.models.panels_models import Panel, panel_is_operational_clause
-from sqlalchemy import func, select
+from sqlalchemy import func, select, text
+from sqlalchemy.ext.asyncio import AsyncSession
 
 
 async def read_legacy_activation_metadata(db: AsyncSession, params: dict[str, Any]):

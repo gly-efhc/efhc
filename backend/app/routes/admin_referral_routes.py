@@ -5,7 +5,6 @@
 
 from __future__ import annotations
 
-from datetime import datetime
 from typing import Any
 
 from app.core.logging_core import get_logger
@@ -18,16 +17,16 @@ from app.deps import (
     require_admin,
 )
 from app.identity.api_contract import ApiExternalGlobalId
+from app.schemas.admin.admin_referral_read_schemas import (
+    SummaryItem,
+    SummaryResponse,
+)
 from fastapi import (
     APIRouter,
     Depends,
     HTTPException,
     Response,
     status,
-)
-from app.schemas.admin.admin_referral_read_schemas import (
-    SummaryItem,
-    SummaryResponse,
 )
 from sqlalchemy.ext.asyncio import AsyncSession
 

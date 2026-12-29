@@ -2,9 +2,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from app.deps import d8, decode_cursor_or_400
 from app.crud.admin import admin_referral_scope_crud as crud
-from app.crud.admin.admin_referral_scope_crud import _selected_summary_stats_statement, _selected_bonus_statement, _selected_logs_statement
+from app.deps import d8, decode_cursor_or_400
 from app.utils.cursor_codec import encode_cursor
 from fastapi import HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession

@@ -7,39 +7,59 @@ from dataclasses import dataclass, replace
 from datetime import UTC, datetime, time, timedelta
 
 from aiogram import Bot
-from aiogram.exceptions import TelegramBadRequest, TelegramForbiddenError
+from aiogram.exceptions import (
+    TelegramBadRequest,
+    TelegramForbiddenError,
+)
 from aiogram.types import FSInputFile
-from sqlalchemy.exc import SQLAlchemyError
-from sqlalchemy.ext.asyncio import AsyncSession
-
 from app.bot.daily_report import (
-    DAILY_REPORT_ANIMATION, DailyReportCard, DailyReportFacts, QualifiedMetric, render_daily_report,
+    DAILY_REPORT_ANIMATION,
+    DailyReportCard,
+    DailyReportFacts,
+    QualifiedMetric,
+    render_daily_report,
 )
 from app.bot.keyboards import _webapp_url
 from app.core.database_core import get_session_factory
 from app.core.logging_core import get_logger
 from app.core.scheduler_config import (
-    configured_test_preview_request, daily_delivery_allowed_for_period, personal_test_owner_for_period,
+    configured_test_preview_request,
+    daily_delivery_allowed_for_period,
+    personal_test_owner_for_period,
 )
 from app.crud.daily_reporting_projection import (
-    PreparedDailyReport, VerifiedDailySources, prepare_daily_report, qualify_forward_boundary,
-    read_daily_report_metrics, read_prior_verified_sources,
-    read_verified_current_totals, read_verified_interval_generation, referral_sources,
+    PreparedDailyReport,
+    VerifiedDailySources,
+    prepare_daily_report,
+    qualify_forward_boundary,
+    read_daily_report_metrics,
+    read_prior_verified_sources,
+    read_verified_current_totals,
+    read_verified_interval_generation,
+    referral_sources,
 )
 from app.crud.identity_owner_crud import read_active_owner_global_id
 from app.crud.notification_crud import (
-    claim_owner_preview_request, create_report_state, locked_preference, locked_report,
-    read_eligible_owner_batch, report_statement_timestamp,
+    claim_owner_preview_request,
+    create_report_state,
+    locked_preference,
+    locked_report,
+    read_eligible_owner_batch,
+    report_statement_timestamp,
 )
 from app.crud.temporal_energy_projection import (
-    ReportingBoundaryEvidence, read_reporting_boundary_evidence,
+    ReportingBoundaryEvidence,
+    read_reporting_boundary_evidence,
 )
 from app.identity.notification_channel import (
-    NotificationChannelError, resolve_telegram_notification_channel,
+    NotificationChannelError,
+    resolve_telegram_notification_channel,
 )
 from app.models.notification_models import (
     UserDailyReportState,
 )
+from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger(__name__)
 _BATCH = 200

@@ -13,9 +13,9 @@ from pathlib import Path
 from urllib.parse import urljoin, urlsplit, urlunsplit
 
 from app.core.config_core import get_settings
+from app.crud.referrals_crud import read_referral_code
 from app.identity.auth_context import AuthContext
 from app.identity.auth_provider import AuthProvider
-from app.crud.referrals_crud import read_referral_code
 from app.services.referral_service import build_referral_link
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -76,7 +76,11 @@ async def prepare_telegram_referral_invite(
     item = _INVITE_COPY[locale]
     try:
         from aiogram import Bot
-        from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup, InlineQueryResultMpeg4Gif
+        from aiogram.types import (
+            InlineKeyboardButton,
+            InlineKeyboardMarkup,
+            InlineQueryResultMpeg4Gif,
+        )
 
         bot = Bot(str(settings.BOT_TOKEN))
         try:

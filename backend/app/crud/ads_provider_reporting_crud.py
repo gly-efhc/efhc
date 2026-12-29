@@ -1,12 +1,11 @@
 """Authoritative provider-day records, separate from internal telemetry."""
 from datetime import date
 
+from app.contracts.ads_provider_contract import ProviderReportDay
+from app.models.ads_models import AdProviderReport
 from sqlalchemy import func, select, text
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
-
-from app.contracts.ads_provider_contract import ProviderReportDay
-from app.models.ads_models import AdProviderReport
 
 
 async def claim_provider_report_day(db: AsyncSession, provider: str, day: date) -> bool:

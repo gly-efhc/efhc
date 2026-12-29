@@ -5,11 +5,11 @@ from typing import Any
 
 from app.bot.bot import get_bot
 from app.core.logging_core import get_logger
+from app.crud import shop_order_notifications_crud as crud
 from app.identity.notification_channel import (
     NotificationChannelError,
     resolve_telegram_notification_channel,
 )
-from app.crud import shop_order_notifications_crud as crud
 from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger(__name__)

@@ -9,13 +9,15 @@ import json
 from datetime import UTC, datetime
 from typing import Any
 
-from sqlalchemy.ext.asyncio import AsyncSession
-
 from app.core.config_core import get_settings
 from app.crud import scheduler_maintenance_crud as progress_crud
 from app.crud import vip_registry_crud as crud
 from app.domain.finance.ton_assets import TON_MAINNET
-from app.integrations.vip_collection_api import SnapshotItem, read_collection
+from app.integrations.vip_collection_api import (
+    SnapshotItem,
+    read_collection,
+)
+from sqlalchemy.ext.asyncio import AsyncSession
 
 PROGRESS_KEY = "scheduler.vip_collection.observation"
 BINDING_BOOTSTRAP_KEY = "scheduler.vip_binding_history.bootstrap"
@@ -271,7 +273,9 @@ async def run_once() -> dict[str, Any]:
             if result.get("status") == "observed":
                 # Separate transaction: qualification failure must not erase
                 # successful observation or binding bootstrap.
-                from app.services.vip_positive_periods_service import run_once as qualify_once
+                from app.services.vip_positive_periods_service import (
+                    run_once as qualify_once,
+                )
 
                 try:
                     result["positive_periods"] = await qualify_once()
@@ -282,7 +286,9 @@ async def run_once() -> dict[str, Any]:
             if result.get("status") == "observed":
                 # This common path serves both TEST and RELEASE. A metadata
                 # failure cannot undo ownership or financial qualification.
-                from app.services.nft_check_service import refresh_collection_number_inventory
+                from app.services.nft_check_service import (
+                    refresh_collection_number_inventory,
+                )
 
                 try:
                     snapshots, observation = inventory_evidence[0]

@@ -6,9 +6,9 @@ Tasks и публичные страницы не знают provider-specific S
 
 from __future__ import annotations
 
-from app.contracts.ads_provider_contract import ProviderDescriptor
 from typing import Final
 
+from app.contracts.ads_provider_contract import ProviderDescriptor
 
 PROVIDER_DESCRIPTORS: Final[dict[str, ProviderDescriptor]] = {
     "adsgram": ProviderDescriptor(

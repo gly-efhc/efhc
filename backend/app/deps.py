@@ -24,10 +24,12 @@ from decimal import ROUND_DOWN, Decimal
 from typing import Any
 
 from app.core.config_core import get_settings
-from app.domain.finance.efhc_amounts import EFHC_DECIMALS as EFHC_DECIMALS
 from app.core.database_core import fastapi_db_dependency as get_db
 from app.core.database_core import get_session_factory
 from app.core.logging_core import get_logger
+from app.domain.finance.efhc_amounts import (
+    EFHC_DECIMALS as EFHC_DECIMALS,
+)
 from app.identity.types import parse_global_id
 from app.utils.cursor_codec import decode_cursor, encode_cursor
 from fastapi import (

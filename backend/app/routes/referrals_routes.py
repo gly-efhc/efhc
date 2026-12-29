@@ -15,6 +15,11 @@ from app.identity.nonfinancial_owner import NonFinancialReadOwner
 from app.identity.nonfinancial_read_dependency import (
     get_nonfinancial_read_owner,
 )
+from app.schemas.referral_read_schemas import (
+    ReferralCountersOut,
+    ReferralsPageOut,
+    ReferralsStatsOut,
+)
 from app.services.referral_service import (
     bind_existing_referral_in_transaction,
     get_counters_global,
@@ -29,13 +34,6 @@ from fastapi import (
     HTTPException,
     Response,
     status,
-)
-from app.schemas.referral_read_schemas import (
-    ReferralItemOut,
-    ReferralsPageOut,
-    ReferralCountersOut,
-    ReferralLevelStepOut,
-    ReferralsStatsOut,
 )
 from pydantic import BaseModel, ConfigDict, Field, StrictStr
 from sqlalchemy.ext.asyncio import AsyncSession

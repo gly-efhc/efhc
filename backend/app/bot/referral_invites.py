@@ -13,9 +13,16 @@ from aiogram.types import (
 )
 from app.core.database_core import get_session_factory
 from app.identity.telegram_referral_invite import _web_root
-from app.services.bot_account_service import get_user_by_telegram_subject
-from app.services.notification_preferences_service import read_synced_notification_language
-from app.services.referral_service import build_referral_link, get_or_create_referral_code
+from app.services.bot_account_service import (
+    get_user_by_telegram_subject,
+)
+from app.services.notification_preferences_service import (
+    read_synced_notification_language,
+)
+from app.services.referral_service import (
+    build_referral_link,
+    get_or_create_referral_code,
+)
 
 INVITE_CALLBACK = "efhc:referral_invite"
 INVITE_QUERY = "efhc_invite"

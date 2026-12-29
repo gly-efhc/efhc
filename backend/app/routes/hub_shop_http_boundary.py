@@ -15,14 +15,16 @@ from app.core.config_core import get_settings
 from app.core.database_core import new_session
 from app.identity.auth_context import AuthContext
 from app.identity.auth_dependencies import require_auth_context
-from app.identity.shopfront_session import (
-    ShopSessionError, decode_shop_credential, is_shop_session_claims,
-    issue_shop_handoff, trusted_shop_url,
-)
-from app.deps import get_db
 from app.identity.financial_owner import FinancialReadOwner
 from app.identity.financial_read_dependency import (
     get_financial_read_owner,
+)
+from app.identity.shopfront_session import (
+    ShopSessionError,
+    decode_shop_credential,
+    is_shop_session_claims,
+    issue_shop_handoff,
+    trusted_shop_url,
 )
 from app.identity.types import (
     global_id_from_database,
@@ -39,19 +41,19 @@ from app.schemas.hub_schemas import (
     BrowserShopCreateIntentOut,
     BrowserShopFlowTruthOut,
     HubEfhcHandoffOut,
-    HubLinkOut,
-    HubShopTruthOut,
-    HubSupportLinkOut,
 )
-from app.schemas.id_schemas import ApiLifetimeId
 from app.schemas.payment_intents_schemas import PaymentIntentStatusOut
 from app.schemas.shop_schemas import ShopOrderExternalIn
 from app.schemas.wallet_schemas import WalletItemOut
 from app.services import wallets_service
-from app.services.admin.admin_hub_links_service import admin_list_hub_links
-from app.services.hub_support_service import list_active_support_links
-from app.services.hub_shop_read_service import get_active_intent_truth as _get_active_intent_truth
-from app.services.hub_shop_write_service import HubShopUseCaseError, create_browser_shop_order, resolve_handoff_owner
+from app.services.hub_shop_read_service import (
+    get_active_intent_truth as _get_active_intent_truth,
+)
+from app.services.hub_shop_write_service import (
+    HubShopUseCaseError,
+    create_browser_shop_order,
+    resolve_handoff_owner,
+)
 from app.services.payment_intents_service import (
     _wallet_readiness_payload,
     get_intent_status_for_user,
@@ -61,12 +63,11 @@ from app.services.shop_service import (
     ShopFacade,
 )
 from fastapi import (
-    APIRouter,
     Depends,
     HTTPException,
     status,
 )
-from sqlalchemy.ext.asyncio import AsyncSession
+
 
 def _global_id_db(global_id: str) -> int:
     return cast(int, global_id_to_database(parse_global_id(global_id)))

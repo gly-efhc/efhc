@@ -7,10 +7,10 @@ Caller supplies canonical rates and a qualified prospective panel boundary.
 from __future__ import annotations
 
 from collections import defaultdict
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from decimal import Decimal
-from typing import Iterable
 
 _MICROS_PER_SECOND = 1_000_000
 _D8_SCALE = 100_000_000

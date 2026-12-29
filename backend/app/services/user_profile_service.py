@@ -5,9 +5,12 @@ from app.core.system_locks import get_rate_base_d8, get_rate_vip_d8
 from app.crud import user_crud
 from app.crud.temporal_energy_projection import project_owner_generation
 from app.deps import d8
-from app.lib.time import utcnow
-from app.identity.account_registration import AccountRegistrationError, normalize_username
+from app.identity.account_registration import (
+    AccountRegistrationError,
+    normalize_username,
+)
 from app.identity.telegram_profile import split_display_name
+from app.lib.time import utcnow
 from app.schemas.user_profile_api_schemas import UserProfileOut
 from sqlalchemy.ext.asyncio import AsyncSession
 

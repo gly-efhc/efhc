@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from app.contracts.ads_provider_contract import ProviderRuntimeConfig
 from app.integrations.ads.base import (
     AdContext,
     ProviderPreparation,
@@ -13,7 +14,6 @@ from app.integrations.ads.common import (
     basic_eligibility,
     normalized_provider_error,
 )
-from app.contracts.ads_provider_contract import ProviderRuntimeConfig
 
 
 class BuiltinTimerAdapter:

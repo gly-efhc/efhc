@@ -8,7 +8,10 @@ from app.domain.finance.external_amounts import (
     external_amount_from_atomic,
     external_amount_from_display,
 )
-from app.lib.ton_address import TonAddressError, canonicalize_ton_address
+from app.lib.ton_address import (
+    TonAddressError,
+    canonicalize_ton_address,
+)
 
 
 @dataclass(frozen=True)

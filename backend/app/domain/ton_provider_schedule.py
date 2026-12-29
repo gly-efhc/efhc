@@ -3,10 +3,10 @@ from __future__ import annotations
 
 import hashlib
 import json
-from dataclasses import asdict, dataclass, replace
-from typing import Literal
 from collections.abc import Callable
+from dataclasses import asdict, dataclass, replace
 from time import monotonic
+from typing import Literal
 
 from app.lib.ton_address import canonicalize_ton_address
 

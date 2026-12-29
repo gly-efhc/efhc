@@ -1,9 +1,16 @@
 from __future__ import annotations
 
 from typing import Any
+
 from app.services.admin.admin_notifications import AdminNotifier
-from app.services.admin.admin_panel_protective_service import PanelProtectiveError
-from app.services.admin.admin_panels_service import AdminPanelsService, FreePanelActivationForbidden, PanelNotFound
+from app.services.admin.admin_panel_protective_service import (
+    PanelProtectiveError,
+)
+from app.services.admin.admin_panels_service import (
+    AdminPanelsService,
+    FreePanelActivationForbidden,
+    PanelNotFound,
+)
 from sqlalchemy.ext.asyncio import AsyncSession
 
 

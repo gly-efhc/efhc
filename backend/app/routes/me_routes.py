@@ -16,7 +16,6 @@
 
 from __future__ import annotations
 
-
 from app.deps import get_db
 from app.identity.financial_owner import FinancialReadOwner
 from app.identity.financial_read_dependency import (
@@ -24,8 +23,8 @@ from app.identity.financial_read_dependency import (
 )
 from app.schemas.id_schemas import ApiLifetimeId
 from app.schemas.outcome_schemas import WithdrawOutcomeBundleSchema
-from app.services.user_profile_service import read_account_summary
 from app.services.outcome_service import get_withdraw_outcome_bundle
+from app.services.user_profile_service import read_account_summary
 from fastapi import (
     APIRouter,
     Depends,
@@ -33,7 +32,6 @@ from fastapi import (
     status,
 )
 from sqlalchemy.ext.asyncio import AsyncSession
-
 
 router = APIRouter(tags=["me"])
 

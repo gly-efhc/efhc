@@ -2,8 +2,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from app.models.hub_links_models import HubLink
 from app.crud.hub_support_crud import list_active_links
+from app.models.hub_links_models import HubLink
 from sqlalchemy.ext.asyncio import AsyncSession
 
 SUPPORT_LINK_CODE_PREFIX = "support_"

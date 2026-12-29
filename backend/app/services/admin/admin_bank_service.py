@@ -38,12 +38,15 @@ from decimal import ROUND_DOWN, Decimal
 from typing import Any, Literal, cast
 
 from app.core.config_core import get_settings
-from app.domain.finance.efhc_amounts import EFHC_DECIMALS as EFHC_DECIMALS
 from app.core.logging_core import get_logger
 from app.core.sql_aliases_core import canon_schema
 from app.core.utils_core import (
     format_decimal_str,
     quantize_decimal,
+)
+from app.crud.admin import admin_bank_crud as crud
+from app.domain.finance.efhc_amounts import (
+    EFHC_DECIMALS as EFHC_DECIMALS,
 )
 from app.identity.api_contract import PydanticGlobalId
 from app.services.transactions_service import (
@@ -57,7 +60,6 @@ from app.services.transactions_service import (
     mint_bank_efhc_nocommit,
 )
 from pydantic import BaseModel, Field, field_validator
-from app.crud.admin import admin_bank_crud as crud
 from sqlalchemy.engine import Result
 from sqlalchemy.ext.asyncio import AsyncSession
 

@@ -9,19 +9,25 @@ from __future__ import annotations
 import asyncio
 import json
 import time
-from datetime import datetime, timezone
 from contextlib import suppress
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from typing import Any
 
 from app.core.config_core import get_settings
 from app.core.database_core import db_session
 from app.core.logging_core import get_logger
 from app.crud.payment_intents_crud import expire_shop_intents
+from app.domain.ton_provider_schedule import (
+    PERIOD_SEC,
+    PHASE_SEC,
+    Provider,
+    ProviderScope,
+    latest_due_slot,
+)
+from app.services import scheduler_maintenance_service as maintenance
 from app.services import watcher_service as watcher
 from app.services.admin.admin_notifications import AdminNotifier
-from app.services import scheduler_maintenance_service as maintenance
-from app.domain.ton_provider_schedule import PHASE_SEC, PERIOD_SEC, Provider, ProviderScope, latest_due_slot
 from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger(__name__)
@@ -231,18 +237,18 @@ async def _activity_last_success(db: AsyncSession) -> datetime | None:
         return None
     try:
         last = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
-        return last.replace(tzinfo=timezone.utc) if last.tzinfo is None else last
+        return last.replace(tzinfo=UTC) if last.tzinfo is None else last
     except ValueError:
         return None
 
 
 async def _activity_record_success(db: AsyncSession) -> None:
-    await maintenance.record_ton_activity_success(db, {"value": datetime.now(timezone.utc).isoformat()})
+    await maintenance.record_ton_activity_success(db, {"value": datetime.now(UTC).isoformat()})
 
 
 async def _run_activity_check(db: AsyncSession, *, provider: Provider) -> dict[str, object]:
     """One bounded on-demand watcher pass; all credits use canonical bank service."""
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     last = await _activity_last_success(db)
     if last is not None and (now - last).total_seconds() < ACTIVITY_COOLDOWN_SEC:
         return {"status": "skipped", "reason": "cooldown", "stats": {}}
@@ -287,7 +293,7 @@ async def _run_deposit_submission(db: AsyncSession, lock_db: AsyncSession) -> di
         acquired = await maintenance.try_ton_advisory_lock(lock_db, *scope.advisory_keys)
         if not acquired.scalar_one():
             return {"status": "skipped", "reason": "provider_busy", "stats": {}}
-    started = int(datetime.now(timezone.utc).timestamp())
+    started = int(datetime.now(UTC).timestamp())
     if started % PHASE_SEC["toncenter"] == 0:
         return {"status": "skipped", "reason": "scheduled_due", "stats": {}}
     provider: Provider = "toncenter" if started % PERIOD_SEC < PHASE_SEC["toncenter"] else "tonapi"
@@ -300,7 +306,7 @@ async def _run_deposit_submission(db: AsyncSession, lock_db: AsyncSession) -> di
         # Its commit publishes the skip markers and releases both guards together.
         # A skipped admission is not an executed scan; never record coverage here.
         if result is None or result.get("status") != "skipped":
-            ended = int(datetime.now(timezone.utc).timestamp())
+            ended = int(datetime.now(UTC).timestamp())
             for scope in scopes:
                 slot = latest_due_slot(scope.provider, ended)
                 if slot is not None and started < slot <= ended:

@@ -3,16 +3,34 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from decimal import Decimal
 from typing import Any
+
 from app.core.logging_core import get_logger
 from app.crud.admin import admin_core_read_crud as crud
 from app.deps import AuthContext, d8
-from app.schemas.admin.admin_core_api_schemas import AdminTransferIn, AdminTransferOut, AdminEfhcDepositIn, AdminEfhcDepositOut, ReportsOverviewOut
-from app.services.admin.admin_bank_service import BankService, BankUserTransferRequest
+from app.schemas.admin.admin_core_api_schemas import (
+    AdminEfhcDepositIn,
+    AdminEfhcDepositOut,
+    AdminTransferIn,
+    AdminTransferOut,
+    ReportsOverviewOut,
+)
+from app.services.admin.admin_bank_service import (
+    BankService,
+    BankUserTransferRequest,
+)
 from app.services.admin.admin_logging import AdminLogger
 from app.services.admin.admin_rbac import RBAC
-from app.services.bank_metrics_snapshot_service import refresh_bank_metrics_snapshot, snapshot_to_facts
-from app.services.efhc_deposits_service import DepositError, process_efhc_deposit
-from app.services.transactions_service import IdempotencyPayloadConflictError
+from app.services.bank_metrics_snapshot_service import (
+    refresh_bank_metrics_snapshot,
+    snapshot_to_facts,
+)
+from app.services.efhc_deposits_service import (
+    DepositError,
+    process_efhc_deposit,
+)
+from app.services.transactions_service import (
+    IdempotencyPayloadConflictError,
+)
 from fastapi import HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 

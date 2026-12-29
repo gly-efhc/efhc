@@ -4,16 +4,22 @@ from __future__ import annotations
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
+from app.domain.temporal_energy import (
+    VIP_CAPACITY_CUTOVER_KEY,
+    CountedVipPeriod,
+    Interval,
+    WalletPeriod,
+    verified_counted_vip_intervals,
+)
+from app.models.vip_registry_models import (
+    VipNftOwner,
+    VipPeriod,
+    VipWalletBindingHistory,
+)
+from app.models.wallets_models import WalletBinding
 from sqlalchemy import delete, func, or_, select, text, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
-
-from app.domain.temporal_energy import (
-    CountedVipPeriod, Interval, VIP_CAPACITY_CUTOVER_KEY, WalletPeriod,
-    verified_counted_vip_intervals,
-)
-from app.models.vip_registry_models import VipNftOwner, VipPeriod, VipWalletBindingHistory
-from app.models.wallets_models import WalletBinding
 
 
 async def try_collection_lock(db: AsyncSession) -> bool:
@@ -431,7 +437,10 @@ async def enroll_qualified_temporal_owners(
     An empty allowlist never changes an account.
     """
     from datetime import UTC
-    from app.crud.temporal_energy_projection import project_owner_generation
+
+    from app.crud.temporal_energy_projection import (
+        project_owner_generation,
+    )
 
     if not allowed_ids:
         return 0
@@ -500,7 +509,10 @@ async def enroll_base_temporal_batch(db: AsyncSession, *, batch_size: int) -> in
     No inference about historic ownership; balances/checkpoints stay unchanged.
     """
     from datetime import UTC
-    from app.crud.temporal_energy_projection import project_owner_generation
+
+    from app.crud.temporal_energy_projection import (
+        project_owner_generation,
+    )
 
     if batch_size == 0:
         return 0
@@ -563,7 +575,10 @@ async def reconcile_unbound_vip_batch(db: AsyncSession, *, batch_size: int = 100
     projection; settled amounts and existing intervals are preserved.
     """
     from datetime import UTC
-    from app.crud.temporal_energy_projection import project_owner_generation
+
+    from app.crud.temporal_energy_projection import (
+        project_owner_generation,
+    )
 
     if not 1 <= batch_size <= 1000:
         raise ValueError("invalid unbound VIP batch")
@@ -617,7 +632,10 @@ async def reconcile_registry_vip_status(
     enter protected temporal accounting in the same transaction.
     """
     from datetime import UTC
-    from app.crud.temporal_energy_projection import project_owner_generation
+
+    from app.crud.temporal_energy_projection import (
+        project_owner_generation,
+    )
 
     if not 1 <= batch_size <= 1000:
         raise ValueError("invalid registry VIP batch")
@@ -768,7 +786,9 @@ async def reconcile_late_positive_history(
         })
     # Collection lock serializes interval writers; owner lock serializes
     # settlement; exclusive binding gate freezes eligibility until commit.
-    from app.crud.temporal_energy_projection import reconcile_temporal_checkpoint_nocommit
+    from app.crud.temporal_energy_projection import (
+        reconcile_temporal_checkpoint_nocommit,
+    )
 
     correction_owners: list[int] = []
     for gid, new in changes.items():

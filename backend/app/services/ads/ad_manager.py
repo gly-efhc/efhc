@@ -17,10 +17,14 @@ from datetime import datetime, timedelta
 from decimal import Decimal
 from typing import Any, Final, cast
 
-from app.contracts.ads_task_policy import ad_daily_limit, task_ads_meta as _task_ads_meta
+from app.contracts.ads_task_policy import ad_daily_limit
+from app.contracts.ads_task_policy import (
+    task_ads_meta as _task_ads_meta,
+)
 from app.core.config_core import get_settings
 from app.core.decimal_utils import d8
 from app.core.logging_core import get_logger
+from app.crud import ads_manager_crud as crud
 from app.identity.types import (
     GlobalId,
     global_id_from_database,
@@ -42,7 +46,6 @@ from app.services.ads.config_service import (
 )
 from app.services.ads.provider_registry import RUNTIME_PROVIDER_CODES
 from app.services.tasks_service import confirm_ad_view_and_credit
-from app.crud import ads_manager_crud as crud
 from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger(__name__)

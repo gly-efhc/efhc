@@ -43,7 +43,9 @@ async def choose_idempotency_key_with_history(
     if legacy == canonical:
         legacy = None
 
-    from app.crud.identity_owner_crud import read_historical_idempotency_row
+    from app.crud.identity_owner_crud import (
+        read_historical_idempotency_row,
+    )
 
     row = await read_historical_idempotency_row(db, canonical=canonical, legacy=legacy)
     if row is not None:

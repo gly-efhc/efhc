@@ -14,7 +14,6 @@
 # - ETag для кэша списков.
 # ======================================================================
 
-from datetime import datetime
 from decimal import Decimal
 from typing import Any
 
@@ -27,8 +26,20 @@ from app.deps import (
     require_admin,
     require_admin_write,
 )
-from app.identity.api_contract import ApiExternalGlobalId
+from app.schemas.admin.admin_tasks_api_schemas import (
+    PaginatedSubmissions,
+    PaginatedTasks,
+    SubmissionModerateIn,
+    SubmissionOut,
+    TaskCreate,
+    TaskOut,
+    TasksRefreshOut,
+    TaskUpdate,
+)
 from app.schemas.id_schemas import ApiLifetimeId
+from app.services.admin import (
+    admin_task_operations_service as task_operations,
+)
 from app.utils.cursor_codec import encode_cursor
 from fastapi import (
     APIRouter,
@@ -39,17 +50,6 @@ from fastapi import (
     Response,
     status,
 )
-from app.schemas.admin.admin_tasks_api_schemas import (
-    TaskCreate,
-    TaskUpdate,
-    TaskOut,
-    PaginatedTasks,
-    SubmissionOut,
-    PaginatedSubmissions,
-    SubmissionModerateIn,
-    TasksRefreshOut,
-)
-from app.services.admin import admin_task_operations_service as task_operations
 from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger(__name__)
