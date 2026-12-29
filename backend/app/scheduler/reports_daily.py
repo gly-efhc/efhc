@@ -41,11 +41,16 @@ async def _write_log(
     # Best-effort запись изолирована savepoint и не владеет root-транзакцией.
     try:
         async with db.begin_nested():
-            await insert_daily_report_log(db, {
-                "t": "daily_report",
-                "title": title,
-                "payload": json.dumps(payload, ensure_ascii=False, default=str),
-            })
+            await insert_daily_report_log(
+                db,
+                {
+                    "t": "daily_report",
+                    "title": title,
+                    "payload": json.dumps(
+                        payload, ensure_ascii=False, default=str
+                    ),
+                },
+            )
     except Exception:
         logger.info(
             "daily_report: admin_events table not available; "
@@ -61,17 +66,15 @@ async def run_once() -> dict[str, Any]:
         try:
             report = await daily_admin_summary(db, days=1)
 
-            title = (
-                f"EFHC Daily Report • "
-                f"{utcnow().date().isoformat()}"
+            title = f"EFHC Daily Report • {utcnow().date().isoformat()}"
+            report_payload = (
+                asdict(report) if is_dataclass(report) else report
             )
-            report_payload = asdict(report) if is_dataclass(report) else report
             await _write_log(db, title=title, payload=report_payload)
 
             # Отправка в Telegram админу
-            msg = (
-                "EFHC Daily Report\n"
-                + json.dumps(report_payload, ensure_ascii=False, default=str)
+            msg = "EFHC Daily Report\n" + json.dumps(
+                report_payload, ensure_ascii=False, default=str
             )
             payload_json = json.dumps(
                 {

@@ -23,17 +23,19 @@ logger = get_logger("efhc.scheduler.ads_revenue_importer")
 settings = get_settings()
 
 
-
-
 async def run_once() -> dict[str, Any]:
     """Обновить сегодня/вчера и, при включённом режиме, применить optimizer."""
     today = utcnow().date()
     async with db_session() as db:
-        yesterday_rows = await _aggregate_day(db, today - timedelta(days=1))
+        yesterday_rows = await _aggregate_day(
+            db, today - timedelta(days=1)
+        )
         today_rows = await _aggregate_day(db, today)
         optimizer_result: dict[str, Any] | None = None
         if bool(getattr(settings, "ADS_AUTO_REVENUE_OPTIMIZER", False)):
-            optimizer_result = await apply_revenue_recommendation(db, period="30d", force=True)
+            optimizer_result = await apply_revenue_recommendation(
+                db, period="30d", force=True
+            )
         await db.commit()
     provider_reports = await import_provider_reports(today)
     logger.info(
