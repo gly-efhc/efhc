@@ -56,7 +56,8 @@ async function assertUserShell(){
   const main=page.locator('#efhc-main-content');
   await main.waitFor({state:'visible'});
   await page.locator('.efhc-game-nav').waitFor({state:'visible'});
-  assert.equal(await page.locator('.efhc-game-nav a').count(),6,'six fixed navigation destinations');
+  assert.equal(await page.locator('.efhc-game-nav button[data-nav-destination]').count(),6,'six fixed navigation destinations');
+  assert.equal(await page.locator('.efhc-game-nav a[href]').count(),0,'no native link targets in internal dock');
   if (await page.locator('[data-public-surface="hub"]').count()) {
     assert.equal(await page.locator('[data-hub-link-slot-grid]').count(),1,'persistent authorized HUB grid');
   } else assert.ok((await main.innerText()).trim().length>10,'persistent page content');
@@ -375,23 +376,24 @@ try{
   });
   await check('browser Back and Forward keep their final requested routes',async()=>{
     await visit();
-    const hrefs=await page.locator('.efhc-game-nav a').evaluateAll(as=>as.map(a=>a.getAttribute('href')));
-    const referrals=hrefs.find(href=>/\/referrals\/?$/.test(href));
-    const ranks=hrefs.find(href=>/\/ranks\/?$/.test(href));
+    const destinations=await page.locator('.efhc-game-nav button[data-nav-destination]').evaluateAll(nodes=>nodes.map(node=>node.dataset.navDestination));
+    const referrals=destinations.find(route=>route==='/referrals');
+    const ranks=destinations.find(route=>route==='/ranks');
     assert.ok(referrals&&ranks);
-    for(const href of [referrals,ranks]){
-      await page.locator(`.efhc-game-nav a[href="${href}"]`).click();
-      await page.waitForURL(new URL(href,base).href);
+    const destinationUrl=route=>new URL(route.slice(1)+'/',base).href;
+    for(const destination of [referrals,ranks]){
+      await page.locator(`.efhc-game-nav button[data-nav-destination="${destination}"]`).click();
+      await page.waitForURL(destinationUrl(destination));
       await page.waitForTimeout(300);
     }
     await page.goBack();
-    await page.waitForURL(new URL(referrals,base).href);
+    await page.waitForURL(destinationUrl(referrals));
     await page.waitForTimeout(300);
-    assert.equal(page.url(),new URL(referrals,base).href,'Back must remain on Referrals');
+    assert.equal(page.url(),destinationUrl(referrals),'Back must remain on Referrals');
     await page.goForward();
-    await page.waitForURL(new URL(ranks,base).href);
+    await page.waitForURL(destinationUrl(ranks));
     await page.waitForTimeout(300);
-    assert.equal(page.url(),new URL(ranks,base).href,'Forward must remain on Ranks after all handlers');
+    assert.equal(page.url(),destinationUrl(ranks),'Forward must remain on Ranks after all handlers');
     await assertUserShell();
   });
   await check('retired development pages are physically absent, never rendered as substitute screens',async()=>{

@@ -40,7 +40,8 @@ async function assertSurface(page,route){
   assert.equal(await page.locator('[data-admin-user-profile="profile-composition"]').count(),0,
     'Anonymous browser must not render Admin profile data');
  }else{
-  assert.equal(await page.locator('.efhc-game-nav a').count(),6,'persistent six-way USER navigation');
+  assert.equal(await page.locator('.efhc-game-nav button[data-nav-destination]').count(),6,'persistent six-way USER navigation');
+  assert.equal(await page.locator('.efhc-game-nav a[href]').count(),0,'internal dock has no native link menu targets');
   if(['','app'].includes(route)){assert.equal(await page.locator('[data-energy-chip]').count(),3);assert.equal(await page.locator('.efhc-energy-progress-track').count(),1);}
   if(route==='panels')assert.equal(await page.locator('[data-panel-activation-cta]').count(),1);
   if(route==='panels/portfolio')assert.equal(await page.locator('[data-panels-tab-button]').count(),2);

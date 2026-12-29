@@ -1,4 +1,5 @@
 import React, { useContext, useMemo } from "react";
+import { useRouter } from "next/router";
 import { useT } from "../../hooks/useT";
 import { LayoutContext } from "../Layout";
 import { DownloadLabel } from "../ui/DownloadLabel";
@@ -44,7 +45,7 @@ type Props = {
   onLoadMore: () => void;
   onExportCsv?: () => void;
   onExportXlsx?: () => void;
-  withdrawHref?: string;
+  withdrawHref?: "/withdraw";
   exporting?: boolean;
   reasonLabel: (reason: string) => string;
 };
@@ -197,6 +198,7 @@ function presentHistoryOperation(
 }
 
 export function ProfileHistorySection(props: Props) {
+  const router = useRouter();
   const t = useT();
   const { lang } = useContext(LayoutContext);
   const isReferenceBalance = props.appearance === "balance-page";
@@ -327,7 +329,10 @@ export function ProfileHistorySection(props: Props) {
           ) : null}
           <Button variant="secondary" onClick={props.onRefresh}>{t("common.refresh")}</Button>
           {props.withdrawHref ? (
-            <Button href={props.withdrawHref} variant="secondary" data-history-withdraw-shortcut="head-grid">
+            <Button variant="secondary" data-history-withdraw-shortcut="head-grid"
+              onContextMenu={(event) => event.preventDefault()}
+              style={{ userSelect: "none", WebkitUserSelect: "none", WebkitTouchCallout: "none" } as React.CSSProperties}
+              onClick={() => { if (props.withdrawHref) void router.push(props.withdrawHref).catch(() => undefined); }}>
               {t("history.open_withdraw")}
             </Button>
           ) : null}
