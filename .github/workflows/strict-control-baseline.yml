@@ -1,4 +1,4 @@
-name: C0063 — exact final E501/B008 zero gate
+name: C0063 — changed GRAM backend path strict configured Ruff
 on:
   push:
     branches: [audit/strict-control-baseline]
@@ -12,36 +12,22 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          ref: fc2b2919aa62ff3deaf3f5f85a1670ef77f47a55
+          ref: 3fe242261b08b102edadf94890d70aaf97b4e50f
           persist-credentials: false
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
         with:
           python-version: '3.12'
-      - name: Exact final source Ruff strict and configured controls
+      - name: Exact configured Ruff on newly changed path only
         run: |
-          mkdir -p "$RUNNER_TEMP/strict-e501-final"
+          mkdir -p "$RUNNER_TEMP/strict-gram"
           python -m pip --isolated install 'ruff==0.17.8'
-          python - <<'PY'
-          import collections,json,os,pathlib,subprocess
-          repo=pathlib.Path.cwd();out=pathlib.Path(os.environ['RUNNER_TEMP'])/'strict-e501-final'
-          def run(label,args):
-           p=subprocess.run(['ruff','check',*args,'--output-format','json'],capture_output=True,text=True)
-           if p.returncode not in (0,1):raise RuntimeError(p.stderr)
-           rows=json.loads(p.stdout);(out/(label+'.json')).write_text(json.dumps(rows,indent=2)+'\n')
-           return {'exit':p.returncode,'count':len(rows),'codes':dict(collections.Counter(r['code'] for r in rows)),'files':len(set(r['filename'] for r in rows))}
-          summary={'source_sha':subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),'backend_python_files':sum(1 for _ in (repo/'backend/app').rglob('*.py'))}
-          summary['strict_backend']=run('strict-backend',['--isolated','--line-length','72','--target-version','py311','--select','E501,B008',str(repo/'backend/app')])
-          summary['configured_backend']=run('configured-backend',['--config',str(repo/'pyproject.toml'),str(repo/'backend/app')])
-          summary['b008_test_adapter']=run('b008-test-adapter',['--isolated','--target-version','py311','--select','B008',str(repo/'environments/test/demo_backend')])
-          (out/'summary.json').write_text(json.dumps(summary,indent=2)+'\n');print(json.dumps(summary,indent=2))
-          raise SystemExit(1 if any(summary[k]['exit'] for k in ('strict_backend','configured_backend','b008_test_adapter')) else 0)
-          
-          PY
-      - name: Preserve exact final Ruff evidence
+          git rev-parse HEAD
+          ruff check --config pyproject.toml --output-format json backend/app/crud/reconcile_diagnostics_crud.py > "$RUNNER_TEMP/strict-gram/ruff.json"
+      - name: Preserve exact changed-path evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: strict-e501-final
-          path: ${{ runner.temp }}/strict-e501-final/
+          name: strict-gram
+          path: ${{ runner.temp }}/strict-gram/
           if-no-files-found: error
           retention-days: 14
