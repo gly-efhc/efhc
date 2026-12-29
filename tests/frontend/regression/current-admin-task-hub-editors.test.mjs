@@ -210,6 +210,7 @@ test("Only approved additional Admin dialogs opt into fixed central placement",(
  assert.doesNotMatch(panels,/<(?:Modal|AdminPromptModal|AdminConfirmDialog)\b/);
  const shop=read("frontend/src/pages/admin/shop.tsx");
  assert.doesNotMatch(shop,/<AdminPromptModal\b|forceFulfillOrder|ADMIN_SHOP_ORDERS_ORDER_ID_FORCE_FULFILL_PATH/);
+ assert.match(shop,/<Modal surface="admin-centered" open=\{Boolean\(selectedOrder\)\}/);
  assert.doesNotMatch(panels,/ADMIN_PANELS_PANEL_ID_(?:ACTIVATE|DEACTIVATE)_PATH/);
  const css=read("frontend/src/styles/admin-primitives.css");
  const rule=css.split('.efhc-modal-overlay[data-modal-surface="admin-centered"] {')[1]?.split("}")[0];

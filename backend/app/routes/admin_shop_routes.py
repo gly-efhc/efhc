@@ -48,7 +48,6 @@ from app.services.nft_check_service import (
     NftCheckError,
     NftCheckService,
 )
-from app.services.orders_service import get_order, list_user_orders
 from app.services.shop_service import list_occupied_vip_numbers
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -57,59 +56,12 @@ router = APIRouter(prefix="/admin/shop", tags=["admin:shop"])
 logger = get_logger(__name__)
 
 
-def _order_to_out(order: Any) -> AdminOrderOut:
-    raw_order_id = getattr(order, "order_id", None)
-    if raw_order_id is None:
-        raw_order_id = getattr(order, "id", 0)
-    order_id = 0 if raw_order_id is None else int(raw_order_id)
-    extra = getattr(order, "extra", None) or {}
-    if not isinstance(extra, dict):
-        extra = {}
-    return AdminOrderOut(
-        order_id=order_id,
-        global_id=(
-            f"{int(order.global_id):010d}"
-            if getattr(order, "global_id", None) is not None
-            else None
-        ),
-        status=str(getattr(order, "status", "")),
-        type=str(getattr(order, "type", "")),
-        item_code=str(extra.get("sku") or "") or None,
-        payment_method=(str(extra.get("payment_method") or "") or None),
-        quantity_efhc=(
-            str(order.quantity_efhc)
-            if getattr(order, "quantity_efhc", None) is not None
-            else None
-        ),
-        expected_amount=(
-            str(order.expected_amount)
-            if getattr(order, "expected_amount", None) is not None
-            else None
-        ),
-        tx_hash=getattr(order, "tx_hash", None),
-        memo=getattr(order, "memo", None),
-        payment_error_log=getattr(order, "payment_error_log", None),
-        created_at=(
-            order.created_at.isoformat()
-            if getattr(order, "created_at", None) is not None
-            else None
-        ),
-        updated_at=(
-            order.updated_at.isoformat()
-            if getattr(order, "updated_at", None) is not None
-            else None
-        ),
-        paid_at=(
-            order.paid_at.isoformat()
-            if getattr(order, "paid_at", None) is not None
-            else None
-        ),
-        fulfilled_at=(
-            order.fulfilled_at.isoformat()
-            if getattr(order, "fulfilled_at", None) is not None
-            else None
-        ),
-    )
+def _order_to_out(order: dict[str, Any]) -> AdminOrderOut:
+    return AdminOrderOut.model_validate({
+        **order,
+        "order_id": order["id"],
+        "type": order["item_type"],
+    })
 
 
 @router.get("/orders")
@@ -119,6 +71,7 @@ async def admin_orders(
     status: str | None = None,
     item_type: str | None = None,
     global_id: ApiExternalGlobalId | None = None,
+    paid_only: bool = False,
     *,
     db: Annotated[AsyncSession, Depends(get_db)],
     _auth: Annotated[Any, Depends(require_admin)],
@@ -133,6 +86,7 @@ async def admin_orders(
                 cursor=cursor,
                 status=status,
                 item_type=item_type,
+                paid_only=paid_only,
                 global_id=(
                     int(global_id) if global_id is not None else None
                 ),
@@ -158,7 +112,9 @@ async def admin_shop_order_status_counters(
     try:
         return cast(
             dict[str, Any],
-            await admin_order_status_counters(db),
+            await admin_order_status_counters(
+                db, analytics_only=analytics_only,
+            ),
         )
     except Exception:
         logger.exception("admin order counters failed")
@@ -326,7 +282,10 @@ async def admin_get_order(
 ) -> AdminOrderOut:
     """Прочитать заказ по canonical order ID."""
     try:
-        order = await get_order(db, order_id=int(order_id))
+        page = await admin_list_orders(
+            db, limit=1, order_id=int(order_id), paid_only=True,
+        )
+        order = next(iter(page["items"]), None)
     except Exception:
         logger.exception("admin order read failed")
         raise HTTPException(
@@ -351,11 +310,11 @@ async def admin_list_user_orders(
 ) -> list[AdminOrderOut]:
     """Список заказов canonical аккаунта по global_id."""
     try:
-        rows = await list_user_orders(
-            db,
-            global_id=int(global_id),
-            limit=int(limit),
+        page = await admin_list_orders(
+            db, global_id=int(global_id), limit=int(limit),
+            paid_only=True,
         )
+        rows = page["items"]
     except Exception:
         logger.exception("admin user orders failed")
         raise HTTPException(

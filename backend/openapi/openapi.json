@@ -1376,7 +1376,18 @@
         "x-efhc-ssot-file": "backend/app/routes/admin_shop_routes.py",
         "x-efhc-ssot-line": "218",
         "x-efhc-generated-from": "backend route source static scan",
-        "x-efhc-admin-route": true
+        "x-efhc-admin-route": true,
+        "parameters": [
+          {
+            "name": "paid_only",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          }
+        ]
       }
     },
     "/admin/shop/orders/status-counters": {
@@ -1395,7 +1406,18 @@
         "x-efhc-ssot-file": "backend/app/routes/admin_shop_routes.py",
         "x-efhc-ssot-line": "253",
         "x-efhc-generated-from": "backend route source static scan",
-        "x-efhc-admin-route": true
+        "x-efhc-admin-route": true,
+        "parameters": [
+          {
+            "name": "analytics_only",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          }
+        ]
       }
     },
     "/admin/shop/orders/user/{global_id}": {
@@ -5641,6 +5663,54 @@
               }
             ],
             "title": "Fulfilled At"
+          },
+          "paid_amount": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paid Amount",
+            "default": null
+          },
+          "paid_asset": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paid Asset",
+            "default": null
+          },
+          "paid_precision": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paid Precision",
+            "default": null
+          },
+          "item_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Item Title"
           }
         },
         "type": "object",

@@ -9,12 +9,11 @@ const { Address } = require("@ton/core/dist/address/Address");
 
 const read = file => readFileSync(new URL("../../../frontend/src/" + file, import.meta.url), "utf8");
 
-test("Shop order action opens the existing protected Admin VIP NFT screen", () => {
+test("Order analytics is read only and VIP issuance remains separate", () => {
   const shop = read("pages/admin/shop.tsx");
-  assert.match(shop, /<Button variant="secondary" href="\/admin\/vip-nft">Выдача NFT<\/Button>/);
-  assert.doesNotMatch(shop, /setActiveTab\("nft"\)/);
-  assert.match(shop, /orderType\.includes\("NFT"\) && row\.status === "PAID_PENDING_MANUAL"/);
-  assert.doesNotMatch(shop, /forceFulfillOrder|Принудительно исполнить заказ|Завершить<\/Button>/);
+  assert.doesNotMatch(shop, /forceFulfillOrder|Принудительно исполнить заказ|href="\/admin\/vip-nft"/);
+  assert.match(shop, /<Modal surface="admin-centered" open=\{Boolean\(selectedOrder\)\}/);
+  assert.match(read("pages/admin/index.tsx"), /href: "\/admin\/vip-nft"/);
   assert.match(read("pages/admin/vip-nft.tsx"), /AdminVipNftRequestsPanel/);
 });
 
@@ -94,6 +93,11 @@ test("Admin order analytics header uses confirmed server counts and distinct rev
  assert.match(analytics,/data-admin-order-revenue-currencies="separate"/);
  assert.match(analytics,/orderCounters\?\.analytics\?\.\[key\] \?\? "—"/);
  assert.match(shop,/await Promise\.all\(\[loadOrders\(\), loadOrderCounters\(\)\]\)/);
+ assert.match(shop,/analytics_only=true/);
+ assert.match(shop,/limit: "20", paid_only: "true", global_id: globalId/);
+ assert.doesNotMatch(shop,/while \(rows.length < 20\)/);
+ assert.match(shop,/useState<AdminLogExportRows>\("100"\)/);
+ assert.match(shop,/Подтверждённые возвраты: нет подтверждённых данных/);
 });
 
 

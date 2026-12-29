@@ -17,9 +17,13 @@ class AdminOrderOut(BaseModel):
     status: str
     type: str
     item_code: str | None = None
+    item_title: str | None = None
     payment_method: str | None = None
     quantity_efhc: str | None = None
     expected_amount: str | None = None
+    paid_amount: str | None = None
+    paid_asset: str | None = None
+    paid_precision: int | None = None
     tx_hash: str | None = None
     memo: str | None = None
     payment_error_log: str | None = None

@@ -3674,13 +3674,37 @@ async def admin_delete_item(
     }
 
 
+def _paid_amount_text(value: Any, precision: int) -> str:
+    return format(Decimal(str(value)), f".{precision}f")
+
+
 async def admin_order_status_counters(
     db: AsyncSession,
+    *,
+    analytics_only: bool = False,
 ) -> dict[str, Any]:
     (
         'Глобальные счётчики заказов по всей таблице, не по '
         'UI-странице.'
     )
+    proof = (
+        (await crud.read_confirmed_order_analytics(db)).mappings().one()
+    )
+    result: dict[str, Any] = {
+        "analytics": {
+            "confirmed_count": int(proof["confirmed_count"]),
+            "packages_count": int(proof["packages_count"]),
+            "vip_count": int(proof["vip_count"]),
+            "awaiting_nft_count": int(proof["awaiting_nft_count"]),
+            "gram_revenue": _paid_amount_text(proof["gram_revenue"], 9),
+            "gram_legacy_count": int(proof["gram_legacy_count"]),
+            "usdt_revenue": _paid_amount_text(proof["usdt_revenue"], 6),
+            "internal_efhc": str(d8(proof["internal_efhc"])),
+            "refund_evidence_available": False,
+        },
+    }
+    if analytics_only:
+        return result
     status_rows = (await crud.count_order_statuses(db)).mappings().all()
     payment_rows = (
         (await crud.count_order_payment_methods(db)).mappings().all()
@@ -3691,19 +3715,7 @@ async def admin_order_status_counters(
     methods = {
         str(row["method"]): int(row["count"]) for row in payment_rows
     }
-    proof = (
-        (await crud.read_confirmed_order_analytics(db)).mappings().one()
-    )
-    return {
-        "analytics": {
-            "confirmed_count": int(proof["confirmed_count"]),
-            "packages_count": int(proof["packages_count"]),
-            "vip_count": int(proof["vip_count"]),
-            "awaiting_nft_count": int(proof["awaiting_nft_count"]),
-            "gram_revenue": str(d8(proof["gram_revenue"])),
-            "usdt_revenue": str(d8(proof["usdt_revenue"])),
-            "internal_efhc": str(d8(proof["internal_efhc"])),
-        },
+    result.update({
         "total": sum(statuses.values()),
         "statuses": statuses,
         "payment_methods": methods,
@@ -3715,7 +3727,8 @@ async def admin_order_status_counters(
         "cancelled": int(
             statuses.get("CANCELED", statuses.get("CANCELLED", 0))
         ),
-    }
+    })
+    return result
 
 
 # ---- Витрина заказов пользователя (для WebApp)
@@ -3793,6 +3806,8 @@ async def admin_list_orders(
     item_type: str | None = None,
     global_id: int | None = None,
     include_export_snapshot: bool = False,
+    paid_only: bool = False,
+    order_id: int | None = None,
 ) -> dict[str, Any]:
     """
     Админская витрина заказов с курсорной пагинацией.
@@ -3838,6 +3853,8 @@ async def admin_list_orders(
         global_id=global_id,
         after_created_at=after_created_at,
         after_id=after_id,
+        paid_only=paid_only,
+        order_id=order_id,
     )
 
     items: list[dict[str, Any]] = []
@@ -3854,7 +3871,8 @@ async def admin_list_orders(
         payment_method = extra.get("payment_method")
         paid_at = r[12]
         if (
-            paid_at is None
+            not paid_only
+            and paid_at is None
             and r[3] == "NFT"
             and payment_method == PAY_EFHC
             and r[4]
@@ -3895,7 +3913,7 @@ async def admin_list_orders(
                 paid_at = proven[0]
         items.append(
             {
-                "id": int(r[0]),
+                "id": str(r[0]) if paid_only else int(r[0]),
                 "global_id": f"{int(r[1]):010d}",
                 "username": r[2],
                 "item_id": None,
@@ -3904,6 +3922,12 @@ async def admin_list_orders(
                 "item_type": r[3],
                 "status": r[4],
                 "payment_method": payment_method,
+                "paid_asset": str(r[16]) if paid_only else None,
+                "paid_amount": (
+                    _paid_amount_text(r[17], int(r[18]))
+                    if paid_only else None
+                ),
+                "paid_precision": int(r[18]) if paid_only else None,
                 "memo": r[5],
                 "tx_hash": r[6],
                 "payment_error_log": (
