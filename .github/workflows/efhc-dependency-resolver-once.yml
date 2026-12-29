@@ -1,0 +1,37 @@
+name: EFHC one-shot dependency resolution proposal
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/workflows/efhc-dependency-resolver-once.yml"
+      - "scripts/dependency_resolution_proposal.py"
+permissions:
+  contents: read
+jobs:
+  resolve:
+    if: github.head_ref == 'work/dependency-resolution-once-2026-12-29'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - name: Install public dependency resolution tools
+        run: python -m pip --isolated install --disable-pip-version-check uv packaging
+      - name: Resolve proposed manifests without running package scripts
+        run: python scripts/dependency_resolution_proposal.py
+      - name: Retain proposal and resolution evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: efhc-dependency-proposal
+          path: ${{ runner.temp }}/efhc-dependency-proposal
+          if-no-files-found: error
+          retention-days: 7
