@@ -1,8 +1,9 @@
-"""Административный обзор бонусных начислений по monetary SSOT.
-
-Денежная authority для totals/history — ``efhc_core.efhc_transfers_log``.
-Domain/shadow logs используются только как evidence и не определяют сумму денег.
-"""
+(
+    'Административный обзор бонусных начислений по monetary SSOT.\n\n'
+    'Денежная authority для totals/history — '
+    '``efhc_core.efhc_transfers_log``.\nDomain/shadow logs '
+    'используются только как evidence и не определяют сумму денег.\n'
+)
 
 from __future__ import annotations
 
@@ -108,7 +109,10 @@ class AdminBonusesService:
         offset: int = 0,
         summary_only: bool = False,
     ) -> AdminBonusActivity:
-        """Вернуть статистику и историю из активных источников бонусов."""
+        (
+            'Вернуть статистику и историю из активных источников '
+            'бонусов.'
+        )
 
         source_clean = str(source or "all").strip().lower()
         if source_clean not in {"all", "tasks", "referrals", "manual"}:
@@ -133,7 +137,8 @@ class AdminBonusesService:
         list_params["limit"] = safe_limit
         list_params["offset"] = safe_offset
 
-        # Aggregate-only analytics must not fetch any individual transactions.
+        # Aggregate-only analytics must not fetch any individual
+        # transactions.
         rows = (
             []
             if summary_only

@@ -26,7 +26,8 @@
 #    (credit/debit, включая бонусный баланс). Никаких прямых UPDATE
 #    балансов.
 # 4) Обычные Admin money operations требуют idempotency_key клиента.
-#    Reversal использует отдельный deterministic business key от source id;
+#    Reversal использует отдельный deterministic business key от source
+# id;
 #    request Idempotency-Key сохраняется как audit attribute.
 # 5) Банк хранит только main (bonus в банке отсутствует).
 # ======================================================================
@@ -405,12 +406,14 @@ class BankService:
         _audit_details_suffix: str | None = None,
         _meta_extra: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
-        """Выполнить ручную корректировку Банк↔Пользователь атомарно.
-
-        Денежная проводка, обязательный ``admin_action_log`` и outbox
-        уведомления записываются одной root transaction. Сетевой Telegram
-        delivery выполняется только после успешного commit.
-        """
+        (
+            'Выполнить ручную корректировку Банк↔Пользователь '
+            'атомарно.\n\n        Денежная проводка, обязательный '
+            '``admin_action_log`` и outbox\n        уведомления '
+            'записываются одной root transaction. Сетевой Telegram\n   '
+            '     delivery выполняется только после успешного commit.\n'
+            '        '
+        )
         RBAC.require_role(admin, AdminRole.MODERATOR)
 
         amt = d8(req.amount)

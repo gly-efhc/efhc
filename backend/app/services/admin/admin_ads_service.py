@@ -219,7 +219,8 @@ async def save_provider(
             if str(v or "").strip()
         }
     if config is not None:
-        # Разрешены только общие несекретные adapter options; secret-looking names запрещены.
+        # Разрешены только общие несекретные adapter options;
+        # secret-looking names запрещены.
         cleaned: dict[str, Any] = {}
         for key, value in config.items():
             name = str(key)
@@ -356,7 +357,10 @@ async def test_provider(
     context: AdContext,
     mode: str,
 ) -> dict[str, Any]:
-    """Configuration/SDK/request test без EFHCb reward и без ad_session payout."""
+    (
+        'Configuration/SDK/request test без EFHCb reward и без '
+        'ad_session payout.'
+    )
 
     config = await load_provider_config(db, code)
     normalized_mode = str(mode or "configuration").strip().lower()
@@ -405,7 +409,8 @@ async def test_provider(
                 result["status"] = adapter.normalize_error(exc)
             else:
                 result["status"] = "READY_FOR_CLIENT_SDK_TEST"
-                # Только runtime-public payload. Секреты adapter использует
+                # Только runtime-public payload. Секреты adapter
+                # использует
                 # server-side и никогда не копирует в этот ответ.
                 result["public_config"] = dict(prepared.public_config)
     elif normalized_mode == "request":
@@ -423,7 +428,8 @@ async def test_provider(
                 result["status"] = adapter.normalize_error(exc)
             else:
                 result["status"] = "READY_FOR_CLIENT_SDK_TEST"
-                # Секреты из config сюда никогда не копируются; только публичный provider payload.
+                # Секреты из config сюда никогда не копируются; только
+                # публичный provider payload.
                 result["public_config"] = dict(prepared.public_config)
     else:
         raise ValueError("UNKNOWN_TEST_MODE")

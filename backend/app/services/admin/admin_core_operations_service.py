@@ -260,7 +260,8 @@ async def read_overview(db: AsyncSession) -> ReportsOverviewOut:
             counters["users_total"] = int(row["total_users"] or 0)
             counters["users_active"] = int(row["active_users"] or 0)
             counters["users_inactive"] = int(row["inactive_users"] or 0)
-            # OWNER: expose only confirmed queue counts in the existing snapshot.
+            # OWNER: expose only confirmed queue counts in the existing
+            # snapshot.
             if row.get("withdrawals_waiting") is not None:
                 counters["withdrawals_waiting"] = int(
                     row["withdrawals_waiting"]
