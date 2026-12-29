@@ -503,7 +503,8 @@ class SchedulerService:
             self._ton_candidate_results[provider] = outcome
             try:
                 if elapsed > PASS_WARNING_SEC:
-                    from app.services.scheduler_maintenance_service import (
+                    from app.services.\
+                        scheduler_maintenance_service import (
                         record_provider_pass_warning,
                     )
 
