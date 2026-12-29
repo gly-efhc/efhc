@@ -1,4 +1,7 @@
-"""AdsGram Mini App Rewarded adapter по официальному ``Adsgram.init/show``."""
+(
+    'AdsGram Mini App Rewarded adapter по официальному '
+    '``Adsgram.init/show``.'
+)
 
 from __future__ import annotations
 
@@ -68,8 +71,10 @@ class AdsGramAdapter:
         session_id: str,
     ) -> ProviderVerification:
         _ = config
-        # AdsGram Rewarded SDK разрешает reward после resolved show(). Это
-        # LEVEL C: завершение SDK + серверное доказательство EFHC ad_session и владельца.
+        # AdsGram Rewarded SDK разрешает reward после resolved show().
+        # Это
+        # LEVEL C: завершение SDK + серверное доказательство EFHC
+        # ad_session и владельца.
         completed = bool(payload.get("done", False)) and not bool(
             payload.get("error", False)
         )

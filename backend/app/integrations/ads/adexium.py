@@ -1,4 +1,7 @@
-"""Adexium TMA widget adapter с server task-check после SDK completion."""
+(
+    'Adexium TMA widget adapter с server task-check после SDK '
+    'completion.'
+)
 
 from __future__ import annotations
 

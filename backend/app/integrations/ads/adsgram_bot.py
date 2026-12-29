@@ -1,9 +1,9 @@
-"""AdsGram Bot API adapter на реальной Telegram provider boundary.
-
-Этот adapter показывает provider-native рекламное сообщение в боте, но сам
-не выдаёт EFHCb. EFHC rewarded accounting остаётся только в server-owned
-AdManager/Task flow.
-"""
+(
+    'AdsGram Bot API adapter на реальной Telegram provider boundary.\n'
+    '\nЭтот adapter показывает provider-native рекламное сообщение в '
+    'боте, но сам\nне выдаёт EFHCb. EFHC rewarded accounting остаётся '
+    'только в server-owned\nAdManager/Task flow.\n'
+)
 
 from __future__ import annotations
 

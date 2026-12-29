@@ -1,4 +1,7 @@
-"""AdMaven TMA task adapter с EFHC-owned CLICK_ID/postback correlation."""
+(
+    'AdMaven TMA task adapter с EFHC-owned CLICK_ID/postback '
+    'correlation.'
+)
 
 from __future__ import annotations
 
