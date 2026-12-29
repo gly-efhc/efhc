@@ -305,10 +305,9 @@ try{
     const shellNav=page.locator('.efhc-game-nav');
     const normalPath=pathname=>pathname.endsWith('/')?pathname.slice(0,-1):pathname;
     const rootPath=normalPath(new URL(base).pathname);
-    const panelsHref=await shellNav.locator('a').evaluateAll(as=>as.map(a=>a.getAttribute('href'))
-      .find(href=>href&&(href.endsWith('/panels/')||href.endsWith('/panels'))));
-    assert.ok(panelsHref,'Panels navigation must exist');
-    await shellNav.locator('a[href="'+panelsHref+'"]').click();
+    const panelsNav=shellNav.locator('button[data-nav-destination="/panels"]');
+    assert.equal(await panelsNav.count(),1,'Panels navigation must exist');
+    await panelsNav.click();
     await page.waitForURL(url=>normalPath(url.pathname)===rootPath+'/panels');
     await page.goBack();
     await page.waitForURL(url=>normalPath(url.pathname)===rootPath);
