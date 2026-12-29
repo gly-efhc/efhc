@@ -544,6 +544,12 @@
     "/tasks/my": [
       "GET"
     ],
+    "/tasks/visit/open": [
+      "GET"
+    ],
+    "/tasks/visit/redirect": [
+      "POST"
+    ],
     "/user/me": [
       "GET"
     ],

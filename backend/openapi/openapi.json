@@ -3756,7 +3756,7 @@
         },
         "x-efhc-ssot-handler": "get_tasks_catalog",
         "x-efhc-ssot-file": "backend/app/routes/tasks_routes.py",
-        "x-efhc-ssot-line": "118",
+        "x-efhc-ssot-line": "77",
         "x-efhc-generated-from": "backend route source static scan"
       }
     },
@@ -3774,7 +3774,7 @@
         },
         "x-efhc-ssot-handler": "post_claim_my_task",
         "x-efhc-ssot-file": "backend/app/routes/tasks_routes.py",
-        "x-efhc-ssot-line": "353",
+        "x-efhc-ssot-line": "377",
         "x-efhc-generated-from": "backend route source static scan"
       }
     },
@@ -3792,7 +3792,7 @@
         },
         "x-efhc-ssot-handler": "get_my_task_earnings",
         "x-efhc-ssot-file": "backend/app/routes/tasks_routes.py",
-        "x-efhc-ssot-line": "310",
+        "x-efhc-ssot-line": "276",
         "x-efhc-generated-from": "backend route source static scan"
       }
     },
@@ -3810,7 +3810,43 @@
         },
         "x-efhc-ssot-handler": "get_my_tasks",
         "x-efhc-ssot-file": "backend/app/routes/tasks_routes.py",
-        "x-efhc-ssot-line": "330",
+        "x-efhc-ssot-line": "296",
+        "x-efhc-generated-from": "backend route source static scan"
+      }
+    },
+    "/tasks/visit/open": {
+      "get": {
+        "tags": [
+          "tasks"
+        ],
+        "summary": "Open website visit",
+        "operationId": "open_website_visit",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "x-efhc-ssot-handler": "open_website_visit",
+        "x-efhc-ssot-file": "backend/app/routes/tasks_routes.py",
+        "x-efhc-ssot-line": "344",
+        "x-efhc-generated-from": "backend route source static scan"
+      }
+    },
+    "/tasks/visit/redirect": {
+      "post": {
+        "tags": [
+          "tasks"
+        ],
+        "summary": "Redirect website visit",
+        "operationId": "redirect_website_visit",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "x-efhc-ssot-handler": "redirect_website_visit",
+        "x-efhc-ssot-file": "backend/app/routes/tasks_routes.py",
+        "x-efhc-ssot-line": "359",
         "x-efhc-generated-from": "backend route source static scan"
       }
     },
@@ -7731,6 +7767,20 @@
             "examples": [
               "1"
             ]
+          },
+          "website_ticket": {
+            "anyOf": [
+              {
+                "maxLength": 2048,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Website Ticket"
           }
         },
         "type": "object",

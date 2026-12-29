@@ -4,11 +4,17 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import sys
 from dataclasses import fields
 from types import SimpleNamespace
 
 import pytest
-from app.core.logging_core import RedactingFilter
+from app.core.logging_core import (
+    ContextFilter,
+    CorrelationIdMiddleware,
+    DevFormatter,
+    RedactingFilter,
+)
 from app.identity import (
     AUTH_PROVIDER_ERROR_CODES,
     AUTH_REDACTION_MASK,
@@ -31,6 +37,7 @@ from app.identity import (
     redact_auth_diagnostic,
 )
 from pydantic import ValidationError
+from starlette.routing import Route
 from tests.support.mock_auth_provider import MockAuthProviderAdapter
 from tests.support.mock_identity_resolver import MockIdentityResolver
 
@@ -300,6 +307,86 @@ def test_global_logging_filter_редактирует_auth_fields() -> None:
     assert record.provider_subject == "****"
     assert record.session_id == "****"
     assert record.raw_input == "****"
+
+
+
+@pytest.mark.asyncio
+async def test_http_access_log_uses_only_server_route_template() -> None:
+    redactor = RedactingFilter(SimpleNamespace())
+    records: list[str] = []
+
+    async def inner(scope, receive, send) -> None:
+        scope["route"] = Route("/api/users/{global_id}", endpoint=lambda request: None)
+        await send({"type": "http.response.start", "status": 200, "headers": []})
+
+    async def receive():
+        return {"type": "http.request", "body": b""}
+
+    async def send(message) -> None:
+        record = logging.LogRecord(
+            "uvicorn.access", logging.INFO, __file__, 1,
+            '%s - "%s %s HTTP/%s" %d',
+            ("192.0.2.12:4321", "GET",
+             "/api/users/8000000001?token=synthetic-url-secret&name=synthetic-private-name",
+             "1.1", 200), None,
+        )
+        ContextFilter("ci", "fixture").filter(record)
+        assert redactor.filter(record)
+        assert redactor.filter(record)  # console and file handlers
+        records.append(record.getMessage())
+        assert record.rid == "fixture-rid"
+        assert (b"x-request-id", b"fixture-rid") in message["headers"]
+
+    app = CorrelationIdMiddleware(inner)
+    await app(
+        {"type": "http", "headers": [(b"x-request-id", b"fixture-rid")]}, receive, send,
+    )
+    assert records == ["GET /api/users/{global_id} 200"]
+    unknown = logging.LogRecord(
+        "uvicorn.access", logging.INFO, __file__, 1, "%s",
+        ("192.0.2.12", "GET", "/secret", "1.1", 404), None,
+    )
+    redactor.filter(unknown)
+    assert unknown.getMessage() == "GET <unknown> 404"
+
+
+def test_technical_and_auth_logs_redact_full_synthetic_credentials() -> None:
+    redactor = RedactingFilter(SimpleNamespace())
+    messages = [
+        ("app.auth", "Authorization: Bearer %s", ("synthetic-bearer-secret",)),
+        ("app.auth", "token=%s", ('"synthetic quoted secret"',)),
+        ("app.auth", "Cookie: first=synthetic-cookie; second=synthetic-second", ()),
+        ("httpx", 'HTTP Request: %s %s "%s"', (
+            "GET",
+            "https://fixture.invalid/check?wallet_address=synthetic-wallet&name=synthetic-name",
+            "HTTP/1.1 200 OK",
+        )),
+    ]
+    for name, msg, args in messages:
+        record = logging.LogRecord(name, logging.INFO, __file__, 1, msg, args, None)
+        assert redactor.filter(record)
+        assert "synthetic" not in record.getMessage()
+        if name == "httpx":
+            assert "GET https://fixture.invalid/check" in record.getMessage()
+            assert "200 OK" in record.getMessage()
+    for msg in (
+        "Authorization: Bearer synthetic-auth-secret",
+        'token="synthetic quoted secret"',
+        "cookie: first=synthetic-cookie; second=synthetic-second",
+    ):
+        assert "synthetic" not in str(redact_auth_diagnostic(msg))
+
+    try:
+        raise RuntimeError("token=synthetic-traceback-secret")
+    except RuntimeError:
+        record = logging.LogRecord(
+            "app.fixture", logging.ERROR, __file__, 1, "failure", (), sys.exc_info(),
+        )
+    ContextFilter("ci", "fixture").filter(record)
+    assert redactor.filter(record)
+    rendered = DevFormatter().format(record)
+    assert "synthetic-traceback-secret" not in rendered
+    assert "RuntimeError" in rendered and "failure" in rendered
 
 
 def test_machine_contract_фиксирует_no_side_effects() -> None:
