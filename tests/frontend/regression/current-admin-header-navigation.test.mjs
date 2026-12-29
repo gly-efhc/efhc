@@ -61,3 +61,29 @@ test("OWNER shared USER and Admin modal bodies ignore transient Telegram stable 
  assert.match(global,/--efhc-modal-visible-cap: min\(86dvh, calc\(100dvh/);
  assert.match(global,/max-height: calc\(var\(--efhc-modal-visible-cap, 86vh\) - 4rem\)/);
 });
+
+// The material contract is separate from navigation and never repaints USER.
+const headerMaterial=()=>readFileSync(new URL("../../../frontend/public/header-theme-material.css",import.meta.url),"utf8");
+const adminActionScope='html body .efhc-independent-shell[data-interface-app-mode="admin"] .efhc-header-divider[data-shared-admin-header="true"] .efhc-game-header[data-hs] .efhc-header-action';
+function headerMaterialRule(selector){
+ const css=headerMaterial();
+ const at=css.indexOf(selector+" {");
+ assert.ok(at>css.indexOf("@layer efhc-header-material {") && at<css.indexOf("/* Only borderless PH-03"),selector);
+ const opening=css.indexOf("{",at);
+ return css.slice(opening+1,css.indexOf("}",opening)).trim();
+}
+test("ADMIN USER, payout wallet and menu share the canonical active CT background",()=>{
+ const css=headerMaterial();
+ const selector=adminActionScope+':is([data-action="AdminUser"],[data-action="AdminWallet"],[data-action="AdminMenu"])';
+ assert.equal(headerMaterialRule(selector),"background:var(--efhc-header-plane)!important;");
+ assert.match(css,/--efhc-header-plane:color-mix\(in srgb,#000000 95%,var\(--efhc-ct-accent\) 5%\)/);
+ const source=read("components/GlobalHeader.tsx");
+ assert.match(source,/getColorThemeDefinition\(colorThemeId\)\.accent/);
+ assert.match(source,/"--efhc-ct-accent": accent/);
+ assert.equal([...read("lib/colorThemeRegistry.ts").matchAll(/id: "CT-\d{2}", slot: "\d{2}", name: "[^"]+", nameRu: "[^"]+", accent: "#[0-9A-F]{6}"/g)].length,10);
+});
+test("ADMIN USER and Menu text alone use the active CT accent",()=>{
+ const selector=adminActionScope+':is([data-action="AdminUser"],[data-action="AdminMenu"]) > span';
+ assert.equal(headerMaterialRule(selector),"color:var(--efhc-header-material-accent)!important;");
+ assert.match(headerMaterial(),/--efhc-header-material-accent:var\(--efhc-ct-accent\)/);
+});
