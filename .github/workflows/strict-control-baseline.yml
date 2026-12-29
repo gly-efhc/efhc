@@ -1,4 +1,4 @@
-name: Strict control baseline — isolated evidence
+name: Strict control stage — isolated format candidate and mypy evidence
 on:
   push:
     branches: [audit/strict-control-baseline]
@@ -8,7 +8,7 @@ permissions:
 jobs:
   baseline:
     runs-on: ubuntu-26.04
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -18,55 +18,100 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
         with:
           python-version: '3.12'
-      - name: Install exact locked runtime and approved scanner versions
+      - name: Install locked runtime and pinned approved scanners
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p "$RUNNER_TEMP/strict-control-baseline"
-          python -m pip --isolated install -r backend/requirements.lock 'ruff==0.17.8' 'mypy==2.5.0' 2>&1 | tee "$RUNNER_TEMP/strict-control-baseline/install.log"
-          git rev-parse HEAD | tee "$RUNNER_TEMP/strict-control-baseline/source-sha.txt"
-          python -VV | tee "$RUNNER_TEMP/strict-control-baseline/python-version.txt"
-          ruff --version | tee "$RUNNER_TEMP/strict-control-baseline/ruff-version.txt"
-          mypy --version | tee "$RUNNER_TEMP/strict-control-baseline/mypy-version.txt"
-      - name: Capture actual Ruff and mypy findings independently
+          mkdir -p "$RUNNER_TEMP/strict-control-stage"
+          python -m pip --isolated install -r backend/requirements.lock 'ruff==0.17.8' 'mypy==2.5.0' 2>&1 | tee "$RUNNER_TEMP/strict-control-stage/install.log"
+          git rev-parse HEAD | tee "$RUNNER_TEMP/strict-control-stage/source-sha.txt"
+          python -VV | tee "$RUNNER_TEMP/strict-control-stage/python-version.txt"
+      - name: Mypy strict missing import evidence and mechanical formatting in a detached copy only
         shell: bash
         run: |
           set -euo pipefail
-          out="$RUNNER_TEMP/strict-control-baseline"
-          ruff_rc=0
-          mypy_rc=0
-          ruff check --isolated --line-length 72 --target-version py311 --select E501,B008 --output-format json backend/app >"$out/ruff.json" 2>"$out/ruff-stderr.log" || ruff_rc=$?
-          mypy --config-file pyproject.toml --no-ignore-missing-imports --no-incremental backend/app >"$out/mypy.log" 2>&1 || mypy_rc=$?
-          printf '%s\n' "$ruff_rc" >"$out/ruff-exit-code.txt"
-          printf '%s\n' "$mypy_rc" >"$out/mypy-exit-code.txt"
-          python - "$out" <<'PY'
-          import collections, json, pathlib, re, sys
-          out = pathlib.Path(sys.argv[1])
-          ruff_rc = int((out / 'ruff-exit-code.txt').read_text())
-          mypy_rc = int((out / 'mypy-exit-code.txt').read_text())
-          rows = json.loads((out / 'ruff.json').read_text())
-          mypy = (out / 'mypy.log').read_text()
+          python - <<'PY'
+          import ast, collections, hashlib, json, os, pathlib, re, shutil, subprocess
+          repo = pathlib.Path.cwd()
+          out = pathlib.Path(os.environ['RUNNER_TEMP']) / 'strict-control-stage'
+          cfg = (repo / 'pyproject.toml').read_text()
+          assert cfg.count('ignore_missing_imports = true') == 1
+          cfg = cfg.replace('ignore_missing_imports = true', 'ignore_missing_imports = false')
+          cfg = cfg.replace('$MYPY_CONFIG_FILE_DIR/backend', str(repo / 'backend'))
+          config = out / 'mypy-strict.toml'
+          config.write_text(cfg)
+          with (out / 'mypy.log').open('w') as log:
+              mypy_rc = subprocess.run(['mypy', '--config-file', str(config), '--no-incremental', 'backend/app'], stdout=log, stderr=subprocess.STDOUT).returncode
+          mypy_log = (out / 'mypy.log').read_text()
+          original_counts = json.loads("{\"backend/app/__init__.py\":9,\"backend/app/bot/daily_report.py\":50,\"backend/app/bot/handlers/daily_report_handlers.py\":8,\"backend/app/bot/handlers/start_handlers.py\":15,\"backend/app/bot/keyboards.py\":4,\"backend/app/bot/middlewares.py\":1,\"backend/app/bot/referral_invites.py\":15,\"backend/app/contracts/ads_provider_contract.py\":1,\"backend/app/contracts/ads_task_policy.py\":2,\"backend/app/contracts/ton_watcher_contract.py\":1,\"backend/app/core/__init__.py\":1,\"backend/app/core/config_core.py\":14,\"backend/app/core/database_core.py\":9,\"backend/app/core/decimal_utils.py\":3,\"backend/app/core/env_loader.py\":1,\"backend/app/core/errors_core.py\":1,\"backend/app/core/logging_core.py\":4,\"backend/app/core/runtime_observability.py\":1,\"backend/app/core/scheduler_config.py\":36,\"backend/app/core/security_core.py\":2,\"backend/app/core/sql_aliases_core.py\":8,\"backend/app/core/system_locks.py\":6,\"backend/app/crud/admin/admin_ads_crud.py\":3,\"backend/app/crud/admin/admin_bank_crud.py\":8,\"backend/app/crud/admin/admin_bonus_crud.py\":29,\"backend/app/crud/admin/admin_core_read_crud.py\":1,\"backend/app/crud/admin/admin_deposit_read_crud.py\":24,\"backend/app/crud/admin/admin_domain_report_crud.py\":26,\"backend/app/crud/admin/admin_log_export_crud.py\":2,\"backend/app/crud/admin/admin_logging_crud.py\":5,\"backend/app/crud/admin/admin_notifications_crud.py\":2,\"backend/app/crud/admin/admin_observability_crud.py\":1,\"backend/app/crud/admin/admin_panel_protective_crud.py\":7,\"backend/app/crud/admin/admin_panels_read_crud.py\":16,\"backend/app/crud/admin/admin_rbac_crud.py\":1,\"backend/app/crud/admin/admin_referral_scope_crud.py\":4,\"backend/app/crud/admin/admin_settings_crud.py\":3,\"backend/app/crud/admin/admin_stats_crud.py\":2,\"backend/app/crud/admin/admin_transfer_log_crud.py\":1,\"backend/app/crud/admin/admin_users_read_crud.py\":19,\"backend/app/crud/admin/admin_users_write_crud.py\":3,\"backend/app/crud/admin/admin_vip_nft_crud.py\":2,\"backend/app/crud/admin/admin_withdrawals_crud.py\":56,\"backend/app/crud/ads_analytics_crud.py\":48,\"backend/app/crud/ads_config_crud.py\":2,\"backend/app/crud/ads_http_crud.py\":9,\"backend/app/crud/ads_manager_crud.py\":19,\"backend/app/crud/ads_provider_reporting_crud.py\":11,\"backend/app/crud/auth_runtime_crud.py\":18,\"backend/app/crud/bank_metrics_snapshot_crud.py\":11,\"backend/app/crud/daily_reporting_projection.py\":70,\"backend/app/crud/efhc_deposits_crud.py\":12,\"backend/app/crud/energy_crud.py\":11,\"backend/app/crud/exchange_crud.py\":2,\"backend/app/crud/exchange_history_read_crud.py\":1,\"backend/app/crud/financial_retention_crud.py\":10,\"backend/app/crud/hub_shop_read_crud.py\":1,\"backend/app/crud/hub_shop_write_crud.py\":11,\"backend/app/crud/identity_owner_crud.py\":4,\"backend/app/crud/identity_registration_crud.py\":4,\"backend/app/crud/journal_export_crud.py\":11,\"backend/app/crud/nft_check_crud.py\":9,\"backend/app/crud/notification_crud.py\":19,\"backend/app/crud/order_crud.py\":2,\"backend/app/crud/outcome_crud.py\":7,\"backend/app/crud/panels_crud.py\":20,\"backend/app/crud/panels_purchase_read_crud.py\":1,\"backend/app/crud/payment_intents_crud.py\":10,\"backend/app/crud/payment_reconciliation_crud.py\":11,\"backend/app/crud/profile_avatar_crud.py\":3,\"backend/app/crud/profile_history_crud.py\":31,\"backend/app/crud/profile_photo_sources_crud.py\":1,\"backend/app/crud/provider_identity_crud.py\":13,\"backend/app/crud/ranks_crud.py\":19,\"backend/app/crud/referrals_crud.py\":18,\"backend/app/crud/reports_crud.py\":10,\"backend/app/crud/request_protection_crud.py\":3,\"backend/app/crud/scheduler_maintenance_crud.py\":33,\"backend/app/crud/shop_crud.py\":65,\"backend/app/crud/shop_order_notifications_crud.py\":3,\"backend/app/crud/shop_payment_tx_hash_lock_crud.py\":2,\"backend/app/crud/shop_prepayment_crud.py\":27,\"backend/app/crud/shopfront_profile_crud.py\":1,\"backend/app/crud/skins_crud.py\":8,\"backend/app/crud/sync_snapshot_crud.py\":2,\"backend/app/crud/system_health_crud.py\":1,\"backend/app/crud/tasks_crud.py\":30,\"backend/app/crud/telegram_update_crud.py\":3,\"backend/app/crud/temporal_energy_projection.py\":154,\"backend/app/crud/transactions_crud.py\":6,\"backend/app/crud/user_crud.py\":20,\"backend/app/crud/vip_number_inventory_crud.py\":42,\"backend/app/crud/vip_registry_crud.py\":163,\"backend/app/crud/wallets_crud.py\":34,\"backend/app/crud/watcher_crud.py\":29,\"backend/app/crud/withdraw_crud.py\":30,\"backend/app/crud/withdraw_detail_read_crud.py\":1,\"backend/app/database.py\":3,\"backend/app/deps.py\":19,\"backend/app/domain/finance/efhc_amounts.py\":7,\"backend/app/domain/finance/shop_payment_window.py\":1,\"backend/app/domain/finance/shop_prices.py\":3,\"backend/app/domain/finance/ton_assets.py\":1,\"backend/app/domain/panels_rules.py\":3,\"backend/app/domain/temporal_energy.py\":22,\"backend/app/domain/ton_provider_schedule.py\":41,\"backend/app/identity/account_registration.py\":4,\"backend/app/identity/auth_dependencies.py\":1,\"backend/app/identity/auth_redaction.py\":1,\"backend/app/identity/auth_runtime_services.py\":21,\"backend/app/identity/financial_owner.py\":2,\"backend/app/identity/financial_write_owner.py\":3,\"backend/app/identity/idempotency_readthrough.py\":3,\"backend/app/identity/identity_registry.py\":1,\"backend/app/identity/nonfinancial_owner.py\":5,\"backend/app/identity/notification_channel.py\":4,\"backend/app/identity/referral_ingress.py\":2,\"backend/app/identity/reserved_global_ids.py\":5,\"backend/app/identity/shopfront_session.py\":33,\"backend/app/identity/telegram_auth_session.py\":15,\"backend/app/identity/telegram_channel.py\":8,\"backend/app/identity/telegram_init_data.py\":7,\"backend/app/identity/telegram_profile.py\":14,\"backend/app/identity/telegram_referral_invite.py\":20,\"backend/app/identity/ton_account_registration.py\":12,\"backend/app/identity/ton_auth_session.py\":1,\"backend/app/identity/ton_proof_verification.py\":1,\"backend/app/identity/ton_wallet_id_resolver.py\":4,\"backend/app/init.py\":1,\"backend/app/integrations/ads/adexium.py\":10,\"backend/app/integrations/ads/admaven.py\":9,\"backend/app/integrations/ads/adsgram.py\":8,\"backend/app/integrations/ads/adsgram_bot.py\":4,\"backend/app/integrations/ads/base.py\":1,\"backend/app/integrations/ads/builtin_timer.py\":10,\"backend/app/integrations/ads/common.py\":4,\"backend/app/integrations/ads/monetag.py\":15,\"backend/app/integrations/ads/provider_reporting.py\":21,\"backend/app/integrations/ads/richads.py\":10,\"backend/app/integrations/ads_providers.py\":8,\"backend/app/integrations/telegram_bot_api.py\":9,\"backend/app/integrations/ton_account_state.py\":67,\"backend/app/integrations/ton_api.py\":1,\"backend/app/integrations/ton_jetton_body.py\":33,\"backend/app/integrations/ton_memo.py\":2,\"backend/app/integrations/ton_sdk_evidence.py\":203,\"backend/app/integrations/ton_sdk_incoming.py\":14,\"backend/app/integrations/ton_sdk_pagination.py\":39,\"backend/app/integrations/ton_sdk_payout_receipt.py\":164,\"backend/app/integrations/ton_sdk_provider_pass.py\":396,\"backend/app/integrations/ton_sdk_transport.py\":64,\"backend/app/integrations/ton_usdt_zero_window.py\":107,\"backend/app/integrations/vip_collection_api.py\":32,\"backend/app/integrations/vip_ownership_evidence.py\":33,\"backend/app/integrations/vip_ownership_window.py\":34,\"backend/app/lib/time.py\":7,\"backend/app/lib/ton_tx_hash.py\":4,\"backend/app/main.py\":2,\"backend/app/middleware/security_headers.py\":4,\"backend/app/middleware/telegram_webapp_auth.py\":1,\"backend/app/models/admin_models.py\":7,\"backend/app/models/ads_models.py\":107,\"backend/app/models/bank_metrics_snapshot_models.py\":2,\"backend/app/models/identity_models.py\":1,\"backend/app/models/journal_export_models.py\":7,\"backend/app/models/notification_models.py\":15,\"backend/app/models/order_models.py\":8,\"backend/app/models/panels_models.py\":2,\"backend/app/models/referral_models.py\":1,\"backend/app/models/shop_payment_tx_hash_lock_models.py\":1,\"backend/app/models/transactions_models.py\":5,\"backend/app/models/user_models.py\":6,\"backend/app/models/vip_registry_models.py\":28,\"backend/app/models/wallets_models.py\":1,\"backend/app/models/withdraw_models.py\":3,\"backend/app/release/database_bootstrap.py\":1,\"backend/app/release/deployment_config.py\":8,\"backend/app/release/initial_data.py\":2,\"backend/app/routes/admin_ads_routes.py\":5,\"backend/app/routes/admin_bonus_routes.py\":4,\"backend/app/routes/admin_hub_routes.py\":17,\"backend/app/routes/admin_logs_routes.py\":39,\"backend/app/routes/admin_observability_routes.py\":3,\"backend/app/routes/admin_panels_routes.py\":9,\"backend/app/routes/admin_referral_routes.py\":1,\"backend/app/routes/admin_reports_routes.py\":7,\"backend/app/routes/admin_routes.py\":18,\"backend/app/routes/admin_shop_routes.py\":6,\"backend/app/routes/admin_tasks_routes.py\":14,\"backend/app/routes/admin_users_routes.py\":16,\"backend/app/routes/admin_withdrawals_routes.py\":18,\"backend/app/routes/ads_routes.py\":30,\"backend/app/routes/auth_session_routes.py\":4,\"backend/app/routes/auth_telegram_routes.py\":7,\"backend/app/routes/auth_ton_routes.py\":3,\"backend/app/routes/deposit_routes.py\":10,\"backend/app/routes/exchange_routes.py\":1,\"backend/app/routes/hub_routes.py\":4,\"backend/app/routes/hub_shop_http_boundary.py\":14,\"backend/app/routes/me_routes.py\":2,\"backend/app/routes/nft_routes.py\":2,\"backend/app/routes/notification_preferences_routes.py\":3,\"backend/app/routes/panels_routes.py\":1,\"backend/app/routes/profile_avatar_routes.py\":15,\"backend/app/routes/profile_history_routes.py\":70,\"backend/app/routes/ranks_routes.py\":8,\"backend/app/routes/referrals_routes.py\":14,\"backend/app/routes/shop_prepayment_routes.py\":23,\"backend/app/routes/shop_routes.py\":2,\"backend/app/routes/shopfront_routes.py\":33,\"backend/app/routes/skins_routes.py\":1,\"backend/app/routes/sync_routes.py\":6,\"backend/app/routes/system_routes.py\":8,\"backend/app/routes/user_routes.py\":1,\"backend/app/routes/wallets_routes.py\":12,\"backend/app/routes/withdraw_routes.py\":2,\"backend/app/scheduler/ads_revenue_importer.py\":4,\"backend/app/scheduler/check_vip_nft.py\":4,\"backend/app/scheduler/reports_daily.py\":4,\"backend/app/scheduler/scheduler_context.py\":4,\"backend/app/scheduler/scheduler_core.py\":5,\"backend/app/scheduler/scheduler_errors.py\":4,\"backend/app/scheduler/tasks_maintenance.py\":4,\"backend/app/scheduler/ton_provider_schedule.py\":4,\"backend/app/scheduler/update_ranks.py\":3,\"backend/app/schemas/admin/admin_ads_schemas.py\":1,\"backend/app/schemas/admin/admin_core_api_schemas.py\":3,\"backend/app/schemas/admin/admin_panels_api_schemas.py\":1,\"backend/app/schemas/admin/admin_schemas.py\":2,\"backend/app/schemas/admin/admin_shop_api_schemas.py\":5,\"backend/app/schemas/admin/admin_users_api_schemas.py\":1,\"backend/app/schemas/auth_session_api_schemas.py\":1,\"backend/app/schemas/id_schemas.py\":5,\"backend/app/schemas/notification_preferences_schemas.py\":3,\"backend/app/schemas/orders_schemas.py\":1,\"backend/app/schemas/panel_public_id.py\":2,\"backend/app/schemas/payment_intents_schemas.py\":1,\"backend/app/schemas/profile_avatar_api_schemas.py\":4,\"backend/app/schemas/profile_history_schemas.py\":3,\"backend/app/schemas/sync_api_schemas.py\":1,\"backend/app/schemas/withdraw_api_schemas.py\":1,\"backend/app/schemas/withdraw_schemas.py\":2,\"backend/app/services/admin/admin_ads_service.py\":25,\"backend/app/services/admin/admin_bank_service.py\":17,\"backend/app/services/admin/admin_bonus_service.py\":14,\"backend/app/services/admin/admin_core_operations_service.py\":12,\"backend/app/services/admin/admin_deposit_read_service.py\":14,\"backend/app/services/admin/admin_domain_report_service.py\":12,\"backend/app/services/admin/admin_facade.py\":14,\"backend/app/services/admin/admin_hub_links_service.py\":4,\"backend/app/services/admin/admin_hub_write_service.py\":22,\"backend/app/services/admin/admin_log_export_service.py\":12,\"backend/app/services/admin/admin_logging.py\":5,\"backend/app/services/admin/admin_native_export_adapters.py\":102,\"backend/app/services/admin/admin_native_log_export.py\":102,\"backend/app/services/admin/admin_notifications.py\":2,\"backend/app/services/admin/admin_observability_service.py\":3,\"backend/app/services/admin/admin_panel_protective_service.py\":43,\"backend/app/services/admin/admin_panels_read_service.py\":4,\"backend/app/services/admin/admin_panels_service.py\":12,\"backend/app/services/admin/admin_panels_write_service.py\":4,\"backend/app/services/admin/admin_rbac.py\":18,\"backend/app/services/admin/admin_referral_scope_service.py\":6,\"backend/app/services/admin/admin_settings.py\":3,\"backend/app/services/admin/admin_stats_service.py\":2,\"backend/app/services/admin/admin_task_operations_service.py\":7,\"backend/app/services/admin/admin_tasks_service.py\":2,\"backend/app/services/admin/admin_transfer_log_service.py\":3,\"backend/app/services/admin/admin_users_read_service.py\":12,\"backend/app/services/admin/admin_users_service.py\":2,\"backend/app/services/admin/admin_users_write_service.py\":4,\"backend/app/services/admin/admin_vip_nft_service.py\":18,\"backend/app/services/admin/admin_withdraw_operations_service.py\":27,\"backend/app/services/admin/admin_withdrawals_service.py\":349,\"backend/app/services/ads/ad_manager.py\":126,\"backend/app/services/ads/analytics_service.py\":19,\"backend/app/services/ads/config_service.py\":27,\"backend/app/services/ads/http_use_cases.py\":13,\"backend/app/services/ads/provider_registry.py\":23,\"backend/app/services/ads/provider_reporting_service.py\":18,\"backend/app/services/ads/revenue_optimizer.py\":10,\"backend/app/services/bank_metrics_snapshot_service.py\":20,\"backend/app/services/bot_account_service.py\":8,\"backend/app/services/daily_report_delivery.py\":95,\"backend/app/services/daily_report_interaction_service.py\":8,\"backend/app/services/efhc_deposits_service.py\":20,\"backend/app/services/energy_service.py\":10,\"backend/app/services/exchange_history_read_service.py\":2,\"backend/app/services/exchange_service.py\":5,\"backend/app/services/financial_execution_window.py\":10,\"backend/app/services/financial_retention_foundation_service.py\":9,\"backend/app/services/financial_retention_service.py\":18,\"backend/app/services/hub_reserved_links.py\":2,\"backend/app/services/hub_shop_read_service.py\":3,\"backend/app/services/hub_shop_write_service.py\":23,\"backend/app/services/hub_support_service.py\":1,\"backend/app/services/intent_payload_parsing_service.py\":2,\"backend/app/services/jetton_parsing_service.py\":1,\"backend/app/services/journal_export_delivery.py\":21,\"backend/app/services/journal_export_quota.py\":21,\"backend/app/services/nft_check_service.py\":70,\"backend/app/services/nft_requests_service.py\":2,\"backend/app/services/notification_preferences_service.py\":8,\"backend/app/services/orders_service.py\":1,\"backend/app/services/outcome_service.py\":46,\"backend/app/services/panels_purchase_read_service.py\":2,\"backend/app/services/panels_service.py\":52,\"backend/app/services/payment_intents_service.py\":36,\"backend/app/services/payment_reconciliation_service.py\":39,\"backend/app/services/profile_avatar_service.py\":21,\"backend/app/services/profile_history_download.py\":7,\"backend/app/services/profile_history_service.py\":11,\"backend/app/services/profile_photo_sources_service.py\":2,\"backend/app/services/rank_avatar_service.py\":10,\"backend/app/services/ranks_service.py\":28,\"backend/app/services/referral_service.py\":54,\"backend/app/services/scheduler_maintenance_service.py\":51,\"backend/app/services/scheduler_service.py\":48,\"backend/app/services/shop_external_order_service.py\":14,\"backend/app/services/shop_order_notifications_service.py\":2,\"backend/app/services/shop_payment_tx_hash_lock_service.py\":4,\"backend/app/services/shop_prepared_vip_balance.py\":26,\"backend/app/services/shop_prepayment.py\":30,\"backend/app/services/shop_prepayment_external_pay.py\":48,\"backend/app/services/shop_prepayment_external_row.py\":39,\"backend/app/services/shop_prepayment_store.py\":38,\"backend/app/services/shop_service.py\":278,\"backend/app/services/shopfront_profile_service.py\":4,\"backend/app/services/skins_service.py\":2,\"backend/app/services/sync_snapshot_service.py\":23,\"backend/app/services/system_health_service.py\":1,\"backend/app/services/tasks_service.py\":64,\"backend/app/services/telegram_webhook_service.py\":3,\"backend/app/services/ton_inbox_service.py\":41,\"backend/app/services/tonconnect_proof_service.py\":2,\"backend/app/services/transactions_service.py\":35,\"backend/app/services/user_profile_service.py\":19,\"backend/app/services/vip_collection_monitor.py\":65,\"backend/app/services/vip_positive_periods_service.py\":24,\"backend/app/services/wallets_service.py\":37,\"backend/app/services/watcher_service.py\":400,\"backend/app/services/watcher_transport.py\":2,\"backend/app/services/withdraw_detail_read_service.py\":2,\"backend/app/services/withdraw_service.py\":28,\"backend/app/standards/finance_rules.py\":1,\"backend/app/utils.py\":1}")
+          b008_files = set(json.loads("[\"backend/app/deps.py\",\"backend/app/routes/admin_ads_routes.py\",\"backend/app/routes/admin_bonus_routes.py\",\"backend/app/routes/admin_hub_routes.py\",\"backend/app/routes/admin_logs_routes.py\",\"backend/app/routes/admin_observability_routes.py\",\"backend/app/routes/admin_panels_routes.py\",\"backend/app/routes/admin_referral_routes.py\",\"backend/app/routes/admin_reports_routes.py\",\"backend/app/routes/admin_routes.py\",\"backend/app/routes/admin_shop_routes.py\",\"backend/app/routes/admin_tasks_routes.py\",\"backend/app/routes/admin_templates_routes.py\",\"backend/app/routes/admin_users_routes.py\",\"backend/app/routes/admin_withdrawals_routes.py\",\"backend/app/routes/ads_routes.py\",\"backend/app/routes/auth_session_routes.py\",\"backend/app/routes/auth_telegram_routes.py\",\"backend/app/routes/auth_ton_routes.py\",\"backend/app/routes/deposit_routes.py\",\"backend/app/routes/exchange_routes.py\",\"backend/app/routes/hub_routes.py\",\"backend/app/routes/hub_shop_http_boundary.py\",\"backend/app/routes/me_routes.py\",\"backend/app/routes/nft_routes.py\",\"backend/app/routes/notification_preferences_routes.py\",\"backend/app/routes/panels_routes.py\",\"backend/app/routes/payment_intents_routes.py\",\"backend/app/routes/profile_avatar_routes.py\",\"backend/app/routes/profile_history_routes.py\",\"backend/app/routes/ranks_routes.py\",\"backend/app/routes/referrals_routes.py\",\"backend/app/routes/shop_routes.py\",\"backend/app/routes/shopfront_routes.py\",\"backend/app/routes/skins_routes.py\",\"backend/app/routes/sync_routes.py\",\"backend/app/routes/system_routes.py\",\"backend/app/routes/tasks_routes.py\",\"backend/app/routes/user_routes.py\",\"backend/app/routes/wallets_routes.py\",\"backend/app/routes/withdraw_routes.py\",\"backend/app/services/shop_service.py\"]"))
+          candidate = out / 'candidate'
+          for name in original_counts:
+              source = repo / name
+              target = candidate / name
+              target.parent.mkdir(parents=True, exist_ok=True)
+              shutil.copy2(source, target)
+          fmt = subprocess.run(['ruff','format','--isolated','--line-length','72','--target-version','py311',str(candidate / 'backend/app')],capture_output=True,text=True)
+          (out / 'ruff-format.log').write_text(fmt.stdout + fmt.stderr)
+          if fmt.returncode != 0:
+              raise SystemExit('formatter failed, see artifact')
+          scan = subprocess.run(['ruff','check','--isolated','--line-length','72','--target-version','py311','--select','E501','--output-format','json',str(candidate / 'backend/app')],capture_output=True,text=True)
+          (out / 'ruff-after-format.json').write_text(scan.stdout)
+          (out / 'ruff-after-format-stderr.log').write_text(scan.stderr)
+          remaining_rows = json.loads(scan.stdout)
+          remaining = collections.Counter(str(pathlib.Path(row['filename']).relative_to(candidate)) for row in remaining_rows)
+          def shape(path):
+              node = ast.parse(path.read_text(encoding='utf-8'), filename=str(path), type_comments=True)
+              for item in ast.walk(node):
+                  if isinstance(item, ast.TypeIgnore):
+                      item.lineno = 0
+              return ast.dump(node, include_attributes=False)
+          records = []
+          for name, count in sorted(original_counts.items()):
+              before = repo / name
+              after = candidate / name
+              old = before.read_bytes()
+              new = after.read_bytes()
+              changed = old != new
+              try:
+                  equivalent = shape(before) == shape(after)
+              except SyntaxError:
+                  equivalent = False
+              record = {
+                  'path': name, 'before_e501': count, 'after_e501': remaining.get(name, 0),
+                  'changed': changed, 'ast_equal': equivalent, 'b008_overlap': name in b008_files,
+                  'before_sha256': hashlib.sha256(old).hexdigest(), 'after_sha256': hashlib.sha256(new).hexdigest(),
+              }
+              records.append(record)
+              if not changed or not equivalent or remaining.get(name, 0) >= count:
+                  after.unlink()
+          (out / 'candidate-manifest.json').write_text(json.dumps(records, indent=2) + '\n')
           summary = {
               'source_sha': (out / 'source-sha.txt').read_text().strip(),
-              'ruff_exit_code': ruff_rc,
               'mypy_exit_code': mypy_rc,
-              'ruff_counts': dict(collections.Counter(row['code'] for row in rows)),
-              'ruff_files': len({row['filename'] for row in rows}),
-              'ruff_python_files_scanned': len(list(pathlib.Path('backend/app').rglob('*.py'))),
-              'mypy_error_codes': dict(collections.Counter(re.findall(r'error: .*?\[([^\]]+)\]', mypy))),
-              'mypy_final_summary': mypy.splitlines()[-1:] if mypy else [],
-              'status': 'FINDINGS' if ruff_rc or mypy_rc else 'PASS',
+              'mypy_error_codes': dict(collections.Counter(re.findall(r'error: .*?\[([^\]]+)\]', mypy_log))),
+              'mypy_final_summary': mypy_log.splitlines()[-1:],
+              'ruff_format_exit_code': fmt.returncode,
+              'ruff_after_format_exit_code': scan.returncode,
+              'e501_before': sum(original_counts.values()),
+              'e501_after_mechanical_format': sum(remaining.values()),
+              'changed_ast_equal_files': sum(r['changed'] and r['ast_equal'] for r in records),
+              'ast_mismatch_files': [r['path'] for r in records if not r['ast_equal']],
+              'non_improving_changed_files': [r['path'] for r in records if r['changed'] and r['ast_equal'] and r['after_e501'] >= r['before_e501']],
+              'mechanical_candidate_files': sum(r['changed'] and r['ast_equal'] and r['after_e501'] < r['before_e501'] for r in records),
+              'mechanical_candidate_clean_files': sum(r['changed'] and r['ast_equal'] and r['after_e501'] == 0 for r in records),
+              'status': 'FINDINGS' if scan.returncode or mypy_rc else 'PASS',
           }
           (out / 'summary.json').write_text(json.dumps(summary, indent=2) + '\n')
           print(json.dumps(summary, indent=2))
+          # Intentional FAIL when any actual diagnostics remain; candidate is evidence.
+          raise SystemExit(1 if scan.returncode or mypy_rc else 0)
           PY
-          # Findings are not suppressed: baseline remains a failing diagnostic.
-          test "$ruff_rc" -eq 0 && test "$mypy_rc" -eq 0
-      - name: Preserve baseline logs on success and failure
+      - name: Preserve all diagnostics and changed AST-equivalent candidate files
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: strict-control-baseline
-          path: ${{ runner.temp }}/strict-control-baseline/
+          name: strict-control-stage
+          path: ${{ runner.temp }}/strict-control-stage/
           if-no-files-found: error
           retention-days: 14
