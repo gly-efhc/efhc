@@ -32,7 +32,9 @@ class SecurityHeadersMiddleware:
     ) -> None:
         self.app = app
         self.environment = str(environment or "local").lower()
-        self.max_request_body_bytes = max(1, int(max_request_body_bytes))
+        self.max_request_body_bytes = max(
+            1, int(max_request_body_bytes)
+        )
 
     async def __call__(
         self,
@@ -45,7 +47,9 @@ class SecurityHeadersMiddleware:
             return
 
         request_headers = Headers(scope=scope)
-        content_length = request_headers.get("content-length", "").strip()
+        content_length = request_headers.get(
+            "content-length", ""
+        ).strip()
         if content_length:
             try:
                 declared_body_bytes = int(content_length)
