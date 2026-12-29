@@ -396,7 +396,7 @@ export default function TasksPage(props: { snap: SyncSnapshot | null }) {
           setMessage(t("tasks.telegram_completed"));
           await refreshTaskState();
         } else {
-          setMessage(t("common.service_temporarily_unavailable"));
+          setMessage(t(payload?.details?.reason === "partner_identity_required" ? "tasks.telegram_identity_required" : "common.service_temporarily_unavailable"));
         }
       } finally {
         if (visitOpening.current === key) visitOpening.current = null;

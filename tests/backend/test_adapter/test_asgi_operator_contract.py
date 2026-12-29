@@ -114,7 +114,7 @@ async def main():
         assert (await client.post("/api/tasks/partner/start", json={"task_id":"6"})).status_code == 401
         assert callback in paths and "/api/tasks/partner/start" in paths
         schema = paths[callback]["post"]["requestBody"]["content"]["application/json"]["schema"]
-        assert set(schema["required"]) == {"attempt","partner_id","event","timestamp","signature"}
+        assert set(schema["required"]) == {"attempt","partner_id","event","timestamp","telegram_subject","signature"}
         assert schema["additionalProperties"] is False
         endpoint = "/api/admin/logs/export-download"
         wrong = await client.get(endpoint, params={"download_token": "Z" * 43})
@@ -146,6 +146,6 @@ with patch("socket.socket.connect", side_effect=AssertionError("Network access f
     asyncio.run(main())
 '''
     p = subprocess.run([sys.executable, "-c", script], cwd=root, env=env, text=True,
-                       stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=35)
+                       capture_output=True, timeout=35)
     assert p.returncode == 0, (p.stdout[-3000:] + "\n" + p.stderr[-3500:])
     assert "ASGI_ROUTE_AND_TONCONNECT_SMOKE_PASS" in p.stdout

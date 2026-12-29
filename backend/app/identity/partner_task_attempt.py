@@ -19,7 +19,9 @@ from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 from app.core.errors_core import EFHCError, TasksError
 from app.lib.time import utcnow
 from cryptography.exceptions import InvalidSignature
-from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+from cryptography.hazmat.primitives.asymmetric.ed25519 import (
+    Ed25519PublicKey,
+)
 
 PARTNER_KINDS = frozenset({"partner_webapp", "partner_bot"})
 PARTNER_PROOF_PREFIX = "partner_attempt_v1:"
@@ -124,30 +126,53 @@ class PartnerAttempt:
     issued_at: int
     expires_at: int
     config_hash: str
+    subject_digest: str
     verified_signature_hash: str | None = None
 
     def marker(self) -> str:
         return PARTNER_PROOF_PREFIX + json.dumps({
             "digest": self.digest, "issued_at": self.issued_at,
             "expires_at": self.expires_at, "config_hash": self.config_hash,
+            "subject_digest": self.subject_digest,
             "verified_signature_hash": self.verified_signature_hash,
         }, separators=(",", ":"))
 
-    def validate(self, token: str, *, timestamp: int, config_hash: str) -> None:
+    def validate(
+        self, token: str, *, timestamp: int, config_hash: str,
+        telegram_subject: str,
+    ) -> None:
         now = int(utcnow().timestamp())
         if (
             not hmac.compare_digest(self.digest, _digest(token))
             or not hmac.compare_digest(self.config_hash, config_hash)
+            or not hmac.compare_digest(
+                self.subject_digest, _subject_digest(telegram_subject),
+            )
             or not self.issued_at <= timestamp <= self.expires_at
             or timestamp > now + 60 or now > self.expires_at
         ):
             raise partner_failure()
 
 
-def new_partner_attempt(submission_id: int, config_hash: str) -> tuple[str, PartnerAttempt]:
+def _subject_digest(subject: str) -> str:
+    if (
+        re.fullmatch(r"[1-9][0-9]{0,18}", subject) is None
+        or int(subject) > 9_223_372_036_854_775_807
+    ):
+        raise partner_failure()
+    return hashlib.sha256(("telegram:" + subject).encode("ascii")).hexdigest()
+
+
+def new_partner_attempt(
+    submission_id: int, config_hash: str, telegram_subject: str,
+) -> tuple[str, PartnerAttempt]:
     token = f"a{submission_id}_{secrets.token_urlsafe(32)}"
     now = utcnow()
-    return token, PartnerAttempt(_digest(token), int(now.timestamp()), int((now + PARTNER_TTL).timestamp()), config_hash)
+    return token, PartnerAttempt(
+        _digest(token), int(now.timestamp()),
+        int((now + PARTNER_TTL).timestamp()), config_hash,
+        _subject_digest(telegram_subject),
+    )
 
 
 def read_partner_attempt(marker: str | None) -> PartnerAttempt:
@@ -160,12 +185,19 @@ def read_partner_attempt(marker: str | None) -> PartnerAttempt:
         raise partner_failure() from None
 
 
-def partner_signature_message(token: str, partner_id: str, event: str, timestamp: int) -> bytes:
-    return f"EFHC-PARTNER-V1\n{token}\n{partner_id}\n{event}\n{timestamp}".encode("ascii")
+def partner_signature_message(
+    token: str, partner_id: str, event: str, timestamp: int,
+    telegram_subject: str,
+) -> bytes:
+    return (
+        f"EFHC-PARTNER-V1\n{token}\n{partner_id}\n{event}\n"
+        f"{timestamp}\n{telegram_subject}"
+    ).encode("ascii")
 
 
 def verify_partner_signature(config: PartnerTaskConfig, *, token: str, partner_id: str,
-                             event: str, timestamp: int, signature: str) -> str:
+                             event: str, timestamp: int, telegram_subject: str,
+                             signature: str) -> str:
     if (
         partner_id != config.partner_id or event != config.event
         or re.fullmatch(r"[0-9a-f]{128}", signature) is None
@@ -173,7 +205,9 @@ def verify_partner_signature(config: PartnerTaskConfig, *, token: str, partner_i
         raise partner_failure()
     try:
         Ed25519PublicKey.from_public_bytes(bytes.fromhex(config.public_key)).verify(
-            bytes.fromhex(signature), partner_signature_message(token, partner_id, event, timestamp),
+            bytes.fromhex(signature), partner_signature_message(
+                token, partner_id, event, timestamp, telegram_subject,
+            ),
         )
     except (InvalidSignature, ValueError, UnicodeError):
         raise partner_failure() from None

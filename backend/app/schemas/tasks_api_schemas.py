@@ -82,6 +82,7 @@ class PartnerTaskCallbackIn(BaseModel):
     partner_id: str = Field(min_length=1, max_length=64, pattern=r"^[A-Za-z0-9_-]+$")
     event: str = Field(pattern=r"^(open_webapp|start_bot)$")
     timestamp: int = Field(strict=True, ge=1, le=9_007_199_254_740_991)
+    telegram_subject: str = Field(pattern=r"^[1-9][0-9]{0,18}$")
     signature: str = Field(pattern=r"^[0-9a-f]{128}$")
 
 

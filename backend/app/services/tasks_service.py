@@ -880,7 +880,10 @@ async def _require_telegram_task_activation(meta: Any) -> None:
 
 async def _require_ad_task_activation(db: AsyncSession, meta: Any) -> None:
     from app.services.ads.config_service import load_provider_config
-    from app.services.ads.provider_registry import RUNTIME_PROVIDER_CODES, TON_PROVIDER_CODES
+    from app.services.ads.provider_registry import (
+        RUNTIME_PROVIDER_CODES,
+        TON_PROVIDER_CODES,
+    )
 
     ads = task_ads_meta(meta if isinstance(meta, dict) else None)
     primary = str(ads.get("primary_provider") or "").strip().lower()
@@ -1716,6 +1719,8 @@ async def record_website_visit_redirect(db: AsyncSession, *, ticket: str) -> str
 async def start_partner_task(db: AsyncSession, *, global_id: int, task_id: int) -> dict[str, Any]:
     """Create a single pending owner attempt; no reward on launch."""
     owner = await _resolve_task_write_owner(db, global_id=global_id)
+    if owner.provider_tg_id is None:
+        raise partner_failure("partner_identity_required")
     task = (await crud.read_task_for_moderation(db, task_id)).scalar_one_or_none()
     if task is None or not task.active or task.limit_per_user != 1 or task.bonus_efhc <= 0:
         raise partner_failure()
@@ -1736,7 +1741,9 @@ async def start_partner_task(db: AsyncSession, *, global_id: int, task_id: int) 
             proof_text=None, proof_url=None,
         )
     fingerprint = config.fingerprint(task_id=task_id, code=task.code, kind=task.type, reward=task.bonus_efhc)
-    token, attempt = new_partner_attempt(int(sub.id), fingerprint)
+    token, attempt = new_partner_attempt(
+        int(sub.id), fingerprint, str(owner.provider_tg_id),
+    )
     sub.proof_text = attempt.marker()
     sub.proof_url = config.target
     await db.commit()
@@ -1744,7 +1751,8 @@ async def start_partner_task(db: AsyncSession, *, global_id: int, task_id: int) 
 
 
 async def confirm_partner_task(
-    db: AsyncSession, *, token: str, partner_id: str, event: str, timestamp: int, signature: str,
+    db: AsyncSession, *, token: str, partner_id: str, event: str,
+    timestamp: int, telegram_subject: str, signature: str,
 ) -> dict[str, Any]:
     """A verified callback authorizes exactly one reward for the stored owner."""
     submission_id = attempt_submission_id(token)
@@ -1765,14 +1773,19 @@ async def confirm_partner_task(
     )
     read_partner_attempt(subject.proof_text).validate(
         token, timestamp=timestamp, config_hash=preflight_hash,
+        telegram_subject=telegram_subject,
     )
     signature_hash = verify_partner_signature(
         preflight, token=token, partner_id=partner_id, event=event,
-        timestamp=timestamp, signature=signature,
+        timestamp=timestamp, telegram_subject=telegram_subject,
+        signature=signature,
     )
     owner = await _resolve_task_write_owner(
         db, global_id=int(subject.global_id),
     )
+    # The callback subject is evidence only; it never selects the owner.
+    if owner.provider_tg_id is None or str(owner.provider_tg_id) != telegram_subject:
+        raise partner_failure()
     task = (await crud.read_task_for_moderation(db, int(subject.task_id))).scalar_one_or_none()
     if task is None or not task.active or task.limit_per_user != 1 or task.bonus_efhc <= 0:
         raise partner_failure()
@@ -1784,7 +1797,10 @@ async def confirm_partner_task(
         raise partner_failure()
     attempt = read_partner_attempt(sub.proof_text)
     fingerprint = config.fingerprint(task_id=int(task.id), code=task.code, kind=task.type, reward=task.bonus_efhc)
-    attempt.validate(token, timestamp=timestamp, config_hash=fingerprint)
+    attempt.validate(
+        token, timestamp=timestamp, config_hash=fingerprint,
+        telegram_subject=telegram_subject,
+    )
     if fingerprint != preflight_hash:
         raise partner_failure()
     if sub.paid:

@@ -7,7 +7,11 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
 import pytest
-from app.core.errors_core import NotFoundError, TasksError, TelegramTaskActivationError
+from app.core.errors_core import (
+    NotFoundError,
+    TasksError,
+    TelegramTaskActivationError,
+)
 from app.services.ranks_service import (
     get_leaderboard_page,
     get_user_rank_and_top,
@@ -18,11 +22,11 @@ from app.services.tasks_service import (
     admin_update_task,
     claim_task_bonus,
     complete_task,
-    list_user_tasks,
     confirm_ad_view_and_credit,
     get_task_bonus_earned_total,
     list_available_tasks,
     list_task_bonus_log,
+    list_user_tasks,
 )
 from app.services.wallets_service import (
     has_active_wallet,
@@ -281,8 +285,9 @@ async def test_canonical_global_owner_разрешает_задачи_и_кош�
 @pytest.mark.asyncio
 async def test_hourly_rank_claim_and_write_only_changed(db_session):
     from datetime import UTC, datetime, timedelta
-    from sqlalchemy import text
+
     from app.services.ranks_service import run_hourly_rank_update_if_due
+    from sqlalchemy import text
 
     first = datetime.now(UTC).replace(minute=0, second=0, microsecond=0) + timedelta(minutes=15)
     await db_session.execute(text(
@@ -450,7 +455,10 @@ async def test_telegram_membership_multiple_and_all_audiences_use_real_db_and_ba
 ) -> None:
     from aiogram import Bot
     from app.integrations import telegram_bot_api
-    from app.routes.admin_tasks_routes import list_task_submissions_admin, list_tasks_admin
+    from app.routes.admin_tasks_routes import (
+        list_task_submissions_admin,
+        list_tasks_admin,
+    )
     from fastapi import Response
 
     owners = {}
@@ -551,17 +559,30 @@ async def test_telegram_membership_multiple_and_all_audiences_use_real_db_and_ba
 @pytest.mark.asyncio
 async def test_website_redirect_attempt_is_one_time_and_not_website_view(
     db_session: AsyncSession, integration_session_factory,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     from datetime import timedelta
     from urllib.parse import urlencode
 
+    from app.core import security_core
     from app.identity.auth_runtime_services import AuthSessionService
-    from app.identity.task_visit_attempt import VISIT_AUDIENCE, create_jwt_token
+    from app.identity.task_visit_attempt import (
+        VISIT_AUDIENCE,
+        WebsiteVisitActivationError,
+        create_jwt_token,
+    )
     from app.identity.types import GlobalId
-    from app.routes.tasks_routes import open_website_visit, redirect_website_visit
+    from app.routes.tasks_routes import (
+        open_website_visit,
+        redirect_website_visit,
+    )
     from app.services.tasks_service import moderate_submission_and_pay
     from fastapi import Request
 
+    monkeypatch.setattr(
+        security_core.get_settings(), "SECRET_KEY",
+        "synthetic-website-fixture-signing-key-not-for-production",
+    )
     gid = await _seed_owner(db_session, tg_id=916443001, total_kwh="0")
     other = await _seed_owner(db_session, tg_id=916443002, total_kwh="0")
     await db_session.commit()
@@ -584,8 +605,6 @@ async def test_website_redirect_attempt_is_one_time_and_not_website_view(
         "bonus_efhc":"0.02000000", "limit_per_user":1, "is_active":True, "meta":meta,
     })
     task_id = int(task["id"])
-    from app.identity.task_visit_attempt import WebsiteVisitActivationError
-
     bad_meta = {**meta, "automatic": {**meta["automatic"], "target_url": "ftp://example.org"}}
     with pytest.raises(WebsiteVisitActivationError):
         await admin_update_task(db_session, task_id, {"meta": bad_meta})
@@ -688,7 +707,9 @@ async def test_website_redirect_attempt_is_one_time_and_not_website_view(
 
 @pytest.mark.asyncio
 async def test_task_earnings_include_legacy_paid_rewards_once(db_session: AsyncSession) -> None:
-    from app.services.transactions_service import credit_user_bonus_from_bank
+    from app.services.transactions_service import (
+        credit_user_bonus_from_bank,
+    )
 
     gid = await _seed_owner(db_session, tg_id=916443010, total_kwh="0")
     foreign = await _seed_owner(db_session, tg_id=916443011, total_kwh="0")
@@ -725,18 +746,31 @@ async def test_signed_partner_task_routes_credit_only_verified_single_attempt(
 
     from app.identity.auth_runtime_services import AuthSessionService
     from app.identity.nonfinancial_owner import NonFinancialReadOwner
-    from app.identity.partner_task_attempt import PartnerTaskActivationError, partner_signature_message
+    from app.identity.partner_task_attempt import (
+        PartnerTaskActivationError,
+        partner_signature_message,
+    )
     from app.identity.types import GlobalId
     from app.lib.time import utcnow
-    from app.routes.tasks_routes import post_partner_task_callback, post_partner_task_start
+    from app.routes.tasks_routes import (
+        post_partner_task_callback,
+        post_partner_task_start,
+    )
     from app.schemas.tasks_api_schemas import PartnerTaskStartIn
-    from app.services.tasks_service import list_tasks_catalog, moderate_submission_and_pay
-    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+    from app.services.tasks_service import (
+        list_tasks_catalog,
+        moderate_submission_and_pay,
+        start_partner_task,
+    )
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import (
+        Ed25519PrivateKey,
+    )
     from fastapi import Request, Response
 
     tg_base = 916447001 if kind == "partner_webapp" else 916447011
     gid = await _seed_owner(db_session, tg_id=tg_base, total_kwh="0")
     foreign_gid = await _seed_owner(db_session, tg_id=tg_base+1, total_kwh="0")
+    unlinked_gid = await _seed_owner(db_session, tg_id=None, total_kwh="0")
     await db_session.commit()
     private_key = Ed25519PrivateKey.generate()
     forged_key = Ed25519PrivateKey.generate()
@@ -777,10 +811,11 @@ async def test_signed_partner_task_routes_credit_only_verified_single_attempt(
         assert response.headers["cache-control"] == "no-store"
         return parse_qs(urlsplit(result.launch_url).query)[parameter][0]
     async def callback(token, *, partner_id="fixture_partner", actual_event=event, key=private_key,
-                       timestamp=None, extra=None):
+                       timestamp=None, actor=str(tg_base), extra=None):
         ts = int(utcnow().timestamp()) if timestamp is None else timestamp
-        signature = key.sign(partner_signature_message(token, partner_id, actual_event, ts)).hex()
-        payload = {"attempt":token,"partner_id":partner_id,"event":actual_event,"timestamp":ts,"signature":signature}
+        signature = key.sign(partner_signature_message(token, partner_id, actual_event, ts, actor)).hex()
+        payload = {"attempt":token,"partner_id":partner_id,"event":actual_event,"timestamp":ts,
+                   "telegram_subject":actor,"signature":signature}
         payload.update(extra or {})
         data = json.dumps(payload).encode()
         async def receive():
@@ -794,11 +829,15 @@ async def test_signed_partner_task_routes_credit_only_verified_single_attempt(
         await db_session.rollback()
 
     await denied(start(gid, foreign))
+    await denied(start_partner_task(db_session, global_id=unlinked_gid, task_id=task_id))
     first = await start()
     assert await get_task_bonus_earned_total(db_session, global_id=gid) == 0
     await denied(claim_task_bonus(db_session, global_id=gid, task_id=task_id,
                                   idempotency_key=f"task-claim:G{gid:010d}:{task_id}"))
     await denied(callback(first, key=forged_key))
+    await denied(callback(first, actor=str(tg_base+1)))  # forwarded token, legitimate partner signature but foreign actor
+    foreign_attempt = await start(foreign_gid, foreign)
+    await denied(callback(foreign_attempt, actor=str(tg_base)))  # own actor attempting another owner\'s token
     await denied(callback(first, partner_id="foreign_partner"))
     await denied(callback(first, actual_event="start_bot" if event == "open_webapp" else "open_webapp"))
     await denied(callback(first, timestamp=int(utcnow().timestamp())-3600))
@@ -830,7 +869,7 @@ async def test_signed_partner_task_routes_credit_only_verified_single_attempt(
         WHERE t.id=:id AND s.global_id=:gid GROUP BY t.performed_count
     """), {"id":task_id,"gid":gid})).one()
     assert record[:3] == (1,1,True)
-    assert third not in record[3]
+    assert third not in record[3] and str(tg_base) not in record[3]
 
 
 @pytest.mark.asyncio
@@ -876,3 +915,146 @@ async def test_ad_task_activation_uses_exact_assigned_connected_provider(
     assert row["progress"]["ad_daily_limit"] == 20
     assert row["progress"]["ad_daily_rewarded"] == 0
     assert await get_task_bonus_earned_total(db_session, global_id=gid) == 0
+
+
+@pytest.mark.asyncio
+async def test_ad_provider_signed_delivery_replay_and_daily_quota(
+    db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Real Monetag adapter, isolated PG, synthetic provider delivery only."""
+    from app.contracts.ads_provider_contract import ProviderRuntimeConfig
+    from app.identity.nonfinancial_owner import NonFinancialReadOwner
+    from app.routes import ads_routes
+    from app.schemas.ads_schemas import (
+        AdClientEventIn,
+        AdSessionCreateIn,
+    )
+    from app.services.ads import ad_manager, config_service
+    from app.services.ads.provider_registry import get_descriptor
+    from fastapi import HTTPException, Request
+
+    gid = await _seed_owner(
+        db_session, tg_id=916447030, total_kwh="0",
+    )
+    foreign = await _seed_owner(
+        db_session, tg_id=916447031, total_kwh="0",
+    )
+    await db_session.commit()
+    descriptor = get_descriptor("monetag")
+    secret = "synthetic-monetag-postback-fixture-not-live"
+    config = ProviderRuntimeConfig(
+        descriptor=descriptor, enabled=True, priority=1,
+        miniapp_enabled=True, bot_enabled=False, rewarded_enabled=True,
+        public={
+            "rewarded_zone_id": "synthetic-fixture-zone",
+            "sdk_src": "https://fixture.invalid/synthetic-sdk.js",
+        },
+        secret={"postback_secret": secret},
+        countries_allow=(), countries_block=(),
+        languages_allow=(), languages_block=(),
+        verification_level=descriptor.verification_level,
+        verification_mode=descriptor.verification_mode,
+        health_status="healthy", moderation_status=None,
+        last_success_at=None, last_error_at=None, last_error_code=None,
+        source="synthetic_fixture",
+    )
+    provider = AsyncMock(return_value=config)
+    monkeypatch.setattr(config_service, "load_provider_config", provider)
+    monkeypatch.setattr(ad_manager, "load_provider_config", provider)
+    monkeypatch.setattr(ads_routes, "load_provider_config", provider)
+    monkeypatch.setattr(
+        ad_manager, "load_all_provider_configs",
+        AsyncMock(return_value=[config]),
+    )
+    monkeypatch.setattr(ad_manager.settings, "ADS_ENABLED", True)
+    task = await admin_create_task(db_session, {
+        "code": "fixture_signed_ad", "title": "Ad delivery fixture",
+        "kind": "watch_ad", "bonus_efhc": "0.01000000",
+        "limit_per_user": 0, "is_active": True,
+        "meta": {
+            "template": {"id": "rewarded_ad"},
+            "ads": {"daily_limit": 1, "primary_provider": "monetag"},
+        },
+    })
+    task_id = int(task["id"])
+    request = Request({
+        "type": "http", "method": "POST", "path": "/api/ads/session",
+        "headers": [(b"x-app-language", b"en")],
+    })
+    owner = NonFinancialReadOwner(gid, 916447030)
+    other = NonFinancialReadOwner(foreign, 916447031)
+    body = AdSessionCreateIn(task_code="fixture_signed_ad")
+    created = await ads_routes.ads_session_create(
+        body, request, owner, db_session,
+    )
+    sid = created["session_id"]
+    ymid = created["provider"]["public_config"]["ymid"]
+    assert created["actual_provider"] == "monetag"
+    assert created["fallback_count"] == 0
+    assert secret not in str(created)
+    client_completion = AdClientEventIn(
+        payload={"ymid": ymid, "reward_event_type": "valued"},
+    )
+    with pytest.raises(HTTPException) as foreign_denied:
+        await ads_routes.ads_session_client_complete(
+            sid, client_completion, other, db_session,
+        )
+    assert foreign_denied.value.status_code == 403
+    await db_session.rollback()
+    await ads_routes.ads_session_shown(sid, owner, db_session)
+    # Real level-B provider SDK completion is not a reward authority.
+    result = await ads_routes.ads_session_client_complete(
+        sid, client_completion, owner, db_session,
+    )
+    assert result["rewarded"] is False
+    assert await get_task_bonus_earned_total(
+        db_session, global_id=gid,
+    ) == 0
+    with pytest.raises(HTTPException) as invalid:
+        await ads_routes.monetag_postback(
+            ymid, efhc_token="wrong", reward_event_type="valued",
+            db=db_session,
+        )
+    assert invalid.value.status_code == 403
+    await db_session.rollback()
+    with pytest.raises(HTTPException) as invalid_sig:
+        await ads_routes.monetag_postback(
+            sid + "." + "0" * 64, efhc_token=secret,
+            reward_event_type="valued", db=db_session,
+        )
+    assert invalid_sig.value.status_code == 403
+    await db_session.rollback()
+    assert await get_task_bonus_earned_total(
+        db_session, global_id=gid,
+    ) == 0
+    first = await ads_routes.monetag_postback(
+        ymid, efhc_token=secret, reward_event_type="valued",
+        db=db_session,
+    )
+    repeat = await ads_routes.monetag_postback(
+        ymid, efhc_token=secret, reward_event_type="valued",
+        db=db_session,
+    )
+    assert first["status"] == repeat["status"] == "rewarded"
+    assert await get_task_bonus_earned_total(
+        db_session, global_id=gid,
+    ) == Decimal("0.01000000")
+    assert await get_task_bonus_earned_total(
+        db_session, global_id=foreign,
+    ) == 0
+    rows, _ = await list_user_tasks(
+        db_session, global_id=gid, after_id=task_id-1, limit=10,
+    )
+    row = next(row for row in rows if row["task_id"] == task_id)
+    assert row["status"] == "available"
+    assert row["progress"]["ad_daily_rewarded"] == 1
+    assert row["progress"]["ad_daily_limit"] == 1
+    with pytest.raises(HTTPException) as quota:
+        await ads_routes.ads_session_create(
+            body, request, owner, db_session,
+        )
+    assert quota.value.status_code == 429
+    await db_session.rollback()
+    assert await get_task_bonus_earned_total(
+        db_session, global_id=gid,
+    ) == Decimal("0.01000000")

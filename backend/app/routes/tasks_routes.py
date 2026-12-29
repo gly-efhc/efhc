@@ -464,7 +464,8 @@ async def post_partner_task_callback(
     # Only a live stored attempt and its configured Ed25519 signature can pay.
     result = await confirm_partner_task(
         db, token=payload.attempt, partner_id=payload.partner_id, event=payload.event,
-        timestamp=payload.timestamp, signature=payload.signature,
+        timestamp=payload.timestamp,
+        telegram_subject=payload.telegram_subject, signature=payload.signature,
     )
     response.headers["Cache-Control"] = "no-store"
     return PartnerTaskCallbackOut(**result)

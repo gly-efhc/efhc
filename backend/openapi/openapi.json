@@ -15168,6 +15168,11 @@
             "title": "Timestamp",
             "type": "integer"
           },
+          "telegram_subject": {
+            "pattern": "^[1-9][0-9]{0,18}$",
+            "title": "Telegram Subject",
+            "type": "string"
+          },
           "signature": {
             "pattern": "^[0-9a-f]{128}$",
             "title": "Signature",
@@ -15179,6 +15184,7 @@
           "partner_id",
           "event",
           "timestamp",
+          "telegram_subject",
           "signature"
         ],
         "title": "PartnerTaskCallbackIn",
