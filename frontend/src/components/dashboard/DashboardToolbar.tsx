@@ -5,8 +5,6 @@ import type {
   DashboardPanelMode,
 } from "../../lib/dashboard/componentContract";
 
-export type DashboardToolbarMode = DashboardPanelMode;
-
 export type DashboardToolbarOption = {
   key: string;
   label: React.ReactNode;
@@ -14,7 +12,7 @@ export type DashboardToolbarOption = {
 };
 
 export type DashboardToolbarProps = React.PropsWithChildren<{
-  mode: DashboardToolbarMode;
+  mode: DashboardPanelMode;
   title: React.ReactNode;
   subtitle?: React.ReactNode;
   breadcrumb?: React.ReactNode;
@@ -32,7 +30,7 @@ export type DashboardRangeControlProps = {
   value: string;
   options: DashboardToolbarOption[];
   onChange: (value: string) => void;
-  mode?: DashboardToolbarMode;
+  mode?: DashboardPanelMode;
 };
 
 export type DashboardRefreshPickerProps = {
@@ -43,17 +41,17 @@ export type DashboardRefreshPickerProps = {
   onRefresh: () => void;
   onIntervalChange?: (value: string) => void;
   disabled?: boolean;
-  mode?: DashboardToolbarMode;
+  mode?: DashboardPanelMode;
 };
 
 export type DashboardFreshnessBadgeProps = {
   freshness: DashboardFreshness;
   label: React.ReactNode;
   updatedAt?: React.ReactNode;
-  mode?: DashboardToolbarMode;
+  mode?: DashboardPanelMode;
 };
 
-function modeClass(mode: DashboardToolbarMode | undefined): string {
+function modeClass(mode: DashboardPanelMode | undefined): string {
   if (mode === "simulation") return "efhc-dashboard-toolbar--simulation";
   return "efhc-dashboard-toolbar--admin";
 }

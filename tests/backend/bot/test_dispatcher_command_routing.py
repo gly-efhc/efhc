@@ -103,8 +103,8 @@ async def test_start_displays_canonical_banner_and_entry_keyboard(monkeypatch, c
     message.answer_animation.assert_awaited_once()
     kwargs = message.answer_animation.await_args.kwargs
     assert isinstance(kwargs["animation"], FSInputFile)
-    assert kwargs["animation"].path == start_handlers._ENTRY_BANNER_PATH
-    banner = start_handlers._ENTRY_BANNER_PATH.read_bytes()
+    assert kwargs["animation"].path == start_handlers.DAILY_REPORT_ANIMATION
+    banner = start_handlers.DAILY_REPORT_ANIMATION.read_bytes()
     assert sha256(banner).hexdigest() == "93be8ef438e912b21a040a8193887e339a1cf8e777fe6dc731b40e357aaa0f69"
     expected_buttons = [["Start"], ["FAQ"]]
     if chat_type == "private" and chat_id == 10001:

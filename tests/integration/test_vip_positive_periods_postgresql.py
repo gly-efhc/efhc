@@ -278,7 +278,7 @@ async def test_optimized_mass_rank_matches_individual_exact_projection(
     db_clean, integration_session_factory,
 ):
     from app.crud.temporal_energy_projection import (
-        _RANK_SCORE_CTES, _RANK_PROJECTION_CTES, _PROJECTION_CTES, _rate_params,
+        _RANK_SCORE_CTES, _OWNER_READ_PROJECTION_CTES, _PROJECTION_CTES, _rate_params,
     )
 
     t = datetime.now(UTC).replace(microsecond=0) - timedelta(minutes=30)
@@ -309,7 +309,7 @@ async def test_optimized_mass_rank_matches_individual_exact_projection(
                     "VALUES (:gid,:start,:stop,:prefix)"
                 ), {"gid":gid,"start":start,"stop":stop,"prefix":prefix})
         params = {"as_of":end,**_rate_params()}
-        original = _RANK_SCORE_CTES.replace(_RANK_PROJECTION_CTES,_PROJECTION_CTES)
+        original = _RANK_SCORE_CTES.replace(_OWNER_READ_PROJECTION_CTES,_PROJECTION_CTES)
         select = " SELECT global_id,score,rank_position FROM ranked,guard WHERE guard.valid ORDER BY global_id"
         expected = (await db.execute(text("WITH "+original+select),params)).all()
         actual = (await db.execute(text("WITH "+_RANK_SCORE_CTES+select),params)).all()

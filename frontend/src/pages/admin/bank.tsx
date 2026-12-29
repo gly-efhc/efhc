@@ -22,8 +22,6 @@ import {
 
 import {requireBankSnapshot,type AdminBankSnapshot} from "../../lib/adminBankSnapshot";
 
-type OverviewResponse = AdminBankSnapshot;
-
 type BankMapSeriesKey =
   | "reserve"
   | "circulation"
@@ -117,7 +115,7 @@ export default function AdminBankPage() {
   }, [owner, adminAccess, functionsOwner]);
   const adminApiRequest = useAdminLinkedTransport();
   const adminLogExport = useAdminLogExport();
-  const [overview, setOverview] = useState<OverviewResponse | null>(null);
+  const [overview, setOverview] = useState<AdminBankSnapshot | null>(null);
   const [bankMapVisible, setBankMapVisible] = useAdminDisplayCheckboxes("bank", BANK_MAP_DEFAULTS);
   const [loading, setLoading] = useState(false);
   const [exporting, setExporting] = useState<AdminLogExportFormat | null>(null);
@@ -134,7 +132,7 @@ export default function AdminBankPage() {
     setLoading(true);
     setMsg(null);
     try {
-      const overviewRaw = await adminApiRequest<OverviewResponse>(
+      const overviewRaw = await adminApiRequest<AdminBankSnapshot>(
         ADMIN_REPORTS_OVERVIEW_PATH,
         "GET", {}, readMode,
       );

@@ -18,7 +18,6 @@ import { useAdminPageGlobalIdSelection } from "../../hooks/admin/useAdminPageGlo
 import { useAdminLinkedTransport } from "../../queries/useAdminLinkedTransport";
 import { parseGlobalId, type GlobalId } from "../../types/identity";
 
-type SummaryItem = AdminReferralSummaryItem;
 type ReferralExportFormat = "json" | "csv" | "txt" | "xlsx";
 
 function referralLevelForActive(activeCount: number): number {
@@ -35,7 +34,7 @@ export default function AdminReferralsPage() {
   const t = useT();
   const { selectedGlobalId, restored, rememberGlobalId, clearGlobalId } = useAdminPageGlobalIdSelection("referrals");
   const [input, setInput] = useState("");
-  const [result, setResult] = useState<SummaryItem | null>(null);
+  const [result, setResult] = useState<AdminReferralSummaryItem | null>(null);
   const [searchedId, setSearchedId] = useState<GlobalId | null>(null);
   const [loading, setLoading] = useState(false);
   const [exporting, setExporting] = useState<ReferralExportFormat | "">("");

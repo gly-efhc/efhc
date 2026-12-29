@@ -63,7 +63,6 @@ SCHEMA_CORE: str = canon_schema(
 SCHEMA_ADMIN: str = canon_schema(
     getattr(S, "DB_SCHEMA_ADMIN", "efhc_admin") or "efhc_admin",
 )
-SCHEMA_REF: str = SCHEMA_CORE
 
 
 # ===================================================================

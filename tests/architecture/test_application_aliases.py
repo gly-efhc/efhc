@@ -34,3 +34,29 @@ class ApplicationAliasTests(unittest.TestCase):
         self.assertIn("class ShopFacade(ShopContract):", shop)
         self.assertIn("export type TonWalletRawTransaction", ton)
         self.assertIn("export type TonWalletMessage", ton)
+
+    def test_redundant_internal_aliases_are_absent_at_their_former_sources(self):
+        # Guard only the retired internal identifiers, not public compatibility
+        # imports, protocol/header aliases, historical records, or SQL aliases.
+        scopes = (
+            ("backend/app/bot/handlers/start_handlers.py", ("_ENTRY_BANNER_PATH",)),
+            ("backend/app/crud/journal_export_crud.py", ("_CHECKPOINT",)),
+            ("backend/app/crud/panels_crud.py", ("DEFAULT_PANEL_LIFETIME_DAYS",)),
+            ("backend/app/crud/temporal_energy_projection.py", ("_RANK_PROJECTION_CTES",)),
+            ("backend/app/services/admin/admin_stats_service.py", ("SCHEMA_REF",)),
+            ("backend/app/utils.py", ("_DECIMALS_DEFAULT", "_DECIMAL_STEP_8")),
+            ("frontend/src/components/dashboard/DashboardFilters.tsx", ("DashboardFilterMode", "DashboardVariableBarProps")),
+            ("frontend/src/components/dashboard/DashboardToolbar.tsx", ("DashboardToolbarMode",)),
+            ("frontend/src/components/dashboard/MiniCharts.tsx", ("DashboardMiniChartTone",)),
+            ("frontend/src/components/dashboard/ProgressSystem.tsx", ("DashboardProgressTone",)),
+            ("frontend/src/features/tutorial/TutorialHost.tsx", ("Viewport",)),
+            ("frontend/src/pages/admin/bank.tsx", ("OverviewResponse",)),
+            ("frontend/src/pages/admin/referrals.tsx", ("SummaryItem",)),
+        )
+        unexpected = []
+        for path, identifiers in scopes:
+            contents = (ROOT / path).read_text(encoding="utf-8")
+            for name in identifiers:
+                if re.search(rf"\b{re.escape(name)}\b", contents):
+                    unexpected.append(f"{path}: {name}")
+        self.assertEqual(unexpected, [])

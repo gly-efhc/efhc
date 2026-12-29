@@ -5,8 +5,6 @@ import type {
   DashboardPanelTone,
 } from "../../lib/dashboard/componentContract";
 
-export type DashboardMiniChartTone = DashboardPanelTone;
-
 export type DashboardMiniChartKind =
   | "sparkline"
   | "area"
@@ -17,7 +15,7 @@ export type DashboardMiniChartPoint = {
   id: string;
   label: React.ReactNode;
   value: number;
-  tone?: DashboardMiniChartTone;
+  tone?: DashboardPanelTone;
 };
 
 export type DashboardMiniChartBaseProps = {
@@ -27,7 +25,7 @@ export type DashboardMiniChartBaseProps = {
   source?: React.ReactNode;
   dataKind?: DashboardDataKind;
   synthetic?: boolean;
-  tone?: DashboardMiniChartTone;
+  tone?: DashboardPanelTone;
   emptyLabel?: React.ReactNode;
   ariaLabel?: string;
 };
@@ -40,7 +38,7 @@ export type DashboardMiniChartSvgProps = DashboardMiniChartBaseProps & {
 const DEFAULT_WIDTH = 120;
 const DEFAULT_HEIGHT = 38;
 
-const toneToClass: Record<DashboardMiniChartTone, string> = {
+const toneToClass: Record<DashboardPanelTone, string> = {
   neutral: "efhc-mini-chart-tone-neutral",
   info: "efhc-mini-chart-tone-info",
   success: "efhc-mini-chart-tone-success",
