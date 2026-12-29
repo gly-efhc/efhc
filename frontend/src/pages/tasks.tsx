@@ -142,13 +142,17 @@ export default function TasksPage(props: { snap: SyncSnapshot | null }) {
     setBusyCode(item.code);
     setMessage(null);
     try {
-      await claimMutation.mutateAsync({ taskId: item.id, idempotencyKey: newIdempotencyKey() });
-      const text = t("tasks.claim_ok");
+      const result = await claimMutation.mutateAsync({ taskId: item.id, idempotencyKey: newIdempotencyKey() });
+      const text = t(item.kind === "join_channel" && result.detail === "already_paid" ? "tasks.status_claimed" : "tasks.claim_ok");
       hapticSuccess(ctx.settings.haptics_enabled);
       setMessage(text);
 
     } catch (error: unknown) {
-      const text = publicApiErrorMessage(error, t);
+      const payload = (error as { payload?: { error?: string; details?: { reason?: string } } } | null)?.payload;
+      const reason = item.kind === "join_channel" && payload?.error === "task_error" ? payload.details?.reason : null;
+      const text = reason === "telegram_membership_required" ? t("tasks.template.telegram_join.title")
+        : reason === "telegram_verification_unavailable" ? t("common.service_temporarily_unavailable")
+        : publicApiErrorMessage(error, t);
       if (!text) return;
       hapticError(ctx.settings.haptics_enabled);
       setMessage(text);

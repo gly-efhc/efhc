@@ -10,6 +10,7 @@ from app.core.config_core import get_settings
 from app.core.errors_core import (
     NotFoundError,
     TasksError,
+    TelegramTaskActivationError,
     ValidationError,
 )
 from app.core.logging_core import get_logger
@@ -23,7 +24,7 @@ from app.identity.nonfinancial_owner import (
     NonFinancialReadOwner,
     resolve_nonfinancial_read_owner,
 )
-from app.integrations.telegram_bot_api import TelegramAPI
+from app.integrations.telegram_bot_api import TelegramAPI, TelegramTaskBotNotAdminError
 from app.lib.time import utcnow
 from app.services.notification_preferences_service import read_synced_notification_language
 from app.services.transactions_service import (
@@ -788,6 +789,29 @@ def _task_admin_dict(obj: Task) -> dict[str, Any]:
     }
 
 
+def _russian_telegram_task(kind: str, meta: Any) -> bool:
+    return kind == "join_channel" and isinstance(meta, dict) and meta.get("audience_language") == "ru"
+
+
+def _configured_telegram_channels(meta: Any) -> list[str]:
+    channels = meta.get("channels") if isinstance(meta, dict) else None
+    return [
+        item.strip() for item in channels if isinstance(item, str) and item.strip()
+    ] if isinstance(channels, list) else []
+
+
+async def _require_telegram_task_activation(meta: Any) -> None:
+    channels = _configured_telegram_channels(meta)
+    if not channels:
+        raise TelegramTaskActivationError("telegram_target_missing")
+    try:
+        await TelegramAPI().require_chat_administrator(chats=channels)
+    except TelegramTaskBotNotAdminError:
+        raise TelegramTaskActivationError("telegram_bot_not_admin") from None
+    except Exception:
+        raise TelegramTaskActivationError("telegram_verification_unavailable") from None
+
+
 async def admin_create_task(
     db: AsyncSession,
     payload: dict[str, Any],
@@ -824,6 +848,8 @@ async def admin_create_task(
         proof_hint=payload.get("proof_hint"),
         meta=payload.get("meta"),
     )
+    if obj.active and _russian_telegram_task(obj.type, obj.meta):
+        await _require_telegram_task_activation(obj.meta)
     crud.stage_admin_task(db, obj)
     await db.commit()
     await crud.refresh_admin_task(db, obj)
@@ -875,6 +901,16 @@ async def admin_update_task(
     t = await crud.read_admin_task_for_update(db, task_id)
     if not t:
         return None
+
+    next_active = bool(payload["is_active"]) if payload.get("is_active") is not None else t.active
+    next_kind = str(payload["kind"]).strip() if payload.get("kind") is not None else t.type
+    next_meta = payload.get("meta", t.meta)
+    if next_active and _russian_telegram_task(next_kind, next_meta) and (
+        not t.active
+        or not _russian_telegram_task(t.type, t.meta)
+        or _configured_telegram_channels(next_meta) != _configured_telegram_channels(t.meta)
+    ):
+        await _require_telegram_task_activation(next_meta)
 
     if "code" in payload and payload["code"] is not None:
         new_code = str(payload["code"]).strip()
@@ -1469,11 +1505,7 @@ async def _verify_telegram_task(
 ) -> None:
     if owner.provider_tg_id is None:
         raise TasksError("Telegram account is required", details={"reason": "telegram_identity_required"})
-    meta = task.meta if isinstance(task.meta, dict) else {}
-    channels = meta.get("channels")
-    required = [
-        item.strip() for item in channels if isinstance(item, str) and item.strip()
-    ] if isinstance(channels, list) else []
+    required = _configured_telegram_channels(task.meta)
     if not required:
         raise TasksError("Telegram task target is missing")
     # No user-provided Telegram subject, chat or proof is ever accepted here.

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from app.core.errors_core import TelegramTaskActivationError
 from app.core.logging_core import get_logger
 from app.schemas.admin.admin_tasks_api_schemas import (
     TaskCreate,
@@ -27,6 +28,9 @@ async def create_task_admin_operation(db: AsyncSession, *, payload: TaskCreate, 
         data = payload.model_dump()
         obj = await operation(db, data)
         return TaskOut(**obj)
+    except TelegramTaskActivationError:
+        await db.rollback()
+        raise
     except (HTTPException, TaskOperationError):
         raise
     except IntegrityError as e:
@@ -59,6 +63,9 @@ async def update_task_admin_operation(db: AsyncSession, *, task_id: int, payload
                 detail="Задание не найдено",
             )
         return TaskOut(**obj)
+    except TelegramTaskActivationError:
+        await db.rollback()
+        raise
     except (HTTPException, TaskOperationError):
         raise
     except blocked_error as e:

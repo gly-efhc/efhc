@@ -207,14 +207,17 @@ export default function AdminTasksPage() {
       if (next) {
         const template = taskTemplateForRecord(task.kind, task.meta);
         if (template) {
-          if (!template.advertising) {
+          const verifiedTelegram = template.id === "telegram_join" && task.meta?.audience_language === "ru";
+          if (!template.advertising && !verifiedTelegram) {
             throw new Error("Включить задание пока нельзя: текущий сервер не публикует маршрут завершения и проверки для этого шаблона.");
           }
-          const providerCode = taskProvider(task);
-          const providers = await adminApiRequest<ProviderRow[]>(ADMIN_ADS_PROVIDERS_PATH, "GET");
-          const provider = (Array.isArray(providers) ? providers : []).find((row) => row.code === providerCode);
-          if (!providerCode || providerCode === "builtin_timer" || !provider?.enabled || !provider.is_configured || provider.rewarded_enabled === false) {
-            throw new Error("Включить рекламное задание нельзя: выбранный production provider не готов к rewarded-проверке.");
+          if (template.advertising) {
+            const providerCode = taskProvider(task);
+            const providers = await adminApiRequest<ProviderRow[]>(ADMIN_ADS_PROVIDERS_PATH, "GET");
+            const provider = (Array.isArray(providers) ? providers : []).find((row) => row.code === providerCode);
+            if (!providerCode || providerCode === "builtin_timer" || !provider?.enabled || !provider.is_configured || provider.rewarded_enabled === false) {
+              throw new Error("Включить рекламное задание нельзя: выбранный production provider не готов к rewarded-проверке.");
+            }
           }
         }
       }

@@ -26,6 +26,15 @@ export function adminUiError(
   error: unknown,
   fallbackKey = "admin.errors.action_failed",
 ): UiError {
+  // These reasons are emitted only by the authenticated Telegram task activation.
+  const payload = (error as { payload?: { error?: string; details?: { reason?: string } } } | null)?.payload;
+  const telegramReason = payload?.error === "telegram_task_activation" ? payload.details?.reason : null;
+  const telegramFailure = telegramReason ? ({
+    telegram_bot_not_admin: "Назначьте бота администратором Telegram-группы или канала, затем включите задание.",
+    telegram_verification_unavailable: "Не удалось проверить права бота в Telegram. Проверьте подключение, адрес группы и повторите.",
+    telegram_target_missing: "Укажите Telegram-группу или канал.",
+  } as Record<string, string>)[telegramReason] : undefined;
+  if (telegramFailure) return {kind: "validation", i18nKey: "", fallbackText: telegramFailure, retryable: true, severity: "inline"};
   const exportFailure = error instanceof Error ? ({
     WITHDRAWAL_CANCEL_REQUESTED: "Пользователь запросил отмену заявки. Новую выплату не запускаем до проверки.",
     JOURNAL_EXPORT_TOO_LARGE: "Размер исходного файла превышает 50 МБ. Уточните фильтр журнала.",

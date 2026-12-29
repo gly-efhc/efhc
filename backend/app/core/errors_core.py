@@ -225,6 +225,18 @@ class TasksError(EFHCError):
         )
 
 
+class TelegramTaskActivationError(EFHCError):
+    """A Telegram membership task could not be authorized for activation."""
+
+    def __init__(self, reason: str) -> None:
+        super().__init__(
+            code="telegram_task_activation",
+            message="Telegram task activation verification failed",
+            http_status=status.HTTP_409_CONFLICT,
+            details={"reason": reason},
+        )
+
+
 # ----------------------------------------------------------------------
 # Нормализация исключений → (status_code, payload)
 # ----------------------------------------------------------------------
@@ -465,6 +477,7 @@ __all__ = [
     "ReferralError",
     "WithdrawalError",
     "TasksError",
+    "TelegramTaskActivationError",
     "normalize_exception",
     "setup_exception_handlers",
 ]

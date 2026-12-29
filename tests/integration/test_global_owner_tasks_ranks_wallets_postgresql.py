@@ -7,13 +7,14 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
 import pytest
-from app.core.errors_core import NotFoundError, TasksError
+from app.core.errors_core import NotFoundError, TasksError, TelegramTaskActivationError
 from app.services.ranks_service import (
     get_leaderboard_page,
     get_user_rank_and_top,
     rebuild_rank_snapshot,
 )
 from app.services.tasks_service import (
+    admin_update_task,
     claim_task_bonus,
     complete_task,
     list_user_tasks,
@@ -363,7 +364,7 @@ async def test_telegram_membership_is_authoritative_russian_and_one_time(
         ), {"gid": gid, "language": language})
     task_id = int((await db_session.execute(text("""
         INSERT INTO efhc_core.tasks(code,title,type,active,bonus_efhc,limit_per_user,performed_count,meta)
-        VALUES ('efhc_membership_ru_fixture','EFHC group','join_channel',true,0.1,1,0,
+        VALUES ('efhc_membership_ru_fixture','EFHC group','join_channel',false,0.1,1,0,
                 CAST(:meta AS jsonb))
         RETURNING id
     """), {"meta": '{"channels":["@EnergyForHumanity"],"audience_language":"ru"}'})).scalar_one())
@@ -386,6 +387,21 @@ async def test_telegram_membership_is_authoritative_russian_and_one_time(
     monkeypatch.setattr(Bot, "get_me", bot_me)
     monkeypatch.setattr(Bot, "get_chat_member", get_chat_member)
 
+    role = "member"
+    with pytest.raises(TelegramTaskActivationError) as denied:
+        await admin_update_task(db_session, task_id, {"is_active": True})
+    assert denied.value.details["reason"] == "telegram_bot_not_admin"
+    await db_session.rollback()
+    active = (await db_session.execute(text("SELECT active FROM efhc_core.tasks WHERE id=:id"),
+                                       {"id": task_id})).scalar_one()
+    assert active is False
+    role = "administrator"
+    enabled = await admin_update_task(db_session, task_id, {"is_active": True})
+    assert enabled and enabled["is_active"] is True
+    same = await admin_update_task(db_session, task_id, {"bonus_efhc": "0.10000000"})
+    assert same and same["is_active"] is True
+    assert bot_me.await_count == 2
+
     def claim(gid):
         return claim_task_bonus(db_session, global_id=gid, task_id=task_id,
                                 idempotency_key=f"task-claim:G{gid:010d}:{task_id}")
@@ -400,7 +416,7 @@ async def test_telegram_membership_is_authoritative_russian_and_one_time(
     with pytest.raises(TasksError, match="Telegram account is required"):
         await claim(unlinked_gid)
     await db_session.rollback()
-    assert bot_me.await_count == 0
+    assert bot_me.await_count == 2
     role = "member"
     with pytest.raises(TasksError, match="Telegram verification unavailable"):
         await claim(member_gid)
@@ -417,7 +433,7 @@ async def test_telegram_membership_is_authoritative_russian_and_one_time(
     replay = await claim(member_gid)
     assert replay.detail == "already_paid"
     assert replay.user_bonus_balance == result.user_bonus_balance
-    assert bot_me.await_count == 3
+    assert bot_me.await_count == 5
     row = (await db_session.execute(text("""
         SELECT t.performed_count,s.paid,s.bonus_amount_efhc,s.paid_tx_id
           FROM efhc_core.tasks t JOIN efhc_core.task_submissions s ON s.task_id=t.id
