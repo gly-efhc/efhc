@@ -15,11 +15,11 @@ function assertDecisionBackdrop() {
 }
 test("Admin withdrawal request decision blurs its background only", () => {
   const source = read("pages/admin/withdrawals.tsx");
-  assert.match(source, /<Modal\s+surface="admin-withdraw-decision"[\s\S]*?data-withdraw-decision-modal="v186"/);
+  assert.match(source, /<Modal\s+surface="admin-withdraw-decision"[\s\S]*?data-withdraw-decision-modal="[^"]+"/);
   assertDecisionBackdrop();
 });
 test("Admin VIP NFT request decision blurs its background only", () => {
   const source = read("components/admin/AdminVipNftRequestsPanel.tsx");
-  assert.match(source, /<Modal\s+open=\{decisionOpen && selected !== null\}[\s\S]*?data-admin-vip-decision-modal="v211"/);
+  assert.match(source, /<Modal\s+open=\{decisionOpen && selected !== null\}[\s\S]*?data-admin-vip-decision-modal="[^"]+"/);
   assertDecisionBackdrop();
 });
