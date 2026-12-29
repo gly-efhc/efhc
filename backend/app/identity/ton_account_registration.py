@@ -112,7 +112,10 @@ async def _validate_binding_owner(
     binding: WalletBinding,
     expected_global_id: GlobalId,
 ) -> None:
-    """Проверить владельца wallet-binding только по каноническому ``global_id``."""
+    (
+        'Проверить владельца wallet-binding только по каноническому '
+        '``global_id``.'
+    )
 
     if binding.global_id is None:
         raise TonAccountRegistrationError("BINDING_OWNER_MISSING")

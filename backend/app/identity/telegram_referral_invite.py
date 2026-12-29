@@ -1,8 +1,9 @@
-"""Auth-bound, on-demand Telegram prepared referral invitation.
-
-No message is sent by this adapter. The user chooses the destination in the
-Mini App share dialog. Never accept a client user id, URL or caption.
-"""
+(
+    'Auth-bound, on-demand Telegram prepared referral invitation.\n\n'
+    'No message is sent by this adapter. The user chooses the '
+    'destination in the\nMini App share dialog. Never accept a client '
+    'user id, URL or caption.\n'
+)
 
 from __future__ import annotations
 
@@ -100,8 +101,10 @@ async def prepare_telegram_referral_invite(
     if not settings.BOT_TOKEN or not settings.BOT_USERNAME:
         raise ReferralInviteUnavailable("invitation unavailable")
     web_root = _web_root()
-    # The normal referral page owns issuing/persisting a code. Invitation
-    # preparation only reads that already-issued code and never writes DB state.
+    # The normal referral page owns issuing/persisting a code.
+    # Invitation
+    # preparation only reads that already-issued code and never writes
+    # DB state.
     code = await read_referral_code(db, int(context.global_id))
     if not code:
         raise ReferralInviteUnavailable("invitation unavailable")
@@ -169,8 +172,10 @@ async def prepare_telegram_referral_invite(
         finally:
             await bot.session.close()
     except Exception:
-        # Telegram error payloads may carry account/transport data. Do not
-        # expose them to the client or convert failure into unsolicited sends.
+        # Telegram error payloads may carry account/transport data. Do
+        # not
+        # expose them to the client or convert failure into unsolicited
+        # sends.
         raise ReferralInviteUnavailable(
             "invitation unavailable"
         ) from None
