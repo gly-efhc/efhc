@@ -38,7 +38,8 @@ async def _write_log(
 ) -> None:
     """Запись отчёта в админ - лог (таблица admin_events, если есть)."""
     get_settings()
-    # Best-effort запись изолирована savepoint и не владеет root-транзакцией.
+    # Best-effort запись изолирована savepoint и не владеет
+    # root-транзакцией.
     try:
         async with db.begin_nested():
             await insert_daily_report_log(

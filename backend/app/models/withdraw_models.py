@@ -117,7 +117,10 @@ class WithdrawRequest(Base):
     cancel_requested_at: Mapped[object] = mapped_column(
         DateTime(timezone=True),
         nullable=True,
-        comment="Owner cancellation intent; not proof of external transfer absence.",
+        comment=(
+            'Owner cancellation intent; not proof of external transfer '
+            'absence.'
+        ),
     )
 
     payout_ref: Mapped[object] = mapped_column(

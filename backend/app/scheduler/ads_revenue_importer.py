@@ -1,4 +1,7 @@
-"""Суточная внутренняя ADS telemetry и отдельные отчёты рекламных сетей."""
+(
+    'Суточная внутренняя ADS telemetry и отдельные отчёты рекламных '
+    'сетей.'
+)
 
 from __future__ import annotations
 
@@ -24,7 +27,10 @@ settings = get_settings()
 
 
 async def run_once() -> dict[str, Any]:
-    """Обновить сегодня/вчера и, при включённом режиме, применить optimizer."""
+    (
+        'Обновить сегодня/вчера и, при включённом режиме, применить '
+        'optimizer.'
+    )
     today = utcnow().date()
     async with db_session() as db:
         yesterday_rows = await _aggregate_day(
