@@ -19,12 +19,47 @@ def run_case(browser, label, width, height, mobile=False):
  handoff='synthetic-local-session'
  scope='synthetic-verified-shop-scope-'+label
  exchanged=False
+ delayed_guest=None
+ native_owner_change=mobile
+ native_owner="8000007353"
+ guest_token="synthetic-native-guest-token-"+("a"*32)
  report={'viewport':f'{width}x{height}','route':'/efhc/browser-shop/','synthetic':True}
  context=browser.new_context(viewport={'width':width,'height':height},is_mobile=mobile,has_touch=mobile,service_workers='block')
  try:
+  if native_owner_change:
+   # This is a previous browser-native display owner, NOT the signed Shop owner.
+   # The real native guest reauthentication must not remount scoped Shop checkout.
+   context.add_init_script("""
+    try {
+      sessionStorage.setItem('EFHC_USER_DATA_CACHE_V1', JSON.stringify({owner:'8000007352',entries:[]}));
+      window.__shopNativeOwnerChanges=0;
+      window.addEventListener('efhc:user-owner-changed',()=>window.__shopNativeOwnerChanges++);
+    } catch {}
+   """)
+  native_cors={
+   'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Credentials':'true',
+   'Access-Control-Allow-Methods':'GET, POST, OPTIONS',
+   'Access-Control-Allow-Headers':'Authorization, Content-Type, X-EFHC-Test-CSRF',
+  }
   def route(r):
-   nonlocal exchanged
+   nonlocal exchanged,delayed_guest
    u=r.request.url;method=r.request.method
+   path=urlsplit(u).path
+   if native_owner_change and path in ('/api/auth/session','/api/staging/guest'):
+    if method=='OPTIONS':
+     return r.fulfill(status=204,headers=native_cors)
+    if path.endswith('/staging/guest') and method=='POST':
+     # Hold real guest authentication until the signed checkout is actually visible.
+     assert delayed_guest is None
+     delayed_guest=r
+     return
+    if method=='GET' and path.endswith('/auth/session'):
+     if r.request.headers.get('authorization')!='Bearer '+guest_token:
+      return r.fulfill(status=401,content_type='application/json',body=json.dumps({'detail':'AUTH_SESSION_REQUIRED'}),headers=native_cors)
+     return r.fulfill(status=200,content_type='application/json',body=json.dumps({
+      'global_id':native_owner,'provider':'guest','roles':[],
+     }),headers=native_cors)
+    return r.abort()
    if '/shopfront/' in u:
     path=urlsplit(u).path
     supplied=r.request.headers.get('x-efhc-handoff')
@@ -78,6 +113,23 @@ def run_case(browser, label, width, height, mobile=False):
   checkout=page.locator('[role="dialog"][aria-labelledby="checkoutTitle"]')
   checkout.wait_for(state='visible',timeout=10000)
   report['any_click']='PASS'
+  if native_owner_change:
+   assert delayed_guest is not None, 'native guest issuance did not start'
+   assert exchanged
+   assert page.locator('[data-profile-global-id="8000007351"]').count()>0
+   delayed_guest.fulfill(status=200,content_type='application/json',headers=native_cors,body=json.dumps({
+    'ok':True,'global_id':native_owner,'csrf':'synthetic-csrf','mode':'neon-test','scope':'guest',
+    'demo_bearer_token':guest_token,'expires_at_epoch':(datetime.now(timezone.utc)+timedelta(minutes=15)).timestamp(),
+    'guest_resume_token':'synthetic-resume-'+('b'*32),
+   }))
+   # Prove the native event was emitted by real production owner activation,
+   # after the Shop handoff and before testing the scoped checkout's continuity.
+   page.wait_for_function("() => window.__shopNativeOwnerChanges >= 1 && JSON.parse(sessionStorage.getItem('EFHC_USER_DATA_CACHE_V1') || '{}').owner === '8000007353'",timeout=15000)
+   page.evaluate("() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))")
+   report['native_owner_change_event']='PASS'
+   expect(checkout).to_be_visible(timeout=5000)
+   expect(page.locator('[data-profile-global-id="8000007351"]')).to_be_visible(timeout=15000)
+   report['scoped_checkout_survives_native_owner_change']='PASS'
   page.screenshot(path=str(report_dir/f'shop-ui-{label}.png'),full_page=True)
   # The one-time exchange is the only permitted write: opening either VIP
   # picker must never create an intent, prepayment or purchase.

@@ -315,7 +315,7 @@ async def shopfront_purchase_efhc(
             raise EFHCError(
                 code="insufficient_efhc_balance",
                 message="Insufficient EFHC balance.",
-                http_status=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                http_status=status.HTTP_422_UNPROCESSABLE_CONTENT,
             ) from exc
         except ShopPreparationActiveError as exc:
             raise HTTPException(status_code=409, detail=str(exc)) from exc
