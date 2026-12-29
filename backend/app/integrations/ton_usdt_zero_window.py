@@ -89,7 +89,8 @@ def _full_shard_seqno(row: dict[str, Any], workchain: int) -> int:
 
 def _owner_slice(owner: str) -> str:
     workchain, address_hash = owner.split(":")
-    # addr_std$10 without anycast, followed by the BoC partial-byte marker.
+    # addr_std$10 without anycast, followed by the BoC partial-byte
+    # marker.
     address = (
         (0b100 << 264)
         | ((int(workchain) & 255) << 256)
@@ -184,7 +185,10 @@ def _prove_block_absence(
             or _address(row.get("account")) == wallet
         ):
             raise ValueError(
-                "historical block contains the wallet or a conflicting timestamp"
+                
+                    'historical block contains the wallet or a '
+                    'conflicting timestamp'
+                
             )
         seen.add(tx)
 
@@ -296,7 +300,10 @@ async def _zero_window(
             )
         if not linked:
             raise ValueError(
-                "historical shard predecessor is missing or discontinuous"
+                
+                    'historical shard predecessor is missing or '
+                    'discontinuous'
+                
             )
         seqno, latest_utime = seqno - 1, block.utime
     else:
@@ -335,7 +342,10 @@ async def toncenter_usdt_zero_window(
     scan: ProviderScan,
     budget: ProviderPassBudget,
 ) -> dict[str, Any]:
-    """Verify the whole shard interval and its complete unfiltered block transactions."""
+    (
+        'Verify the whole shard interval and its complete unfiltered '
+        'block transactions.'
+    )
     start, end = progress.window_start, progress.window_end
     owner, master = _address(owner), _address(master)
     if (
@@ -416,7 +426,10 @@ async def toncenter_usdt_zero_window(
                 or block.utime > upper.utime
             ):
                 raise ValueError(
-                    "historical shard interval conflicts with its masterchain block"
+                    
+                        'historical shard interval conflicts with its '
+                        'masterchain block'
+                    
                 )
             interval[block.seqno] = block
         if interval:
@@ -444,7 +457,10 @@ async def toncenter_usdt_zero_window(
     binding = _wallet_at_snapshot(after, snapshot=upper)
     if _wallet_at_snapshot(before, snapshot=lower) != binding:
         raise ValueError(
-            "historical Jetton master or wallet changed across the window"
+            
+                'historical Jetton master or wallet changed across the '
+                'window'
+            
         )
     wallet, master_transaction, master_lt = binding
     if wallet in (owner, master):
@@ -523,7 +539,10 @@ async def tonapi_usdt_zero_window(
     scan: ProviderScan,
     budget: ProviderPassBudget,
 ) -> dict[str, Any]:
-    """Qualify absence against TonAPI's own pinned minter state and block listings."""
+    (
+        "Qualify absence against TonAPI's own pinned minter state and "
+        'block listings.'
+    )
     start, end = progress.window_start, progress.window_end
     owner, master = _address(owner), _address(master)
     if (
@@ -634,7 +653,10 @@ async def tonapi_usdt_zero_window(
         )
     if witnesses[0] != witnesses[1]:
         raise ValueError(
-            "TonAPI historical minter or wallet changed across the window"
+            
+                'TonAPI historical minter or wallet changed across the '
+                'window'
+            
         )
     wallet, master_hash, master_lt = witnesses[0]
     if wallet in (owner, master):

@@ -125,18 +125,25 @@ async def lock_request_for_cancel(
 async def mark_cancel_requested(
     db: AsyncSession, params: dict[str, Any]
 ):
-    """Persist the owner's intent without releasing an ambiguous payout."""
+    (
+        "Persist the owner's intent without releasing an ambiguous "
+        'payout.'
+    )
     return await db.execute(
         text(
-            """
-        UPDATE efhc_core.withdraw_requests
-           SET cancel_requested_at = COALESCE(cancel_requested_at, now()),
-               updated_at = CASE WHEN cancel_requested_at IS NULL THEN now() ELSE updated_at END
-         WHERE id = :request_id AND global_id = :global_id AND status = 'PENDING'
-        RETURNING id, tg_id, amount, status, idempotency_key,
-                  hold_done, refund_done, payout_ref, created_at, updated_at,
-                  global_id, cancel_requested_at
-        """
+            
+                '\n        UPDATE efhc_core.withdraw_requests\n        '
+                '   SET cancel_requested_at = '
+                'COALESCE(cancel_requested_at, now()),\n               '
+                'updated_at = CASE WHEN cancel_requested_at IS NULL '
+                'THEN now() ELSE updated_at END\n         WHERE id = '
+                ':request_id AND global_id = :global_id AND status = '
+                "'PENDING'\n        RETURNING id, tg_id, amount, "
+                'status, idempotency_key,\n                  '
+                'hold_done, refund_done, payout_ref, created_at, '
+                'updated_at,\n                  global_id, '
+                'cancel_requested_at\n        '
+            
         ),
         params,
     )
@@ -147,12 +154,14 @@ async def list_ready_requested_cancellations(
 ):
     return await db.execute(
         text(
-            """
-        SELECT id, global_id FROM efhc_core.withdraw_requests
-         WHERE status = 'PENDING' AND cancel_requested_at IS NOT NULL
-           AND processing_idempotency_key IS NULL AND payout_ref IS NULL AND tx_hash IS NULL
-         ORDER BY cancel_requested_at, id LIMIT :lim
-        """
+            
+                '\n        SELECT id, global_id FROM '
+                'efhc_core.withdraw_requests\n         WHERE status = '
+                "'PENDING' AND cancel_requested_at IS NOT NULL\n       "
+                '    AND processing_idempotency_key IS NULL AND '
+                'payout_ref IS NULL AND tx_hash IS NULL\n         '
+                'ORDER BY cancel_requested_at, id LIMIT :lim\n        '
+            
         ),
         {"lim": limit},
     )
@@ -161,15 +170,18 @@ async def list_ready_requested_cancellations(
 async def read_payout_cancel_review(db: AsyncSession, *, limit: int):
     return await db.execute(
         text(
-            """
-        SELECT id, count(*) OVER () AS total
-          FROM efhc_core.withdraw_requests
-         WHERE status = 'PENDING'
-           AND (processing_idempotency_key IS NOT NULL OR payout_ref IS NOT NULL OR tx_hash IS NOT NULL)
-           AND ((cancel_requested_at IS NOT NULL AND cancel_requested_at <= now() - interval '45 minutes')
-                OR updated_at <= now() - interval '45 minutes')
-         ORDER BY id LIMIT :lim
-        """
+            
+                '\n        SELECT id, count(*) OVER () AS total\n      '
+                '    FROM efhc_core.withdraw_requests\n         WHERE '
+                "status = 'PENDING'\n           AND "
+                '(processing_idempotency_key IS NOT NULL OR payout_ref '
+                'IS NOT NULL OR tx_hash IS NOT NULL)\n           AND '
+                '((cancel_requested_at IS NOT NULL AND '
+                "cancel_requested_at <= now() - interval '45 "
+                "minutes')\n                OR updated_at <= now() - "
+                "interval '45 minutes')\n         ORDER BY id LIMIT "
+                ':lim\n        '
+            
         ),
         {"lim": limit},
     )
@@ -385,15 +397,17 @@ async def lock_pending_hold_repair(
 ):
     return await db.execute(
         text(
-            """
-                            SELECT id, tg_id, amount, status,
-                                   idempotency_key, hold_done, refund_done,
-                                   payout_ref, created_at, updated_at,
-                                   global_id
-                              FROM efhc_core.withdraw_requests
-                             WHERE id = :rid
-                             FOR UPDATE
-                            """
+            
+                '\n                            SELECT id, tg_id, '
+                'amount, status,\n                                   '
+                'idempotency_key, hold_done, refund_done,\n            '
+                '                       payout_ref, created_at, '
+                'updated_at,\n                                   '
+                'global_id\n                              FROM '
+                'efhc_core.withdraw_requests\n                         '
+                '    WHERE id = :rid\n                             FOR '
+                'UPDATE\n                            '
+            
         ),
         params,
     )
@@ -440,15 +454,17 @@ async def lock_pending_refund_repair(
 ):
     return await db.execute(
         text(
-            """
-                            SELECT id, tg_id, amount, status,
-                                   idempotency_key, hold_done, refund_done,
-                                   payout_ref, created_at, updated_at,
-                                   global_id
-                              FROM efhc_core.withdraw_requests
-                             WHERE id = :rid
-                             FOR UPDATE
-                            """
+            
+                '\n                            SELECT id, tg_id, '
+                'amount, status,\n                                   '
+                'idempotency_key, hold_done, refund_done,\n            '
+                '                       payout_ref, created_at, '
+                'updated_at,\n                                   '
+                'global_id\n                              FROM '
+                'efhc_core.withdraw_requests\n                         '
+                '    WHERE id = :rid\n                             FOR '
+                'UPDATE\n                            '
+            
         ),
         params,
     )
@@ -478,25 +494,29 @@ async def read_request(
 ):
     if global_id is None:
         query = text(
-            """
-            SELECT id, tg_id, amount, status, idempotency_key,
-                   hold_done, refund_done, payout_ref,
-                   created_at, updated_at, global_id, cancel_requested_at
-              FROM efhc_core.withdraw_requests
-             WHERE id = :request_id
-            """
+            
+                '\n            SELECT id, tg_id, amount, status, '
+                'idempotency_key,\n                   hold_done, '
+                'refund_done, payout_ref,\n                   '
+                'created_at, updated_at, global_id, '
+                'cancel_requested_at\n              FROM '
+                'efhc_core.withdraw_requests\n             WHERE id = '
+                ':request_id\n            '
+            
         )
         params: dict[str, Any] = {"request_id": int(request_id)}
     else:
         query = text(
-            """
-            SELECT id, tg_id, amount, status, idempotency_key,
-                   hold_done, refund_done, payout_ref,
-                   created_at, updated_at, global_id, cancel_requested_at
-              FROM efhc_core.withdraw_requests
-             WHERE id = :request_id
-               AND global_id = :global_id
-            """
+            
+                '\n            SELECT id, tg_id, amount, status, '
+                'idempotency_key,\n                   hold_done, '
+                'refund_done, payout_ref,\n                   '
+                'created_at, updated_at, global_id, '
+                'cancel_requested_at\n              FROM '
+                'efhc_core.withdraw_requests\n             WHERE id = '
+                ':request_id\n               AND global_id = '
+                ':global_id\n            '
+            
         )
         params = {
             "request_id": int(request_id),

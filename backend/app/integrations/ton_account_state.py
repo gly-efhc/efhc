@@ -1,4 +1,7 @@
-"""Read the explicit ShardAccount predecessor from TonAPI's pinned state response."""
+(
+    "Read the explicit ShardAccount predecessor from TonAPI's pinned "
+    'state response.'
+)
 
 from __future__ import annotations
 
@@ -246,11 +249,12 @@ def _tonapi_pinned_account(
 def tonapi_pinned_last_transaction(
     response: dict, *, account: str, network: str, snapshot_utime: int
 ) -> tuple[str, int] | None:
-    """Extract last hash/LT from the addressed leaf in an attested pinned state.
-
-    The caller establishes exact transaction membership in the window path.
-    An open path that excludes the account is absence, not a zero-LT anchor.
-    """
+    (
+        'Extract last hash/LT from the addressed leaf in an attested '
+        'pinned state.\n\n    The caller establishes exact transaction '
+        'membership in the window path.\n    An open path that '
+        'excludes the account is absence, not a zero-LT anchor.\n    '
+    )
     pinned = _tonapi_pinned_account(
         response,
         account=account,
@@ -309,7 +313,8 @@ def _active_code_and_data(state: _Slice) -> tuple[int, int]:
         if not state.refs:
             raise ValueError("missing extra currency dictionary")
         state.refs.pop(0)
-    # account_active plus StateInit without split depth, tick-tock or libraries.
+    # account_active plus StateInit without split depth, tick-tock or
+    # libraries.
     if state.uint(6) != 0b100110 or state.bits or len(state.refs) != 2:
         raise ValueError("unsupported historical wallet state init")
     return state.refs[0], state.refs[1]
@@ -339,12 +344,14 @@ def historical_jetton_wallet_binding(
     network: str,
     snapshot_utime: int,
 ) -> dict[str, str] | None:
-    """Check the reference Jetton wallet layout in a provider's pinned account state.
-
-    Require matching stored addresses, installed/embedded code, and the account
-    address derived from that wallet's canonical zero-balance StateInit. Other
-    layouts and unavailable state cannot qualify a historical wallet.
-    """
+    (
+        "Check the reference Jetton wallet layout in a provider's "
+        'pinned account state.\n\n    Require matching stored '
+        'addresses, installed/embedded code, and the account\n    '
+        "address derived from that wallet's canonical zero-balance "
+        'StateInit. Other\n    layouts and unavailable state cannot '
+        'qualify a historical wallet.\n    '
+    )
     account, owner, master = map(
         canonicalize_ton_address, (account, owner, master)
     )
@@ -361,7 +368,10 @@ def historical_jetton_wallet_binding(
         commitments = _ordinary_commitments(cells)
         if commitments[0] != _account_commitment(pinned):
             raise ValueError(
-                "historical wallet state conflicts with pinned account leaf"
+                
+                    'historical wallet state conflicts with pinned '
+                    'account leaf'
+                
             )
         code_index, data_index = _active_code_and_data(pinned.state)
         code = commitments[code_index]
@@ -414,7 +424,10 @@ def tonapi_pinned_usdt_wallet(
     network: str,
     snapshot_utime: int,
 ) -> tuple[str, str, int]:
-    """Derive the address only from the supported stablecoin minter's pinned state."""
+    (
+        'Derive the address only from the supported stablecoin '
+        "minter's pinned state."
+    )
 
     def address_bits(raw: str) -> str:
         wc, address_hash = raw.split(":")

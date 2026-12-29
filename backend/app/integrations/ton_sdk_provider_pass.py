@@ -1,4 +1,7 @@
-"""Common read-only full-provider pass. No financial writes or coverage claims."""
+(
+    'Common read-only full-provider pass. No financial writes or '
+    'coverage claims.'
+)
 
 from __future__ import annotations
 
@@ -72,7 +75,10 @@ class ProviderPass:
         wallet: str,
         runtime: bool = False,
     ) -> dict[str, Any]:
-        """JSON-safe public chain evidence; never a reconstructed settlement DTO."""
+        (
+            'JSON-safe public chain evidence; never a reconstructed '
+            'settlement DTO.'
+        )
         return {
             "kind": "sdk_runtime_pass"
             if runtime
@@ -150,7 +156,8 @@ class ProviderPass:
 
     @property
     def complete_scan(self) -> bool:
-        # Endpoint exhaustion alone is not coverage or a qualified payment.
+        # Endpoint exhaustion alone is not coverage or a qualified
+        # payment.
         return (
             len(self.scans) == 2
             and all(s.exhausted for s in self.scans.values())
@@ -171,13 +178,15 @@ async def run_provider_pass(
     max_pages: int,
     budget: ProviderPassBudget | None = None,
 ) -> ProviderPass:
-    """Both providers perform the same functional sequence in one invocation.
-
-    Fetch native history, all Jetton history (including EFHC/USDT), wallet
-    evidence, trace per discovered transaction, MEMO and available finality
-    evidence. Keep raw rows and explicit errors; no financial DTO is emitted.
-    The caller owns durable storage, guard, full coverage and lifecycle.
-    """
+    (
+        'Both providers perform the same functional sequence in one '
+        'invocation.\n\n    Fetch native history, all Jetton history '
+        '(including EFHC/USDT), wallet\n    evidence, trace per '
+        'discovered transaction, MEMO and available finality\n    '
+        'evidence. Keep raw rows and explicit errors; no financial DTO '
+        'is emitted.\n    The caller owns durable storage, guard, full '
+        'coverage and lifecycle.\n    '
+    )
     result = ProviderPass(provider)
     finality_cache: dict[str, int] = {}
     notifications: dict[str, tuple[dict[str, Any], int] | None] = {}
@@ -299,8 +308,10 @@ async def run_provider_pass(
                         item["reason"] = (
                             "nondeposit_evidence_requires_durable_disposition"
                         )
-                        # Do not treat an external command as proof of delivery or
-                        # infer absence of outgoing transfers from a missing list.
+                        # Do not treat an external command as proof of
+                        # delivery or
+                        # infer absence of outgoing transfers from a
+                        # missing list.
                         try:
                             exact = await admitted(
                                 reader.exact_transaction, source_hash
@@ -311,7 +322,8 @@ async def run_provider_pass(
                                 )
                             )
                             item["outgoing_messages"] = list(outgoing)
-                            # Keep exact source evidence for both empty and linked payout commands.
+                            # Keep exact source evidence for both empty
+                            # and linked payout commands.
                             item["exact_external_command"] = exact
                             if outgoing:
                                 item["transfer_direction"] = "outgoing"
@@ -341,7 +353,8 @@ async def run_provider_pass(
                             "self_transfer_requires_separate_disposition"
                         )
                         continue
-                # Outgoing evidence must never enter the incoming financial readback.
+                # Outgoing evidence must never enter the incoming
+                # financial readback.
                 if direction == "incoming":
                     item["observation"] = obs
                 trace = await admitted(
@@ -424,8 +437,10 @@ async def run_provider_pass(
                             trace,
                             item["jetton_path"]["sender_tx"],
                         )
-                # Both the sender and receiver Jetton wallet transactions and
-                # the linked notification need their own positive MC evidence.
+                # Both the sender and receiver Jetton wallet
+                # transactions and
+                # the linked notification need their own positive MC
+                # evidence.
                 hashes = [obs.source_hash]
                 if capability == "jetton":
                     hashes.extend(
@@ -483,7 +498,10 @@ async def run_provider_pass(
                     )
                     if not obs.utime <= receiver_utime:
                         raise ValueError(
-                            "Jetton receiver predates the indexed transaction"
+                            
+                                'Jetton receiver predates the indexed '
+                                'transaction'
+                            
                         )
                     item["receiver_utime"] = receiver_utime
                     notice = path["notification_tx"]
@@ -501,9 +519,12 @@ async def run_provider_pass(
                                 path_finality[notice],
                             )
                 item["block_membership"] = True
-                # The source transaction is not necessarily the receiver wallet
-                # transaction. Full path finality, payload and historical identity
-                # are separate gates; never settle on these observations.
+                # The source transaction is not necessarily the receiver
+                # wallet
+                # transaction. Full path finality, payload and
+                # historical identity
+                # are separate gates; never settle on these
+                # observations.
                 item["reason"] = (
                     "outgoing_evidence_requires_durable_disposition"
                     if direction == "outgoing"
@@ -526,7 +547,10 @@ def attested_settlement_observations(
     *,
     receiver_hash: str | None = None,
 ) -> list[dict[str, Any]]:
-    """Select incoming observations matched by a complete account-window comparison."""
+    (
+        'Select incoming observations matched by a complete '
+        'account-window comparison.'
+    )
     from app.integrations.ton_sdk_evidence import (
         NativeObservation,
         TransferObservation,
@@ -606,7 +630,10 @@ async def resolve_exact_incoming(
     budget: ProviderPassBudget,
     jetton_only: bool = False,
 ):
-    """Prove one receiver directly; no history paging or sender/hash substitution."""
+    (
+        'Prove one receiver directly; no history paging or sender/hash '
+        'substitution.'
+    )
     from decimal import Decimal
 
     from app.contracts.ton_watcher_contract import TonAPIEvent
@@ -674,8 +701,10 @@ async def resolve_exact_incoming(
             obs.utime,
         )
 
-    # The receiver account must be exactly one configured Jetton wallet for
-    # this owner. A matching transfer notification on another account is not a receipt.
+    # The receiver account must be exactly one configured Jetton wallet
+    # for
+    # this owner. A matching transfer notification on another account is
+    # not a receipt.
     matching_masters = []
     for master in masters.values():
         try:
@@ -738,7 +767,8 @@ async def resolve_exact_incoming(
         or not _message_body_agreement(provider, tx["in_msg"], incoming)
     ):
         raise ValueError("Jetton exact receiver/trace conflict")
-    # Use the existing path and payload validators, supplying the identity of
+    # Use the existing path and payload validators, supplying the
+    # identity of
     # the exact receiver rather than a provider's history index alias.
     row = {
         "transaction_hash": tx_hash,
@@ -814,13 +844,15 @@ async def resolve_settlement_references(
     budget: ProviderPassBudget,
     observations: list[dict[str, Any]] | None = None,
 ):
-    """Independently refetch payment evidence through this provider's SDK.
-
-    Discovery selects a transaction; the exact endpoint supplies the reference.
-    The caller can restrict reference lookup to chain-matched observations.
-    No other provider, legacy HTTP, database write or coverage promotion here.
-    A missing/conflicting reference remains unresolved for a later pass.
-    """
+    (
+        'Independently refetch payment evidence through this '
+        "provider's SDK.\n\n    Discovery selects a transaction; the "
+        'exact endpoint supplies the reference.\n    The caller can '
+        'restrict reference lookup to chain-matched observations.\n    '
+        'No other provider, legacy HTTP, database write or coverage '
+        'promotion here.\n    A missing/conflicting reference remains '
+        'unresolved for a later pass.\n    '
+    )
     from decimal import Decimal
 
     from app.contracts.ton_watcher_contract import TonAPIEvent
@@ -993,8 +1025,10 @@ async def resolve_settlement_references(
                     raise ValueError("exact Jetton wallet conflict")
                 stamp = "utime" if provider == "tonapi" else "now"
                 utime = unsigned_int(recv[stamp])
-                # A TON Center sender row may predate its receiving transaction.
-                # Only the positively proven receiver supplies settlement time.
+                # A TON Center sender row may predate its receiving
+                # transaction.
+                # Only the positively proven receiver supplies
+                # settlement time.
                 if (
                     utime != item.get("receiver_utime", obs.utime)
                     or utime < obs.utime
@@ -1042,7 +1076,10 @@ def _classify_linked_jetton_notifications(
     wallet: str,
     notifications: dict[str, tuple[dict[str, Any], int] | None],
 ) -> None:
-    """Join native history to a verified Jetton notification, even if compute skipped."""
+    (
+        'Join native history to a verified Jetton notification, even '
+        'if compute skipped.'
+    )
     from app.integrations.ton_sdk_evidence import (
         _address,
         _message_body_agreement,
@@ -1108,12 +1145,14 @@ def _classify_linked_jetton_notifications(
 async def hydrate_tonapi_jetton_trace(
     admitted, reader, trace, *, wallets: set[str]
 ):
-    """TonAPI trace may omit all outbound messages despite successful actions.
-
-    Obtain the exact transaction independently; never reconstruct an outgoing
-    message from the child inbound message. Retain strict comparison of the
-    trace transaction and exact transaction. A conflicting response fails closed.
-    """
+    (
+        'TonAPI trace may omit all outbound messages despite '
+        'successful actions.\n\n    Obtain the exact transaction '
+        'independently; never reconstruct an outgoing\n    message '
+        'from the child inbound message. Retain strict comparison of '
+        'the\n    trace transaction and exact transaction. A '
+        'conflicting response fails closed.\n    '
+    )
     from copy import deepcopy
 
     from app.integrations.ton_sdk_evidence import (
@@ -1198,7 +1237,8 @@ async def _finality_for_transaction(
     block = await admitted(reader.block, block_id)
     lower = tonapi_masterchain_reference(block, network=network)
     members = await admitted(reader.block_transactions, block_id)
-    # Bounded positive lookup; never infer inclusion from sequence distance.
+    # Bounded positive lookup; never infer inclusion from sequence
+    # distance.
     for seqno in range(lower, min(head, lower + 7) + 1):
         interval = await admitted(reader.masterchain_blocks, seqno)
         if tonapi_block_membership(
@@ -1241,7 +1281,10 @@ async def collect_account_state_candidates(
     budget: ProviderPassBudget,
     snapshot_seqno: int | None = None,
 ):
-    """Obtain provider-specific pinned account state, never an authenticated anchor."""
+    (
+        'Obtain provider-specific pinned account state, never an '
+        'authenticated anchor.'
+    )
     from app.integrations.ton_account_state import (
         historical_jetton_wallet_binding,
     )
@@ -1276,7 +1319,10 @@ async def collect_account_state_candidates(
                 )
                 if len(rows) != 1:
                     raise ValueError(
-                        "missing or ambiguous historical masterchain block"
+                        
+                            'missing or ambiguous historical '
+                            'masterchain block'
+                        
                     )
                 selected = {"last": rows[0]}
             seqno = masterchain_head_seqno(
@@ -1284,7 +1330,10 @@ async def collect_account_state_candidates(
             )
             if seqno != snapshot_seqno:
                 raise ValueError(
-                    "historical masterchain lookup returned a different block"
+                    
+                        'historical masterchain lookup returned a '
+                        'different block'
+                    
                 )
     if selected is None:
         raise ValueError("missing masterchain evidence")
@@ -1418,9 +1467,12 @@ async def collect_account_state_candidates(
             candidate.update(
                 last_transaction=exact, membership_blocks=blocks
             )
-            # The approved provider-trust model uses node-reported historical
-            # state, not a cryptographic Merkle proof. Timestamp belongs to the
-            # pinned masterchain block, not the time of the HTTP response.
+            # The approved provider-trust model uses node-reported
+            # historical
+            # state, not a cryptographic Merkle proof. Timestamp belongs
+            # to the
+            # pinned masterchain block, not the time of the HTTP
+            # response.
             if (
                 lt
                 and snapshot is not None
@@ -1504,12 +1556,14 @@ def provider_attested_anchors(
     masters: dict[str, str],
     progress,
 ) -> dict[str, dict]:
-    """Build the positive anchors for an independently attested window.
-
-    TonAPI contributes the explicit last hash/LT from the addressed pinned
-    ShardAccount. Its first chain row must still pass exact membership before
-    becoming window evidence. A proved zero USDT interval has its own evidence.
-    """
+    (
+        'Build the positive anchors for an independently attested '
+        'window.\n\n    TonAPI contributes the explicit last hash/LT '
+        'from the addressed pinned\n    ShardAccount. Its first chain '
+        'row must still pass exact membership before\n    becoming '
+        'window evidence. A proved zero USDT interval has its own '
+        'evidence.\n    '
+    )
     from app.integrations.ton_account_state import (
         tonapi_pinned_last_transaction,
     )
@@ -1662,11 +1716,12 @@ async def collect_provider_attested_windows(
     budget: ProviderPassBudget,
     max_transactions: int,
 ):
-    """Run the existing range comparison from independently acquired state.
-
-    Store separately from injected CI fixtures. The result is read-only and
-    requires historical wallet binding before comparing a provider window.
-    """
+    (
+        'Run the existing range comparison from independently acquired '
+        'state.\n\n    Store separately from injected CI fixtures. The '
+        'result is read-only and\n    requires historical wallet '
+        'binding before comparing a provider window.\n    '
+    )
     from app.integrations.ton_usdt_zero_window import (
         tonapi_usdt_zero_window,
         toncenter_usdt_zero_window,
@@ -1747,12 +1802,14 @@ async def collect_isolated_window_evidence(
     budget: ProviderPassBudget,
     max_transactions: int,
 ):
-    """Exercise the entire chain/index comparison using supplied CI anchor fixtures.
-
-    Anchor authentication is deliberately outside this qualification contract.
-    Never call this path from a live financial scheduler with unverified state.
-    Keep all three account chains and their inclusion evidence for audit.
-    """
+    (
+        'Exercise the entire chain/index comparison using supplied CI '
+        'anchor fixtures.\n\n    Anchor authentication is deliberately '
+        'outside this qualification contract.\n    Never call this '
+        'path from a live financial scheduler with unverified state.\n '
+        '   Keep all three account chains and their inclusion evidence '
+        'for audit.\n    '
+    )
     await _collect_window_evidence(
         reader,
         result,
@@ -1925,14 +1982,16 @@ async def fetch_account_chain_window(
     budget: ProviderPassBudget,
     max_transactions: int,
 ) -> tuple[tuple[dict[str, Any], ...], dict[str, int]]:
-    """Read exact predecessors with provider membership evidence.
-
-    An independently verified finalized account-state anchor is still a
-    prerequisite. This routine does not authenticate that anchor, reconcile
-    the indexer's transfer history, account for rows or advance a watermark.
-    On cutoff, malformed evidence or an uncovered tail it raises, never
-    returning a complete chain. It is a qualification-only building block.
-    """
+    (
+        'Read exact predecessors with provider membership evidence.\n\n'
+        '    An independently verified finalized account-state anchor '
+        'is still a\n    prerequisite. This routine does not '
+        "authenticate that anchor, reconcile\n    the indexer's "
+        'transfer history, account for rows or advance a watermark.\n  '
+        '  On cutoff, malformed evidence or an uncovered tail it '
+        'raises, never\n    returning a complete chain. It is a '
+        'qualification-only building block.\n    '
+    )
     from app.integrations.ton_sdk_evidence import (
         _address,
         account_chain_window,
@@ -2046,13 +2105,15 @@ def compare_native_account_window(
     scan: ProviderScan,
     resumed: bool,
 ) -> tuple[str, ...]:
-    """Compare a full native index scan to an independently anchored chain.
-
-    Returns matching transaction identities for qualification only, not a
-    financial disposition or a coverage watermark. The caller must prove
-    the anchor, finalized inclusion and provenance of membership separately.
-    No inbound-only filter: outgoing, failed and nonfinancial rows matter.
-    """
+    (
+        'Compare a full native index scan to an independently anchored '
+        'chain.\n\n    Returns matching transaction identities for '
+        'qualification only, not a\n    financial disposition or a '
+        'coverage watermark. The caller must prove\n    the anchor, '
+        'finalized inclusion and provenance of membership separately.\n'
+        '    No inbound-only filter: outgoing, failed and nonfinancial '
+        'rows matter.\n    '
+    )
     from app.integrations.ton_sdk_evidence import (
         _address,
         account_chain_window,
@@ -2143,14 +2204,16 @@ def compare_jetton_account_window(
     observations: list[dict[str, Any]],
     resumed: bool,
 ) -> dict[str, tuple[str, ...]]:
-    """Compare one configured recipient Jetton-wallet chain to owner history.
-
-    Caller independently establishes anchor, historical wallet ownership,
-    inclusion provenance and trace/path evidence. Other owner-history assets
-    are outside this wallet's scope, not globally accounted. Every chain
-    transaction stays visible; unmatched non-transfer/unknown rows remain
-    unresolved. No settlement identity selection or financial watermark.
-    """
+    (
+        'Compare one configured recipient Jetton-wallet chain to owner '
+        'history.\n\n    Caller independently establishes anchor, '
+        'historical wallet ownership,\n    inclusion provenance and '
+        'trace/path evidence. Other owner-history assets\n    are '
+        "outside this wallet's scope, not globally accounted. Every "
+        'chain\n    transaction stays visible; unmatched '
+        'non-transfer/unknown rows remain\n    unresolved. No '
+        'settlement identity selection or financial watermark.\n    '
+    )
     from app.integrations.ton_sdk_evidence import (
         _address,
         _message_body_agreement,

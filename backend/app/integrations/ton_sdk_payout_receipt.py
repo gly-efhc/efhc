@@ -1,9 +1,10 @@
-"""Bounded read-only reconciliation of a TonConnect signed external command.
-
-The normalized message commitment is only a lookup key. Settlement identity
-is the independently qualified EFHC receiving Jetton wallet transaction.
-Never broadcast, emulate, or search for payments by amount/time.
-"""
+(
+    'Bounded read-only reconciliation of a TonConnect signed external '
+    'command.\n\nThe normalized message commitment is only a lookup '
+    'key. Settlement identity\nis the independently qualified EFHC '
+    'receiving Jetton wallet transaction.\nNever broadcast, emulate, '
+    'or search for payments by amount/time.\n'
+)
 
 from __future__ import annotations
 
@@ -50,7 +51,10 @@ logger = get_logger(__name__)
 
 @dataclass(frozen=True, slots=True)
 class PayoutReadBudget(ProviderPassBudget):
-    """Serial scheduler work ceiling; includes provider HTTP trace admission."""
+    (
+        'Serial scheduler work ceiling; includes provider HTTP trace '
+        'admission.'
+    )
 
     deadline_sec: float = 180.0
     admission_limit: int = 192
@@ -71,8 +75,10 @@ class PayoutReadBudget(ProviderPassBudget):
         self._admissions[0] += 1
 
     def for_claim(self, timeout: float) -> PayoutReadBudget:
-        # Keep a full existing 20-second SDK request plus commit margin before
-        # the scheduler cancels the claim; share the same hard admission count.
+        # Keep a full existing 20-second SDK request plus commit margin
+        # before
+        # the scheduler cancels the claim; share the same hard admission
+        # count.
         return PayoutReadBudget(
             monotonic(),
             deadline_sec=max(0.0, timeout - 22.0),
@@ -96,7 +102,10 @@ def _normalized(destination: str, body: tuple[bytes, int]) -> str:
 
 
 def external_message_commitment(boc: str, *, sender: str) -> str:
-    """TEP-467 normalization; supports bounded standard external-in BOC."""
+    (
+        'TEP-467 normalization; supports bounded standard external-in '
+        'BOC.'
+    )
     if not isinstance(boc, str) or len(boc) > 4 * (
         (MAX_BOC_BYTES + 2) // 3
     ):
@@ -171,7 +180,10 @@ def _linked(
     destination: str,
     opcode: int,
 ) -> bool:
-    """A unique precise message edge, not just membership of the same trace."""
+    (
+        'A unique precise message edge, not just membership of the '
+        'same trace.'
+    )
     inbound = child.get("in_msg")
     if (
         not isinstance(inbound, dict)
@@ -220,7 +232,10 @@ async def resolve_external_payout_receiver(
     query_id: int | None = None,
     budget: ProviderPassBudget | None = None,
 ) -> str | None:
-    """Resolve only a complete, unique path from the reserved wallet command."""
+    (
+        'Resolve only a complete, unique path from the reserved wallet '
+        'command.'
+    )
     message_hash = hash_bytes(message_hash).hex()
     sender, recipient = _address(sender), _address(recipient)
     settings = get_settings()
@@ -399,7 +414,8 @@ async def resolve_external_payout_receiver(
             return receipt
 
     # TonAPI explicitly documents normalized lookup; Ton Center's exact
-    # endpoint may return no normalized results. Never infer a match on a miss.
+    # endpoint may return no normalized results. Never infer a match on
+    # a miss.
     first_error: Exception | None = None
     try:
         first = await resolve("tonapi")
@@ -421,7 +437,10 @@ def _candidate_commitments(
     amount_atomic: Decimal,
     query_id: int,
 ) -> set[str]:
-    """Read exact TEP-74 commands, never infer candidates from amount/time."""
+    (
+        'Read exact TEP-74 commands, never infer candidates from '
+        'amount/time.'
+    )
     inbound = row.get("in_msg")
     if (
         not isinstance(inbound, dict)
@@ -473,12 +492,16 @@ async def _scan_recipient_payout_receipts(
     now: int,
     budget: ProviderPassBudget,
 ) -> tuple[set[str], bool]:
-    """Only finalized matching receiver executions; indexed pages are not absence proof."""
+    (
+        'Only finalized matching receiver executions; indexed pages '
+        'are not absence proof.'
+    )
     from app.integrations.ton_sdk_pagination import unsigned_int
 
     sender, recipient = _address(sender), _address(recipient)
     same_owner = sender == recipient
-    # Modern settlement never accepts self-payout; only legacy read-only review can scan it.
+    # Modern settlement never accepts self-payout; only legacy read-only
+    # review can scan it.
     if same_owner and query_id is not None:
         raise ValueError("self-payout")
     master = _address(get_settings().EFHC_JETTON_MASTER_ADDRESS)
@@ -556,8 +579,10 @@ async def _scan_recipient_payout_receipts(
                 toncenter_finality_observation(
                     {"transactions": [row]}, receipt
                 )
-                # Provider reports whether the actual recipient transaction
-                # executed, rather than the success of the sender command.
+                # Provider reports whether the actual recipient
+                # transaction
+                # executed, rather than the success of the sender
+                # command.
                 description = row.get("description")
                 if (
                     not isinstance(description, dict)
@@ -600,7 +625,10 @@ async def resolve_reserved_payout_receiver_direct(
     now: int,
     budget: ProviderPassBudget,
 ) -> str | None:
-    """Positive settlement still requires the exact immutable modern nonce."""
+    (
+        'Positive settlement still requires the exact immutable modern '
+        'nonce.'
+    )
     if not 0 < query_id < 2**64:
         raise ValueError("invalid payout nonce")
     matches, _ = await _scan_recipient_payout_receipts(
@@ -626,7 +654,10 @@ async def observe_legacy_payout_receiver(
     now: int,
     budget: ProviderPassBudget | None = None,
 ) -> dict:
-    """Read-only OWNER review for pre-nonce reservations. Never release or settle a claim."""
+    (
+        'Read-only OWNER review for pre-nonce reservations. Never '
+        'release or settle a claim.'
+    )
     matches, complete = await _scan_recipient_payout_receipts(
         sender=sender,
         recipient=recipient,
@@ -657,14 +688,16 @@ async def discover_reserved_payout_receiver(
     progress: dict | None = None,
     budget: ProviderPassBudget | None = None,
 ) -> tuple[dict, tuple[str, str | None] | None]:
-    """Bounded positive tracking with a verified predecessor checkpoint.
-
-    The current EFHC provider-trust model attests historical account state at
-    a pinned masterchain identity; it is NOT a locally verified Merkle proof.
-    Each traversed tx is qualified by exact account/hash/LT and finalized
-    membership. Only a continuous predecessor path can advance the cursor.
-    This is a discovery checkpoint, never proof that no transfer occurred.
-    """
+    (
+        'Bounded positive tracking with a verified predecessor '
+        'checkpoint.\n\n    The current EFHC provider-trust model '
+        'attests historical account state at\n    a pinned masterchain '
+        'identity; it is NOT a locally verified Merkle proof.\n    '
+        'Each traversed tx is qualified by exact account/hash/LT and '
+        'finalized\n    membership. Only a continuous predecessor path '
+        'can advance the cursor.\n    This is a discovery checkpoint, '
+        'never proof that no transfer occurred.\n    '
+    )
     from app.integrations.ton_sdk_evidence import account_predecessor
     from app.integrations.ton_sdk_pagination import unsigned_int
     from app.integrations.ton_sdk_provider_pass import (
@@ -710,8 +743,10 @@ async def discover_reserved_payout_receiver(
         if receipt is not None:
             return state, (receipt, None)
     except Exception as exc:
-        # A provider failure is never evidence of absence. Continue only the
-        # existing sender coverage path, preserving any discovered command.
+        # A provider failure is never evidence of absence. Continue only
+        # the
+        # existing sender coverage path, preserving any discovered
+        # command.
         logger.warning(
             "direct payout receipt unavailable (%s): %s",
             type(exc).__name__,
@@ -746,7 +781,8 @@ async def discover_reserved_payout_receiver(
                 return await call(*args, **kwargs)
 
             if progress is None:
-                # Fast positive candidate only; indexed history does not advance
+                # Fast positive candidate only; indexed history does not
+                # advance
                 # the durable predecessor cursor or establish absence.
                 try:
                     index_page = await admitted(
@@ -762,7 +798,10 @@ async def discover_reserved_payout_receiver(
                         for row in index_rows:
                             if _address(row.get("account")) != sender:
                                 raise ValueError(
-                                    "payout indexed candidate scope mismatch"
+                                    
+                                        'payout indexed candidate '
+                                        'scope mismatch'
+                                    
                                 )
                             candidates.update(
                                 _candidate_commitments(
@@ -863,7 +902,8 @@ async def discover_reserved_payout_receiver(
                             "payout account head regressed or changed"
                         )
                     # A newer pinned account state attests the same last
-                    # transaction. Existing verified coverage is unchanged.
+                    # transaction. Existing verified coverage is
+                    # unchanged.
                     covered = [hash_, lt, seqno, root, file, snapshot]
                 else:
                     anchor = [seqno, root, file, snapshot, hash_, lt]
@@ -937,7 +977,10 @@ async def discover_reserved_payout_receiver(
                         rows = exact.get("transactions")
                         if not isinstance(rows, list) or len(rows) != 1:
                             raise ValueError(
-                                "missing or ambiguous payout predecessor"
+                                
+                                    'missing or ambiguous payout '
+                                    'predecessor'
+                                
                             )
                         row = rows[0]
                         timestamp = unsigned_int(row.get("now"))
@@ -999,7 +1042,10 @@ async def discover_reserved_payout_receiver(
                                 or covered is not None
                             ):
                                 raise ValueError(
-                                    "invalid payout chain genesis or missing covered anchor"
+                                    
+                                        'invalid payout chain genesis '
+                                        'or missing covered anchor'
+                                    
                                 )
                             candidates = next_candidates
                             covered, anchor, cursor = (
@@ -1028,9 +1074,12 @@ async def discover_reserved_payout_receiver(
                     except Exception:
                         if not advanced:
                             raise
-                        # The cursor was derived from a fully verified prior
-                        # row. Retain that exact predecessor even if this row
-                        # is missing, malformed or out of budget; never skip it.
+                        # The cursor was derived from a fully verified
+                        # prior
+                        # row. Retain that exact predecessor even if
+                        # this row
+                        # is missing, malformed or out of budget; never
+                        # skip it.
                         break
 
     except Exception:
@@ -1045,5 +1094,6 @@ async def discover_reserved_payout_receiver(
         "cursor": cursor,
         "candidates": sorted(candidates),
     }
-    # Unresolved commitments remain durable while verified chain progress advances.
+    # Unresolved commitments remain durable while verified chain
+    # progress advances.
     return checkpoint, None
