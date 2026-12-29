@@ -50,8 +50,10 @@ def _global_id_db(global_id: str) -> int:
 
 
 # ПОСТОЯННЫЙ ФАСАД СОВМЕСТИМОСТИ — НЕ ИСПОЛЬЗОВАТЬ В НОВОМ КОДЕ.
-# Денежная логика остаётся в transactions_service; фасад сохранён, потому что
-# удаление этого import seam уже вызывало регрессии. Business owner — только
+# Денежная логика остаётся в transactions_service; фасад сохранён,
+# потому что
+# удаление этого import seam уже вызывало регрессии. Business owner —
+# только
 # canonical десятизначный global_id.
 async def credit_user_from_bank(
     db: AsyncSession,
@@ -75,7 +77,8 @@ async def credit_user_from_bank(
 
 
 # ПОСТОЯННЫЕ АЛИАСЫ СОВМЕСТИМОСТИ — НЕ ИСПОЛЬЗОВАТЬ В НОВОМ КОДЕ.
-# Исторические импорты сохранены для совместимости; новые callers используют
+# Исторические импорты сохранены для совместимости; новые callers
+# используют
 # статусы canonical watcher/reconciliation service.
 STATUS_CREDITED = "credited"
 STATUS_ERROR_SYS = "error_retry"
@@ -269,7 +272,10 @@ async def get_verified_active_wallet(
     global_id: str,
     wallet_id: int,
 ) -> WalletBindingOut | None:
-    """Разрешить выбранный wallet только внутри canonical owner boundary."""
+    (
+        'Разрешить выбранный wallet только внутри canonical owner '
+        'boundary.'
+    )
     row = (
         (
             await crud.read_verified_active_wallet(
@@ -322,7 +328,10 @@ async def _ensure_verified_proof_not_used(
     *,
     proof_payload_hash: str,
 ) -> None:
-    """Запретить replay в 24h security window и освободить stale marker."""
+    (
+        'Запретить replay в 24h security window и освободить stale '
+        'marker.'
+    )
 
     cutoff = utcnow() - WALLET_PROOF_REPLAY_TTL
     await crud.purge_expired_proof_use(
@@ -548,7 +557,10 @@ async def _clear_vip_if_no_wallet_source(
     *,
     global_id: str,
 ) -> bool:
-    """Reconcile all remaining verified wallets against the cached VIP list."""
+    (
+        'Reconcile all remaining verified wallets against the cached '
+        'VIP list.'
+    )
     return bool(
         await vip_history.reconcile_registry_vip_status(
             db,
@@ -577,7 +589,10 @@ async def deactivate_wallet(
     global_id: str,
     wallet_id: int,
 ) -> None:
-    """Compatibility name: explicit detach физически освобождает binding."""
+    (
+        'Compatibility name: explicit detach физически освобождает '
+        'binding.'
+    )
 
     gid = _global_id_db(global_id)
     now = utcnow()
@@ -649,7 +664,8 @@ async def _make_primary_tx(
 
 # -------------------------------------------------------------------
 # ПОСТОЯННЫЙ ФАСАД СОВМЕСТИМОСТИ — НЕ ИСПОЛЬЗОВАТЬ В НОВОМ КОДЕ.
-# Истина подтверждения — payment_reconciliation_service.confirm_payment_intent;
+# Истина подтверждения —
+# payment_reconciliation_service.confirm_payment_intent;
 # этот вход сохранён как совместимый seam после cleanup-регрессий.
 # -------------------------------------------------------------------
 
@@ -702,7 +718,10 @@ async def list_balance_history(
     limit: int,
     next_cursor: str | None,
 ):
-    """Read the canonical transfer ledger without changing its cursor contract."""
+    (
+        'Read the canonical transfer ledger without changing its '
+        'cursor contract.'
+    )
     return await list_user_transfers_desc_cursor(
         db,
         global_id=_global_id_db(global_id),
