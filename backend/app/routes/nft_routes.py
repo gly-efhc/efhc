@@ -6,6 +6,8 @@
 
 from __future__ import annotations
 
+from typing import Annotated
+
 from app.core.config_core import get_settings
 from app.deps import get_db
 from app.identity.nonfinancial_owner import NonFinancialReadOwner
@@ -25,9 +27,11 @@ router = APIRouter(prefix="/nft", tags=["nft"])
 
 @router.get("/has_vip")
 async def has_vip_nft(
-    wallet: str = Query(..., description="TON wallet address"),
-    _owner: NonFinancialReadOwner = Depends(get_nonfinancial_read_owner),
-    db: AsyncSession = Depends(get_db),
+    wallet: Annotated[str, Query(description="TON wallet address")],
+    _owner: Annotated[
+        NonFinancialReadOwner, Depends(get_nonfinancial_read_owner)
+    ],
+    db: Annotated[AsyncSession, Depends(get_db)],
 ) -> dict:
     collection = settings.TON_NFT_COLLECTION
     try:

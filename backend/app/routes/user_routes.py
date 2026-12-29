@@ -11,6 +11,8 @@
 
 from __future__ import annotations
 
+from typing import Annotated
+
 from app.core.logging_core import get_logger
 from app.deps import d8, get_db
 from app.identity.nonfinancial_owner import NonFinancialReadOwner
@@ -57,8 +59,10 @@ async def get_user_profile(
     summary="Профиль текущего пользователя",
 )
 async def get_me(
-    db: AsyncSession = Depends(get_db),
-    owner: NonFinancialReadOwner = Depends(get_nonfinancial_read_owner),
+    db: Annotated[AsyncSession, Depends(get_db)],
+    owner: Annotated[
+        NonFinancialReadOwner, Depends(get_nonfinancial_read_owner)
+    ],
 ) -> UserProfileOut:
     return await get_user_profile(db, global_id=owner.global_id)
 
@@ -69,8 +73,10 @@ async def get_me(
     summary="Сводка по панелям текущего пользователя",
 )
 async def get_my_panels_summary(
-    db: AsyncSession = Depends(get_db),
-    owner: NonFinancialReadOwner = Depends(get_nonfinancial_read_owner),
+    db: Annotated[AsyncSession, Depends(get_db)],
+    owner: Annotated[
+        NonFinancialReadOwner, Depends(get_nonfinancial_read_owner)
+    ],
 ) -> PanelsSummaryOut:
     try:
         s = await svc_panels_summary(db, global_id=owner.global_id)

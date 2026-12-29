@@ -4,6 +4,7 @@ from unittest.mock import AsyncMock
 
 import pytest
 from app.domain.finance.ton_assets import EFHC_VIP_NFT_COLLECTION_ADDRESS
+from app.identity.nonfinancial_owner import NonFinancialReadOwner
 from app.lib.ton_address import to_friendly_ton_address
 from app.routes import nft_routes
 from fastapi import HTTPException
@@ -25,7 +26,11 @@ async def test_has_vip_route_uses_valid_kwargs(monkeypatch):
     )
 
     db = AsyncMock()
-    result = await nft_routes.has_vip_nft(wallet=_wallet(), db=db)
+    result = await nft_routes.has_vip_nft(
+        wallet=_wallet(),
+        _owner=NonFinancialReadOwner(88, None),
+        db=db,
+    )
 
     checker.assert_awaited_once_with(db, wallet_address="0:" + ("11" * 32))
     assert result["collection"] == EFHC_VIP_NFT_COLLECTION_ADDRESS
@@ -42,7 +47,11 @@ async def test_has_vip_route_invalid_wallet_is_400(monkeypatch):
     )
 
     with pytest.raises(HTTPException) as exc:
-        await nft_routes.has_vip_nft(wallet="not-a-ton-address", db=AsyncMock())
+        await nft_routes.has_vip_nft(
+            wallet="not-a-ton-address",
+            _owner=NonFinancialReadOwner(88, None),
+            db=AsyncMock(),
+        )
 
     assert exc.value.status_code == 400
     checker.assert_not_awaited()
