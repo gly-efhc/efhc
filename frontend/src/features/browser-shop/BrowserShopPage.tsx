@@ -31,7 +31,7 @@ import { buildUsdtTransferPlanFromBrowserShopIntent } from "../../lib/ton/browse
 import { USDT_JETTON_MASTER_ADDRESS } from "../../lib/ton/constants";
 import { TonConnectNotDispatchedError } from "../../lib/tonconnect";
 import { buildJettonTransferTonConnectTx, resolveSenderJettonWallet } from "../../lib/ton/jetton-transfer-builder";
-import { GENESIS_JSON_RPC_ENDPOINT, isGenesisTestRuntime, requireGenesisJsonRpcEndpoint } from "../../lib/ton/testnet-guard";
+import { GENESIS_JSON_RPC_ENDPOINT, requireGenesisJsonRpcEndpoint } from "../../lib/ton/testnet-guard";
 import type {
   BrowserShopCatalogItem,
   BrowserShopProfileOrder,
@@ -1249,10 +1249,7 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
       // Resolve the existing common USDT sender wallet before creating a
       // payable order. No reservation is needed for this read-only operation.
       if (method === "USDT") {
-        usdtEndpoint = isGenesisTestRuntime()
-          ? GENESIS_JSON_RPC_ENDPOINT
-          : (publicRuntimeValue("NEXT_PUBLIC_TON_RPC_ENDPOINT")
-            || "https://toncenter.com/api/v2/jsonRPC");
+        usdtEndpoint = publicRuntimeValue("NEXT_PUBLIC_TON_RPC_ENDPOINT") || GENESIS_JSON_RPC_ENDPOINT;
         requireGenesisJsonRpcEndpoint(usdtEndpoint);
         usdtSenderWallet = await resolveSenderJettonWallet({
           endpoint: usdtEndpoint, ownerAddress: expectedAddress, jettonMasterAddress: usdtMaster,

@@ -2,30 +2,27 @@ import React, { useContext, useEffect, useRef, useState } from "react";
 import { useT } from "../../../hooks/useT";
 import { LayoutContext } from "../../Layout";
 import { Address } from "@ton/core/dist/address/Address";
-import { GENESIS_WALLET_CHAIN, isGenesisTestRuntime, TON_TESTNET_CHAIN } from "../../../lib/ton/testnet-guard";
 
 type Props = { address: string; projectTest?: boolean };
 
 type CopyState = "idle" | "copied" | "failed";
 
-export function publicWalletAddress(address: string, projectTest: boolean, testnet: boolean): string | null {
+export function publicWalletAddress(address: string, projectTest: boolean): string | null {
   try {
     const parsed = Address.parse(address);
     if (!Address.isRaw(address)) {
       const friendly = Address.parseFriendly(address);
       // A test-only identity must never be presented as a live mainnet recipient.
-      if (friendly.isTestOnly && !(projectTest || testnet)) return null;
+      if (friendly.isTestOnly && !projectTest) return null;
     }
-    return parsed.toString({ bounceable: false, urlSafe: true, testOnly: projectTest || testnet });
+    return parsed.toString({ bounceable: false, urlSafe: true, testOnly: projectTest });
   } catch {
     return null;
   }
 }
 
 export function WalletAddressVerification({ address, projectTest = false }: Props) {
-  const publicAddress = publicWalletAddress(
-    address, projectTest, isGenesisTestRuntime() && GENESIS_WALLET_CHAIN === TON_TESTNET_CHAIN,
-  );
+  const publicAddress = publicWalletAddress(address, projectTest);
   const t = useT();
   const ctx = useContext(LayoutContext);
   const [copyState, setCopyState] = useState<CopyState>("idle");

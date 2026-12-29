@@ -167,11 +167,9 @@ def canonicalize_configured_ton_network(
     if not isinstance(value, str):
         raise TonProofVerificationError("NETWORK_CONFIG_INVALID")
     network = value.strip().lower()
-    if network not in {"mainnet", "testnet"}:
+    if network != "mainnet":
         raise TonProofVerificationError("NETWORK_CONFIG_INVALID")
-    if network == "mainnet":
-        return "mainnet"
-    return "testnet"
+    return "mainnet"
 
 
 def _decode_base64_strict(

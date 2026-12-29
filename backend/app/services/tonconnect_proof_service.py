@@ -7,6 +7,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import cast
+from urllib.parse import urlsplit
 
 import httpx
 from app.core.config_core import get_settings
@@ -200,13 +201,19 @@ def _candidate_api_bases() -> list[str]:
         [
             "https://tonapi.io/v2",
             "https://toncenter.com/api/v2",
-            "https://testnet.toncenter.com/api/v2",
         ]
     )
     out: list[str] = []
     for item in seq:
         url = item.rstrip("/")
-        if url and url not in out:
+        try:
+            parsed = urlsplit(url)
+        except ValueError:
+            continue
+        if (parsed.scheme == "https" and parsed.hostname
+                and not parsed.username and not parsed.password
+                and "testnet" not in (parsed.hostname + parsed.path).lower()
+                and url not in out):
             out.append(url)
     return out
 

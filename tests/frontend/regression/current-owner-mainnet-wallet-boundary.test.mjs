@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import ts from "typescript";
+import { createRequire } from "node:module";
+import { Address } from "@ton/core";
 
 const source = readFileSync(
   new URL("../../../frontend/src/lib/ton/testnet-guard.ts", import.meta.url),
@@ -21,15 +23,18 @@ function loadGuard(walletNetwork, dataSource = "demo_backend") {
   return mod.exports;
 }
 
-test("default Genesis TEST retains original real testnet boundary", () => {
-  const guard = loadGuard(undefined);
-  assert.equal(guard.GENESIS_WALLET_CHAIN, "-3");
-  guard.requireGenesisWalletNetwork("-3");
-  guard.requireGenesisTransactionNetwork("-3", "-3");
-  guard.requireGenesisJsonRpcEndpoint(guard.TON_TESTNET_JSON_RPC_ENDPOINT);
-  assert.throws(() => guard.requireGenesisWalletNetwork("-239"));
-  assert.throws(() => guard.requireGenesisTransactionNetwork("-239", "-3"));
-  assert.throws(() => guard.requireGenesisJsonRpcEndpoint(guard.TON_MAINNET_JSON_RPC_ENDPOINT));
+test("all environments select Mainnet for every default or stale TEST data source", () => {
+  for (const dataSource of [undefined, "production", "demo_backend"]) {
+    const guard = loadGuard(undefined, dataSource);
+    assert.equal(guard.GENESIS_WALLET_CHAIN, "-239");
+    guard.requireGenesisWalletNetwork("-239");
+    guard.requireGenesisTransactionNetwork("-239", "-239");
+    guard.requireGenesisJsonRpcEndpoint(guard.TON_MAINNET_JSON_RPC_ENDPOINT);
+    assert.throws(() => guard.requireGenesisWalletNetwork("-3"));
+    assert.throws(() => guard.requireGenesisTransactionNetwork("-3", "-239"));
+    assert.throws(() => guard.requireGenesisTransactionNetwork("-239", "-3"));
+    assert.throws(() => guard.requireGenesisJsonRpcEndpoint(guard.TON_TESTNET_JSON_RPC_ENDPOINT));
+  }
 });
 
 test("VPS production uses mainnet even without a build override and rejects testnet", () => {
@@ -59,10 +64,14 @@ test("OWNER mainnet wallet signing and RPC require exact mainnet chain", () => {
   assert.throws(() => guard.requireGenesisJsonRpcEndpoint("https://toncenter.com.evil.example/api/v" + "2/jsonRPC"));
 });
 
-test("unrecognized override fails closed to testnet, no mixed signing", () => {
-  const guard = loadGuard("random-mainnet-like");
-  assert.equal(guard.GENESIS_WALLET_CHAIN, "-3");
-  assert.throws(() => guard.requireGenesisWalletNetwork("-239"));
+test("invalid or Testnet override cannot select a Testnet wallet", () => {
+  for (const override of ["random-mainnet-like", "testnet", "-3", ""]) {
+    const guard = loadGuard(override);
+    assert.equal(guard.GENESIS_WALLET_CHAIN, "-239");
+    assert.throws(() => guard.requireGenesisWalletNetwork("-3"));
+    assert.throws(() => guard.requireGenesisTransactionNetwork("-3", "-239"));
+    assert.throws(() => guard.requireGenesisJsonRpcEndpoint(guard.TON_TESTNET_JSON_RPC_ENDPOINT));
+  }
 });
 
 test("official adapter uses one selected chain without a second wallet protocol", () => {
@@ -135,8 +144,9 @@ test("Jetton send uses the exact wallet network, independent of Genesis TEST dat
     feeMessageTonAmount: "50000000",
   };
   for (const [walletNetwork, expectedNetwork] of [
-    [undefined, "-3"],
+    [undefined, "-239"],
     ["mainnet", "-239"],
+    ["testnet", "-239"],
   ]) {
     const networkPolicy = loadGuard(walletNetwork, "demo_backend");
     const fakeRequire = (name) => {
@@ -164,4 +174,21 @@ test("direct EFHC deposit reads transfer metadata without monetary POST", () => 
   );
   assert.match(source, /apiRequest<unknown>\("\/deposit\/direct-open", "GET"\)/);
   assert.doesNotMatch(source, /apiRequest<unknown>\("\/deposit\/direct-open", "POST"\)/);
+});
+
+
+test("wire normalization rejects Testnet chain and test-only destination before signing", () => {
+  const normalizeSource = readFileSync(new URL("../../../frontend/src/lib/ton/tonconnect-normalize.ts", import.meta.url), "utf8");
+  const compiled = ts.transpileModule(normalizeSource, {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+  }).outputText;
+  const mod = { exports: {} };
+  new Function("module", "exports", "require", compiled)(mod, mod.exports, createRequire(import.meta.url));
+  const account = Address.parseRaw("0:" + "ab".repeat(32));
+  const destination = account.toString({ bounceable:true, urlSafe:true, testOnly:false });
+  const rejected = account.toString({ bounceable:true, urlSafe:true, testOnly:true });
+  const tx = { validUntil: 1800000000, network: "-239", messages: [{ address: destination, amount: "1" }] };
+  assert.equal(mod.exports.normalizeTonConnectTx(tx).network, "-239");
+  assert.equal(mod.exports.normalizeTonConnectTx({...tx, network:"-3"}), null);
+  assert.equal(mod.exports.normalizeTonConnectTx({...tx, messages:[{address:rejected,amount:"1"}]}), null);
 });

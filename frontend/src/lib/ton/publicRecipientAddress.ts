@@ -1,11 +1,10 @@
 import { Address } from "@ton/core/dist/address/Address";
-import { GENESIS_WALLET_CHAIN, TON_TESTNET_CHAIN } from "./testnet-guard";
 
 /** Public presentation for a TON recipient. Never substitute another account
  * or change the raw identity used for API, authorization or settlement. */
 export function publicRecipientAddress(address: string): string | null {
   const value = address.trim();
-  const testOnly = GENESIS_WALLET_CHAIN === TON_TESTNET_CHAIN;
+  const testOnly = false;
   if (!value) return null;
 
   try {

@@ -76,11 +76,10 @@ async def test_redirect_is_rejected_before_following():
         await _reject_redirect(Mock(), Mock(), Mock())
 
 
-@pytest.mark.parametrize("network,network_id", [
-    ("mainnet", -239), ("testnet", -3),
-])
-def test_network_mapping(network, network_id):
-    assert _network_id(network) == network_id
+def test_network_mapping_is_mainnet_only():
+    assert _network_id("mainnet") == -239
+    with pytest.raises(ValueError):
+        _network_id("testnet")
 
 
 def test_unknown_network_is_rejected():
@@ -110,7 +109,10 @@ def _scope(provider="tonapi", capability="native", network="mainnet"):
 
 
 def test_progress_scope_separation_and_capacity():
-    scopes = [_scope(), _scope("toncenter"), _scope(capability="jetton"), _scope(network="testnet")]
+    scopes = [_scope(), _scope("toncenter"), _scope(capability="jetton"),
+              ProviderScope("mainnet", "tonapi", "0:" + "b" * 64, "native")]
+    with pytest.raises(ValueError):
+        _scope(network="testnet")
     assert len({s.key for s in scopes}) == 4
     assert all(len(s.key) <= 128 for s in scopes)
     assert scopes[0].advisory_keys != scopes[1].advisory_keys

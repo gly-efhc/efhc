@@ -89,7 +89,7 @@ def test_runtime_uses_two_sdk_readers_and_separate_credentials(monkeypatch, tona
     from types import SimpleNamespace
     from unittest.mock import Mock
 
-    settings = SimpleNamespace(TON_NETWORK="testnet", TON_API_KEY=tonapi_key,
+    settings = SimpleNamespace(TON_NETWORK="mainnet", TON_API_KEY=tonapi_key,
                                TONCENTER_API_KEY=center_key)
     monkeypatch.setattr(ton_sdk_incoming, "get_settings", lambda: settings)
     first, second = Mock(), Mock()
@@ -98,8 +98,8 @@ def test_runtime_uses_two_sdk_readers_and_separate_credentials(monkeypatch, tona
     budget = ProviderPassBudget.start()
     assert ton_sdk_incoming.open_provider_reader("tonapi", budget=budget) is first.return_value
     assert ton_sdk_incoming.open_provider_reader("toncenter", budget=budget) is second.return_value
-    first.assert_called_once_with(network="testnet", api_key=tonapi_key, budget=budget)
-    second.assert_called_once_with(network="testnet", api_key=center_key, budget=budget)
+    first.assert_called_once_with(network="mainnet", api_key=tonapi_key, budget=budget)
+    second.assert_called_once_with(network="mainnet", api_key=center_key, budget=budget)
 
 
 @pytest.mark.asyncio

@@ -43,7 +43,7 @@ export function createDirectDepositReview(args: {
     || !args.metadata.jetton_master_address
     || !/^EFHC:GID:\d{10}$/.test(args.metadata.forward_payload_text)
     || !Number.isSafeInteger(args.tx.validUntil)
-    || (args.tx.network !== "-239" && args.tx.network !== "-3")) {
+    || args.tx.network !== "-239") {
     throw new Error("DIRECT_DEPOSIT_REVIEW_INVALID");
   }
   const attachedTon = formatNanoTon(message.amount);
@@ -60,7 +60,7 @@ export function createDirectDepositReview(args: {
     memo: args.metadata.forward_payload_text,
     attachedTon,
     forwardedTon,
-    network: args.tx.network === "-239" ? "TON Mainnet" : "TON Testnet",
+    network: "TON Mainnet",
     expiresAt: args.tx.validUntil,
   };
 }

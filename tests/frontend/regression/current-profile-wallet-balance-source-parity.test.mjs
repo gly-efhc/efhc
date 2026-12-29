@@ -306,7 +306,7 @@ test("wallet card displays and copies the identical TON user-friendly address", 
   const primary = file("../../../frontend/src/components/profile/wallet/WalletPrimaryCard.tsx");
   assert.match(address, /Address\.parse\(address\)/);
   assert.match(address, /Address\.parseFriendly\(address\)/);
-  assert.match(address, /bounceable: false, urlSafe: true, testOnly: projectTest \|\| testnet/);
+  assert.match(address, /bounceable: false, urlSafe: true, testOnly: projectTest/);
   assert.match(address, /writeText\(publicAddress\)/);
   assert.match(address, /<code>\{publicAddress \?\? "—"\}<\/code>/);
   assert.match(address, /disabled=\{!publicAddress\}/);

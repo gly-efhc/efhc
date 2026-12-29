@@ -627,6 +627,8 @@ def build_tonconnect_tx(
     valid_until: int | None = None,
 ) -> dict[str, Any] | None:
     """Собрать TonConnect transaction из server-owned atomic intent truth."""
+    if S.TON_NETWORK != TON_MAINNET:
+        raise ValueError("TON_MAINNET_REQUIRED")
     asset_u = str(asset or "TON").upper()
     if valid_until is None:
         ttl_sec = _ttl_minutes() * 60
@@ -644,7 +646,7 @@ def build_tonconnect_tx(
     if asset_u == "TON":
         return {
             "validUntil": int(valid_until),
-            "network": TON_MAINNET_CHAIN_ID if S.TON_NETWORK == TON_MAINNET else "-3",
+            "network": TON_MAINNET_CHAIN_ID,
             "messages": [{
                 "address": str(to_address or "").strip(),
                 "amount": str(external.atomic),
