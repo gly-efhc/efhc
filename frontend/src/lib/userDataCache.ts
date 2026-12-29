@@ -1,6 +1,7 @@
 import type { QueryClient, QueryKey } from "@tanstack/react-query";
 import { syncSnapshotSchema } from "../services/snapshot.service";
 import { balanceHistoryItemSchema } from "../services/profile.service";
+import { myPlusTopSchema, topPageSchema } from "../services/ranks.service";
 import { WithdrawPageResponseSchema } from "./api/generated/economicUserSeamValidators";
 import { windowStateStorage } from "./windowState";
 
@@ -28,6 +29,30 @@ function memoryDisplayFor(key: QueryKey, owner: string | null): boolean {
   return scope === "browser-shop" && (section === "bootstrap" || section === "profile") && key[3] === owner;
 }
 
+/** Rank pages are restored only in the actual parsed API shape, never raw disk JSON. */
+function normalizeRankEntry(entry: Entry): Entry | null {
+  if (!Array.isArray(entry?.key)) return null;
+  if (entry.key[0] !== "ranks") return entry;
+  if (entry.key.length !== 3) return null;
+  if (entry.key[2] === "my-plus-top") {
+    const parsed = myPlusTopSchema.safeParse(entry.data);
+    return parsed.success && parsed.data.me.global_id === entry.key[1]
+      ? {...entry, data: parsed.data} : null;
+  }
+  if (entry.key[2] !== "top" || !entry.data || typeof entry.data !== "object") return null;
+  const {pages, pageParams} = entry.data as {pages?: unknown; pageParams?: unknown};
+  if (!Array.isArray(pages) || !Array.isArray(pageParams) || !pages.length ||
+      pages.length !== pageParams.length ||
+      !pageParams.every(value => value === null || (typeof value === "string" && value.length > 0))) return null;
+  const parsedPages = [];
+  for (const page of pages) {
+    const parsed = topPageSchema.safeParse(page);
+    if (!parsed.success) return null;
+    parsedPages.push(parsed.data);
+  }
+  return {...entry, data: {pages: parsedPages, pageParams}};
+}
+
 /** Only restore confirmed withdrawal reads in the format consumed by their query hooks. */
 function restorableEntry(entry: Entry): boolean {
   if (!Array.isArray(entry?.key) || !userKey(entry.key)) return false;
@@ -50,7 +75,8 @@ function decode(raw: string | null): Cache {
       // age-based eviction of personal data was explicitly withdrawn.
       return {
       owner: value.owner,
-      entries: value.entries.filter((e: Entry) => restorableEntry(e) && e.key[1] === value.owner && e.data !== undefined && Number.isFinite(e.updatedAt))
+      entries: value.entries.map((e: Entry) => normalizeRankEntry(e))
+        .filter((e: Entry | null): e is Entry => e !== null && restorableEntry(e) && e.key[1] === value.owner && e.data !== undefined && Number.isFinite(e.updatedAt))
         .filter((e: Entry) => e.key[0] !== "syncSnapshot" || (syncSnapshotSchema.safeParse(e.data).success && (e.data as {profile: {global_id: string}}).profile.global_id === value.owner)),
       };
     }
@@ -98,9 +124,10 @@ export function startUserDataPersistence(client: QueryClient) {
     if (!query || !userKey(query.queryKey) || query.queryKey[1] !== cache.owner) return;
     // A rejected refetch still contains the last confirmed data.
     if (query.state.data === undefined) return;
-    if (!restorableEntry({key: query.queryKey, data: query.state.data, updatedAt: query.state.dataUpdatedAt})) return;
+    const entry = normalizeRankEntry({key: query.queryKey, data: query.state.data, updatedAt: query.state.dataUpdatedAt});
+    if (!entry || !restorableEntry(entry)) return;
     const key = JSON.stringify(query.queryKey);
-    cache.entries = [{key: query.queryKey, data: query.state.data, updatedAt: query.state.dataUpdatedAt}, ...cache.entries.filter(e => JSON.stringify(e.key) !== key)];
+    cache.entries = [entry, ...cache.entries.filter(e => JSON.stringify(e.key) !== key)];
     persist(cache);
   });
 }
