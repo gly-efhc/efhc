@@ -113,3 +113,24 @@ test("Admin bonus total visibility is independent of the percentage denominator"
  assert.match(panel,/!props\.visibleSources\.total && !visibleRows\.length/);
  assert.match(hook,/auth\.status === "authenticated" \? auth\.context\?\.global_id/);
 });
+
+
+test("ADMIN home renders the 16 OWNER modules in the approved eight-row order",()=>{
+ const page=read("pages/admin/index.tsx");
+ const definition=page.match(/const ADMIN_MODULES: AdminAppItem\[\] = (\[[\s\S]*?\]);/);
+ assert.ok(definition,"Admin module array");
+ const rows=JSON.parse(runInNewContext("JSON.stringify("+definition[1]+")"));
+ const actual=Array.from({length:8},(_,i)=>rows.slice(i*2,i*2+2).map(({href,label,category})=>[href,label,category]));
+ assert.equal(rows.length,16);
+ assert.deepEqual(actual,[[["/admin/users","Пользователи","finance"],["/admin/bank","Банк EFHC","finance"]],[["/admin/withdrawals","Выплаты","finance"],["/admin/vip-nft","Выдача VIP NFT","commerce"]],[["/admin/shop","Магазин","commerce"],["/admin/tasks","Задания","engagement"]],[["/admin/ads","Рекламные сервисы","engagement"],["/admin/hub","Центр ссылок","engagement"]],[["/admin/referrals","Рефералы","engagement"],["/admin/panels","Панели","analytics"]],[["/admin/efhc-deposits","Входящие платежи EFHC","finance"],["/admin/bonuses","Аналитика бонусов","analytics"]],[["/admin/reports","Отчёты и журналы","analytics"],["/admin/shop?module=orders","Аналитика заказов","commerce"]],[["/admin/system","Система и диагностика","system"],["/admin/api-workbench","Admin API Workbench","system"]]]);
+ assert.match(page,/<AdminAppButtonGrid items=\{ADMIN_MODULES\} \/>/);
+});
+
+
+test("ADM-00 bank chart percentages are entirely warm white while amounts retain split decimals",()=>{
+ const page=read("pages/admin/index.tsx"),css=read("styles/admin-primitives.css");
+ assert.match(page,/<b>\{facts\.bank_metrics_ready === "1" \? bankPercentLabel\(chart\.percent\) : "—"\}<\/b>/);
+ assert.match(page,/<strong[^>]*><AdminDecimalText value=\{facts\.bank_metrics_ready === "1" \? formatD8ToHuman\(chart\.amount/);
+ const rule=css.split('.efhc-independent-shell[data-interface-app-mode="admin"] .efhc-admin-shell[data-admin-page-marker="ADM-00"] .efhc-admin-home-bank-charts article > b {')[1]?.split("}")[0];
+ assert.ok(rule);assert.match(rule,/color:#fff8e8;/);
+});
