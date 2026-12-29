@@ -890,6 +890,20 @@ async def has_task_bonus_history(db: AsyncSession, *, global_id: int, task_code:
     ))))
 
 
+async def read_partner_attempt_owner(
+    db: AsyncSession, submission_id: int,
+):
+    query = select(
+        TaskSubmission.task_id, TaskSubmission.global_id,
+        TaskSubmission.proof_text, TaskSubmission.proof_url,
+        Task.code, Task.type, Task.meta, Task.bonus_efhc,
+        Task.active, Task.limit_per_user,
+    ).join(Task, Task.id == TaskSubmission.task_id).where(
+        TaskSubmission.id == int(submission_id),
+    )
+    return (await db.execute(query)).one_or_none()
+
+
 async def read_owner_submission_for_update(db: AsyncSession, *, task_id: int, global_id: int):
     q = (
         select(TaskSubmission)

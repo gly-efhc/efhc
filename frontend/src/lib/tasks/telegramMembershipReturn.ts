@@ -54,3 +54,37 @@ export function websiteVisitOpenUrl(origin: string, ticket: string): string {
   url.hash = ticket;
   return url.toString();
 }
+
+
+export function createOwnerTaskRun() {
+  type Run = { owner: string; code: string };
+  let active: Run | null = null;
+  return {
+    start(owner: string, code: string): Run | null {
+      if (active?.owner === owner) return null;
+      active = {owner, code};
+      return active;
+    },
+    isCurrent(run: Run, owner: string | null): boolean { return active === run && run.owner === owner; },
+    finish(run: Run): void { if (active === run) active = null; },
+  };
+}
+
+export function partnerLaunchTarget(target: string, launch: string, kind: string): URL {
+  const configured = new URL(target), url = new URL(launch);
+  if (configured.protocol !== "https:" || url.protocol !== "https:" ||
+      configured.username || configured.password || url.username || url.password ||
+      configured.origin !== url.origin || configured.pathname !== url.pathname || configured.hash !== url.hash) {
+    throw new Error("INVALID_PARTNER_TARGET");
+  }
+  const telegram = ["t.me", "www.t.me"].includes(url.hostname);
+  const key = kind === "partner_bot" ? "start" : telegram ? "startapp" : "efhc_attempt";
+  if (kind === "partner_bot" && !telegram) throw new Error("INVALID_PARTNER_TARGET");
+  const values = url.searchParams.getAll(key);
+  if (configured.searchParams.has(key) || values.length !== 1 ||
+      !/^a[1-9][0-9]{0,18}_[A-Za-z0-9_-]{43}$/.test(values[0])) throw new Error("INVALID_PARTNER_TARGET");
+  const remaining = new URLSearchParams(url.search);
+  remaining.delete(key);
+  if (remaining.toString() !== configured.searchParams.toString()) throw new Error("INVALID_PARTNER_TARGET");
+  return url;
+}

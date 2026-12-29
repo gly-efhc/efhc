@@ -141,3 +141,38 @@ test("A one-time website redirect uses only the issued opaque ticket, consumed o
   assert.match(page,/void claim\(item, ticket\)/);
   assert.match(page,/confirmedMembership\.taskIds\.has\(item\.id\)/);
 });
+
+
+test("All partner launches preserve configured origin and action; actual ad guard rejects duplicate and stale owners", () => {
+  const helper=runTestCommonJs(compileTestSource(readFileSync(new URL("src/lib/tasks/telegramMembershipReturn.ts",root),"utf8")), {URL, URLSearchParams});
+  const attempt="a123_"+"Z".repeat(43);
+  for (const [kind,target,parameter] of [
+    ["partner_webapp","https://example.org/app?q=1","efhc_attempt"],
+    ["partner_webapp","https://t.me/fixture_bot/app","startapp"],
+    ["partner_bot","https://t.me/fixture_bot","start"],
+  ]) {
+    const launch=new URL(target);
+    launch.searchParams.set(parameter,attempt);
+    assert.equal(helper.partnerLaunchTarget(target,launch.toString(),kind).searchParams.get(parameter),attempt);
+    assert.throws(()=>helper.partnerLaunchTarget(target,"https://evil.example/app?"+parameter+"="+attempt,kind));
+    launch.searchParams.set("forged","true");
+    assert.throws(()=>helper.partnerLaunchTarget(target,launch.toString(),kind));
+  }
+  const guard=helper.createOwnerTaskRun();
+  const first=guard.start("owner-1","adsgram-task");
+  assert.ok(first);
+  assert.equal(guard.start("owner-1","adsgram-task"),null);
+  assert.equal(guard.start("owner-1","different-task"),null);
+  const next=guard.start("owner-2","adsgram-task");
+  assert.ok(next && guard.isCurrent(next,"owner-2"));
+  assert.equal(guard.isCurrent(first,"owner-2"),false);
+  guard.finish(first);
+  assert.equal(guard.isCurrent(next,"owner-2"),true);
+  guard.finish(next);
+  assert.ok(guard.start("owner-2","adsgram-task"));
+  const page=readFileSync(new URL("src/pages/tasks.tsx",root),"utf8");
+  assert.match(page,/await startPartnerTask\(item\.id\)/);
+  assert.match(page,/if \(isPartnerTask\(item\)\) \{ void refreshPartnerConfirmation\(item\)/);
+  assert.match(page,/markMembershipCompleted\(owner, item\.id\)/);
+  assert.match(page,/adRun\.current\.start\(owner, item\.code\)/);
+});

@@ -135,3 +135,10 @@ export async function finishBuiltinTimerAd(
   );
   return AdCallbackResponseSchema.parse(raw);
 }
+
+
+const PartnerTaskStartSchema = z.object({launch_url: z.string().url(), expires_at: z.number().int().positive()});
+export async function startPartnerTask(taskId: DbId): Promise<z.infer<typeof PartnerTaskStartSchema>> {
+  const raw = await apiRequest<unknown>("/tasks/partner/start", "POST", {body: {task_id: taskId}});
+  return PartnerTaskStartSchema.parse(raw);
+}

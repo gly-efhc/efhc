@@ -80,6 +80,8 @@ type FormState = {
   bonusEfhc: string;
   totalLimit: string;
   targetUrl: string;
+  partnerId: string;
+  partnerPublicKey: string;
   audienceLanguages: string[] | null;
   adPrimaryProvider: string;
   adDailyLimit: string;
@@ -94,6 +96,8 @@ const EMPTY_FORM: FormState = {
   bonusEfhc: "0.01000000",
   totalLimit: "",
   targetUrl: "",
+  partnerId: "",
+  partnerPublicKey: "",
   audienceLanguages: [],
   adPrimaryProvider: "",
   adDailyLimit: "10",
@@ -186,6 +190,8 @@ function formFromTask(task: AdminTaskEditorItem): FormState {
     bonusEfhc: task.bonus_efhc,
     totalLimit: task.total_limit == null ? "" : String(task.total_limit),
     targetUrl: taskTemplateTarget(task.meta),
+    partnerId: String(record(task.meta?.partner_proof).partner_id || ""),
+    partnerPublicKey: String(record(task.meta?.partner_proof).ed25519_public_key || ""),
     audienceLanguages: telegramTaskAudience(task.meta),
     adPrimaryProvider: String(ads.primary_provider || ""),
     adDailyLimit: String(ads.daily_limit ?? 10),
@@ -295,6 +301,7 @@ export function AdminTasksEditorPanel(props: Props) {
   const exactLegacyTemplate = Boolean(props.mode === "edit" && props.task && taskTemplate && !taskTemplateForRecord(props.task.kind, props.task.meta));
   const legacyTask = Boolean(props.mode === "edit" && props.task && !taskTemplate);
   const isAdTask = selectedTemplate.advertising;
+  const isPartner = selectedTemplate.id === "partner_webapp" || selectedTemplate.id === "partner_bot";
 
   function update<K extends keyof FormState>(key: K, value: FormState[K]): void {
     setForm((current) => ({ ...current, [key]: value }));
@@ -354,6 +361,14 @@ export function AdminTasksEditorPanel(props: Props) {
           ? "open_webapp"
           : "start_bot",
     };
+    if (template.id === "partner_webapp" || template.id === "partner_bot") {
+      const partnerId = form.partnerId.trim();
+      const publicKey = form.partnerPublicKey.trim().toLowerCase();
+      if (!/^[A-Za-z0-9_-]{1,64}$/.test(partnerId) || !/^[0-9a-f]{64}$/.test(publicKey)) {
+        throw new Error("Укажите идентификатор партнёра и его публичный ключ Ed25519 (64 шестнадцатеричных символа).");
+      }
+      meta.partner_proof = {partner_id: partnerId, ed25519_public_key: publicKey};
+    }
     return meta;
   }
 
@@ -408,7 +423,7 @@ export function AdminTasksEditorPanel(props: Props) {
     }
     const changedConfig = selectedTemplate.advertising
       ? (["adPrimaryProvider", "adDailyLimit"] as const).some(key => form[key] !== original[key])
-      : form.targetUrl !== original.targetUrl ||
+      : form.targetUrl !== original.targetUrl || form.partnerId !== original.partnerId || form.partnerPublicKey !== original.partnerPublicKey ||
         JSON.stringify(form.audienceLanguages) !== JSON.stringify(original.audienceLanguages) ||
         (selectedTemplate.id === "telegram_join" && Boolean(form.targetUrl.trim()) && !Array.isArray(task.meta?.audience_languages));
     if (changedConfig) {
@@ -420,6 +435,7 @@ export function AdminTasksEditorPanel(props: Props) {
         meta.ads = ads;
       } else {
         meta.automatic = { ...record(existing.automatic), ...record(configured.automatic) };
+        if (configured.partner_proof) { meta.partner_proof = configured.partner_proof; meta.template = configured.template; }
         if (Array.isArray(configured.channels)) {
           const additional = Array.isArray(existing.channels) ? existing.channels.slice(1) : [];
           meta.channels = [...configured.channels, ...additional];
@@ -519,6 +535,18 @@ export function AdminTasksEditorPanel(props: Props) {
                 <span>{selectedTemplate.targetLabel}</span>
                 <input className={fieldClass()} value={form.targetUrl} onChange={(event) => update("targetUrl", event.target.value)} placeholder={selectedTemplate.targetPlaceholder || ""} />
               </label>
+              {isPartner ? (
+                <>
+                  <label className="grid min-w-0 gap-1">
+                    <span>Идентификатор партнёра</span>
+                    <input className={fieldClass()} value={form.partnerId} onChange={(event) => update("partnerId", event.target.value)} />
+                  </label>
+                  <label className="grid min-w-0 gap-1 sm:col-span-2">
+                    <span>Публичный ключ Ed25519</span>
+                    <input className={fieldClass()} value={form.partnerPublicKey} onChange={(event) => update("partnerPublicKey", event.target.value)} autoComplete="off" spellCheck={false} />
+                  </label>
+                </>
+              ) : null}
               {selectedTemplate.id === "telegram_join" ? (
                 <div className="grid min-w-0 gap-1">
                   <span>Языки аудитории</span>

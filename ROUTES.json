@@ -544,6 +544,12 @@
     "/tasks/my": [
       "GET"
     ],
+    "/tasks/partner/callback": [
+      "POST"
+    ],
+    "/tasks/partner/start": [
+      "POST"
+    ],
     "/tasks/visit/open": [
       "GET"
     ],

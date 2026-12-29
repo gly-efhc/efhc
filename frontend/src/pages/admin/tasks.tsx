@@ -210,7 +210,8 @@ export default function AdminTasksPage() {
         if (template) {
           const verifiedTelegram = template.id === "telegram_join" && telegramTaskAudience(task.meta) !== null;
           const verifiedWebsite = template.id === "website_visit"; // exact target validated by server on activation
-          if (!template.advertising && !verifiedTelegram && !verifiedWebsite) {
+          const verifiedPartner = template.id === "partner_webapp" || template.id === "partner_bot"; // exact signing configuration validated by server
+          if (!template.advertising && !verifiedTelegram && !verifiedWebsite && !verifiedPartner) {
             throw new Error("Включить задание пока нельзя: текущий сервер не публикует маршрут завершения и проверки для этого шаблона.");
           }
           if (template.advertising) {

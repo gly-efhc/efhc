@@ -389,11 +389,9 @@ def _candidate_codes(
     if test_mode and bool(getattr(settings, "ADS_BUILTIN_TIMER_ENABLED", False)):
         production.append("builtin_timer")
     if policy.primary_provider:
-        result = [policy.primary_provider] if policy.primary_provider in production else []
-        if policy.fallback_enabled:
-            result.extend(code for code in production if code != policy.primary_provider)
-        return result
-    return production
+        return [policy.primary_provider] if policy.primary_provider in production else []
+    # No configured primary means no earning provider, not mediation.
+    return ["builtin_timer"] if test_mode and "builtin_timer" in production else []
 
 
 
@@ -482,6 +480,8 @@ async def create_session(
     gid_db = global_id_to_database(gid)
     await _rate_limit_session_creation(db, gid_db=gid_db)
     policy = await _load_task_policy(db, task_code)
+    if not policy.primary_provider and not test_mode:
+        raise AdManagerError("NOT_CONFIGURED", status_code=409)
     await _record_attempt_and_check_limit(
         db,
         gid_db=gid_db,
