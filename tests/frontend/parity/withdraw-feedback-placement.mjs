@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 
 export async function verifyWithdrawFeedback({browser,base,settingsKey,ownerCacheKey}){
  const origin=new URL(base).origin;
- for(const [variant,ct,balance] of [["WD-01","CT-03","20.00000000"],["WD-24","CT-02","20.00000000"],["WD-25","CT-03","20.00000000"],["WD-01","CT-03","2.00000000"],["WD-01","CT-03","0.00000000"]]){
+ for(const [variant,ct,balance,appearanceOnly] of [["WD-01","CT-03","20.00000000"],["WD-24","CT-02","20.00000000"],["WD-25","CT-03","20.00000000"],["WD-01","CT-03","2.00000000"],["WD-01","CT-03","0.00000000"],...["CT-01","CT-04","CT-05","CT-06","CT-07","CT-08","CT-09","CT-10"].map(ct=>["WD-01",ct,"20.00000000",true])]){
   const c=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"block"});
   try{
    await c.route("**/*",r=>new URL(r.request().url()).origin===origin&&["GET","HEAD"].includes(r.request().method())?r.continue():r.abort());
@@ -22,6 +22,22 @@ export async function verifyWithdrawFeedback({browser,base,settingsKey,ownerCach
    const input=page.locator("[data-withdraw-amount-input]");
    await input.waitFor({state:"visible"});
    await page.waitForFunction(({variant,ct,balance})=>document.documentElement.dataset.colorThemeId===ct && document.querySelector(".efhc-withdraw-shell")?.dataset.wd===(variant==="WD-25"?"WD-21":"WD-01") && ((variant==="WD-24")===(document.documentElement.dataset.userSquarePage==="true"))&&document.querySelector("[data-header-balance-value]")?.dataset.headerBalanceValue===balance,{variant,ct,balance});
+   const material=()=>input.evaluate(el=>{
+    const scope=el.closest(".efhc-withdraw-shell"),button=scope.querySelector('[data-withdraw-action="create"]'),csv=scope.querySelector('[data-history-export="csv-server-side"]');
+    const style=getComputedStyle(el),rect=el.getBoundingClientRect();
+    return {radius:style.borderRadius,buttonRadius:getComputedStyle(button).borderRadius,csvRadius:getComputedStyle(csv).borderRadius,outline:style.outlineStyle,shadow:style.boxShadow,background:style.backgroundColor,border:style.borderTopColor,width:rect.width,height:rect.height};
+   });
+   const normal=await material();
+   assert.equal(normal.radius,normal.csvRadius,ct+" amount radius");
+   assert.equal(normal.buttonRadius,normal.csvRadius,ct+" create radius");
+   await input.focus();
+   await input.fill("10");
+   const editing=await material();
+   assert.equal(editing.outline,"none",ct+" no extra outline");
+   assert.equal(editing.shadow,"none",ct+" no focus glow");
+   assert.deepEqual(editing,normal,ct+" input material and geometry unchanged");
+   await input.blur();
+   if(appearanceOnly)continue;
    for(const width of [320,390]){
     await page.setViewportSize({width,height:844});
     const read=()=>page.locator(".efhc-withdraw-create-card").evaluate(el=>{
@@ -45,5 +61,5 @@ export async function verifyWithdrawFeedback({browser,base,settingsKey,ownerCach
    }
   }finally{await c.close();}
  }
- console.log("WITHDRAW_FEEDBACK_PASS cases=120 no_write=true");
+ console.log("WITHDRAW_FEEDBACK_PASS cases=120 appearance_themes=10 no_write=true");
 }
