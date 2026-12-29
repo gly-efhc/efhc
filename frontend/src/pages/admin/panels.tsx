@@ -517,7 +517,7 @@ export default function AdminPanelsPage() {
         </div>
         {exportError ? <div role="alert" data-admin-feedback="error" className="text-sm">{exportError}</div> : null}
       </AdminSectionCard>
-      <Modal open={Boolean(decision)} title={decision?.activate ? "Повторная активация" : "Защитная деактивация"} closeDisabled={operationPending}
+      <Modal surface="admin-centered" open={Boolean(decision)} title={decision?.activate ? "Повторная активация" : "Защитная деактивация"} closeDisabled={operationPending}
         onClose={() => { if (!operationLock.current) { setDecision(null); setDecisionError(""); } }}>
         {decision ? <div className="grid gap-3 min-w-0" data-admin-primitive="modal" data-admin-panel-lifecycle-confirmation>
           <div className="grid gap-1 text-sm">

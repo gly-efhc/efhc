@@ -129,7 +129,7 @@ export function Modal(
     closeDisabled?: boolean;
     portalColorThemeId?: ColorThemeId;
     referenceLayout?: "deposit" | "settings";
-    surface?: "withdraw-ad" | "confirmation" | "profile-settings" | "admin-select" | "task-ad" | "admin-withdraw-decision" | "admin-bank-functions" | "admin-task-create";
+    surface?: "withdraw-ad" | "confirmation" | "profile-settings" | "admin-select" | "task-ad" | "admin-withdraw-decision" | "admin-bank-functions" | "admin-task-create" | "admin-centered";
     confirmationStyle?: "user" | "user-exchange" | "user-panels";
     confirmationPurpose?: "withdraw-create";
     sheetHeight?: number;
