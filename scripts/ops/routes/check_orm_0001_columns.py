@@ -33,7 +33,6 @@ CRITICAL_COLUMNS = [
     ("efhc_core", "users", "available_kwh"),
     ("efhc_core", "users", "total_generated_kwh"),
     ("efhc_core", "users", "rank_position"),
-    ("efhc_core", "users", "rank_score_kwh"),
     ("efhc_core", "users", "rank_calculated_at"),
     ("efhc_core", "users", "exchanged_kwh_total"),
     ("efhc_core", "users", "is_vip"),
@@ -82,6 +81,13 @@ CRITICAL_COLUMNS = [
     ("efhc_core", "task_bonus_log", "amount_bonus_efhc"),
     ("efhc_core", "user_tasks_status", "task_code"),
     ("efhc_core", "task_complete_lock", "credited"),
+]
+
+# Ranking now uses the canonical generation total and persisted rank position.
+# A historical TEST column may still exist, but the clean source must not
+# reintroduce it into either ORM or the frozen sole release revision.
+RETIRED_RELEASE_COLUMNS = [
+    ("efhc_core", "users", "rank_score_kwh"),
 ]
 
 
@@ -154,6 +160,14 @@ def main() -> int:
         if column not in frozen_columns.get(table, set()):
             missing_frozen.append(f"{schema}.{table}.{column}")
 
+    unexpected_model = []
+    unexpected_frozen = []
+    for schema, table, column in RETIRED_RELEASE_COLUMNS:
+        if column in models.get(table, set()):
+            unexpected_model.append(f"{schema}.{table}.{column}")
+        if column in frozen_columns.get(table, set()):
+            unexpected_frozen.append(f"{schema}.{table}.{column}")
+
     frozen_snapshot = (
         "RELEASE_METADATA = _build_release_metadata()" in migration_text
         and "RELEASE_METADATA.create_all" in migration_text
@@ -170,6 +184,9 @@ def main() -> int:
         "critical_columns": len(CRITICAL_COLUMNS),
         "missing_model_columns": missing_model,
         "missing_frozen_snapshot_columns": missing_frozen,
+        "retired_release_columns": len(RETIRED_RELEASE_COLUMNS),
+        "unexpected_model_columns": unexpected_model,
+        "unexpected_frozen_snapshot_columns": unexpected_frozen,
         "frozen_snapshot_0001": frozen_snapshot,
         "single_release_0001": single_release_0001,
         "active_migrations": active_migrations,
@@ -177,6 +194,8 @@ def main() -> int:
     result["all_required_present"] = (
         not missing_model
         and not missing_frozen
+        and not unexpected_model
+        and not unexpected_frozen
         and frozen_snapshot
         and single_release_0001
     )

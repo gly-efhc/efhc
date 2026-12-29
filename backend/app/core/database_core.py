@@ -135,6 +135,7 @@ def _create_engine() -> AsyncEngine:
         max_overflow=settings.DB_MAX_OVERFLOW,
         pool_pre_ping=True,
         echo=settings.DEBUG,
+        hide_parameters=True,
         connect_args=connect_args,
     )
     return engine

@@ -46,7 +46,7 @@ jobs:
           project = os.environ.get("STAGING_PROJECT_ID", "").strip()
           asserted = os.environ.get("STAGING_EXPECTED_PROJECT_ID", "").strip()
           lines = [
-              "EFHC_CYCLE0032_STAGING_DIAGNOSTIC",
+              "EFHC_STAGING_DIAGNOSTIC",
               "database_secret_present=" + str(bool(raw)).lower(),
               "database_secret_format=" + origin,
               "api_key_secret_present=" + str(bool(token)).lower(),
@@ -144,7 +144,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: cycle0032-neon-secret-diagnostics
+          name: neon-secret-diagnostics
           path: ${{ runner.temp }}/efhc-staging-diagnostic.txt
           if-no-files-found: error
           retention-days: 1

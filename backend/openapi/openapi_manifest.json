@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-29T08:36:00+00:00",
+  "generated_at": "2026-12-29T09:56:53.540Z",
   "mode": "backend-route-source-derived-snapshot",
   "source": "backend/app/routes/*.py static route decorators",
   "ssot": "docs/SSOT/ssot_pack/SSOT_ROUTES.csv",
-  "path_count": 182,
-  "operation_count": 189,
+  "path_count": 184,
+  "operation_count": 191,
   "schema_count": 188,
   "runtime_live_export": "not_claimed_in_this_environment",
-  "note": "Static snapshot updated additively for the existing frontend HUB link DELETE request. Live FastAPI proof is separate."
+  "note": "Static snapshot updated additively for Shop canonical paths and the source-derived website visit routes. Live FastAPI proof is separate."
 }

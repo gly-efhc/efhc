@@ -16,6 +16,7 @@ from app.core.errors_core import (
 from app.core.logging_core import get_logger
 from app.crud import tasks_crud as crud
 from app.deps import d8
+from app.identity.auth_context import AuthContext
 from app.identity.financial_write_owner import (
     FinancialWriteOwner,
     resolve_and_lock_financial_write_owner,
@@ -23,6 +24,15 @@ from app.identity.financial_write_owner import (
 from app.identity.nonfinancial_owner import (
     NonFinancialReadOwner,
     resolve_nonfinancial_read_owner,
+)
+from app.identity.task_visit_attempt import (
+    VISIT_PROOF_PREFIX,
+    WebsiteVisitActivationError,
+    decode_website_visit_attempt,
+    issue_website_visit_attempt,
+    require_website_visit_source,
+    website_visit_failure,
+    website_visit_target,
 )
 from app.integrations.telegram_bot_api import TelegramAPI, TelegramTaskBotNotAdminError
 from app.lib.time import utcnow
@@ -885,6 +895,10 @@ async def admin_create_task(
     _validate_telegram_audience(obj.type, obj.meta)
     if obj.active and obj.type == "join_channel":
         await _require_telegram_task_activation(obj.meta)
+    if obj.active and obj.type == "visit" and (
+        obj.limit_per_user != 1 or website_visit_target(obj.type, obj.code, obj.meta) is None
+    ):
+        raise WebsiteVisitActivationError()
     crud.stage_admin_task(db, obj)
     await db.commit()
     await crud.refresh_admin_task(db, obj)
@@ -949,6 +963,16 @@ async def admin_update_task(
         or _telegram_task_audience(next_meta) != _telegram_task_audience(t.meta)
     ):
         await _require_telegram_task_activation(next_meta)
+
+    if next_active and next_kind == "visit" and (
+        not t.active or t.type != "visit" or t.code == "demo_website_visit"
+        or isinstance(next_meta, dict) and isinstance(next_meta.get("template"), dict)
+        and next_meta["template"].get("id") == "website_visit"
+    ) and (
+        int(payload["limit_per_user"] if payload.get("limit_per_user") is not None else t.limit_per_user) != 1
+        or website_visit_target(next_kind, str(payload.get("code") or t.code).strip(), next_meta) is None
+    ):
+        raise website_visit_failure("website_visit_target_invalid")
 
     if "code" in payload and payload["code"] is not None:
         new_code = str(payload["code"]).strip()
@@ -1228,6 +1252,8 @@ async def moderate_submission_and_pay(
         raise ValueError("submission not found")
     if str(sub.status) in ("approved", "rejected") or bool(sub.paid):
         raise ValueError("submission already finalized")
+    if str(sub.proof_text or "").startswith(VISIT_PROOF_PREFIX):
+        raise ValueError("website redirect attempts require canonical owner claim")
 
     template_key = (
         "task_approve_fallback" if approve else "task_reject_fallback"
@@ -1459,6 +1485,7 @@ async def list_user_tasks(
     global_id: int,
     after_id: int | None,
     limit: int,
+    visit_context: AuthContext | None = None,
 ) -> tuple[list[dict[str, Any]], int | None]:
     """Вернуть единый статус каждого задания для текущего пользователя.
 
@@ -1504,6 +1531,17 @@ async def list_user_tasks(
                 "ad_daily_rewarded": int(row.ad_daily_rewarded),
                 "ad_utc_date": utc_day.isoformat(),
             }
+        elif row.task_kind == "visit" and not paid and status in ("not_started", "available", "pending"):
+            # Existing read refresh issues an expiring, owner/session scoped grant.
+            # It does not create a submission or mark any action complete.
+            if isinstance(visit_context, AuthContext) and visit_context.global_id.value == global_id:
+                visit = issue_website_visit_attempt(
+                    visit_context, task_id=int(row.task_id), code=str(row.task_code),
+                    kind=str(row.task_kind), meta=row.task_meta,
+                    limit_per_user=int(row.limit_per_user), reward=row.bonus_efhc,
+                )
+                if visit is not None:
+                    progress = {"website_visit": visit}
         items.append(
             {
                 "id": int(row.id) if row.id is not None else None,
@@ -1561,12 +1599,62 @@ async def _verify_telegram_task(
         raise TasksError("Telegram membership required", details={"reason": "telegram_membership_required"})
 
 
+async def _has_website_completion(db: AsyncSession, *, global_id: int, task_code: str) -> bool:
+    previous = (await crud.user_task_status_runtime(
+        db, {**_task_owner_params(global_id=global_id), "code": task_code},
+    )).fetchone()
+    return bool(
+        (previous and (previous[1] is not None or str(previous[0]) in ("done", "completed", "claimed", "auto_paid")))
+        or await crud.has_task_bonus_history(db, global_id=global_id, task_code=task_code)
+    )
+
+
+async def record_website_visit_redirect(db: AsyncSession, *, ticket: str) -> str:
+    """Record a nonfinancial submission only after the scoped POST redirect request."""
+    attempt = decode_website_visit_attempt(ticket)
+    await require_website_visit_source(db, attempt)
+    owner = await _resolve_task_write_owner(db, global_id=attempt.global_id)
+    task = (await crud.read_task_for_moderation(db, attempt.task_id)).scalar_one_or_none()
+    if task is None or not task.active or task.limit_per_user != 1:
+        raise website_visit_failure()
+    if task.total_limit is not None and task.performed_count >= task.total_limit:
+        raise website_visit_failure()
+    target = website_visit_target(task.type, task.code, task.meta)
+    if target is None or not attempt.matches(
+        task_id=int(task.id), code=task.code, target=target, reward=task.bonus_efhc,
+    ):
+        raise website_visit_failure()
+    if await _has_website_completion(db, global_id=owner.global_id, task_code=task.code):
+        raise website_visit_failure("website_already_completed")
+    sub = await crud.read_owner_submission_for_update(db, task_id=attempt.task_id, global_id=owner.global_id)
+    if sub is not None:
+        if sub.paid:
+            raise website_visit_failure("website_already_completed")
+        # Never overwrite legacy/manual evidence or accept the same redirect nonce twice.
+        if (
+            sub.status != "pending" or not str(sub.proof_text or "").startswith(VISIT_PROOF_PREFIX)
+            or not attempt.newer_than(str(sub.proof_text))
+        ):
+            raise website_visit_failure()
+        sub.proof_text = attempt.marker
+        sub.proof_url = target
+    else:
+        await crud.create_submission(
+            db, task_id=attempt.task_id, user_global_id=owner.global_id,
+            proof_text=attempt.marker, proof_url=target,
+        )
+    await db.commit()
+    return target
+
+
 async def claim_task_bonus(
     db: AsyncSession,
     *,
     global_id: int,
     task_id: int,
     idempotency_key: str,
+    website_ticket: str | None = None,
+    visit_context: AuthContext | None = None,
 ) -> _ClaimResult:
     """Идемпотентно выдать approved task bonus canonical owner."""
 
@@ -1581,6 +1669,19 @@ async def claim_task_bonus(
         )
 
     telegram_task = getattr(task, "type", None) == "join_channel"
+    website_task = getattr(task, "type", None) == "visit"
+    visit_attempt = None
+    if website_ticket is not None:
+        if not website_task or not isinstance(visit_context, AuthContext):
+            raise website_visit_failure()
+        visit_attempt = decode_website_visit_attempt(website_ticket)
+        if (
+            visit_attempt.global_id != owner.global_id or visit_attempt.task_id != int(task_id)
+            or visit_context.global_id.value != owner.global_id
+            or visit_context.provider is not visit_attempt.provider
+            or visit_context.session_id != str(visit_attempt.session_id)
+        ):
+            raise website_visit_failure()
     if telegram_task:
         try:
             audience = _telegram_task_audience(task.meta)
@@ -1624,6 +1725,10 @@ async def claim_task_bonus(
         sub.status = "approved"
         sub.bonus_amount_efhc = task.bonus_efhc
         task.performed_count += 1
+    if website_task and not sub:
+        if await _has_website_completion(db, global_id=owner.global_id, task_code=task.code):
+            raise website_visit_failure("website_already_completed")
+        raise website_visit_failure()
     if not sub:
         raise TasksError(
             "Task not submitted",
@@ -1652,6 +1757,33 @@ async def claim_task_bonus(
         # Older approved-but-unpaid submissions are not proof of membership.
         await _verify_telegram_task(owner=owner, task=task)
 
+    if website_task and visit_attempt is not None and not str(sub.proof_text or "").startswith(VISIT_PROOF_PREFIX):
+        raise website_visit_failure()
+    if website_task and str(sub.proof_text or "").startswith(VISIT_PROOF_PREFIX):
+        # A redirect POST is a server-observed navigation, NOT website viewing.
+        # Require the original authenticated attempt and exact stored proof.
+        if visit_attempt is None or sub.status != "pending" or sub.proof_text != visit_attempt.marker:
+            raise website_visit_failure()
+        if await _has_website_completion(db, global_id=owner.global_id, task_code=task.code):
+            raise website_visit_failure("website_already_completed")
+        locked_task = (await crud.read_task_for_moderation(db, int(task_id))).scalar_one_or_none()
+        if locked_task is None:
+            raise website_visit_failure()
+        await crud.refresh_admin_task(db, locked_task)
+        target = website_visit_target(locked_task.type, locked_task.code, locked_task.meta)
+        if (
+            not locked_task.active or locked_task.limit_per_user != 1 or target is None
+            or target != sub.proof_url or not visit_attempt.matches(
+                task_id=int(task_id), code=locked_task.code, target=target, reward=locked_task.bonus_efhc,
+            )
+            or (locked_task.total_limit is not None and locked_task.performed_count >= locked_task.total_limit)
+        ):
+            raise website_visit_failure()
+        task = locked_task
+        sub.status = "approved"
+        sub.bonus_amount_efhc = task.bonus_efhc
+        task.performed_count += 1
+
     if str(sub.status) not in ("approved", "auto_paid"):
         raise TasksError(
             "Submission is not approved",
@@ -1672,14 +1804,14 @@ async def claim_task_bonus(
         )
 
     reward_meta: dict[str, Any] = {"task_id": int(task_id), "submission_id": int(sub.id)}
-    if telegram_task:
+    if telegram_task or (website_task and visit_attempt is not None):
         reward_meta = {**reward_meta, "task_code": task.code}
     tx = await transactions_service.credit_user_bonus_from_bank_nocommit(
         db,
         global_id=owner.global_id,
         amount=reward,
         idempotency_key=str(idempotency_key),
-        reason=f"task_bonus:{task.code}" if telegram_task else "task_bonus",
+        reason=f"task_bonus:{task.code}" if telegram_task or (website_task and visit_attempt is not None) else "task_bonus",
         meta=reward_meta,
     )
     sub.paid = True
