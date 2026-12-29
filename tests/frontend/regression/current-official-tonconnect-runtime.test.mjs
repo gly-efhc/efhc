@@ -16,8 +16,8 @@ const cfg = JSON.parse(get("tsconfig.json"));
 // OWNER minimum: later stable releases, including major versions, are eligible.
 const minimumVersions = Object.freeze({
   "@tonconnect/sdk": "5.1.2",
-  "@tonconnect/ui": "6.2.1",
-  "@tonconnect/ui-react": "6.1.2",
+  "@tonconnect/ui": "6.2.2",
+  "@tonconnect/ui-react": "6.1.3",
 });
 function stableVersionAtLeast(version, minimum) {
   const parse = (value) => {
