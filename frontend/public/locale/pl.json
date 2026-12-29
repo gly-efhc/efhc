@@ -652,6 +652,7 @@
   "withdraw.balance_unknown": "Saldo nieznane",
   "withdraw.cancel_request": "Anuluj wniosek",
   "withdraw.canceling": "Anulowanie...",
+  "withdraw.cancel_verifying": "Trwa weryfikacja anulowania",
   "withdraw.confirm_cancel_detail": "Środki wrócą na saldo główne, jeśli wniosek nie został jeszcze przetworzony.",
   "withdraw.confirm_cancel_title": "Anuluj wniosek o wypłatę",
   "withdraw.confirm_create_detail": "Po utworzeniu otwórz listę wniosków i śledź tam status.",

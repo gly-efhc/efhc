@@ -652,6 +652,7 @@
   "withdraw.balance_unknown": "Unbekanntes Guthaben",
   "withdraw.cancel_request": "Antrag stornieren",
   "withdraw.canceling": "Storniere...",
+  "withdraw.cancel_verifying": "Stornierung wird geprüft",
   "withdraw.confirm_cancel_detail": "Die Mittel kehren zum Hauptguthaben zurück, wenn der Antrag noch nicht verarbeitet wurde.",
   "withdraw.confirm_cancel_title": "Auszahlungsantrag stornieren",
   "withdraw.confirm_create_detail": "Öffne nach der Erstellung die Antragsliste und verfolge dort den Status.",

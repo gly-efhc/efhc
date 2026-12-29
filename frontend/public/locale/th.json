@@ -652,6 +652,7 @@
   "withdraw.balance_unknown": "ไม่ทราบยอดคงเหลือ",
   "withdraw.cancel_request": "ยกเลิกคำขอ",
   "withdraw.canceling": "กำลังยกเลิก...",
+  "withdraw.cancel_verifying": "กำลังตรวจสอบการยกเลิก",
   "withdraw.confirm_cancel_detail": "เงินจะคืนเข้ายอดหลักหากคำขอยังไม่ได้รับการดำเนินการ",
   "withdraw.confirm_cancel_title": "ยกเลิกคำขอถอนเงิน",
   "withdraw.confirm_create_detail": "หลังจากสร้างคำขอแล้ว ให้เปิดรายการคำขอเพื่อติดตามสถานะ",

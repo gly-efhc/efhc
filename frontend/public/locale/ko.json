@@ -652,6 +652,7 @@
   "withdraw.balance_unknown": "잔액 알 수 없음",
   "withdraw.cancel_request": "요청 취소",
   "withdraw.canceling": "취소 중...",
+  "withdraw.cancel_verifying": "취소 확인 중",
   "withdraw.confirm_cancel_detail": "요청이 아직 처리되지 않았다면 자금이 메인 잔액으로 반환됩니다.",
   "withdraw.confirm_cancel_title": "출금 요청 취소",
   "withdraw.confirm_create_detail": "생성 후 요청 목록을 열어 상태를 추적하세요.",

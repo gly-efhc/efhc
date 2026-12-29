@@ -651,6 +651,7 @@
   "withdraw.balance_unknown": "Saldo onbekend",
   "withdraw.cancel_request": "Aanvraag annuleren",
   "withdraw.canceling": "Annuleren…",
+  "withdraw.cancel_verifying": "Annulering wordt gecontroleerd",
   "withdraw.confirm_cancel_detail": "Als de aanvraag nog niet is verwerkt, wordt het bedrag teruggeboekt naar je hoofdsaldo.",
   "withdraw.confirm_cancel_title": "Opnameaanvraag annuleren",
   "withdraw.confirm_create_detail": "Na het indienen kun je de status in de lijst met aanvragen volgen.",

@@ -652,6 +652,7 @@
   "withdraw.balance_unknown": "Hindi matukoy ang balanse",
   "withdraw.cancel_request": "Kanselahin ang kahilingan",
   "withdraw.canceling": "Kinakansela...",
+  "withdraw.cancel_verifying": "Sinusuri ang pagkansela",
   "withdraw.confirm_cancel_detail": "Ibabalik ang pondo sa pangunahing balanse kung hindi pa napoproseso ang kahilingan.",
   "withdraw.confirm_cancel_title": "Kanselahin ang kahilingan sa pag-withdraw",
   "withdraw.confirm_create_detail": "Pagkatapos gumawa ng kahilingan, buksan ang listahan ng mga kahilingan at subaybayan ang status doon.",

@@ -464,3 +464,96 @@ async def test_unknown_payout_expires_only_with_verified_absence(db_session, mon
         assert after.payout_ref is None and after.processing_idempotency_key is None
     else:
         assert after == before
+
+
+@pytest.mark.parametrize("coverage", ["complete", "unavailable", "candidate"])
+async def test_owner_requested_cancel_preserves_claim_until_verified_absence(db_session, monkeypatch, coverage):
+    from datetime import datetime, timezone
+    from app.services import withdraw_service
+    gid = 8000000071
+    wid, req = await _claim(db_session, key="payout-verified-cancel")
+    reservation = await service.WithdrawalsService.reserve_payout_attempt(
+        db_session, withdrawal_id=wid, req=req, idempotency_key="reserve-verified-cancel", admin=ADMIN)
+    before = await _state(db_session, wid)
+    await db_session.rollback()
+    requested = await withdraw_service.cancel_withdraw(db_session, global_id=gid, request_id=wid)
+    assert requested.status == "PENDING" and requested.cancel_requested
+    assert await _state(db_session, wid) == before
+    await db_session.rollback()
+    repeated = await withdraw_service.cancel_withdraw(db_session, global_id=gid, request_id=wid)
+    assert repeated.cancel_requested and repeated.status == "PENDING"
+    with pytest.raises(service.EfhcConflictError, match="WITHDRAWAL_CANCEL_REQUESTED"):
+        await service.WithdrawalsService.reserve_payout_attempt(
+            db_session, withdrawal_id=wid, req=req, idempotency_key="another-reserve", admin=ADMIN)
+    await db_session.rollback()
+    issued = reservation["valid_until"] - 600
+
+    class Clock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return datetime.fromtimestamp(issued + 2701, tz=timezone.utc)
+
+    monkeypatch.setattr(service, "datetime", Clock)
+    checkpoint = {"covered": ["11" * 32, 1, 1, "22" * 32, "33" * 32, issued + 2700],
+                  "anchor": None, "cursor": None,
+                  "candidates": ["ab" * 32] if coverage == "candidate" else []}
+    proof = AsyncMock(return_value=(checkpoint, None))
+    if coverage == "unavailable":
+        proof.side_effect = RuntimeError("provider unavailable")
+    monkeypatch.setattr(service, "discover_reserved_payout_receiver", proof)
+    await service.WithdrawalsService.reconcile_payout(db_session, withdrawal_id=wid)
+    await withdraw_service.finalize_ready_cancellations(db_session)
+    after = await _state(db_session, wid)
+    balance = (await db_session.execute(text(
+        "SELECT main_balance FROM efhc_core.users WHERE global_id=:gid"
+    ), {"gid": gid})).scalar_one()
+    if coverage == "complete":
+        assert after.status == "CANCELED" and after.hold_done and after.refund_done
+        assert after.payout_ref is None and after.processing_idempotency_key is None
+        assert balance == Decimal("100")
+        await db_session.rollback()
+        await withdraw_service.finalize_ready_cancellations(db_session)
+        assert (await db_session.execute(text(
+            "SELECT main_balance FROM efhc_core.users WHERE global_id=:gid"
+        ), {"gid": gid})).scalar_one() == Decimal("100")
+    else:
+        assert after == before and balance == Decimal("90")
+
+
+async def test_legacy_rekeyed_reservation_gets_read_only_network_review(db_session, monkeypatch):
+    import json
+    from app.services import withdraw_service
+    wid, req = await _claim(db_session, key="legacy-owner-cancel")
+    await service.WithdrawalsService.reserve_payout_attempt(
+        db_session, withdrawal_id=wid, req=req, idempotency_key="legacy-reserve", admin=ADMIN)
+    legacy_ref = f"wpr1:16003:123:{wid}:legacy-token"
+    await db_session.execute(text("""
+        UPDATE efhc_core.withdraw_requests SET payout_ref=:ref WHERE id=:wid
+    """), {"ref": legacy_ref, "wid": wid})
+    await db_session.execute(text("""
+        UPDATE efhc_admin.admin_action_log
+           SET details_json=CAST(:details AS jsonb)
+         WHERE target_type='withdrawal' AND target_id=CAST(:wid AS text)
+           AND action='WITHDRAWAL_PAYOUT_ATTEMPT_RESERVED'
+    """), {"wid": str(wid), "details": json.dumps({"details":
+        f"payout_ref={legacy_ref}; sender_wallet={SENDER}; recipient={RECIPIENT}; amount=10"})})
+    await db_session.commit()
+    before = await _state(db_session, wid)
+    await db_session.rollback()
+    requested = await withdraw_service.cancel_withdraw(db_session, global_id=8000000071, request_id=wid)
+    assert requested.cancel_requested and requested.status == "PENDING"
+    observation = AsyncMock(return_value={"candidate_count": 0, "candidate_hashes": [],
+                                         "indexed_window_complete": True, "absence_proven": False})
+    monkeypatch.setattr(service, "observe_legacy_payout_receiver", observation)
+    result = await service.WithdrawalsService.reconcile_payout(db_session, withdrawal_id=wid)
+    assert result["legacy_review"] and result["reserved"]
+    assert observation.await_args.kwargs["sender"] == SENDER
+    assert observation.await_args.kwargs["recipient"] == RECIPIENT
+    assert observation.await_args.kwargs["amount_atomic"] == Decimal("1000000000")
+    assert await _state(db_session, wid) == before
+    saved = (await db_session.execute(text("SELECT value FROM efhc_core.app_settings WHERE key=:key"),
+        {"key": f"payout.legacy.review.{wid}"})).scalar_one()
+    assert json.loads(saved)["absence_proven"] is False
+    await db_session.rollback()
+    await service.WithdrawalsService.reconcile_payout(db_session, withdrawal_id=wid)
+    assert observation.await_count == 1

@@ -652,6 +652,7 @@
   "withdraw.balance_unknown": "Chưa xác định được số dư",
   "withdraw.cancel_request": "Hủy yêu cầu",
   "withdraw.canceling": "Đang hủy...",
+  "withdraw.cancel_verifying": "Đang xác minh yêu cầu hủy",
   "withdraw.confirm_cancel_detail": "Tiền sẽ được hoàn về số dư chính nếu yêu cầu chưa được xử lý.",
   "withdraw.confirm_cancel_title": "Hủy yêu cầu rút tiền",
   "withdraw.confirm_create_detail": "Sau khi tạo yêu cầu, hãy mở danh sách yêu cầu để theo dõi trạng thái.",

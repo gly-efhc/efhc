@@ -652,6 +652,7 @@
   "withdraw.balance_unknown": "Ukendt saldo",
   "withdraw.cancel_request": "Annuller anmodning",
   "withdraw.canceling": "Annullerer...",
+  "withdraw.cancel_verifying": "Annulleringen kontrolleres",
   "withdraw.confirm_cancel_detail": "Midlerne returneres til hovedsaldoen, hvis anmodningen endnu ikke er behandlet.",
   "withdraw.confirm_cancel_title": "Annuller udbetalingsanmodning",
   "withdraw.confirm_create_detail": "Åbn anmodningslisten efter oprettelse, og følg status der.",

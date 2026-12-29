@@ -652,6 +652,7 @@
   "withdraw.balance_unknown": "Saldo tidak diketahui",
   "withdraw.cancel_request": "Batalkan permintaan",
   "withdraw.canceling": "Membatalkan...",
+  "withdraw.cancel_verifying": "Pembatalan sedang diperiksa",
   "withdraw.confirm_cancel_detail": "Dana kembali ke saldo utama jika permintaan belum diproses.",
   "withdraw.confirm_cancel_title": "Batalkan permintaan penarikan",
   "withdraw.confirm_create_detail": "Setelah dibuat, buka daftar permintaan dan pantau statusnya di sana.",
