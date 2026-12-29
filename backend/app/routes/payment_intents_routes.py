@@ -6,6 +6,8 @@
 
 from __future__ import annotations
 
+from typing import Annotated
+
 from app.deps import get_db
 from app.identity.financial_owner import FinancialReadOwner
 from app.identity.financial_read_dependency import (
@@ -35,8 +37,11 @@ router = APIRouter(prefix="/payment-intents", tags=["payment_intents"])
 )
 async def get_payment_intent_status(
     intent_id: ApiLifetimeId,
-    db: AsyncSession = Depends(get_db),
-    owner: FinancialReadOwner = Depends(get_financial_read_owner),
+    db: Annotated[AsyncSession, Depends(get_db)],
+    owner: Annotated[
+        FinancialReadOwner,
+        Depends(get_financial_read_owner),
+    ],
 ) -> PaymentIntentStatusOut:
     row = await get_intent_status_for_user(
         db,

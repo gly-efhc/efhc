@@ -21,7 +21,7 @@ import hashlib
 import json
 from dataclasses import dataclass
 from decimal import ROUND_DOWN, Decimal
-from typing import Any
+from typing import Annotated, Any
 
 from app.core.config_core import get_settings
 from app.core.database_core import fastapi_db_dependency as get_db
@@ -132,15 +132,14 @@ def normalize_idempotency_key(raw: str | None) -> str:
 
 
 async def require_idempotency_key(
-    idempotency_key: str | None = Header(
-        default=None,
-        convert_underscores=False,
-        alias="Idempotency-Key",
-    ),
-    client_nonce: str | None = Query(
-        default=None,
-        description="Альтернатива заголовку Idempotency-Key",
-    ),
+    idempotency_key: Annotated[
+        str | None,
+        Header(convert_underscores=False, alias='Idempotency-Key'),
+    ] = None,
+    client_nonce: Annotated[
+        str | None,
+        Query(description='Альтернатива заголовку Idempotency-Key'),
+    ] = None,
 ) -> str:
     """Зависимость FastAPI: Idempotency-Key ИЛИ client_nonce.
 
@@ -161,11 +160,10 @@ async def require_idempotency_key(
 
 
 async def require_idempotency_key_header_only(
-    idempotency_key: str | None = Header(
-        default=None,
-        convert_underscores=False,
-        alias="Idempotency-Key",
-    ),
+    idempotency_key: Annotated[
+        str | None,
+        Header(convert_underscores=False, alias='Idempotency-Key'),
+    ] = None,
 ) -> str:
     """Строгий вариант: только заголовок Idempotency-Key.
 
@@ -179,9 +177,10 @@ async def require_idempotency_key_header_only(
 
 
 async def require_payout_reservation_key(
-    idempotency_key: str | None = Header(
-        default=None, convert_underscores=False, alias="Idempotency-Key",
-    ),
+    idempotency_key: Annotated[
+        str | None,
+        Header(convert_underscores=False, alias='Idempotency-Key'),
+    ] = None,
 ) -> str:
     """Exact server-issued payout reservation digest, not a new client nonce.
 
@@ -197,15 +196,14 @@ async def require_payout_reservation_key(
 
 
 async def accept_idempotency_key(
-    idempotency_key: str | None = Header(
-        default=None,
-        convert_underscores=False,
-        alias="Idempotency-Key",
-    ),
-    client_nonce: str | None = Query(
-        default=None,
-        description="Альтернатива заголовку Idempotency-Key",
-    ),
+    idempotency_key: Annotated[
+        str | None,
+        Header(convert_underscores=False, alias='Idempotency-Key'),
+    ] = None,
+    client_nonce: Annotated[
+        str | None,
+        Query(description='Альтернатива заголовку Idempotency-Key'),
+    ] = None,
 ) -> str | None:
     """SHOULD-IDK: если ключ есть — нормализует и возвращает.
     Если ключа нет — возвращает None.
@@ -311,19 +309,19 @@ def external_event_dedupe_dep(provider: str):
 
     async def _dep(
         request: Request,
-        db: AsyncSession = Depends(get_db),
-        x_event_id: str | None = Header(
-            default=None,
-            alias="X-Event-Id",
-        ),
-        x_delivery_id: str | None = Header(
-            default=None,
-            alias="X-Delivery-Id",
-        ),
-        x_update_id: str | None = Header(
-            default=None,
-            alias="X-Telegram-Update-Id",
-        ),
+        db: Annotated[AsyncSession, Depends(get_db)],
+        x_event_id: Annotated[
+            str | None,
+            Header(alias='X-Event-Id'),
+        ] = None,
+        x_delivery_id: Annotated[
+            str | None,
+            Header(alias='X-Delivery-Id'),
+        ] = None,
+        x_update_id: Annotated[
+            str | None,
+            Header(alias='X-Telegram-Update-Id'),
+        ] = None,
     ) -> dict[str, Any]:
         return await register_external_event_after_secret(
             provider,
@@ -436,7 +434,7 @@ async def get_current_telegram_subject_id(
 
 async def require_wallet_connected(
     request: Request,
-    db: AsyncSession = Depends(get_db),
+    db: Annotated[AsyncSession, Depends(get_db)],
     current_global_id: str | None = None,
     feature: str | None = None,
 ) -> None:
@@ -514,7 +512,7 @@ class VerifiedAdminPrincipal:
 
 async def require_admin_or_nft_or_key(
     request: Request,
-    db: AsyncSession = Depends(get_db),
+    db: Annotated[AsyncSession, Depends(get_db)],
 ) -> VerifiedAdminPrincipal:
     """Центральный admin gate: session + RBAC ИЛИ Admin NFT-доступ.
 
@@ -596,7 +594,10 @@ require_admin = require_admin_or_nft_or_key
 
 
 async def require_admin_write(
-    context: VerifiedAdminPrincipal = Depends(require_admin_or_nft_or_key),
+    context: Annotated[
+        VerifiedAdminPrincipal,
+        Depends(require_admin_or_nft_or_key),
+    ],
 ) -> VerifiedAdminPrincipal:
     """Проверить право на любую изменяющую Admin-операцию.
 
@@ -629,7 +630,7 @@ async def require_admin_write(
 # ----------------------------------------------------------------------
 
 
-async def db_ping(db: AsyncSession = Depends(get_db)) -> dict[str, Any]:
+async def db_ping(db: Annotated[AsyncSession, Depends(get_db)]) -> dict[str, Any]:
     """Health: выполняет простой запрос к БД.
 
     Возвращает статус доступности.

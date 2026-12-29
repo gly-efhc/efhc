@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import base64
 import hashlib
-from typing import Any
+from typing import Annotated, Any
 from urllib.parse import parse_qs
 
 from app.core.errors_core import EFHCError
@@ -83,7 +83,8 @@ async def get_tasks_catalog(
     response: Response,
     cursor: str | None = None,
     limit: int = 50,
-    db: AsyncSession = Depends(get_db),
+    *,
+    db: Annotated[AsyncSession, Depends(get_db)],
 ) -> CursorPage:
     limit = _clamp_limit(limit)
     after_id = _decode_after_id(cursor)
@@ -279,8 +280,11 @@ async def _claim_for_user(
     summary="Суммарно заработано EFHCb по заданиям и рекламе",
 )
 async def get_my_task_earnings(
-    db: AsyncSession = Depends(get_db),
-    owner: NonFinancialReadOwner = Depends(get_nonfinancial_read_owner),
+    db: Annotated[AsyncSession, Depends(get_db)],
+    owner: Annotated[
+        NonFinancialReadOwner,
+        Depends(get_nonfinancial_read_owner),
+    ],
 ) -> TaskEarningsOut:
     total = await get_task_bonus_earned_total(
         db,
@@ -302,11 +306,13 @@ async def get_my_tasks(
     response: Response,
     cursor: str | None = None,
     limit: int = 50,
-    db: AsyncSession = Depends(get_db),
-    owner: NonFinancialReadOwner = Depends(
-        get_nonfinancial_read_owner
-    ),
-    context: AuthContext = Depends(require_auth_context),
+    *,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    owner: Annotated[
+        NonFinancialReadOwner,
+        Depends(get_nonfinancial_read_owner),
+    ],
+    context: Annotated[AuthContext, Depends(require_auth_context)],
 ) -> UserTasksPage:
     return await _build_user_tasks_page(
         response=response,
@@ -357,7 +363,10 @@ async def open_website_visit() -> HTMLResponse:
 
 
 @router.post("/visit/redirect", response_class=RedirectResponse, status_code=303)
-async def redirect_website_visit(request: Request, db: AsyncSession = Depends(get_db)) -> RedirectResponse:
+async def redirect_website_visit(request: Request, db: Annotated[
+                                                       AsyncSession,
+                                                       Depends(get_db),
+                                                   ]) -> RedirectResponse:
     # The browser POST has no authority over reward, owner, task or target.
     # The short-lived signed ticket is the only input; GET/preload never pays.
     raw = await request.body()
@@ -381,9 +390,12 @@ async def redirect_website_visit(request: Request, db: AsyncSession = Depends(ge
 )
 async def post_claim_my_task(
     payload: ClaimIn,
-    db: AsyncSession = Depends(get_db),
-    owner: NonFinancialReadOwner = Depends(get_nonfinancial_read_owner),
-    context: AuthContext = Depends(require_auth_context),
+    db: Annotated[AsyncSession, Depends(get_db)],
+    owner: Annotated[
+        NonFinancialReadOwner,
+        Depends(get_nonfinancial_read_owner),
+    ],
+    context: Annotated[AuthContext, Depends(require_auth_context)],
 ) -> ClaimOut:
     claim_ik = (
         f"task-claim:G{int(owner.global_id):010d}:"

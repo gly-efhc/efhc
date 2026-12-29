@@ -14,7 +14,7 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Annotated, Any
 
 from app.core.logging_core import get_logger
 from app.deps import get_db, require_admin, require_admin_write
@@ -54,8 +54,9 @@ logger = get_logger(__name__)
 @router.get("/links", response_model=list[HubLinkAdminOut])
 async def admin_hub_links_list(
     active_only: bool = False,
-    db: AsyncSession = Depends(get_db),
-    _auth: Any = Depends(require_admin),
+    *,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    _auth: Annotated[Any, Depends(require_admin)],
 ) -> list[HubLinkAdminOut]:
     rows = await admin_list_hub_links(db, active_only=active_only)
     return [HubLinkAdminOut.model_validate(row) for row in rows]
@@ -64,8 +65,8 @@ async def admin_hub_links_list(
 @router.post("/links", response_model=HubLinkAdminOut)
 async def admin_hub_link_create(
     payload: HubLinkAdminCreateIn,
-    db: AsyncSession = Depends(get_db),
-    _auth: Any = Depends(require_admin_write),
+    db: Annotated[AsyncSession, Depends(get_db)],
+    _auth: Annotated[Any, Depends(require_admin_write)],
 ) -> HubLinkAdminOut:
     try:
         return await admin_hub_link_create_operation(db, payload=payload)
@@ -77,8 +78,8 @@ async def admin_hub_link_create(
 async def admin_hub_link_update(
     link_id: ApiLifetimeId,
     payload: HubLinkAdminUpdateIn,
-    db: AsyncSession = Depends(get_db),
-    _auth: Any = Depends(require_admin_write),
+    db: Annotated[AsyncSession, Depends(get_db)],
+    _auth: Annotated[Any, Depends(require_admin_write)],
 ) -> HubLinkAdminOut:
     try:
         return await admin_hub_link_update_operation(db, link_id=link_id, payload=payload)
@@ -93,8 +94,8 @@ async def admin_hub_link_update(
 async def admin_hub_link_toggle(
     link_id: ApiLifetimeId,
     payload: HubLinkAdminToggleIn,
-    db: AsyncSession = Depends(get_db),
-    _auth: Any = Depends(require_admin_write),
+    db: Annotated[AsyncSession, Depends(get_db)],
+    _auth: Annotated[Any, Depends(require_admin_write)],
 ) -> HubLinkAdminOut:
     try:
         return await admin_hub_link_toggle_operation(db, link_id=link_id, payload=payload)
@@ -105,8 +106,8 @@ async def admin_hub_link_toggle(
 @router.post("/links/reorder", response_model=list[HubLinkAdminOut])
 async def admin_hub_links_reorder(
     payload: HubLinkAdminReorderIn,
-    db: AsyncSession = Depends(get_db),
-    _auth: Any = Depends(require_admin_write),
+    db: Annotated[AsyncSession, Depends(get_db)],
+    _auth: Annotated[Any, Depends(require_admin_write)],
 ) -> list[HubLinkAdminOut]:
     try:
         return await admin_hub_links_reorder_operation(db, payload=payload)
@@ -117,8 +118,9 @@ async def admin_hub_links_reorder(
 @router.get("/support-links", response_model=list[HubLinkAdminOut])
 async def admin_support_links_list(
     active_only: bool = False,
-    db: AsyncSession = Depends(get_db),
-    _auth: Any = Depends(require_admin),
+    *,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    _auth: Annotated[Any, Depends(require_admin)],
 ) -> list[HubLinkAdminOut]:
     rows = await admin_list_support_links(db, active_only=active_only)
     return [HubLinkAdminOut.model_validate(row) for row in rows]
@@ -127,8 +129,8 @@ async def admin_support_links_list(
 @router.post("/support-links", response_model=HubLinkAdminOut)
 async def admin_support_link_create(
     payload: HubSupportLinkAdminCreateIn,
-    db: AsyncSession = Depends(get_db),
-    _auth: Any = Depends(require_admin_write),
+    db: Annotated[AsyncSession, Depends(get_db)],
+    _auth: Annotated[Any, Depends(require_admin_write)],
 ) -> HubLinkAdminOut:
     try:
         return await admin_support_link_create_operation(db, payload=payload)
@@ -143,8 +145,8 @@ async def admin_support_link_create(
 async def admin_support_link_update(
     link_id: ApiLifetimeId,
     payload: HubSupportLinkAdminUpdateIn,
-    db: AsyncSession = Depends(get_db),
-    _auth: Any = Depends(require_admin_write),
+    db: Annotated[AsyncSession, Depends(get_db)],
+    _auth: Annotated[Any, Depends(require_admin_write)],
 ) -> HubLinkAdminOut:
     try:
         return await admin_support_link_update_operation(db, link_id=link_id, payload=payload)
@@ -159,8 +161,8 @@ async def admin_support_link_update(
 async def admin_support_link_toggle(
     link_id: ApiLifetimeId,
     payload: HubLinkAdminToggleIn,
-    db: AsyncSession = Depends(get_db),
-    _auth: Any = Depends(require_admin_write),
+    db: Annotated[AsyncSession, Depends(get_db)],
+    _auth: Annotated[Any, Depends(require_admin_write)],
 ) -> HubLinkAdminOut:
     try:
         return await admin_support_link_toggle_operation(db, link_id=link_id, payload=payload)
@@ -173,8 +175,8 @@ async def admin_support_link_toggle(
 )
 async def admin_support_links_reorder(
     payload: HubLinkAdminReorderIn,
-    db: AsyncSession = Depends(get_db),
-    _auth: Any = Depends(require_admin_write),
+    db: Annotated[AsyncSession, Depends(get_db)],
+    _auth: Annotated[Any, Depends(require_admin_write)],
 ) -> list[HubLinkAdminOut]:
     try:
         return await admin_support_links_reorder_operation(db, payload=payload)
@@ -185,8 +187,8 @@ async def admin_support_links_reorder(
 @router.delete("/links/{link_id}", status_code=204)
 async def admin_hub_link_delete(
     link_id: ApiLifetimeId,
-    db: AsyncSession = Depends(get_db),
-    _auth: Any = Depends(require_admin_write),
+    db: Annotated[AsyncSession, Depends(get_db)],
+    _auth: Annotated[Any, Depends(require_admin_write)],
 ) -> None:
     try:
         await admin_hub_link_delete_operation(db, link_id=link_id)

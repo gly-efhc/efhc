@@ -7,7 +7,7 @@
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import Annotated, Literal
 
 from app.core.config_core import get_settings
 from app.deps import (
@@ -97,7 +97,10 @@ def _payments_receiver_address() -> str:
     summary="Open direct EFHC deposit wallet link",
 )
 async def open_direct_deposit(
-    owner: FinancialReadOwner = Depends(get_financial_read_owner),
+    owner: Annotated[
+        FinancialReadOwner,
+        Depends(get_financial_read_owner),
+    ],
 ) -> DirectDepositOpenOut:
     """Returns metadata for a direct EFHC jetton transfer.
 
@@ -144,8 +147,11 @@ async def open_direct_deposit(
     summary="Signal successful wallet submission for one optional Watcher pass",
 )
 async def check_direct_deposit(
-    submitted: Literal[True] = Body(..., embed=True),
-    owner: FinancialReadOwner = Depends(get_financial_read_owner),
+    submitted: Annotated[Literal[True], Body(embed=True)],
+    owner: Annotated[
+        FinancialReadOwner,
+        Depends(get_financial_read_owner),
+    ],
 ) -> dict[str, bool | str]:
     """Submission is an untrusted wake-up hint, not proof of payment.
     
@@ -173,7 +179,7 @@ async def check_direct_deposit(
     summary="Active EFHC sale packages (for deposit)",
 )
 async def list_deposit_packages(
-    db: AsyncSession = Depends(get_db),
+    db: Annotated[AsyncSession, Depends(get_db)],
 ) -> DepositPackagesOut:
     # Канон: пакеты депозита берём из ORM-таблицы efhc_core.shop_items.
     # Важно: это устраняет зависимость от не-ORM таблиц (efhc_admin.*).
@@ -189,9 +195,12 @@ async def list_deposit_packages(
 async def deposit_efhc(
     request: Request,
     payload: DepositEFHCIn,
-    db: AsyncSession = Depends(get_db),
-    _idk: str = Depends(require_idempotency_key),
-    owner: FinancialReadOwner = Depends(get_financial_read_owner),
+    db: Annotated[AsyncSession, Depends(get_db)],
+    _idk: Annotated[str, Depends(require_idempotency_key)],
+    owner: Annotated[
+        FinancialReadOwner,
+        Depends(get_financial_read_owner),
+    ],
 ) -> DepositEFHCOut:
     """Создаёт deposit-intent и возвращает TonConnect transaction."""
 

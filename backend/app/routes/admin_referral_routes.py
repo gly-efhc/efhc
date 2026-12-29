@@ -6,7 +6,7 @@
 from __future__ import annotations
 
 from collections.abc import Awaitable, Callable
-from typing import Any
+from typing import Annotated, Any
 
 from app.core.logging_core import get_logger
 from app.deps import (
@@ -57,8 +57,9 @@ async def get_summary(
     global_id: ApiExternalGlobalId | None = None,
     limit: int = 50,
     cursor: str | None = None,
-    _admin: Any = Depends(require_admin),
-    db: AsyncSession = Depends(get_db),
+    *,
+    _admin: Annotated[Any, Depends(require_admin)],
+    db: Annotated[AsyncSession, Depends(get_db)],
 ) -> SummaryResponse:
     """Агрегированная сводка по инвайтерам (cursor + ETag)."""
     if not _REF_SVC_AVAILABLE or admin_summary is None:
@@ -138,8 +139,9 @@ async def get_selected_referral_logs(
     global_id: ApiExternalGlobalId,
     limit: int = 50,
     cursor: str | None = None,
-    _admin: Any = Depends(require_admin),
-    db: AsyncSession = Depends(get_db),
+    *,
+    _admin: Annotated[Any, Depends(require_admin)],
+    db: Annotated[AsyncSession, Depends(get_db)],
 ) -> dict[str, Any]:
     """Detailed referral log for one exact selected Global ID only."""
 
