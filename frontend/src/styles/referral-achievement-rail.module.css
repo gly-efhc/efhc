@@ -57,10 +57,6 @@
   white-space: nowrap;
 }
 
-.node > small {
-  font-variant-numeric: tabular-nums;
-}
-
 .dot {
   box-sizing: border-box;
   display: grid;
