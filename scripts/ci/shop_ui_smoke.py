@@ -20,7 +20,7 @@ items=[dict(common,sku='EFHC_VIP_NFT_ANY',title='EFHC VIP NFT',item_type='NFT_VI
 bootstrap=dict(mode='handoff_bound',tg_linked=True,global_id='8000007351',wallet_linked=False,active_wallet_address=None,wallets=[],wallet_sync_required=False,bot_open_url=None,telegram_sync_url=None,wallet_sync_url=None,storefront_mode='browser_shop_mvp',access_mode='telegram_handoff',future_game_entry_enabled=False,available_modules=['catalog','checkout'],flow_truth=None,active_payment=None,intent_history=[])
 profile=dict(global_id='8000007351',username='Shop fixture',main_balance='100.00000000',bonus_balance='10.00000000',wallets=[],orders=[],access_mode='telegram_handoff',profile_mode='web_profile',bot_open_url=None,wallet_sync_url=None,telegram_sync_url=None,intent_history=[])
 def run_case(browser, label, width, height, mobile=False):
- requests=[];errors=[]
+ requests=[];errors=[];registry_requests=[]
  handoff='synthetic-local-session'
  scope='synthetic-verified-shop-scope-'+label
  exchanged=False
@@ -104,9 +104,14 @@ def run_case(browser, label, width, height, mobile=False):
       'global_id':native_owner,'provider':'guest','roles':[],
      }),headers=native_cors)
     return r.abort()
-   if payment_case and urlsplit(u).hostname=='config.ton.org' and path.startswith('/wallets-') and path.endswith('.json'):
-    # The official SDK resolves the fixture wallet via ordinary registry metadata.
-    return r.fulfill(status=200,content_type='application/json',headers={'Access-Control-Allow-Origin':'*'},body=json.dumps([{'name':wallet_name,'app_name':wallet_app,'image':'https://shop-fixture.invalid/wallet.png','about_url':'https://shop-fixture.invalid/','platforms':['chrome'],'bridge':[{'type':'js','key':'efhcCiWallet'}]}]))
+   if payment_case and path.rsplit('/',1)[-1].startswith('wallets-') and path.endswith('.json'):
+    # Observe only host/path, never tokens. Recognize the official current
+    # registry and its upstream GitHub-hosted distribution.
+    host=urlsplit(u).hostname
+    accepted=(host=='config.ton.org' and path.startswith('/wallets-')) or (host=='raw.githubusercontent.com' and path.startswith('/ton-connect/wallets-list/'))
+    registry_requests.append({'host':host,'path':path,'intercepted':accepted})
+    if not accepted: return r.abort()
+    return r.fulfill(status=200,content_type='application/json',headers={'Access-Control-Allow-Origin':'*'},body=json.dumps([{'name':wallet_name,'app_name':wallet_app,'image':'https://shop-fixture.invalid/wallet.png','about_url':'https://shop-fixture.invalid/','platforms':['chrome'],'features':[{'name':'SendTransaction','maxMessages':4}],'bridge':[{'type':'js','key':'efhcCiWallet'}]}]))
    if '/shopfront/' in u:
     path=urlsplit(u).path
     supplied=r.request.headers.get('x-efhc-handoff')
@@ -199,8 +204,17 @@ def run_case(browser, label, width, height, mobile=False):
    pay.click()
    official=page.locator('#efhc-wallet-overlay-root').get_by_role('dialog')
    expect(official).to_be_visible(timeout=15000)
-   expect(official.get_by_text(wallet_name,exact=True).first).to_be_visible(timeout=15000)
-   official.get_by_text(wallet_name,exact=True).first.click()
+   # The recommended list may omit an unfamiliar injected registry app;
+   # native CI observed precisely the standard View all wallets control.
+   tile=official.get_by_text(wallet_name,exact=True).first
+   all_wallets=official.get_by_role('button',name='View all wallets',exact=True)
+   expect(tile.or_(all_wallets).first).to_be_visible(timeout=15000)
+   if not tile.is_visible():
+    expect(all_wallets).to_be_visible()
+    all_wallets.click()
+   expect(tile).to_be_visible(timeout=15000)
+   assert any(x['intercepted'] for x in registry_requests),registry_requests
+   tile.click()
    # Desktop JS-only metadata should select extension directly. If the SDK
    # exposes an additional commitment button, click the actual rendered control.
    extension=official.get_by_role('button',name=re.compile(r'(?:Browser Extension|Open EFHC CI Wallet.*Extension)',re.I))
@@ -236,11 +250,11 @@ def run_case(browser, label, width, height, mobile=False):
   assert all(x['scoped'] and not x['native_bearer'] and not x['csrf'] for x in requests if x['method']=='GET'),requests
   assert not any('/checkout-requests/' in x['url'] for x in requests),requests
   report['no_purchase_or_prepayment_request']='PASS' if not payment_case else 'synthetic_only'
-  report['requests']=requests;report['pageerrors']=errors
+  report['requests']=requests;report['pageerrors']=errors;report['registry_requests']=registry_requests
   assert not errors,errors
   report['status']='PASS'
  except Exception as e:
-  report.update(status='FAIL',error=f'{type(e).__name__}: {e}',requests=requests,pageerrors=errors)
+  report.update(status='FAIL',error=f'{type(e).__name__}: {e}',requests=requests,pageerrors=errors,registry_requests=registry_requests)
  finally:
   context.close()
  return report
