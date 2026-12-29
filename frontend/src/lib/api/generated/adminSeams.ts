@@ -325,6 +325,7 @@ export type AdminHubLink = {
   title: string;
   subtitle: string | null;
   url: string;
+  readonly canonical_url?: string | null;
   target_kind: string;
   open_mode: string;
   sort_order: number;

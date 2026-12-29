@@ -13,6 +13,9 @@ class HubLinkAdminOut(EfhcBaseModel):
     title: str
     subtitle: str | None = None
     url: str
+    canonical_url: str | None = Field(
+        default=None, json_schema_extra={"readOnly": True}
+    )
     target_kind: str
     open_mode: str
     sort_order: int

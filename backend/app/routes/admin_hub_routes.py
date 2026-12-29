@@ -18,6 +18,7 @@ from typing import Annotated, Any
 
 from app.core.logging_core import get_logger
 from app.deps import get_db, require_admin, require_admin_write
+from app.identity.shopfront_session import trusted_shop_url
 from app.schemas.hub_admin_schemas import (
     HubLinkAdminCreateIn,
     HubLinkAdminOut,
@@ -44,6 +45,7 @@ from app.services.admin.admin_hub_write_service import (
     admin_support_link_update_operation,
     admin_support_links_reorder_operation,
 )
+from app.services.hub_reserved_links import RESERVED_HUB_LINKS
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -59,7 +61,19 @@ async def admin_hub_links_list(
     _auth: Annotated[Any, Depends(require_admin)],
 ) -> list[HubLinkAdminOut]:
     rows = await admin_list_hub_links(db, active_only=active_only)
-    return [HubLinkAdminOut.model_validate(row) for row in rows]
+    # Keep the persisted backend handoff transport intact. Only this Admin
+    # read projection exposes the configured public Shop destination.
+    return [
+        HubLinkAdminOut.model_validate(
+            {
+                **row,
+                "title": RESERVED_HUB_LINKS["efhc_buy"][0],
+                "canonical_url": trusted_shop_url() or None,
+            }
+            if row["code"] == "efhc_buy" else row
+        )
+        for row in rows
+    ]
 
 
 @router.post("/links", response_model=HubLinkAdminOut)

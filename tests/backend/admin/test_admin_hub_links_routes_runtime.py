@@ -1,11 +1,14 @@
 from __future__ import annotations
 
+from types import SimpleNamespace
+
 import httpx
 import pytest
 
 from app import deps
+from app.identity import shopfront_session
 from app.models.hub_links_models import HubLink
-from app.routes import admin_hub_routes
+from app.routes import admin_hub_routes, hub_routes
 from app.services.hub_reserved_links import RESERVED_HUB_LINKS
 from fastapi import FastAPI
 from sqlalchemy import select
@@ -98,3 +101,53 @@ async def test_hub_delete_protects_system_support_and_owner_write_boundary(db_se
             response = await client.delete(f"/admin/hub/links/{custom}")
             assert response.status_code == 403
     assert await _codes(db_session) == {*protected, "hub_forbidden_fixture"}
+
+@pytest.mark.parametrize(("explicit", "frontend", "app_url", "expected"), [
+    ("", "https://gly-efhc.github.io/efhc/", "", "https://gly-efhc.github.io/efhc/shop/"),
+    ("", "", "https://release.example/base", "https://release.example/base/shop/"),
+    ("https://shop.example/shop/#token=not-for-display", "", "", None),
+])
+async def test_admin_shop_display_is_trusted_and_never_replaces_handoff(
+    db_session, monkeypatch, explicit, frontend, app_url, expected
+):
+    monkeypatch.setattr(shopfront_session, "get_settings", lambda: SimpleNamespace(
+        HUB_EFHC_BUY_URL=explicit, FRONTEND_URL=frontend, APP_URL=app_url,
+        env_normalized="prod",
+    ))
+    row = HubLink(
+        code="efhc_buy", title="Магазин", url="/hub/efhc-handoff",
+        target_kind="backend_handoff", open_mode="same_app", sort_order=10,
+        is_active=True,
+    )
+    db_session.add(row)
+    await db_session.flush()
+    link_id = int(row.id)
+    await db_session.commit()
+    custom_id = await _link(db_session, "hub_other_fixture")
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=_app(db_session)),
+        base_url="https://untrusted-request-host.example",
+    ) as client:
+        response = await client.get("/admin/hub/links")
+        assert response.status_code == 200
+        links = {str(item["id"]): item for item in response.json()}
+        shop = links[str(link_id)]
+        assert shop["title"] == "Shop"
+        assert shop["canonical_url"] == expected
+        assert shop["url"] == "/hub/efhc-handoff"
+        assert shop["target_kind"] == "backend_handoff"
+        assert shop["open_mode"] == "same_app"
+        assert links[str(custom_id)]["canonical_url"] is None
+        assert links[str(custom_id)]["url"] == "https://example.invalid/hub-test"
+        assert "not-for-display" not in response.text
+        assert "untrusted-request-host.example" not in response.text
+    await db_session.refresh(row)
+    assert (row.title, row.url, row.target_kind, row.open_mode) == (
+        "Магазин", "/hub/efhc-handoff", "backend_handoff", "same_app",
+    )
+    public = next(item for item in await hub_routes.hub_links(db_session)
+                  if item.code == "efhc_buy")
+    assert public.title == "Shop"
+    assert public.url == "/hub/efhc-handoff"
+    assert public.target_kind == "backend_handoff"
+    assert "canonical_url" not in public.model_dump()

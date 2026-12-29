@@ -8675,6 +8675,19 @@
             "type": "string",
             "title": "Url"
           },
+          "canonical_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Canonical Url",
+            "readOnly": true,
+            "default": null
+          },
           "target_kind": {
             "type": "string",
             "title": "Target Kind"
