@@ -256,7 +256,9 @@ async def health_db() -> Any:
             await db.execute(text("SELECT 1"))
         return {"status": "ok"}
     except Exception:
-        logger.exception("health_db: database availability check failed")
+        logger.exception(
+            "health_db: database availability check failed"
+        )
         return JSONResponse(
             status_code=503,
             content={"status": "error"},
