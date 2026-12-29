@@ -5,6 +5,7 @@ not inferred from a current flag or from observation timestamps. A projection
 is read-only. Late qualified VIP evidence can increase the cumulative
 projection without re-rounding earlier checkpoints.
 """
+
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -87,7 +88,9 @@ capacity_cutover AS MATERIALIZED (
 )
 """
 
-_PROJECTION_CTES = _CAPACITY_CTES + """,
+_PROJECTION_CTES = (
+    _CAPACITY_CTES
+    + """,
 projection_durations AS (
     SELECT p.*,
            extract(epoch FROM (p.end_at-p.baseline_at))*1000000 AS elapsed_us,
@@ -142,6 +145,7 @@ projection_durations AS (
     FROM projection_amounts a
 )
 """
+)
 
 
 def _rate_params() -> dict[str, str | int]:
@@ -162,8 +166,13 @@ class TemporalProjection:
 
 
 async def project_temporal_panel(
-    db: AsyncSession, *, global_id: int, baseline_at: datetime,
-    baseline_kwh: Decimal, expires_at: datetime, as_of: datetime,
+    db: AsyncSession,
+    *,
+    global_id: int,
+    baseline_at: datetime,
+    baseline_kwh: Decimal,
+    expires_at: datetime,
+    as_of: datetime,
     panel_id: int | None = None,
 ) -> TemporalProjection:
     """Exact microseconds and one D8 truncation, with real panel identity.
@@ -178,15 +187,20 @@ async def project_temporal_panel(
     for value in (baseline_at, expires_at, as_of):
         if value.tzinfo is None or value.utcoffset() is None:
             raise ValueError("aware temporal baseline required")
-    if (not isinstance(baseline_kwh, Decimal) or not baseline_kwh.is_finite()
-            or baseline_kwh < 0 or baseline_kwh * 100_000_000
-            != (baseline_kwh * 100_000_000).to_integral_value()):
+    if (
+        not isinstance(baseline_kwh, Decimal)
+        or not baseline_kwh.is_finite()
+        or baseline_kwh < 0
+        or baseline_kwh * 100_000_000
+        != (baseline_kwh * 100_000_000).to_integral_value()
+    ):
         raise ValueError("nonnegative exact D8 baseline required")
     if expires_at < baseline_at or as_of < baseline_at:
         raise ValueError("projection precedes qualified panel baseline")
     end = min(as_of, expires_at)
-    result = await db.execute(text(f"""
-WITH {_TEMPORAL_SETTLEMENT_CTES.split(", projection_input AS (",1)[0]}, projection_input AS (
+    result = await db.execute(
+        text(f"""
+WITH {_TEMPORAL_SETTLEMENT_CTES.split(", projection_input AS (", 1)[0]}, projection_input AS (
     SELECT CAST(:gid AS bigint) AS global_id,
            COALESCE(CAST(:panel_id AS bigint),9223372036854775807) AS id,
            COALESCE((SELECT activated_at FROM panel_scope
@@ -204,18 +218,31 @@ SELECT kwh,vip_us,remainder,elapsed_us,
              AND expires_at=CAST(:expires AS timestamptz)
        ) ELSE NOT EXISTS (SELECT 1 FROM capacity_owners) END AS identity_valid
 FROM projection_result
-    """), {"gid": int(global_id), "global_ids": [int(global_id)],
-            "panel_id": panel_id, "baseline": baseline_at, "end": end,
-            "as_of": as_of, "expires": expires_at,
+    """),
+        {
+            "gid": int(global_id),
+            "global_ids": [int(global_id)],
+            "panel_id": panel_id,
+            "baseline": baseline_at,
+            "end": end,
+            "as_of": as_of,
+            "expires": expires_at,
             "baseline_units": str(baseline_kwh * 100_000_000),
-            **_rate_params()})
+            **_rate_params(),
+        },
+    )
     kwh, vip_us, remainder, elapsed, identity_valid = result.one()
     if not identity_valid:
-        raise ValueError("qualified panel identity required for VIP capacity")
+        raise ValueError(
+            "qualified panel identity required for VIP capacity"
+        )
     if not 0 <= vip_us <= elapsed or not 0 <= remainder < 1000000:
         raise ValueError("invalid VIP prefix history")
-    return TemporalProjection(Decimal(kwh).quantize(Decimal("0.00000001")),
-                              int(vip_us), int(remainder))
+    return TemporalProjection(
+        Decimal(kwh).quantize(Decimal("0.00000001")),
+        int(vip_us),
+        int(remainder),
+    )
 
 
 @dataclass(frozen=True)
@@ -282,7 +309,9 @@ owner_scope AS (
 """
 
 _OWNER_READ_PROJECTION_CTES = _PROJECTION_CTES.replace(
-    "projection_durations AS (", "projection_durations AS MATERIALIZED (", 1,
+    "projection_durations AS (",
+    "projection_durations AS MATERIALIZED (",
+    1,
 )
 
 _OWNER_PROJECTION_SQL = text(f"""
@@ -305,9 +334,10 @@ ORDER BY u.global_id
 
 
 # Snapshot-only extension: reuse the same qualified projection rows.
-_OWNER_SNAPSHOT_SQL = text(str(_OWNER_PROJECTION_SQL).replace(
-    "AS valid\nFROM owner_scope u",
-    """AS valid,
+_OWNER_SNAPSHOT_SQL = text(
+    str(_OWNER_PROJECTION_SQL).replace(
+        "AS valid\nFROM owner_scope u",
+        """AS valid,
        COALESCE((SELECT jsonb_agg(jsonb_build_object(
            'panel_id', r.id::text,
            'generated_kwh', trunc(r.kwh,8)::text,
@@ -326,11 +356,16 @@ _OWNER_SNAPSHOT_SQL = text(str(_OWNER_PROJECTION_SQL).replace(
                              AND n.source='snapshot' AND n.superseded_at IS NULL)
        END AS current_nft_count
 FROM owner_scope u""",
-))
+    )
+)
 
 
 async def project_owner_generation(
-    db: AsyncSession, *, global_ids: list[int], as_of: datetime, include_active_panels: bool = False,
+    db: AsyncSession,
+    *,
+    global_ids: list[int],
+    as_of: datetime,
+    include_active_panels: bool = False,
 ) -> dict[int, OwnerGenerationProjection]:
     """One read-only batch of candidate lifetime totals from existing checkpoints.
 
@@ -346,19 +381,33 @@ async def project_owner_generation(
         return {}
     if len(ids) > 1000 or any(gid <= 0 for gid in ids):
         raise ValueError("invalid generation owner batch")
-    result = await db.execute(_OWNER_SNAPSHOT_SQL if include_active_panels else _OWNER_PROJECTION_SQL, {
-        "global_ids": ids, "as_of": as_of, **_rate_params(),
-    })
+    result = await db.execute(
+        _OWNER_SNAPSHOT_SQL
+        if include_active_panels
+        else _OWNER_PROJECTION_SQL,
+        {
+            "global_ids": ids,
+            "as_of": as_of,
+            **_rate_params(),
+        },
+    )
     projections: dict[int, OwnerGenerationProjection] = {}
     for row in result:
         gid, stored, exchanged, additional, valid = row[:5]
         if not valid or additional < 0:
-            raise ValueError(f"unqualified generation baseline for owner {gid}")
+            raise ValueError(
+                f"unqualified generation baseline for owner {gid}"
+            )
         total = Decimal(stored) + Decimal(additional)
         projections[int(gid)] = OwnerGenerationProjection(
-            Decimal(stored), total, Decimal(exchanged), max(Decimal("0"), total - Decimal(exchanged)),
+            Decimal(stored),
+            total,
+            Decimal(exchanged),
+            max(Decimal("0"), total - Decimal(exchanged)),
             tuple(row[5]) if include_active_panels else (),
-            int(row[6]) if include_active_panels and row[6] is not None else None,
+            int(row[6])
+            if include_active_panels and row[6] is not None
+            else None,
         )
     if set(projections) != set(ids):
         raise ValueError("unknown generation owner")
@@ -376,21 +425,27 @@ class ObservedOwnerGeneration:
 
 # Use the same qualified owner D8 projection in the same statement snapshot.
 # There is no caller-supplied historical timestamp and no interval inference.
-_OWNER_OBSERVATION_SQL = text(str(_OWNER_PROJECTION_SQL).replace(
-    "CAST(:as_of AS timestamptz) AS as_of",
-    "statement_timestamp() AS as_of",
-    1,
-).replace(
-    "AS valid\nFROM owner_scope u",
-    "AND u.temporal_enabled AS valid, statement_timestamp() AS observed_at, "
-    "u.total_generated_kwh + COALESCE(t.additional_kwh,0) AS observed_total"
-    "\nFROM owner_scope u",
-    1,
-))
+_OWNER_OBSERVATION_SQL = text(
+    str(_OWNER_PROJECTION_SQL)
+    .replace(
+        "CAST(:as_of AS timestamptz) AS as_of",
+        "statement_timestamp() AS as_of",
+        1,
+    )
+    .replace(
+        "AS valid\nFROM owner_scope u",
+        "AND u.temporal_enabled AS valid, statement_timestamp() AS observed_at, "
+        "u.total_generated_kwh + COALESCE(t.additional_kwh,0) AS observed_total"
+        "\nFROM owner_scope u",
+        1,
+    )
+)
 
 
 async def observe_current_owner_generation(
-    db: AsyncSession, *, global_ids: list[int],
+    db: AsyncSession,
+    *,
+    global_ids: list[int],
 ) -> dict[int, ObservedOwnerGeneration]:
     """Observe lifetime totals once, returning invalid owners as unavailable.
 
@@ -402,12 +457,24 @@ async def observe_current_owner_generation(
         return {}
     if len(ids) > 1000 or any(gid <= 0 for gid in ids):
         raise ValueError("invalid generation owner batch")
-    result = await db.execute(_OWNER_OBSERVATION_SQL, {
-        "global_ids": ids, **_rate_params(),
-    })
+    result = await db.execute(
+        _OWNER_OBSERVATION_SQL,
+        {
+            "global_ids": ids,
+            **_rate_params(),
+        },
+    )
     observations: dict[int, ObservedOwnerGeneration] = {}
     owner_set = set(ids)
-    for gid, _, _, additional, valid, observed_at, observed_total in result:
+    for (
+        gid,
+        _,
+        _,
+        additional,
+        valid,
+        observed_at,
+        observed_total,
+    ) in result:
         owner = int(gid)
         if owner not in owner_set or owner in observations:
             raise ValueError("invalid current generation owner result")
@@ -418,9 +485,10 @@ async def observe_current_owner_generation(
                 _, denominator = candidate.as_integer_ratio()
                 if 100_000_000 % denominator == 0:
                     total = candidate
-        observations[owner] = ObservedOwnerGeneration(owner, observed_at, total)
+        observations[owner] = ObservedOwnerGeneration(
+            owner, observed_at, total
+        )
     return observations
-
 
 
 @dataclass(frozen=True)
@@ -442,10 +510,12 @@ class ReportingBoundaryEvidence:
 # evidence detects corrections to a previously recorded cumulative boundary.
 # Ordinary archive transitions preserve (active OR archived). Protective
 # deactivation/reactivation records are retained in protective_events.
-_REPORT_BOUNDARY_SQL = text(str(_OWNER_PROJECTION_SQL).replace(
-    """
+_REPORT_BOUNDARY_SQL = text(
+    str(_OWNER_PROJECTION_SQL)
+    .replace(
+        """
 SELECT u.global_id,u.total_generated_kwh,u.exchanged_kwh_total,""",
-    """, report_boundaries(boundary) AS (
+        """, report_boundaries(boundary) AS (
     VALUES (CAST(:report_start AS timestamptz)), (CAST(:as_of AS timestamptz))
 ), panel_prefixes AS (
     SELECT p.global_id,b.boundary,
@@ -490,10 +560,11 @@ SELECT u.global_id,u.total_generated_kwh,u.exchanged_kwh_total,""",
     GROUP BY global_id
 )
 SELECT u.global_id,u.total_generated_kwh,u.exchanged_kwh_total,""",
-    1,
-).replace(
-    "AS valid\nFROM owner_scope u",
-    """AND u.temporal_enabled AS valid,
+        1,
+    )
+    .replace(
+        "AS valid\nFROM owner_scope u",
+        """AND u.temporal_enabled AS valid,
        u.total_generated_kwh + COALESCE(t.additional_kwh,0) AS boundary_total,
        (SELECT proof FROM report_proofs p WHERE p.global_id=u.global_id
            AND p.boundary=CAST(:as_of AS timestamptz)) AS boundary_proof,
@@ -502,13 +573,17 @@ SELECT u.global_id,u.total_generated_kwh,u.exchanged_kwh_total,""",
        COALESCE((SELECT n.changed FROM new_panel_protection n
                  WHERE n.global_id=u.global_id),false) AS new_panel_protection
 FROM owner_scope u""",
-    1,
-))
+        1,
+    )
+)
 
 
 async def read_reporting_boundary_evidence(
-    db: AsyncSession, *, global_ids: list[int],
-    period_start: datetime, period_end: datetime,
+    db: AsyncSession,
+    *,
+    global_ids: list[int],
+    period_start: datetime,
+    period_end: datetime,
 ) -> dict[int, ReportingBoundaryEvidence]:
     """One bounded read; unavailable owners omitted, without guessed history."""
     from datetime import UTC, time, timedelta
@@ -516,36 +591,68 @@ async def read_reporting_boundary_evidence(
     ids = sorted(set(global_ids))
     if not ids:
         return {}
-    if len(ids) > 1000 or any(type(gid) is not int or gid <= 0 for gid in ids):
+    if len(ids) > 1000 or any(
+        type(gid) is not int or gid <= 0 for gid in ids
+    ):
         raise ValueError("invalid reporting owner batch")
-    if period_start.utcoffset() is None or period_end.utcoffset() is None:
+    if (
+        period_start.utcoffset() is None
+        or period_end.utcoffset() is None
+    ):
         raise ValueError("aware reporting boundary required")
-    start, end = period_start.astimezone(UTC), period_end.astimezone(UTC)
+    start, end = (
+        period_start.astimezone(UTC),
+        period_end.astimezone(UTC),
+    )
     if start.time() != time(13) or end - start != timedelta(days=1):
         raise ValueError("exact 13:00 UTC reporting interval required")
-    rows = await db.execute(_REPORT_BOUNDARY_SQL, {
-        "global_ids": ids, "as_of": end, "report_start": start, **_rate_params(),
-    })
+    rows = await db.execute(
+        _REPORT_BOUNDARY_SQL,
+        {
+            "global_ids": ids,
+            "as_of": end,
+            "report_start": start,
+            **_rate_params(),
+        },
+    )
     evidence: dict[int, ReportingBoundaryEvidence] = {}
     owners = set(ids)
-    for gid, _, _, additional, valid, total, proof, previous, protected in rows:
+    for (
+        gid,
+        _,
+        _,
+        additional,
+        valid,
+        total,
+        proof,
+        previous,
+        protected,
+    ) in rows:
         owner = int(gid)
         if owner not in owners or owner in evidence:
             raise ValueError("unexpected reporting boundary result")
         if not valid or additional < 0:
             continue
         value = Decimal(total)
-        if not value.is_finite() or value < 0 or 100_000_000 % value.as_integer_ratio()[1]:
+        if (
+            not value.is_finite()
+            or value < 0
+            or 100_000_000 % value.as_integer_ratio()[1]
+        ):
             continue
         if not isinstance(proof, str) or not isinstance(previous, str):
             continue
         if len(proof) != 64 or len(previous) != 64:
             continue
         evidence[owner] = ReportingBoundaryEvidence(
-            owner, end, value, proof, previous, bool(protected),
+            owner,
+            end,
+            value,
+            proof,
+            previous,
+            bool(protected),
         )
     return evidence
-
 
 
 @dataclass(frozen=True)
@@ -564,8 +671,13 @@ class ReportingIntervalEvidence:
 # Ordinary archival preserves generation; protected mutations are not
 # treated as ordinary generation when their history cannot be qualified.
 _REPORT_INTERVAL_OWNER_CTES = _TEMPORAL_SETTLEMENT_CTES.split(
-    ", projection_input AS (", 1,
-)[0].replace("CAST(:as_of AS timestamptz) AS as_of", "statement_timestamp() AS as_of", 1)
+    ", projection_input AS (",
+    1,
+)[0].replace(
+    "CAST(:as_of AS timestamptz) AS as_of",
+    "statement_timestamp() AS as_of",
+    1,
+)
 
 _REPORT_INTERVAL_SQL = text(f"""
 WITH {_REPORT_INTERVAL_OWNER_CTES},
@@ -627,8 +739,11 @@ ORDER BY u.global_id
 
 
 async def read_reporting_interval_evidence(
-    db: AsyncSession, *, global_ids: list[int],
-    period_start: datetime, period_end: datetime,
+    db: AsyncSession,
+    *,
+    global_ids: list[int],
+    period_start: datetime,
+    period_end: datetime,
 ) -> dict[int, ReportingIntervalEvidence]:
     """One bounded historical read; absent proof is not zero generation."""
     from datetime import UTC, time, timedelta
@@ -636,16 +751,30 @@ async def read_reporting_interval_evidence(
     ids = sorted(set(global_ids))
     if not ids:
         return {}
-    if len(ids)>1000 or any(type(gid) is not int or gid<=0 for gid in ids):
+    if len(ids) > 1000 or any(
+        type(gid) is not int or gid <= 0 for gid in ids
+    ):
         raise ValueError("invalid reporting owner batch")
-    if period_start.utcoffset() is None or period_end.utcoffset() is None:
+    if (
+        period_start.utcoffset() is None
+        or period_end.utcoffset() is None
+    ):
         raise ValueError("aware reporting boundary required")
-    start, end = period_start.astimezone(UTC), period_end.astimezone(UTC)
-    if start.time()!=time(13) or end-start!=timedelta(days=1):
+    start, end = (
+        period_start.astimezone(UTC),
+        period_end.astimezone(UTC),
+    )
+    if start.time() != time(13) or end - start != timedelta(days=1):
         raise ValueError("exact 13:00 UTC reporting interval required")
-    rows = await db.execute(_REPORT_INTERVAL_SQL, {
-        "global_ids": ids, "report_start": start, "report_end": end, **_rate_params(),
-    })
+    rows = await db.execute(
+        _REPORT_INTERVAL_SQL,
+        {
+            "global_ids": ids,
+            "report_start": start,
+            "report_end": end,
+            **_rate_params(),
+        },
+    )
     evidence: dict[int, ReportingIntervalEvidence] = {}
     owners = set(ids)
     for gid, amount, valid, proof in rows:
@@ -655,11 +784,17 @@ async def read_reporting_interval_evidence(
         if not valid:
             continue
         value = Decimal(amount)
-        if not value.is_finite() or value<0 or 100_000_000 % value.as_integer_ratio()[1]:
+        if (
+            not value.is_finite()
+            or value < 0
+            or 100_000_000 % value.as_integer_ratio()[1]
+        ):
             continue
-        if not isinstance(proof,str) or len(proof)!=64:
+        if not isinstance(proof, str) or len(proof) != 64:
             continue
-        evidence[owner] = ReportingIntervalEvidence(owner,start,end,value,proof)
+        evidence[owner] = ReportingIntervalEvidence(
+            owner, start, end, value, proof
+        )
     return evidence
 
 
@@ -706,7 +841,10 @@ FROM eligibility e JOIN owner_scope u USING(global_id)
 
 
 async def settle_temporal_owner_nocommit(
-    db: AsyncSession, *, global_id: int, as_of: datetime,
+    db: AsyncSession,
+    *,
+    global_id: int,
+    as_of: datetime,
 ) -> tuple[Decimal, Decimal]:
     """Persist cumulative generation only inside an owner-locked transaction.
 
@@ -717,9 +855,14 @@ async def settle_temporal_owner_nocommit(
     """
     if as_of.tzinfo is None or as_of.utcoffset() is None:
         raise ValueError("aware settlement boundary required")
-    result = await db.execute(_SETTLE_OWNER_SQL, {
-        "global_ids": [int(global_id)], "as_of": as_of, **_rate_params(),
-    })
+    result = await db.execute(
+        _SETTLE_OWNER_SQL,
+        {
+            "global_ids": [int(global_id)],
+            "as_of": as_of,
+            **_rate_params(),
+        },
+    )
     valid, delta, total, _ = result.one()
     if not valid:
         raise ValueError("unqualified temporal settlement baseline")
@@ -777,9 +920,13 @@ SELECT valid,(SELECT count(*) FROM written) FROM guard
 """)
 
 
-async def write_projected_daily_ranks(db: AsyncSession, *, as_of: datetime):
+async def write_projected_daily_ranks(
+    db: AsyncSession, *, as_of: datetime
+):
     """Persist only changed derived hourly ranks, not a copy of generation."""
-    result = await db.execute(_RANK_WRITE_SQL, {"as_of": as_of, **_rate_params()})
+    result = await db.execute(
+        _RANK_WRITE_SQL, {"as_of": as_of, **_rate_params()}
+    )
     valid, changed = result.one()
     if not valid:
         raise ValueError("unqualified rank projection")
@@ -795,29 +942,47 @@ WHERE p.id=ANY(CAST(:panel_ids AS bigint[]))
 """)
 
 
-async def project_panel_page(db: AsyncSession, *, global_id: int,
-                             panel_ids: list[int], as_of: datetime) -> dict[int, Decimal]:
+async def project_panel_page(
+    db: AsyncSession,
+    *,
+    global_id: int,
+    panel_ids: list[int],
+    as_of: datetime,
+) -> dict[int, Decimal]:
     if not panel_ids:
         return {}
-    if len(panel_ids)>100 or as_of.tzinfo is None or as_of.utcoffset() is None:
+    if (
+        len(panel_ids) > 100
+        or as_of.tzinfo is None
+        or as_of.utcoffset() is None
+    ):
         raise ValueError("invalid panel page projection")
     # Read every owner's lifecycle for VIP capacity, but only project this
     # requested page. Applying pagination to panel_scope would corrupt rank.
-    query = text(str(_PANEL_PAGE_PROJECTION_SQL).replace(
-        "WHERE baseline_valid AND NOT voided AND (is_active OR is_archived)",
-        "WHERE id=ANY(CAST(:panel_ids AS bigint[])) "
-        "AND baseline_valid AND NOT voided AND (is_active OR is_archived)",
-        1,
-    ))
-    result = await db.execute(query, {"global_ids":[int(global_id)],
-        "panel_ids":panel_ids,"as_of":as_of,**_rate_params()})
+    query = text(
+        str(_PANEL_PAGE_PROJECTION_SQL).replace(
+            "WHERE baseline_valid AND NOT voided AND (is_active OR is_archived)",
+            "WHERE id=ANY(CAST(:panel_ids AS bigint[])) "
+            "AND baseline_valid AND NOT voided AND (is_active OR is_archived)",
+            1,
+        )
+    )
+    result = await db.execute(
+        query,
+        {
+            "global_ids": [int(global_id)],
+            "panel_ids": panel_ids,
+            "as_of": as_of,
+            **_rate_params(),
+        },
+    )
     out = {}
-    for pid,kwh,vip_us,elapsed_us,stored,valid in result:
-        if not valid or not 0<=vip_us<=elapsed_us or kwh<stored:
+    for pid, kwh, vip_us, elapsed_us, stored, valid in result:
+        if not valid or not 0 <= vip_us <= elapsed_us or kwh < stored:
             raise ValueError("unqualified panel page generation")
         out[int(pid)] = Decimal(kwh)
-    if set(out)!=set(panel_ids):
-        raise ValueError('unknown panel page owner or panel')
+    if set(out) != set(panel_ids):
+        raise ValueError("unknown panel page owner or panel")
     return out
 
 
@@ -829,20 +994,33 @@ WHERE g.valid
 """
 
 
-async def read_projected_live_rank(db: AsyncSession, *, as_of: datetime,
-                                   limit: int = 100, global_id: int | None = None):
+async def read_projected_live_rank(
+    db: AsyncSession,
+    *,
+    as_of: datetime,
+    limit: int = 100,
+    global_id: int | None = None,
+):
     """Read-only fallback when the scheduled daily rank has no metadata."""
     if global_id is None:
-        sql = text(_LIVE_RANK_BASE + " ORDER BY r.rank_position,u.global_id LIMIT :limit")
-        params = {"limit":int(limit)}
+        sql = text(
+            _LIVE_RANK_BASE
+            + " ORDER BY r.rank_position,u.global_id LIMIT :limit"
+        )
+        params = {"limit": int(limit)}
     else:
         sql = text(_LIVE_RANK_BASE + " AND u.global_id=:gid LIMIT 1")
-        params = {"gid":int(global_id)}
-    return await db.execute(sql, {"as_of":as_of,**_rate_params(),**params})
+        params = {"gid": int(global_id)}
+    return await db.execute(
+        sql, {"as_of": as_of, **_rate_params(), **params}
+    )
 
 
 async def reconcile_temporal_checkpoint_nocommit(
-    db: AsyncSession, *, global_id: int, as_of: datetime,
+    db: AsyncSession,
+    *,
+    global_id: int,
+    as_of: datetime,
 ) -> dict[str, str]:
     """Re-evaluate settled prospective generation at each unchanged checkpoint.
 
@@ -889,11 +1067,24 @@ SELECT e.valid,e.previous,e.delta,e.exchanged_kwh_total,
        (SELECT count(*) FROM panel_write),(SELECT count(*) FROM user_write)
 FROM eligibility e
     """)
-    valid, previous, delta, exchanged, panels, _ = (await db.execute(query, {
-        "global_ids": [int(global_id)], "as_of": as_of, **_rate_params(),
-    })).one()
+    valid, previous, delta, exchanged, panels, _ = (
+        await db.execute(
+            query,
+            {
+                "global_ids": [int(global_id)],
+                "as_of": as_of,
+                **_rate_params(),
+            },
+        )
+    ).one()
     if not valid:
-        raise ValueError("late collection event requires non-monotonic financial reconciliation")
-    return {"previous_kwh": str(previous), "delta_kwh": str(delta),
-            "corrected_kwh": str(previous + delta), "exchanged_kwh": str(exchanged),
-            "panels_changed": str(panels)}
+        raise ValueError(
+            "late collection event requires non-monotonic financial reconciliation"
+        )
+    return {
+        "previous_kwh": str(previous),
+        "delta_kwh": str(delta),
+        "corrected_kwh": str(previous + delta),
+        "exchanged_kwh": str(exchanged),
+        "panels_changed": str(panels),
+    }
