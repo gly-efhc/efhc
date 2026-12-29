@@ -1,4 +1,4 @@
-import functools,http.server,json,pathlib,threading,os,tempfile
+import functools,http.server,json,pathlib,threading,os,tempfile,re
 from playwright.sync_api import sync_playwright, expect
 from datetime import datetime, timedelta, timezone
 from urllib.parse import urlsplit
@@ -10,6 +10,11 @@ if not link.exists():link.symlink_to(out,target_is_directory=True)
 httpd=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(http.server.SimpleHTTPRequestHandler,directory=str(root)))
 threading.Thread(target=httpd.serve_forever,daemon=True).start()
 origin=f'http://127.0.0.1:{httpd.server_port}'
+# Use the real browser display-cache storage identifier, not a separate test contract.
+cache_source=(pathlib.Path(__file__).resolve().parents[2]/'frontend/src/lib/userDataCache.ts').read_text()
+cache_key_match=re.search(r'^const KEY = "([^"]+)";',cache_source,re.MULTILINE)
+assert cache_key_match is not None
+native_cache_key=cache_key_match.group(1)
 common=dict(description='Synthetic local fixture',ton_enabled=True,usdt_enabled=True,methods={'TON':{'price':'2.00'},'USDT':{'price':'3.00'}},image_url=None,status='live',action_mode='checkout',delivery_mode='manual',quantity_efhc=None)
 items=[dict(common,sku='EFHC_VIP_NFT_ANY',title='EFHC VIP NFT',item_type='NFT_VIP',sort_order=2000),dict(common,sku='EFHC_VIP_NFT_SELECTED_PRICE',title='Selected VIP price',item_type='NFT_VIP_SELECTED_PRICE',sort_order=2010),dict(common,sku='EFHC_VIP_NFT_NUMBER_7351',title='EFHC VIP NFT #7351',item_type='NFT_VIP_NUMBER',sort_order=2100)]
 bootstrap=dict(mode='handoff_bound',tg_linked=True,global_id='8000007351',wallet_linked=False,active_wallet_address=None,wallets=[],wallet_sync_required=False,bot_open_url=None,telegram_sync_url=None,wallet_sync_url=None,storefront_mode='browser_shop_mvp',access_mode='telegram_handoff',future_game_entry_enabled=False,available_modules=['catalog','checkout'],flow_truth=None,active_payment=None,intent_history=[])
@@ -31,11 +36,11 @@ def run_case(browser, label, width, height, mobile=False):
    # The real native guest reauthentication must not remount scoped Shop checkout.
    context.add_init_script("""
     try {
-      sessionStorage.setItem('EFHC_USER_DATA_CACHE_V1', JSON.stringify({owner:'8000007352',entries:[]}));
+      sessionStorage.setItem(%s, JSON.stringify({owner:'8000007352',entries:[]}));
       window.__shopNativeOwnerChanges=0;
       window.addEventListener('efhc:user-owner-changed',()=>window.__shopNativeOwnerChanges++);
     } catch {}
-   """)
+   """ % json.dumps(native_cache_key))
   native_cors={
    'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Credentials':'true',
    'Access-Control-Allow-Methods':'GET, POST, OPTIONS',
@@ -124,7 +129,7 @@ def run_case(browser, label, width, height, mobile=False):
    }))
    # Prove the native event was emitted by real production owner activation,
    # after the Shop handoff and before testing the scoped checkout's continuity.
-   page.wait_for_function("() => window.__shopNativeOwnerChanges >= 1 && JSON.parse(sessionStorage.getItem('EFHC_USER_DATA_CACHE_V1') || '{}').owner === '8000007353'",timeout=15000)
+   page.wait_for_function("key => window.__shopNativeOwnerChanges >= 1 && JSON.parse(sessionStorage.getItem(key) || '{}').owner === '8000007353'",arg=native_cache_key,timeout=15000)
    page.evaluate("() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))")
    report['native_owner_change_event']='PASS'
    expect(checkout).to_be_visible(timeout=5000)
