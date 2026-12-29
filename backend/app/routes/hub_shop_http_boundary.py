@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import os
 from datetime import timedelta
-from typing import Literal, cast
+from typing import Annotated, Literal, cast
 from urllib.parse import (
     parse_qsl,
     urlencode,
@@ -219,8 +219,11 @@ def _wallet_sync_url() -> str | None:
     return f"https://t.me/{uname}?start=browser_shop_wallet"
 
 async def create_efhc_handoff_dependency(
-    owner: FinancialReadOwner = Depends(get_financial_read_owner),
-    context: AuthContext = Depends(require_auth_context),
+    owner: Annotated[
+        FinancialReadOwner,
+        Depends(get_financial_read_owner),
+    ],
+    context: Annotated[AuthContext, Depends(require_auth_context)],
 ) -> HubEfhcHandoffOut:
     base_url = _handoff_base_url()
     if not base_url:

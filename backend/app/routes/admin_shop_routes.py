@@ -12,7 +12,7 @@
 
 from __future__ import annotations
 
-from typing import Any, cast
+from typing import Annotated, Any, cast
 
 from app.core.logging_core import get_logger
 from app.deps import get_db, require_admin, require_admin_write
@@ -118,13 +118,14 @@ def _order_to_out(order: Any) -> AdminOrderOut:
 
 @router.get("/orders")
 async def admin_orders(
-    limit: int = Query(default=50, ge=1, le=200),
+    limit: Annotated[int, Query(ge=1, le=200)] = 50,
     cursor: str | None = None,
     status: str | None = None,
     item_type: str | None = None,
     global_id: ApiExternalGlobalId | None = None,
-    db: AsyncSession = Depends(get_db),
-    _auth: Any = Depends(require_admin),
+    *,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    _auth: Annotated[Any, Depends(require_admin)],
 ) -> dict[str, Any]:
     """Админский список заказов магазина с курсорной пагинацией."""
     try:
@@ -153,8 +154,8 @@ async def admin_orders(
 
 @router.get("/orders/status-counters")
 async def admin_shop_order_status_counters(
-    db: AsyncSession = Depends(get_db),
-    _auth: Any = Depends(require_admin),
+    db: Annotated[AsyncSession, Depends(get_db)],
+    _auth: Annotated[Any, Depends(require_admin)],
 ) -> dict[str, Any]:
     """Глобальный Shop dashboard по всем заказам, а не только UI-странице."""
     try:
@@ -174,8 +175,8 @@ async def admin_shop_order_status_counters(
 async def admin_force_fulfill_shop_order(
     order_id: ApiLifetimeId,
     payload: ForceFulfillOrderIn,
-    db: AsyncSession = Depends(get_db),
-    auth: Any = Depends(require_admin_write),
+    db: Annotated[AsyncSession, Depends(get_db)],
+    auth: Annotated[Any, Depends(require_admin_write)],
 ) -> dict[str, Any]:
     try:
         return cast(
@@ -202,12 +203,13 @@ async def admin_force_fulfill_shop_order(
 
 @router.get("/nft-requests")
 async def admin_vip_nft_requests(
-    limit: int = Query(default=50, ge=1, le=200),
+    limit: Annotated[int, Query(ge=1, le=200)] = 50,
     cursor: str | None = None,
     status: str | None = None,
     global_id: ApiExternalGlobalId | None = None,
-    db: AsyncSession = Depends(get_db),
-    _auth: Any = Depends(require_admin),
+    *,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    _auth: Annotated[Any, Depends(require_admin)],
 ) -> dict[str, Any]:
     """Очередь оплаченных заявок на ручную выдачу VIP NFT."""
 
@@ -231,8 +233,8 @@ async def admin_vip_nft_requests(
 async def admin_owned_vip_numbers(
     global_id: ApiExternalGlobalId,
     response: Response,
-    db: AsyncSession = Depends(get_db),
-    _auth: Any = Depends(require_admin),
+    db: Annotated[AsyncSession, Depends(get_db)],
+    _auth: Annotated[Any, Depends(require_admin)],
 ) -> AdminOwnedVipNumbersOut:
     """Read the complete verified VIP number set for one Global ID."""
     try:
@@ -250,8 +252,8 @@ async def admin_owned_vip_numbers(
 async def admin_vip_nft_request_decision(
     order_id: ApiLifetimeId,
     payload: NftRequestDecisionIn,
-    db: AsyncSession = Depends(get_db),
-    auth: Any = Depends(require_admin_write),
+    db: Annotated[AsyncSession, Depends(get_db)],
+    auth: Annotated[Any, Depends(require_admin_write)],
 ) -> dict[str, Any]:
     """Подтвердить фактическую выдачу NFT или отклонить заявку."""
 
@@ -275,8 +277,8 @@ async def admin_vip_nft_request_decision(
 
 @router.get("/vip-numbers/occupied", response_model=list[str])
 async def admin_occupied_vip_numbers(
-    db: AsyncSession = Depends(get_db),
-    _auth: Any = Depends(require_admin),
+    db: Annotated[AsyncSession, Depends(get_db)],
+    _auth: Annotated[Any, Depends(require_admin)],
 ) -> list[str]:
     """Read the occupied inventory without owner attributes."""
     return await list_occupied_vip_numbers(db)
@@ -284,8 +286,8 @@ async def admin_occupied_vip_numbers(
 
 @router.get("/items", response_model=list[AdminShopItemOut])
 async def admin_items(
-    db: AsyncSession = Depends(get_db),
-    _auth: Any = Depends(require_admin),
+    db: Annotated[AsyncSession, Depends(get_db)],
+    _auth: Annotated[Any, Depends(require_admin)],
 ) -> list[AdminShopItemOut]:
     try:
         rows = await admin_list_items(db)
@@ -301,8 +303,8 @@ async def admin_items(
 @router.post("/items/upsert")
 async def admin_upsert_shop_item(
     payload: AdminShopItemUpsertIn,
-    db: AsyncSession = Depends(get_db),
-    _auth: Any = Depends(require_admin_write),
+    db: Annotated[AsyncSession, Depends(get_db)],
+    _auth: Annotated[Any, Depends(require_admin_write)],
 ) -> dict[str, Any]:
     try:
         return cast(
@@ -345,8 +347,8 @@ async def admin_upsert_shop_item(
 @router.get("/order/{order_id}", response_model=AdminOrderOut)
 async def admin_get_order(
     order_id: ApiLifetimeId,
-    db: AsyncSession = Depends(get_db),
-    _auth: Any = Depends(require_admin),
+    db: Annotated[AsyncSession, Depends(get_db)],
+    _auth: Annotated[Any, Depends(require_admin)],
 ) -> AdminOrderOut:
     """Прочитать заказ по canonical order ID."""
     try:
@@ -368,9 +370,10 @@ async def admin_get_order(
 )
 async def admin_list_user_orders(
     global_id: ApiExternalGlobalId,
-    limit: int = Query(default=50, ge=1, le=200),
-    db: AsyncSession = Depends(get_db),
-    _auth: Any = Depends(require_admin),
+    limit: Annotated[int, Query(ge=1, le=200)] = 50,
+    *,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    _auth: Annotated[Any, Depends(require_admin)],
 ) -> list[AdminOrderOut]:
     """Список заказов canonical аккаунта по global_id."""
     try:
@@ -391,8 +394,8 @@ async def admin_list_user_orders(
 @router.post("/items/status")
 async def admin_set_shop_item_status(
     payload: SetItemStatusIn,
-    db: AsyncSession = Depends(get_db),
-    _auth: Any = Depends(require_admin_write),
+    db: Annotated[AsyncSession, Depends(get_db)],
+    _auth: Annotated[Any, Depends(require_admin_write)],
 ) -> dict[str, Any]:
     try:
         return cast(
@@ -419,8 +422,8 @@ async def admin_set_shop_item_status(
 @router.post("/items/set-price")
 async def admin_set_item_price(
     payload: SetPriceIn,
-    db: AsyncSession = Depends(get_db),
-    _auth: Any = Depends(require_admin_write),
+    db: Annotated[AsyncSession, Depends(get_db)],
+    _auth: Annotated[Any, Depends(require_admin_write)],
 ) -> dict[str, Any]:
     """Совместимо обновить цены/валюты карточки по canonical SKU."""
     try:
@@ -458,8 +461,8 @@ async def admin_set_item_price(
 @router.post("/items/delete")
 async def admin_delete_shop_item(
     payload: DeleteItemIn,
-    db: AsyncSession = Depends(get_db),
-    _auth: Any = Depends(require_admin_write),
+    db: Annotated[AsyncSession, Depends(get_db)],
+    _auth: Annotated[Any, Depends(require_admin_write)],
 ) -> dict[str, Any]:
     try:
         return cast(

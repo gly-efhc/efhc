@@ -29,7 +29,7 @@ from __future__ import annotations
 
 import hashlib
 from decimal import ROUND_DOWN, Decimal
-from typing import Any
+from typing import Annotated, Any
 
 from app.core.config_core import get_settings
 from app.core.logging_core import get_logger
@@ -135,14 +135,18 @@ async def _build_sync_snapshot(
 async def sync_current_owner_snapshot(
     request: Request,
     response: Response,
-    fresh: bool = Query(
-        True,
-        description="Попытаться догнать генерацию перед snapshot",
-    ),
-    db: AsyncSession = Depends(get_db),
-    owner: NonFinancialReadOwner = Depends(
-        get_nonfinancial_read_owner
-    ),
+    fresh: Annotated[
+        bool,
+        Query(
+            description='Попытаться догнать генерацию перед snapshot',
+        ),
+    ] = True,
+    *,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    owner: Annotated[
+        NonFinancialReadOwner,
+        Depends(get_nonfinancial_read_owner),
+    ],
 ) -> SyncSnapshotOut | Response:
     """Собрать snapshot через canonical global_id auth owner."""
 

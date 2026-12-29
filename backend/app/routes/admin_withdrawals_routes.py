@@ -8,7 +8,7 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Annotated, Any
 
 from app.core.logging_core import get_logger
 from app.deps import (
@@ -69,13 +69,15 @@ def _admin_from_context(auth: Any) -> AdminUser:
 
 @router.post("/repair-consistency", response_model=WithdrawRepairOut)
 async def admin_repair_consistency(
-    scan_minutes: int = Query(default=240, ge=1, le=1440),
-    batch_limit: int = Query(default=200, ge=1, le=1000),
-    db: AsyncSession = Depends(get_db),
-    auth: Any = Depends(require_admin_write),
-    idempotency_key: str = Depends(
-        require_idempotency_key_header_only,
-    ),
+    scan_minutes: Annotated[int, Query(ge=1, le=1440)] = 240,
+    batch_limit: Annotated[int, Query(ge=1, le=1000)] = 200,
+    *,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    auth: Annotated[Any, Depends(require_admin_write)],
+    idempotency_key: Annotated[
+        str,
+        Depends(require_idempotency_key_header_only),
+    ],
 ) -> WithdrawRepairOut:
     admin = _admin_from_context(auth)
     try:
@@ -98,16 +100,14 @@ async def admin_repair_consistency(
 
 @router.get("", response_model=list[WithdrawalRecord])
 async def admin_list_withdrawals(
-    global_id: ApiExternalGlobalId | None = Query(default=None),
-    status_filter: str | None = Query(
-        default=None,
-        alias="status",
-    ),
-    vip_only: bool = Query(default=False),
-    limit: int = Query(default=100, ge=1, le=500),
-    offset: int = Query(default=0, ge=0),
-    db: AsyncSession = Depends(get_db),
-    _auth: Any = Depends(require_admin),
+    global_id: Annotated[ApiExternalGlobalId | None, Query()] = None,
+    status_filter: Annotated[str | None, Query(alias='status')] = None,
+    vip_only: Annotated[bool, Query()] = False,
+    limit: Annotated[int, Query(ge=1, le=500)] = 100,
+    offset: Annotated[int, Query(ge=0)] = 0,
+    *,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    _auth: Annotated[Any, Depends(require_admin)],
     request_id: ApiLifetimeId | None = None,
 ) -> list[WithdrawalRecord]:
     if request_id is not None and global_id is None:
@@ -135,11 +135,12 @@ async def admin_list_withdrawals(
 async def admin_payout_reserve(
     request_id: ApiLifetimeId,
     payload: WithdrawalPayoutReserveRequest,
-    db: AsyncSession = Depends(get_db),
-    auth: Any = Depends(require_admin_write),
-    idempotency_key: str = Depends(
-        require_idempotency_key_header_only,
-    ),
+    db: Annotated[AsyncSession, Depends(get_db)],
+    auth: Annotated[Any, Depends(require_admin_write)],
+    idempotency_key: Annotated[
+        str,
+        Depends(require_idempotency_key_header_only),
+    ],
 ) -> dict:
     """Reserve one server-authoritative payout attempt before wallet Send."""
     admin = _admin_from_context(auth)
@@ -152,8 +153,8 @@ async def admin_payout_reserve(
 @router.get("/{request_id}/payout-reservation")
 async def admin_payout_reservation(
     request_id: ApiLifetimeId,
-    db: AsyncSession = Depends(get_db),
-    auth: Any = Depends(require_admin),
+    db: Annotated[AsyncSession, Depends(get_db)],
+    auth: Annotated[Any, Depends(require_admin)],
 ) -> dict:
     """Recover an existing reservation without granting a new Send authority."""
     admin = _admin_from_context(auth)
@@ -167,11 +168,13 @@ async def admin_payout_reservation(
 async def admin_payout_evidence(
     request_id: ApiLifetimeId,
     payload: dict | None = None,
-    db: AsyncSession = Depends(get_db),
-    auth: Any = Depends(require_admin_write),
-    idempotency_key: str = Depends(
-        require_payout_reservation_key,
-    ),
+    *,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    auth: Annotated[Any, Depends(require_admin_write)],
+    idempotency_key: Annotated[
+        str,
+        Depends(require_payout_reservation_key),
+    ],
 ) -> dict:
     """Сохранить успешный wallet-send как evidence; статус остаётся PENDING."""
     admin = _admin_from_context(auth)
@@ -185,11 +188,13 @@ async def admin_payout_evidence(
 async def admin_mark_paid(
     request_id: ApiLifetimeId,
     payload: dict | None = None,
-    db: AsyncSession = Depends(get_db),
-    auth: Any = Depends(require_admin_write),
-    idempotency_key: str = Depends(
-        require_idempotency_key_header_only,
-    ),
+    *,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    auth: Annotated[Any, Depends(require_admin_write)],
+    idempotency_key: Annotated[
+        str,
+        Depends(require_idempotency_key_header_only),
+    ],
 ) -> dict:
     """Retired compatibility action; network settlement is scheduler-only."""
     admin = _admin_from_context(auth)
@@ -203,11 +208,13 @@ async def admin_mark_paid(
 async def admin_approve(
     request_id: ApiLifetimeId,
     payload: dict | None = None,
-    db: AsyncSession = Depends(get_db),
-    auth: Any = Depends(require_admin_write),
-    idempotency_key: str = Depends(
-        require_idempotency_key_header_only,
-    ),
+    *,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    auth: Annotated[Any, Depends(require_admin_write)],
+    idempotency_key: Annotated[
+        str,
+        Depends(require_idempotency_key_header_only),
+    ],
 ) -> dict:
     """Retired compatibility action; network settlement is scheduler-only."""
     admin = _admin_from_context(auth)
@@ -221,11 +228,12 @@ async def admin_approve(
 async def admin_reject(
     request_id: ApiLifetimeId,
     payload: RejectIn,
-    db: AsyncSession = Depends(get_db),
-    auth: Any = Depends(require_admin_write),
-    idempotency_key: str = Depends(
-        require_idempotency_key_header_only,
-    ),
+    db: Annotated[AsyncSession, Depends(get_db)],
+    auth: Annotated[Any, Depends(require_admin_write)],
+    idempotency_key: Annotated[
+        str,
+        Depends(require_idempotency_key_header_only),
+    ],
 ) -> dict:
     """Отклонить заявку (рефанд делает сервис)."""
     admin = _admin_from_context(auth)
@@ -241,9 +249,10 @@ async def admin_reject(
 )
 async def admin_withdraw_outcome_preview(
     request_id: ApiLifetimeId,
-    mode: str = Query(default="auto"),
-    db: AsyncSession = Depends(get_db),
-    _auth: Any = Depends(require_admin),
+    mode: Annotated[str, Query()] = 'auto',
+    *,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    _auth: Annotated[Any, Depends(require_admin)],
 ) -> WithdrawOutcomePreviewSchema:
     preview = await get_admin_withdraw_outcome_preview(
         db,

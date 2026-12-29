@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import re
+from typing import Annotated
 
 from app.core.database_core import new_session
 from app.core.errors_core import EFHCError
@@ -237,7 +238,10 @@ async def shopfront_profile(
     summary="Create signed access URL for external shopfront",
 )
 async def shopfront_access_key(
-    out: HubEfhcHandoffOut = Depends(create_efhc_handoff_dependency),
+    out: Annotated[
+        HubEfhcHandoffOut,
+        Depends(create_efhc_handoff_dependency),
+    ],
 ) -> HubEfhcHandoffOut:
     return out
 
@@ -292,7 +296,7 @@ async def shopfront_primary_wallet(request: Request, payload: ShopfrontPrimaryWa
 async def shopfront_purchase_efhc(
     request: Request,
     payload: ShopPurchaseByEFHCIn,
-    idempotency_key: str = Depends(require_idempotency_key),
+    idempotency_key: Annotated[str, Depends(require_idempotency_key)],
 ) -> ShopPurchaseByEFHCOut:
     claims = _decode_shop_operation(
         str(request.headers.get("X-EFHC-Handoff") or "").strip(),
@@ -400,7 +404,7 @@ async def shopfront_intent_status(
 )
 async def shopfront_intent_abort(
     request: Request, payload: ShopfrontIntentAbortIn,
-    idempotency_key: str = Depends(require_idempotency_key),
+    idempotency_key: Annotated[str, Depends(require_idempotency_key)],
 ) -> ShopfrontIntentAbortOut:
     credential = str(request.headers.get("X-EFHC-Handoff") or "").strip()
     claims = _decode_shop_operation(
