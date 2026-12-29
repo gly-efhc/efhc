@@ -7,7 +7,7 @@ const read = path => readFileSync(new URL("../../../frontend/src/" + path, impor
 const locations = {
  "components/admin/AdminLogsEventsDashboardRuntime.tsx":3,
  "components/admin/AdminTonInboxHumanPanel.tsx":1,
- "components/admin/AdminTasksEditorPanel.tsx":3,
+ "components/admin/AdminTasksEditorPanel.tsx":2,
  "features/admin/AdminHubPage.tsx":1,
  "components/admin/AdminVipNftRequestsPanel.tsx":1,
  "pages/admin/bonuses.tsx":0,
@@ -24,7 +24,8 @@ test("All remaining Admin selectors use the shared accessible themed selection a
   assert.doesNotMatch(source,/<select\b/,path);
  }
  const taskEditor=read("components/admin/AdminTasksEditorPanel.tsx");
- assert.match(taskEditor,/selectedTemplate\.id === "telegram_join"[\s\S]*?<AdminThemedSelect aria-label="Язык приложения" blurBackdrop[\s\S]*?<option value="">Все языки<\/option>[\s\S]*?<option value="ru">Русский<\/option>/);
+ assert.match(taskEditor,/selectedTemplate\.id === "telegram_join"[\s\S]*?<AdminTaskAudiencePicker value=\{form\.audienceLanguages\}/);
+ assert.match(taskEditor,/<Modal open=\{open\}[\s\S]*?surface="admin-select"[\s\S]*?data-admin-select-blur="true"[\s\S]*?Все языки[\s\S]*?TASK_AUDIENCE_LANGUAGES\.map/);
  assert.match(read("pages/admin/tasks.tsx"),/closeAdminTaskMenu\(event\.currentTarget\); void toggleTask\(task\)/);
  assert.match(read("lib/tasks/adminTaskMenu.ts"),/target\.closest\("details\.efhc-admin-task-more"\)\?\.removeAttribute\("open"\)/);
  const helper=read("components/admin/adminSelectChoice.ts").replace(/^export /gm,"");

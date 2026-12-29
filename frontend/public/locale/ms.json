@@ -570,6 +570,8 @@
   "tasks.ad_verification_pending": "Tontonan selesai. Sistem masih mengesahkan rekod iklan di latar belakang.",
   "tasks.claim": "Tuntut",
   "tasks.claim_ok": "Bonus tugasan diterima",
+  "tasks.telegram_completed": "Tugasan selesai",
+  "tasks.telegram_identity_required": "Pautkan akaun Telegram anda untuk menyelesaikan tugasan.",
   "tasks.come_tomorrow": "Datang semula esok",
   "tasks.empty_title": "Belum ada tugasan",
   "tasks.error_title": "Tugasan tidak dapat dimuatkan",

@@ -98,7 +98,10 @@ async def test_user_status_read_preserves_owner_predicates_and_cursor(monkeypatc
     query = str(db.execute.await_args.args[0].compile(dialect=postgresql.dialect(), compile_kwargs={'literal_binds': True}))
     assert query.count('global_id = 123') == 4
     assert 'user_notification_preferences.global_id = 123' in query
-    assert "user_notification_preferences.language = 'ru'" in query
+    assert "user_notification_preferences.language" in query
+    assert "audience_languages" in query
+    assert "jsonb_build_array" in query
+    assert "@>" in query
     assert 'ad_daily_counters.global_id = 123' in query
     assert "ad_daily_counters.utc_date = '2026-12-27'" in query
     assert 'ad_daily_counters.task_code = efhc_core.tasks.code' in query

@@ -570,6 +570,8 @@
   "tasks.ad_verification_pending": "Terminou a visualização do anúncio. A verificação continua em segundo plano.",
   "tasks.claim": "Receber",
   "tasks.claim_ok": "Bónus da tarefa recebido",
+  "tasks.telegram_completed": "Tarefa concluída",
+  "tasks.telegram_identity_required": "Associe a sua conta Telegram para concluir a tarefa.",
   "tasks.come_tomorrow": "Volte amanhã",
   "tasks.empty_title": "Ainda não existem tarefas",
   "tasks.error_title": "Não foi possível carregar as tarefas",

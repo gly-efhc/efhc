@@ -570,6 +570,8 @@
   "tasks.ad_verification_pending": "광고가 완료되었습니다. 백그라운드에서 확인이 계속됩니다.",
   "tasks.claim": "수령",
   "tasks.claim_ok": "작업 보너스 적립 완료",
+  "tasks.telegram_completed": "작업 완료",
+  "tasks.telegram_identity_required": "작업을 완료하려면 Telegram 계정을 연결하세요.",
   "tasks.come_tomorrow": "내일 다시 오세요",
   "tasks.empty_title": "사용 가능한 작업 없음",
   "tasks.error_title": "현재 작업을 불러올 수 없습니다",

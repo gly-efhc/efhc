@@ -13,6 +13,7 @@ import {
   selectTaskCatalog,
   selectMyTasks,
   selectTaskEarnings,
+  type ClaimTaskResponse,
 } from "../services/tasks.service";
 import type { GlobalId } from "../types/identity";
 import { queryKeys } from "./queryKeys";
@@ -68,12 +69,15 @@ export function useMyTasks() {
   });
 }
 
-export function useClaimTask() {
+export function useClaimTask(onConfirmed?: (result: ClaimTaskResponse) => void) {
   const globalId = useAuthOwnerGlobalId();
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: claimTask,
-    onSuccess: async () => {
+    onSuccess: async (result) => {
+      // The canonical POST is already confirmed. Notify the initiated UI before
+      // the existing read refresh, which can still take time or fail.
+      try { onConfirmed?.(result); } catch { /* UI callback cannot reverse a confirmed payment. */ }
       await invalidateTaskState(queryClient, globalId);
     },
   });

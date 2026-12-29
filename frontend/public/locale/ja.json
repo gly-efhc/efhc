@@ -570,6 +570,8 @@
   "tasks.ad_verification_pending": "広告視聴が完了しました。広告イベントの確認はバックグラウンドで続行されます。",
   "tasks.claim": "受け取る",
   "tasks.claim_ok": "タスクボーナスを受け取りました",
+  "tasks.telegram_completed": "タスク完了",
+  "tasks.telegram_identity_required": "このタスクを完了するには、Telegramアカウントを連携してください。",
   "tasks.come_tomorrow": "明日また来てください",
   "tasks.empty_title": "利用可能なタスクはありません",
   "tasks.error_title": "現在タスクを読み込めません",

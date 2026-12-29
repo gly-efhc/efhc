@@ -33,6 +33,7 @@ export function adminUiError(
     telegram_bot_not_admin: "Назначьте бота администратором Telegram-группы или канала, затем включите задание.",
     telegram_verification_unavailable: "Не удалось проверить права бота в Telegram. Проверьте подключение, адрес группы и повторите.",
     telegram_target_missing: "Укажите Telegram-группу или канал.",
+    telegram_audience_invalid: "Выберите корректный набор языков аудитории.",
   } as Record<string, string>)[telegramReason] : undefined;
   if (telegramFailure) return {kind: "validation", i18nKey: "", fallbackText: telegramFailure, retryable: true, severity: "inline"};
   const exportFailure = error instanceof Error ? ({

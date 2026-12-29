@@ -14,6 +14,7 @@ from app.services.ranks_service import (
     rebuild_rank_snapshot,
 )
 from app.services.tasks_service import (
+    admin_create_task,
     admin_update_task,
     claim_task_bonus,
     complete_task,
@@ -442,3 +443,106 @@ async def test_telegram_membership_is_authoritative_russian_and_one_time(
     assert row[0:3] == (1, True, Decimal("0.10000000"))
     assert row.paid_tx_id is not None
     assert await get_task_bonus_earned_total(db_session, global_id=member_gid) == Decimal("0.10000000")
+
+@pytest.mark.asyncio
+async def test_telegram_membership_multiple_and_all_audiences_use_real_db_and_bank(
+    db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from aiogram import Bot
+    from app.integrations import telegram_bot_api
+    from app.routes.admin_tasks_routes import list_task_submissions_admin, list_tasks_admin
+    from fastapi import Response
+
+    owners = {}
+    for index, language in enumerate(("ru", "pt", "pt-BR", "vi", "en", None)):
+        gid = await _seed_owner(db_session, tg_id=916441001 + index, total_kwh="0")
+        owners[language] = gid
+        if language is not None:
+            await db_session.execute(text(
+                "INSERT INTO efhc_core.user_notification_preferences(global_id,language) VALUES (:gid,:language)"
+            ), {"gid": gid, "language": language})
+    await db_session.commit()
+    monkeypatch.setattr(telegram_bot_api.settings, "BOT_TOKEN", "123456789:TEST-token", raising=False)
+    role = "member"
+    bot = 916441099
+
+    async def get_chat_member(self, chat_id, user_id):
+        assert chat_id == "@EnergyForHumanity"
+        if user_id == bot:
+            return SimpleNamespace(status=role)
+        return SimpleNamespace(status="member" if user_id == 916441003 else "left")
+
+    monkeypatch.setattr(Bot, "get_me", AsyncMock(return_value=SimpleNamespace(id=bot)))
+    monkeypatch.setattr(Bot, "get_chat_member", get_chat_member)
+
+    payload = {"code":"efhc_membership_multi_fixture", "title":"Telegram audience",
+               "kind":"join_channel", "bonus_efhc":"0.1", "is_active":True,
+               "limit_per_user":1, "meta":{"channels":["@EnergyForHumanity"], "audience_languages":["ru","pt-BR","vi"]}}
+    with pytest.raises(TelegramTaskActivationError) as denied:
+        await admin_create_task(db_session, payload)
+    assert denied.value.details["reason"] == "telegram_bot_not_admin"
+    await db_session.rollback()
+    role = "administrator"
+    created = await admin_create_task(db_session, payload)
+    task_id = int(created["id"])
+
+    async def listed(gid):
+        rows, _ = await list_user_tasks(db_session, global_id=gid, after_id=task_id-1, limit=10)
+        return any(row["task_id"] == task_id for row in rows)
+
+    def claim(gid):
+        return claim_task_bonus(db_session, global_id=gid, task_id=task_id,
+                                idempotency_key=f"task-claim:G{gid:010d}:{task_id}")
+
+    for language, gid in owners.items():
+        assert await listed(gid) == (language in {"ru","pt-BR","vi"})
+    for language in ("pt","en",None):
+        with pytest.raises(NotFoundError):
+            await claim(owners[language])
+        await db_session.rollback()
+    with pytest.raises(TasksError, match="Telegram membership required"):
+        await claim(owners["vi"])
+    await db_session.rollback()
+    result = await claim(owners["pt-BR"])
+    assert result.ok and result.bonus_efhc == Decimal("0.10000000")
+    assert (await claim(owners["pt-BR"])).detail == "already_paid"
+
+    role = "member"
+    with pytest.raises(TelegramTaskActivationError):
+        await admin_update_task(db_session, task_id, {"meta":{"channels":["@EnergyForHumanity"],"audience_languages":[]}})
+    await db_session.rollback()
+    assert not await listed(owners["en"])
+    role = "administrator"
+    all_task = await admin_update_task(db_session, task_id, {"meta":{"channels":["@EnergyForHumanity"],"audience_languages":[]}})
+    assert all_task and all_task["meta"]["audience_languages"] == []
+    for gid in owners.values():
+        assert await listed(gid)
+    for malformed in (["ru","fake"], ["ru","ru"], None, "ru"):
+        with pytest.raises(TelegramTaskActivationError) as invalid:
+            await admin_update_task(db_session, task_id, {"meta":{"channels":["@EnergyForHumanity"],"audience_languages":malformed}})
+        assert invalid.value.details["reason"] == "telegram_audience_invalid"
+        await db_session.rollback()
+
+    # Explicit all still cannot pay through the old completion journal or bypass membership.
+    with pytest.raises(ValueError, match="canonical claim"):
+        await complete_task(db_session, global_id=owners["en"], task_code=payload["code"],
+                            proof={}, idempotency_key="legacy-all-language-attempt")
+    await db_session.rollback()
+    with pytest.raises(TasksError, match="Telegram membership required"):
+        await claim(owners["en"])
+    await db_session.rollback()
+    assert (await claim(owners["pt-BR"])).detail == "already_paid"
+    assert (await db_session.execute(text("SELECT performed_count FROM efhc_core.tasks WHERE id=:id"),
+                                     {"id":task_id})).scalar_one() == 1
+
+    # Actual route response has datetime and decimal fields; ETag must be present.
+    response = Response()
+    tasks = await list_tasks_admin(response, limit=50, cursor=None, q="Telegram audience", active=None, db=db_session)
+    assert tasks.items and response.headers.get("etag")
+    replay_response = Response()
+    await list_tasks_admin(replay_response, limit=50, cursor=None, q="Telegram audience", active=None, db=db_session)
+    assert replay_response.headers["etag"] == response.headers["etag"]
+    submissions_response = Response()
+    submissions = await list_task_submissions_admin(submissions_response, task_id=task_id, limit=50,
+                                                    cursor=None, status_filter=None, db=db_session)
+    assert submissions.items and submissions_response.headers.get("etag")

@@ -57,3 +57,59 @@ test("Russian membership task audience follows selected app language alone", () 
   assert.equal(api.taskVisibleForLanguage({...item, meta: {...item.meta, audience_language: null}}, "en"), true);
   assert.equal(api.taskVisibleForLanguage({...item, kind: "watch_ad"}, "en"), true);
 });
+
+test("Telegram audiences support all 22 server languages, explicit all, multiple, and Portugal/Brazil", () => {
+  const options = Array.from(api.TASK_AUDIENCE_LANGUAGES, ([value]) => value);
+  const schema = readFileSync(new URL("../../../backend/app/schemas/notification_preferences_schemas.py", import.meta.url), "utf8");
+  const languages = [...schema.match(/NotificationLanguage = Literal\[([\s\S]*?)\]/)[1].matchAll(/"([^"]+)"/g)].map(match => match[1]);
+  assert.equal(options.length, 22);
+  assert.deepEqual([...options].sort(), languages.sort());
+  const item = {kind:"join_channel", meta:{audience_languages:["ru","pt-BR","vi"]}};
+  for (const lang of options) assert.equal(api.taskVisibleForLanguage(item,lang), ["ru","pt-BR","vi"].includes(lang), lang);
+  for (const lang of options) {
+    assert.equal(api.taskVisibleForLanguage({kind:"join_channel",meta:{audience_languages:[lang]}},lang),true);
+    assert.equal(api.taskVisibleForLanguage({kind:"join_channel",meta:{audience_languages:[]}},lang),true);
+  }
+  assert.equal(api.taskAudienceLanguage("pt","pt-BR"),"pt-BR");
+  assert.equal(api.taskAudienceLanguage("pt","pt-PT"),"pt");
+  assert.equal(api.taskVisibleForLanguage(item,api.taskAudienceLanguage("pt","pt-PT")),false);
+  assert.equal(api.taskVisibleForLanguage(item,api.taskAudienceLanguage("pt","pt-BR")),true);
+  for (const meta of [{audience_languages:["ru","fake"]},{audience_languages:["ru","ru"]},
+      {audience_languages:null},{audience_languages:"ru"},{audience_languages:[],audience_language:"ru"}]) {
+    assert.equal(api.taskVisibleForLanguage({kind:"join_channel",meta},"ru"),false);
+  }
+  const dir = new URL("public/locale/", root);
+  for (const file of readdirSync(dir).filter(name=>name.endsWith(".json"))) {
+    const dict=JSON.parse(readFileSync(new URL(file,dir),"utf8"));
+    for (const key of ["tasks.telegram_completed","tasks.telegram_identity_required"]) assert.ok(dict[key]?.trim(), file+" "+key);
+  }
+  const brazil = JSON.parse(readFileSync(new URL("src/lib/portuguese-brazil.json",root),"utf8"));
+  assert.ok(brazil["tasks.telegram_completed"] && brazil["tasks.telegram_identity_required"]);
+});
+
+test("A Telegram membership return consumes only one request after departure, never on owner switch", () => {
+  const pendingApi = runTestCommonJs(compileTestSource(readFileSync(new URL("src/lib/tasks/telegramMembershipReturn.ts",root),"utf8")), {URL});
+  const flow = pendingApi.createMembershipReturn();
+  flow.arm("owner","task");
+  assert.equal(flow.take("owner",true),null);
+  flow.depart();
+  assert.equal(flow.take("owner",false),null);
+  assert.equal(flow.take("owner",true).taskId,"task");
+  assert.equal(flow.take("owner",true),null);
+  flow.arm("owner","task2"); flow.depart();
+  assert.equal(flow.take("other",true),null);
+  assert.equal(flow.take("owner",true),null);
+  flow.arm("owner","task3");
+  assert.equal(flow.matches("owner","task3"),true);
+  assert.equal(flow.matches("other","task3"),false);
+  flow.clear();
+  assert.equal(flow.matches("owner","task3"),false);
+  assert.equal(pendingApi.membershipTargetUrl("@EnergyForHumanity"),"https://t.me/EnergyForHumanity");
+  assert.equal(pendingApi.membershipTargetUrl("https://t.me/EnergyForHumanity"),"https://t.me/EnergyForHumanity");
+  assert.equal(pendingApi.membershipTargetUrl("https://t.me.example.com/group"),null);
+  const page=readFileSync(new URL("src/pages/tasks.tsx", root),"utf8");
+  assert.doesNotMatch(page,/data-task-action="verify-membership"/);
+  assert.match(page,/membershipReturn\.current\.arm\(globalId, item\.id\)/);
+  assert.match(page,/membershipReturn\.current\.take\(currentOwner\.current, foreground\)/);
+  assert.match(page,/confirmedMembership\.taskIds\.has\(item\.id\)/);
+});

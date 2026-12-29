@@ -570,6 +570,8 @@
   "tasks.ad_verification_pending": "La pubblicità è terminata. La verifica continua in background.",
   "tasks.claim": "Riscatta",
   "tasks.claim_ok": "Bonus attività ricevuto",
+  "tasks.telegram_completed": "Attività completata",
+  "tasks.telegram_identity_required": "Collega il tuo account Telegram per completare l’attività.",
   "tasks.come_tomorrow": "Torna domani",
   "tasks.empty_title": "Nessuna attività disponibile",
   "tasks.error_title": "Impossibile caricare le attività",

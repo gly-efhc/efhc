@@ -3,7 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from decimal import Decimal
-from typing import Any, cast
+from typing import Any, cast, get_args
 
 from app.contracts.ads_task_policy import ad_daily_limit, task_ads_meta
 from app.core.config_core import get_settings
@@ -26,6 +26,7 @@ from app.identity.nonfinancial_owner import (
 )
 from app.integrations.telegram_bot_api import TelegramAPI, TelegramTaskBotNotAdminError
 from app.lib.time import utcnow
+from app.schemas.notification_preferences_schemas import NotificationLanguage
 from app.services.notification_preferences_service import read_synced_notification_language
 from app.services.transactions_service import (
     credit_user_bonus_from_bank,
@@ -450,8 +451,8 @@ async def complete_task(
         raise ValueError("task is one-time and already completed")
 
     if task_type == "join_channel":
-        if isinstance(meta, dict) and meta.get("audience_language") is not None:
-            raise ValueError("language-scoped Telegram tasks require canonical claim")
+        if _explicit_telegram_audience(meta):
+            raise ValueError("configured Telegram tasks require canonical claim")
         if owner.provider_tg_id is None:
             raise ValueError("tg_provider_required")
         if (
@@ -789,8 +790,41 @@ def _task_admin_dict(obj: Task) -> dict[str, Any]:
     }
 
 
-def _russian_telegram_task(kind: str, meta: Any) -> bool:
-    return kind == "join_channel" and isinstance(meta, dict) and meta.get("audience_language") == "ru"
+_TASK_AUDIENCE_LANGUAGES = frozenset(get_args(NotificationLanguage))
+
+
+def _explicit_telegram_audience(meta: Any) -> bool:
+    return isinstance(meta, dict) and (
+        "audience_languages" in meta or meta.get("audience_language") is not None
+    )
+
+
+def _telegram_task_audience(meta: Any) -> tuple[str, ...]:
+    """[] explicitly means everyone; the prior single-language metadata remains readable."""
+    if not isinstance(meta, dict):
+        return ()
+    if "audience_languages" in meta:
+        values = meta["audience_languages"]
+        if meta.get("audience_language") is not None or not isinstance(values, list):
+            raise ValueError("telegram_audience_invalid")
+    else:
+        previous = meta.get("audience_language")
+        values = [] if previous is None else [previous]
+    if (
+        len(values) > len(_TASK_AUDIENCE_LANGUAGES)
+        or any(not isinstance(value, str) or value not in _TASK_AUDIENCE_LANGUAGES for value in values)
+        or len(set(values)) != len(values)
+    ):
+        raise ValueError("telegram_audience_invalid")
+    return tuple(values)
+
+
+def _validate_telegram_audience(kind: str, meta: Any) -> None:
+    if kind == "join_channel":
+        try:
+            _telegram_task_audience(meta)
+        except ValueError:
+            raise TelegramTaskActivationError("telegram_audience_invalid") from None
 
 
 def _configured_telegram_channels(meta: Any) -> list[str]:
@@ -848,7 +882,8 @@ async def admin_create_task(
         proof_hint=payload.get("proof_hint"),
         meta=payload.get("meta"),
     )
-    if obj.active and _russian_telegram_task(obj.type, obj.meta):
+    _validate_telegram_audience(obj.type, obj.meta)
+    if obj.active and obj.type == "join_channel":
         await _require_telegram_task_activation(obj.meta)
     crud.stage_admin_task(db, obj)
     await db.commit()
@@ -905,10 +940,13 @@ async def admin_update_task(
     next_active = bool(payload["is_active"]) if payload.get("is_active") is not None else t.active
     next_kind = str(payload["kind"]).strip() if payload.get("kind") is not None else t.type
     next_meta = payload.get("meta", t.meta)
-    if next_active and _russian_telegram_task(next_kind, next_meta) and (
+    _validate_telegram_audience(next_kind, next_meta)
+    if next_active and next_kind == "join_channel" and (
         not t.active
-        or not _russian_telegram_task(t.type, t.meta)
+        or t.type != "join_channel"
         or _configured_telegram_channels(next_meta) != _configured_telegram_channels(t.meta)
+        or _explicit_telegram_audience(next_meta) != _explicit_telegram_audience(t.meta)
+        or _telegram_task_audience(next_meta) != _telegram_task_audience(t.meta)
     ):
         await _require_telegram_task_activation(next_meta)
 
@@ -1544,12 +1582,11 @@ async def claim_task_bonus(
 
     telegram_task = getattr(task, "type", None) == "join_channel"
     if telegram_task:
-        meta = task.meta if isinstance(task.meta, dict) else {}
-        audience = meta.get("audience_language")
-        if audience is not None and (
-            audience != "ru"
-            or await read_synced_notification_language(db, global_id=owner.global_id) != "ru"
-        ):
+        try:
+            audience = _telegram_task_audience(task.meta)
+        except ValueError:
+            raise NotFoundError("Task not found", details={"task_id": int(task_id)}) from None
+        if audience and await read_synced_notification_language(db, global_id=owner.global_id) not in audience:
             raise NotFoundError("Task not found", details={"task_id": int(task_id)})
 
     sub = await crud.read_owner_submission_for_update(db, task_id=task_id, global_id=int(owner.global_id))
@@ -1561,7 +1598,7 @@ async def claim_task_bonus(
             db, {**_task_owner_params(global_id=owner.global_id), "code": task.code},
         )).fetchone()
         if previous and previous[1] is not None:
-            raise TasksError("Task already completed")
+            raise TasksError("Task already completed", details={"reason": "telegram_already_completed"})
         await _verify_telegram_task(owner=owner, task=task)
         verified_membership = True
         # Serialize cap/performed_count against other approvals; re-read so an

@@ -570,6 +570,8 @@
   "tasks.ad_verification_pending": "Die Anzeige wurde abgeschlossen. Die Prüfung läuft im Hintergrund weiter.",
   "tasks.claim": "Einlösen",
   "tasks.claim_ok": "Aufgabenbonus erhalten",
+  "tasks.telegram_completed": "Aufgabe abgeschlossen",
+  "tasks.telegram_identity_required": "Verknüpfe dein Telegram-Konto, um die Aufgabe abzuschließen.",
   "tasks.come_tomorrow": "Komm morgen wieder",
   "tasks.empty_title": "Noch keine Aufgaben verfügbar",
   "tasks.error_title": "Aufgaben konnten nicht geladen werden",

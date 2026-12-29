@@ -47,11 +47,13 @@ test('actual Tasks observers reject old malformed cached amounts before the form
 
 test("Claimed task bonus refreshes account balances; a failed read never reports the paid claim as failed", async () => {
   const invalidations = [];
+  const timing = [];
   const h = sourceRuntime({overrides:{
     "@tanstack/react-query":{
       useMutation: options => options,
       useQuery: options => options,
       useQueryClient: () => ({ invalidateQueries: options => {
+        timing.push("refresh");
         invalidations.push(options);
         return options.queryKey[0] === "accountBalance" ? Promise.reject(new Error("offline read")) : Promise.resolve();
       }}),
@@ -62,8 +64,9 @@ test("Claimed task bonus refreshes account balances; a failed read never reports
       selectTaskCatalog:()=>{},selectMyTasks:()=>{},selectTaskEarnings:()=>{},
     },
   }});
-  const mutation = h.load("queries/useTasks.ts").useClaimTask();
-  await assert.doesNotReject(mutation.onSuccess());
+  const mutation = h.load("queries/useTasks.ts").useClaimTask(result => { assert.equal(result.ok,true); timing.push("confirmed"); });
+  await assert.doesNotReject(mutation.onSuccess({ok:true}));
+  assert.equal(timing[0],"confirmed","confirmed task disappears before any refresh can delay the UI");
   assert.ok(invalidations.some(options => options.queryKey[0] === "accountBalance" && options.queryKey[1] === "0000000088"));
   assert.ok(invalidations.some(options => options.queryKey[0] === "tasksMy"));
   assert.ok(invalidations.some(options => options.queryKey[0] === "tasksEarnings"));
