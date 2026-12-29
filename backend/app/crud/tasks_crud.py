@@ -598,7 +598,7 @@ _SQL_SUM_REWARD_LOG = text(
        AND system_entity IS NULL
        AND direction = 'credit'
        AND balance_type = 'bonus'
-       AND reason LIKE 'task_bonus:%'
+       AND (reason = 'task_bonus' OR reason LIKE 'task_bonus:%')
     """
 )
 

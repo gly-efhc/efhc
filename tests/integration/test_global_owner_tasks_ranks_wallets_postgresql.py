@@ -678,3 +678,28 @@ async def test_website_redirect_attempt_is_one_time_and_not_website_view(
     with pytest.raises(TasksError):
         await redirect(expired)
     await db_session.rollback()
+
+
+@pytest.mark.asyncio
+async def test_task_earnings_include_legacy_paid_rewards_once(db_session: AsyncSession) -> None:
+    from app.services.transactions_service import credit_user_bonus_from_bank
+
+    gid = await _seed_owner(db_session, tg_id=916443010, total_kwh="0")
+    foreign = await _seed_owner(db_session, tg_id=916443011, total_kwh="0")
+    await db_session.commit()
+
+    async def reward(owner, reason, amount, idk):
+        return await credit_user_bonus_from_bank(
+            db_session, global_id=owner, amount=Decimal(amount), reason=reason,
+            idempotency_key=idk, meta={"task_id": 123, "submission_id": 456},
+        )
+
+    await reward(gid, "task_bonus", "0.05", "legacy-earnings-fixture")
+    await reward(gid, "task_bonus:verified_visit_fixture", "0.02", "canonical-earnings-fixture")
+    await reward(gid, "referral_bonus", "0.10", "other-earnings-fixture")
+    await reward(foreign, "task_bonus", "0.07", "foreign-earnings-fixture")
+    assert await get_task_bonus_earned_total(db_session, global_id=gid) == Decimal("0.07000000")
+    assert await get_task_bonus_earned_total(db_session, global_id=foreign) == Decimal("0.07000000")
+    await reward(gid, "task_bonus", "0.05", "legacy-earnings-fixture")
+    await reward(gid, "task_bonus:verified_visit_fixture", "0.02", "canonical-earnings-fixture")
+    assert await get_task_bonus_earned_total(db_session, global_id=gid) == Decimal("0.07000000")
