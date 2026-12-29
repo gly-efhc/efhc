@@ -357,7 +357,7 @@ def _withdraw_outcome_ton_url(bundle: WithdrawOutcomeBundle) -> str:
         _, _, tx_hash = tx_hash_identity(str(bundle.metadata.get("external_message_hash") or ""))
     if tx_hash is None:
         raise ValueError("Missing exact payout explorer identity")
-    viewer = "testnet.tonviewer.com" if get_settings().TON_NETWORK == "testnet" else "tonviewer.com"
+    viewer = "tonviewer.com"
     identifier = urlsafe_b64encode(bytes.fromhex(tx_hash)).decode("ascii").rstrip("=")
     return f"https://{viewer}/transaction/{identifier}"
 

@@ -87,7 +87,6 @@ class DemoConfig:
     max_topup_efhc: str
     public_global_id: str = "0000001000"  # synthetic, non-admin TEST fixture only
     dataset: str = "legacy"
-    testnet_integrations_enabled: bool = False
     admin_global_ids: frozenset[str] = field(default_factory=frozenset)
     visual_access_key: str = field(default="", repr=False)
     visual_access_until: datetime | None = None
@@ -110,6 +109,8 @@ class DemoConfig:
             raise DemoConfigurationError("DEMO cannot run in production/staging runtime ENV")
         if _env_bool(env.get("ALLOW_REAL_FUNDS", "")):
             raise DemoConfigurationError("ALLOW_REAL_FUNDS must be disabled")
+        if _env_bool(env.get("RUN_EMBEDDED_TON_AGENT", "")):
+            raise DemoConfigurationError("RUN_EMBEDDED_TON_AGENT must be disabled")
         url = env.get("DEMO_DATABASE_URL", "").strip()
         expected_host = env.get("DEMO_NEON_HOST", "").strip().lower()
         dataset = env.get("DEMO_DATASET", "legacy").strip().lower()
@@ -123,15 +124,15 @@ class DemoConfig:
         )
         if admin_global_ids and dataset != "genesis":
             raise DemoConfigurationError("TEST Admin Global IDs require pinned Genesis TEST")
-        testnet_enabled = _env_bool(env.get("EFHC_DEMO_REAL_TESTNET", ""))
-        if testnet_enabled:
-            from demo_backend.testnet_policy import (
-                DemoTestnetPolicyError, verified_testnet_target,
-            )
-            try:
-                verified_testnet_target(dict(env))
-            except DemoTestnetPolicyError as exc:
-                raise DemoConfigurationError(str(exc)) from exc
+        if _env_bool(env.get("EFHC_DEMO_REAL_TESTNET", "")):
+            raise DemoConfigurationError("Legacy real Testnet integration is disabled")
+        if str(env.get("TON_NETWORK", "") or "mainnet").strip().lower() != "mainnet":
+            raise DemoConfigurationError("TON network must be mainnet")
+        endpoint = urlsplit(str(env.get("TON_API_BASE_URL", "") or "https://tonapi.io"))
+        if (endpoint.scheme != "https" or not endpoint.hostname
+                or endpoint.username or endpoint.password
+                or "testnet" in (endpoint.hostname + endpoint.path).lower()):
+            raise DemoConfigurationError("TON API origin requires Mainnet HTTPS")
         allowed_hosts = (
             _ALLOWED_GENESIS_TEST_HOSTS if dataset == "genesis"
             else _ALLOWED_NEON_TEST_HOSTS
@@ -209,7 +210,7 @@ class DemoConfig:
             scheduler_enabled=_env_bool(env.get("DEMO_ENERGY_SCHEDULER", "0")),
             scheduler_period=period,
             max_topup_efhc=max_topup, public_global_id=public_global_id,
-            dataset=dataset, testnet_integrations_enabled=testnet_enabled,
+            dataset=dataset,
             admin_global_ids=admin_global_ids,
             visual_access_key=visual_key,
             visual_access_until=visual_until)
@@ -235,6 +236,7 @@ def prepare_backend_environment(config: DemoConfig) -> None:
     os.environ.update({
         "ENV": "local", "DATABASE_URL": asyncpg_url,
         "ALLOW_REAL_FUNDS": "false", "RUN_EMBEDDED_TON_AGENT": "false",
+        "TON_NETWORK": "mainnet",
         "ALLOW_INSECURE_USER_HEADERS": "false",
         "ADS_TEST_SDK_REWARD_ENABLED": "true" if config.genesis_mode else "false",
         "CORS_ALLOW_ORIGINS": ",".join(config.cors_origins),

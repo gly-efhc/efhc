@@ -18,11 +18,9 @@ NetworkName = Literal["mainnet", "testnet"]
 
 
 def _network_id(network: NetworkName) -> int:
-    if network == "mainnet":
-        return -239
-    if network == "testnet":
-        return -3
-    raise ValueError("Unsupported TON network")
+    if network != "mainnet":
+        raise ValueError("TON Mainnet required")
+    return -239
 
 
 def _validate_timeout(timeout: float) -> None:

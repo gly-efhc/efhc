@@ -79,11 +79,9 @@ test("public VIP recipient preserves account identity and rejects malformed or w
   assert.equal(mainnet(raw + "ff"), null);
   assert.equal(mainnet("0:bad"), null);
   assert.equal(mainnet(friendly.slice(0, -1) + (friendly.endsWith("A") ? "B" : "A")), null);
-  const testnetFriendly = load("-3")(raw);
-  const parsed = Address.parseFriendly(testnetFriendly);
-  assert.equal(parsed.isTestOnly, true);
-  assert.equal(parsed.isBounceable, false);
-  assert.ok(parsed.address.equals(account));
+  // A stale network override cannot make the public recipient Testnet.
+  assert.equal(load("-3")(raw), friendly);
+  assert.equal(load("-3")(testAddress), null);
 });
 
 test("Admin order analytics header uses confirmed server counts and distinct revenue currencies",()=>{

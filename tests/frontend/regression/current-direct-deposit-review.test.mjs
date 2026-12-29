@@ -73,9 +73,9 @@ test("review cannot show mismatched wallet request or invalid on-chain metadata"
   assert.throws(() => prepare({
     metadata: { ...metadata, forward_payload_text: "wrong-owner" },
   }), /DIRECT_DEPOSIT_REVIEW_INVALID/);
-  assert.throws(() => prepare({
-    tx: { ...tx, network: "-888" },
-  }), /DIRECT_DEPOSIT_REVIEW_INVALID/);
+  for (const network of ["-888", "-3", undefined]) {
+    assert.throws(() => prepare({tx: { ...tx, network }}), /DIRECT_DEPOSIT_REVIEW_INVALID/);
+  }
   assert.throws(() => prepare({
     tx: { ...tx, messages: [] },
   }), /DIRECT_DEPOSIT_REVIEW_INVALID/);

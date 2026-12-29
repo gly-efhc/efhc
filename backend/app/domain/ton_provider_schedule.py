@@ -66,7 +66,7 @@ class ProviderScope:
     capability: Literal["native", "jetton"]
 
     def __post_init__(self) -> None:
-        if self.network not in ("mainnet", "testnet") or self.provider not in PHASE_SEC:
+        if self.network != "mainnet" or self.provider not in PHASE_SEC:
             raise ValueError("invalid provider scope")
         if self.capability not in ("native", "jetton"):
             raise ValueError("invalid capability")

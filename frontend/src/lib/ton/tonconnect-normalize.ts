@@ -28,6 +28,8 @@ export function normalizeTonConnectMessage(
     const parsed = Address.parse(rawAddress);
     if (Address.isRaw(rawAddress)) {
       address = parsed.toString({ urlSafe: true, bounceable: true });
+    } else if (Address.parseFriendly(rawAddress).isTestOnly) {
+      return null;
     }
   } catch {
     return null;
@@ -62,7 +64,7 @@ export function normalizeTonConnectTx(
   if (!messages.length) {
     return null;
   }
-  if (raw.network != null && raw.network !== "-239" && raw.network !== "-3") {
+  if (raw.network != null && raw.network !== "-239") {
     return null;
   }
   return { validUntil, messages, ...(raw.network ? { network: raw.network } : {}) };

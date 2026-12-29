@@ -82,17 +82,33 @@ def test_canonical_ton_asset_identity_rejects_env_substitution(monkeypatch):
 def test_native_ton_intent_has_explicit_chain(monkeypatch):
     from app.services import payment_intents_service
 
-    for network, chain in (("mainnet", "-239"), ("testnet", "-3")):
+    args = dict(
+        to_address=ton_assets.EFHC_JETTON_MASTER_ADDRESS,
+        payload="test-fixture",
+        asset="TON",
+        external_amount_atomic=1,
+        valid_until=1800000000,
+    )
+    monkeypatch.setattr(payment_intents_service, "S", SimpleNamespace(TON_NETWORK="mainnet"))
+    request = payment_intents_service.build_tonconnect_tx(**args)
+    assert request["network"] == "-239"
+    assert request["messages"][0]["amount"] == "1"
+    for network in ("testnet", "-3", "unknown"):
         monkeypatch.setattr(payment_intents_service, "S", SimpleNamespace(TON_NETWORK=network))
-        request = payment_intents_service.build_tonconnect_tx(
-            to_address=ton_assets.EFHC_JETTON_MASTER_ADDRESS,
-            payload="test-fixture",
-            asset="TON",
-            external_amount_atomic=1,
-            valid_until=1800000000,
-        )
-        assert request["network"] == chain
-        assert request["messages"][0]["amount"] == "1"
+        with pytest.raises(ValueError, match="TON_MAINNET_REQUIRED"):
+            payment_intents_service.build_tonconnect_tx(**args)
+
+
+def test_all_runtime_network_settings_are_mainnet_only():
+    assert Settings(ENV="ci", _env_file=None).TON_NETWORK == "mainnet"
+    for patch in (
+        {"TON_NETWORK": "testnet"},
+        {"VIP_NFT_NETWORK": "testnet"},
+        {"TON_API_BASE_URL": "https://testnet.tonapi.io"},
+        {"TON_API_BASE_URL": "https://testnet.toncenter.com/api/v" + "2"},
+    ):
+        with pytest.raises(ValueError, match="[Mm]ainnet"):
+            Settings(ENV="ci", _env_file=None, **patch)
 
 
 def test_existing_operational_env_defaults_are_loaded():

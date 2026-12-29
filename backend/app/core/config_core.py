@@ -16,6 +16,7 @@ import os
 import re
 from decimal import Decimal
 from functools import lru_cache
+from urllib.parse import urlsplit
 
 from app.core.env_loader import load_env_files
 from app.domain.finance import ton_assets
@@ -600,16 +601,19 @@ class Settings(BaseSettings):
         raw = str(value or "https://tonapi.io").strip().rstrip("/")
         if raw.endswith("/v2"):
             raw = raw[:-3].rstrip("/")
-        if not raw.startswith("https://"):
+        parsed = urlsplit(raw)
+        if parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password:
             raise ValueError("TON_API_BASE_URL must use HTTPS")
+        if "testnet" in (parsed.hostname + parsed.path).lower():
+            raise ValueError("TON_API_BASE_URL requires Mainnet")
         return raw
 
-    @field_validator("TON_NETWORK", mode="before")
+    @field_validator("TON_NETWORK", "VIP_NFT_NETWORK", mode="before")
     @classmethod
     def _canonical_ton_network(cls, value: object) -> str:
         network = str(value or "mainnet").strip().lower()
-        if network not in {"mainnet", "testnet"}:
-            raise ValueError("TON_NETWORK must be mainnet or testnet")
+        if network != "mainnet":
+            raise ValueError("TON network must be mainnet")
         return network
 
     @model_validator(mode="after")
@@ -736,7 +740,7 @@ class Settings(BaseSettings):
     # -----------------------------------------------------------------
     TON_NETWORK: str = Field(
         default="mainnet",
-        description="TON network: mainnet or testnet",
+        description="TON network: mainnet only",
     )
     TON_API_BASE_URL: str = Field(
         default="https://tonapi.io",
@@ -832,7 +836,7 @@ class Settings(BaseSettings):
     )
     VIP_NFT_NETWORK: str = Field(
         default="mainnet",
-        description="mainnet/testnet",
+        description="mainnet only",
     )
 
 

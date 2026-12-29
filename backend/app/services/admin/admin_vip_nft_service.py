@@ -201,9 +201,11 @@ async def verify_nft_delivery_recipient(
         raise ValueError("NFT_REQUEST_RECIPIENT_UNAVAILABLE") from exc
 
     settings = get_settings()
+    if settings.TON_NETWORK != "mainnet":
+        raise ValueError("NFT_REQUEST_TRANSACTION_UNAVAILABLE")
     try:
         async with open_toncenter_reader(
-            network="testnet" if settings.TON_NETWORK == "testnet" else "mainnet",
+            network="mainnet",
             api_key=settings.TONCENTER_API_KEY, timeout=8.0,
         ) as reader:
             page = await reader.nft_transfer_actions(tx_hash)
