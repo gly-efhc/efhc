@@ -225,7 +225,7 @@ jobs:
           set -euo pipefail
           python3 -m pip install --disable-pip-version-check \
             'bandit>=1.7.9,<2.0.0' 'flake8>=7,<8' 'ruff>=0.5.7,<1' \
-            'mypy>=1.11,<2' 'pip-audit==2.10.1' 2>&1 \
+            'mypy>=2.5.0' 'pip-audit==2.10.1' 2>&1 \
             | tee "$RUNNER_TEMP/efhc-pages-diagnostics/quality-tools-install.log"
 
       - name: Collect security, lint, type and dependency findings (non-blocking)
