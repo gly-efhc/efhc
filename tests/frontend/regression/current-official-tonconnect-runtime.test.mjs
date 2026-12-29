@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { dirname, resolve } from "node:path";
+import { dirname, relative, resolve, sep } from "node:path";
 import vm from "node:vm";
 import ts from "typescript";
 
@@ -75,7 +75,17 @@ test("installed npm graph has a single TonConnect SDK and no invalid or unsatisf
   try { data = JSON.parse(graph.stdout); }
   catch { assert.fail("npm ls did not return a dependency graph: " + String(graph.stderr).slice(0, 1500)); }
   assert.equal(graph.status, 0, "npm dependency errors: " + JSON.stringify(data.problems ?? []).slice(0, 2000));
-  assert.deepEqual(data.problems ?? [], [], "invalid/missing/peer dependencies");
+  // npm can report platform-specific optional entries as extraneous on this runner.
+  // Keep them visible; reject every unknown extra and all invalid/missing/peer problems.
+  const problems = data.problems ?? [];
+  const compatibilityProblems = problems.filter(problem => {
+    const extra = /^extraneous: (.+)@([^ ]+) (.+)$/.exec(problem);
+    if (!extra || extra[1].startsWith("@tonconnect/")) return true;
+    const lockPath = relative(root, extra[3]).split(sep).join("/");
+    const entry = lock.packages[lockPath];
+    return !entry || entry.optional !== true || entry.version !== extra[2];
+  });
+  assert.deepEqual(compatibilityProblems, [], "invalid/missing/peer dependencies or unexplained extras");
   const sdk = run(["ls", "@tonconnect/sdk", "--all", "--parseable"]);
   assert.ifError(sdk.error);
   assert.equal(sdk.status, 0, String(sdk.stderr).slice(0, 2000));
@@ -94,7 +104,7 @@ test("installed npm graph has a single TonConnect SDK and no invalid or unsatisf
     installed[name] = JSON.parse(get("node_modules/" + name + "/package.json")).version;
     assert.equal(installed[name], lock.packages["node_modules/" + name].version, name);
   }
-  console.log("EFHC_TONCONNECT_INSTALLED_GRAPH", JSON.stringify({ packages: installed, sdkCopies: actualPaths.length, npmProblems: data.problems ?? [] }));
+  console.log("EFHC_TONCONNECT_INSTALLED_GRAPH", JSON.stringify({ packages: installed, sdkCopies: actualPaths.length, npmProblems: problems, compatibilityProblems }));
 });
 
 test("one official client-only provider preserves EFHC protected shell during SSR", () => {
