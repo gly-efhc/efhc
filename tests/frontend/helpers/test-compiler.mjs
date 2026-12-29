@@ -13,7 +13,7 @@ export function compileTestSource(source, { fileName = "source.ts", target = "es
   const loader = jsx || fileName.endsWith(".tsx") ? "tsx" : "ts";
   return transformSync(source, {
     loader, target, sourcefile: fileName,
-    ...(format === "script" ? {} : { format }),
+    ...(format === "script" ? {} : { format, supported: { "dynamic-import": false } }),
     jsx: "transform",
   }).code;
 }

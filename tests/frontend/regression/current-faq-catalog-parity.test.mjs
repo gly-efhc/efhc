@@ -232,7 +232,7 @@ test("FAQ price answer displays a named DYOR link in all languages", () => {
   const react = {Fragment: Symbol("fragment"), createElement(type, props, ...children) {
     return {type, props, children};
   }};
-  const {FaqAnswerText} = load("src/components/faq/FaqAnswerText.tsx", {react:{default:react}});
+  const {FaqAnswerText} = load("src/components/faq/FaqAnswerText.tsx", {react:{__esModule:true,default:react}});
   const links = node => Array.isArray(node) ? node.flatMap(links)
     : !node || typeof node !== "object" ? []
     : node.type === "a" ? [node] : links(node.children);
