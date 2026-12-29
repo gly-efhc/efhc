@@ -1,4 +1,7 @@
-"""Authenticated interaction with the owner's most recent confirmed summary."""
+(
+    "Authenticated interaction with the owner's most recent confirmed "
+    'summary.'
+)
 
 from __future__ import annotations
 
@@ -40,7 +43,8 @@ async def handle_daily_report_callback(query: CallbackQuery) -> None:
         ref=ref,
     )
     if result is not None and result.invite:
-        # Account-bound invitation uses the same synchronized app language.
+        # Account-bound invitation uses the same synchronized app
+        # language.
         await cmd_referral_invite(query)
         return
     await query.answer()

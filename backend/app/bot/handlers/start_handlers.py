@@ -73,7 +73,8 @@ async def cmd_start(
     sender = message.from_user
     tg_id = int(sender.id)
 
-    # Existing and new verified owners can receive the first valid immutable
+    # Existing and new verified owners can receive the first valid
+    # immutable
     # link. Invalid referral data never prevents ordinary entry.
     chat = getattr(message, "chat", None)
     private_sender_chat = (
@@ -124,7 +125,8 @@ async def cmd_start(
     if entry.inline_keyboard and private_sender_chat:
         locale = invite_locale(getattr(sender, "language_code", None))
         entry.inline_keyboard.append([referral_entry_button(locale)])
-    # Entry uses the OWNER-approved daily banner; invite media stays unchanged.
+    # Entry uses the OWNER-approved daily banner; invite media stays
+    # unchanged.
     await message.answer_animation(
         animation=FSInputFile(DAILY_REPORT_ANIMATION),
         reply_markup=entry,
@@ -142,7 +144,10 @@ async def cmd_faq(message: Message) -> None:
 
 @router.callback_query(F.data == INVITE_CALLBACK)
 async def cmd_referral_invite(query: CallbackQuery) -> None:
-    """Generate a forwardable card only upon the account owner's request."""
+    (
+        "Generate a forwardable card only upon the account owner's "
+        'request.'
+    )
     message = query.message
     if (
         not isinstance(message, Message)
@@ -158,8 +163,10 @@ async def cmd_referral_invite(query: CallbackQuery) -> None:
     if link is None:
         await message.answer(account_required_text(locale))
         return
-    # Read Telegram's current inline capability only on explicit user demand.
-    # Manual forwarding remains available if inline mode is not yet enabled.
+    # Read Telegram's current inline capability only on explicit user
+    # demand.
+    # Manual forwarding remains available if inline mode is not yet
+    # enabled.
     allow_share = False
     if query.bot is not None:
         try:
@@ -183,7 +190,10 @@ async def cmd_referral_invite(query: CallbackQuery) -> None:
 
 @router.inline_query(F.query.in_({INVITE_QUERY, ""}))
 async def cmd_inline_invite(query: InlineQuery) -> None:
-    """Return only the requesting Telegram subject's card, never a shared cache."""
+    (
+        "Return only the requesting Telegram subject's card, never a "
+        'shared cache.'
+    )
     link, locale = await owner_invite_details(
         query.from_user.id, query.from_user.language_code
     )

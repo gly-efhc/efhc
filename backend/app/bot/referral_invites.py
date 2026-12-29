@@ -70,8 +70,10 @@ async def owner_invite_details(
     telegram_language: str | None,
 ) -> tuple[str | None, str]:
     # Verified Telegram owner only. The app's synchronized choice is
-    # authoritative; Telegram is a fallback only before language selection.
-    # The existing referral code transaction remains independently owned.
+    # authoritative; Telegram is a fallback only before language
+    # selection.
+    # The existing referral code transaction remains independently
+    # owned.
     fallback = invite_locale(telegram_language)
     async with get_session_factory().begin() as db:
         owner = await get_user_by_telegram_subject(

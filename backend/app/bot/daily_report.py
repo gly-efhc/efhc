@@ -1,10 +1,11 @@
-"""Pure daily report presentation; no account lookup, I/O action, send or handler.
-
-The caller must supply confirmed per-field facts, including the source
-boundary of retained values. All callback data are untrusted references:
-the future handler must bind the private Telegram subject and actual
-message ID to the current stored report, period and preference revision.
-"""
+(
+    'Pure daily report presentation; no account lookup, I/O action, '
+    'send or handler.\n\nThe caller must supply confirmed per-field '
+    'facts, including the source\nboundary of retained values. All '
+    'callback data are untrusted references:\nthe future handler must '
+    'bind the private Telegram subject and actual\nmessage ID to the '
+    'current stored report, period and preference revision.\n'
+)
 
 from __future__ import annotations
 
@@ -24,7 +25,8 @@ from aiogram.types import (
     WebAppInfo,
 )
 
-# OWNER-approved daily artwork; invitations remain a separate static image.
+# OWNER-approved daily artwork; invitations remain a separate static
+# image.
 DAILY_REPORT_ANIMATION = (
     Path(__file__).resolve().parent / "assets" / "efhc-daily-earth.mp4"
 )
@@ -71,12 +73,13 @@ class DailyReportAction(StrEnum):
 
 @dataclass(frozen=True)
 class QualifiedMetric:
-    """One exact metric and the boundary of its confirmed source.
-
-    A missing value is represented only by None with no provenance.
-    A period metric carries both source boundaries; a cumulative/count
-    snapshot carries source_end only. A retained value keeps its old dates.
-    """
+    (
+        'One exact metric and the boundary of its confirmed source.\n\n'
+        '    A missing value is represented only by None with no '
+        'provenance.\n    A period metric carries both source '
+        'boundaries; a cumulative/count\n    snapshot carries '
+        'source_end only. A retained value keeps its old dates.\n    '
+    )
 
     value: Decimal | int | None
     source_end: datetime | None = None
@@ -100,9 +103,12 @@ class DailyCallbackRef:
     action: DailyReportAction
     period_end: datetime
     revision: int
-    # Initial send has no message ID yet; the eventual handler must compare
-    # the callback's ACTUAL Telegram message.id to the persisted delivery.
-    # Edited keyboards include the exact known ID in this reference as well.
+    # Initial send has no message ID yet; the eventual handler must
+    # compare
+    # the callback's ACTUAL Telegram message.id to the persisted
+    # delivery.
+    # Edited keyboards include the exact known ID in this reference as
+    # well.
     message_id: int | None = None
 
 
@@ -135,7 +141,10 @@ def _period(
 
 
 def daily_report_locale(language: str | None) -> str:
-    """Use the authoritative stored app locale; no fallback before sync."""
+    (
+        'Use the authoritative stored app locale; no fallback before '
+        'sync.'
+    )
     if language == "pt":
         return "pt-PT"
     if language is None or language not in _COPY:
@@ -203,7 +212,8 @@ def _energy(value: Decimal | int) -> str:
         or value < 0
     ):
         raise ValueError("Exact nonnegative Decimal energy required")
-    # No Decimal context rounding, float conversion or formatting truncation.
+    # No Decimal context rounding, float conversion or formatting
+    # truncation.
     if value.is_zero():
         return "0.00000000 kWh"
     decimal_tuple = value.as_tuple()
@@ -273,7 +283,8 @@ def _metric_line(
             "Point-in-time report value cannot claim a period"
         )
     value = _energy(fact.value) if energy else _count(fact.value)
-    # Telegram controls text wrapping: separate labels and long exact numbers,
+    # Telegram controls text wrapping: separate labels and long exact
+    # numbers,
     # preserving every digit (including trailing D8 zeroes).
     line = f"{label}: " + ("\n" if len(value) > 20 else "") + value
     if end < report_end:
@@ -312,7 +323,10 @@ def render_daily_caption(
     language: str,
     view: DailyReportView = DailyReportView.SUMMARY,
 ) -> str:
-    """One concise caption; historical callbacks resolve to the same summary."""
+    (
+        'One concise caption; historical callbacks resolve to the same '
+        'summary.'
+    )
     if not isinstance(view, DailyReportView):
         raise ValueError("Invalid daily report presentation view")
     _, end = _period(facts.period_start, facts.period_end)
@@ -396,7 +410,8 @@ def render_daily_caption(
             ),
         )
     )
-    # Plain text / parse_mode=None; checking UTF-16 code units is conservative
+    # Plain text / parse_mode=None; checking UTF-16 code units is
+    # conservative
     # relative to Unicode code points. Never cut a canonical value.
     if len(caption.encode("utf-16-le")) // 2 > _MAX_CAPTION_UNITS:
         raise ValueError("Daily report caption exceeds Telegram limit")
@@ -480,7 +495,10 @@ def render_daily_report(
     view: DailyReportView = DailyReportView.SUMMARY,
     message_id: int | None = None,
 ) -> DailyReportCard:
-    """Build a single animation+caption+keyboard DTO. No Telegram action occurs."""
+    (
+        'Build a single animation+caption+keyboard DTO. No Telegram '
+        'action occurs.'
+    )
     if not isinstance(animation, (str, InputFile)) or (
         isinstance(animation, str) and not animation.strip()
     ):
