@@ -23,6 +23,7 @@ class WithdrawOut(BaseModel):
     status: str
     created_at: str
     updated_at: str
+    cancel_requested: bool = False
 
 
 class WithdrawDetailOut(WithdrawOut):

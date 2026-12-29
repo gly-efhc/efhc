@@ -88,6 +88,7 @@ class WithdrawRequestDTO:
     created_at: str
     updated_at: str
     global_id: int | None = None
+    cancel_requested: bool = False
 
     def __getitem__(self, key: str):
         return getattr(self, key)
@@ -137,6 +138,7 @@ def _row_to_dto(row) -> WithdrawRequestDTO:
             if len(row) > 10 and row[10] is not None
             else None
         ),
+        cancel_requested=(str(row[3]) == WITHDRAW_REQ_PENDING and getattr(row, "cancel_requested_at", None) is not None),
     )
 
 
@@ -404,8 +406,9 @@ async def cancel_withdraw(
     global_id: int,
     request_id: int,
     idempotency_key: str | None = None,
+    requested_only: bool = False,
 ) -> WithdrawRequestDTO:
-    """Cancel and refund one request by canonical owner."""
+    """Cancel immediately if unreserved, else persist the owner's verification request."""
     _ = (idempotency_key or "").strip()
     async with _tx_context(db):
         owner = await resolve_and_lock_financial_write_owner(
@@ -422,11 +425,23 @@ async def cancel_withdraw(
         if not row:
             raise ValueError("withdraw request not found")
         dto = _row_to_dto(row)
-        # A pending row can already be exclusively reserved for wallet Send.
-        # The row lock is shared with the reservation path. Never refund an
-        # unresolved payout, including recovery of an old canceled row.
+        # The same row lock is shared with payout reservation. Record intent,
+        # never refund a potentially submitted transfer without verified absence.
+        if dto.status in {WITHDRAW_REQ_PAID, WITHDRAW_REQ_REJECTED}:
+            return dto
+        if requested_only and not dto.cancel_requested:
+            return dto
         if row[11] and not (dto.status == WITHDRAW_REQ_CANCELED and dto.refund_done):
-            raise RuntimeError("transition forbidden")
+            if dto.status != WITHDRAW_REQ_PENDING:
+                raise RuntimeError("transition forbidden")
+            if requested_only:
+                return dto
+            requested = (await crud.mark_cancel_requested(db, {
+                "request_id": dto.id, "global_id": owner.global_id,
+            })).fetchone()
+            if requested is None:
+                raise RuntimeError("withdraw cancellation request race")
+            return _row_to_dto(requested)
         if dto.status != WITHDRAW_REQ_CANCELED:
             if dto.status != WITHDRAW_REQ_PENDING:
                 raise RuntimeError("transition forbidden")
@@ -470,6 +485,31 @@ async def cancel_withdraw(
             raise RuntimeError("withdraw refund finalization failed")
         return _row_to_dto(row2)
 
+
+
+async def finalize_ready_cancellations(db: AsyncSession, *, limit: int = 6) -> int:
+    """Finish recorded requests only after the existing verified release cleared all claim fields."""
+    rows = (await crud.list_ready_requested_cancellations(db, limit=limit)).fetchall()
+    ready = [(int(row[0]), int(row[1])) for row in rows]
+    await db.rollback()
+    finalized = 0
+    for request_id, global_id in ready:
+        try:
+            result = await cancel_withdraw(
+                db, global_id=global_id, request_id=request_id, requested_only=True,
+            )
+            finalized += int(result.status == WITHDRAW_REQ_CANCELED and result.refund_done)
+        except Exception as exc:
+            await db.rollback()
+            logger.warning("withdraw cancellation finalization deferred (request=%s, error=%s)",
+                           request_id, type(exc).__name__)
+    return finalized
+
+
+async def read_pending_payout_cancel_review(db: AsyncSession) -> tuple[int, list[int]]:
+    """Read-only bounded review list for the existing OWNER queue diagnostics."""
+    rows = (await crud.read_payout_cancel_review(db, limit=20)).fetchall()
+    return (int(rows[0][1]), [int(row[0]) for row in rows]) if rows else (0, [])
 
 
 # ======================================================================

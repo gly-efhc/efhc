@@ -652,6 +652,7 @@
   "withdraw.balance_unknown": "Баланс не визначено",
   "withdraw.cancel_request": "Скасувати заявку",
   "withdraw.canceling": "Скасування...",
+  "withdraw.cancel_verifying": "Скасування перевіряється",
   "withdraw.confirm_cancel_detail": "Кошти повернуться на основний баланс, якщо заявку ще не оброблено.",
   "withdraw.confirm_cancel_title": "Скасувати заявку на виведення",
   "withdraw.confirm_create_detail": "Після створення відкрий список заявок і відстежуй статус там.",

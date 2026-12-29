@@ -21,7 +21,7 @@ async def read_withdraw_detail(db: AsyncSession, *, request_id: int, global_id: 
                 "  payout_ref,",
                 "  created_at,",
                 "  updated_at,",
-                "  global_id",
+                "  global_id, cancel_requested_at",
                 f"FROM {SCHEMA}.withdraw_requests",
                 "WHERE id = :rid AND global_id = :global_id",
                 "LIMIT 1",

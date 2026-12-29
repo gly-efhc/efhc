@@ -652,6 +652,7 @@
   "withdraw.balance_unknown": "残高不明",
   "withdraw.cancel_request": "申請をキャンセル",
   "withdraw.canceling": "キャンセル中…",
+  "withdraw.cancel_verifying": "キャンセルを確認中",
   "withdraw.confirm_cancel_detail": "申請がまだ処理されていない場合、資金はメイン残高へ戻ります。",
   "withdraw.confirm_cancel_title": "出金申請をキャンセル",
   "withdraw.confirm_create_detail": "作成後、申請一覧を開いてステータスを確認してください。",

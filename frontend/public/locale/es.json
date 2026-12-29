@@ -652,6 +652,7 @@
   "withdraw.balance_unknown": "Saldo desconocido",
   "withdraw.cancel_request": "Cancelar solicitud",
   "withdraw.canceling": "Cancelando...",
+  "withdraw.cancel_verifying": "Cancelación en revisión",
   "withdraw.confirm_cancel_detail": "Los fondos vuelven al saldo principal si la solicitud aún no fue procesada.",
   "withdraw.confirm_cancel_title": "Cancelar solicitud de retiro",
   "withdraw.confirm_create_detail": "Después de crearla, abre la lista de solicitudes y sigue el estado allí.",

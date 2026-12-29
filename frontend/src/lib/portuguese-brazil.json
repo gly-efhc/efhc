@@ -649,6 +649,7 @@
   "withdraw.balance_main": "Saldo principal",
   "withdraw.balance_unknown": "Saldo desconhecido",
   "withdraw.cancel_request": "Cancelar pedido",
+  "withdraw.cancel_verifying": "Verificando cancelamento",
   "withdraw.canceling": "Cancelando…",
   "withdraw.confirm_cancel_detail": "Os fundos voltarão ao saldo principal se o pedido ainda não tiver sido processado.",
   "withdraw.confirm_cancel_title": "Cancelar pedido de saque",

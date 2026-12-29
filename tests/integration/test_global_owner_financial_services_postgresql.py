@@ -649,7 +649,7 @@ async def test_bank_ledger_filters_require_exact_owner_and_rollback_identity(db_
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("marker", ["reservation", "processing_key", "payout_ref", "tx_hash"])
-async def test_withdraw_cancel_refuses_payout_evidence_without_refund(db_session, marker):
+async def test_withdraw_cancel_records_intent_and_preserves_payout_evidence_without_refund(db_session, marker):
     from app.crud.admin import admin_withdrawals_crud as payout_crud
 
     gid = await _seed_control_bank_and_owner(db_session, tg_id=None, main_balance="30")
@@ -696,10 +696,18 @@ async def test_withdraw_cancel_refuses_payout_evidence_without_refund(db_session
     before = await snapshot()
     await db_session.rollback()
     assert before[1].status == "PENDING" and not before[1].refund_done
+    requested_at = None
     for _ in range(2):
-        with pytest.raises(RuntimeError, match="transition forbidden"):
-            await cancel_withdraw(db_session, global_id=gid, request_id=request.id)
+        result = await cancel_withdraw(db_session, global_id=gid, request_id=request.id)
+        assert result.status == "PENDING" and result.cancel_requested
         assert await snapshot() == before
+        marker_at = (await db_session.execute(text(
+            "SELECT cancel_requested_at FROM efhc_core.withdraw_requests WHERE id=:rid"
+        ), {"rid": request.id})).scalar_one()
+        assert marker_at is not None
+        if requested_at is not None:
+            assert marker_at == requested_at
+        requested_at = marker_at
         await db_session.rollback()
 
 

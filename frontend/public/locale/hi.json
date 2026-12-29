@@ -652,6 +652,7 @@
   "withdraw.balance_unknown": "अज्ञात बैलेंस",
   "withdraw.cancel_request": "अनुरोध रद्द करें",
   "withdraw.canceling": "रद्द किया जा रहा है",
+  "withdraw.cancel_verifying": "रद्द करने की जाँच जारी है",
   "withdraw.confirm_cancel_detail": "प्रसंस्करण शुरू होने से पहले इस निकासी अनुरोध को रद्द करें।",
   "withdraw.confirm_cancel_title": "निकासी रद्द करें",
   "withdraw.confirm_create_detail": "मुख्य बैलेंस से निकासी अनुरोध बनाया जाएगा।",

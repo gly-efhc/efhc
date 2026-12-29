@@ -16,7 +16,7 @@ async def read_request_by_idempotency(db: AsyncSession, params: dict[str, Any]):
                                idempotency_key, hold_done,
                                refund_done, payout_ref,
                                created_at, updated_at, global_id,
-                               external_address
+                               external_address, cancel_requested_at
                           FROM efhc_core.withdraw_requests
                          WHERE idempotency_key = :idempotency_key
                          FOR UPDATE
@@ -89,13 +89,54 @@ async def lock_request_for_cancel(db: AsyncSession, params: dict[str, Any]):
                            created_at, updated_at, global_id,
                            (processing_idempotency_key IS NOT NULL
                             OR payout_ref IS NOT NULL
-                            OR tx_hash IS NOT NULL) AS payout_started
+                            OR tx_hash IS NOT NULL) AS payout_started,
+                           cancel_requested_at
                       FROM efhc_core.withdraw_requests
                      WHERE id = :request_id
                        AND global_id = :global_id
                      FOR UPDATE
                     """
                 ), params)
+
+
+async def mark_cancel_requested(db: AsyncSession, params: dict[str, Any]):
+    """Persist the owner's intent without releasing an ambiguous payout."""
+    return await db.execute(text(
+        """
+        UPDATE efhc_core.withdraw_requests
+           SET cancel_requested_at = COALESCE(cancel_requested_at, now()),
+               updated_at = CASE WHEN cancel_requested_at IS NULL THEN now() ELSE updated_at END
+         WHERE id = :request_id AND global_id = :global_id AND status = 'PENDING'
+        RETURNING id, tg_id, amount, status, idempotency_key,
+                  hold_done, refund_done, payout_ref, created_at, updated_at,
+                  global_id, cancel_requested_at
+        """
+    ), params)
+
+
+async def list_ready_requested_cancellations(db: AsyncSession, *, limit: int):
+    return await db.execute(text(
+        """
+        SELECT id, global_id FROM efhc_core.withdraw_requests
+         WHERE status = 'PENDING' AND cancel_requested_at IS NOT NULL
+           AND processing_idempotency_key IS NULL AND payout_ref IS NULL AND tx_hash IS NULL
+         ORDER BY cancel_requested_at, id LIMIT :lim
+        """
+    ), {"lim": limit})
+
+
+async def read_payout_cancel_review(db: AsyncSession, *, limit: int):
+    return await db.execute(text(
+        """
+        SELECT id, count(*) OVER () AS total
+          FROM efhc_core.withdraw_requests
+         WHERE status = 'PENDING'
+           AND (processing_idempotency_key IS NOT NULL OR payout_ref IS NOT NULL OR tx_hash IS NOT NULL)
+           AND ((cancel_requested_at IS NOT NULL AND cancel_requested_at <= now() - interval '45 minutes')
+                OR updated_at <= now() - interval '45 minutes')
+         ORDER BY id LIMIT :lim
+        """
+    ), {"lim": limit})
 
 
 async def mark_canceled(db: AsyncSession, params: dict[str, Any]):
@@ -347,7 +388,7 @@ async def read_request(db: AsyncSession, *, request_id: int, global_id: int | No
             """
             SELECT id, tg_id, amount, status, idempotency_key,
                    hold_done, refund_done, payout_ref,
-                   created_at, updated_at, global_id
+                   created_at, updated_at, global_id, cancel_requested_at
               FROM efhc_core.withdraw_requests
              WHERE id = :request_id
             """
@@ -358,7 +399,7 @@ async def read_request(db: AsyncSession, *, request_id: int, global_id: int | No
             """
             SELECT id, tg_id, amount, status, idempotency_key,
                    hold_done, refund_done, payout_ref,
-                   created_at, updated_at, global_id
+                   created_at, updated_at, global_id, cancel_requested_at
               FROM efhc_core.withdraw_requests
              WHERE id = :request_id
                AND global_id = :global_id
@@ -453,7 +494,7 @@ async def read_owner_requests(db: AsyncSession, *, global_id: int, limit: int, s
         SELECT
           id, tg_id, amount, status, idempotency_key,
           hold_done, refund_done, payout_ref,
-          created_at, updated_at, global_id
+          created_at, updated_at, global_id, cancel_requested_at
           FROM efhc_core.withdraw_requests
          WHERE global_id = :global_id AND status <> 'CANCELED'
         """

@@ -1090,6 +1090,7 @@ def _build_release_metadata() -> sa.MetaData:
         sa.Column('idempotency_key', sa.String(128), nullable=False, unique=True),
         sa.Column('hold_done', sa.Boolean, nullable=False, server_default=sa.text('false')),
         sa.Column('refund_done', sa.Boolean, nullable=False, server_default=sa.text('false')),
+        sa.Column('cancel_requested_at', sa.DateTime(timezone=True), nullable=True, comment='Owner cancellation intent; not proof of external transfer absence.'),
         sa.Column('payout_ref', sa.String(128), nullable=True),
         sa.Column('external_address', sa.String(256), nullable=True),
         sa.Column('processing_idempotency_key', sa.String(128), nullable=True),
@@ -1101,6 +1102,7 @@ def _build_release_metadata() -> sa.MetaData:
         sa.CheckConstraint("status IN ('PENDING','PAID','REJECTED','CANCELED')", name='ck_withdraw_requests_status_enum'),
         sa.UniqueConstraint('processing_idempotency_key', name='uq_withdraw_processing_idempotency_key'),
         sa.UniqueConstraint('payout_ref', name='uq_withdraw_payout_ref'),
+        sa.Index('ix_withdraw_cancel_requested_pending', 'cancel_requested_at', 'id', postgresql_where=sa.text("status = 'PENDING' AND cancel_requested_at IS NOT NULL")),
         schema='efhc_core',
     )
     # Снимок источника: withdraw_models.py:Withdrawal

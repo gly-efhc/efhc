@@ -151,7 +151,7 @@ export async function verifyUserNoticeDialogs(page,{artifacts}){
         inline:paint(fixture.querySelector('.efhc-withdraw-inline-alert')),
         amountHelper:paint(fixture.querySelector('#efhc-withdraw-amount-helper')),
         amountHelperBorder:getComputedStyle(fixture.querySelector('#efhc-withdraw-amount-helper')).borderTopWidth,
-        expectedInline:sample(submit.parentElement,'var(--efhc-tone-inset,var(--efhc-color-inset))'),
+        expectedInline:sample(submit.parentElement,'color-mix(in srgb,#000000 95%,'+theme.accent+' 5%)'),
         toast:paint(fixture.querySelector('.efhc-user-toast')),
         expectedToast:sample(fixture,'color-mix(in srgb,#000000 95%,'+theme.accent+' 5%)'),
         tiles:[...fixture.querySelectorAll('.efhc-panel-tile')].map(paint),
@@ -188,10 +188,13 @@ export async function verifyUserNoticeDialogs(page,{artifacts}){
       swatch.remove();
       for(const el of box.children){
        const s=getComputedStyle(el);
-       // History read errors are real framed USER cards; the same synthetic role in a portal remains a plain notice.
-       const historyCard=box.dataset.noticeProbeHost==="0"&&el.dataset.noticeProbe==="history";
+       // Explicit error feedback is framed in both the USER shell and its CT portals.
+       // Withdrawal's inline alert and history read-error cards use the same material in the shell only.
+       // The non-error generic notices and synthetic portal history/withdraw roles stay transparent.
+       const errorCard=el.dataset.noticeProbe==="error" ||
+         (box.dataset.noticeProbeHost==="0"&&["history","withdraw"].includes(el.dataset.noticeProbe));
        const sides=["Top","Right","Bottom","Left"];
-       rows.push({expectedBackground:historyCard?expectedOpaqueCardBackground:"rgba(0, 0, 0, 0)",host:box.dataset.noticeProbeHost,theme:theme.id,kind:el.dataset.noticeProbe,accent:s.getPropertyValue('--efhc-ct-accent').trim().toLowerCase(),expectedAccent:theme.accent.toLowerCase(),background:s.backgroundColor,image:s.backgroundImage,borders:sides.map(side=>s["border"+side+"Width"]),borderStyles:sides.map(side=>s["border"+side+"Style"]),frames:sides.map(side=>s["border"+side+"Color"]),expectedFrame,shadow:s.boxShadow,filter:s.filter});
+       rows.push({expectedBackground:errorCard?expectedOpaqueCardBackground:"rgba(0, 0, 0, 0)",host:box.dataset.noticeProbeHost,theme:theme.id,kind:el.dataset.noticeProbe,accent:s.getPropertyValue('--efhc-ct-accent').trim().toLowerCase(),expectedAccent:theme.accent.toLowerCase(),background:s.backgroundColor,image:s.backgroundImage,borders:sides.map(side=>s["border"+side+"Width"]),borderStyles:sides.map(side=>s["border"+side+"Style"]),frames:sides.map(side=>s["border"+side+"Color"]),expectedFrame,shadow:s.boxShadow,filter:s.filter});
       }
      }
     }
