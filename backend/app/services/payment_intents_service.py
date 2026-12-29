@@ -94,7 +94,6 @@ def _global_id_db(global_id: str) -> int:
     return cast(int, global_id_to_database(parse_global_id(global_id)))
 
 
-
 def _canonical_return_path(*, product_state: str) -> str:
     if product_state == "active":
         return "browser_shop"
@@ -297,7 +296,9 @@ def _build_intent_flow_truth(
                 "payment_error_log": payment_error_log,
             }
 
-    if status == STATUS_EXPIRED or _is_expired_now(confirmation_expires_at or expires_at):
+    if status == STATUS_EXPIRED or _is_expired_now(
+        confirmation_expires_at or expires_at
+    ):
         return {
             "lifecycle_stage": "expired",
             "product_state": "expired",
@@ -525,13 +526,18 @@ async def _assert_pending_intent_limit(
     global_id: str,
     purpose: str,
 ) -> None:
-    result = await crud.count_pending_intents(db,
-        {"global_id": _global_id_db(global_id), "purpose": str(purpose)},
+    result = await crud.count_pending_intents(
+        db,
+        {
+            "global_id": _global_id_db(global_id),
+            "purpose": str(purpose),
+        },
     )
-    pending_limit = 1 if str(purpose) == "shop_external" else PENDING_INTENT_LIMIT
+    pending_limit = (
+        1 if str(purpose) == "shop_external" else PENDING_INTENT_LIMIT
+    )
     if int(result.scalar() or 0) >= int(pending_limit):
         raise ValueError("PENDING_INTENT_LIMIT_REACHED")
-
 
 
 def _b64_text(s: str) -> str:
@@ -654,11 +660,13 @@ def build_tonconnect_tx(
         return {
             "validUntil": int(valid_until),
             "network": TON_MAINNET_CHAIN_ID,
-            "messages": [{
-                "address": str(to_address or "").strip(),
-                "amount": str(external.atomic),
-                "payload": str(payload),
-            }],
+            "messages": [
+                {
+                    "address": str(to_address or "").strip(),
+                    "amount": str(external.atomic),
+                    "payload": str(payload),
+                }
+            ],
         }
     if asset_u == "USDT":
         return None
@@ -667,9 +675,7 @@ def build_tonconnect_tx(
 
 def _payments_receiver_address() -> str:
     value = str(
-        S.PAYMENTS_RECEIVER_ADDRESS
-        or S.TON_MAIN_WALLET
-        or ""
+        S.PAYMENTS_RECEIVER_ADDRESS or S.TON_MAIN_WALLET or ""
     ).strip()
     if not value:
         raise ValueError("TO_ADDRESS_NOT_SET")
@@ -684,14 +690,19 @@ async def _find_intent_by_idempotency(
     idempotency_key: str,
 ) -> dict[str, Any] | None:
     row = (
-        await crud.find_intent_by_idempotency(db,
-            {
-                "global_id": int(owner_global_id_db),
-                "purpose": str(purpose),
-                "idempotency_key": str(idempotency_key),
-            },
+        (
+            await crud.find_intent_by_idempotency(
+                db,
+                {
+                    "global_id": int(owner_global_id_db),
+                    "purpose": str(purpose),
+                    "idempotency_key": str(idempotency_key),
+                },
+            )
         )
-    ).mappings().first()
+        .mappings()
+        .first()
+    )
     return dict(row) if row is not None else None
 
 
@@ -710,7 +721,8 @@ def _assert_intent_fingerprint(
     package_matches = (
         saved_package_id is None and package_id is None
     ) or (
-        saved_package_id is not None and package_id is not None
+        saved_package_id is not None
+        and package_id is not None
         and int(saved_package_id) == int(package_id)
     )
     asset_u = str(asset or "").upper()
@@ -721,12 +733,16 @@ def _assert_intent_fingerprint(
         else:
             try:
                 incoming = external_amount_from_atomic(
-                    asset_u, external_amount_atomic, require_positive=True
+                    asset_u,
+                    external_amount_atomic,
+                    require_positive=True,
                 )
                 amount_matches = (
                     str(parsed.get("asset") or "").upper() == asset_u
-                    and int(parsed.get("external_amount_atomic") or -1) == incoming.atomic
-                    and int(parsed.get("external_decimals") or -1) == incoming.decimals
+                    and int(parsed.get("external_amount_atomic") or -1)
+                    == incoming.atomic
+                    and int(parsed.get("external_decimals") or -1)
+                    == incoming.decimals
                 )
             except ValueError:
                 amount_matches = False
@@ -741,7 +757,9 @@ def _assert_intent_fingerprint(
                 incoming_external = external_amount_from_display(
                     asset_u, amount_asset_d8
                 )
-                amount_matches = saved_external.atomic == incoming_external.atomic
+                amount_matches = (
+                    saved_external.atomic == incoming_external.atomic
+                )
         except ValueError:
             amount_matches = False
     fingerprint_ok = (
@@ -749,7 +767,8 @@ def _assert_intent_fingerprint(
         and str(row.get("asset") or "").upper() == asset_u
         and amount_matches
         and d8(row.get("efhc_amount_d8")) == d8(efhc_amount_d8)
-        and str(row.get("to_address") or "").strip() == str(to_address or "").strip()
+        and str(row.get("to_address") or "").strip()
+        == str(to_address or "").strip()
     )
     if not fingerprint_ok:
         raise IdempotencyPayloadConflictError(
@@ -779,7 +798,9 @@ async def _create_intent_row_in_transaction(
     external_amount_atomic: int | str | None = None,
 ) -> dict[str, Any]:
     owner_global_id = str(global_id_from_database(owner.global_id))
-    owner_global_id_db = global_id_from_database(owner.global_id).to_database()
+    owner_global_id_db = global_id_from_database(
+        owner.global_id
+    ).to_database()
     asset_u = str(asset or "").upper()
     if external_amount_atomic is None:
         if amount_asset_d8 is None:
@@ -792,52 +813,93 @@ async def _create_intent_row_in_transaction(
             asset_u, external_amount_atomic, require_positive=True
         )
     existing = await _find_intent_by_idempotency(
-        db, owner_global_id_db=owner_global_id_db, purpose=purpose,
+        db,
+        owner_global_id_db=owner_global_id_db,
+        purpose=purpose,
         idempotency_key=idempotency_key,
     )
     if existing is not None:
         _assert_intent_fingerprint(
-            existing, package_id=package_id, asset=asset_u,
-            amount_asset_d8=amount_asset_d8, efhc_amount_d8=efhc_amount_d8,
-            to_address=to_address, external_amount_atomic=external.atomic,
+            existing,
+            package_id=package_id,
+            asset=asset_u,
+            amount_asset_d8=amount_asset_d8,
+            efhc_amount_d8=efhc_amount_d8,
+            to_address=to_address,
+            external_amount_atomic=external.atomic,
         )
         return existing
     if purpose == "shop_external":
-        await require_no_active_shop_preparation(db, global_id=owner_global_id_db)
-    await _assert_pending_intent_limit(db, global_id=owner_global_id, purpose=purpose)
+        await require_no_active_shop_preparation(
+            db, global_id=owner_global_id_db
+        )
+    await _assert_pending_intent_limit(
+        db, global_id=owner_global_id, purpose=purpose
+    )
     now = utcnow()
-    expires_at = now + (timedelta(seconds=PAYMENT_SECONDS) if purpose == "shop_external"
-                        else timedelta(minutes=_ttl_minutes()))
-    next_id = int((await crud.allocate_intent_id(db,
-        {"pi_table": PI_SEQUENCE_OWNER},
-    )).scalar_one())
+    expires_at = now + (
+        timedelta(seconds=PAYMENT_SECONDS)
+        if purpose == "shop_external"
+        else timedelta(minutes=_ttl_minutes())
+    )
+    next_id = int(
+        (
+            await crud.allocate_intent_id(
+                db,
+                {"pi_table": PI_SEQUENCE_OWNER},
+            )
+        ).scalar_one()
+    )
     payload = build_payload(
-        purpose=purpose, intent_id=next_id, global_id=owner_global_id,
-        asset=asset_u, external_amount_atomic=external.atomic,
+        purpose=purpose,
+        intent_id=next_id,
+        global_id=owner_global_id,
+        asset=asset_u,
+        external_amount_atomic=external.atomic,
     )
     compatibility_amount = _legacy_external_amount_d8(external.display)
-    row = (await crud.insert_payment_intent(db,
-        {
-            "id": next_id, "tg_id": owner.provider_tg_id,
-            "global_id": owner_global_id_db, "purpose": purpose,
-            "package_id": package_id, "asset": asset_u,
-            "amount_asset_d8": compatibility_amount,
-            "efhc_amount_d8": d8(efhc_amount_d8), "status": STATUS_PENDING,
-            "idempotency_key": idempotency_key, "payload": payload,
-            "to_address": to_address, "now": now, "expires_at": expires_at,
-        },
-    )).mappings().first()
+    row = (
+        (
+            await crud.insert_payment_intent(
+                db,
+                {
+                    "id": next_id,
+                    "tg_id": owner.provider_tg_id,
+                    "global_id": owner_global_id_db,
+                    "purpose": purpose,
+                    "package_id": package_id,
+                    "asset": asset_u,
+                    "amount_asset_d8": compatibility_amount,
+                    "efhc_amount_d8": d8(efhc_amount_d8),
+                    "status": STATUS_PENDING,
+                    "idempotency_key": idempotency_key,
+                    "payload": payload,
+                    "to_address": to_address,
+                    "now": now,
+                    "expires_at": expires_at,
+                },
+            )
+        )
+        .mappings()
+        .first()
+    )
     if row is None:
         concurrent = await _find_intent_by_idempotency(
-            db, owner_global_id_db=owner_global_id_db, purpose=purpose,
+            db,
+            owner_global_id_db=owner_global_id_db,
+            purpose=purpose,
             idempotency_key=idempotency_key,
         )
         if concurrent is None:
             raise ValueError("INTENT_CREATE_FAILED")
         _assert_intent_fingerprint(
-            concurrent, package_id=package_id, asset=asset_u,
-            amount_asset_d8=amount_asset_d8, efhc_amount_d8=efhc_amount_d8,
-            to_address=to_address, external_amount_atomic=external.atomic,
+            concurrent,
+            package_id=package_id,
+            asset=asset_u,
+            amount_asset_d8=amount_asset_d8,
+            efhc_amount_d8=efhc_amount_d8,
+            to_address=to_address,
+            external_amount_atomic=external.atomic,
         )
         return concurrent
     return dict(row)
@@ -862,7 +924,9 @@ def _external_truth_from_row(row: Mapping[str, Any]):
     parsed = parse_intent_payload(str(row.get("payload") or ""))
     if parsed and int(parsed.get("payload_version") or 1) >= 2:
         return external_amount_from_atomic(
-            asset, int(parsed["external_amount_atomic"]), require_positive=True
+            asset,
+            int(parsed["external_amount_atomic"]),
+            require_positive=True,
         )
     return external_amount_from_display(
         asset, row.get("amount_asset_d8") or 0, require_positive=True
@@ -877,13 +941,17 @@ def _intent_response(*, row: Mapping[str, Any]) -> dict[str, Any]:
     efhc_amount_d8 = d8(row["efhc_amount_d8"])
     to_address = str(row["to_address"])
     tx = build_tonconnect_tx(
-        to_address=to_address, payload=payload, asset=asset,
+        to_address=to_address,
+        payload=payload,
+        asset=asset,
         external_amount_atomic=external.atomic,
         valid_until=_intent_valid_until(row),
     )
     result: dict[str, Any] = {
         "intent_id": int(row["id"]),
-        "global_id": str(global_id_from_database(int(row["global_id"]))),
+        "global_id": str(
+            global_id_from_database(int(row["global_id"]))
+        ),
         "purpose": str(row["purpose"]),
         "asset": asset,
         "external_amount_atomic": str(external.atomic),
@@ -897,7 +965,9 @@ def _intent_response(*, row: Mapping[str, Any]) -> dict[str, Any]:
         "expires_at": row["expires_at"],
     }
     if row["purpose"] == "shop_external":
-        result["confirmation_expires_at"] = confirmation_deadline(row["created_at"])
+        result["confirmation_expires_at"] = confirmation_deadline(
+            row["created_at"]
+        )
     result.update(build_transport_meta(asset=asset, payload=payload))
     return result
 
@@ -916,8 +986,10 @@ async def create_intent_deposit_by_package(
         db, global_id=_global_id_db(global_id)
     )
     obj = (
-        await crud.find_active_deposit_package(db, package_id)
-    ).scalars().first()
+        (await crud.find_active_deposit_package(db, package_id))
+        .scalars()
+        .first()
+    )
     if not obj:
         raise ValueError("PACKAGE_NOT_FOUND")
     extra = obj.extra or {}
@@ -947,7 +1019,6 @@ async def create_intent_deposit_by_package(
     return _intent_response(row=row)
 
 
-
 async def create_intent_deposit_custom(
     db: AsyncSession,
     *,
@@ -972,14 +1043,18 @@ async def create_intent_deposit_custom(
     efhc_amount = d8(efhc_amount_d8)
     to_address = _payments_receiver_address()
     row = await _create_intent_row(
-        db, owner=owner, purpose="deposit_efhc", package_id=None,
-        asset=asset_u, amount_asset_d8=amount_asset.display,
-        external_amount_atomic=amount_asset.atomic, efhc_amount_d8=efhc_amount,
+        db,
+        owner=owner,
+        purpose="deposit_efhc",
+        package_id=None,
+        asset=asset_u,
+        amount_asset_d8=amount_asset.display,
+        external_amount_atomic=amount_asset.atomic,
+        efhc_amount_d8=efhc_amount,
         idempotency_key=str(idempotency_key),
         to_address=to_address,
     )
     return _intent_response(row=row)
-
 
 
 async def create_intent_shop_external_in_transaction(
@@ -1019,10 +1094,16 @@ async def create_intent_shop_external_in_transaction(
     if shop_efhc_amount < d8("0"):
         raise ValueError("EFHC_AMOUNT_INVALID")
     row = await _create_intent_row_in_transaction(
-        db, owner=owner, purpose="shop_external", package_id=None,
-        asset=asset_u, amount_asset_d8=external.display,
-        external_amount_atomic=external.atomic, efhc_amount_d8=shop_efhc_amount,
-        idempotency_key=str(idempotency_key), to_address=target,
+        db,
+        owner=owner,
+        purpose="shop_external",
+        package_id=None,
+        asset=asset_u,
+        amount_asset_d8=external.display,
+        external_amount_atomic=external.atomic,
+        efhc_amount_d8=shop_efhc_amount,
+        idempotency_key=str(idempotency_key),
+        to_address=target,
     )
     return _intent_response(row=row)
 
@@ -1041,8 +1122,11 @@ async def create_intent_shop_external(
     """Compatibility root wrapper для standalone shop-intent callers."""
     try:
         result = await create_intent_shop_external_in_transaction(
-            db, global_id=global_id, idempotency_key=idempotency_key,
-            asset=asset, to_address=to_address,
+            db,
+            global_id=global_id,
+            idempotency_key=idempotency_key,
+            asset=asset,
+            to_address=to_address,
             external_amount_atomic=external_amount_atomic,
             amount_asset_d8=amount_asset_d8,
             efhc_amount_d8=efhc_amount_d8,
@@ -1064,7 +1148,8 @@ async def list_recent_intents_for_user(
     limit = max(1, min(int(limit), 50))
     rows = (
         (
-            await crud.list_recent_intent_ids(db,
+            await crud.list_recent_intent_ids(
+                db,
                 {"global_id": _global_id_db(global_id), "lim": limit},
             )
         )
@@ -1091,40 +1176,61 @@ async def get_intent_status_for_user(
 ) -> dict[str, Any]:
     """Вернуть состояние платёжного намерения canonical owner."""
     row = (
-        await crud.read_intent_status(db,
-            {"iid": int(intent_id), "global_id": _global_id_db(global_id)},
+        (
+            await crud.read_intent_status(
+                db,
+                {
+                    "iid": int(intent_id),
+                    "global_id": _global_id_db(global_id),
+                },
+            )
         )
-    ).mappings().first()
+        .mappings()
+        .first()
+    )
     if not row:
         return {"ok": False}
 
     order = None
     if str(row.get("purpose") or "") == "shop_external":
         order = (
-            await crud.read_linked_shop_order(db,
-                {
-                    "global_id": _global_id_db(global_id),
-                    "iid": str(intent_id),
-                },
+            (
+                await crud.read_linked_shop_order(
+                    db,
+                    {
+                        "global_id": _global_id_db(global_id),
+                        "iid": str(intent_id),
+                    },
+                )
             )
-        ).mappings().first()
+            .mappings()
+            .first()
+        )
 
     inbox_row = (
-        await crud.read_intent_inbox(db,
-            {
-                "memo": str(row.get("payload") or ""),
-                "tx_hash": str(row.get("external_tx_hash") or ""),
-            },
+        (
+            await crud.read_intent_inbox(
+                db,
+                {
+                    "memo": str(row.get("payload") or ""),
+                    "tx_hash": str(row.get("external_tx_hash") or ""),
+                },
+            )
         )
-    ).mappings().first()
+        .mappings()
+        .first()
+    )
     inbox = dict(inbox_row) if inbox_row else None
     order_map = dict(order) if order is not None else None
     flow_truth = _build_intent_flow_truth(
         purpose=str(row.get("purpose") or ""),
         intent_status=str(row.get("status") or ""),
         expires_at=row.get("expires_at"),
-        confirmation_expires_at=(confirmation_deadline(row["created_at"])
-                                 if row["purpose"] == "shop_external" else None),
+        confirmation_expires_at=(
+            confirmation_deadline(row["created_at"])
+            if row["purpose"] == "shop_external"
+            else None
+        ),
         external_tx_hash=(
             str(row.get("external_tx_hash") or "") or None
         ),

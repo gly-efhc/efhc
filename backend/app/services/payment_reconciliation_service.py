@@ -84,7 +84,8 @@ async def confirm_payment_intent(
     credit_fn = credit_user_from_bank_fn
     row = (
         (
-            await crud.lock_intent_for_confirmation(db,
+            await crud.lock_intent_for_confirmation(
+                db,
                 {
                     "iid": int(intent_id),
                     "global_id": owner_global_id_db,
@@ -125,7 +126,8 @@ async def confirm_payment_intent(
     ):
         if purpose == "shop_external":
             existing_order_status = (
-                await crud.read_confirmed_shop_order_status(db,
+                await crud.read_confirmed_shop_order_status(
+                    db,
                     {
                         "global_id": owner_global_id_db,
                         "intent_id": str(int(intent_id)),
@@ -174,14 +176,25 @@ async def confirm_payment_intent(
     if purpose == "shop_external":
         issued_at = row.get("created_at")
         first_seen = time_decision.server_first_seen_at
-        if not isinstance(issued_at, datetime) or not isinstance(expires_at, datetime) or first_seen is None:
-            return ConfirmPaymentResult(status_pending_manual, "INTENT_EXPIRY_MISSING")
+        if (
+            not isinstance(issued_at, datetime)
+            or not isinstance(expires_at, datetime)
+            or first_seen is None
+        ):
+            return ConfirmPaymentResult(
+                status_pending_manual, "INTENT_EXPIRY_MISSING"
+            )
         deadline_error = shop_payment_window_error(
-            issued_at=issued_at, payment_deadline=expires_at, paid_at=payment_time,
-            first_seen_at=first_seen, checked_at=now_value,
+            issued_at=issued_at,
+            payment_deadline=expires_at,
+            paid_at=payment_time,
+            first_seen_at=first_seen,
+            checked_at=now_value,
         )
         if deadline_error:
-            return ConfirmPaymentResult(status_pending_manual, deadline_error)
+            return ConfirmPaymentResult(
+                status_pending_manual, deadline_error
+            )
 
     asset_expected = str(row.get("asset") or "TON").upper()
     asset_guard = guard_asset_exact(
@@ -202,21 +215,31 @@ async def confirm_payment_intent(
         return ConfirmPaymentResult(status_error_sys, to_guard.reason)
 
     parsed_payload = parse_intent_payload(str(row.get("payload") or ""))
-    if parsed_payload and int(parsed_payload.get("payload_version") or 1) >= 2:
+    if (
+        parsed_payload
+        and int(parsed_payload.get("payload_version") or 1) >= 2
+    ):
         if external_amount_atomic is None:
             return ConfirmPaymentResult(
                 status_error_sys, "EXTERNAL_AMOUNT_ATOMIC_REQUIRED"
             )
         try:
             incoming_external = external_amount_from_atomic(
-                asset_expected, external_amount_atomic, require_positive=True
+                asset_expected,
+                external_amount_atomic,
+                require_positive=True,
             )
         except ValueError as exc:
             return ConfirmPaymentResult(status_error_sys, str(exc))
-        expected_atomic = int(parsed_payload.get("external_amount_atomic") or -1)
-        expected_decimals = int(parsed_payload.get("external_decimals") or -1)
+        expected_atomic = int(
+            parsed_payload.get("external_amount_atomic") or -1
+        )
+        expected_decimals = int(
+            parsed_payload.get("external_decimals") or -1
+        )
         if (
-            str(parsed_payload.get("asset") or "").upper() != asset_expected
+            str(parsed_payload.get("asset") or "").upper()
+            != asset_expected
             or incoming_external.atomic != expected_atomic
             or incoming_external.decimals != expected_decimals
             or (
@@ -231,7 +254,9 @@ async def confirm_payment_intent(
         # Legacy v1 compatibility only. New EFHC2 intents never use D8 for
         # TON/USDT settlement authority.
         if amount_asset is None:
-            return ConfirmPaymentResult(status_error_sys, "AMOUNT_REQUIRED")
+            return ConfirmPaymentResult(
+                status_error_sys, "AMOUNT_REQUIRED"
+            )
         amount_guard = guard_amount_exact_d8(
             amount_asset=amount_asset,
             expected_d8=row.get("amount_asset_d8") or 0,
@@ -243,7 +268,8 @@ async def confirm_payment_intent(
             )
 
     tx_row = (
-        await crud.find_conflicting_intent_tx_hash(db,
+        await crud.find_conflicting_intent_tx_hash(
+            db,
             {"h": str(tx_hash), "iid": int(intent_id)},
         )
     ).first()
@@ -252,7 +278,6 @@ async def confirm_payment_intent(
             status_error_sys,
             "TX_HASH_ALREADY_USED",
         )
-
 
     if purpose == "deposit_efhc":
         lock_ok = await acquire_tx_hash_lock(
@@ -279,7 +304,8 @@ async def confirm_payment_intent(
             )
 
         if status_val != "CONFIRMED":
-            await crud.mark_intent_confirmed(db,
+            await crud.mark_intent_confirmed(
+                db,
                 {
                     "iid": int(intent_id),
                     "h": str(tx_hash),
@@ -323,8 +349,12 @@ async def confirm_payment_intent(
     if purpose == "shop_external":
         o = (
             (
-                await crud.read_pending_shop_order(db,
-                    {"global_id": owner_global_id_db, "m": str(payload)},
+                await crud.read_pending_shop_order(
+                    db,
+                    {
+                        "global_id": owner_global_id_db,
+                        "m": str(payload),
+                    },
                 )
             )
             .mappings()
@@ -349,7 +379,8 @@ async def confirm_payment_intent(
         legacy_order_shape = not bool(extra_json)
 
         async def _set_order_error(msg: str) -> None:
-            await crud.set_shop_order_error(db,
+            await crud.set_shop_order_error(
+                db,
                 {"oid": int(o["order_id"]), "msg": str(msg)},
             )
 
@@ -467,7 +498,8 @@ async def confirm_payment_intent(
         if extra_item_type == "NFT_VIP_NUMBER":
             selected_vip_item_row = (
                 (
-                    await crud.lock_vip_number_item(db,
+                    await crud.lock_vip_number_item(
+                        db,
                         {"sku": extra_sku},
                     )
                 )
@@ -488,14 +520,18 @@ async def confirm_payment_intent(
                     "VIP_NUMBER_STATE_INVALID",
                 )
             selected_vip_item_extra = dict(raw_item_extra)
-            reservation = selected_vip_item_extra.get("vip_number_reservation")
+            reservation = selected_vip_item_extra.get(
+                "vip_number_reservation"
+            )
             if not isinstance(reservation, dict):
                 await _set_order_error("VIP_NUMBER_RESERVATION_MISSING")
                 return ConfirmPaymentResult(
                     status_pending_manual,
                     "VIP_NUMBER_RESERVATION_MISSING",
                 )
-            reservation_expires_raw = str(reservation.get("expires_at") or "")
+            reservation_expires_raw = str(
+                reservation.get("expires_at") or ""
+            )
             try:
                 reservation_expires = datetime.fromisoformat(
                     reservation_expires_raw.replace("Z", "+00:00")
@@ -516,12 +552,16 @@ async def confirm_payment_intent(
                 == str(o.get("idempotency_key") or "")
             )
             if not reservation_ok:
-                await _set_order_error("VIP_NUMBER_RESERVATION_MISMATCH")
+                await _set_order_error(
+                    "VIP_NUMBER_RESERVATION_MISMATCH"
+                )
                 return ConfirmPaymentResult(
                     status_pending_manual,
                     "VIP_NUMBER_RESERVATION_MISMATCH",
                 )
-            preexisting_claim = selected_vip_item_extra.get("vip_number_claim")
+            preexisting_claim = selected_vip_item_extra.get(
+                "vip_number_claim"
+            )
             if isinstance(preexisting_claim, dict):
                 same_preexisting_claim = (
                     str(preexisting_claim.get("global_id") or "")
@@ -627,12 +667,14 @@ async def confirm_payment_intent(
                         tx_hash,
                     )
                     raise _ShopSettlementRejected(
-                        status_error_sys, "confirm__path__guard_failed",
+                        status_error_sys,
+                        "confirm__path__guard_failed",
                     )
 
                 row_paid = (
                     (
-                        await crud.mark_shop_order_paid(db,
+                        await crud.mark_shop_order_paid(
+                            db,
                             {
                                 "h": str(tx_hash),
                                 "oid": int(o["order_id"]),
@@ -652,43 +694,58 @@ async def confirm_payment_intent(
                         tx_hash,
                     )
                     raise _ShopSettlementRejected(
-                        status_pending_manual, "ORDER_UPDATE_NOT_APPLIED",
+                        status_pending_manual,
+                        "ORDER_UPDATE_NOT_APPLIED",
                     )
 
                 if (
                     selected_vip_item_row is not None
                     and selected_vip_item_extra is not None
                 ):
-                    claim = selected_vip_item_extra.get("vip_number_claim")
+                    claim = selected_vip_item_extra.get(
+                        "vip_number_claim"
+                    )
                     if isinstance(claim, dict):
                         same_claim = (
-                            str(claim.get("global_id") or "") == owner_global_id_text
-                            and int(claim.get("order_id") or 0) == int(o["order_id"])
-                            and int(claim.get("intent_id") or 0) == int(intent_id)
+                            str(claim.get("global_id") or "")
+                            == owner_global_id_text
+                            and int(claim.get("order_id") or 0)
+                            == int(o["order_id"])
+                            and int(claim.get("intent_id") or 0)
+                            == int(intent_id)
                         )
                         if not same_claim:
                             raise _ShopSettlementRejected(
-                                status_pending_manual, "VIP_NUMBER_CLAIM_CONFLICT",
+                                status_pending_manual,
+                                "VIP_NUMBER_CLAIM_CONFLICT",
                             )
                     else:
                         selected_vip_item_extra["vip_number_claim"] = {
                             "global_id": owner_global_id_text,
-                            "idempotency_key": str(o.get("idempotency_key") or ""),
+                            "idempotency_key": str(
+                                o.get("idempotency_key") or ""
+                            ),
                             "order_id": int(o["order_id"]),
                             "intent_id": int(intent_id),
                             "claimed_at": now_value.isoformat(),
                         }
                         selected_vip_item_extra["status"] = "sold"
-                        await crud.write_vip_number_claim(db,
+                        await crud.write_vip_number_claim(
+                            db,
                             {
-                                "extra": json.dumps(selected_vip_item_extra),
+                                "extra": json.dumps(
+                                    selected_vip_item_extra
+                                ),
                                 "now": now_value,
-                                "item_id": int(selected_vip_item_row["id"]),
+                                "item_id": int(
+                                    selected_vip_item_row["id"]
+                                ),
                             },
                         )
 
                 if status_val != "CONFIRMED":
-                    await crud.mark_intent_confirmed(db,
+                    await crud.mark_intent_confirmed(
+                        db,
                         {
                             "iid": int(intent_id),
                             "h": str(tx_hash),
@@ -723,7 +780,9 @@ async def confirm_payment_intent(
                                 idempotency_key=f"intent:{intent_id}:shop_credit",
                             )
                 return ConfirmPaymentResult(
-                    status_pending_manual if order_type == "NFT" else status_paid_auto,
+                    status_pending_manual
+                    if order_type == "NFT"
+                    else status_paid_auto,
                     None,
                 )
         except _ShopSettlementRejected as exc:

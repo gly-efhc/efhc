@@ -66,7 +66,9 @@ _LOCAL_LOCK = asyncio.Lock()
 async def _try_acquire_advisory_lock(db: AsyncSession) -> bool:
     # Transaction-scoped: releasing a SQLAlchemy pooled connection after
     # commit must not strand a PostgreSQL session-level advisory lock.
-    row = await maintenance.try_ton_advisory_lock(db, LOCK_KEY1, LOCK_KEY2)
+    row = await maintenance.try_ton_advisory_lock(
+        db, LOCK_KEY1, LOCK_KEY2
+    )
     return bool(row.scalar())
 
 
@@ -85,8 +87,6 @@ def _json_dump_safe(obj: Any) -> str:
         )
     except Exception:
         return "{}"
-
-
 
 
 async def _next_reconcile_tick(db: AsyncSession) -> tuple[int, bool]:
@@ -144,12 +144,15 @@ async def _insert_scheduler_log(
     transaction: it leaves the transaction aborted and may silently discard
     the preceding activity watermark and financial watcher work.
     """
-    await maintenance.insert_ton_scheduler_log(db, {
+    await maintenance.insert_ton_scheduler_log(
+        db,
+        {
             "status": status,
             "error_text": error_text,
             "dur": max(0, int(duration_sec + 0.5)),
             "payload": _json_dump_safe(stats),
-        })
+        },
+    )
 
 
 @dataclass
@@ -171,7 +174,9 @@ async def run_tick(
     try:
         incoming = {}
         if scan_new:
-            incoming = await watcher.process_incoming_payments(db, limit=TON_POLL_LIMIT, since_utime=None)
+            incoming = await watcher.process_incoming_payments(
+                db, limit=TON_POLL_LIMIT, since_utime=None
+            )
         stats["new_ok"] = sum(
             v for k, v in incoming.items() if not k.startswith("error")
         )
@@ -198,7 +203,9 @@ async def run_tick(
                 limit=TON_POLL_LIMIT,
             )
             stats["reconcile_ok"] = sum(
-                v for k, v in reconciled.items() if not k.startswith("error")
+                v
+                for k, v in reconciled.items()
+                if not k.startswith("error")
             )
             for k, v in reconciled.items():
                 kk = f"reconcile_{k}"
@@ -207,7 +214,9 @@ async def run_tick(
                 await _record_reconcile_success(db)
 
         stats["expired_shop_intents"] = await expire_shop_intents(db)
-        error_text = watcher.watcher_retry_error(incoming, retry, reconciled)
+        error_text = watcher.watcher_retry_error(
+            incoming, retry, reconciled
+        )
         status = "error" if error_text else "ok"
         dur = time.perf_counter() - start
         await _insert_scheduler_log(
@@ -218,7 +227,10 @@ async def run_tick(
             stats=stats,
         )
         return TickResult(
-            stats=stats, duration_sec=dur, status=status, error_text=error_text,
+            stats=stats,
+            duration_sec=dur,
+            status=status,
+            error_text=error_text,
         )
 
     except asyncio.CancelledError:
@@ -232,7 +244,9 @@ async def run_tick(
 
 async def _activity_last_success(db: AsyncSession) -> datetime | None:
     """Persistent throttle across Render replicas and process restarts."""
-    value = (await maintenance.read_ton_activity_last_success(db)).scalar_one_or_none()
+    value = (
+        await maintenance.read_ton_activity_last_success(db)
+    ).scalar_one_or_none()
     if not value:
         return None
     try:
@@ -243,23 +257,36 @@ async def _activity_last_success(db: AsyncSession) -> datetime | None:
 
 
 async def _activity_record_success(db: AsyncSession) -> None:
-    await maintenance.record_ton_activity_success(db, {"value": datetime.now(UTC).isoformat()})
+    await maintenance.record_ton_activity_success(
+        db, {"value": datetime.now(UTC).isoformat()}
+    )
 
 
-async def _run_activity_check(db: AsyncSession, *, provider: Provider) -> dict[str, object]:
+async def _run_activity_check(
+    db: AsyncSession, *, provider: Provider
+) -> dict[str, object]:
     """One bounded on-demand watcher pass; all credits use canonical bank service."""
     now = datetime.now(UTC)
     last = await _activity_last_success(db)
-    if last is not None and (now - last).total_seconds() < ACTIVITY_COOLDOWN_SEC:
+    if (
+        last is not None
+        and (now - last).total_seconds() < ACTIVITY_COOLDOWN_SEC
+    ):
         return {"status": "skipped", "reason": "cooldown", "stats": {}}
 
     # Replay since the last successful check, with a one-day overlap.
     # First run replays seven days. Exact tx_hash settlement prevents double credit.
-    since = (max(0, int(last.timestamp()) - 86400) if last is not None
-             else max(0, int(now.timestamp()) - ACTIVITY_REPLAY_SECONDS))
+    since = (
+        max(0, int(last.timestamp()) - 86400)
+        if last is not None
+        else max(0, int(now.timestamp()) - ACTIVITY_REPLAY_SECONDS)
+    )
     started = time.perf_counter()
     incoming = await watcher.process_incoming_payments(
-        db, limit=TON_POLL_LIMIT, since_utime=since, provider_only=provider
+        db,
+        limit=TON_POLL_LIMIT,
+        since_utime=since,
+        provider_only=provider,
     )
     if int(incoming.get("error_network", 0) or 0):
         raise RuntimeError("TON_ACTIVITY_UPSTREAM_UNAVAILABLE")
@@ -272,8 +299,11 @@ async def _run_activity_check(db: AsyncSession, *, provider: Provider) -> dict[s
     if error_code is None:
         await _activity_record_success(db)
     await _insert_scheduler_log(
-        db, status=status, error_text=error_code,
-        duration_sec=time.perf_counter() - started, stats=stats,
+        db,
+        status=status,
+        error_text=error_code,
+        duration_sec=time.perf_counter() - started,
+        stats=stats,
     )
     await db.commit()
     result: dict[str, object] = {"status": status, "stats": stats}
@@ -282,21 +312,45 @@ async def _run_activity_check(db: AsyncSession, *, provider: Provider) -> dict[s
     return result
 
 
-async def _run_deposit_submission(db: AsyncSession, lock_db: AsyncSession) -> dict[str, object]:
+async def _run_deposit_submission(
+    db: AsyncSession, lock_db: AsyncSession
+) -> dict[str, object]:
     """Reuse both provider guards; scheduled jobs retain their independent phases."""
     cfg = get_settings()
     if not cfg.TON_MAIN_WALLET:
-        return {"status": "skipped", "reason": "wallet_unavailable", "stats": {}}
-    scopes = [ProviderScope(cfg.TON_NETWORK, provider, cfg.TON_MAIN_WALLET, "native")
-              for provider in PHASE_SEC]
+        return {
+            "status": "skipped",
+            "reason": "wallet_unavailable",
+            "stats": {},
+        }
+    scopes = [
+        ProviderScope(
+            cfg.TON_NETWORK, provider, cfg.TON_MAIN_WALLET, "native"
+        )
+        for provider in PHASE_SEC
+    ]
     for scope in scopes:
-        acquired = await maintenance.try_ton_advisory_lock(lock_db, *scope.advisory_keys)
+        acquired = await maintenance.try_ton_advisory_lock(
+            lock_db, *scope.advisory_keys
+        )
         if not acquired.scalar_one():
-            return {"status": "skipped", "reason": "provider_busy", "stats": {}}
+            return {
+                "status": "skipped",
+                "reason": "provider_busy",
+                "stats": {},
+            }
     started = int(datetime.now(UTC).timestamp())
     if started % PHASE_SEC["toncenter"] == 0:
-        return {"status": "skipped", "reason": "scheduled_due", "stats": {}}
-    provider: Provider = "toncenter" if started % PERIOD_SEC < PHASE_SEC["toncenter"] else "tonapi"
+        return {
+            "status": "skipped",
+            "reason": "scheduled_due",
+            "stats": {},
+        }
+    provider: Provider = (
+        "toncenter"
+        if started % PERIOD_SEC < PHASE_SEC["toncenter"]
+        else "tonapi"
+    )
     result = None
     try:
         result = await _run_activity_check(db, provider=provider)
@@ -310,14 +364,22 @@ async def _run_deposit_submission(db: AsyncSession, lock_db: AsyncSession) -> di
             for scope in scopes:
                 slot = latest_due_slot(scope.provider, ended)
                 if slot is not None and started < slot <= ended:
-                    await maintenance.claim_provider_dispatch(lock_db, scope, slot)
+                    await maintenance.claim_provider_dispatch(
+                        lock_db, scope, slot
+                    )
             await lock_db.commit()
 
 
-async def run_once(*, activity_trigger: bool = False, scan_new: bool = True) -> dict[str, object]:
+async def run_once(
+    *, activity_trigger: bool = False, scan_new: bool = True
+) -> dict[str, object]:
     """One watcher pass; activity mode is user-triggered, bounded and throttled."""
     if activity_trigger and _LOCAL_LOCK.locked():
-        return {"status": "skipped", "reason": "local_lock_held", "stats": {}}
+        return {
+            "status": "skipped",
+            "reason": "local_lock_held",
+            "stats": {},
+        }
     # The canonical ledger commits each credited operation inside its own
     # transaction. Hold the cross-replica XACT advisory lock on a DIFFERENT
     # DB session; otherwise those bank commits release the lock mid-scan.
@@ -335,7 +397,9 @@ async def run_once(*, activity_trigger: bool = False, scan_new: bool = True) -> 
                     return await _run_deposit_submission(db, lock_db)
             tick_no, do_reconcile = await _next_reconcile_tick(db)
             async with asyncio.timeout(TASK_TIMEOUT_SEC):
-                res = await run_tick(db, do_reconcile=do_reconcile, scan_new=scan_new)
+                res = await run_tick(
+                    db, do_reconcile=do_reconcile, scan_new=scan_new
+                )
             await db.commit()
             return {
                 "status": res.status,
