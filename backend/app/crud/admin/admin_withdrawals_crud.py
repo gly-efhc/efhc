@@ -163,7 +163,7 @@ async def lock_payout_evidence(db: AsyncSession, params: dict[str, Any]):
     return await db.execute(text(
                     """
                     SELECT id, global_id, amount, status, external_address,
-                           payout_ref, tx_hash, processing_idempotency_key, hold_done, refund_done
+                           payout_ref, tx_hash, processing_idempotency_key, hold_done, refund_done, cancel_requested_at
                       FROM efhc_core.withdraw_requests
                      WHERE id = :wid
                      FOR UPDATE
@@ -401,10 +401,16 @@ async def list_pending_payout_claims(db: AsyncSession, params: dict[str, Any], *
                    AND (w.cancel_requested_at IS NULL OR finished.created_at >= w.cancel_requested_at))
            AND (w.tx_hash IS NOT NULL OR w.payout_ref LIKE 'wpr3:%'
                 OR (w.cancel_requested_at IS NOT NULL
-                    AND w.cancel_requested_at >= now() - interval '45 minutes'
                     AND (w.payout_ref LIKE 'wpr1:%' OR w.payout_ref LIKE 'wpr2:%')
-                    AND NOT EXISTS (SELECT 1 FROM efhc_core.app_settings s
-                        WHERE s.key = 'payout.legacy.review.' || w.id::text))
+                    AND ((w.cancel_requested_at >= now() - interval '45 minutes'
+                        AND NOT EXISTS (SELECT 1 FROM efhc_core.app_settings s
+                            WHERE s.key = 'payout.legacy.review.' || w.id::text))
+                        OR EXISTS (SELECT 1 FROM efhc_core.app_settings s
+                            WHERE s.key = 'payout.legacy.review.' || w.id::text
+                              AND CASE WHEN pg_input_is_valid(s.value, 'jsonb')
+                                THEN s.value::jsonb ELSE jsonb_build_object() END
+                                  @> jsonb_build_object('self_payout', true, 'candidate_count', 0,
+                                      'indexed_window_complete', true, 'absence_proven', false)))
                 OR EXISTS (
                 SELECT 1 FROM {SCHEMA_ADMIN}.admin_action_log a
                  WHERE a.action = 'WITHDRAWAL_PAYOUT_ATTEMPT_RESERVED'

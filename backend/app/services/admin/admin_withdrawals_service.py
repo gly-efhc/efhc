@@ -965,8 +965,10 @@ class WithdrawalsService:
         if (intent is None and getattr(row, "cancel_requested_at", None) is not None
                 and not row.tx_hash and not parsed.external_message_hash
                 and ref.startswith(("wpr1:", "wpr2:"))):
-            # Old format has no immutable nonce/valid_until. Its original audit
-            # can identify a read-only review, but never authorize money movement.
+            # A historical claim has no immutable nonce/expiry. A legacy self-payout
+            # cannot satisfy the existing distinct-wallet payout contract. Release only
+            # a cancellation-marked invalid self claim with exact audit and zero candidates
+            # in the complete indexed review; never treat an index as general absence proof.
             legacy = dict(part.split("=", 1) for part in str(details.get("details") or "").split("; ") if "=" in part)
             sender = _normalize_payout_sender(legacy.get("sender_wallet"))
             recipient = _normalize_payout_sender(str(row.external_address or ""))
@@ -978,6 +980,8 @@ class WithdrawalsService:
             amount_atomic = d8(row.amount) * (Decimal(10) ** EFHC_DECIMALS)
             issued_at = int(audit.created_at.timestamp())
             now = int(datetime.now(timezone.utc).timestamp())
+            cancellation_at = row.cancel_requested_at
+            digest = hashlib.sha256(ref.encode()).hexdigest()
             review_key = f"payout.legacy.review.{withdrawal_id}"
             previous = (await progress_crud.read_ton_provider_progress(db, review_key)).scalar_one_or_none()
             await db.rollback()
@@ -985,23 +989,61 @@ class WithdrawalsService:
                 observed = await observe_legacy_payout_receiver(
                     sender=sender, recipient=recipient, amount_atomic=amount_atomic,
                     issued_at=issued_at, now=now, budget=budget)
+                result = {"checked_at": now, "request_id": withdrawal_id,
+                          "reservation_digest": digest, **observed}
+            else:
+                try:
+                    result = json.loads(previous)
+                except (TypeError, ValueError):
+                    result = None
+            invalid_self = bool(sender == recipient and isinstance(result, dict)
+                and result.get("self_payout") is True
+                and result.get("request_id") == withdrawal_id
+                and result.get("reservation_digest") == digest
+                and type(result.get("checked_at")) is int
+                and max(issued_at, int(cancellation_at.timestamp())) <= result["checked_at"] <= now
+                and type(result.get("candidate_count")) is int and result["candidate_count"] == 0
+                and result.get("candidate_hashes") == []
+                and result.get("indexed_window_complete") is True
+                and result.get("absence_proven") is False)
+            if previous is None or invalid_self:
                 current = (await crud.lock_payout_evidence(db, {"wid": withdrawal_id})).fetchone()
                 if (current is None or current.status != WithdrawalStatus.PENDING or current.tx_hash
-                        or current.refund_done or str(current.payout_ref or "") != ref
-                        or str(current.processing_idempotency_key or "") != ik):
+                        or not current.hold_done or current.refund_done
+                        or current.cancel_requested_at != cancellation_at
+                        or str(current.payout_ref or "") != ref
+                        or str(current.processing_idempotency_key or "") != ik
+                        or _normalize_payout_sender(str(current.external_address or "")) != recipient
+                        or d8(current.amount) * (Decimal(10) ** EFHC_DECIMALS) != amount_atomic):
                     await db.rollback()
                     raise EfhcConflictError("WITHDRAWAL_PAYOUT_RESERVATION_RACE")
-                result = {"checked_at": now, "request_id": withdrawal_id,
-                          "reservation_digest": hashlib.sha256(ref.encode()).hexdigest(),
-                          **observed}
-                if await progress_crud.compare_set_ton_provider_progress(
-                        db, review_key, None, json.dumps(result, sort_keys=True)):
-                    await db.commit()
-                    logger.warning("legacy payout review recorded request=%s candidate_count=%s absence_proven=false",
-                                   withdrawal_id, observed["candidate_count"])
-                else:
+                if previous is None:
+                    if not await progress_crud.compare_set_ton_provider_progress(
+                            db, review_key, None, json.dumps(result, sort_keys=True)):
+                        await db.rollback()
+                        return {"ok": True, "status": WithdrawalStatus.PENDING, "reserved": True,
+                                "request_id": withdrawal_id, "legacy_review": True}
+                elif (await progress_crud.read_ton_provider_progress(db, review_key)).scalar_one_or_none() != previous:
                     await db.rollback()
-            return {"ok": True, "status": WithdrawalStatus.PENDING, "reserved": True,
+                    raise EfhcConflictError("WITHDRAWAL_LEGACY_REVIEW_EVIDENCE_RACE")
+                if invalid_self:
+                    released = await crud.release_rejected_payout_attempt(db, {"wid": withdrawal_id,
+                        "ik": ik, "ref": ref}, SCHEMA_CORE=SCHEMA_CORE)
+                    if int(getattr(released, "rowcount", 0) or 0) != 1:
+                        raise EfhcConflictError("WITHDRAWAL_PAYOUT_RESERVATION_RACE")
+                    await AdminLogger.write(db, actor_global_id=audit.actor_global_id,
+                        admin_id=audit.admin_id, action="WITHDRAWAL_LEGACY_SELF_PAYOUT_RELEASED",
+                        entity="withdrawal", entity_id=withdrawal_id, required=True,
+                        meta={"source": "scheduler", "reason": "invalid_self_payout_no_external_delivery",
+                              "reservation_digest": digest, "review": result})
+                await db.commit()
+                if previous is None:
+                    logger.warning("legacy payout review recorded request=%s candidate_count=%s absence_proven=false",
+                                   withdrawal_id, result["candidate_count"])
+                if invalid_self:
+                    logger.warning("legacy invalid self-payout reservation released request=%s", withdrawal_id)
+            # The existing scheduler finalizes and refunds a released cancellation once.
+            return {"ok": True, "status": WithdrawalStatus.PENDING, "reserved": not invalid_self,
                     "request_id": withdrawal_id, "legacy_review": True}
         actor_global_id = audit.actor_global_id if audit.actor_global_id is not None else details.get("actor_global_id")
         actor_id = audit.admin_id if audit.admin_id is not None else details.get("admin_id_raw")
