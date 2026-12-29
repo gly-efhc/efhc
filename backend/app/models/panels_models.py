@@ -103,7 +103,10 @@ class Panel(Base):
             name="uq_panels_public_id",
         ),
         CheckConstraint(
-            "public_id ~ '^PNL-[0-9]{8}$' AND public_id <> 'PNL-00000000'",
+            (
+                "public_id ~ '^PNL-[0-9]{8}$' AND public_id <> "
+                "'PNL-00000000'"
+            ),
             name="ck_panels_public_id_pnl8",
         ),
         ForeignKeyConstraint(
@@ -226,7 +229,10 @@ class Panel(Base):
 
 
 def panel_is_operational_clause():
-    """SQLAlchemy guard: обычный контур Панелей не читает мёртвые строки."""
+    (
+        'SQLAlchemy guard: обычный контур Панелей не читает мёртвые '
+        'строки.'
+    )
 
     return func.coalesce(
         Panel.meta["protectively_voided"].as_boolean(),

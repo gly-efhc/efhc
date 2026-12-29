@@ -1,4 +1,7 @@
-"""Cycle 0070: collection evidence and verified owner interval storage."""
+(
+    'Cycle 0070: collection evidence and verified owner interval '
+    'storage.'
+)
 
 from __future__ import annotations
 
@@ -27,11 +30,12 @@ CORE = "efhc_core"
 
 
 class VipNftOwner(Base):
-    """Raw provider evidence, not by itself a verified financial interval.
-
-    Snapshot rows expose the current observed state; transfer rows preserve
-    event evidence even if older than the first complete snapshot.
-    """
+    (
+        'Raw provider evidence, not by itself a verified financial '
+        'interval.\n\n    Snapshot rows expose the current observed '
+        'state; transfer rows preserve\n    event evidence even if '
+        'older than the first complete snapshot.\n    '
+    )
 
     __tablename__ = "vip_nft_owners"
     __table_args__ = (
@@ -43,11 +47,15 @@ class VipNftOwner(Base):
             name="ck_vip_nft_nonnegative",
         ),
         CheckConstraint(
-            "(source = 'snapshot' AND tx_hash IS NULL AND effective_at IS NULL "
-            "AND old_wallet_address IS NULL AND on_sale IS NOT NULL) OR "
-            "(source = 'transfer' AND tx_hash IS NOT NULL AND effective_at IS NOT NULL "
-            "AND old_wallet_address IS NOT NULL AND on_sale IS NULL "
-            "AND reported_real_owner IS NULL AND superseded_at IS NULL)",
+            (
+                "(source = 'snapshot' AND tx_hash IS NULL AND "
+                'effective_at IS NULL AND old_wallet_address IS NULL '
+                "AND on_sale IS NOT NULL) OR (source = 'transfer' AND "
+                'tx_hash IS NOT NULL AND effective_at IS NOT NULL AND '
+                'old_wallet_address IS NOT NULL AND on_sale IS NULL '
+                'AND reported_real_owner IS NULL AND superseded_at IS '
+                'NULL)'
+            ),
             name="ck_vip_nft_source_shape",
         ),
         CheckConstraint(
@@ -103,7 +111,10 @@ class VipNftOwner(Base):
 
 
 class VipWalletBindingHistory(Base):
-    """Prospective eligibility; independent of physical binding deletion."""
+    (
+        'Prospective eligibility; independent of physical binding '
+        'deletion.'
+    )
 
     __tablename__ = "vip_wallet_binding_history"
     __table_args__ = (
@@ -187,5 +198,6 @@ class VipPeriod(Base):
         DateTime(timezone=True), nullable=False
     )
     prefix_us: Mapped[int] = mapped_column(BigInteger, nullable=False)
-    # NULL denotes historical OR-only evidence, never fabricated multiplicity.
+    # NULL denotes historical OR-only evidence, never fabricated
+    # multiplicity.
     nft_count: Mapped[int | None] = mapped_column(Integer)
