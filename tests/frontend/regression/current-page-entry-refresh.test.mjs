@@ -550,8 +550,11 @@ test("collapsed technical diagnosis does not request runtime posture until opene
   run(true,()=>calls++);assert.equal(calls,1);
   const panels=read("pages/admin/panels.tsx");
   assert.match(panels,/seenCursors.has\(cursor\)/);
-  assert.match(panels,/searchPanels\(undefined, "operational", remembered, "page"\)/);
-  assert.match(panels,/adminLinkedRequest<PanelItem>\(\{ path: panelPath, method: "GET" \}\)/);
+  assert.match(panels,/searchPanels\(undefined, remembered, "page"\)/);
+  assert.match(panels,/adminApiRequest<PanelsOut>\(`\$\{ADMIN_PANELS_PATH\}\?\$\{params\.toString\(\)\}`, "GET", \{\}, readMode\)/);
+  assert.match(panels,/ADMIN_PANELS_PANEL_ID_PATH\.replace\("\{panel_id\}", panelId\)/);
+  assert.match(panels,/adminApiRequest<PanelsOut \| PanelItem>\(path, "GET"\)/);
+  assert.match(panels,/if \(previous\) void searchPanels\(undefined, previous\.term\)/);
 });
 
 test("Demand-driven page reads respect failures on tab switches and retry after expiry", async () => {

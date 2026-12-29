@@ -1,3 +1,4 @@
+import ast
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -14,10 +15,63 @@ def test_start_referral_payload_parser_preserves_invalid_payload():
 
 def test_start_referral_is_atomic_with_first_user_creation():
     src = SRC.read_text(encoding="utf-8")
-    payload_pos = src.index("payload = _extract_start_payload")
-    onboard_pos = src.index("await onboard_user_at_first_creation_in_transaction")
-    entry_pos = src.index("await message.answer_animation")
-    assert payload_pos < onboard_pos < entry_pos
+    handler, = [
+        node
+        for node in ast.parse(src).body
+        if isinstance(node, ast.AsyncFunctionDef)
+        and node.name == "cmd_start"
+    ]
+    payload, = [
+        node
+        for node in ast.walk(handler)
+        if isinstance(node, ast.Assign)
+        and any(
+            isinstance(target, ast.Name) and target.id == "payload"
+            for target in node.targets
+        )
+    ]
+    extract, = [
+        node
+        for node in ast.walk(payload.value)
+        if isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Name)
+        and node.func.id == "_extract_start_payload"
+    ]
+    assert ast.dump(extract, include_attributes=False) == ast.dump(
+        ast.parse("_extract_start_payload(message)", mode="eval").body,
+        include_attributes=False,
+    )
+    awaits = [
+        node
+        for node in ast.walk(handler)
+        if isinstance(node, ast.Await)
+        and isinstance(node.value, ast.Call)
+    ]
+    onboard = [
+        node
+        for node in awaits
+        if isinstance(node.value.func, ast.Name)
+        and node.value.func.id
+        == "onboard_user_at_first_creation_in_transaction"
+    ]
+    assert len(onboard) == 2
+    entry, = [
+        node
+        for node in awaits
+        if isinstance(node.value.func, ast.Attribute)
+        and isinstance(node.value.func.value, ast.Name)
+        and node.value.func.value.id == "message"
+        and node.value.func.attr == "answer_animation"
+    ]
+    for node in onboard:
+        assert payload.lineno < node.lineno < entry.lineno
+        assert [ast.unparse(arg) for arg in node.value.args] == ["db"]
+        keywords = {
+            kw.arg: ast.unparse(kw.value) for kw in node.value.keywords
+        }
+        assert keywords["start_param"] == "payload"
+        assert keywords["tg_id"] == "tg_id"
+        assert keywords["telegram_profile"] == "telegram_profile"
     assert "required_channel_id" not in src
     assert "is_subscribed" not in src
     assert "await ensure_user" not in src

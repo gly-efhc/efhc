@@ -33,6 +33,9 @@ FLOORS = {
     "requirements-dev.txt": {
         "ruff": "0.17.8",
         "mypy": "2.5.0",
+        "types-psycopg2": "2.9.21.20261226",
+        "types-openpyxl": "3.1.5.20261229",
+        "python-json-logger": "4.2.0",
         "pytest": "9.2.0",
         "pytest-asyncio": "1.5.0",
         "httpx": "0.29.0",
