@@ -79,10 +79,13 @@ class UserDailyReportState(Base):
     __tablename__ = "user_daily_report_state"
     __table_args__ = (
         CheckConstraint(
-            "(baseline_at IS NULL AND baseline_total_kwh_d8 IS NULL AND "
-            "baseline_proof IS NULL) OR (baseline_at IS NOT NULL AND "
-            "baseline_total_kwh_d8 IS NOT NULL AND baseline_proof IS "
-            "NOT NULL AND baseline_total_kwh_d8 >= 0)",
+            (
+                '(baseline_at IS NULL AND baseline_total_kwh_d8 IS '
+                'NULL AND baseline_proof IS NULL) OR (baseline_at IS '
+                'NOT NULL AND baseline_total_kwh_d8 IS NOT NULL AND '
+                'baseline_proof IS NOT NULL AND baseline_total_kwh_d8 '
+                '>= 0)'
+            ),
             name="ck_daily_report_baseline_shape",
         ),
         CheckConstraint(
@@ -97,10 +100,13 @@ class UserDailyReportState(Base):
             name="ck_daily_report_delivery_status",
         ),
         CheckConstraint(
-            "(delivery_status = 'idle' AND claim_period_end IS NULL AND "
-            "claimed_at IS NULL) OR (delivery_status <> 'idle' AND "
-            "claim_period_end IS NOT NULL AND claimed_at IS NOT NULL "
-            "AND period_end IS NOT NULL AND claim_period_end = period_end)",
+            (
+                "(delivery_status = 'idle' AND claim_period_end IS "
+                'NULL AND claimed_at IS NULL) OR (delivery_status <> '
+                "'idle' AND claim_period_end IS NOT NULL AND "
+                'claimed_at IS NOT NULL AND period_end IS NOT NULL AND '
+                'claim_period_end = period_end)'
+            ),
             name="ck_daily_report_claim_shape",
         ),
         CheckConstraint(
@@ -121,48 +127,64 @@ class UserDailyReportState(Base):
             name="ck_daily_report_referrals_shape",
         ),
         CheckConstraint(
-            "(generated_period_kwh_d8 IS NULL AND "
-            "generated_period_source_start IS NULL AND "
-            "generated_period_source_end IS NULL AND "
-            "generated_period_proof IS NULL) OR "
-            "(generated_period_kwh_d8 IS NOT NULL AND "
-            "generated_period_source_start IS NOT NULL AND "
-            "generated_period_source_end IS NOT NULL AND "
-            "generated_period_proof IS NOT NULL AND "
-            "generated_period_proof ~ '^[0-9a-f]{64}$' AND "
-            "period_end IS NOT NULL AND "
-            "generated_period_source_start < generated_period_source_end AND "
-            "generated_period_source_end <= period_end)",
+            (
+                '(generated_period_kwh_d8 IS NULL AND '
+                'generated_period_source_start IS NULL AND '
+                'generated_period_source_end IS NULL AND '
+                'generated_period_proof IS NULL) OR '
+                '(generated_period_kwh_d8 IS NOT NULL AND '
+                'generated_period_source_start IS NOT NULL AND '
+                'generated_period_source_end IS NOT NULL AND '
+                'generated_period_proof IS NOT NULL AND '
+                "generated_period_proof ~ '^[0-9a-f]{64}$' AND "
+                'period_end IS NOT NULL AND '
+                'generated_period_source_start < '
+                'generated_period_source_end AND '
+                'generated_period_source_end <= period_end)'
+            ),
             name="ck_daily_report_period_source",
         ),
         CheckConstraint(
-            "(generated_total_kwh_d8 IS NULL AND "
-            "generated_total_as_of IS NULL AND generated_total_proof IS NULL) OR "
-            "(generated_total_kwh_d8 IS NOT NULL AND "
-            "generated_total_as_of IS NOT NULL AND "
-            "generated_total_proof IS NOT NULL AND "
-            "generated_total_proof = 'owner_projection_statement_timestamp')",
+            (
+                '(generated_total_kwh_d8 IS NULL AND '
+                'generated_total_as_of IS NULL AND '
+                'generated_total_proof IS NULL) OR '
+                '(generated_total_kwh_d8 IS NOT NULL AND '
+                'generated_total_as_of IS NOT NULL AND '
+                'generated_total_proof IS NOT NULL AND '
+                "generated_total_proof = 'owner_projection_statement_ti"
+                "mestamp')"
+            ),
             name="ck_daily_report_total_source",
         ),
         CheckConstraint(
-            "(referrals_active IS NULL AND referrals_source_start IS NULL AND "
-            "referrals_source_end IS NULL) OR (referrals_active IS NOT NULL AND "
-            "referrals_source_start IS NOT NULL AND "
-            "referrals_source_end IS NOT NULL AND period_end IS NOT NULL AND "
-            "referrals_source_start < referrals_source_end AND "
-            "referrals_source_end <= period_end)",
+            (
+                '(referrals_active IS NULL AND referrals_source_start '
+                'IS NULL AND referrals_source_end IS NULL) OR '
+                '(referrals_active IS NOT NULL AND '
+                'referrals_source_start IS NOT NULL AND '
+                'referrals_source_end IS NOT NULL AND period_end IS '
+                'NOT NULL AND referrals_source_start < '
+                'referrals_source_end AND referrals_source_end <= '
+                'period_end)'
+            ),
             name="ck_daily_report_referrals_source",
         ),
         CheckConstraint(
-            "(delivery_status = 'idle' AND telegram_chat_id IS NULL) OR "
-            "(delivery_status <> 'idle' AND telegram_chat_id > 0 "
-            "AND telegram_chat_id IS NOT NULL)",
+            (
+                "(delivery_status = 'idle' AND telegram_chat_id IS "
+                "NULL) OR (delivery_status <> 'idle' AND "
+                'telegram_chat_id > 0 AND telegram_chat_id IS NOT NULL)'
+            ),
             name="ck_daily_report_chat_shape",
         ),
         CheckConstraint(
-            "(delivery_status = 'sent' AND telegram_message_id IS NOT NULL "
-            "AND telegram_message_id > 0) OR (delivery_status <> 'sent' "
-            "AND telegram_message_id IS NULL)",
+            (
+                "(delivery_status = 'sent' AND telegram_message_id IS "
+                'NOT NULL AND telegram_message_id > 0) OR '
+                "(delivery_status <> 'sent' AND telegram_message_id IS "
+                'NULL)'
+            ),
             name="ck_daily_report_message_shape",
         ),
         {"schema": SCHEMA},
@@ -269,7 +291,8 @@ class UserDailyReportState(Base):
         nullable=False,
         server_default=text("'idle'"),
     )
-    # The Telegram message id is scoped to its actual verified private chat.
+    # The Telegram message id is scoped to its actual verified private
+    # chat.
     telegram_chat_id: Mapped[int | None] = mapped_column(
         BigInteger,
         nullable=True,

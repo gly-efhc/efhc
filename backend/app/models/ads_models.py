@@ -1,18 +1,18 @@
-"""ORM-модели рекламной инфраструктуры EFHC.
-
-Контуры намеренно разделены:
-- ``ads`` — исторические объявления/ротация; сохраняется без переиспользования;
-- ``ad_provider_configs`` — runtime-конфигурация внешних рекламных сетей;
-- ``ad_sessions`` — серверная rewarded-сессия;
-- ``ad_daily_counters`` — concurrency-safe дневной лимит UTC;
-- ``ad_events`` — append-only журнал mediation/reward/revenue событий;
-- ``ad_admin_audit_log`` — audit изменений Admin → ADS без секретных значений;
-- ``ad_provider_daily_metrics`` — внутренние агрегаты telemetry.
-- ``ad_provider_reports`` — отдельные внешние provider reports на дату.
-
-Business owner рекламного runtime — только canonical ``global_id``. Telegram
-``tg_id`` в этих таблицах owner-колонкой не является.
-"""
+(
+    'ORM-модели рекламной инфраструктуры EFHC.\n\nКонтуры намеренно '
+    'разделены:\n- ``ads`` — исторические объявления/ротация; '
+    'сохраняется без переиспользования;\n- ``ad_provider_configs`` — '
+    'runtime-конфигурация внешних рекламных сетей;\n- ``ad_sessions`` '
+    '— серверная rewarded-сессия;\n- ``ad_daily_counters`` — '
+    'concurrency-safe дневной лимит UTC;\n- ``ad_events`` — '
+    'append-only журнал mediation/reward/revenue событий;\n- '
+    '``ad_admin_audit_log`` — audit изменений Admin → ADS без '
+    'секретных значений;\n- ``ad_provider_daily_metrics`` — внутренние '
+    'агрегаты telemetry.\n- ``ad_provider_reports`` — отдельные '
+    'внешние provider reports на дату.\n\nBusiness owner рекламного '
+    'runtime — только canonical ``global_id``. Telegram\n``tg_id`` в '
+    'этих таблицах owner-колонкой не является.\n'
+)
 
 from __future__ import annotations
 
@@ -363,7 +363,10 @@ class AdDailyCounter(Base):
 
 
 class AdEvent(Base):
-    """Append-only событие mediation, verification и revenue telemetry."""
+    (
+        'Append-only событие mediation, verification и revenue '
+        'telemetry.'
+    )
 
     __tablename__ = "ad_events"
     __table_args__ = (
@@ -465,7 +468,10 @@ class AdProviderClaim(Base):
 
 
 class AdAdminAuditLog(Base):
-    """Audit Admin → ADS. Секретные значения сюда никогда не записываются."""
+    (
+        'Audit Admin → ADS. Секретные значения сюда никогда не '
+        'записываются.'
+    )
 
     __tablename__ = "ad_admin_audit_log"
     __table_args__ = {"schema": SCHEMA}
@@ -497,7 +503,10 @@ class AdAdminAuditLog(Base):
 
 
 class AdProviderDailyMetric(Base):
-    """Нормализованные суточные provider metrics для revenue optimizer."""
+    (
+        'Нормализованные суточные provider metrics для revenue '
+        'optimizer.'
+    )
 
     __tablename__ = "ad_provider_daily_metrics"
     __table_args__ = (

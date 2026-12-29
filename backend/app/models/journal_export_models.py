@@ -25,12 +25,18 @@ class UserJournalExportCheckpoint(Base):
     __tablename__ = "user_journal_export_checkpoint"
     __table_args__ = (
         CheckConstraint(
-            "state IN ('pending', 'sending', 'sent', 'uncertain', 'rejected')",
+            (
+                "state IN ('pending', 'sending', 'sent', 'uncertain', "
+                "'rejected')"
+            ),
             name="ck_user_journal_export_state",
         ),
         CheckConstraint(
-            "reserved_bonus >= 0 AND reserved_main >= 0 AND "
-            "reserved_bonus + reserved_main = CASE WHEN paid THEN 1 ELSE 0 END",
+            (
+                'reserved_bonus >= 0 AND reserved_main >= 0 AND '
+                'reserved_bonus + reserved_main = CASE WHEN paid THEN '
+                '1 ELSE 0 END'
+            ),
             name="ck_user_journal_export_reserve",
         ),
         Index(

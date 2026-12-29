@@ -12,7 +12,10 @@ from .base import SCHEMA, Base
 
 
 class BankMetricsSnapshot(Base):
-    """Материализованные D8-значения и проценты для серверного Bank authority."""
+    (
+        'Материализованные D8-значения и проценты для серверного Bank '
+        'authority.'
+    )
 
     __tablename__ = "bank_metrics_snapshot"
     __table_args__ = (
