@@ -8,6 +8,11 @@
   --efhc-profile-tab-font: clamp(.76rem, 2.4vw, .9rem);
   --efhc-profile-tab-column: calc((100% - 3 * var(--efhc-profile-tab-gap)) / 4);
   --efhc-ordinary-edge: .30;
+}
+
+/* The Profile tab and bound-wallet actions share the Settings active rim strength. */
+#profilePage,
+[data-modal-surface="profile-settings"] {
   --efhc-ordinary-active-edge: .68;
 }
 

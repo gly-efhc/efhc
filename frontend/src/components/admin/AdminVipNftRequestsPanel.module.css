@@ -41,6 +41,8 @@
   word-break: break-all;
   font-size: .9rem;
   font-variant-numeric: tabular-nums;
+  min-block-size: 2.5em;
+  line-height: 1.25;
 }
 
 .details {
@@ -87,6 +89,9 @@
   border-radius: var(--efhc-admin-ui-control-radius, 12px);
   color: var(--efhc-admin-ui-copy, #f8fafc);
   overflow-wrap: anywhere;
+  box-sizing: border-box;
+  block-size: 3.4rem;
+  overflow-y: auto;
 }
 
 /* The issuance queue uses the same unframed compact rows as payouts. */
@@ -125,21 +130,12 @@
 :global(.efhc-modal-overlay[data-modal-portal="body"]):has(.decision) :global(.efhc-modal-close) {
   pointer-events:auto;
 }
-.address {
-  min-block-size:2.5em;
-  line-height:1.25;
-}
 .decisionHint {
   margin:0;
   min-block-size:1.3em;
   color:var(--efhc-admin-canon-text-muted,#c4c9d2);
   font-size:var(--efhc-admin-ui-label,13px);
   line-height:1.3;
-}
-.feedback {
-  box-sizing:border-box;
-  block-size:3.4rem;
-  overflow-y:auto;
 }
 .decisionHint[data-empty="true"], .feedback[data-empty="true"] {
   visibility:hidden;

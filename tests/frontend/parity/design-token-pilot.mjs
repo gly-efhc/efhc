@@ -5,7 +5,8 @@
 import assert from 'node:assert/strict';
 import {readFileSync,writeFileSync} from 'node:fs';
 const catalog=JSON.parse(readFileSync(new URL('../../../frontend/src/design-system/color-theme-registry.json',import.meta.url),'utf8')).themes;
-const utilityValues={"bg":"#0a0a0f","surface":"rgba(24, 24, 28, 0.72)","surface-strong":"rgba(18, 18, 22, 0.92)","card":"rgba(22, 22, 28, 0.70)","gold":"#f4d27a","gold-strong":"#e8c15f","energy":"#ff8a1f","dashboard-bg":"#07080d","dashboard-surface":"rgba(15, 18, 28, 0.88)","dashboard-panel":"rgba(22, 26, 39, 0.86)","dashboard-border":"rgba(255, 255, 255, 0.10)","dashboard-accent":"#f4d27a","dashboard-success":"#43d17a","dashboard-warning":"#ffbd4a","dashboard-danger":"#ff6370","dashboard-info":"#72a7ff"};
+const baseValues={"bg":"#0a0a0f","surface":"rgba(24, 24, 28, 0.72)","surface-strong":"rgba(18, 18, 22, 0.92)","card":"rgba(22, 22, 28, 0.70)","gold":"#f4d27a","gold-strong":"#e8c15f","energy":"#ff8a1f","dashboard-bg":"#07080d","dashboard-surface":"rgba(15, 18, 28, 0.88)","dashboard-panel":"rgba(22, 26, 39, 0.86)","dashboard-border":"rgba(255, 255, 255, 0.10)","dashboard-success":"#43d17a","dashboard-warning":"#ffbd4a","dashboard-danger":"#ff6370","dashboard-info":"#72a7ff"};
+const retiredNames=[...Object.keys(baseValues),"dashboard-accent"];
 const baseline={
  primary:{background:'var(--tg-button)',color:'var(--tg-button-text)',border:'1px solid var(--tg-hint)'},
  secondary:{background:'var(--tg-secondary-bg)',color:'var(--tg-text)',border:'1px solid var(--tg-hint)'},
@@ -20,7 +21,7 @@ export async function verifyDesignTokenPilot(page,{base,artifacts}){
  ]){
   await page.goto(base+route,{waitUntil:'domcontentloaded',timeout:20000});
   await page.waitForFunction(({selector,mode})=>document.querySelector(selector)||(mode==='admin'&&document.querySelector('[data-admin-access="denied"]')),{selector,mode});
-  const rows=await page.evaluate(({selector,mode,catalog,baseline,utilityValues})=>{
+  const rows=await page.evaluate(({selector,mode,catalog,baseline,baseValues,retiredNames})=>{
    const html=document.documentElement;
    let host=document.querySelector(selector);
    const isolated=!host;
@@ -61,11 +62,16 @@ export async function verifyDesignTokenPilot(page,{base,artifacts}){
      for(const name of variants)for(const [prop,value] of Object.entries(baseline[name]))targets[name].style.setProperty(prop,value);
      const prior=styles();
      for(const name of variants)targets[name].style.cssText=cssText[name];
-     for(const [name,value] of Object.entries(utilityValues)){
-      const key='--color-efhc-'+name;
+     for(const [name,value] of Object.entries(baseValues)){
+      const key='--efhc-base-'+name;
       const token=getComputedStyle(html).getPropertyValue(key).trim();
-      if(!token||resolved(token)!==resolved(value))throw Error('Legacy utility compatibility '+key+' '+token+' expected '+value);
+      if(!token||resolved(token)!==resolved(value))throw Error('Consumed base role '+key+' '+token+' expected '+value);
      }
+     for(const name of retiredNames){
+      const key='--color-efhc-'+name;
+      if(getComputedStyle(html).getPropertyValue(key).trim())throw Error('Retired utility still emitted '+key);
+     }
+     if(getComputedStyle(html).getPropertyValue('--efhc-base-dashboard-accent').trim())throw Error('Retired base accent still emitted');
      output.push({contour:mode,palette:ct.id,brightness,isolated,prior,actual});
     }
    }finally{
@@ -75,7 +81,7 @@ export async function verifyDesignTokenPilot(page,{base,artifacts}){
     if(isolated)host.remove();
    }
    return output;
-  },{selector,mode,catalog,baseline,utilityValues});
+  },{selector,mode,catalog,baseline,baseValues,retiredNames});
   for(const row of rows)assert.deepEqual(row.actual,row.prior,`${mode} ${row.palette} ${row.brightness}`);
   results.push(...rows);
   // Visual evidence derived from the measured, browser-computed A/B specimens.
