@@ -35,7 +35,10 @@ async def lock_referral_graph(db: AsyncSession) -> None:
 
 
 async def has_verified_referral_account(
-    db: AsyncSession, *, global_id: int, provider_tenant: str,
+    db: AsyncSession,
+    *,
+    global_id: int,
+    provider_tenant: str,
 ) -> bool:
     """Defense in depth; caller still authenticates the specific provider."""
     value = await db.scalar(
@@ -53,7 +56,10 @@ async def has_verified_referral_account(
 
 
 async def referral_ancestry_is_unsafe(
-    db: AsyncSession, *, inviter_global_id: int, invitee_global_id: int,
+    db: AsyncSession,
+    *,
+    inviter_global_id: int,
+    invitee_global_id: int,
 ) -> bool:
     """Reject a proposed cycle or an already-corrupt rootless ancestry.
 
@@ -94,7 +100,10 @@ async def referral_ancestry_is_unsafe(
 
 
 async def has_historical_panel_activation(
-    db: AsyncSession, *, global_id: int, as_of: datetime,
+    db: AsyncSession,
+    *,
+    global_id: int,
+    as_of: datetime,
 ) -> bool:
     """Historical Activ, not the current panel state or account active flag.
 
@@ -115,8 +124,11 @@ async def has_historical_panel_activation(
 
 
 async def insert_referral_link_once(
-    db: AsyncSession, *, inviter_global_id: int,
-    invitee_global_id: int, created_at: datetime,
+    db: AsyncSession,
+    *,
+    inviter_global_id: int,
+    invitee_global_id: int,
+    created_at: datetime,
 ) -> bool:
     """Only one invitee edge ever wins; never update or replace an old edge.
 
@@ -130,7 +142,9 @@ async def insert_referral_link_once(
             invitee_global_id=int(invitee_global_id),
             created_at=created_at,
         )
-        .on_conflict_do_nothing(index_elements=[ReferralLink.invitee_global_id])
+        .on_conflict_do_nothing(
+            index_elements=[ReferralLink.invitee_global_id]
+        )
         .returning(ReferralLink.id)
     )
     return (await db.scalar(stmt)) is not None
@@ -489,7 +503,8 @@ async def fetch_referrals_global_rows(
 
 
 async def count_total_referrals_for_owner(
-    db: AsyncSession, inviter_global_id: int,
+    db: AsyncSession,
+    inviter_global_id: int,
 ):
     return await db.scalar(
         select(func.count(ReferralLink.id)).where(
@@ -499,7 +514,8 @@ async def count_total_referrals_for_owner(
 
 
 async def count_active_referrals_for_owner(
-    db: AsyncSession, inviter_global_id: int,
+    db: AsyncSession,
+    inviter_global_id: int,
 ):
     return await db.scalar(
         select(func.count(ReferralLink.id)).where(
@@ -510,7 +526,9 @@ async def count_active_referrals_for_owner(
 
 
 async def read_user_bonus_balance(
-    db: AsyncSession, *, inviter_global_id: int,
+    db: AsyncSession,
+    *,
+    inviter_global_id: int,
 ):
     return await db.scalar(
         select(User.bonus_balance)
@@ -520,7 +538,9 @@ async def read_user_bonus_balance(
 
 
 async def sum_referrals_bonus_total_for_owner(
-    db: AsyncSession, *, inviter_global_id: int,
+    db: AsyncSession,
+    *,
+    inviter_global_id: int,
 ):
     return await db.scalar(
         select(
@@ -537,7 +557,9 @@ async def sum_referrals_bonus_total_for_owner(
 
 
 async def read_referral_owner_row(
-    db: AsyncSession, *, global_id: int,
+    db: AsyncSession,
+    *,
+    global_id: int,
 ):
     return (
         await db.execute(
@@ -549,7 +571,10 @@ async def read_referral_owner_row(
 
 
 async def admin_summary_rows(
-    db: AsyncSession, *, lim: int, after_gid: int | None,
+    db: AsyncSession,
+    *,
+    lim: int,
+    after_gid: int | None,
 ):
     bonus_totals = (
         select(
@@ -578,7 +603,9 @@ async def admin_summary_rows(
             .filter(ReferralLink.activated_at.is_(None))
             .label("inactive_count"),
             func.max(ReferralLink.created_at).label("last_invited_at"),
-            func.coalesce(bonus_totals.c.total_bonus, 0).label("total_bonus"),
+            func.coalesce(bonus_totals.c.total_bonus, 0).label(
+                "total_bonus"
+            ),
         )
         .outerjoin(
             bonus_totals,
@@ -613,16 +640,25 @@ async def read_referral_code(db: AsyncSession, gid: int):
 
 
 async def insert_referral_code(
-    db: AsyncSession, *, code: str, inviter_global_id: int,
+    db: AsyncSession,
+    *,
+    code: str,
+    inviter_global_id: int,
 ) -> None:
     db.add(ReferralCode(code=code, inviter_global_id=inviter_global_id))
     await db.flush()
 
 
 async def insert_provider_identity(
-    db: AsyncSession, *, global_id: int, provider: str,
-    provider_tenant: str, provider_subject: str, status: str,
-    verified_at: datetime, provider_metadata: dict[str, Any],
+    db: AsyncSession,
+    *,
+    global_id: int,
+    provider: str,
+    provider_tenant: str,
+    provider_subject: str,
+    status: str,
+    verified_at: datetime,
+    provider_metadata: dict[str, Any],
 ) -> None:
     db.add(
         UserIdentity(
@@ -641,8 +677,13 @@ async def insert_provider_identity(
 
 
 async def read_verified_identity_id(
-    db: AsyncSession, *, provider: str, provider_tenant: str,
-    provider_subject: str, status: str, for_update: bool,
+    db: AsyncSession,
+    *,
+    provider: str,
+    provider_tenant: str,
+    provider_subject: str,
+    status: str,
+    for_update: bool,
 ):
     stmt = (
         select(UserIdentity.id)
@@ -661,7 +702,10 @@ async def read_verified_identity_id(
 
 
 async def read_verified_telegram_owner_for_update(
-    db: AsyncSession, *, provider_tenant: str, provider_subject: str,
+    db: AsyncSession,
+    *,
+    provider_tenant: str,
+    provider_subject: str,
 ) -> int | None:
     """Resolve the Telegram sender to a verified existing canonical owner."""
     value = await db.scalar(
@@ -680,7 +724,9 @@ async def read_verified_telegram_owner_for_update(
     return int(value) if value is not None else None
 
 
-async def lock_provider_subject(db: AsyncSession, provider_subject: int):
+async def lock_provider_subject(
+    db: AsyncSession, provider_subject: int
+):
     await db.execute(
         text("SELECT pg_advisory_xact_lock(:provider_subject)"),
         {"provider_subject": provider_subject},
@@ -698,7 +744,10 @@ async def lock_referral_reward_slot(db: AsyncSession, *, lock_key: str):
 
 
 async def read_active_link_for_update(
-    db: AsyncSession, *, inviter_global_id: int, buyer_global_id: int,
+    db: AsyncSession,
+    *,
+    inviter_global_id: int,
+    buyer_global_id: int,
 ):
     return (
         await db.execute(
@@ -713,15 +762,21 @@ async def read_active_link_for_update(
     ).scalar_one_or_none()
 
 
-async def read_max_reward_slot(db: AsyncSession, *, inviter_global_id: int):
+async def read_max_reward_slot(
+    db: AsyncSession, *, inviter_global_id: int
+):
     return await db.scalar(
-        select(func.coalesce(func.max(ReferralLink.unit_reward_no), 0))
-        .where(ReferralLink.inviter_global_id == inviter_global_id)
+        select(
+            func.coalesce(func.max(ReferralLink.unit_reward_no), 0)
+        ).where(ReferralLink.inviter_global_id == inviter_global_id)
     )
 
 
 async def count_reward_credit_rows(
-    db: AsyncSession, *, inviter_global_id: int, reason: str,
+    db: AsyncSession,
+    *,
+    inviter_global_id: int,
+    reason: str,
 ):
     return await db.scalar(
         select(func.count(EfhcTransferLog.id)).where(
@@ -734,18 +789,27 @@ async def count_reward_credit_rows(
 
 
 async def assign_reward_slot(
-    db: AsyncSession, link: ReferralLink, reward_no: int,
+    db: AsyncSession,
+    link: ReferralLink,
+    reward_no: int,
 ) -> None:
     link.unit_reward_no = reward_no
     await db.flush()
 
 
 async def read_existing_reward_key(
-    db: AsyncSession, *, canonical: str, historical_keys: Sequence[str],
+    db: AsyncSession,
+    *,
+    canonical: str,
+    historical_keys: Sequence[str],
 ):
     return await db.scalar(
         select(EfhcTransferLog.idempotency_key)
-        .where(EfhcTransferLog.idempotency_key.in_([canonical, *historical_keys]))
+        .where(
+            EfhcTransferLog.idempotency_key.in_(
+                [canonical, *historical_keys]
+            )
+        )
         .order_by(
             (EfhcTransferLog.idempotency_key == canonical).desc(),
             EfhcTransferLog.id.asc(),

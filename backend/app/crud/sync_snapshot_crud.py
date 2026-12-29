@@ -4,7 +4,9 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 
-async def enqueue_resync(db: AsyncSession, *, global_id: int, reason: str, minutes: int):
+async def enqueue_resync(
+    db: AsyncSession, *, global_id: int, reason: str, minutes: int
+):
     row = await db.execute(
         text("""
             INSERT INTO efhc_core.scheduler_task_log

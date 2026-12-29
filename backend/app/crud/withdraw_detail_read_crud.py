@@ -7,7 +7,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 SCHEMA = getattr(get_settings(), "DB_SCHEMA_CORE", "efhc_core")
 
 
-async def read_withdraw_detail(db: AsyncSession, *, request_id: int, global_id: int):
+async def read_withdraw_detail(
+    db: AsyncSession, *, request_id: int, global_id: int
+):
     q = text(
         "\n".join(
             [

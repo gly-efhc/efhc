@@ -2,6 +2,7 @@
 
 Caller owns validation, provider policy, and root transaction lifecycle.
 """
+
 from __future__ import annotations
 
 from datetime import UTC, datetime
@@ -35,7 +36,11 @@ async def lock_referral_user(session: AsyncSession, *, global_id: int):
 
 
 async def read_referral_provider_subject(
-    session: AsyncSession, *, global_id: int, provider: str, tenant: str,
+    session: AsyncSession,
+    *,
+    global_id: int,
+    provider: str,
+    tenant: str,
 ):
     return await session.scalar(
         select(UserIdentity.provider_subject)
@@ -49,7 +54,11 @@ async def read_referral_provider_subject(
 
 
 async def lock_existing_provider_identity(
-    session: AsyncSession, *, provider: str, tenant: str, subject: str,
+    session: AsyncSession,
+    *,
+    provider: str,
+    tenant: str,
+    subject: str,
 ):
     return await session.scalar(
         select(UserIdentity.id)
@@ -62,20 +71,29 @@ async def lock_existing_provider_identity(
     )
 
 
-def add_new_user(session: AsyncSession, *, global_id: int, username: str | None):
+def add_new_user(
+    session: AsyncSession, *, global_id: int, username: str | None
+):
     # A newly registered account has no legacy financial checkpoints.
     # Enter temporal generation at creation, never the legacy mass path.
-    user = User(global_id=global_id, username=username, meta={
-        "temporal_energy_enabled": True,
-        "temporal_cutover_at": datetime.now(UTC).isoformat(),
-        "temporal_pre_anchor_vip_pending": False,
-    })
+    user = User(
+        global_id=global_id,
+        username=username,
+        meta={
+            "temporal_energy_enabled": True,
+            "temporal_cutover_at": datetime.now(UTC).isoformat(),
+            "temporal_pre_anchor_vip_pending": False,
+        },
+    )
     session.add(user)
     return user
 
 
 def add_referral_link(
-    session: AsyncSession, *, inviter_global_id: int, invitee_global_id: int,
+    session: AsyncSession,
+    *,
+    inviter_global_id: int,
+    invitee_global_id: int,
 ):
     session.add(
         ReferralLink(
@@ -97,7 +115,11 @@ async def lock_identity_key(session: AsyncSession, *, lock_key: int):
 
 
 async def lock_identity_candidates(
-    session: AsyncSession, *, provider: str, tenant: str, subject: str,
+    session: AsyncSession,
+    *,
+    provider: str,
+    tenant: str,
+    subject: str,
 ):
     statement = (
         select(UserIdentity)
