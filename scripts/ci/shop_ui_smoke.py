@@ -104,7 +104,7 @@ def run_case(browser, label, width, height, mobile=False):
       'global_id':native_owner,'provider':'guest','roles':[],
      }),headers=native_cors)
     return r.abort()
-   if payment_case and path.endswith('/wallets-v2.json'):
+   if payment_case and urlsplit(u).hostname=='config.ton.org' and path.startswith('/wallets-') and path.endswith('.json'):
     # The official SDK resolves the fixture wallet via ordinary registry metadata.
     return r.fulfill(status=200,content_type='application/json',headers={'Access-Control-Allow-Origin':'*'},body=json.dumps([{'name':wallet_name,'app_name':wallet_app,'image':'https://shop-fixture.invalid/wallet.png','about_url':'https://shop-fixture.invalid/','platforms':['chrome'],'bridge':[{'type':'js','key':'efhcCiWallet'}]}]))
    if '/shopfront/' in u:
