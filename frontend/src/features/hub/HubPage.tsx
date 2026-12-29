@@ -5,7 +5,7 @@ import { LayoutContext } from "../../components/Layout";
 import { useT } from "../../hooks/useT";
 import { useInterfaceVariantSurface } from "../../hooks/useInterfaceVariantSurface";
 import { hapticMedium, hapticSoft, openTelegramLink } from "../../lib/telegram";
-import { useShopLauncher } from "../../queries/useShopLauncher";
+import { useHubShopLauncher } from "../../queries/useShopLauncher";
 import { usePublicHubLinks } from "../../queries/useHub";
 import type { HubPublicLink } from "../../services/hub.service";
 import { GamePageShell } from "../../components/ui/GameShell";
@@ -33,7 +33,6 @@ export default function HubPage() {
   const t = useT();
   const router = useRouter();
   const { lang } = React.useContext(LayoutContext);
-  const shopLauncher = useShopLauncher(lang);
   const publicLinks = usePublicHubLinks();
   const hubSurface = useInterfaceVariantSurface<HTMLDivElement>("HU");
 
@@ -52,6 +51,7 @@ export default function HubPage() {
       return a.sort_order - b.sort_order;
     });
   }, [publicLinks.data]);
+  const shopLauncher = useHubShopLauncher(lang, links.some(link => isShopLink(link) && link.url === "/hub/efhc-handoff"));
 
   async function openHubLink(link: HubPublicLink) {
     hapticMedium(true);
