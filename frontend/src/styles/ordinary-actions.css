@@ -210,17 +210,25 @@ html[data-interface-app-mode="user"][data-color-theme-id]
   background: transparent !important;
   box-shadow: none !important;
 }
+/* Owner: ordinary CSV corner geometry is shared by the amount and create controls. */
+html[data-interface-app-mode="user"][data-color-theme-id]
+#__next .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-withdraw-shell[data-wd][data-public-surface="withdraw"] {
+  --efhc-withdraw-control-radius: .68rem;
+}
 html[data-interface-app-mode="user"][data-color-theme-id]
 #__next .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-withdraw-shell[data-wd][data-public-surface="withdraw"] :is(.efhc-withdraw-max-cta:not(:disabled), .efhc-history-filter:not(.efhc-history-filter--active), [data-history-export]:not(:disabled)) {
   border: 1px solid rgba(var(--efhc-ct-accent-rgb), .30) !important;
-  border-radius: .68rem !important;
+  border-radius: var(--efhc-withdraw-control-radius, .68rem) !important;
   background: transparent !important;
   box-shadow: none !important;
 }
 html[data-interface-app-mode="user"][data-color-theme-id]
 #__next .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-withdraw-shell[data-wd][data-public-surface="withdraw"] [data-withdraw-amount-input] {
   border: 1px solid rgba(var(--efhc-ct-accent-rgb), .30) !important;
-  background-image: none !important;
+  border-radius: var(--efhc-withdraw-control-radius, .68rem) !important;
+  background: transparent !important;
+  outline: none !important;
+  box-shadow: none !important;
 }
 html[data-interface-app-mode="user"][data-color-theme-id]
 #__next .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-withdraw-shell[data-wd][data-public-surface="withdraw"] .efhc-withdraw-request-filters {
@@ -492,6 +500,7 @@ html[data-interface-app-mode="user"][data-color-theme-id] #__next .efhc-independ
 /* OWNER 23.12: Withdraw's create button uses the accepted Exchange CTA size
    and accent material. Only presentation, never submission or disabled state. */
 html[data-interface-app-mode="user"][data-color-theme-id] #__next .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-withdraw-shell[data-wd][data-public-surface="withdraw"] .efhc-withdraw-create-card [data-withdraw-action="create"] {
+  border-radius:var(--efhc-withdraw-control-radius, .68rem)!important;
   box-sizing:border-box;
   width:100%;
   min-block-size:2.75rem!important;
