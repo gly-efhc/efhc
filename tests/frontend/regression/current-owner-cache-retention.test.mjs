@@ -168,6 +168,9 @@ test("Withdrawal page retains its actual form with populated and malformed read 
   ));
   const complete = render();
   assert.match(complete, /data-public-surface="withdraw"/);
+  // The actual scoped filter class proves the fixture processed styled-jsx
+  // rather than passing a raw boolean JSX attribute to the DOM renderer.
+  assert.match(complete, /<div(?=[^>]*data-withdraw-filter-root="true")(?=[^>]*class="[^"]*\bjsx-[\w-]+)[^>]*>/);
   assert.match(complete, /801\.00000000 EFHCm/);
   assert.match(complete, /9007199254740993/);
   assert.match(complete, /10\.00000000/);
