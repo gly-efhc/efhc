@@ -44,16 +44,6 @@ settings = get_settings()
 router = APIRouter(prefix="/panels", tags=["panels"])
 
 
-
-
-
-
-
-
-
-
-
-
 async def _activate_one_panel(
     *,
     idempotency_key: str,
@@ -79,7 +69,9 @@ async def _activate_one_panel(
         )
     panel_id = int(res.created_panel_ids[0])
 
-    rec = await get_created_panel(db, panel_id=panel_id, global_id=int(owner.global_id))
+    rec = await get_created_panel(
+        db, panel_id=panel_id, global_id=int(owner.global_id)
+    )
     if not rec or not rec[1]:
         raise HTTPException(
             status_code=500,

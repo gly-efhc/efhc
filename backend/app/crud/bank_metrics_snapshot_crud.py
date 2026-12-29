@@ -4,67 +4,53 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 _SOURCE_SQL = text(
-    """
-    with
-    bank as (
-      select coalesce(max(balance) filter (where key = 'EFHC_MAIN'), 0)::numeric as reserve
-      from efhc_core.bank_balance
-    ),
-    users_totals as (
-      select
-        coalesce(sum(main_balance), 0)::numeric as users_main,
-        coalesce(sum(bonus_balance), 0)::numeric as users_bonus,
-        coalesce(sum(exchanged_kwh_total), 0)::numeric as converted
-      from efhc_core.users
-    ),
-    panels_totals as (
-      select
-        coalesce(sum(generated_kwh), 0)::numeric as generated,
-        coalesce(sum(generated_kwh) filter (where not is_active or is_archived), 0)::numeric as fixed_generated,
-        count(*) filter (where not is_active or is_archived)::bigint as fixed_population
-      from efhc_core.panels
-      where coalesce(meta ->> 'protectively_voided', 'false') <> 'true'
-    ),
-    panel_cashflow as (
-      select
-        coalesce(sum(amount), 0)::numeric as panel_spent
-      from efhc_core.efhc_transfers_log
-      where reason in (
-        'panel_purchase',
-        'panel_activation',
-        'panel_reactivation',
-        'panel_protective_reversal'
-      )
-        and direction = 'debit'
-        and global_id is not null and system_entity is null
-    ),
-    supply as (
-      select
-        coalesce(sum(amount) filter (
-          where system_entity = 'BANK_EFHC' and reason = 'admin_bank_mint'
-        ), 0)::numeric as minted,
-        coalesce(sum(amount) filter (
-          where system_entity = 'BANK_EFHC' and reason = 'admin_bank_burn'
-        ), 0)::numeric as burned
-      from efhc_core.efhc_transfers_log
-    )
-    select
-      trunc(bank.reserve * 100000000)::bigint as reserve_efhc_d8,
-      trunc(users_totals.users_main * 100000000)::bigint as users_main_efhc_d8,
-      trunc(users_totals.users_bonus * 100000000)::bigint as users_bonus_efhc_d8,
-      trunc(panel_cashflow.panel_spent * 100000000)::bigint as panel_spent_efhc_d8,
-      trunc(panels_totals.generated * 100000000)::bigint as generated_kwh_d8,
-      trunc(users_totals.converted * 100000000)::bigint as converted_kwh_d8,
-      trunc(panels_totals.fixed_generated * 100000000)::bigint as fixed_generated_kwh_d8,
-      panels_totals.fixed_population as fixed_population,
-      trunc(supply.minted * 100000000)::bigint as minted_efhc_d8,
-      trunc(supply.burned * 100000000)::bigint as burned_efhc_d8
-    from bank
-    cross join users_totals
-    cross join panels_totals
-    cross join panel_cashflow
-    cross join supply
-    """
+    
+        '\n    with\n    bank as (\n      select coalesce(max(balance) '
+        "filter (where key = 'EFHC_MAIN'), 0)::numeric as reserve\n    "
+        '  from efhc_core.bank_balance\n    ),\n    users_totals as (\n'
+        '      select\n        coalesce(sum(main_balance), 0)::numeric '
+        'as users_main,\n        coalesce(sum(bonus_balance), '
+        '0)::numeric as users_bonus,\n        '
+        'coalesce(sum(exchanged_kwh_total), 0)::numeric as converted\n '
+        '     from efhc_core.users\n    ),\n    panels_totals as (\n   '
+        '   select\n        coalesce(sum(generated_kwh), 0)::numeric '
+        'as generated,\n        coalesce(sum(generated_kwh) filter '
+        '(where not is_active or is_archived), 0)::numeric as '
+        'fixed_generated,\n        count(*) filter (where not '
+        'is_active or is_archived)::bigint as fixed_population\n      '
+        'from efhc_core.panels\n      where coalesce(meta ->> '
+        "'protectively_voided', 'false') <> 'true'\n    ),\n    "
+        'panel_cashflow as (\n      select\n        '
+        'coalesce(sum(amount), 0)::numeric as panel_spent\n      from '
+        'efhc_core.efhc_transfers_log\n      where reason in (\n       '
+        " 'panel_purchase',\n        'panel_activation',\n        "
+        "'panel_reactivation',\n        'panel_protective_reversal'\n  "
+        "    )\n        and direction = 'debit'\n        and global_id "
+        'is not null and system_entity is null\n    ),\n    supply as '
+        '(\n      select\n        coalesce(sum(amount) filter (\n      '
+        "    where system_entity = 'BANK_EFHC' and reason = "
+        "'admin_bank_mint'\n        ), 0)::numeric as minted,\n        "
+        'coalesce(sum(amount) filter (\n          where system_entity '
+        "= 'BANK_EFHC' and reason = 'admin_bank_burn'\n        ), "
+        '0)::numeric as burned\n      from '
+        'efhc_core.efhc_transfers_log\n    )\n    select\n      '
+        'trunc(bank.reserve * 100000000)::bigint as reserve_efhc_d8,\n '
+        '     trunc(users_totals.users_main * 100000000)::bigint as '
+        'users_main_efhc_d8,\n      trunc(users_totals.users_bonus * '
+        '100000000)::bigint as users_bonus_efhc_d8,\n      '
+        'trunc(panel_cashflow.panel_spent * 100000000)::bigint as '
+        'panel_spent_efhc_d8,\n      trunc(panels_totals.generated * '
+        '100000000)::bigint as generated_kwh_d8,\n      '
+        'trunc(users_totals.converted * 100000000)::bigint as '
+        'converted_kwh_d8,\n      trunc(panels_totals.fixed_generated '
+        '* 100000000)::bigint as fixed_generated_kwh_d8,\n      '
+        'panels_totals.fixed_population as fixed_population,\n      '
+        'trunc(supply.minted * 100000000)::bigint as minted_efhc_d8,\n '
+        '     trunc(supply.burned * 100000000)::bigint as '
+        'burned_efhc_d8\n    from bank\n    cross join users_totals\n  '
+        '  cross join panels_totals\n    cross join panel_cashflow\n   '
+        ' cross join supply\n    '
+    
 )
 
 _UPSERT_SQL = text(

@@ -7,7 +7,15 @@ from sqlalchemy import and_, desc, literal, select, tuple_
 from sqlalchemy.ext.asyncio import AsyncSession
 
 
-async def list_transfer_rows(db: AsyncSession, *, global_id: str | None, reason_s: str, limit: int, before: tuple[datetime, int] | None, since: datetime | None = None):
+async def list_transfer_rows(
+    db: AsyncSession,
+    *,
+    global_id: str | None,
+    reason_s: str,
+    limit: int,
+    before: tuple[datetime, int] | None,
+    since: datetime | None = None,
+):
     params_limit = int(limit) + 1
 
     filters = []

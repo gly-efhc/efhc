@@ -1,4 +1,7 @@
-"""Transport-neutral watcher DTOs; historical names remain distinct until SDK cutover."""
+(
+    'Transport-neutral watcher DTOs; historical names remain distinct '
+    'until SDK cutover.'
+)
 from __future__ import annotations
 
 from dataclasses import dataclass

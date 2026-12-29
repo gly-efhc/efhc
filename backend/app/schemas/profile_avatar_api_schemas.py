@@ -19,17 +19,26 @@ def validate_https_avatar_url(value: str) -> str:
     if not isinstance(value, str):
         raise ValueError("invalid_avatar_url")
     value = value.strip()
-    if (not value or len(value) > 2048 or "\\" in value
-            or any(ch.isspace() or ord(ch) < 32 or ord(ch) == 127
-                   for ch in value)):
+    if (
+        not value
+        or len(value) > 2048
+        or "\\" in value
+        or any(
+            ch.isspace() or ord(ch) < 32 or ord(ch) == 127
+            for ch in value
+        )
+    ):
         raise ValueError("invalid_avatar_url")
     try:
         parsed = urlsplit(value)
         _ = parsed.port
-        if (parsed.scheme.lower() != "https" or not parsed.hostname
-                or parsed.username is not None
-                or parsed.password is not None
-                or "@" in parsed.netloc):
+        if (
+            parsed.scheme.lower() != "https"
+            or not parsed.hostname
+            or parsed.username is not None
+            or parsed.password is not None
+            or "@" in parsed.netloc
+        ):
             raise ValueError("invalid_avatar_url")
     except ValueError as exc:
         raise ValueError("invalid_avatar_url") from exc
@@ -119,16 +128,23 @@ class AvatarSources(StrictModel):
 
 
 class ProfileUsernameUpdate(StrictModel):
-    # Backward-compatible display field; this never changes Telegram username.
-    username: str | None = Field(default=None, min_length=1, max_length=64)
-    first_name: str | None = Field(default=None, min_length=1, max_length=64)
+    # Backward-compatible display field; this never changes Telegram
+    # username.
+    username: str | None = Field(
+        default=None, min_length=1, max_length=64
+    )
+    first_name: str | None = Field(
+        default=None, min_length=1, max_length=64
+    )
     last_name: str | None = Field(default=None, max_length=64)
 
     @model_validator(mode="after")
     def one_name_input(self) -> ProfileUsernameUpdate:
         if self.username is None and self.first_name is None:
             raise ValueError("profile_name_required")
-        if self.username is not None and (self.first_name is not None or self.last_name is not None):
+        if self.username is not None and (
+            self.first_name is not None or self.last_name is not None
+        ):
             raise ValueError("profile_name_input_conflict")
         return self
 

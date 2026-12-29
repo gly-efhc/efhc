@@ -100,13 +100,15 @@ class AdminLogger:
         error: str | None = None,
         required: bool = False,
     ) -> None:
-        """Записать действие админа в ``admin_action_log``.
-
-        По умолчанию сохраняется историческое best-effort поведение. Для
-        финансовых/обязательных W A операций ``required=True`` превращает
-        невозможность записи audit в исключение, чтобы вызывающий сервис мог
-        откатить ту же DB transaction вместе с бизнес-изменением.
-        """
+        (
+            'Записать действие админа в ``admin_action_log``.\n\n      '
+            '  По умолчанию сохраняется историческое best-effort '
+            'поведение. Для\n        финансовых/обязательных W A '
+            'операций ``required=True`` превращает\n        '
+            'невозможность записи audit в исключение, чтобы вызывающий '
+            'сервис мог\n        откатить ту же DB transaction вместе '
+            'с бизнес-изменением.\n        '
+        )
         try:
             action_s = (action or "").strip()[:64]
             target_type_s = (entity or "").strip()[:64] or None
@@ -134,7 +136,6 @@ class AdminLogger:
                 actor_global_id=actor_global_id,
             )
 
-
             params = {
                 "admin_id": None if admin_id is None else int(admin_id),
                 "actor_global_id": (
@@ -152,7 +153,9 @@ class AdminLogger:
 
             try:
                 async with db.begin_nested():
-                    await crud.insert_admin_log(db, SCHEMA_ADMIN, params)
+                    await crud.insert_admin_log(
+                        db, SCHEMA_ADMIN, params
+                    )
                 return
             except Exception as e:
                 logger.warning(
@@ -178,7 +181,9 @@ class AdminLogger:
             params2["details_json"] = details_json_val2
             try:
                 async with db.begin_nested():
-                    await crud.insert_admin_log(db, SCHEMA_ADMIN, params2)
+                    await crud.insert_admin_log(
+                        db, SCHEMA_ADMIN, params2
+                    )
                 return
             except Exception as e:
                 logger.warning(
@@ -240,8 +245,9 @@ class AdminLogger:
 
         order = "DESC" if sort_desc else "ASC"
 
-
-        r: Result = await crud.read_admin_logs(db, SCHEMA_ADMIN, where, order, params)
+        r: Result = await crud.read_admin_logs(
+            db, SCHEMA_ADMIN, where, order, params
+        )
         rows = r.fetchall()
 
         out: list[AdminLog] = []

@@ -256,8 +256,18 @@ async def _svc_list_referrals_global(
         fetch_limit=safe_limit + 1,
     )
     page_rows = fetched[:safe_limit]
-    ids = [int(row[1]) for row in page_rows if len(row)>9 and row[9] is True]
-    projected = await project_owner_generation(db,global_ids=ids,as_of=utcnow()) if ids else {}
+    ids = [
+        int(row[1])
+        for row in page_rows
+        if len(row) > 9 and row[9] is True
+    ]
+    projected = (
+        await project_owner_generation(
+            db, global_ids=ids, as_of=utcnow()
+        )
+        if ids
+        else {}
+    )
     items = [
         ReferralItem(
             child_global_id=int(row[0]),
@@ -265,7 +275,11 @@ async def _svc_list_referrals_global(
             username=(str(row[2]) if row[2] is not None else None),
             joined_at=row[3],
             is_active=bool(row[4]),
-            total_generated_kwh=(projected[int(row[1])].total_generated_kwh if int(row[1]) in projected else Decimal(str(row[5]))),
+            total_generated_kwh=(
+                projected[int(row[1])].total_generated_kwh
+                if int(row[1]) in projected
+                else Decimal(str(row[5]))
+            ),
             panels_count=int(row[6]),
             invited_at=row[7],
             activated_at=row[8],
@@ -332,7 +346,6 @@ async def _count_active_referrals(
     return int(value or 0)
 
 
-
 async def get_counters_global(
     db: AsyncSession,
     *,
@@ -395,7 +408,9 @@ async def get_or_create_referral_code(
         try:
             async with db.begin_nested():
                 await referrals_crud.insert_referral_code(
-                    db, code=code, inviter_global_id=gid,
+                    db,
+                    code=code,
+                    inviter_global_id=gid,
                 )
             return code
         except IntegrityError:
@@ -538,7 +553,10 @@ async def _create_bot_user_identity(
     verified_at: datetime,
     telegram_profile: TelegramProfileFields | None = None,
 ) -> None:
-    metadata: dict[str, object] = {"source": "telegram_bot_start", "cycle": 1685}
+    metadata: dict[str, object] = {
+        "source": "telegram_bot_start",
+        "cycle": 1685,
+    }
     if telegram_profile is not None:
         metadata = telegram_profile.metadata(metadata, verified_at)
     await referrals_crud.insert_provider_identity(
@@ -554,16 +572,22 @@ async def _create_bot_user_identity(
 
 
 async def _bot_referral_result(
-    db: AsyncSession, *, global_id: GlobalId, created: bool,
+    db: AsyncSession,
+    *,
+    global_id: GlobalId,
+    created: bool,
     start_param: str | None,
 ) -> ReferralOnboardingResult:
     """Use the same protected graph writer for both ages of account."""
     binding = await bind_existing_referral_in_transaction(
-        db, verified_owner=global_id, start_param=start_param,
+        db,
+        verified_owner=global_id,
+        start_param=start_param,
     )
     if binding.attached:
         link = await referrals_crud.get_referral_link_by_invitee(
-            db, invitee_global_id=global_id.value,
+            db,
+            invitee_global_id=global_id.value,
         )
         if link is None:
             raise RuntimeError("referral_link_not_created")
@@ -571,7 +595,8 @@ async def _bot_referral_result(
             created=created,
             referral_attached=True,
             reason=(
-                "created_with_referral" if created
+                "created_with_referral"
+                if created
                 else "existing_referral_attached"
             ),
             inviter_global_id=int(link.inviter_global_id),
@@ -579,39 +604,59 @@ async def _bot_referral_result(
     return ReferralOnboardingResult(
         created=created,
         referral_attached=False,
-        reason="created_zero_user" if created else "existing_user_locked",
+        reason="created_zero_user"
+        if created
+        else "existing_user_locked",
     )
 
 
 async def _verified_bot_owner(
-    db: AsyncSession, *, tg_id: int,
+    db: AsyncSession,
+    *,
+    tg_id: int,
 ) -> GlobalId | None:
-    value = await referrals_crud.read_verified_telegram_owner_for_update(
-        db, provider_tenant=USER_IDENTITY_DEFAULT_TENANT,
-        provider_subject=str(tg_id),
+    value = (
+        await referrals_crud.read_verified_telegram_owner_for_update(
+            db,
+            provider_tenant=USER_IDENTITY_DEFAULT_TENANT,
+            provider_subject=str(tg_id),
+        )
     )
     return GlobalId.from_database(value) if value is not None else None
 
 
 async def _sync_verified_bot_profile(
-    db: AsyncSession, *, global_id: GlobalId, tg_id: int,
+    db: AsyncSession,
+    *,
+    global_id: GlobalId,
+    tg_id: int,
     telegram_profile: TelegramProfileFields | None,
 ) -> None:
     if telegram_profile is None:
         return
     from app.crud import provider_identity_crud as persistence
+
     identity = await persistence.lock_provider_identity(
-        db, provider=AuthProvider.TELEGRAM.value,
-        tenant=USER_IDENTITY_DEFAULT_TENANT, provider_subject=str(tg_id),
+        db,
+        provider=AuthProvider.TELEGRAM.value,
+        tenant=USER_IDENTITY_DEFAULT_TENANT,
+        provider_subject=str(tg_id),
     )
-    if (identity is None or identity.global_id != global_id.value
-            or identity.status != UserIdentityStatus.ACTIVE.value
-            or not identity.is_verified):
+    if (
+        identity is None
+        or identity.global_id != global_id.value
+        or identity.status != UserIdentityStatus.ACTIVE.value
+        or not identity.is_verified
+    ):
         return
-    user = await persistence.lock_account_user(db, global_id=global_id.value)
+    user = await persistence.lock_account_user(
+        db, global_id=global_id.value
+    )
     if user is None:
         return
-    identity.provider_metadata = telegram_profile.metadata(identity.provider_metadata, datetime.now(UTC))
+    identity.provider_metadata = telegram_profile.metadata(
+        identity.provider_metadata, datetime.now(UTC)
+    )
     apply_telegram_display(user, telegram_profile)
 
 
@@ -625,16 +670,18 @@ async def onboard_user_at_first_creation_in_transaction(
     allow_registration: bool = True,
     telegram_profile: TelegramProfileFields | None = None,
 ) -> ReferralOnboardingResult:
-    """Verified bot ingress: normal entry or first immutable referral edge.
-
-    Keep the historical entry point for existing callers; neither it nor
-    the internal binding service commits the root transaction. A missing
-    display name may defer only *new* registration, not a verified existing
-    account's referral processing.
-    """
+    (
+        'Verified bot ingress: normal entry or first immutable '
+        'referral edge.\n\n    Keep the historical entry point for '
+        'existing callers; neither it nor\n    the internal binding '
+        'service commits the root transaction. A missing\n    display '
+        'name may defer only *new* registration, not a verified '
+        "existing\n    account's referral processing.\n    "
+    )
     user_tg_id = int(tg_id)
     code = normalize_referral_start_param(start_param)
-    # Every graph writer takes the graph lock before provider/owner locks.
+    # Every graph writer takes the graph lock before provider/owner
+    # locks.
     if code is not None:
         await referrals_crud.lock_referral_graph(db)
 
@@ -645,20 +692,29 @@ async def onboard_user_at_first_creation_in_transaction(
         _identity_advisory_lock_key,
     )
 
-    await lock_identity_key(db, lock_key=_identity_advisory_lock_key(
-        provider=AuthProvider.TELEGRAM,
-        provider_tenant=USER_IDENTITY_DEFAULT_TENANT,
-        provider_subject=str(user_tg_id),
-    ))
+    await lock_identity_key(
+        db,
+        lock_key=_identity_advisory_lock_key(
+            provider=AuthProvider.TELEGRAM,
+            provider_tenant=USER_IDENTITY_DEFAULT_TENANT,
+            provider_subject=str(user_tg_id),
+        ),
+    )
     await referrals_crud.lock_provider_subject(db, user_tg_id)
 
     existing = await _verified_bot_owner(db, tg_id=user_tg_id)
     if existing is not None:
         await _sync_verified_bot_profile(
-            db, global_id=existing, tg_id=user_tg_id, telegram_profile=telegram_profile,
+            db,
+            global_id=existing,
+            tg_id=user_tg_id,
+            telegram_profile=telegram_profile,
         )
         return await _bot_referral_result(
-            db, global_id=existing, created=False, start_param=start_param,
+            db,
+            global_id=existing,
+            created=False,
+            start_param=start_param,
         )
 
     if not allow_registration:
@@ -668,7 +724,9 @@ async def onboard_user_at_first_creation_in_transaction(
         reason = "registration_deferred"
         if code is not None:
             try:
-                inviter_id = await resolve_referral_code(db, start_param or "")
+                inviter_id = await resolve_referral_code(
+                    db, start_param or ""
+                )
             except AccountRegistrationError as exc:
                 if exc.reason not in {
                     "REFERRAL_OWNER_GLOBAL_ID_INVALID",
@@ -679,13 +737,17 @@ async def onboard_user_at_first_creation_in_transaction(
             if inviter_id is not None:
                 reason = "registration_deferred_with_referral"
         return ReferralOnboardingResult(
-            created=False, referral_attached=False, reason=reason,
+            created=False,
+            referral_attached=False,
+            reason=reason,
         )
 
     try:
         async with db.begin_nested():
-            # Referral data never blocks valid account creation. Resolve the
-            # new canonical provider owner first, then use the exact same
+            # Referral data never blocks valid account creation. Resolve
+            # the
+            # new canonical provider owner first, then use the exact
+            # same
             # edge writer as an existing account inside this savepoint.
             registration = await create_new_account(
                 db,
@@ -706,24 +768,40 @@ async def onboard_user_at_first_creation_in_transaction(
                 from app.crud import (
                     provider_identity_crud as persistence,
                 )
-                user = await persistence.lock_account_user(db, global_id=registration.global_id.value)
+
+                user = await persistence.lock_account_user(
+                    db, global_id=registration.global_id.value
+                )
                 if user is None:
                     raise RuntimeError("new_verified_bot_user_missing")
-                apply_telegram_display(user, telegram_profile, fresh=True)
+                apply_telegram_display(
+                    user, telegram_profile, fresh=True
+                )
             result = await _bot_referral_result(
-                db, global_id=registration.global_id, created=True,
+                db,
+                global_id=registration.global_id,
+                created=True,
                 start_param=start_param,
             )
     except AccountRegistrationError as exc:
-        if exc.reason not in {"ACCOUNT_ALREADY_EXISTS", "STORAGE_CONFLICT"}:
+        if exc.reason not in {
+            "ACCOUNT_ALREADY_EXISTS",
+            "STORAGE_CONFLICT",
+        }:
             raise
         existing = await _verified_bot_owner(db, tg_id=user_tg_id)
         if existing is not None:
             await _sync_verified_bot_profile(
-                db, global_id=existing, tg_id=user_tg_id, telegram_profile=telegram_profile,
+                db,
+                global_id=existing,
+                tg_id=user_tg_id,
+                telegram_profile=telegram_profile,
             )
             return await _bot_referral_result(
-                db, global_id=existing, created=False, start_param=start_param,
+                db,
+                global_id=existing,
+                created=False,
+                start_param=start_param,
             )
         if exc.reason == "ACCOUNT_ALREADY_EXISTS":
             return ReferralOnboardingResult(
@@ -734,18 +812,26 @@ async def onboard_user_at_first_creation_in_transaction(
         raise
     except IntegrityError:
         # A pre-existing verified provider identity is the only expected
-        # storage race. Any other integrity error still fails the root txn.
+        # storage race. Any other integrity error still fails the root
+        # txn.
         existing = await _verified_bot_owner(db, tg_id=user_tg_id)
         if existing is None:
             raise
         await _sync_verified_bot_profile(
-            db, global_id=existing, tg_id=user_tg_id, telegram_profile=telegram_profile,
+            db,
+            global_id=existing,
+            tg_id=user_tg_id,
+            telegram_profile=telegram_profile,
         )
         return await _bot_referral_result(
-            db, global_id=existing, created=False, start_param=start_param,
+            db,
+            global_id=existing,
+            created=False,
+            start_param=start_param,
         )
 
     return result
+
 
 async def onboard_user_at_first_creation(
     db: AsyncSession,
@@ -784,25 +870,34 @@ class _LateReferralNoAttachment(Exception):
 
 
 async def bind_existing_referral_in_transaction(
-    db: AsyncSession, *, verified_owner: GlobalId,
+    db: AsyncSession,
+    *,
+    verified_owner: GlobalId,
     start_param: str | None,
 ) -> LateReferralBindingResult:
-    """Attach an immutable referral to an already authenticated owner.
-
-    This is an internal domain service, not an auth endpoint. The caller
-    supplies the GlobalId resolved from verified provider/session ownership,
-    never an ID taken from a request payload. Caller owns the root commit.
-
-    Lock the graph before owner/provider rows. Future callers which already
-    hold such rows must acquire the graph lock first at ingress, or invoke
-    this service in a separate authorised transaction. Paid first-panel
-    activation obtains the same buyer row lock. The edge and any immediate
-    financial rewards share one savepoint; errors propagate without leaving
-    a partial attachment. Do not swallow/retry transaction failures around
-    external effects.
-    """
-    if not isinstance(verified_owner, GlobalId) or not db.in_transaction():
-        raise ValueError("verified referral owner and transaction required")
+    (
+        'Attach an immutable referral to an already authenticated '
+        'owner.\n\n    This is an internal domain service, not an auth '
+        'endpoint. The caller\n    supplies the GlobalId resolved from '
+        'verified provider/session ownership,\n    never an ID taken '
+        'from a request payload. Caller owns the root commit.\n\n    '
+        'Lock the graph before owner/provider rows. Future callers '
+        'which already\n    hold such rows must acquire the graph lock '
+        'first at ingress, or invoke\n    this service in a separate '
+        'authorised transaction. Paid first-panel\n    activation '
+        'obtains the same buyer row lock. The edge and any immediate\n '
+        '   financial rewards share one savepoint; errors propagate '
+        'without leaving\n    a partial attachment. Do not '
+        'swallow/retry transaction failures around\n    external '
+        'effects.\n    '
+    )
+    if (
+        not isinstance(verified_owner, GlobalId)
+        or not db.in_transaction()
+    ):
+        raise ValueError(
+            "verified referral owner and transaction required"
+        )
     code = normalize_referral_start_param(start_param)
     if code is None:
         return LateReferralBindingResult(False, False, "no_valid_code")
@@ -818,27 +913,39 @@ async def bind_existing_referral_in_transaction(
     )
 
     buyer_id = verified_owner.value
-    buyer = await lock_financial_owner_row(db, validated_global_id=buyer_id)
+    buyer = await lock_financial_owner_row(
+        db, validated_global_id=buyer_id
+    )
     if buyer is None or buyer.is_active is not True:
         raise ValueError("verified referral owner unavailable")
     if not await referrals_crud.has_verified_referral_account(
-        db, global_id=buyer_id, provider_tenant=USER_IDENTITY_DEFAULT_TENANT,
+        db,
+        global_id=buyer_id,
+        provider_tenant=USER_IDENTITY_DEFAULT_TENANT,
     ):
         raise ValueError("verified referral identity unavailable")
 
-    if await referrals_crud.get_referral_link_by_invitee(
-        db, invitee_global_id=buyer_id,
-    ) is not None:
+    if (
+        await referrals_crud.get_referral_link_by_invitee(
+            db,
+            invitee_global_id=buyer_id,
+        )
+        is not None
+    ):
         return LateReferralBindingResult(False, False, "already_bound")
 
-    # Read and lock only the code row first; do not take the inviter User
-    # lock yet. For an active link, the paid-panel path already holds the bank
+    # Read and lock only the code row first; do not take the inviter
+    # User
+    # lock yet. For an active link, the paid-panel path already holds
+    # the bank
     # before the reward-slot lock and then locks the inviter for credit.
     code_row = await lock_referral_code(db, code=code)
     if code_row is None:
         return LateReferralBindingResult(False, False, "no_valid_code")
     try:
-        inviter_id = GlobalId.from_database(code_row.inviter_global_id).value
+        inviter_id = GlobalId.from_database(
+            code_row.inviter_global_id
+        ).value
     except InvalidGlobalId:
         return LateReferralBindingResult(False, False, "no_valid_code")
     if await read_active_owner_global_id(db, gid=inviter_id) is None:
@@ -846,50 +953,75 @@ async def bind_existing_referral_in_transaction(
     if inviter_id == buyer_id:
         return LateReferralBindingResult(False, False, "self_ref")
     if await referrals_crud.referral_ancestry_is_unsafe(
-        db, inviter_global_id=inviter_id, invitee_global_id=buyer_id,
+        db,
+        inviter_global_id=inviter_id,
+        invitee_global_id=buyer_id,
     ):
         return LateReferralBindingResult(False, False, "cycle")
 
     attached_at = utcnow()
-    active_history = await referrals_crud.has_historical_panel_activation(
-        db, global_id=buyer_id, as_of=attached_at,
+    active_history = (
+        await referrals_crud.has_historical_panel_activation(
+            db,
+            global_id=buyer_id,
+            as_of=attached_at,
+        )
     )
     try:
         async with db.begin_nested():
             if active_history:
-                # Match the first-panel reward flow: buyer, bank, reward-slot
-                # advisory lock, then inviter owner. Reacquiring these locks
+                # Match the first-panel reward flow: buyer, bank,
+                # reward-slot
+                # advisory lock, then inviter owner. Reacquiring these
+                # locks
                 # inside the existing credit/reward functions is safe.
                 await _ensure_bank_locked(db)
                 await referrals_crud.lock_referral_reward_slot(
-                    db, lock_key=f"efhc.referral.unit:{int(inviter_id)}",
+                    db,
+                    lock_key=f"efhc.referral.unit:{int(inviter_id)}",
                 )
             inviter = await lock_referral_user(db, global_id=inviter_id)
             if inviter is None or inviter.is_active is not True:
                 raise _LateReferralNoAttachment("no_valid_code")
 
             attached = await referrals_crud.insert_referral_link_once(
-                db, inviter_global_id=inviter_id, invitee_global_id=buyer_id,
+                db,
+                inviter_global_id=inviter_id,
+                invitee_global_id=buyer_id,
                 created_at=attached_at,
             )
             if not attached:
                 raise _LateReferralNoAttachment("already_bound")
             if active_history:
-                # An already active user enters this referral network now,
-                # not on the historical panel date. Daily statistics use this
+                # An already active user enters this referral network
+                # now,
+                # not on the historical panel date. Daily statistics use
+                # this
                 # timestamp.
                 activation = await activate_referral(
-                    db, invitee_global_id=buyer_id, activation_dt=attached_at,
+                    db,
+                    invitee_global_id=buyer_id,
+                    activation_dt=attached_at,
                 )
-                if activation.link is None or not activation.activated_now:
-                    raise RuntimeError("new referral activation transition missing")
+                if (
+                    activation.link is None
+                    or not activation.activated_now
+                ):
+                    raise RuntimeError(
+                        "new referral activation transition missing"
+                    )
                 await _award_first_panel_referral_rewards(
-                    db=db, inviter_global_id=inviter_id, buyer_global_id=buyer_id,
+                    db=db,
+                    inviter_global_id=inviter_id,
+                    buyer_global_id=buyer_id,
                 )
     except _LateReferralNoAttachment as exc:
-        # Roll back any reward preflight as well as the edge attempt. Only
-        # expected business no-ops are translated; DB and finance failures
-        # still propagate, so the owner transaction cannot partially succeed.
+        # Roll back any reward preflight as well as the edge attempt.
+        # Only
+        # expected business no-ops are translated; DB and finance
+        # failures
+        # still propagate, so the owner transaction cannot partially
+        # succeed.
         return LateReferralBindingResult(False, False, str(exc))
     return LateReferralBindingResult(True, active_history, "attached")
 
@@ -905,7 +1037,8 @@ async def _load_referral_owner(
     global_id: int,
 ) -> _ReferralOwner | None:
     row = await referrals_crud.read_referral_owner_row(
-        db, global_id=global_id,
+        db,
+        global_id=global_id,
     )
     if row is None:
         return None
@@ -979,10 +1112,14 @@ async def _reserve_direct_reward_slot(
     inviter_global_id: int,
     buyer_global_id: int,
 ) -> int | None:
-    """Атомарно закрепить номерной direct-reward slot за referral link."""
+    (
+        'Атомарно закрепить номерной direct-reward slot за referral '
+        'link.'
+    )
 
     await referrals_crud.lock_referral_reward_slot(
-        db, lock_key=f"efhc.referral.unit:{int(inviter_global_id)}",
+        db,
+        lock_key=f"efhc.referral.unit:{int(inviter_global_id)}",
     )
     link = await referrals_crud.read_active_link_for_update(
         db,
@@ -995,15 +1132,23 @@ async def _reserve_direct_reward_slot(
         return int(link.unit_reward_no)
 
     max_slot = int(
-        (await referrals_crud.read_max_reward_slot(
-            db, inviter_global_id=int(inviter_global_id),
-        )) or 0
+        (
+            await referrals_crud.read_max_reward_slot(
+                db,
+                inviter_global_id=int(inviter_global_id),
+            )
+        )
+        or 0
     )
     legacy_paid_count = int(
-        (await referrals_crud.count_reward_credit_rows(
-            db, inviter_global_id=int(inviter_global_id),
-            reason="referral_active_unit",
-        )) or 0
+        (
+            await referrals_crud.count_reward_credit_rows(
+                db,
+                inviter_global_id=int(inviter_global_id),
+                reason="referral_active_unit",
+            )
+        )
+        or 0
     )
     reward_no = max(max_slot, legacy_paid_count) + 1
     if reward_no > REF_MAX_ACTIVE_FOR_UNIT_BONUS:
@@ -1027,7 +1172,10 @@ async def _maybe_reward_active_unit_bonus(
         return
 
     canonical = (
-        f"REF_ACT_UNIT:G{int(inviter_global_id):010d}:N{int(reward_no):05d}"
+        'REF_ACT_UNIT:G'
+        f"""{int(inviter_global_id):010d}"""
+        ':N'
+        f"""{int(reward_no):05d}"""
     )
     inviter_owner = await _load_referral_owner(
         db,
@@ -1103,7 +1251,9 @@ async def _sync_inviter_level_rewards(
         if legacy_tg is not None:
             historical_keys.append(legacy_tg)
         existing_key = await referrals_crud.read_existing_reward_key(
-            db, canonical=canonical, historical_keys=historical_keys,
+            db,
+            canonical=canonical,
+            historical_keys=historical_keys,
         )
         selected_key = str(existing_key or canonical)
         await credit_user_bonus_from_bank_nocommit(
@@ -1136,7 +1286,9 @@ async def admin_summary(
     if after and after.get("after_inviter_global_id") is not None:
         after_gid = int(after["after_inviter_global_id"])
     rows = await referrals_crud.admin_summary_rows(
-        db, lim=lim, after_gid=after_gid,
+        db,
+        lim=lim,
+        after_gid=after_gid,
     )
     items: list[dict[str, Any]] = []
     for row in rows:
@@ -1198,6 +1350,7 @@ __all__ = [
     "on_user_first_panel_activation",
     "onboard_user_at_first_creation",
 ]
+
 
 # Canonical short public names. Все принимают только global_id.
 async def svc_list_referrals_active(

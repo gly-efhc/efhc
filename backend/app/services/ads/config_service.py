@@ -23,7 +23,9 @@ settings = get_settings()
 
 
 def _fernet() -> Fernet:
-    raw = str(getattr(settings, "ADS_SECRETS_ENCRYPTION_KEY", "") or "").strip()
+    raw = str(
+        getattr(settings, "ADS_SECRETS_ENCRYPTION_KEY", "") or ""
+    ).strip()
     if not raw:
         raise ValueError("ADS_SECRETS_ENCRYPTION_KEY_REQUIRED")
     try:
@@ -34,7 +36,9 @@ def _fernet() -> Fernet:
 
 def encrypt_secret_config(values: dict[str, str]) -> str:
     safe = {str(k): str(v) for k, v in values.items() if str(v).strip()}
-    payload = json.dumps(safe, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    payload = json.dumps(
+        safe, ensure_ascii=False, separators=(",", ":")
+    ).encode("utf-8")
     return _fernet().encrypt(payload).decode("ascii")
 
 
@@ -63,7 +67,9 @@ def _env_value(name: str, default: Any = "") -> Any:
     return getattr(settings, name, default)
 
 
-def _env_provider_config(descriptor: ProviderDescriptor) -> tuple[bool, dict[str, Any], dict[str, str], bool]:
+def _env_provider_config(
+    descriptor: ProviderDescriptor,
+) -> tuple[bool, dict[str, Any], dict[str, str], bool]:
     public: dict[str, Any] = {}
     secret: dict[str, str] = {}
     enabled = False
@@ -83,17 +89,29 @@ def _env_provider_config(descriptor: ProviderDescriptor) -> tuple[bool, dict[str
     return enabled, public, secret, bot_enabled
 
 
-async def load_provider_config(db: AsyncSession, code: str) -> ProviderRuntimeConfig:
+async def load_provider_config(
+    db: AsyncSession, code: str
+) -> ProviderRuntimeConfig:
     descriptor = get_descriptor(code)
-    env_enabled, env_public, env_secret, env_bot_enabled = _env_provider_config(descriptor)
+    env_enabled, env_public, env_secret, env_bot_enabled = (
+        _env_provider_config(descriptor)
+    )
     unavailable = is_pending_integration(descriptor)
     row = (
         await crud.read_provider_config(db, descriptor.code)
     ).scalar_one_or_none()
 
     if row is None:
-        order = [x.strip() for x in str(settings.ADS_DEFAULT_PROVIDER_ORDER).split(",") if x.strip()]
-        priority = order.index(descriptor.code) if descriptor.code in order else 1000
+        order = [
+            x.strip()
+            for x in str(settings.ADS_DEFAULT_PROVIDER_ORDER).split(",")
+            if x.strip()
+        ]
+        priority = (
+            order.index(descriptor.code)
+            if descriptor.code in order
+            else 1000
+        )
         return ProviderRuntimeConfig(
             descriptor=descriptor,
             enabled=env_enabled and not unavailable,
@@ -103,10 +121,15 @@ async def load_provider_config(db: AsyncSession, code: str) -> ProviderRuntimeCo
             rewarded_enabled=True,
             public=env_public,
             secret=env_secret,
-            countries_allow=(), countries_block=(), languages_allow=(), languages_block=(),
+            countries_allow=(),
+            countries_block=(),
+            languages_allow=(),
+            languages_block=(),
             verification_level=descriptor.verification_level,
             verification_mode=descriptor.verification_mode,
-            health_status="not_integrated" if unavailable else "unknown",
+            health_status="not_integrated"
+            if unavailable
+            else "unknown",
             moderation_status=None,
             last_success_at=None,
             last_error_at=None,
@@ -116,11 +139,26 @@ async def load_provider_config(db: AsyncSession, code: str) -> ProviderRuntimeCo
 
     admin_public = dict(row.public_config_json or {})
     admin_config = dict(row.config_json or {})
-    public = {**env_public, **{k: v for k, v in admin_public.items() if str(v or "").strip()}}
-    public.update({k: v for k, v in admin_config.items() if k in descriptor.public_fields and str(v or "").strip()})
+    public = {
+        **env_public,
+        **{
+            k: v
+            for k, v in admin_public.items()
+            if str(v or "").strip()
+        },
+    }
+    public.update(
+        {
+            k: v
+            for k, v in admin_config.items()
+            if k in descriptor.public_fields and str(v or "").strip()
+        }
+    )
     secret = dict(env_secret)
     if row.secret_config_encrypted:
-        secret.update(decrypt_secret_config(row.secret_config_encrypted))
+        secret.update(
+            decrypt_secret_config(row.secret_config_encrypted)
+        )
     return ProviderRuntimeConfig(
         descriptor=descriptor,
         enabled=bool(row.enabled) and not unavailable,
@@ -130,28 +168,65 @@ async def load_provider_config(db: AsyncSession, code: str) -> ProviderRuntimeCo
         rewarded_enabled=bool(row.rewarded_enabled),
         public=public,
         secret=secret,
-        countries_allow=tuple(str(x).upper() for x in (row.countries_allow or []) if str(x).strip()),
-        countries_block=tuple(str(x).upper() for x in (row.countries_block or []) if str(x).strip()),
-        languages_allow=tuple(str(x) for x in (row.languages_allow or []) if str(x).strip()),
-        languages_block=tuple(str(x) for x in (row.languages_block or []) if str(x).strip()),
-        verification_level=str(row.verification_level or descriptor.verification_level),
-        verification_mode=str(row.verification_mode or descriptor.verification_mode),
-        health_status="not_integrated" if unavailable else str(row.health_status or "unknown"),
-        moderation_status=(str(row.moderation_status) if row.moderation_status else None),
+        countries_allow=tuple(
+            str(x).upper()
+            for x in (row.countries_allow or [])
+            if str(x).strip()
+        ),
+        countries_block=tuple(
+            str(x).upper()
+            for x in (row.countries_block or [])
+            if str(x).strip()
+        ),
+        languages_allow=tuple(
+            str(x)
+            for x in (row.languages_allow or [])
+            if str(x).strip()
+        ),
+        languages_block=tuple(
+            str(x)
+            for x in (row.languages_block or [])
+            if str(x).strip()
+        ),
+        verification_level=str(
+            row.verification_level or descriptor.verification_level
+        ),
+        verification_mode=str(
+            row.verification_mode or descriptor.verification_mode
+        ),
+        health_status="not_integrated"
+        if unavailable
+        else str(row.health_status or "unknown"),
+        moderation_status=(
+            str(row.moderation_status)
+            if row.moderation_status
+            else None
+        ),
         last_success_at=row.last_success_at,
         last_error_at=row.last_error_at,
-        last_error_code=(str(row.last_error_code) if row.last_error_code else None),
+        last_error_code=(
+            str(row.last_error_code) if row.last_error_code else None
+        ),
         source="admin_then_env",
     )
 
 
-async def load_all_provider_configs(db: AsyncSession) -> list[ProviderRuntimeConfig]:
-    configs = [await load_provider_config(db, code) for code in PROVIDER_DESCRIPTORS]
+async def load_all_provider_configs(
+    db: AsyncSession,
+) -> list[ProviderRuntimeConfig]:
+    configs = [
+        await load_provider_config(db, code)
+        for code in PROVIDER_DESCRIPTORS
+    ]
     return sorted(configs, key=lambda item: (item.priority, item.code))
 
 
 def public_admin_view(config: ProviderRuntimeConfig) -> dict[str, Any]:
-    secret_masks = {key: mask_secret(value) for key, value in config.secret.items() if value}
+    secret_masks = {
+        key: mask_secret(value)
+        for key, value in config.secret.items()
+        if value
+    }
     return {
         "code": config.code,
         "title": config.descriptor.display_name,
@@ -162,14 +237,23 @@ def public_admin_view(config: ProviderRuntimeConfig) -> dict[str, Any]:
         "bot_enabled": config.bot_enabled,
         "rewarded_enabled": config.rewarded_enabled,
         "is_configured": config.is_configured(),
-        "configuration_status": ("NOT_SUPPORTED" if is_pending_integration(config.descriptor)
-                                 else "READY" if config.is_configured() else "NOT_CONFIGURED"),
+        "configuration_status": (
+            "NOT_SUPPORTED"
+            if is_pending_integration(config.descriptor)
+            else "READY"
+            if config.is_configured()
+            else "NOT_CONFIGURED"
+        ),
         "verification_level": config.verification_level,
         "verification_mode": config.verification_mode,
         "health": config.health_status,
         "moderation_status": config.moderation_status,
-        "last_success_at": config.last_success_at.isoformat() if config.last_success_at else None,
-        "last_error_at": config.last_error_at.isoformat() if config.last_error_at else None,
+        "last_success_at": config.last_success_at.isoformat()
+        if config.last_success_at
+        else None,
+        "last_error_at": config.last_error_at.isoformat()
+        if config.last_error_at
+        else None,
         "last_error_code": config.last_error_code,
         "public_config": config.public,
         "secret_masks": secret_masks,

@@ -12,13 +12,18 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 
 async def force_tasks_sync(db: AsyncSession) -> dict[str, Any]:
-    """Запустить безопасное обслуживание idempotency-locks заданий.
-
-    Название функции сохранено как compatibility boundary. Фактическая
-    операция не «синхронизирует статусы» заданий: она вызывает canonical
-    scheduler maintenance и удаляет только старые credited-locks согласно
-    TASKS_LOCK_RETENTION_DAYS.
-    """
+    (
+        'Запустить безопасное обслуживание idempotency-locks заданий.\n'
+        '\n'
+        '    Название функции сохранено как compatibility boundary. '
+        'Фактическая\n'
+        '    операция не «синхронизирует статусы» заданий: она '
+        'вызывает canonical\n'
+        '    scheduler maintenance и удаляет только старые '
+        'credited-locks согласно\n'
+        '    TASKS_LOCK_RETENTION_DAYS.\n'
+        '    '
+    )
     del db
     try:
         from app.scheduler.tasks_autorestart import run_once
@@ -45,7 +50,8 @@ async def force_tasks_sync(db: AsyncSession) -> dict[str, Any]:
         }
     return {
         "ok": False,
-        "detail": result.get("error") or "Обслуживание Tasks завершилось ошибкой",
+        "detail": result.get("error")
+        or "Обслуживание Tasks завершилось ошибкой",
         "deleted": deleted,
         "retention_days": retention_days or None,
     }

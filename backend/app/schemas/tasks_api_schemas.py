@@ -1,4 +1,5 @@
 """DTO contracts used by the corresponding public API."""
+
 from __future__ import annotations
 
 from typing import Any
@@ -47,7 +48,9 @@ class ClaimIn(BaseModel):
         description="ID задания для получения бонуса",
     )
 
-    website_ticket: str | None = Field(default=None, min_length=1, max_length=2048)
+    website_ticket: str | None = Field(
+        default=None, min_length=1, max_length=2048
+    )
 
 
 class ClaimOut(BaseModel):
@@ -78,8 +81,14 @@ class PartnerTaskStartOut(BaseModel):
 
 class PartnerTaskCallbackIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    attempt: str = Field(min_length=46, max_length=64, pattern=r"^a[1-9][0-9]{0,18}_[A-Za-z0-9_-]{43}$")
-    partner_id: str = Field(min_length=1, max_length=64, pattern=r"^[A-Za-z0-9_-]+$")
+    attempt: str = Field(
+        min_length=46,
+        max_length=64,
+        pattern=r"^a[1-9][0-9]{0,18}_[A-Za-z0-9_-]{43}$",
+    )
+    partner_id: str = Field(
+        min_length=1, max_length=64, pattern=r"^[A-Za-z0-9_-]+$"
+    )
     event: str = Field(pattern=r"^(open_webapp|start_bot)$")
     timestamp: int = Field(strict=True, ge=1, le=9_007_199_254_740_991)
     telegram_subject: str = Field(pattern=r"^[1-9][0-9]{0,18}$")

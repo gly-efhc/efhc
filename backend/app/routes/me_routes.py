@@ -8,7 +8,8 @@
 # GET /v1/me — локальный путь роутера.
 # Финальный runtime путь задаётся через API_PREFIX.
 # Безопасная витрина профиля для Telegram WebApp.
-# • Идентификация: verified server-side auth session (initData/заголовки).
+# • Идентификация: verified server-side auth session
+# (initData/заголовки).
 # • Денежных операций нет.
 # • Если пользователя нет — маршрут завершается fail-closed; создание
 #   допускается только через first-creation onboarding в /start.
@@ -40,6 +41,7 @@ from fastapi import (
 from sqlalchemy.ext.asyncio import AsyncSession
 
 router = APIRouter(tags=["me"])
+
 
 @router.get("/v1/me")
 async def me(
@@ -89,17 +91,21 @@ async def me_withdraw_outcome(
         global_id=f"{int(bundle.global_id):010d}",
         outcome_kind=bundle.outcome_kind,
         locale=bundle.locale,
-        comment=OutcomeCommentSchema.model_validate({
-            "text": bundle.comment.text,
-            "template_key": bundle.comment.template_key,
-            "source": bundle.comment.source,
-            "locale": bundle.comment.locale,
-            "manual_override_used": (
-                bundle.comment.manual_override_used
-            ),
-            "auto_translated": bundle.comment.auto_translated,
-        }),
-        promo=OutcomePromoSchema.model_validate(promo) if promo is not None else None,
+        comment=OutcomeCommentSchema.model_validate(
+            {
+                "text": bundle.comment.text,
+                "template_key": bundle.comment.template_key,
+                "source": bundle.comment.source,
+                "locale": bundle.comment.locale,
+                "manual_override_used": (
+                    bundle.comment.manual_override_used
+                ),
+                "auto_translated": bundle.comment.auto_translated,
+            }
+        ),
+        promo=OutcomePromoSchema.model_validate(promo)
+        if promo is not None
+        else None,
         top_zone_enabled=bool(bundle.promo),
         metadata=bundle.metadata,
     )

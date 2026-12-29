@@ -28,6 +28,7 @@ router = APIRouter(
     tags=["admin-reports"],
 )
 
+
 @router.get(
     "/users",
     response_model=AdminDomainReportOut,
@@ -35,12 +36,14 @@ router = APIRouter(
 )
 async def reports_users(
     range_hours: Annotated[int, Query(ge=1, le=720)] = 24,
-    bucket: Annotated[Bucket, Query()] = 'hour',
+    bucket: Annotated[Bucket, Query()] = "hour",
     *,
     db: Annotated[AsyncSession, Depends(get_db)],
     _auth: Annotated[AuthContext, Depends(require_admin)],
 ) -> AdminDomainReportOut:
-    return await service.read_users(db, range_hours=range_hours, bucket=bucket)
+    return await service.read_users(
+        db, range_hours=range_hours, bucket=bucket
+    )
 
 
 @router.get(
@@ -50,12 +53,14 @@ async def reports_users(
 )
 async def reports_bank(
     range_hours: Annotated[int, Query(ge=1, le=720)] = 24,
-    bucket: Annotated[Bucket, Query()] = 'hour',
+    bucket: Annotated[Bucket, Query()] = "hour",
     *,
     db: Annotated[AsyncSession, Depends(get_db)],
     _auth: Annotated[AuthContext, Depends(require_admin)],
 ) -> AdminDomainReportOut:
-    return await service.read_bank(db, range_hours=range_hours, bucket=bucket)
+    return await service.read_bank(
+        db, range_hours=range_hours, bucket=bucket
+    )
 
 
 @router.get(
@@ -65,12 +70,14 @@ async def reports_bank(
 )
 async def reports_panels(
     range_hours: Annotated[int, Query(ge=1, le=2160)] = 168,
-    bucket: Annotated[Bucket, Query()] = 'day',
+    bucket: Annotated[Bucket, Query()] = "day",
     *,
     db: Annotated[AsyncSession, Depends(get_db)],
     _auth: Annotated[AuthContext, Depends(require_admin)],
 ) -> AdminDomainReportOut:
-    return await service.read_panels(db, range_hours=range_hours, bucket=bucket)
+    return await service.read_panels(
+        db, range_hours=range_hours, bucket=bucket
+    )
 
 
 @router.get(
@@ -80,15 +87,20 @@ async def reports_panels(
 )
 async def reports_withdrawals(
     range_hours: Annotated[int, Query(ge=1, le=4320)] = 168,
-    bucket: Annotated[Bucket, Query()] = 'day',
+    bucket: Annotated[Bucket, Query()] = "day",
     *,
     db: Annotated[AsyncSession, Depends(get_db)],
     _auth: Annotated[AuthContext, Depends(require_admin)],
 ) -> AdminDomainReportOut:
-    # Preserve the existing hourly bound; extended ranges use UTC daily buckets.
+    # Preserve the existing hourly bound; extended ranges use UTC daily
+    # buckets.
     if bucket == "hour" and range_hours > 720:
-        raise HTTPException(status_code=422, detail="HOURLY_RANGE_LIMIT")
-    return await service.read_withdrawals(db, range_hours=range_hours, bucket=bucket)
+        raise HTTPException(
+            status_code=422, detail="HOURLY_RANGE_LIMIT"
+        )
+    return await service.read_withdrawals(
+        db, range_hours=range_hours, bucket=bucket
+    )
 
 
 @router.get(
@@ -98,9 +110,11 @@ async def reports_withdrawals(
 )
 async def reports_deposits(
     range_hours: Annotated[int, Query(ge=1, le=720)] = 24,
-    bucket: Annotated[Bucket, Query()] = 'hour',
+    bucket: Annotated[Bucket, Query()] = "hour",
     *,
     db: Annotated[AsyncSession, Depends(get_db)],
     _auth: Annotated[AuthContext, Depends(require_admin)],
 ) -> AdminDomainReportOut:
-    return await service.read_deposits(db, range_hours=range_hours, bucket=bucket)
+    return await service.read_deposits(
+        db, range_hours=range_hours, bucket=bucket
+    )

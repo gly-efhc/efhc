@@ -1,15 +1,12 @@
-"""Wallet models (TonConnect bindings).
-
-SSOT:
-- ``global_id`` is the only wallet-binding business owner.
-- ``tg_id`` is nullable Telegram proof metadata.
-- Wallet connected := at least one active wallet binding.
-- wallet_address stores EFHC canonical TON address.
-
-Notes:
-- ``users.ton_wallet`` удалён из Greenfield schema; ownership хранится здесь.
-- UI may display friendly/masked address outside ownership logic.
-"""
+(
+    'Wallet models (TonConnect bindings).\n\nSSOT:\n- ``global_id`` is '
+    'the only wallet-binding business owner.\n- ``tg_id`` is nullable '
+    'Telegram proof metadata.\n- Wallet connected := at least one '
+    'active wallet binding.\n- wallet_address stores EFHC canonical '
+    'TON address.\n\nNotes:\n- ``users.ton_wallet`` удалён из '
+    'Greenfield schema; ownership хранится здесь.\n- UI may display '
+    'friendly/masked address outside ownership logic.\n'
+)
 
 from __future__ import annotations
 

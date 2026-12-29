@@ -52,13 +52,26 @@ async def wallets_me(
     ],
 ) -> WalletMeOut:
     gid = str(global_id_from_database(owner.global_id))
-    project_lease_hash = getattr(request.state, "genesis_project_wallet_lease_hash", None)
-    items = await wallets_service.list_wallets(
-        db, global_id=gid, **({"project_lease_hash": project_lease_hash} if project_lease_hash else {})
+    project_lease_hash = getattr(
+        request.state, "genesis_project_wallet_lease_hash", None
     )
-    wallets = [WalletItemOut.model_validate(w, from_attributes=True) for w in items]
+    items = await wallets_service.list_wallets(
+        db,
+        global_id=gid,
+        **(
+            {"project_lease_hash": project_lease_hash}
+            if project_lease_hash
+            else {}
+        ),
+    )
+    wallets = [
+        WalletItemOut.model_validate(w, from_attributes=True)
+        for w in items
+    ]
     return WalletMeOut(
-        is_connected=any(w.is_active and w.proof_verified for w in wallets),
+        is_connected=any(
+            w.is_active and w.proof_verified for w in wallets
+        ),
         wallets=wallets,
     )
 
@@ -149,11 +162,11 @@ async def balance_history(
     ],
     cursor: Annotated[
         str | None,
-        Query(description='Курсор следующей страницы.'),
+        Query(description="Курсор следующей страницы."),
     ] = None,
     limit: Annotated[
         int,
-        Query(ge=1, le=100, description='Сколько записей вернуть.'),
+        Query(ge=1, le=100, description="Сколько записей вернуть."),
     ] = 20,
 ) -> WalletBalanceHistoryOut:
     items, next_cursor = await wallets_service.list_balance_history(
@@ -212,8 +225,7 @@ async def connect_wallet(
             network=payload.network,
         )
         if not (
-            proof_out.accepted
-            and proof_out.cryptographically_verified
+            proof_out.accepted and proof_out.cryptographically_verified
         ):
             raise tonconnect_proof_service.TonProofInvalid(
                 "TONCONNECT_PROOF_REQUIRED"
@@ -300,16 +312,26 @@ async def make_primary(
     ],
 ) -> None:
     gid = str(global_id_from_database(owner.global_id))
-    lease_hash = getattr(request.state, "genesis_project_wallet_lease_hash", None)
+    lease_hash = getattr(
+        request.state, "genesis_project_wallet_lease_hash", None
+    )
     if lease_hash:
         try:
             if await wallets_service.manage_project_test_wallet(
-                db, global_id=gid, wallet_id=wallet_id, lease_hash=lease_hash, remove=False,
+                db,
+                global_id=gid,
+                wallet_id=wallet_id,
+                lease_hash=lease_hash,
+                remove=False,
             ):
                 return
         except wallets_service.WalletConflict as exc:
-            raise HTTPException(status_code=409, detail=str(exc)) from exc
-    await wallets_service.make_primary(db, global_id=gid, wallet_id=wallet_id)
+            raise HTTPException(
+                status_code=409, detail=str(exc)
+            ) from exc
+    await wallets_service.make_primary(
+        db, global_id=gid, wallet_id=wallet_id
+    )
 
 
 @router.delete(
@@ -327,13 +349,23 @@ async def delete_wallet(
     ],
 ) -> None:
     gid = str(global_id_from_database(owner.global_id))
-    lease_hash = getattr(request.state, "genesis_project_wallet_lease_hash", None)
+    lease_hash = getattr(
+        request.state, "genesis_project_wallet_lease_hash", None
+    )
     if lease_hash:
         try:
             if await wallets_service.manage_project_test_wallet(
-                db, global_id=gid, wallet_id=wallet_id, lease_hash=lease_hash, remove=True,
+                db,
+                global_id=gid,
+                wallet_id=wallet_id,
+                lease_hash=lease_hash,
+                remove=True,
             ):
                 return
         except wallets_service.WalletConflict as exc:
-            raise HTTPException(status_code=409, detail=str(exc)) from exc
-    await wallets_service.deactivate_wallet(db, global_id=gid, wallet_id=wallet_id)
+            raise HTTPException(
+                status_code=409, detail=str(exc)
+            ) from exc
+    await wallets_service.deactivate_wallet(
+        db, global_id=gid, wallet_id=wallet_id
+    )

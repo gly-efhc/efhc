@@ -7,7 +7,8 @@
 #
 # Канон / инварианты EFHC:
 # • Здесь НЕТ денег и балансов: только «кто ты» и «можно/нельзя».
-# • Авторизация Admin Panel живёт в app.deps.require_admin и active RBAC/Admin-NFT CANON.
+# • Авторизация Admin Panel живёт в app.deps.require_admin и active
+# RBAC/Admin-NFT CANON.
 # • JWT: алгоритм HS256, обязательный exp; SECRET_KEY берём из настроек.
 # • Telegram WebApp initData валидируется строго по алгоритму Telegram
 # (HMAC-SHA256 от data-check-string).
@@ -91,17 +92,16 @@ def create_jwt_token(
     expires_delta: timedelta | None = None,
     extra: Payload | None = None,
 ) -> str:
-    """
-    Создаёт JWT с полями:
-      • sub — строковое назначение/subject токена;
-      • iat — момент выпуска (UTC);
-      • exp — момент истечения (UTC);
-      • jti — уникальный идентификатор токена;
-      • extra — дополнительные claims конкретного transport-контракта.
-
-    Для privileged account-контекста canonical actor claim — ``global_id``.
-    Provider subjects не используются как privileged owner.
-    """
+    (
+        '\n    Создаёт JWT с полями:\n      • sub — строковое '
+        'назначение/subject токена;\n      • iat — момент выпуска '
+        '(UTC);\n      • exp — момент истечения (UTC);\n      • jti — '
+        'уникальный идентификатор токена;\n      • extra — '
+        'дополнительные claims конкретного transport-контракта.\n\n    '
+        'Для privileged account-контекста canonical actor claim — '
+        '``global_id``.\n    Provider subjects не используются как '
+        'privileged owner.\n    '
+    )
     if expires_delta is None:
         expires_delta = timedelta(minutes=DEFAULT_ACCESS_TTL_MIN)
 

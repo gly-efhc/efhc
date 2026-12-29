@@ -46,7 +46,7 @@ from typing import (
 try:
     # JSON-формат логов для продакшена
     from pythonjsonlogger import (
-        json as jsonlogger,  # type: ignore[import]
+        json as jsonlogger,
     )
 
     _HAS_JSON = True
@@ -54,8 +54,14 @@ except Exception:  # pragma: no cover
     _HAS_JSON = False
 
 from app.core.config_core import get_settings
-from app.core.runtime_observability import _HTTP_METHODS, normalize_route
-from app.lib.log_privacy import redact_sensitive_text, sensitive_assignment_pattern
+from app.core.runtime_observability import (
+    _HTTP_METHODS,
+    normalize_route,
+)
+from app.lib.log_privacy import (
+    redact_sensitive_text,
+    sensitive_assignment_pattern,
+)
 
 ASGIApp = Callable[
     [
@@ -277,10 +283,15 @@ class RedactingFilter(logging.Filter):
         if not text:
             return text
         redacted = re.sub(
-            r"(?i)([?&](?:download_token|api_token|api_key)=)[^&\s\x22\x27]+", r"\1****", text,
+            r"(?i)([?&](?:download_token|api_token|api_key)=)"
+            r"[^&\s\x22\x27]+",
+            r"\1****",
+            text,
         )
         redacted = redact_sensitive_text(
-            redacted, pattern=self._secret_assignment_re, mask=self.MASK,
+            redacted,
+            pattern=self._secret_assignment_re,
+            mask=self.MASK,
         )
         for secret in self._secrets:
             if secret and secret in redacted:
@@ -319,15 +330,21 @@ class RedactingFilter(logging.Filter):
             if record.name == "uvicorn.access" and not getattr(
                 record, "_access_sanitized", False,
             ):
-                # Uvicorn's five args include client address and full URL.
-                # The correlation boundary provides only a server-owned template.
+                # Uvicorn's five args include client address and full
+                # URL.
+                # The correlation boundary provides only a
+                # server-owned template.
                 args = record.args
                 if isinstance(args, tuple) and len(args) == 5:
                     _, method, _, _, status = args
                     method = str(method).upper()
-                    safe_method = method if method in _HTTP_METHODS else "OTHER"
+                    safe_method = (
+                        method if method in _HTTP_METHODS else "OTHER"
+                    )
                     safe_status = (
-                        status if type(status) is int and 100 <= status < 600 else "other"
+                        status
+                        if type(status) is int and 100 <= status < 600
+                        else "other"
                     )
                     route = _route_var.get() or "<unknown>"
                     record.msg = f"{safe_method} {route} {safe_status}"
@@ -335,8 +352,9 @@ class RedactingFilter(logging.Filter):
                     record.msg = "HTTP access (unclassified)"
                 record.args = ()
                 record._access_sanitized = True
-            # Render parameters together before text redaction. This captures
-            # sensitive values spanning a formatting template and its arguments.
+            # Render parameters together before text redaction. This
+            # captures sensitive values spanning a formatting template
+            # and its arguments.
             if not isinstance(record.msg, str):
                 record.msg = self._redact_value(record.msg)
             record.args = cast(
@@ -347,7 +365,9 @@ class RedactingFilter(logging.Filter):
             record.args = ()
             if record.exc_info:
                 record.exc_text = self._redact_text(
-                    logging.Formatter().formatException(record.exc_info),
+                    logging.Formatter().formatException(
+                        record.exc_info
+                    ),
                 )
                 record.exc_info = None
             elif record.exc_text:
@@ -355,14 +375,17 @@ class RedactingFilter(logging.Filter):
             if record.stack_info:
                 record.stack_info = self._redact_text(record.stack_info)
             for key, value in tuple(record.__dict__.items()):
-                if key in {"msg", "args", "exc_info", "exc_text", "stack_info"}:
+                if key in {
+                    "msg", "args", "exc_info", "exc_text", "stack_info"
+                }:
                     continue
                 if key.lower() in self.SENSITIVE_FIELDS:
                     setattr(record, key, self.MASK)
                 elif isinstance(value, (str, dict, list, tuple)):
                     setattr(record, key, self._redact_value(value))
         except Exception:  # noqa: BLE001
-            # Never emit the failing original or recursively log its credentials.
+            # Never emit the failing original or recursively log its
+            # credentials.
             record.msg = "Log redaction failed"
             record.args = ()
             record.exc_info = None

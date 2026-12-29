@@ -37,13 +37,18 @@ SYSTEM_MANAGED_HUB_LINKS: dict[str, dict[str, object]] = {
 USER_MANAGED_HUB_LINK_CODES: frozenset[str] = frozenset()
 
 
-
 def initial_bank_balance() -> Decimal:
-    """Validate the canonical clean-install amount, never the live balance."""
+    (
+        'Validate the canonical clean-install amount, never the live '
+        'balance.'
+    )
     raw_balance = os.environ.get("BANK_INITIAL_BALANCE_EFHC")
     if raw_balance != str(BANK_BALANCE):
         raise RuntimeError(
-            "BANK_INITIAL_BALANCE_EFHC must equal the canonical D8 initial capitalization"
+            
+                'BANK_INITIAL_BALANCE_EFHC must equal the canonical D8 '
+                'initial capitalization'
+            
         )
     return Decimal(raw_balance)
 

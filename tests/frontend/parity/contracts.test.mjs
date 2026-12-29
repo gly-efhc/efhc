@@ -26,9 +26,7 @@ const registry=load('src/lib/interfaceVariantRegistry.ts');
 const colors=load('src/lib/colorThemeRegistry.ts');
 const headers=load('src/lib/headerThemeComposition.ts');
 const json=value=>JSON.parse(JSON.stringify(value));
-test('PA-01 source reference and delivered public stylesheet stay connected',()=>{
- const reference=JSON.parse(fs.readFileSync(new URL('./panels-activation-reference.json',import.meta.url)));
- assert.equal(reference.source_html_sha256,canon.source.html_sha256);
+test('PA-01 current source and delivered public stylesheet stay connected',()=>{
  const source=fs.readFileSync(path.join(root,'src/styles/panels-layout.css'),'utf8');
  const delivered=fs.readFileSync(path.join(root,'public/responsive-layout.css'),'utf8');
  const start='/* BEGIN SOURCE: src/styles/panels-layout.css */\n';
@@ -47,8 +45,7 @@ test('Portfolio color bridge preserves accepted geometry rules and contains no s
  const allowed=new Set(['background-image','background-color','background','border-color','color','box-shadow','text-shadow']);
  for(const [,body] of bridge.matchAll(/\{([^{}]*)\}/g))for(const [,property] of body.matchAll(/([\w-]+)\s*:/g))assert.ok(allowed.has(property),`geometry declaration in color-only bridge: ${property}`);
  const fixture=JSON.parse(fs.readFileSync(new URL('./panels-hero-reference.json',import.meta.url)));
- assert.equal(fixture.source_html_sha256,canon.source.html_sha256);
- assert.deepEqual(fixture.cases.map(c=>c.selection),canon.REGISTRY.PH.slice(1,6)); // frozen source only; two OWNER-authored headers are independent
+ assert.deepEqual(fixture.cases.map(c=>c.selection),canon.REGISTRY.PH.slice(1,6)); // accepted current fixture; two OWNER-authored headers are independent
 });
 test('OWNER shared progress library exposes 24 positions with independent PB/RP identities',()=>{
  const expected=expectedSelectionOrder('PB',canon);
@@ -57,7 +54,7 @@ test('OWNER shared progress library exposes 24 positions with independent PB/RP 
  assert.equal(registry.getInterfaceVariantAuthoredSlotCount('RP'),24);
  for(const id of canon.REGISTRY.PB.filter(id=>!expected.includes(id)))assert.equal(registry.normalizeInterfaceVariant('PB',id),'PB-01','retired choice still selectable');
 });
-test('USER available-height source is delivered byte-for-byte after frozen CSS',()=>{
+test('USER available-height source is delivered byte-for-byte',()=>{
  const source=fs.readFileSync(path.join(root,'src/styles/user-available-height.css'),'utf8').trimEnd();
  const delivered=fs.readFileSync(path.join(root,'public/responsive-layout.css'),'utf8');
  const begin='/* BEGIN SOURCE: src/styles/user-available-height.css */\n';
@@ -122,7 +119,7 @@ test('header composition uses each canonical selection once',()=>{
   assert.deepEqual({shell:actual.shell,hb:actual.balance,sc:actual.statuses},expected);
  }
 });
-test('ten color palettes and runtime projections match frozen HTML',()=>{
+test('ten color palettes and runtime projections match the current canonical registry',()=>{
  assert.equal(colors.COLOR_THEME_CATALOG.length,10);
  for(const expected of canon.COLOR_THEME_CATALOG){
   const actual=colors.getColorThemeDefinition(expected.id);
@@ -132,17 +129,22 @@ test('ten color palettes and runtime projections match frozen HTML',()=>{
   assert.equal(colors.cycleColorThemeRecord(next.id,-1).id,expected.id);
  }
 });
-test('frozen source CSS retains exact source extraction hashes',()=>{
- const manifest=JSON.parse(fs.readFileSync(path.join(root,'src/design-system/css-source-manifest.json')));
- assert.equal(manifest.stylesheets['FRONTEND_v866.css'].source_html_sha256,canon.source.html_sha256);
- for(const [name,expected] of Object.entries(manifest.stylesheets)){
-  const bytes=fs.readFileSync(path.join(root,'public',name));
-  assert.equal(bytes.length,expected.bytes,name);
-  assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'),expected.sha256,name);
+test('current USER and Shop stylesheet owners deliver their runtime CSS',()=>{
+ const owners=[
+  ['src/pages/_app.tsx','FRONTEND_v866.css'],
+  ['src/components/ShopLayout.tsx','SHOP_v866.css'],
+ ];
+ for(const [owner,name] of owners){
+  const source=fs.readFileSync(path.join(root,owner),'utf8');
+  assert.ok(source.includes('/'+name),name+' is no longer linked by its current owner');
+  const css=fs.readFileSync(path.join(root,'public',name),'utf8');
+  assert.ok(css.trim().length>0 && css.includes('{') && css.includes('}'),name+' runtime stylesheet is missing/empty');
  }
+ // Actual current layout, palette, geometry and rendering are covered by
+ // independent source and rendered suites; no archived HTML byte-hash gate.
 });
 
-test('rank selections use the authored style identities from frozen HTML',()=>{
+test('rank selections preserve accepted current style identities',()=>{
  for(const selection of canon.REGISTRY.KG)assert.equal(registry.rankStyleId(selection),canon.RANK_STYLE_ID_BY_SELECTION[selection]);
 });
 

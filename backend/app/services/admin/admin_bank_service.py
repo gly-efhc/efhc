@@ -26,7 +26,8 @@
 #    (credit/debit, включая бонусный баланс). Никаких прямых UPDATE
 #    балансов.
 # 4) Обычные Admin money operations требуют idempotency_key клиента.
-#    Reversal использует отдельный deterministic business key от source id;
+#    Reversal использует отдельный deterministic business key от source
+# id;
 #    request Idempotency-Key сохраняется как audit attribute.
 # 5) Банк хранит только main (bonus в банке отсутствует).
 # ======================================================================
@@ -100,8 +101,6 @@ def d8(x: Any) -> Decimal:
 # Чтение/инициализация идут через transactions_service,
 # чтобы admin layer не стал вторым money-write источником.
 # ----------------------------------------------------------------------
-
-
 
 
 # ======================================================================
@@ -240,9 +239,7 @@ class BankService:
         RBAC.require_role(admin, AdminRole.SUPERADMIN)
 
         amt = d8(req.amount)
-        message = (
-            f"Минт {format_decimal_str(amt, EFHC_DECIMALS)} EFHC"
-        )
+        message = f"Минт {format_decimal_str(amt, EFHC_DECIMALS)} EFHC"
         notification_id: int | None = None
         try:
             result = await mint_bank_efhc_nocommit(
@@ -265,10 +262,14 @@ class BankService:
                 entity="bank",
                 entity_id=None,
                 details=(
-                    f"amount = {format_decimal_str(amt, EFHC_DECIMALS)}; "
-                    f"ik = {req.idempotency_key}; "
-                    f"ledger = efhc_transfers_log; "
-                    f"reused = {result.detail == 'idempotent'}"
+                    
+                        'amount = '
+                        f"""{format_decimal_str(amt, EFHC_DECIMALS)}"""
+                        '; ik = '
+                        f"""{req.idempotency_key}"""
+                        '; ledger = efhc_transfers_log; reused = '
+                        f"""{result.detail == 'idempotent'}"""
+                    
                 ),
                 required=True,
             )
@@ -353,10 +354,14 @@ class BankService:
                 entity="bank",
                 entity_id=None,
                 details=(
-                    f"amount = {format_decimal_str(amt, EFHC_DECIMALS)}; "
-                    f"ik = {req.idempotency_key}; "
-                    f"ledger = efhc_transfers_log; "
-                    f"reused = {result.detail == 'idempotent'}"
+                    
+                        'amount = '
+                        f"""{format_decimal_str(amt, EFHC_DECIMALS)}"""
+                        '; ik = '
+                        f"""{req.idempotency_key}"""
+                        '; ledger = efhc_transfers_log; reused = '
+                        f"""{result.detail == 'idempotent'}"""
+                    
                 ),
                 required=True,
             )
@@ -409,12 +414,14 @@ class BankService:
         _audit_details_suffix: str | None = None,
         _meta_extra: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
-        """Выполнить ручную корректировку Банк↔Пользователь атомарно.
-
-        Денежная проводка, обязательный ``admin_action_log`` и outbox
-        уведомления записываются одной root transaction. Сетевой Telegram
-        delivery выполняется только после успешного commit.
-        """
+        (
+            'Выполнить ручную корректировку Банк↔Пользователь '
+            'атомарно.\n\n        Денежная проводка, обязательный '
+            '``admin_action_log`` и outbox\n        уведомления '
+            'записываются одной root transaction. Сетевой Telegram\n   '
+            '     delivery выполняется только после успешного commit.\n'
+            '        '
+        )
         RBAC.require_role(admin, AdminRole.MODERATOR)
 
         amt = d8(req.amount)
@@ -502,22 +509,38 @@ class BankService:
                 entity="bank_user_tx",
                 entity_id=global_id,
                 details=(
-                    f"amount = {format_decimal_str(amt, EFHC_DECIMALS)}; "
-                    f"ik = {req.idempotency_key}; "
-                    f"balance_type = {req.balance_type}; "
-                    f"reused = {reused}{details_suffix}"
+                    
+                        'amount = '
+                        f"""{format_decimal_str(amt, EFHC_DECIMALS)}"""
+                        '; ik = '
+                        f"""{req.idempotency_key}"""
+                        '; balance_type = '
+                        f"""{req.balance_type}"""
+                        '; reused = '
+                        f"""{reused}"""
+                        f"""{details_suffix}"""
+                    
                 ),
                 required=True,
             )
 
             if not reused:
                 payload_json = (
-                    f'{{"global_id":"{req.global_id}",'
-                    f'"amount":"{format_decimal_str(amt, EFHC_DECIMALS)}",'
-                    f'"direction":"{req.direction}",'
-                    f'"balance_type":"{req.balance_type}",'
-                    f'"admin_id":{admin.id},'
-                    f'"ik":"{req.idempotency_key}"}}'
+                    
+                        '{"global_id":"'
+                        f"""{req.global_id}"""
+                        '","amount":"'
+                        f"""{format_decimal_str(amt, EFHC_DECIMALS)}"""
+                        '","direction":"'
+                        f"""{req.direction}"""
+                        '","balance_type":"'
+                        f"""{req.balance_type}"""
+                        '","admin_id":'
+                        f"""{admin.id}"""
+                        ',"ik":"'
+                        f"""{req.idempotency_key}"""
+                        '"}'
+                    
                 )
                 notification_id = await AdminNotifier.notify_generic(
                     db,
@@ -542,7 +565,12 @@ class BankService:
                 exc,
             )
             raise ValueError(
-                f"Не удалось выполнить операцию: {type(exc).__name__}: {exc}"
+                
+                    'Не удалось выполнить операцию: '
+                    f"""{type(exc).__name__}"""
+                    ': '
+                    f"""{exc}"""
+                
             ) from exc
 
         if notification_id is not None:
@@ -572,7 +600,9 @@ class BankService:
                 result.user_bonus_balance, EFHC_DECIMALS
             ),
             "bank__main__balance": (
-                format_decimal_str(result.bank__main__balance, EFHC_DECIMALS)
+                format_decimal_str(
+                    result.bank__main__balance, EFHC_DECIMALS
+                )
                 if result.bank__main__balance is not None
                 else None
             ),
@@ -699,7 +729,9 @@ class BankService:
         if not request_idk:
             raise ValueError("IDEMPOTENCY_REQUIRED")
 
-        result: Result = await crud.lock_transfer_for_rollback(db, {"txid": int(transfer_log_id)})
+        result: Result = await crud.lock_transfer_for_rollback(
+            db, {"txid": int(transfer_log_id)}
+        )
         row = result.fetchone()
         if not row:
             raise ValueError("ROLLBACK_ORIGINAL_NOT_FOUND")
@@ -708,7 +740,9 @@ class BankService:
             getattr(row, "system_entity", None) is not None
             or getattr(row, "global_id", None) is None
         ):
-            raise ValueError("ROLLBACK_SOURCE_MUST_BE_USER_SIDE_ADMIN_TRANSFER")
+            raise ValueError(
+                "ROLLBACK_SOURCE_MUST_BE_USER_SIDE_ADMIN_TRANSFER"
+            )
 
         original_meta: dict[str, Any] = {}
         raw_meta = getattr(row, "meta", None)
@@ -731,12 +765,15 @@ class BankService:
             original_reason not in allowed_reasons
             or str(original_meta.get("source") or "")
             != "admin_manual_bank_transfer"
-            or original_meta.get("rollback_of_transfer_log_id") is not None
+            or original_meta.get("rollback_of_transfer_log_id")
+            is not None
             or str(original_meta.get("admin_reason") or "").startswith(
                 "ROLLBACK:"
             )
         ):
-            raise ValueError("ROLLBACK_SOURCE_MUST_BE_ORIGINAL_ADMIN_TRANSFER")
+            raise ValueError(
+                "ROLLBACK_SOURCE_MUST_BE_ORIGINAL_ADMIN_TRANSFER"
+            )
 
         owner_global_id = int(row.global_id)
         direction = str(row.direction)
@@ -745,12 +782,17 @@ class BankService:
         amount = d8(row.amount)
         original_balance_type = str(row.balance_type or "").lower()
         if original_balance_type == "main":
-            canonical_balance_type: Literal["REGULAR", "BONUS"] = "REGULAR"
+            canonical_balance_type: Literal["REGULAR", "BONUS"] = (
+                "REGULAR"
+            )
         elif original_balance_type == "bonus":
             canonical_balance_type = "BONUS"
         else:
             raise ValueError("ROLLBACK_SOURCE_BALANCE_TYPE_INVALID")
-        if balance_type is not None and balance_type != canonical_balance_type:
+        if (
+            balance_type is not None
+            and balance_type != canonical_balance_type
+        ):
             raise ValueError("ROLLBACK_BALANCE_TYPE_CONFLICT")
 
         reverse_direction: Literal["credit", "debit"] = (
@@ -774,18 +816,17 @@ class BankService:
                         existing_meta = parsed
                 except Exception:
                     existing_meta = {}
-            linked = (
-                existing_meta.get("rollback_of_transfer_log_id")
-                == int(transfer_log_id)
-                or str(existing_meta.get("admin_reason") or "").startswith(
-                    f"ROLLBACK:{int(transfer_log_id)}|"
-                )
-            )
+            linked = existing_meta.get(
+                "rollback_of_transfer_log_id"
+            ) == int(transfer_log_id) or str(
+                existing_meta.get("admin_reason") or ""
+            ).startswith(f"ROLLBACK:{int(transfer_log_id)}|")
             payload_matches = (
                 linked
                 and d8(existing.amount) == amount
                 and str(existing.direction) == reverse_direction
-                and str(existing.balance_type).lower() == original_balance_type
+                and str(existing.balance_type).lower()
+                == original_balance_type
             )
             if not payload_matches:
                 raise IdempotencyPayloadConflictError(
@@ -799,8 +840,13 @@ class BankService:
                 entity="bank_user_tx",
                 entity_id=owner_global_id,
                 details=(
-                    f"rollback_transfer_log_id = {int(transfer_log_id)}; "
-                    f"request_ik = {request_idk}; reused = True"
+                    
+                        'rollback_transfer_log_id = '
+                        f"""{int(transfer_log_id)}"""
+                        '; request_ik = '
+                        f"""{request_idk}"""
+                        '; reused = True'
+                    
                 ),
                 required=True,
             )
@@ -859,7 +905,6 @@ class BankService:
         }
 
 
-
 __all__ = [
     "MintBurnRequest",
     "BankUserTransferRequest",
@@ -867,4 +912,3 @@ __all__ = [
     "BankTransferLogEntry",
     "BankService",
 ]
-

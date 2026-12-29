@@ -46,7 +46,9 @@ async def has_vip_nft(
             status_code=500,
             detail="TON_NFT_COLLECTION not configured",
         )
-    ok = await wallet_in_current_vip_registry(db, wallet_address=canonical)
+    ok = await wallet_in_current_vip_registry(
+        db, wallet_address=canonical
+    )
     return {
         "wallet": wallet,
         "collection": collection,

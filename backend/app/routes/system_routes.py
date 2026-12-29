@@ -53,9 +53,7 @@ async def health() -> dict[str, Any]:
 
 def _metrics_token_guard(value: str | None) -> None:
     settings = get_settings()
-    env = str(
-        getattr(settings, "env_normalized", "local") or "local"
-    )
+    env = str(getattr(settings, "env_normalized", "local") or "local")
     expected = str(os.getenv("METRICS_TOKEN", "") or "").strip()
     if env in {"prod", "stage", "staging"} and not expected:
         raise HTTPException(
@@ -73,16 +71,21 @@ async def _detailed_health_guard(
     request: Request,
     db: AsyncSession,
 ) -> None:
-    """Разрешить detailed health только Admin session или metrics token."""
+    (
+        'Разрешить detailed health только Admin session или metrics '
+        'token.'
+    )
 
     metrics_token = request.headers.get("X-Metrics-Token")
     if metrics_token is not None:
         _metrics_token_guard(metrics_token)
         return
-    # Direct calls must honor the same application-scoped dependency override
+    # Direct calls must honor the same application-scoped dependency
+    # override
     # as Depends; isolated TEST preview does not change production RBAC.
     guard = request.app.dependency_overrides.get(
-        require_admin_or_nft_or_key, require_admin_or_nft_or_key,
+        require_admin_or_nft_or_key,
+        require_admin_or_nft_or_key,
     )
     await guard(request, db)
 
@@ -91,7 +94,7 @@ async def _detailed_health_guard(
 async def runtime_metrics(
     x_metrics_token: Annotated[
         str | None,
-        Header(alias='X-Metrics-Token'),
+        Header(alias="X-Metrics-Token"),
     ] = None,
 ) -> dict[str, Any]:
     """Safe bounded HTTP metrics for monitoring collectors."""
@@ -106,7 +109,7 @@ async def runtime_metrics(
 async def deployment_metadata(
     x_metrics_token: Annotated[
         str | None,
-        Header(alias='X-Metrics-Token'),
+        Header(alias="X-Metrics-Token"),
     ] = None,
 ) -> dict[str, Any]:
     """Expose non-secret build provenance and deployment mode."""
@@ -115,8 +118,7 @@ async def deployment_metadata(
     image_ref = str(os.getenv("IMAGE_REFERENCE", "") or "")
     image_digest = str(os.getenv("IMAGE_DIGEST", "") or "")
     immutable = bool(
-        "@sha256:" in image_ref
-        or image_digest.startswith("sha256:")
+        "@sha256:" in image_ref or image_digest.startswith("sha256:")
     )
     return {
         "ok": True,
@@ -125,9 +127,7 @@ async def deployment_metadata(
             "env_normalized",
             "local",
         ),
-        "app_version": str(
-            getattr(settings, "APP_VERSION", "unknown")
-        ),
+        "app_version": str(getattr(settings, "APP_VERSION", "unknown")),
         "build_sha": str(os.getenv("BUILD_SHA", "") or "unknown"),
         "image_immutable": immutable,
         "image_digest_present": bool(image_digest),
@@ -164,7 +164,9 @@ async def health_readiness(
         except Exception:
             row = None
         if row and row[1] is not None:
-            age_sec = max(0.0, utcnow().timestamp() - row[1].timestamp())
+            age_sec = max(
+                0.0, utcnow().timestamp() - row[1].timestamp()
+            )
             watcher_ok = str(row[0] or "") == "ok" and age_sec <= 120
 
     metrics = runtime_observability.snapshot()
@@ -198,7 +200,9 @@ async def health_db(
         await health_service.ping(db)
         out["db"]["ok"] = True
     except Exception:
-        logger.exception("health_db: database availability check failed")
+        logger.exception(
+            "health_db: database availability check failed"
+        )
         out["db"]["error"] = "database_unavailable"
         return out
 
@@ -313,7 +317,9 @@ async def health_runtime(
         await health_service.ping(db)
         out["db"]["ok"] = True
     except Exception:
-        logger.exception("health_runtime: database availability check failed")
+        logger.exception(
+            "health_runtime: database availability check failed"
+        )
         out["db"]["error"] = "database_unavailable"
         return out
 
@@ -335,7 +341,9 @@ async def health_runtime(
     out["watcher"]["status"] = status
     if executed_at is not None:
         ts = executed_at.isoformat()
-        age_sec = max(0.0, utcnow().timestamp() - executed_at.timestamp())
+        age_sec = max(
+            0.0, utcnow().timestamp() - executed_at.timestamp()
+        )
         out["watcher"]["last_heartbeat"] = ts
         out["watcher"]["heartbeat_age_sec"] = round(age_sec, 2)
         out["watcher"]["ok"] = age_sec <= 120.0 and status == "ok"
@@ -347,7 +355,7 @@ async def health_runtime(
 async def cron_tick(
     x_cron_secret: Annotated[
         str | None,
-        Header(alias='X-Cron-Secret'),
+        Header(alias="X-Cron-Secret"),
     ] = None,
 ) -> dict[str, Any]:
     """Один проход планировщика.
@@ -390,21 +398,21 @@ async def telegram_webhook(
     request: Request,
     x_telegram_bot_api_secret_token: Annotated[
         str | None,
-        Header(alias='X-Telegram-Bot-Api-Secret-Token'),
+        Header(alias="X-Telegram-Bot-Api-Secret-Token"),
     ] = None,
     *,
     db: Annotated[AsyncSession, Depends(get_db)],
     x_event_id: Annotated[
         str | None,
-        Header(alias='X-Event-Id'),
+        Header(alias="X-Event-Id"),
     ] = None,
     x_delivery_id: Annotated[
         str | None,
-        Header(alias='X-Delivery-Id'),
+        Header(alias="X-Delivery-Id"),
     ] = None,
     x_update_id: Annotated[
         str | None,
-        Header(alias='X-Telegram-Update-Id'),
+        Header(alias="X-Telegram-Update-Id"),
     ] = None,
 ) -> dict[str, Any]:
     """Единая ручка Telegram Webhook.
@@ -455,9 +463,13 @@ async def telegram_webhook(
         )
 
     try:
-        return await process_verified_update(db, payload=payload, register_event=register_event)
+        return await process_verified_update(
+            db, payload=payload, register_event=register_event
+        )
     except TelegramWebhookUnavailable as exc:
-        raise HTTPException(status_code=503, detail="WEBHOOK_DEDUPE_UNAVAILABLE") from exc
+        raise HTTPException(
+            status_code=503, detail="WEBHOOK_DEDUPE_UNAVAILABLE"
+        ) from exc
 
 
 __all__ = ["router"]

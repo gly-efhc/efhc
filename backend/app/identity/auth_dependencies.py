@@ -71,7 +71,9 @@ async def get_optional_auth_context(
         raise _unauthorized_session()
     try:
         if app_visit:
-            return await service.authenticate(credentials.credentials, record_app_visit=True)
+            return await service.authenticate(
+                credentials.credentials, record_app_visit=True
+            )
         return await service.authenticate(credentials.credentials)
     except (AuthSessionNotActive, InvalidAuthRuntimeInput) as exc:
         raise _unauthorized_session() from exc

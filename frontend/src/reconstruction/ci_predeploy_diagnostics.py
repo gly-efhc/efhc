@@ -1,7 +1,8 @@
-"""Collect independent, nonblocking EFHC Pages diagnostics with genuine tool outputs.
+"""Collect independent EFHC Pages diagnostics with genuine tool outputs.
 
-The public importer contains frontend and Pages tools only. Full backend FAST/FULL
-and private TONConnect workflow coverage are reported as NOT_AVAILABLE, not PASS.
+Explicit full review treats missing required evidence as failure. Native
+PostgreSQL qualification is consumed from exact-source Core CI evidence;
+private acceptance outside this public scope remains NOT_AVAILABLE, not PASS.
 This script never writes the application source and never invokes a shell.
 """
 from __future__ import annotations
@@ -96,12 +97,56 @@ def check(
     return result
 
 
+def native_backend_evidence(path: Path, output: Path) -> dict:
+    """Record an independently verified same-source native full Core CI proof."""
+    result = {
+        'check': 'backend-pytest', 'status': 'FAIL', 'required': True,
+        'command': [], 'duration_sec': 0,
+        'reason': 'Exact native full Core CI evidence is missing or invalid',
+    }
+    try:
+        evidence = json.loads(path.read_text(encoding='utf-8'))
+        job_names = {job['name'] for job in evidence.get('jobs', [])}
+        if (
+            evidence.get('status') == 'PASS'
+            and evidence.get('source_sha') == os.environ.get('GITHUB_SHA')
+            and evidence.get('repository') == os.environ.get('GITHUB_REPOSITORY')
+            and isinstance(evidence.get('run_id'), int)
+            and {
+                'Backend CI / isolated PostgreSQL',
+                'TEST adapter CI / isolated PostgreSQL',
+                'EFHC Core CI gate',
+            }.issubset(job_names)
+        ):
+            result.update({
+                'status': 'PASS', 'reason': 'Verified native disposable PostgreSQL qualification',
+                'native_run_id': evidence['run_id'],
+            })
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    output.mkdir(parents=True, exist_ok=True)
+    (output / 'backend-pytest.log').write_text(
+        json.dumps(result, ensure_ascii=False, indent=2) + '\n',
+        encoding='utf-8',
+    )
+    return result
+
+
+def quality_failed(rows: list[dict]) -> bool:
+    return any(
+        row['status'] in ('FAIL', 'TOOL_ERROR')
+        or (row.get('required', True) and row['status'] != 'PASS')
+        for row in rows
+    )
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument('--phase', choices=('prebuild', 'postbuild'), required=True)
     parser.add_argument('--frontend', type=Path, required=True)
     parser.add_argument('--repo', type=Path, required=True)
     parser.add_argument('--logs', type=Path, required=True)
+    parser.add_argument('--native-evidence', type=Path)
     args = parser.parse_args()
     frontend = args.frontend.resolve()
     repo = args.repo.resolve()
@@ -111,10 +156,14 @@ def main() -> int:
         raise SystemExit('Frontend build directory absent: cannot collect diagnostics')
     results = []
 
-    def run(name, command, cwd=frontend, timeout=180, reason=''):
-        row = check(name, command, cwd, logs, timeout, reason)
+    def record(row):
         results.append(row)
         print('EFHC_QUALITY_CHECK=' + json.dumps(row, ensure_ascii=False, sort_keys=True), flush=True)
+
+    def run(name, command, cwd=frontend, timeout=180, reason='', required=True):
+        row = check(name, command, cwd, logs, timeout, reason)
+        row['required'] = required
+        record(row)
 
     backend = next((p for p in (repo / 'site/backend', repo / 'site/ci/backend', repo / 'backend')
                     if (p / 'app').is_dir()), None)
@@ -129,7 +178,8 @@ def main() -> int:
             ['node', '--test', str(public_suite)] if public_suite.is_file() else None,
             timeout=240, reason='Public TONConnect source guard is missing')
         run('frontend-tonconnect-private-acceptance', None,
-            reason='Private TONConnect updater/ops/workflow acceptance suite is outside public Pages import')
+            reason='Private TONConnect updater/ops/workflow acceptance suite is outside public Pages import',
+            required=False)
         run('npm-dependency-audit', ['npm', 'audit', '--audit-level=high', '--json'], timeout=150)
         pyfiles = sorted(str(p) for p in tools.glob('*.py'))
         scanner = frontend / 'src/reconstruction/ci_predeploy_diagnostics.py'
@@ -165,9 +215,14 @@ def main() -> int:
                 ['pip-audit', '-r', str(lock), '--disable-pip', '--no-deps', '--strict']
                 if lock.exists() else None, cwd=repo, timeout=240,
                 reason='backend/requirements.lock missing')
-            tests = next((p for p in (repo / 'site/tests', repo / 'tests') if p.is_dir()), None)
-            run('backend-pytest', [sys.executable, '-m', 'pytest', '-q', str(tests)] if tests else None,
-                cwd=repo, timeout=360, reason='Backend tests absent; no integration qualification')
+            if args.native_evidence is not None:
+                # Pages has no disposable PostgreSQL. The dedicated native
+                # Core CI owns the real backend and TEST adapter suites.
+                record(native_backend_evidence(args.native_evidence, logs))
+            else:
+                tests = next((p for p in (repo / 'site/tests', repo / 'tests') if p.is_dir()), None)
+                run('backend-pytest', [sys.executable, '-m', 'pytest', '-q', str(tests)] if tests else None,
+                    cwd=repo, timeout=360, reason='Backend tests absent; no integration qualification')
     else:
         for name, filename in (
             ('frontend-performance-budgets', 'budgets.mjs'),
@@ -186,7 +241,7 @@ def main() -> int:
         json.dumps(data, ensure_ascii=False, indent=2) + '\n', encoding='utf-8',
     )
     print('EFHC_QUALITY_PHASE_SUMMARY=' + json.dumps(data['totals'], sort_keys=True))
-    return 1 if any(row['status'] in ('FAIL', 'TOOL_ERROR') for row in results) else 0
+    return 1 if quality_failed(results) else 0
 
 
 if __name__ == '__main__':

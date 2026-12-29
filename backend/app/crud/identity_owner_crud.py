@@ -1,7 +1,9 @@
-"""Persistence primitives for canonical identity owner resolution and replay.
+(
+    'Persistence primitives for canonical identity owner resolution '
+    'and replay.\n\nNo business decisions or transaction lifecycle '
+    'control belong here.\n'
+)
 
-No business decisions or transaction lifecycle control belong here.
-"""
 from __future__ import annotations
 
 from app.models.user_models import User
@@ -26,7 +28,9 @@ async def read_active_owner_global_id(db: AsyncSession, *, gid: int):
     ).scalar_one_or_none()
 
 
-async def lock_financial_owner_row(db: AsyncSession, *, validated_global_id: int):
+async def lock_financial_owner_row(
+    db: AsyncSession, *, validated_global_id: int
+):
     statement = (
         select(User.global_id, User.is_active)
         .where(User.global_id == validated_global_id)
@@ -36,7 +40,9 @@ async def lock_financial_owner_row(db: AsyncSession, *, validated_global_id: int
     return (await db.execute(statement)).first()
 
 
-async def read_verified_telegram_subject_rows(db: AsyncSession, *, gid: int, provider: str):
+async def read_verified_telegram_subject_rows(
+    db: AsyncSession, *, gid: int, provider: str
+):
     return (
         await db.execute(
             text(
@@ -59,7 +65,9 @@ async def read_verified_telegram_subject_rows(db: AsyncSession, *, gid: int, pro
     ).all()
 
 
-async def read_historical_idempotency_row(db: AsyncSession, *, canonical: str, legacy: str | None):
+async def read_historical_idempotency_row(
+    db: AsyncSession, *, canonical: str, legacy: str | None
+):
     return (
         await db.execute(
             text(

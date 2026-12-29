@@ -23,6 +23,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 _settings = get_settings()
 
+
 def _iso(value: Any) -> str:
     if isinstance(value, datetime):
         return value.astimezone(UTC).isoformat()
@@ -68,7 +69,9 @@ def _route_for_reason(reason: str) -> str | None:
     return "/admin/logs"
 
 
-async def read_summary(db: AsyncSession) -> AdminObservabilitySummaryOut:
+async def read_summary(
+    db: AsyncSession,
+) -> AdminObservabilitySummaryOut:
     result = await crud.read_summary(db)
     row: Mapping[str, Any] = dict(result) if result is not None else {}
     metrics = [
@@ -121,8 +124,16 @@ async def read_summary(db: AsyncSession) -> AdminObservabilitySummaryOut:
     )
 
 
-async def read_timeseries(db: AsyncSession, *, metric: MetricName, bucket: Bucket, range_hours: int) -> AdminObservabilityTimeseriesOut:
-    config, rows = await crud.read_timeseries(db, metric=metric, bucket=bucket, range_hours=range_hours)
+async def read_timeseries(
+    db: AsyncSession,
+    *,
+    metric: MetricName,
+    bucket: Bucket,
+    range_hours: int,
+) -> AdminObservabilityTimeseriesOut:
+    config, rows = await crud.read_timeseries(
+        db, metric=metric, bucket=bucket, range_hours=range_hours
+    )
     points = [
         AdminObservabilitySeriesPoint(
             ts=_iso(row[0]),
@@ -143,15 +154,9 @@ async def read_timeseries(db: AsyncSession, *, metric: MetricName, bucket: Bucke
 
 async def read_health() -> AdminObservabilityHealthOut:
     metrics = runtime_observability.snapshot()
-    environment = str(
-        getattr(_settings, "ENV", "dev") or "dev"
-    )
-    image_digest = str(
-        getattr(_settings, "IMAGE_DIGEST", "") or ""
-    )
-    build_sha = str(
-        getattr(_settings, "BUILD_SHA", "") or ""
-    )
+    environment = str(getattr(_settings, "ENV", "dev") or "dev")
+    image_digest = str(getattr(_settings, "IMAGE_DIGEST", "") or "")
+    build_sha = str(getattr(_settings, "BUILD_SHA", "") or "")
     alerts = list(metrics.get("alerts") or [])
     posture = {
         "dependencies": "verified",
@@ -159,14 +164,11 @@ async def read_health() -> AdminObservabilityHealthOut:
         "log_redaction": "verified",
         "rate_limits": "verified",
         "legal_copy": "verified",
-        "request_metrics": (
-            "attention" if alerts else "verified"
-        ),
+        "request_metrics": ("attention" if alerts else "verified"),
     }
     return AdminObservabilityHealthOut(
         ok=not any(
-            item.get("severity") == "critical"
-            for item in alerts
+            item.get("severity") == "critical" for item in alerts
         ),
         generated_at=datetime.now(UTC).isoformat(),
         contracts=[
@@ -198,9 +200,7 @@ async def read_health() -> AdminObservabilityHealthOut:
             "environment": environment,
             "build_sha": build_sha or "unavailable",
             "image_digest": image_digest or "unavailable",
-            "immutability": (
-                "verified" if image_digest else "partial"
-            ),
+            "immutability": ("verified" if image_digest else "partial"),
         },
         request_metrics=metrics,
         alerts=alerts,

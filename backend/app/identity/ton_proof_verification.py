@@ -108,7 +108,10 @@ class VerifiedTonProof:
 
     @property
     def ton_wallet_id(self) -> str:
-        """Вернуть ``ton_wallet_id`` — канонический адрес TON-кошелька."""
+        (
+            'Вернуть ``ton_wallet_id`` — канонический адрес '
+            'TON-кошелька.'
+        )
 
         return str(self.verified_identity.provider_subject)
 

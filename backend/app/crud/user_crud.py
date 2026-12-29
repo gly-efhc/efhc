@@ -94,7 +94,8 @@ async def get_user_by_telegram_subject(
         .join(UserIdentity, UserIdentity.global_id == User.global_id)
         .where(
             UserIdentity.provider == AuthProvider.TELEGRAM.value,
-            UserIdentity.provider_tenant == USER_IDENTITY_DEFAULT_TENANT,
+            UserIdentity.provider_tenant
+            == USER_IDENTITY_DEFAULT_TENANT,
             UserIdentity.provider_subject == str(int(tg_id)),
             UserIdentity.status == "active",
             UserIdentity.is_verified.is_(True),
@@ -113,10 +114,19 @@ async def get_user_by_telegram_subject(
 
 # ======================================================================
 async def set_profile_name_parts(
-    db: AsyncSession, *, global_id: int, first_name: str, last_name: str,
+    db: AsyncSession,
+    *,
+    global_id: int,
+    first_name: str,
+    last_name: str,
 ) -> str | None:
-    """Only the owner's display projection and two editable name fields."""
-    username = " ".join(part for part in (first_name, last_name) if part)
+    (
+        "Only the owner's display projection and two editable name "
+        'fields.'
+    )
+    username = " ".join(
+        part for part in (first_name, last_name) if part
+    )
     patch = {
         "profile_first_name": first_name,
         "profile_last_name": last_name,
@@ -125,42 +135,68 @@ async def set_profile_name_parts(
     stmt = (
         update(User)
         .where(User.global_id == global_id, User.is_active.is_(True))
-        .values(username=username, meta=func.coalesce(User.meta, cast({}, JSONB)).op("||")(cast(patch, JSONB)))
+        .values(
+            username=username,
+            meta=func.coalesce(User.meta, cast({}, JSONB)).op("||")(
+                cast(patch, JSONB)
+            ),
+        )
         .returning(User.username)
     )
     return (await db.execute(stmt)).scalar_one_or_none()
 
 
 async def set_profile_username(
-    db: AsyncSession, *, global_id: int, username: str,
+    db: AsyncSession,
+    *,
+    global_id: int,
+    username: str,
 ) -> str | None:
-    """Compatibility path: retain the editable name, never write a Telegram login."""
+    (
+        'Compatibility path: retain the editable name, never write a '
+        'Telegram login.'
+    )
     first, last = split_display_name(username)
-    # Preserve the prior exact full-name contract even for internal spacing.
-    patch = {"profile_first_name": first, "profile_last_name": last, "profile_name_source": "manual"}
+    # Preserve the prior exact full-name contract even for internal
+    # spacing.
+    patch = {
+        "profile_first_name": first,
+        "profile_last_name": last,
+        "profile_name_source": "manual",
+    }
     stmt = (
         update(User)
         .where(User.global_id == global_id, User.is_active.is_(True))
-        .values(username=username, meta=func.coalesce(User.meta, cast({}, JSONB)).op("||")(cast(patch, JSONB)))
+        .values(
+            username=username,
+            meta=func.coalesce(User.meta, cast({}, JSONB)).op("||")(
+                cast(patch, JSONB)
+            ),
+        )
         .returning(User.username)
     )
     return (await db.execute(stmt)).scalar_one_or_none()
 
 
-async def read_verified_telegram_profile_metadata(db: AsyncSession, *, global_id: int) -> dict | None:
-    return (await db.execute(
-        select(UserIdentity.provider_metadata)
-        .where(
-            UserIdentity.global_id == global_id,
-            UserIdentity.provider == AuthProvider.TELEGRAM.value,
-            UserIdentity.provider_tenant == USER_IDENTITY_DEFAULT_TENANT,
-            UserIdentity.is_verified.is_(True),
-            UserIdentity.status == "active",
-            UserIdentity.verified_at.is_not(None),
+async def read_verified_telegram_profile_metadata(
+    db: AsyncSession, *, global_id: int
+) -> dict | None:
+    return (
+        await db.execute(
+            select(UserIdentity.provider_metadata)
+            .where(
+                UserIdentity.global_id == global_id,
+                UserIdentity.provider == AuthProvider.TELEGRAM.value,
+                UserIdentity.provider_tenant
+                == USER_IDENTITY_DEFAULT_TENANT,
+                UserIdentity.is_verified.is_(True),
+                UserIdentity.status == "active",
+                UserIdentity.verified_at.is_not(None),
+            )
+            .order_by(UserIdentity.is_primary.desc(), UserIdentity.id)
+            .limit(1)
         )
-        .order_by(UserIdentity.is_primary.desc(), UserIdentity.id)
-        .limit(1)
-    )).scalar_one_or_none()
+    ).scalar_one_or_none()
 
 
 # ======================================================================
@@ -184,7 +220,9 @@ async def list_users_cursor(
     after_global_id: int | None = None
     if next_cursor:
         payload = decode_cursor(next_cursor)
-        after_raw = payload.get("after_global_id", payload.get("after_id"))
+        after_raw = payload.get(
+            "after_global_id", payload.get("after_id")
+        )
         if after_raw is not None:
             after_global_id = int(after_raw or 0)
 
@@ -221,14 +259,19 @@ async def list_users_with_wallet_cursor(
     limit: int = 500,
     next_cursor: str | None = None,
 ) -> tuple[list[User], str | None]:
-    """Пользователи с active verified wallet binding, курсор global_id ASC."""
+    (
+        'Пользователи с active verified wallet binding, курсор '
+        'global_id ASC.'
+    )
 
     limit = max(1, min(int(limit), 1000))
 
     after_global_id: int | None = None
     if next_cursor:
         payload = decode_cursor(next_cursor)
-        after_raw = payload.get("after_global_id", payload.get("after_id"))
+        after_raw = payload.get(
+            "after_global_id", payload.get("after_id")
+        )
         if after_raw is not None:
             after_global_id = int(after_raw or 0)
 
@@ -269,14 +312,18 @@ async def count_users_vip(db: AsyncSession) -> int:
 
     val = (
         await db.execute(
-            select(func.count(User.global_id)).where(User.is_vip.is_(True))
+            select(func.count(User.global_id)).where(
+                User.is_vip.is_(True)
+            )
         )
     ).scalar_one() or 0
     return int(val)
 
 
 async def read_user_profile_row(db: AsyncSession, *, global_id: int):
-    SCHEMA = canon_schema(getattr(get_settings(), "DB_SCHEMA_CORE", "efhc_core"))
+    SCHEMA = canon_schema(
+        getattr(get_settings(), "DB_SCHEMA_CORE", "efhc_core")
+    )
     q = text(
         "\n".join(
             [
@@ -284,30 +331,40 @@ async def read_user_profile_row(db: AsyncSession, *, global_id: int):
                 "  u.global_id,",
                 "  u.username,",
                 "  COALESCE(u.is_vip, FALSE) AS is_vip,",
-                "  COALESCE(u.main_balance, 0)::numeric AS main_balance,",
-                "  COALESCE(u.bonus_balance, 0)::numeric AS bonus_balance,",
-                "  COALESCE(u.available_kwh, 0)::numeric AS available_kwh,",
+                (
+                    '  COALESCE(u.main_balance, 0)::numeric AS '
+                    'main_balance,'
+                ),
+                (
+                    '  COALESCE(u.bonus_balance, 0)::numeric AS '
+                    'bonus_balance,'
+                ),
+                (
+                    '  COALESCE(u.available_kwh, 0)::numeric AS '
+                    'available_kwh,'
+                ),
                 "  COALESCE(u.total_generated_kwh, 0)::numeric",
                 "    AS total_generated_kwh,",
-                "  COALESCE(u.meta->>'temporal_energy_enabled','false')='true'",
+                (
+                    "  COALESCE(u.meta->>'temporal_energy_enabled','fal"
+                    "se')='true'"
+                ),
                 f"FROM {SCHEMA}.users u",
                 "WHERE u.global_id = :global_id",
                 "LIMIT 1",
             ]
         )
     )
-    rec = (
-        await db.execute(q, {"global_id": int(global_id)})
-    ).first()
+    rec = (await db.execute(q, {"global_id": int(global_id)})).first()
     return rec
 
 
-async def get_user_by_global_id(db: AsyncSession, *, global_id: int) -> User | None:
+async def get_user_by_global_id(
+    db: AsyncSession, *, global_id: int
+) -> User | None:
     user = (
         await db.execute(
-            select(User).where(
-                User.global_id == int(global_id)
-            )
+            select(User).where(User.global_id == int(global_id))
         )
     ).scalar_one_or_none()
     return user

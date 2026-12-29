@@ -1,13 +1,13 @@
-"""Fail-closed окно первичной исполнимости внешней финансовой операции.
-
-Канон владельца:
-- доверенное время внешней операции обязательно;
-- server first-seen является второй независимой временной границей;
-- первичное изменение денег разрешено только раньше 10 суток;
-- ровно 10 суток и старше — EXPIRED / NO CREDIT;
-- более новое first-seen никогда не «омолаживает» старую операцию;
-- replay/idempotency проверяется только после успешной временной проверки.
-"""
+(
+    'Fail-closed окно первичной исполнимости внешней финансовой '
+    'операции.\n\nКанон владельца:\n- доверенное время внешней '
+    'операции обязательно;\n- server first-seen является второй '
+    'независимой временной границей;\n- первичное изменение денег '
+    'разрешено только раньше 10 суток;\n- ровно 10 суток и старше — '
+    'EXPIRED / NO CREDIT;\n- более новое first-seen никогда не '
+    '«омолаживает» старую операцию;\n- replay/idempotency проверяется '
+    'только после успешной временной проверки.\n'
+)
 
 from __future__ import annotations
 
@@ -25,12 +25,16 @@ FINANCIAL_EXECUTION_WINDOW: Final[timedelta] = timedelta(
 CODE_OK: Final[str] = "FINANCIAL_TIME_OK"
 CODE_TRUSTED_TIME_MISSING: Final[str] = "TRUSTED_OPERATION_TIME_MISSING"
 CODE_FIRST_SEEN_MISSING: Final[str] = "SERVER_FIRST_SEEN_TIME_MISSING"
-CODE_TRUSTED_TIME_FUTURE: Final[str] = "TRUSTED_OPERATION_TIME_IN_FUTURE"
+CODE_TRUSTED_TIME_FUTURE: Final[str] = (
+    "TRUSTED_OPERATION_TIME_IN_FUTURE"
+)
 CODE_FIRST_SEEN_FUTURE: Final[str] = "SERVER_FIRST_SEEN_TIME_IN_FUTURE"
 CODE_FIRST_SEEN_BEFORE_TRUSTED: Final[str] = (
     "SERVER_FIRST_SEEN_BEFORE_TRUSTED_OPERATION"
 )
-CODE_EXECUTION_EXPIRED: Final[str] = "FINANCIAL_EXECUTION_WINDOW_EXPIRED"
+CODE_EXECUTION_EXPIRED: Final[str] = (
+    "FINANCIAL_EXECUTION_WINDOW_EXPIRED"
+)
 CODE_FIRST_SEEN_EXPIRED: Final[str] = "SERVER_FIRST_SEEN_WINDOW_EXPIRED"
 
 
@@ -62,13 +66,22 @@ class FinancialExecutionWindowError(RuntimeError):
 
 
 def _aware_utc(value: datetime | None) -> datetime | None:
-    if value is None or value.tzinfo is None or value.utcoffset() is None:
+    if (
+        value is None
+        or value.tzinfo is None
+        or value.utcoffset() is None
+    ):
         return None
     return value.astimezone(UTC)
 
 
-def trusted_datetime_from_unix(value: int | str | None) -> datetime | None:
-    """Преобразовать trusted unix-time без догадок и локальной timezone."""
+def trusted_datetime_from_unix(
+    value: int | str | None,
+) -> datetime | None:
+    (
+        'Преобразовать trusted unix-time без догадок и локальной '
+        'timezone.'
+    )
     try:
         raw = int(value or 0)
     except (TypeError, ValueError):
@@ -81,7 +94,9 @@ def trusted_datetime_from_unix(value: int | str | None) -> datetime | None:
         return None
 
 
-def replay_retention_deadline(trusted_operation_at: datetime) -> datetime:
+def replay_retention_deadline(
+    trusted_operation_at: datetime,
+) -> datetime:
     """Последний момент, до которого нужен ordinary replay guard."""
     trusted = _aware_utc(trusted_operation_at)
     if trusted is None:
@@ -95,10 +110,17 @@ def validate_external_financial_execution(
     server_first_seen_at: datetime | None,
     now: datetime | None = None,
 ) -> FinancialExecutionDecision:
-    """Проверить двойную временную границу до replay и money mutation."""
-    checked_at = _aware_utc(now) if now is not None else _aware_utc(utcnow())
+    (
+        'Проверить двойную временную границу до replay и money '
+        'mutation.'
+    )
+    checked_at = (
+        _aware_utc(now) if now is not None else _aware_utc(utcnow())
+    )
     if checked_at is None:
-        raise RuntimeError("canonical UTC clock returned naive timestamp")
+        raise RuntimeError(
+            "canonical UTC clock returned naive timestamp"
+        )
 
     trusted = _aware_utc(trusted_operation_at)
     first_seen = _aware_utc(server_first_seen_at)

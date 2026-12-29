@@ -16,12 +16,13 @@ _SECURITY_HEADERS = {
 
 
 class SecurityHeadersMiddleware:
-    """Добавить security headers и ограничить суммарный размер HTTP body.
-
-    Лимит проверяется по фактическому ASGI-потоку тела, а не только по
-    недоверенному ``Content-Length``. Приложение ниже по цепочке не получает
-    тело сверх заданного лимита, включая chunked/streamed запросы.
-    """
+    (
+        'Добавить security headers и ограничить суммарный размер HTTP '
+        'body.\n\n    Лимит проверяется по фактическому ASGI-потоку '
+        'тела, а не только по\n    недоверенному ``Content-Length``. '
+        'Приложение ниже по цепочке не получает\n    тело сверх '
+        'заданного лимита, включая chunked/streamed запросы.\n    '
+    )
 
     def __init__(
         self,
@@ -32,7 +33,9 @@ class SecurityHeadersMiddleware:
     ) -> None:
         self.app = app
         self.environment = str(environment or "local").lower()
-        self.max_request_body_bytes = max(1, int(max_request_body_bytes))
+        self.max_request_body_bytes = max(
+            1, int(max_request_body_bytes)
+        )
 
     async def __call__(
         self,
@@ -45,7 +48,9 @@ class SecurityHeadersMiddleware:
             return
 
         request_headers = Headers(scope=scope)
-        content_length = request_headers.get("content-length", "").strip()
+        content_length = request_headers.get(
+            "content-length", ""
+        ).strip()
         if content_length:
             try:
                 declared_body_bytes = int(content_length)

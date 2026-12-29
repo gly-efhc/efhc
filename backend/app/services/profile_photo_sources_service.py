@@ -31,7 +31,9 @@ def _safe_avatar_url(value: object) -> str | None:
     return candidate
 
 
-async def get_photo_sources(db: AsyncSession, *, global_id: int) -> ProfilePhotoSourcesResponse:
+async def get_photo_sources(
+    db: AsyncSession, *, global_id: int
+) -> ProfilePhotoSourcesResponse:
     rows = await read_verified_photo_identities(db, global_id=global_id)
     by_provider: dict[str, ProfilePhotoSourceResponse] = {}
     for identity in rows:
@@ -50,4 +52,6 @@ async def get_photo_sources(db: AsyncSession, *, global_id: int) -> ProfilePhoto
             is_primary=bool(identity.is_primary),
         )
 
-    return ProfilePhotoSourcesResponse(items=tuple(by_provider.values()))
+    return ProfilePhotoSourcesResponse(
+        items=tuple(by_provider.values())
+    )

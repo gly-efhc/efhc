@@ -80,7 +80,8 @@ async def get_summary(
 
     try:
         if global_id is not None:
-            from app.services.admin.admin_referral_scope_service import (
+            from app.services.admin.\
+                admin_referral_scope_service import (
                 selected_referral_summary,
             )
 

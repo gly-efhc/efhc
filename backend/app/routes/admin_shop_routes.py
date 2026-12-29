@@ -77,9 +77,7 @@ def _order_to_out(order: Any) -> AdminOrderOut:
         status=str(getattr(order, "status", "")),
         type=str(getattr(order, "type", "")),
         item_code=str(extra.get("sku") or "") or None,
-        payment_method=(
-            str(extra.get("payment_method") or "") or None
-        ),
+        payment_method=(str(extra.get("payment_method") or "") or None),
         quantity_efhc=(
             str(order.quantity_efhc)
             if getattr(order, "quantity_efhc", None) is not None
@@ -138,9 +136,7 @@ async def admin_orders(
                 status=status,
                 item_type=item_type,
                 global_id=(
-                    int(global_id)
-                    if global_id is not None
-                    else None
+                    int(global_id) if global_id is not None else None
                 ),
             ),
         )
@@ -157,7 +153,10 @@ async def admin_shop_order_status_counters(
     db: Annotated[AsyncSession, Depends(get_db)],
     _auth: Annotated[Any, Depends(require_admin)],
 ) -> dict[str, Any]:
-    """Глобальный Shop dashboard по всем заказам, а не только UI-странице."""
+    (
+        'Глобальный Shop dashboard по всем заказам, а не только '
+        'UI-странице.'
+    )
     try:
         return cast(
             dict[str, Any],
@@ -192,7 +191,9 @@ async def admin_force_fulfill_shop_order(
         )
     except ValueError as e:
         status_code = 404 if str(e) == "ORDER_NOT_FOUND" else 409
-        raise HTTPException(status_code=status_code, detail=str(e)) from e
+        raise HTTPException(
+            status_code=status_code, detail=str(e)
+        ) from e
     except Exception:
         logger.exception("force fulfill failed")
         raise HTTPException(
@@ -228,7 +229,9 @@ async def admin_vip_nft_requests(
 @router.get(
     "/vip-numbers/owned",
     response_model=AdminOwnedVipNumbersOut,
-    responses={503: {"description": "Current VIP ownership unavailable"}},
+    responses={
+        503: {"description": "Current VIP ownership unavailable"}
+    },
 )
 async def admin_owned_vip_numbers(
     global_id: ApiExternalGlobalId,
@@ -238,10 +241,13 @@ async def admin_owned_vip_numbers(
 ) -> AdminOwnedVipNumbersOut:
     """Read the complete verified VIP number set for one Global ID."""
     try:
-        numbers = await NftCheckService.read_owned_vip_numbers(db, int(global_id))
+        numbers = await NftCheckService.read_owned_vip_numbers(
+            db, int(global_id)
+        )
     except NftCheckError:
         raise HTTPException(
-            status_code=503, detail="VIP_NUMBER_OWNERSHIP_UNAVAILABLE",
+            status_code=503,
+            detail="VIP_NUMBER_OWNERSHIP_UNAVAILABLE",
             headers={"Cache-Control": "no-store"},
         ) from None
     response.headers["Cache-Control"] = "no-store"
@@ -272,7 +278,9 @@ async def admin_vip_nft_request_decision(
     except ValueError as exc:
         code = str(exc)
         http_status = 404 if code == "NFT_REQUEST_NOT_FOUND" else 409
-        raise HTTPException(status_code=http_status, detail=code) from exc
+        raise HTTPException(
+            status_code=http_status, detail=code
+        ) from exc
 
 
 @router.get("/vip-numbers/occupied", response_model=list[str])
@@ -418,7 +426,8 @@ async def admin_set_shop_item_status(
 
 # Маршрут совместимости: отдельный редактор цены больше не нужен.
 # Канонический Admin Shop Editor использует /items/upsert; этот маршрут
-# сохранён для старых операторских интеграций и делегирует тому же Shop-хранилищу.
+# сохранён для старых операторских интеграций и делегирует тому же
+# Shop-хранилищу.
 @router.post("/items/set-price")
 async def admin_set_item_price(
     payload: SetPriceIn,

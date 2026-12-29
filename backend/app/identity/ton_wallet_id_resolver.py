@@ -40,7 +40,10 @@ class CanonicalTonWalletId:
 
     @property
     def ton_wallet_id(self) -> str:
-        """Вернуть канонический ``ton_wallet_id`` — адрес TON-кошелька."""
+        (
+            'Вернуть канонический ``ton_wallet_id`` — адрес '
+            'TON-кошелька.'
+        )
 
         return self.raw
 
@@ -53,7 +56,10 @@ class CanonicalTonWalletId:
 
 
 class CanonicalTonWalletIdResolver:
-    """Преобразовать допустимые TON-адреса в единый ``ton_wallet_id``."""
+    (
+        'Преобразовать допустимые TON-адреса в единый '
+        '``ton_wallet_id``.'
+    )
 
     def resolve(self, value: object) -> CanonicalTonWalletId:
         try:
@@ -68,8 +74,13 @@ class CanonicalTonWalletIdResolver:
         )
 
 
-def resolve_canonical_ton_wallet_id(value: object) -> CanonicalTonWalletId:
-    """Функциональная boundary для canonical TON wallet-id resolution."""
+def resolve_canonical_ton_wallet_id(
+    value: object,
+) -> CanonicalTonWalletId:
+    (
+        'Функциональная boundary для canonical TON wallet-id '
+        'resolution.'
+    )
 
     return CanonicalTonWalletIdResolver().resolve(value)
 

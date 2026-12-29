@@ -72,27 +72,43 @@ from fastapi import (
 def _global_id_db(global_id: str) -> int:
     return cast(int, global_id_to_database(parse_global_id(global_id)))
 
+
 def _owner_global_id(owner: FinancialReadOwner) -> str:
     return str(global_id_from_database(owner.global_id))
+
 
 def _handoff_base_url() -> str:
     return trusted_shop_url()
 
 
-def _decode_shop_operation(token: str, *, origin: str | None = None,
-                           allow_scope: bool = False, require_origin: bool = False) -> dict:
+def _decode_shop_operation(
+    token: str,
+    *,
+    origin: str | None = None,
+    allow_scope: bool = False,
+    require_origin: bool = False,
+) -> dict:
     try:
         return decode_shop_credential(
-            token, origin=origin, allow_scope=allow_scope, require_origin=require_origin,
+            token,
+            origin=origin,
+            allow_scope=allow_scope,
+            require_origin=require_origin,
         )
     except ShopSessionError as exc:
-        raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
+        raise HTTPException(
+            status_code=exc.status_code, detail=exc.detail
+        ) from exc
+
 
 async def _resolve_handoff_owner(db, claims: dict) -> str:
     try:
         return await resolve_handoff_owner(db, claims)
     except HubShopUseCaseError as exc:
-        raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
+        raise HTTPException(
+            status_code=exc.status_code, detail=exc.detail
+        ) from exc
+
 
 def _build_flow_truth(
     *,
@@ -110,7 +126,12 @@ def _build_flow_truth(
     if wallet_sync_required:
         blocker_codes.append("wallet_sync_required")
 
-    next_step: Literal["connect_handoff", "sync_wallet", "resume_intent", "create_intent"] = "create_intent"
+    next_step: Literal[
+        "connect_handoff",
+        "sync_wallet",
+        "resume_intent",
+        "create_intent",
+    ] = "create_intent"
     product_state = "created"
     next_action = "open_browser_shop"
     return_path = "web_profile"
@@ -180,6 +201,7 @@ def _build_flow_truth(
         blocker_codes=blocker_codes,
     )
 
+
 def _append_token(base_url: str, token: str) -> str:
     """Добавить handoff bearer только во fragment URL.
 
@@ -200,11 +222,13 @@ def _append_token(base_url: str, token: str) -> str:
         )
     )
 
+
 def _bot_open_url() -> str | None:
     uname = str(os.getenv("BOT_USERNAME") or "").strip().lstrip("@")
     if not uname:
         return None
     return f"https://t.me/{uname}"
+
 
 def _telegram_sync_url() -> str | None:
     uname = str(os.getenv("BOT_USERNAME") or "").strip().lstrip("@")
@@ -212,11 +236,13 @@ def _telegram_sync_url() -> str | None:
         return None
     return f"https://t.me/{uname}?start=browser_shop_sync"
 
+
 def _wallet_sync_url() -> str | None:
     uname = str(os.getenv("BOT_USERNAME") or "").strip().lstrip("@")
     if not uname:
         return None
     return f"https://t.me/{uname}?start=browser_shop_wallet"
+
 
 async def create_efhc_handoff_dependency(
     owner: Annotated[
@@ -237,18 +263,26 @@ async def create_efhc_handoff_dependency(
     expires = utcnow() + timedelta(seconds=ttl)
     try:
         token = await issue_shop_handoff(
-            context, owner=_owner_global_id(owner), destination=base_url,
+            context,
+            owner=_owner_global_id(owner),
+            destination=base_url,
             ttl=timedelta(seconds=ttl),
         )
     except ShopSessionError as exc:
-        raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
+        raise HTTPException(
+            status_code=exc.status_code, detail=exc.detail
+        ) from exc
     return HubEfhcHandoffOut(
         redirect_url=_append_token(base_url, token),
         expires_at=expires,
     )
 
+
 async def _browser_shop_bootstrap(
-    token: str | None = None, *, origin: str | None = None, allow_scope: bool = False,
+    token: str | None = None,
+    *,
+    origin: str | None = None,
+    allow_scope: bool = False,
 ) -> BrowserShopBootstrapOut:
     if not token:
         flow_truth = _build_flow_truth(
@@ -274,7 +308,9 @@ async def _browser_shop_bootstrap(
             active_payment=None,
         )
 
-    payload = _decode_shop_operation(str(token), origin=origin, allow_scope=allow_scope)
+    payload = _decode_shop_operation(
+        str(token), origin=origin, allow_scope=allow_scope
+    )
 
     async with new_session() as db:
         global_id = await _resolve_handoff_owner(db, payload)
@@ -333,6 +369,7 @@ async def _browser_shop_bootstrap(
         active_payment=active_payment,
     )
 
+
 async def _browser_shop_catalog() -> BrowserShopCatalogOut:
     async with new_session() as db:
         svc = ShopFacade(db)
@@ -363,9 +400,13 @@ async def _browser_shop_catalog() -> BrowserShopCatalogOut:
 
     return BrowserShopCatalogOut(items=items)
 
+
 async def _browser_shop_create_intent(
-    payload: BrowserShopCreateIntentIn, *, origin: str | None = None,
-    credential_header: str | None = None, allow_scope: bool = False,
+    payload: BrowserShopCreateIntentIn,
+    *,
+    origin: str | None = None,
+    credential_header: str | None = None,
+    allow_scope: bool = False,
 ) -> BrowserShopCreateIntentOut:
     token = str(payload.token or "").strip()
     if not token:
@@ -375,10 +416,15 @@ async def _browser_shop_create_intent(
         )
 
     claims = _decode_shop_operation(
-        token, origin=origin, allow_scope=allow_scope, require_origin=True,
+        token,
+        origin=origin,
+        allow_scope=allow_scope,
+        require_origin=True,
     )
     if is_shop_session_claims(claims) and credential_header != token:
-        raise HTTPException(status_code=401, detail="SHOP_SESSION_INVALID")
+        raise HTTPException(
+            status_code=401, detail="SHOP_SESSION_INVALID"
+        )
 
     pay_method = str(payload.pay_method or "").upper()
     if pay_method not in {"TON", "USDT"}:
@@ -410,17 +456,28 @@ async def _browser_shop_create_intent(
 
     try:
         return await create_browser_shop_order(
-            claims=claims, sku=sku, pay_method=pay_method,
-            client_nonce=client_nonce, order_payload=order_payload,
+            claims=claims,
+            sku=sku,
+            pay_method=pay_method,
+            client_nonce=client_nonce,
+            order_payload=order_payload,
         )
     except HubShopUseCaseError as exc:
-        raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
+        raise HTTPException(
+            status_code=exc.status_code, detail=exc.detail
+        ) from exc
+
 
 async def _browser_shop_intent_status(
     token: str,
-    intent_id: int, *, origin: str | None = None, allow_scope: bool = False,
+    intent_id: int,
+    *,
+    origin: str | None = None,
+    allow_scope: bool = False,
 ) -> PaymentIntentStatusOut:
-    claims = _decode_shop_operation(str(token), origin=origin, allow_scope=allow_scope)
+    claims = _decode_shop_operation(
+        str(token), origin=origin, allow_scope=allow_scope
+    )
     async with new_session() as db:
         global_id = await _resolve_handoff_owner(db, claims)
         row = await get_intent_status_for_user(

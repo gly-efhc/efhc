@@ -64,8 +64,16 @@ from fastapi.responses import JSONResponse, Response, StreamingResponse
 
 router = APIRouter(prefix="/profile", tags=["profile-history"])
 
-HistoryCategory = Literal["all", "purchases", "exchange", "withdraw", "bonuses", "panels"]
-_WITHDRAW_EXPORT_HEADERS = ["request_id", "created_at", "amount_efhc", "recipient_address", "status"]
+HistoryCategory = Literal[
+    "all", "purchases", "exchange", "withdraw", "bonuses", "panels"
+]
+_WITHDRAW_EXPORT_HEADERS = [
+    "request_id",
+    "created_at",
+    "amount_efhc",
+    "recipient_address",
+    "status",
+]
 
 _EXPORT_HEADERS = [
     "occurred_at",
@@ -93,7 +101,9 @@ def _wire_item(item: ProfileHistoryRecord) -> ProfileHistoryItemOut:
         source=item.source,
         kind=item.kind,
         occurred_at=item.occurred_at.astimezone(UTC).isoformat(),
-        executed_at=item.executed_at.astimezone(UTC).isoformat() if item.executed_at is not None else None,
+        executed_at=item.executed_at.astimezone(UTC).isoformat()
+        if item.executed_at is not None
+        else None,
         panel_public_id=item.panel_public_id,
         status=item.status,
         direction=item.direction,
@@ -108,7 +118,10 @@ def _wire_item(item: ProfileHistoryRecord) -> ProfileHistoryItemOut:
 @router.get(
     "/history",
     response_model=ProfileHistoryPageOut,
-    summary="Единая история профиля: ровно один keyset stream по 50 операций",
+    summary=(
+        'Единая история профиля: ровно один keyset stream по 50 '
+        'операций'
+    ),
 )
 async def profile_history(
     cursor: Annotated[str | None, Query()] = None,
@@ -149,8 +162,10 @@ _SIGNED_D8_RE = re.compile(r"-?[0-9]+(?:\.[0-9]{1,8})?\Z")
 
 def _csv_safe(value: object, *, amount: bool = False) -> str:
     raw = "" if value is None else str(value)
-    # Financial D8 values are legitimate signed decimals, not CSV formulas.
-    # Keep them byte-for-byte; escape untrusted text and malformed amounts.
+    # Financial D8 values are legitimate signed decimals, not CSV
+    # formulas.
+    # Keep them byte-for-byte; escape untrusted text and malformed
+    # amounts.
     if amount and _SIGNED_D8_RE.fullmatch(raw):
         return raw
     if raw.lstrip().startswith(("=", "+", "-", "@")):
@@ -158,7 +173,9 @@ def _csv_safe(value: object, *, amount: bool = False) -> str:
     return raw
 
 
-def _row_values(item: ProfileHistoryRecord, category: HistoryCategory) -> list[str]:
+def _row_values(
+    item: ProfileHistoryRecord, category: HistoryCategory
+) -> list[str]:
     if category == "withdraw":
         return [
             str(item.id),
@@ -204,7 +221,9 @@ async def _history_batches(
         batch = [
             [
                 _csv_safe(value, amount=index in amount_columns)
-                for index, value in enumerate(_row_values(item, category))
+                for index, value in enumerate(
+                    _row_values(item, category)
+                )
             ]
             for item in page.items
         ]
@@ -222,7 +241,6 @@ async def _history_batches(
         cursor = next_cursor
 
 
-
 def _make_temp_path(suffix: str) -> Path:
     fd, name = tempfile.mkstemp(prefix="efhc_history_", suffix=suffix)
     os.close(fd)
@@ -232,7 +250,11 @@ def _make_temp_path(suffix: str) -> Path:
 def _write_csv_header(path: Path, category: HistoryCategory) -> None:
     with path.open("w", encoding="utf-8-sig", newline="") as handle:
         writer = csv.writer(handle, lineterminator="\r\n")
-        writer.writerow(_WITHDRAW_EXPORT_HEADERS if category == "withdraw" else _EXPORT_HEADERS)
+        writer.writerow(
+            _WITHDRAW_EXPORT_HEADERS
+            if category == "withdraw"
+            else _EXPORT_HEADERS
+        )
 
 
 def _append_csv_batch(path: Path, batch: list[list[str]]) -> None:
@@ -241,15 +263,23 @@ def _append_csv_batch(path: Path, batch: list[list[str]]) -> None:
         writer.writerows(batch)
 
 
-async def _build_csv_export(global_id: int, category: HistoryCategory) -> Path:
+async def _build_csv_export(
+    global_id: int, category: HistoryCategory
+) -> Path:
     path: Path | None = None
     async with _EXPORT_CONCURRENCY:
         try:
             async with asyncio.timeout(_EXPORT_TIMEOUT_SEC):
                 path = await asyncio.to_thread(_make_temp_path, ".csv")
-                await asyncio.to_thread(_write_csv_header, path, category)
-                async for batch in _history_batches(global_id, category):
-                    await asyncio.to_thread(_append_csv_batch, path, batch)
+                await asyncio.to_thread(
+                    _write_csv_header, path, category
+                )
+                async for batch in _history_batches(
+                    global_id, category
+                ):
+                    await asyncio.to_thread(
+                        _append_csv_batch, path, batch
+                    )
                     if path.stat().st_size > MAX_EXPORT_BYTES:
                         raise ExportTooLarge("JOURNAL_EXPORT_TOO_LARGE")
                 return path
@@ -259,17 +289,23 @@ async def _build_csv_export(global_id: int, category: HistoryCategory) -> Path:
             raise
 
 
-@router.get("/history/export.csv", summary="CSV export общей истории профиля")
+@router.get(
+    "/history/export.csv", summary="CSV export общей истории профиля"
+)
 async def profile_history_csv(
-    category: Annotated[HistoryCategory, Query()] = 'all',
+    category: Annotated[HistoryCategory, Query()] = "all",
     *,
     owner: Annotated[
         FinancialReadOwner,
         Depends(get_financial_read_owner),
     ],
 ) -> StreamingResponse:
-    file, claim = await _prepare_profile_file(owner.global_id, category, "csv")
-    return await _profile_file_response(file, claim, lambda: file.path.unlink(missing_ok=True))
+    file, claim = await _prepare_profile_file(
+        owner.global_id, category, "csv"
+    )
+    return await _profile_file_response(
+        file, claim, lambda: file.path.unlink(missing_ok=True)
+    )
 
 
 def _create_xlsx_book(category: HistoryCategory) -> tuple[Any, Any]:
@@ -279,7 +315,11 @@ def _create_xlsx_book(category: HistoryCategory) -> tuple[Any, Any]:
         raise RuntimeError("XLSX_EXPORT_UNAVAILABLE") from exc
     workbook = Workbook(write_only=True)
     sheet = workbook.create_sheet("Operations")
-    sheet.append(_WITHDRAW_EXPORT_HEADERS if category == "withdraw" else _EXPORT_HEADERS)
+    sheet.append(
+        _WITHDRAW_EXPORT_HEADERS
+        if category == "withdraw"
+        else _EXPORT_HEADERS
+    )
     return workbook, sheet
 
 
@@ -288,14 +328,20 @@ def _append_xlsx_batch(sheet: Any, batch: list[list[str]]) -> None:
         sheet.append(row)
 
 
-async def _build_xlsx_export(global_id: int, category: HistoryCategory) -> Path:
+async def _build_xlsx_export(
+    global_id: int, category: HistoryCategory
+) -> Path:
     path: Path | None = None
     async with _EXPORT_CONCURRENCY:
         try:
             async with asyncio.timeout(_EXPORT_TIMEOUT_SEC):
                 path = await asyncio.to_thread(_make_temp_path, ".xlsx")
-                workbook, sheet = await asyncio.to_thread(_create_xlsx_book, category)
-                async for batch in _history_batches(global_id, category):
+                workbook, sheet = await asyncio.to_thread(
+                    _create_xlsx_book, category
+                )
+                async for batch in _history_batches(
+                    global_id, category
+                ):
                     await asyncio.to_thread(
                         _append_xlsx_batch,
                         sheet,
@@ -309,54 +355,94 @@ async def _build_xlsx_export(global_id: int, category: HistoryCategory) -> Path:
             raise
 
 
-@router.get("/history/export.xlsx", summary="XLSX export общей истории профиля")
+@router.get(
+    "/history/export.xlsx", summary="XLSX export общей истории профиля"
+)
 async def profile_history_xlsx(
-    category: Annotated[HistoryCategory, Query()] = 'all',
+    category: Annotated[HistoryCategory, Query()] = "all",
     *,
     owner: Annotated[
         FinancialReadOwner,
         Depends(get_financial_read_owner),
     ],
 ) -> StreamingResponse:
-    file, claim = await _prepare_profile_file(owner.global_id, category, "xlsx")
+    file, claim = await _prepare_profile_file(
+        owner.global_id, category, "xlsx"
+    )
     return await _profile_file_response(file, claim, file.path.unlink)
 
+
 _PROFILE_EXPORT_DOWNLOADS = ProfileExportDownloadStore()
-_XLSX_MEDIA_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+_XLSX_MEDIA_TYPE = (
+    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+)
 
 
-async def _prepare_profile_file(global_id: int, category: HistoryCategory,
-                                export_format: Literal["csv", "xlsx"], *, paid_confirmed: bool = False,
-                                request_key: str | None = None) -> tuple[ExportFile, ExportClaim]:
+async def _prepare_profile_file(
+    global_id: int,
+    category: HistoryCategory,
+    export_format: Literal["csv", "xlsx"],
+    *,
+    paid_confirmed: bool = False,
+    request_key: str | None = None,
+) -> tuple[ExportFile, ExportClaim]:
     if _USER_PREPARE_GATE.locked():
-        raise HTTPException(status_code=429, detail="JOURNAL_EXPORT_BUSY")
+        raise HTTPException(
+            status_code=429, detail="JOURNAL_EXPORT_BUSY"
+        )
     async with _USER_PREPARE_GATE:
         return await _prepare_claimed_profile_file(
-            global_id, category, export_format, paid_confirmed=paid_confirmed, request_key=request_key,
+            global_id,
+            category,
+            export_format,
+            paid_confirmed=paid_confirmed,
+            request_key=request_key,
         )
 
 
-async def _prepare_claimed_profile_file(global_id: int, category: HistoryCategory,
-                                export_format: Literal["csv", "xlsx"], *, paid_confirmed: bool = False,
-                                request_key: str | None = None) -> tuple[ExportFile, ExportClaim]:
+async def _prepare_claimed_profile_file(
+    global_id: int,
+    category: HistoryCategory,
+    export_format: Literal["csv", "xlsx"],
+    *,
+    paid_confirmed: bool = False,
+    request_key: str | None = None,
+) -> tuple[ExportFile, ExportClaim]:
     try:
-        claim = await claim_user_export(global_id, paid_confirmed=paid_confirmed, request_key=request_key)
+        claim = await claim_user_export(
+            global_id,
+            paid_confirmed=paid_confirmed,
+            request_key=request_key,
+        )
     except ExportPaymentRequired as exc:
-        raise HTTPException(status_code=402, detail={
-            "code": "JOURNAL_EXPORT_PAYMENT_REQUIRED", "amount_efhc": "1.00000000",
-            "next_free_at": exc.next_free_at.isoformat(),
-        }) from exc
+        raise HTTPException(
+            status_code=402,
+            detail={
+                "code": "JOURNAL_EXPORT_PAYMENT_REQUIRED",
+                "amount_efhc": "1.00000000",
+                "next_free_at": exc.next_free_at.isoformat(),
+            },
+        ) from exc
     except ExportFundsUnavailable as exc:
-        raise HTTPException(status_code=409, detail="JOURNAL_EXPORT_INSUFFICIENT_FUNDS") from exc
+        raise HTTPException(
+            status_code=409, detail="JOURNAL_EXPORT_INSUFFICIENT_FUNDS"
+        ) from exc
     except ExportBusy as exc:
         raise HTTPException(status_code=429, detail=str(exc)) from exc
     path: Path | None = None
     try:
-        path = await (_build_csv_export(global_id, category)
-                      if export_format == "csv" else _build_xlsx_export(global_id, category))
+        path = await (
+            _build_csv_export(global_id, category)
+            if export_format == "csv"
+            else _build_xlsx_export(global_id, category)
+        )
         day = datetime.now(UTC).date().isoformat()
         filename = f"EFHC_{category}_{day}.{export_format}"
-        media_type = "text/csv; charset=utf-8" if export_format == "csv" else _XLSX_MEDIA_TYPE
+        media_type = (
+            "text/csv; charset=utf-8"
+            if export_format == "csv"
+            else _XLSX_MEDIA_TYPE
+        )
         file = await prepare_delivery_file(path, filename, media_type)
         return file, claim
     except BaseException as exc:
@@ -364,15 +450,23 @@ async def _prepare_claimed_profile_file(global_id: int, category: HistoryCategor
             path.unlink(missing_ok=True)
         await transition_export_claim(claim, "pending", "rejected")
         if isinstance(exc, ExportTooLarge):
-            raise HTTPException(status_code=413, detail="JOURNAL_EXPORT_TOO_LARGE") from exc
+            raise HTTPException(
+                status_code=413, detail="JOURNAL_EXPORT_TOO_LARGE"
+            ) from exc
         if isinstance(exc, asyncio.CancelledError):
             raise
-        raise HTTPException(status_code=503, detail="PROFILE_HISTORY_EXPORT_UNAVAILABLE") from exc
+        raise HTTPException(
+            status_code=503, detail="PROFILE_HISTORY_EXPORT_UNAVAILABLE"
+        ) from exc
 
 
 def _profile_headers(file: ExportFile) -> dict[str, str]:
     return {
-        "Content-Disposition": f'attachment; filename="{file.filename}"',
+        "Content-Disposition": (
+            'attachment; filename="'
+            f"""{file.filename}"""
+            '"'
+        ),
         "Content-Length": str(file.path.stat().st_size),
         "Content-Type": file.media_type,
         "Cache-Control": "private, no-store",
@@ -383,37 +477,52 @@ def _profile_headers(file: ExportFile) -> dict[str, str]:
     }
 
 
-async def _profile_file_response(file: ExportFile, claim: ExportClaim, cleanup: Callable[[], None]) -> StreamingResponse:
+async def _profile_file_response(
+    file: ExportFile, claim: ExportClaim, cleanup: Callable[[], None]
+) -> StreamingResponse:
     try:
         headers = _profile_headers(file)
         handle = file.path.open("rb")
     except FileNotFoundError as exc:
         cleanup()
         await transition_export_claim(claim, "pending", "rejected")
-        raise HTTPException(status_code=404, detail="PROFILE_HISTORY_DOWNLOAD_UNAVAILABLE") from exc
+        raise HTTPException(
+            status_code=404,
+            detail="PROFILE_HISTORY_DOWNLOAD_UNAVAILABLE",
+        ) from exc
     if not await transition_export_claim(claim, "pending", "sending"):
         handle.close()
         cleanup()
-        raise HTTPException(status_code=429, detail="JOURNAL_EXPORT_BUSY")
+        raise HTTPException(
+            status_code=429, detail="JOURNAL_EXPORT_BUSY"
+        )
 
     async def stream() -> AsyncIterator[bytes]:
         complete = False
         try:
             async with asyncio.timeout(240):
-                while chunk := await asyncio.to_thread(handle.read, 65536):
+                while chunk := await asyncio.to_thread(
+                    handle.read, 65536
+                ):
                     yield chunk
                 complete = True
         finally:
             handle.close()
             cleanup()
-            # A cancelled transfer does not consume the quota; an ambiguous
+            # A cancelled transfer does not consume the quota; an
+            # ambiguous
             # process crash leaves sending state, never a false success.
-            await transition_export_claim(claim, "sending", "sent" if complete else "rejected")
+            await transition_export_claim(
+                claim, "sending", "sent" if complete else "rejected"
+            )
 
     return StreamingResponse(stream(), headers=headers)
 
 
-@router.get("/history/export-policy", summary="Read USER export price and next free date")
+@router.get(
+    "/history/export-policy",
+    summary="Read USER export price and next free date",
+)
 async def profile_history_export_policy(
     owner: Annotated[
         FinancialReadOwner,
@@ -421,19 +530,28 @@ async def profile_history_export_policy(
     ],
 ) -> JSONResponse:
     free, next_free = await read_export_policy(owner.global_id)
-    return JSONResponse({
-        "free": free, "amount_efhc": "0.00000000" if free else "1.00000000",
-        "next_free_at": next_free.isoformat() if next_free else None,
-    }, headers={"Cache-Control": "private, no-store"})
+    return JSONResponse(
+        {
+            "free": free,
+            "amount_efhc": "0.00000000" if free else "1.00000000",
+            "next_free_at": next_free.isoformat()
+            if next_free
+            else None,
+        },
+        headers={"Cache-Control": "private, no-store"},
+    )
 
 
-@router.post("/history/export-ticket", summary="Prepare one private profile history download")
+@router.post(
+    "/history/export-ticket",
+    summary="Prepare one private profile history download",
+)
 async def profile_history_export_ticket(
     export_format: Annotated[
         Literal["csv", "xlsx"],
-        Query(alias='format'),
+        Query(alias="format"),
     ],
-    category: Annotated[HistoryCategory, Query()] = 'all',
+    category: Annotated[HistoryCategory, Query()] = "all",
     delivery: Annotated[
         Literal["browser", "telegram"] | None,
         Query(),
@@ -441,7 +559,7 @@ async def profile_history_export_ticket(
     pay: Annotated[bool, Query()] = False,
     idempotency_key: Annotated[
         str | None,
-        Header(alias='Idempotency-Key'),
+        Header(alias="Idempotency-Key"),
     ] = None,
     *,
     owner: Annotated[
@@ -449,63 +567,116 @@ async def profile_history_export_ticket(
         Depends(get_financial_read_owner),
     ],
 ) -> JSONResponse:
-    # An older cached client uses a native metadata GET followed by a second GET.
-    # It cannot be allowed to consume the new free entitlement on that probe.
+    # An older cached client uses a native metadata GET followed by a
+    # second GET.
+    # It cannot be allowed to consume the new free entitlement on that
+    # probe.
     if delivery is None:
-        raise HTTPException(status_code=409, detail="JOURNAL_EXPORT_CLIENT_UPDATE_REQUIRED")
+        raise HTTPException(
+            status_code=409,
+            detail="JOURNAL_EXPORT_CLIENT_UPDATE_REQUIRED",
+        )
     chat_id: int | None = None
     if delivery == "telegram":
         try:
             chat_id = await verified_export_recipient(owner.global_id)
         except ExportRecipientUnavailable as exc:
-            raise HTTPException(status_code=409, detail="JOURNAL_EXPORT_TELEGRAM_REQUIRED") from exc
+            raise HTTPException(
+                status_code=409,
+                detail="JOURNAL_EXPORT_TELEGRAM_REQUIRED",
+            ) from exc
     key = normalize_idempotency_key(idempotency_key) if pay else None
     file, claim = await _prepare_profile_file(
-        owner.global_id, category, export_format, paid_confirmed=pay, request_key=key,
+        owner.global_id,
+        category,
+        export_format,
+        paid_confirmed=pay,
+        request_key=key,
     )
-    headers = {"Cache-Control": "private, no-store", "Referrer-Policy": "no-referrer"}
+    headers = {
+        "Cache-Control": "private, no-store",
+        "Referrer-Policy": "no-referrer",
+    }
     if delivery == "telegram":
         try:
-            if chat_id is None or not await transition_export_claim(claim, "pending", "sending"):
-                raise HTTPException(status_code=429, detail="JOURNAL_EXPORT_BUSY")
+            if chat_id is None or not await transition_export_claim(
+                claim, "pending", "sending"
+            ):
+                raise HTTPException(
+                    status_code=429, detail="JOURNAL_EXPORT_BUSY"
+                )
             await send_export_document(owner.global_id, chat_id, file)
-            if not await transition_export_claim(claim, "sending", "sent"):
-                raise ExportDeliveryUncertain("JOURNAL_EXPORT_TELEGRAM_UNCERTAIN")
-            return JSONResponse({"delivery": "telegram", "filename": file.filename}, headers=headers)
-        except (ExportRecipientUnavailable, ExportDeliveryRejected) as exc:
+            if not await transition_export_claim(
+                claim, "sending", "sent"
+            ):
+                raise ExportDeliveryUncertain(
+                    "JOURNAL_EXPORT_TELEGRAM_UNCERTAIN"
+                )
+            return JSONResponse(
+                {"delivery": "telegram", "filename": file.filename},
+                headers=headers,
+            )
+        except (
+            ExportRecipientUnavailable,
+            ExportDeliveryRejected,
+        ) as exc:
             await transition_export_claim(claim, "sending", "rejected")
-            raise HTTPException(status_code=409, detail=str(exc)) from exc
+            raise HTTPException(
+                status_code=409, detail=str(exc)
+            ) from exc
         except (ExportDeliveryUncertain, asyncio.CancelledError) as exc:
             await transition_export_claim(claim, "sending", "uncertain")
             if isinstance(exc, asyncio.CancelledError):
                 raise
-            raise HTTPException(status_code=503, detail="JOURNAL_EXPORT_TELEGRAM_UNCERTAIN") from exc
+            raise HTTPException(
+                status_code=503,
+                detail="JOURNAL_EXPORT_TELEGRAM_UNCERTAIN",
+            ) from exc
         finally:
             file.path.unlink(missing_ok=True)
     try:
-        ticket = _PROFILE_EXPORT_DOWNLOADS.issue(file.path, file.filename, file.media_type, claim=claim)
+        ticket = _PROFILE_EXPORT_DOWNLOADS.issue(
+            file.path, file.filename, file.media_type, claim=claim
+        )
     except Exception as exc:
         file.path.unlink(missing_ok=True)
         await transition_export_claim(claim, "pending", "rejected")
-        raise HTTPException(status_code=503, detail="PROFILE_HISTORY_EXPORT_UNAVAILABLE") from exc
-    return JSONResponse({"ticket": ticket, "filename": file.filename}, headers=headers)
+        raise HTTPException(
+            status_code=503, detail="PROFILE_HISTORY_EXPORT_UNAVAILABLE"
+        ) from exc
+    return JSONResponse(
+        {"ticket": ticket, "filename": file.filename}, headers=headers
+    )
 
 
-@router.get("/history/export-download", summary="Redeem one private profile history download")
+@router.get(
+    "/history/export-download",
+    summary="Redeem one private profile history download",
+)
 @router.head("/history/export-download", include_in_schema=False)
 async def profile_history_export_download(
     request: Request,
     ticket: Annotated[str, Query(min_length=43, max_length=43)],
 ) -> Response:
-    grant = (_PROFILE_EXPORT_DOWNLOADS.lookup(ticket) if request.method == "HEAD"
-             else _PROFILE_EXPORT_DOWNLOADS.redeem(ticket))
+    grant = (
+        _PROFILE_EXPORT_DOWNLOADS.lookup(ticket)
+        if request.method == "HEAD"
+        else _PROFILE_EXPORT_DOWNLOADS.redeem(ticket)
+    )
     if grant is None or grant.claim is None:
-        raise HTTPException(status_code=404, detail="PROFILE_HISTORY_DOWNLOAD_UNAVAILABLE",
-                            headers={"Cache-Control": "private, no-store"})
+        raise HTTPException(
+            status_code=404,
+            detail="PROFILE_HISTORY_DOWNLOAD_UNAVAILABLE",
+            headers={"Cache-Control": "private, no-store"},
+        )
     file = ExportFile(grant.path, grant.filename, grant.media_type)
     if request.method == "HEAD":
         return Response(headers=_profile_headers(file))
-    return await _profile_file_response(file, grant.claim, lambda: _PROFILE_EXPORT_DOWNLOADS.release(ticket))
+    return await _profile_file_response(
+        file,
+        grant.claim,
+        lambda: _PROFILE_EXPORT_DOWNLOADS.release(ticket),
+    )
 
 
 __all__ = ["router"]

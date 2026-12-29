@@ -65,8 +65,12 @@ def _empty(points: list[AdminDomainReportTrendPoint]) -> str | None:
     return None if points else "no_rows_in_selected_range"
 
 
-async def read_users(db: AsyncSession, *, range_hours: int, bucket: Bucket) -> AdminDomainReportOut:
-    row, rows = await crud.read_users(db, range_hours=range_hours, bucket=bucket)
+async def read_users(
+    db: AsyncSession, *, range_hours: int, bucket: Bucket
+) -> AdminDomainReportOut:
+    row, rows = await crud.read_users(
+        db, range_hours=range_hours, bucket=bucket
+    )
     snapshot = _snapshot(row)
     trend = _trend(rows)
     return AdminDomainReportOut(
@@ -79,8 +83,12 @@ async def read_users(db: AsyncSession, *, range_hours: int, bucket: Bucket) -> A
     )
 
 
-async def read_bank(db: AsyncSession, *, range_hours: int, bucket: Bucket) -> AdminDomainReportOut:
-    row, rows = await crud.read_bank(db, range_hours=range_hours, bucket=bucket)
+async def read_bank(
+    db: AsyncSession, *, range_hours: int, bucket: Bucket
+) -> AdminDomainReportOut:
+    row, rows = await crud.read_bank(
+        db, range_hours=range_hours, bucket=bucket
+    )
     snapshot = _snapshot(row)
     trend = _trend(rows)
     return AdminDomainReportOut(
@@ -94,8 +102,12 @@ async def read_bank(db: AsyncSession, *, range_hours: int, bucket: Bucket) -> Ad
     )
 
 
-async def read_panels(db: AsyncSession, *, range_hours: int, bucket: Bucket) -> AdminDomainReportOut:
-    row, rows = await crud.read_panels(db, range_hours=range_hours, bucket=bucket)
+async def read_panels(
+    db: AsyncSession, *, range_hours: int, bucket: Bucket
+) -> AdminDomainReportOut:
+    row, rows = await crud.read_panels(
+        db, range_hours=range_hours, bucket=bucket
+    )
     snapshot = _snapshot(row)
     trend = _trend(rows)
     return AdminDomainReportOut(
@@ -108,12 +120,13 @@ async def read_panels(db: AsyncSession, *, range_hours: int, bucket: Bucket) -> 
     )
 
 
-
 def _payout_d8(value: Any) -> str:
     return format(exact_efhc_d8(value), "f")
 
 
-def _payout_analytics(row: Mapping[str, Any] | None) -> AdminPayoutAnalyticsOut:
+def _payout_analytics(
+    row: Mapping[str, Any] | None,
+) -> AdminPayoutAnalyticsOut:
     if row is None:
         raise RuntimeError("ADMIN_PAYOUT_ANALYTICS_MISSING")
     return AdminPayoutAnalyticsOut(
@@ -130,11 +143,19 @@ def _payout_analytics(row: Mapping[str, Any] | None) -> AdminPayoutAnalyticsOut:
     )
 
 
-async def read_withdrawals(db: AsyncSession, *, range_hours: int, bucket: Bucket) -> AdminDomainReportOut:
-    row, rows = await crud.read_withdrawals(db, range_hours=range_hours, bucket=bucket)
-    analytics = _payout_analytics(await crud.read_withdrawal_payout_analytics(
-        db, range_hours=range_hours, bucket=bucket,
-    ))
+async def read_withdrawals(
+    db: AsyncSession, *, range_hours: int, bucket: Bucket
+) -> AdminDomainReportOut:
+    row, rows = await crud.read_withdrawals(
+        db, range_hours=range_hours, bucket=bucket
+    )
+    analytics = _payout_analytics(
+        await crud.read_withdrawal_payout_analytics(
+            db,
+            range_hours=range_hours,
+            bucket=bucket,
+        )
+    )
     snapshot = _snapshot(row)
     trend = _trend(rows)
     return AdminDomainReportOut(
@@ -148,8 +169,12 @@ async def read_withdrawals(db: AsyncSession, *, range_hours: int, bucket: Bucket
     )
 
 
-async def read_deposits(db: AsyncSession, *, range_hours: int, bucket: Bucket) -> AdminDomainReportOut:
-    row, rows = await crud.read_deposits(db, range_hours=range_hours, bucket=bucket)
+async def read_deposits(
+    db: AsyncSession, *, range_hours: int, bucket: Bucket
+) -> AdminDomainReportOut:
+    row, rows = await crud.read_deposits(
+        db, range_hours=range_hours, bucket=bucket
+    )
     snapshot = _snapshot(row)
     trend = _trend(rows)
     return AdminDomainReportOut(

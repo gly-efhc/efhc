@@ -35,7 +35,9 @@ def _withdraw_paid_request(
     return WithdrawalApproveRequest(
         tx_hash=data.get("tx_hash"),
         payout_ref=data.get("payout_ref"),
-        external_message_boc=data.get("external_message_boc") if evidence_request else None,
+        external_message_boc=data.get("external_message_boc")
+        if evidence_request
+        else None,
         wallet_send_confirmed=bool(
             data.get("wallet_send_confirmed", False)
         ),
@@ -51,7 +53,14 @@ def _withdraw_paid_request(
     )
 
 
-async def admin_payout_reserve_operation(db: AsyncSession, *, request_id: int, admin: AdminUser, payload: WithdrawalPayoutReserveRequest, idempotency_key: str) -> dict:
+async def admin_payout_reserve_operation(
+    db: AsyncSession,
+    *,
+    request_id: int,
+    admin: AdminUser,
+    payload: WithdrawalPayoutReserveRequest,
+    idempotency_key: str,
+) -> dict:
     try:
         out = await WithdrawalsService.reserve_payout_attempt(
             db,
@@ -63,19 +72,26 @@ async def admin_payout_reserve_operation(db: AsyncSession, *, request_id: int, a
         return {"ok": True, "result": out}
     except EfhcConflictError as exc:
         await db.rollback()
-        raise WithdrawOperationError(status_code=409, detail=str(exc)) from exc
+        raise WithdrawOperationError(
+            status_code=409, detail=str(exc)
+        ) from exc
     except ValueError as exc:
         await db.rollback()
-        raise WithdrawOperationError(status_code=400, detail=str(exc)) from exc
+        raise WithdrawOperationError(
+            status_code=400, detail=str(exc)
+        ) from exc
     except Exception as exc:
         await db.rollback()
         logger.exception("withdraw payout reserve failed")
         raise WithdrawOperationError(
-            status_code=500, detail="WITHDRAW_PAYOUT_RESERVE_UNAVAILABLE"
+            status_code=500,
+            detail="WITHDRAW_PAYOUT_RESERVE_UNAVAILABLE",
         ) from exc
 
 
-async def admin_payout_reservation_operation(db: AsyncSession, *, request_id: int, admin: AdminUser) -> dict:
+async def admin_payout_reservation_operation(
+    db: AsyncSession, *, request_id: int, admin: AdminUser
+) -> dict:
     try:
         out = await WithdrawalsService.get_payout_reservation(
             db, withdrawal_id=int(request_id), admin=admin
@@ -83,37 +99,60 @@ async def admin_payout_reservation_operation(db: AsyncSession, *, request_id: in
         return {"ok": True, "result": out}
     except EfhcConflictError as exc:
         await db.rollback()
-        raise WithdrawOperationError(status_code=409, detail=str(exc)) from exc
+        raise WithdrawOperationError(
+            status_code=409, detail=str(exc)
+        ) from exc
     except ValueError as exc:
         await db.rollback()
-        raise WithdrawOperationError(status_code=404, detail=str(exc)) from exc
+        raise WithdrawOperationError(
+            status_code=404, detail=str(exc)
+        ) from exc
     except Exception as exc:
         await db.rollback()
         logger.exception("withdraw payout reservation read failed")
         raise WithdrawOperationError(
-            status_code=500, detail="WITHDRAW_PAYOUT_RESERVATION_UNAVAILABLE"
+            status_code=500,
+            detail="WITHDRAW_PAYOUT_RESERVATION_UNAVAILABLE",
         ) from exc
 
 
-async def admin_payout_evidence_operation(db: AsyncSession, *, request_id: int, admin: AdminUser, payload: dict | None, idempotency_key: str) -> dict:
+async def admin_payout_evidence_operation(
+    db: AsyncSession,
+    *,
+    request_id: int,
+    admin: AdminUser,
+    payload: dict | None,
+    idempotency_key: str,
+) -> dict:
     try:
         data = payload or {}
         if "wallet_outcome" in data or "wallet_rejection_code" in data:
-            # This additive callback has an intentionally disjoint strict
-            # schema: no signed BOC, hash, arbitrary reason or status accepted.
+            # This additive callback has an intentionally disjoint
+            # strict
+            # schema: no signed BOC, hash, arbitrary reason or status
+            # accepted.
             if "idempotency_key" in data or (
-                "wallet_rejection_code" in data and type(data["wallet_rejection_code"]) is not int
+                "wallet_rejection_code" in data
+                and type(data["wallet_rejection_code"]) is not int
             ):
                 raise ValueError("WITHDRAW_PAYOUT_EVIDENCE_INVALID")
-            refused = WithdrawalPayoutRejectionRequest.model_validate({
-                **data, "idempotency_key": str(idempotency_key),
-            })
+            refused = WithdrawalPayoutRejectionRequest.model_validate(
+                {
+                    **data,
+                    "idempotency_key": str(idempotency_key),
+                }
+            )
             out = await WithdrawalsService.record_payout_rejection(
-                db, withdrawal_id=int(request_id), req=refused, admin=admin
+                db,
+                withdrawal_id=int(request_id),
+                req=refused,
+                admin=admin,
             )
         else:
             req = _withdraw_paid_request(
-                payload, idempotency_key=str(idempotency_key), evidence_request=True
+                payload,
+                idempotency_key=str(idempotency_key),
+                evidence_request=True,
             )
             out = await WithdrawalsService.record_payout_evidence(
                 db, withdrawal_id=int(request_id), req=req, admin=admin
@@ -121,30 +160,69 @@ async def admin_payout_evidence_operation(db: AsyncSession, *, request_id: int, 
         return {"ok": True, "result": out}
     except EfhcConflictError as exc:
         await db.rollback()
-        raise WithdrawOperationError(status_code=409, detail=str(exc)) from exc
+        raise WithdrawOperationError(
+            status_code=409, detail=str(exc)
+        ) from exc
     except ValueError as exc:
         await db.rollback()
-        # Do not log a Pydantic input error: it may contain a signed BOC.
-        raise WithdrawOperationError(status_code=400, detail="WITHDRAW_PAYOUT_EVIDENCE_INVALID") from exc
+        # Do not log a Pydantic input error: it may contain a signed
+        # BOC.
+        raise WithdrawOperationError(
+            status_code=400, detail="WITHDRAW_PAYOUT_EVIDENCE_INVALID"
+        ) from exc
     except Exception as exc:
         await db.rollback()
-        logger.error("withdraw payout evidence failed (%s)", type(exc).__name__)
+        logger.error(
+            "withdraw payout evidence failed (%s)", type(exc).__name__
+        )
         raise WithdrawOperationError(
-            status_code=500, detail="WITHDRAW_PAYOUT_EVIDENCE_UNAVAILABLE"
+            status_code=500,
+            detail="WITHDRAW_PAYOUT_EVIDENCE_UNAVAILABLE",
         ) from exc
 
 
-async def admin_mark_paid_operation(db: AsyncSession, *, request_id: int, admin: AdminUser, payload: dict | None, idempotency_key: str) -> dict:
-    """Compatibility surface only; payout settlement belongs to the scheduler."""
-    raise WithdrawOperationError(status_code=409, detail="WITHDRAWAL_SCHEDULER_CONFIRMATION_ONLY")
+async def admin_mark_paid_operation(
+    db: AsyncSession,
+    *,
+    request_id: int,
+    admin: AdminUser,
+    payload: dict | None,
+    idempotency_key: str,
+) -> dict:
+    (
+        'Compatibility surface only; payout settlement belongs to the '
+        'scheduler.'
+    )
+    raise WithdrawOperationError(
+        status_code=409, detail="WITHDRAWAL_SCHEDULER_CONFIRMATION_ONLY"
+    )
 
 
-async def admin_approve_operation(db: AsyncSession, *, request_id: int, admin: AdminUser, payload: dict | None, idempotency_key: str) -> dict:
-    """Legacy route cannot bypass network-confirmed scheduler settlement."""
-    raise WithdrawOperationError(status_code=409, detail="WITHDRAWAL_SCHEDULER_CONFIRMATION_ONLY")
+async def admin_approve_operation(
+    db: AsyncSession,
+    *,
+    request_id: int,
+    admin: AdminUser,
+    payload: dict | None,
+    idempotency_key: str,
+) -> dict:
+    (
+        'Legacy route cannot bypass network-confirmed scheduler '
+        'settlement.'
+    )
+    raise WithdrawOperationError(
+        status_code=409, detail="WITHDRAWAL_SCHEDULER_CONFIRMATION_ONLY"
+    )
 
 
-async def admin_reject_operation(db: AsyncSession, *, request_id: int, admin: AdminUser, payload: RejectIn, idempotency_key: str) -> dict:
+async def admin_reject_operation(
+    db: AsyncSession,
+    *,
+    request_id: int,
+    admin: AdminUser,
+    payload: RejectIn,
+    idempotency_key: str,
+) -> dict:
     try:
         out = await WithdrawalsService.reject_withdrawal(
             db,

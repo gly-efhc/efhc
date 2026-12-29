@@ -1,4 +1,5 @@
 """Authenticated preference update; no GET polling."""
+
 from __future__ import annotations
 
 from typing import Annotated
@@ -21,7 +22,8 @@ from fastapi import APIRouter, Depends, HTTPException, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
 router = APIRouter(
-    prefix="/profile/notifications", tags=["profile-notifications"],
+    prefix="/profile/notifications",
+    tags=["profile-notifications"],
 )
 
 
@@ -32,12 +34,19 @@ async def patch_notification_preferences(
     context: Annotated[AuthContext, Depends(require_auth_context)],
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> NotificationPreferences:
-    if context.provider not in {AuthProvider.TELEGRAM, AuthProvider.TON} or not context.session_id:
-        raise HTTPException(status_code=403, detail="VERIFIED_ACCOUNT_REQUIRED")
+    if (
+        context.provider
+        not in {AuthProvider.TELEGRAM, AuthProvider.TON}
+        or not context.session_id
+    ):
+        raise HTTPException(
+            status_code=403, detail="VERIFIED_ACCOUNT_REQUIRED"
+        )
     try:
         async with db.begin():
             result = await update_notification_preferences(
-                db, global_id=global_id_to_database(context.global_id),
+                db,
+                global_id=global_id_to_database(context.global_id),
                 update=payload,
             )
     except NotificationPreferenceConflict as exc:
@@ -49,6 +58,8 @@ async def patch_notification_preferences(
             },
         ) from exc
     except NotificationOwnerUnavailable as exc:
-        raise HTTPException(status_code=403, detail="VERIFIED_ACCOUNT_REQUIRED") from exc
+        raise HTTPException(
+            status_code=403, detail="VERIFIED_ACCOUNT_REQUIRED"
+        ) from exc
     response.headers["Cache-Control"] = "no-store"
     return result

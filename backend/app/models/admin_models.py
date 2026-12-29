@@ -79,7 +79,9 @@ class AdminWhitelist(Base):
             "global_id",
             name="uq_admin_whitelist_global_id",
         ),
-        UniqueConstraint("ton_wallet_id", name="uq_admin_whitelist_ton"),
+        UniqueConstraint(
+            "ton_wallet_id", name="uq_admin_whitelist_ton"
+        ),
         {"schema": ADMIN_SCHEMA},
     )
 
@@ -109,7 +111,9 @@ class AdminWhitelist(Base):
     ton_wallet_id: Mapped[str | None] = mapped_column(
         String(128),
         nullable=True,
-        comment="ton_wallet_id: адрес TON-кошелька как provider subject",
+        comment=(
+            'ton_wallet_id: адрес TON-кошелька как provider subject'
+        ),
     )
 
     is_active: Mapped[bool] = mapped_column(
@@ -205,15 +209,17 @@ Index(
 
 
 class AdminNftWhitelist(Base):
-    """Материализованный список владельцев специальных Admin NFT.
-
-    Источник полномочия — не ручное добавление кошелька в таблицу, а
-    обнаружение конкретного NFT-item address из TON_ADMIN_NFT_IDS внутри канонической VIP
-    коллекции. Таблица хранит только вычисленное состояние текущего
-    владельца, чтобы общий шлюз админ-доступа работал без отдельной модели
-    привилегированного владельца. Исполнитель любой административной операции
-    остаётся ``global_id`` проверенной серверной сессии.
-    """
+    (
+        'Материализованный список владельцев специальных Admin NFT.\n\n'
+        '    Источник полномочия — не ручное добавление кошелька в '
+        'таблицу, а\n    обнаружение конкретного NFT-item address из '
+        'TON_ADMIN_NFT_IDS внутри канонической VIP\n    коллекции. '
+        'Таблица хранит только вычисленное состояние текущего\n    '
+        'владельца, чтобы общий шлюз админ-доступа работал без '
+        'отдельной модели\n    привилегированного владельца. '
+        'Исполнитель любой административной операции\n    остаётся '
+        '``global_id`` проверенной серверной сессии.\n    '
+    )
 
     __tablename__ = "admin_nft_whitelist"
     __table_args__ = (
@@ -247,7 +253,10 @@ class AdminNftWhitelist(Base):
         String(256),
         nullable=True,
         comment=(
-            "Точный NFT-item address, обнаруженный у текущего владельца."
+            
+                'Точный NFT-item address, обнаруженный у текущего '
+                'владельца.'
+            
         ),
     )
     source: Mapped[str] = mapped_column(
@@ -587,7 +596,11 @@ class IdempotencyKey(Base):
 
 
 class EFHCSalePackage(Base):
-    """Историческая таблица пакетов EFHC. Сохранена для совместимости данных и схемы 0001; действующий каталог принадлежит ShopItem."""
+    (
+        'Историческая таблица пакетов EFHC. Сохранена для '
+        'совместимости данных и схемы 0001; действующий каталог '
+        'принадлежит ShopItem.'
+    )
 
     __tablename__ = "efhc_sale_packages"
     __table_args__ = ({"schema": ADMIN_SCHEMA},)

@@ -36,7 +36,10 @@ LIFETIME_ID_OPENAPI_SCHEMA: Final[dict[str, object]] = {
 
 
 def _parse_positive_bigint(value: object) -> int:
-    """Нормализовать legacy integer/string input в положительный BIGINT."""
+    (
+        'Нормализовать legacy integer/string input в положительный '
+        'BIGINT.'
+    )
 
     if isinstance(value, bool):
         raise ValueError("Lifetime ID не может быть boolean")
@@ -44,7 +47,9 @@ def _parse_positive_bigint(value: object) -> int:
         parsed = value
     elif isinstance(value, str):
         if not value or not value.isascii() or not value.isdigit():
-            raise ValueError("Lifetime ID должен быть десятичной строкой")
+            raise ValueError(
+                "Lifetime ID должен быть десятичной строкой"
+            )
         parsed = int(value, 10)
     else:
         raise ValueError("Lifetime ID должен быть integer или строкой")
@@ -74,7 +79,10 @@ ApiLifetimeId = Annotated[
 
 
 def _parse_database_global_id(value: object) -> int:
-    """Нормализовать DB/global-id boundary без ослабления внешнего формата."""
+    (
+        'Нормализовать DB/global-id boundary без ослабления внешнего '
+        'формата.'
+    )
 
     if isinstance(value, GlobalId):
         return cast(int, value.to_database())
@@ -86,7 +94,10 @@ def _parse_database_global_id(value: object) -> int:
 
 
 def _serialize_database_global_id(value: int) -> str:
-    """Сериализовать DB ``global_id`` в каноническую 10-значную строку."""
+    (
+        'Сериализовать DB ``global_id`` в каноническую 10-значную '
+        'строку.'
+    )
 
     global_id = GlobalId.from_database(value)
     return str(format_global_id(global_id))
@@ -103,4 +114,5 @@ ApiDatabaseGlobalId = Annotated[
     WithJsonSchema(GLOBAL_ID_OPENAPI_SCHEMA, mode="validation"),
     WithJsonSchema(GLOBAL_ID_OPENAPI_SCHEMA, mode="serialization"),
 ]
-# Compatibility boundary: DB ``int`` внутри, canonical Global ID снаружи.
+# Compatibility boundary: DB ``int`` внутри, canonical Global ID
+# снаружи.

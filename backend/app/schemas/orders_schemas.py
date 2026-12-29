@@ -151,7 +151,9 @@ class TonInvoiceCreateOut(EfhcBaseModel):
 class EfhcOrderPurchaseIn(IdempotencyContract):
     """Покупка витринного товара за EFHC (GOOD)."""
 
-    item_id: ApiLifetimeId = Field(..., description="ID позиции типа GOOD")
+    item_id: ApiLifetimeId = Field(
+        ..., description="ID позиции типа GOOD"
+    )
     quantity: int = Field(
         ...,
         ge=1,

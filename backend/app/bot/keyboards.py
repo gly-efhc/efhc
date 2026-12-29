@@ -35,7 +35,9 @@ def _webapp_url(path: str = "") -> str:
     return base + path
 
 
-def kb_start_entry(*, referral_start_param: str | None = None) -> InlineKeyboardMarkup:
+def kb_start_entry(
+    *, referral_start_param: str | None = None
+) -> InlineKeyboardMarkup:
     """The entry window exposes only Start and FAQ, in that order."""
     root_url = _webapp_url("/")
     if root_url and referral_start_param:
@@ -46,8 +48,16 @@ def kb_start_entry(*, referral_start_param: str | None = None) -> InlineKeyboard
     rows = []
     if root_url and faq_url:
         rows = [
-            [InlineKeyboardButton(text="Start", web_app=WebAppInfo(url=root_url))],
-            [InlineKeyboardButton(text="FAQ", web_app=WebAppInfo(url=faq_url))],
+            [
+                InlineKeyboardButton(
+                    text="Start", web_app=WebAppInfo(url=root_url)
+                )
+            ],
+            [
+                InlineKeyboardButton(
+                    text="FAQ", web_app=WebAppInfo(url=faq_url)
+                )
+            ],
         ]
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
@@ -55,5 +65,15 @@ def kb_start_entry(*, referral_start_param: str | None = None) -> InlineKeyboard
 def kb_faq_entry() -> InlineKeyboardMarkup:
     """Retain only the existing FAQ route."""
     url = _webapp_url("/faq")
-    rows = [[InlineKeyboardButton(text="FAQ", web_app=WebAppInfo(url=url))]] if url else []
+    rows = (
+        [
+            [
+                InlineKeyboardButton(
+                    text="FAQ", web_app=WebAppInfo(url=url)
+                )
+            ]
+        ]
+        if url
+        else []
+    )
     return InlineKeyboardMarkup(inline_keyboard=rows)

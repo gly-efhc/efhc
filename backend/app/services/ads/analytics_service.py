@@ -1,9 +1,10 @@
-"""Admin ADS analytics поверх server-owned ad_sessions/ad_events.
-
-Метрики строятся из фактических EFHC событий. Провайдерный CPM никогда не
-используется как единственный критерий доходности: dashboard показывает
-fill/completion/fallback и revenue per request/completed view.
-"""
+(
+    'Admin ADS analytics поверх server-owned ad_sessions/ad_events.\n\n'
+    'Метрики строятся из фактических EFHC событий. Провайдерный CPM '
+    'никогда не\nиспользуется как единственный критерий доходности: '
+    'dashboard показывает\nfill/completion/fallback и revenue per '
+    'request/completed view.\n'
+)
 
 from __future__ import annotations
 
@@ -80,10 +81,18 @@ def _provider_row(
         "rewards": rewards,
         "estimated_revenue_usd": _money(estimated),
         "confirmed_revenue_usd": _money(confirmed),
-        "revenue_per_request_usd": _money(revenue / requests if requests else 0),
-        "revenue_per_completed_usd": _money(revenue / completions if completions else 0),
-        "ecpm_usd": _money((revenue / impressions * 1000) if impressions else 0),
-        "erpm_usd": _money((revenue / requests * 1000) if requests else 0),
+        "revenue_per_request_usd": _money(
+            revenue / requests if requests else 0
+        ),
+        "revenue_per_completed_usd": _money(
+            revenue / completions if completions else 0
+        ),
+        "ecpm_usd": _money(
+            (revenue / impressions * 1000) if impressions else 0
+        ),
+        "erpm_usd": _money(
+            (revenue / requests * 1000) if requests else 0
+        ),
         "valued_events": valued,
         "clicks": clicks,
         "errors": errors,
@@ -100,29 +109,38 @@ async def ads_dashboard(
     date_from: datetime | None = None,
     date_to: datetime | None = None,
 ) -> dict[str, Any]:
-    start, end = _period_bounds(period, date_from=date_from, date_to=date_to)
+    start, end = _period_bounds(
+        period, date_from=date_from, date_to=date_to
+    )
 
-    overall = (
-        await crud.read_overall_ads(db, start, end)
-    ).one()
+    overall = (await crud.read_overall_ads(db, start, end)).one()
     requests = int(overall.requests or 0)
     completed = int(overall.completed or 0)
-    revenue = Decimal(overall.confirmed or 0) if Decimal(overall.confirmed or 0) > 0 else Decimal(overall.estimated or 0)
+    revenue = (
+        Decimal(overall.confirmed or 0)
+        if Decimal(overall.confirmed or 0) > 0
+        else Decimal(overall.estimated or 0)
+    )
 
-    # Provider mediation analytics считается по append-only ad_events, а не
-    # только по финальному ``actual_provider`` session. Иначе при A → no-fill
+    # Provider mediation analytics считается по append-only ad_events, а
+    # не
+    # только по финальному ``actual_provider`` session. Иначе при A →
+    # no-fill
     # → B successful запрос/ошибка A исчезают из статистики и Revenue
-    # Optimizer получает ложную картину доходности. Revenue при этом берём
-    # отдельно из финальной session, где он принадлежит фактически показавшей
+    # Optimizer получает ложную картину доходности. Revenue при этом
+    # берём
+    # отдельно из финальной session, где он принадлежит фактически
+    # показавшей
     # сети.
-    grouped = (
-        await crud.read_provider_events(db, start, end)
-    ).all()
+    grouped = (await crud.read_provider_events(db, start, end)).all()
     revenue_rows = (
         await crud.read_provider_revenue(db, start, end)
     ).all()
     revenue_by_provider = {
-        str(row.provider): (Decimal(row.estimated or 0), Decimal(row.confirmed or 0))
+        str(row.provider): (
+            Decimal(row.estimated or 0),
+            Decimal(row.confirmed or 0),
+        )
         for row in revenue_rows
         if row.provider
     }
@@ -146,7 +164,9 @@ async def ads_dashboard(
         reverse=True,
     )
 
-    async def dimension_rows(column: Any, name: str) -> list[dict[str, Any]]:
+    async def dimension_rows(
+        column: Any, name: str
+    ) -> list[dict[str, Any]]:
         rows = (
             await crud.read_ads_dimension(db, start, end, column, name)
         ).all()
@@ -154,55 +174,71 @@ async def ads_dashboard(
         for row in rows:
             if getattr(row, name) in (None, ""):
                 continue
-            result.append({
-                name: getattr(row, name),
-                "requests": int(row.requests or 0),
-                "successful_views": int(row.successful_views or 0),
-                "estimated_revenue_usd": _money(row.estimated),
-                "confirmed_revenue_usd": _money(row.confirmed),
-            })
+            result.append(
+                {
+                    name: getattr(row, name),
+                    "requests": int(row.requests or 0),
+                    "successful_views": int(row.successful_views or 0),
+                    "estimated_revenue_usd": _money(row.estimated),
+                    "confirmed_revenue_usd": _money(row.confirmed),
+                }
+            )
         return result
 
     by_geo = await dimension_rows(AdSession.country_code, "country")
-    by_language = await dimension_rows(AdSession.app_language, "language")
+    by_language = await dimension_rows(
+        AdSession.app_language, "language"
+    )
 
-    task_rows = (
-        await crud.read_ads_tasks(db, start, end)
-    ).all()
-    by_task = [{
-        "task": row.task_code,
-        "primary_provider": row.primary_provider,
-        "actual_provider": row.actual_provider,
-        "completions": int(row.completions or 0),
-        "reward_efhcb": _money(row.reward),
-        "estimated_revenue_usd": _money(row.estimated),
-        "confirmed_revenue_usd": _money(row.confirmed),
-        "fallback_count": int(row.fallback or 0),
-    } for row in task_rows]
+    task_rows = (await crud.read_ads_tasks(db, start, end)).all()
+    by_task = [
+        {
+            "task": row.task_code,
+            "primary_provider": row.primary_provider,
+            "actual_provider": row.actual_provider,
+            "completions": int(row.completions or 0),
+            "reward_efhcb": _money(row.reward),
+            "estimated_revenue_usd": _money(row.estimated),
+            "confirmed_revenue_usd": _money(row.confirmed),
+            "fallback_count": int(row.fallback or 0),
+        }
+        for row in task_rows
+    ]
 
-    timeline_rows = (
-        await crud.read_ads_timeline(db, start, end)
-    ).all()
-    timeline = [{
-        "date": row.bucket.date().isoformat() if row.bucket else None,
-        "requests": int(row.requests or 0),
-        "rewarded_views": int(row.rewarded_views or 0),
-        "no_fill": int(row.no_fill or 0),
-        "errors": int(row.errors or 0),
-        "estimated_revenue_usd": _money(row.estimated),
-        "confirmed_revenue_usd": _money(row.confirmed),
-    } for row in timeline_rows]
+    timeline_rows = (await crud.read_ads_timeline(db, start, end)).all()
+    timeline = [
+        {
+            "date": row.bucket.date().isoformat()
+            if row.bucket
+            else None,
+            "requests": int(row.requests or 0),
+            "rewarded_views": int(row.rewarded_views or 0),
+            "no_fill": int(row.no_fill or 0),
+            "errors": int(row.errors or 0),
+            "estimated_revenue_usd": _money(row.estimated),
+            "confirmed_revenue_usd": _money(row.confirmed),
+        }
+        for row in timeline_rows
+    ]
 
-    # Лучший provider по GEO определяется по наблюдаемому подтверждённому или оценочному доходу.
+    # Лучший provider по GEO определяется по наблюдаемому
+    # подтверждённому или оценочному доходу.
     geo_provider_rows = (
         await crud.read_geo_provider_revenue(db, start, end)
     ).all()
     best_geo: dict[str, tuple[str, Decimal]] = {}
     for row in geo_provider_rows:
-        value = Decimal(row.confirmed or 0) if Decimal(row.confirmed or 0) > 0 else Decimal(row.estimated or 0)
+        value = (
+            Decimal(row.confirmed or 0)
+            if Decimal(row.confirmed or 0) > 0
+            else Decimal(row.estimated or 0)
+        )
         current = best_geo.get(str(row.country_code))
         if current is None or value > current[1]:
-            best_geo[str(row.country_code)] = (str(row.actual_provider), value)
+            best_geo[str(row.country_code)] = (
+                str(row.actual_provider),
+                value,
+            )
     for geo_item in by_geo:
         best = best_geo.get(str(geo_item["country"]))
         geo_item["best_provider"] = best[0] if best else None
@@ -222,8 +258,12 @@ async def ads_dashboard(
             "efhcb_distributed": _money(overall.distributed),
             "estimated_revenue_usd": _money(overall.estimated),
             "confirmed_revenue_usd": _money(overall.confirmed),
-            "revenue_per_1000_requests_usd": _money((revenue / requests * 1000) if requests else 0),
-            "revenue_per_completed_ad_usd": _money((revenue / completed) if completed else 0),
+            "revenue_per_1000_requests_usd": _money(
+                (revenue / requests * 1000) if requests else 0
+            ),
+            "revenue_per_completed_ad_usd": _money(
+                (revenue / completed) if completed else 0
+            ),
         },
         "providers": by_provider,
         "geo": by_geo,

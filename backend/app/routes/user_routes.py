@@ -92,13 +92,12 @@ async def get_my_panels_summary(
         ) from exc
 
     nearest = (
-        s.nearest_expire_at.isoformat()
-        if s.nearest_expire_at
-        else None
+        s.nearest_expire_at.isoformat() if s.nearest_expire_at else None
     )
     return PanelsSummaryOut(
         active_count=int(s.active_count),
-        total_generated_by_panels=format(d8(s.total_generated_by_panels), "f"),
+        total_generated_by_panels=format(
+            d8(s.total_generated_by_panels), "f"
+        ),
         nearest_expire_at=nearest,
     )
-

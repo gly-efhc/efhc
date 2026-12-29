@@ -74,15 +74,14 @@ logger = get_logger(__name__)
 router = APIRouter(prefix="/admin", tags=["admin"])
 
 
-
-
-
-
 @router.get("/access", response_model=AdminAccessOut)
 async def admin_access(
     auth: Annotated[AuthContext, Depends(require_admin)],
 ) -> AdminAccessOut:
-    """Вернуть доступ после проверки Admin list или подтверждённого Admin NFT."""
+    (
+        'Вернуть доступ после проверки Admin list или подтверждённого '
+        'Admin NFT.'
+    )
 
     via_nft = str(getattr(auth, "auth_source", "")) == "admin_nft_id"
     return AdminAccessOut(
@@ -95,30 +94,6 @@ async def admin_access(
             else "Доступ назначен системой"
         ),
     )
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 
 @router.post(
@@ -139,9 +114,16 @@ async def admin_transfer(
     ],
 ) -> AdminTransferOut:
     try:
-        return await core_operations.transfer(db, payload=payload, auth=_auth, idempotency_key=idempotency_key)
+        return await core_operations.transfer(
+            db,
+            payload=payload,
+            auth=_auth,
+            idempotency_key=idempotency_key,
+        )
     except core_operations.AdminCoreOperationError as exc:
-        raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
+        raise HTTPException(
+            status_code=exc.status_code, detail=exc.detail
+        ) from exc
 
 
 @router.post(
@@ -187,7 +169,11 @@ async def admin_bank_rollback(
             "ROLLBACK_BALANCE_TYPE_CONFLICT",
             "IDEMPOTENCY_REQUIRED",
         }
-        detail = marker if marker in known_conflicts else "BANK_ROLLBACK_REJECTED"
+        detail = (
+            marker
+            if marker in known_conflicts
+            else "BANK_ROLLBACK_REJECTED"
+        )
         raise HTTPException(status_code=409, detail=detail) from exc
 
 
@@ -277,9 +263,7 @@ async def admin_bank_burn(
 @router.post(
     "/ton/reconcile",
     response_model=TonReconcileOut,
-    summary=(
-        "Повторная проверка входящих TON за выбранный период"
-    ),
+    summary=("Повторная проверка входящих TON за выбранный период"),
 )
 async def ton_reconcile(
     payload: TonReconcileIn,
@@ -317,18 +301,23 @@ async def ton_reconcile(
         logger.exception("ton_reconcile failed: %s", exc)
         raise HTTPException(
             status_code=500,
-            detail="Не удалось повторно проверить входящие TON за выбранный период.",
+            detail=(
+                'Не удалось повторно проверить входящие TON за '
+                'выбранный период.'
+            ),
         ) from exc
 
     diagnostics = await summarize_reconcile_diagnostics(
         db,
         hours=int(payload.last_hours or 6),
     )
-    # Persist non-success/manual inbox outcomes and diagnostics at this HTTP boundary.
+    # Persist non-success/manual inbox outcomes and diagnostics at this
+    # HTTP boundary.
     await db.commit()
     retry_error = watcher_retry_error(stats)
     processed = sum(
-        int(value or 0) for key, value in stats.items()
+        int(value or 0)
+        for key, value in stats.items()
         if key != "error_network"
     )
     credited = int(stats.get("credited", 0) or 0) + int(
@@ -349,9 +338,13 @@ async def ton_reconcile(
         )
     )
     note = (
-        f"Проверено не более {int(payload.limit)} входящих операций "
-        "за выбранный период. Повторная проверка безопасна: одна и та же "
-        "операция не должна начисляться повторно."
+        
+            'Проверено не более '
+            f"""{int(payload.limit)}"""
+            ' входящих операций за выбранный период. Повторная '
+            'проверка безопасна: одна и та же операция не должна '
+            'начисляться повторно.'
+        
     )
     if stats.get("error_network", 0):
         note = "Не удалось получить входящие операции от TON API."
@@ -372,7 +365,9 @@ async def ton_reconcile(
 @router.post(
     "/efhc-deposits/process",
     response_model=AdminEfhcDepositOut,
-    summary="Аварийная обработка уже подтверждённой входящей операции EFHC",
+    summary=(
+        'Аварийная обработка уже подтверждённой входящей операции EFHC'
+    ),
 )
 async def admin_process_efhc_deposit(
     payload: AdminEfhcDepositIn,
@@ -380,15 +375,21 @@ async def admin_process_efhc_deposit(
     _auth: Annotated[AuthContext, Depends(require_admin_write)],
 ) -> AdminEfhcDepositOut:
     try:
-        return await core_operations.process_deposit(db, payload=payload, auth=_auth)
+        return await core_operations.process_deposit(
+            db, payload=payload, auth=_auth
+        )
     except core_operations.AdminCoreOperationError as exc:
-        raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
+        raise HTTPException(
+            status_code=exc.status_code, detail=exc.detail
+        ) from exc
 
 
 @router.get(
     "/efhc-deposits/runtime-summary",
     response_model=AdminEfhcDepositsRuntimeOut,
-    summary="Общее состояние автоматической обработки входящих платежей",
+    summary=(
+        'Общее состояние автоматической обработки входящих платежей'
+    ),
 )
 async def admin_efhc_deposits_runtime_summary(
     db: Annotated[AsyncSession, Depends(get_db)],
@@ -417,7 +418,9 @@ def _admin_global_id_filter(value: str | None) -> int | None:
 @router.get(
     "/efhc-deposits/inbox",
     response_model=AdminTonInboxOut,
-    summary="Список входящих TON-операций для контроля и восстановления",
+    summary=(
+        'Список входящих TON-операций для контроля и восстановления'
+    ),
 )
 async def admin_efhc_deposits_inbox(
     status: str | None = None,
@@ -431,13 +434,23 @@ async def admin_efhc_deposits_inbox(
 ) -> AdminTonInboxOut:
     safe_limit = max(1, min(int(limit), 100))
     gid = _admin_global_id_filter(global_id)
-    return await deposit_read_service.list_inbox(db, status=status, q=q, gid=gid, cursor_id=cursor_id, safe_limit=safe_limit)
+    return await deposit_read_service.list_inbox(
+        db,
+        status=status,
+        q=q,
+        gid=gid,
+        cursor_id=cursor_id,
+        safe_limit=safe_limit,
+    )
 
 
 @router.get(
     "/efhc-deposits/unmatched",
     response_model=AdminUnmatchedIncomingOut,
-    summary="Входящие операции, которые не удалось автоматически сопоставить",
+    summary=(
+        'Входящие операции, которые не удалось автоматически '
+        'сопоставить'
+    ),
 )
 async def admin_efhc_deposits_unmatched(
     q: str | None = None,
@@ -450,13 +463,17 @@ async def admin_efhc_deposits_unmatched(
 ) -> AdminUnmatchedIncomingOut:
     safe_limit = max(1, min(int(limit), 100))
     gid = _admin_global_id_filter(global_id)
-    return await deposit_read_service.list_unmatched(db, q=q, gid=gid, cursor_id=cursor_id, safe_limit=safe_limit)
+    return await deposit_read_service.list_unmatched(
+        db, q=q, gid=gid, cursor_id=cursor_id, safe_limit=safe_limit
+    )
 
 
 @router.post(
     "/efhc-deposits/reprocess/{tx_hash}",
     response_model=AdminEfhcDepositReplayOut,
-    summary="Повторная безопасная обработка выбранной входящей операции",
+    summary=(
+        'Повторная безопасная обработка выбранной входящей операции'
+    ),
 )
 async def admin_reprocess_efhc_deposit_tx(
     tx_hash: str,
@@ -476,9 +493,12 @@ async def admin_reprocess_efhc_deposit_tx(
         if replay_status == "not_found":
             raise HTTPException(
                 status_code=404,
-                detail="Такая входящая транзакция не найдена в журнале.",
+                detail=(
+                    'Такая входящая транзакция не найдена в журнале.'
+                ),
             )
-        # Persist non-success/manual replay evidence at this HTTP boundary.
+        # Persist non-success/manual replay evidence at this HTTP
+        # boundary.
         await db.commit()
         return AdminEfhcDepositReplayOut(
             ok=True,

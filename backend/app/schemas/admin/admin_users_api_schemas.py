@@ -30,7 +30,9 @@ class PublicSocialHandle(BaseModel):
 
 
 class UserDetail(UserItem):
-    public_social_handles: list[PublicSocialHandle] = Field(default_factory=list)
+    public_social_handles: list[PublicSocialHandle] = Field(
+        default_factory=list
+    )
     created_at: str
     updated_at: str
     vip_checked_at: str | None = None

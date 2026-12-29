@@ -223,14 +223,16 @@ async def get_shop_catalog(
         item_dict["methods"] = methods
         enriched_items.append(item_dict)
 
-    body = ShopCatalogOut.model_validate({
-        "items": enriched_items,
-        "user_info": {
-            "main_balance": str(d8(main_balance)),
-            "bonus_balance": str(d8(bonus_balance)),
-            "user_negative": bool(user_negative),
-        },
-    })
+    body = ShopCatalogOut.model_validate(
+        {
+            "items": enriched_items,
+            "user_info": {
+                "main_balance": str(d8(main_balance)),
+                "bonus_balance": str(d8(bonus_balance)),
+                "user_negative": bool(user_negative),
+            },
+        }
+    )
 
     # ETag: по длине и контрольной сумме сериализованных ключей (через
     # make_etag)
@@ -297,9 +299,19 @@ async def create_order_external(
     )
 
     try:
-        return await create_external_order(db, owner_global_id=str(global_id_from_database(owner.global_id)), payload=payload, idempotency_key=idempotency_key, svc=svc)
+        return await create_external_order(
+            db,
+            owner_global_id=str(
+                global_id_from_database(owner.global_id)
+            ),
+            payload=payload,
+            idempotency_key=idempotency_key,
+            svc=svc,
+        )
     except ShopExternalError as exc:
-        raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
+        raise HTTPException(
+            status_code=exc.status_code, detail=exc.detail
+        ) from exc
 
 
 # ----------------------------------------------------------------------

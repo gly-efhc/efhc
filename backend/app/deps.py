@@ -75,7 +75,6 @@ def make_etag(payload: dict[str, Any]) -> str:
     return hashlib.sha256(raw).hexdigest()
 
 
-
 def decode_cursor_or_400(cursor: str) -> dict[str, Any]:
     """Декодирует cursor (SSOT) и преобразует ошибку в HTTP 400.
 
@@ -103,7 +102,9 @@ IDEMPOTENCY_KEY_MAX_LENGTH = 128
 def validate_raw_idempotency_key(
     raw: str | None,
     *,
-    required_detail: str = "Idempotency-Key (или client_nonce) обязателен",
+    required_detail: str = (
+        'Idempotency-Key (или client_nonce) обязателен'
+    ),
 ) -> str:
     """Проверить сырой idempotency key до необратимого хеширования."""
 
@@ -134,11 +135,11 @@ def normalize_idempotency_key(raw: str | None) -> str:
 async def require_idempotency_key(
     idempotency_key: Annotated[
         str | None,
-        Header(convert_underscores=False, alias='Idempotency-Key'),
+        Header(convert_underscores=False, alias="Idempotency-Key"),
     ] = None,
     client_nonce: Annotated[
         str | None,
-        Query(description='Альтернатива заголовку Idempotency-Key'),
+        Query(description="Альтернатива заголовку Idempotency-Key"),
     ] = None,
 ) -> str:
     """Зависимость FastAPI: Idempotency-Key ИЛИ client_nonce.
@@ -150,9 +151,8 @@ async def require_idempotency_key(
     query_raw = str(client_nonce or "")
     raw = (
         header_raw
-        if header_raw.strip() or any(
-            ord(ch) < 32 or ord(ch) == 127 for ch in header_raw
-        )
+        if header_raw.strip()
+        or any(ord(ch) < 32 or ord(ch) == 127 for ch in header_raw)
         else query_raw
     )
     value = validate_raw_idempotency_key(raw)
@@ -162,7 +162,7 @@ async def require_idempotency_key(
 async def require_idempotency_key_header_only(
     idempotency_key: Annotated[
         str | None,
-        Header(convert_underscores=False, alias='Idempotency-Key'),
+        Header(convert_underscores=False, alias="Idempotency-Key"),
     ] = None,
 ) -> str:
     """Строгий вариант: только заголовок Idempotency-Key.
@@ -179,30 +179,41 @@ async def require_idempotency_key_header_only(
 async def require_payout_reservation_key(
     idempotency_key: Annotated[
         str | None,
-        Header(convert_underscores=False, alias='Idempotency-Key'),
+        Header(convert_underscores=False, alias="Idempotency-Key"),
     ] = None,
 ) -> str:
-    """Exact server-issued payout reservation digest, not a new client nonce.
-
-    Only the payout-evidence continuation uses this. Its authenticated
-    service still checks the exact reservation, actor and payout reference.
-    """
-    value = validate_raw_idempotency_key(
-        idempotency_key, required_detail="Idempotency-Key обязателен",
+    (
+        'Exact server-issued payout reservation digest, not a new '
+        'client nonce.\n'
+        '\n'
+        '    Only the payout-evidence continuation uses this. Its '
+        'authenticated\n'
+        '    service still checks the exact reservation, actor and '
+        'payout reference.\n'
+        '    '
     )
-    if len(value) != 64 or any(ch not in "0123456789abcdef" for ch in value):
-        raise HTTPException(status_code=400, detail="WITHDRAWAL_PAYOUT_RESERVATION_KEY_INVALID")
+    value = validate_raw_idempotency_key(
+        idempotency_key,
+        required_detail="Idempotency-Key обязателен",
+    )
+    if len(value) != 64 or any(
+        ch not in "0123456789abcdef" for ch in value
+    ):
+        raise HTTPException(
+            status_code=400,
+            detail="WITHDRAWAL_PAYOUT_RESERVATION_KEY_INVALID",
+        )
     return value
 
 
 async def accept_idempotency_key(
     idempotency_key: Annotated[
         str | None,
-        Header(convert_underscores=False, alias='Idempotency-Key'),
+        Header(convert_underscores=False, alias="Idempotency-Key"),
     ] = None,
     client_nonce: Annotated[
         str | None,
-        Query(description='Альтернатива заголовку Idempotency-Key'),
+        Query(description="Альтернатива заголовку Idempotency-Key"),
     ] = None,
 ) -> str | None:
     """SHOULD-IDK: если ключ есть — нормализует и возвращает.
@@ -216,9 +227,8 @@ async def accept_idempotency_key(
     query_raw = str(client_nonce or "")
     raw = (
         header_raw
-        if header_raw.strip() or any(
-            ord(ch) < 32 or ord(ch) == 127 for ch in header_raw
-        )
+        if header_raw.strip()
+        or any(ord(ch) < 32 or ord(ch) == 127 for ch in header_raw)
         else query_raw
     )
     if not raw.strip() and not any(
@@ -235,7 +245,10 @@ async def accept_idempotency_key(
 
 
 class ExternalEventDedupeUnavailable(RuntimeError):
-    """Хранилище dedupe недоступно; external event нельзя обрабатывать."""
+    (
+        'Хранилище dedupe недоступно; external event нельзя '
+        'обрабатывать.'
+    )
 
 
 @dataclass
@@ -282,7 +295,9 @@ async def register_external_event_after_secret(
         from app.crud import request_protection_crud as persistence
 
         inserted = await persistence.claim_external_event(
-            db, provider=provider, event_id=event_id,
+            db,
+            provider=provider,
+            event_id=event_id,
         )
         return {
             "provider": provider,
@@ -312,15 +327,15 @@ def external_event_dedupe_dep(provider: str):
         db: Annotated[AsyncSession, Depends(get_db)],
         x_event_id: Annotated[
             str | None,
-            Header(alias='X-Event-Id'),
+            Header(alias="X-Event-Id"),
         ] = None,
         x_delivery_id: Annotated[
             str | None,
-            Header(alias='X-Delivery-Id'),
+            Header(alias="X-Delivery-Id"),
         ] = None,
         x_update_id: Annotated[
             str | None,
-            Header(alias='X-Telegram-Update-Id'),
+            Header(alias="X-Telegram-Update-Id"),
         ] = None,
     ) -> dict[str, Any]:
         return await register_external_event_after_secret(
@@ -388,11 +403,15 @@ async def _bearer_auth_context(request: Request):
 async def get_current_telegram_subject_id(
     request: Request,
 ) -> int:
-    """Return the verified Telegram provider subject for current session.
-
-    This is a provider boundary for TonConnect/Telegram operations; it is not
-    a business-owner selector.
-    """
+    (
+        'Return the verified Telegram provider subject for current '
+        'session.\n'
+        '\n'
+        '    This is a provider boundary for TonConnect/Telegram '
+        'operations; it is not\n'
+        '    a business-owner selector.\n'
+        '    '
+    )
 
     from app.identity.auth_transport_telemetry import (
         record_auth_transport,
@@ -497,11 +516,15 @@ async def require_wallet_connected(
 
 @dataclass(frozen=True, slots=True)
 class VerifiedAdminPrincipal:
-    """Only the verified Admin gate may produce this route/service DTO.
-
-    It is deliberately separate from immutable provider-neutral AuthContext.
-    No session credential is carried into the route layer.
-    """
+    (
+        'Only the verified Admin gate may produce this route/service '
+        'DTO.\n'
+        '\n'
+        '    It is deliberately separate from immutable '
+        'provider-neutral AuthContext.\n'
+        '    No session credential is carried into the route layer.\n'
+        '    '
+    )
 
     global_id: int
     admin_id: int
@@ -514,14 +537,21 @@ async def require_admin_or_nft_or_key(
     request: Request,
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> VerifiedAdminPrincipal:
-    """Центральный admin gate: session + RBAC ИЛИ Admin NFT-доступ.
-
-    Исторический Admin NFT-путь восстановлен без возврата Telegram-header и
-    admin-secret bypass. Bearer session сначала даёт canonical ``global_id``;
-    затем разрешается обычный ``admin_whitelist``/RBAC либо резервный
-    Admin NFT-кэш через проверенную ``ton_wallet_id`` identity; источник
-    права — точный NFT-item address из TON_ADMIN_NFT_IDS, обнаруженный штатным NFT-checker.
-    """
+    (
+        'Центральный admin gate: session + RBAC ИЛИ Admin NFT-доступ.\n'
+        '\n'
+        '    Исторический Admin NFT-путь восстановлен без возврата '
+        'Telegram-header и\n'
+        '    admin-secret bypass. Bearer session сначала даёт '
+        'canonical ``global_id``;\n'
+        '    затем разрешается обычный ``admin_whitelist``/RBAC либо '
+        'резервный\n'
+        '    Admin NFT-кэш через проверенную ``ton_wallet_id`` '
+        'identity; источник\n'
+        '    права — точный NFT-item address из TON_ADMIN_NFT_IDS, '
+        'обнаруженный штатным NFT-checker.\n'
+        '    '
+    )
 
     from app.identity.auth_transport_telemetry import (
         record_auth_transport,
@@ -540,9 +570,12 @@ async def require_admin_or_nft_or_key(
 
     # Permanent OWNER policy: public Global ID 0000000088 is the only
     # administrator. The public number is never a credential. A native
-    # server-side Telegram session, exact server-stored TG binding and an
-    # active SuperAdmin RBAC record are all required. Test MOCK sessions,
-    # other Global IDs, arbitrary wallet proofs and Admin NFT do not bypass.
+    # server-side Telegram session, exact server-stored TG binding and
+    # an
+    # active SuperAdmin RBAC record are all required. Test MOCK
+    # sessions,
+    # other Global IDs, arbitrary wallet proofs and Admin NFT do not
+    # bypass.
     from app.services.admin.admin_rbac import AdminRole
 
     if (
@@ -599,14 +632,20 @@ async def require_admin_write(
         Depends(require_admin_or_nft_or_key),
     ],
 ) -> VerifiedAdminPrincipal:
-    """Проверить право на любую изменяющую Admin-операцию.
-
-    ``require_admin`` отвечает только за аутентификацию и принадлежность к
-    контуру Admin-доступа. Этот отдельный guard запрещает роли
-    ``Analyst/auditor`` выполнять POST/PUT/PATCH/DELETE. Admin NFT использует
-    уже разрешённый canonical principal и не проходит повторную
-    whitelist-only авторизацию.
-    """
+    (
+        'Проверить право на любую изменяющую Admin-операцию.\n'
+        '\n'
+        '    ``require_admin`` отвечает только за аутентификацию и '
+        'принадлежность к\n'
+        '    контуру Admin-доступа. Этот отдельный guard запрещает '
+        'роли\n'
+        '    ``Analyst/auditor`` выполнять POST/PUT/PATCH/DELETE. '
+        'Admin NFT использует\n'
+        '    уже разрешённый canonical principal и не проходит '
+        'повторную\n'
+        '    whitelist-only авторизацию.\n'
+        '    '
+    )
 
     from app.services.admin.admin_rbac import (
         RBAC,
@@ -630,7 +669,9 @@ async def require_admin_write(
 # ----------------------------------------------------------------------
 
 
-async def db_ping(db: Annotated[AsyncSession, Depends(get_db)]) -> dict[str, Any]:
+async def db_ping(
+    db: Annotated[AsyncSession, Depends(get_db)],
+) -> dict[str, Any]:
     """Health: выполняет простой запрос к БД.
 
     Возвращает статус доступности.

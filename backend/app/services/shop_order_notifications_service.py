@@ -90,8 +90,10 @@ _SHOP_ORDER_TEXTS: dict[str, dict[str, str]] = {
             "✅ Pagamento confirmado. O item foi creditado. "
             "Regresse ao Telegram."
         ),
-        "ko": "✅ 결제가 확인되었습니다. 상품이 적립되었습니다. Telegram으로 돌아가세요.",
-        "ja": "✅ 支払いが確認されました。商品が反映されました。Telegramに戻ってください。",
+        "ko": "✅ 결제가 확인되었습니다. "
+        "상품이 적립되었습니다. Telegram으로 돌아가세요.",
+        "ja": "✅ 支払いが確認されました。"
+        "商品が反映されました。Telegramに戻ってください。",
     },
     "error": {
         "en": "⚠️ Payment error. Contact support.",

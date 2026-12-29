@@ -59,7 +59,10 @@ async def _current_level(
     *,
     owner: NonFinancialReadOwner,
 ) -> int:
-    total = await crud.read_total_generated_kwh(db, int(owner.global_id)) or "0"
+    total = (
+        await crud.read_total_generated_kwh(db, int(owner.global_id))
+        or "0"
+    )
     return _level_from_total(str(total))
 
 
@@ -95,7 +98,9 @@ async def _sync_active_skin_id(
     )
 
     if row is None:
-        crud.insert_cosmetics(db, int(owner.global_id), int(synced_skin_id))
+        crud.insert_cosmetics(
+            db, int(owner.global_id), int(synced_skin_id)
+        )
     else:
         crud.set_active_skin(row, int(synced_skin_id))
 
@@ -220,4 +225,3 @@ async def activate_skin(
     else:
         crud.set_active_skin(row, sid)
     await db.commit()
-

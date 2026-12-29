@@ -45,7 +45,9 @@ def _error(exc: ValueError) -> Never:
 
 
 def _admin_display(auth: AuthContext) -> str:
-    return str(format_global_id(global_id_from_database(auth.global_id)))
+    return str(
+        format_global_id(global_id_from_database(auth.global_id))
+    )
 
 
 def _test_context(request: Request) -> AdContext:
@@ -53,7 +55,8 @@ def _test_context(request: Request) -> AdContext:
         app_language="en",
         country_code=None,
         platform="admin-test",
-        user_agent=str(request.headers.get("user-agent") or "")[:1024] or None,
+        user_agent=str(request.headers.get("user-agent") or "")[:1024]
+        or None,
         ip_address=request.client.host if request.client else None,
         provider_tg_id=None,
         telegram_premium=None,
@@ -70,14 +73,22 @@ async def admin_ads_dashboard(
     _auth: Annotated[AuthContext, Depends(require_admin)],
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> dict[str, Any]:
-    """Фактическая revenue/fill/completion telemetry рекламного контура."""
+    (
+        'Фактическая revenue/fill/completion telemetry рекламного '
+        'контура.'
+    )
 
     try:
         dashboard = await ads_dashboard(
-            db, period=period, date_from=date_from, date_to=date_to,
+            db,
+            period=period,
+            date_from=date_from,
+            date_to=date_to,
         )
         dashboard["provider_reports"] = await provider_report_dashboard(
-            db, period, datetime.fromisoformat(dashboard["from"]),
+            db,
+            period,
+            datetime.fromisoformat(dashboard["from"]),
             datetime.fromisoformat(dashboard["to"]),
         )
         return dashboard
@@ -120,8 +131,10 @@ async def admin_ads_apply_revenue_optimizer(
         order = list(result.get("recommended_order") or [])
         if not order:
             raise ValueError("INSUFFICIENT_REVENUE_DATA")
-        # Admin-triggered priority changes идут через canonical Admin service,
-        # поэтому каждое изменение имеет audit row без секретных значений.
+        # Admin-triggered priority changes идут через canonical Admin
+        # service,
+        # поэтому каждое изменение имеет audit row без секретных
+        # значений.
         for priority, code in enumerate(order):
             await save_provider(
                 db,
