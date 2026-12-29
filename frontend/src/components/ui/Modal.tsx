@@ -120,7 +120,7 @@ export function Modal(
     closeDisabled?: boolean;
     portalColorThemeId?: ColorThemeId;
     referenceLayout?: "deposit" | "settings";
-    surface?: "withdraw-ad" | "confirmation" | "profile-settings" | "admin-select" | "task-ad" | "admin-withdraw-decision";
+    surface?: "withdraw-ad" | "confirmation" | "profile-settings" | "admin-select" | "task-ad" | "admin-withdraw-decision" | "admin-bank-functions";
     confirmationStyle?: "user" | "user-exchange" | "user-panels";
     confirmationPurpose?: "withdraw-create";
     sheetHeight?: number;
@@ -162,12 +162,14 @@ export function Modal(
       dragOffsetRef.current = { x: 0, y: 0 };
       if (sheetRef.current) sheetRef.current.style.transform = "";
     };
+    if (props.surface === "admin-bank-functions") reset();
     // Layout viewport may change when the keyboard opens or device rotates.
     window.addEventListener("resize", reset);
     return () => window.removeEventListener("resize", reset);
-  }, [props.open]);
+  }, [props.open, props.surface]);
 
   const onDragStart = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (props.surface === "admin-bank-functions") return;
     if (event.button !== 0 || event.target instanceof Element &&
       event.target.closest("button, a, input, select, textarea, [data-no-modal-drag]")) return;
     const sheet = sheetRef.current;

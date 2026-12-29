@@ -113,7 +113,7 @@ export function AdminBankFunctionsModal({ owner, onClose, onSuccess }: {
     try {
       const path = mode === "mint" ? ADMIN_BANK_MINT_PATH : ADMIN_BANK_BURN_PATH;
       // The live MintBurnRequest requires the same key in JSON and in Idempotency-Key.
-      const body = { ...ensureAdminBankMutationRequest({ amount, reason: reason.trim() }), idempotency_key: idempotencyKey };
+      const body = { ...ensureAdminBankMutationRequest({ amount, reason: mode === "mint" ? MINT_DEFAULT_REASON : reason.trim() }), idempotency_key: idempotencyKey };
       const raw = await adminApiRequest<unknown>(path, "POST", { idempotencyKey, body, beforeSend: current });
       const result = parseAdminBankMutationResponse(raw) as AdminBankMutationResponse;
       if (!current()) return;
@@ -132,7 +132,7 @@ export function AdminBankFunctionsModal({ owner, onClose, onSuccess }: {
   }
 
   return (
-    <Modal open onClose={() => { if (!busyRef.current) onClose(); }} closeDisabled={busy} title="Функции Банка">
+    <Modal open onClose={() => { if (!busyRef.current) onClose(); }} closeDisabled={busy} title="Функции Банка" surface={mode === "burn" ? undefined : "admin-bank-functions"}>
       <div className="grid gap-3" data-admin-primitive="modal" data-admin-bank-functions="true" data-eam-family="EAM-ADMIN-028">
         <p className="text-xs efhc-text-muted">{mode === "mint" ? "Плановая эмиссия EFHC по решению OWNER." : mode === "burn" ? "Аварийная корректировка запаса Банка EFHC." : "Управление запасом Банка EFHC."} Не изменяет баланс отдельного пользователя.</p>
         <div className="grid gap-1">
@@ -155,11 +155,15 @@ export function AdminBankFunctionsModal({ owner, onClose, onSuccess }: {
             </div>
             <label className="grid gap-1">
               <span className="text-xs efhc-text-muted">Сумма EFHC</span>
-              <input className="efhc-input" inputMode="decimal" value={amount} disabled={busy} onChange={event => setAmount(event.target.value)} />
+              <input className="efhc-input" data-admin-bank-mint-amount={mode === "mint" ? "true" : undefined} inputMode="decimal" value={amount} disabled={busy} onChange={event => setAmount(event.target.value)} />
             </label>
             <label className="grid gap-1">
               <span className="text-xs efhc-text-muted">Причина</span>
-              <textarea className="efhc-input min-h-24" value={reason} disabled={busy} onChange={event => setReason(event.target.value)} />
+              {mode === "mint" ? (
+                <span data-admin-bank-mint-reason="true">{MINT_DEFAULT_REASON}</span>
+              ) : (
+                <textarea className="efhc-input min-h-24" value={reason} disabled={busy} onChange={event => setReason(event.target.value)} />
+              )}
             </label>
             <label className="grid gap-1">
               <span className="text-xs efhc-text-muted">Введите: {CONFIRM_PHRASE}</span>
