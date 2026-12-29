@@ -1,0 +1,186 @@
+name: Targeted ADMIN panel qualification
+on:
+  push:
+    branches: [diagnostic/admin-panel-qualification-2026-12-29]
+permissions:
+  contents: read
+jobs:
+  backend:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:19.0
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: synthetic_shop_ci_only
+          POSTGRES_DB: efhc_shop_ci
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres -d efhc_shop_ci"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      ENV: ci
+      PYTHON_DOTENV_DISABLED: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+      DATABASE_URL: postgresql://postgres:synthetic_shop_ci_only@127.0.0.1:5432/efhc_shop_ci
+      ASYNC_DATABASE_URL: postgresql+asyncpg://postgres:synthetic_shop_ci_only@127.0.0.1:5432/efhc_shop_ci
+      SYNC_DATABASE_URL: postgresql://postgres:synthetic_shop_ci_only@127.0.0.1:5432/efhc_shop_ci
+      PSYCOPG_URL: postgresql://postgres:synthetic_shop_ci_only@127.0.0.1:5432/efhc_shop_ci
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: f3f169764d45b0c3fddce27661746ce0d39c615b
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - name: Install locked packages
+        run: python -m pip install -r backend/requirements.lock -r requirements-test.txt -r requirements-dev.txt
+      - name: Confirm isolated connection
+        run: |
+          test "$(git rev-parse HEAD)" = f3f169764d45b0c3fddce27661746ce0d39c615b
+          python - <<'PY'
+          import os,sys
+          sys.path.insert(0, "scripts/ci")
+          from run_shop_native import check_database_environment
+          check_database_environment(os.environ)
+          import psycopg
+          with psycopg.connect(os.environ["PSYCOPG_URL"]) as conn:
+              assert 190000 <= conn.info.server_version < 200000
+          PY
+      - name: Origin and real PostgreSQL ASGI lifecycle scenarios
+        env:
+          PYTHONPATH: ${{ github.workspace }}/backend:${{ github.workspace }}/environments/test:${{ github.workspace }}:${{ github.workspace }}/tests
+        run: |
+          mkdir -p "$RUNNER_TEMP/panel-evidence"
+          set -o pipefail
+          python -m pytest -vv tests/backend/panels/test_admin_panel_origin.py tests/integration/test_global_owner_financial_services_postgresql.py::test_panel_lifecycle_energy_settlement_and_replay tests/integration/test_global_owner_financial_services_postgresql.py::test_user_panel_admin_lifecycle_cannot_be_bypassed 2>&1 | tee "$RUNNER_TEMP/panel-evidence/pytest.log"
+      - name: Ruff and mypy on changed runtime paths
+        if: always()
+        env:
+          PYTHONPATH: ${{ github.workspace }}/backend
+        run: |
+          mkdir -p "$RUNNER_TEMP/panel-evidence"
+          set -o pipefail
+          paths=(backend/app/crud/admin/admin_panel_protective_crud.py backend/app/services/admin/admin_panel_origin.py backend/app/services/admin/admin_panel_protective_service.py backend/app/services/admin/admin_panels_read_service.py backend/app/schemas/admin/admin_panels_api_schemas.py)
+          set +e
+          python -m ruff check "${paths[@]}" 2>&1 | tee "$RUNNER_TEMP/panel-evidence/ruff.log"
+          r=${PIPESTATUS[0]}
+          python -m mypy --config-file pyproject.toml "${paths[@]}" 2>&1 | tee "$RUNNER_TEMP/panel-evidence/mypy.log"
+          m=${PIPESTATUS[0]}
+          exit $((r || m))
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: panel-backend-evidence
+          path: ${{ runner.temp }}/panel-evidence
+          retention-days: 3
+  frontend:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: f3f169764d45b0c3fddce27661746ce0d39c615b
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - name: Install locked frontend
+        working-directory: frontend
+        run: npm ci
+      - name: Scoped static and typed regression
+        run: |
+          mkdir -p "$RUNNER_TEMP/panel-evidence"
+          set -o pipefail
+          node --test tests/frontend/regression/current-admin-panel-protective-lifecycle.test.mjs 2>&1 | tee "$RUNNER_TEMP/panel-evidence/frontend.log"
+          cd frontend
+          npm run typecheck 2>&1 | tee "$RUNNER_TEMP/panel-evidence/typecheck.log"
+      - name: Isolated actual card React bundle for synthetic render
+        working-directory: frontend
+        run: |
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import path from 'node:path';
+          import {build} from 'esbuild';
+          const root=process.env.RUNNER_TEMP+'/panel-evidence';
+          const source=fs.readFileSync('src/pages/admin/panels.tsx','utf8');
+          const start=source.indexOf('type PanelMeta =');
+          const end=source.indexOf('export default function AdminPanelsPage');
+          if(start<0||end<start)throw Error('card source extraction');
+          const fixture='src/pages/admin/__synthetic_panel_fixture.tsx';
+          fs.writeFileSync(fixture,`
+          import React from "react";
+          import {createRoot} from "react-dom/client";
+          import styles from "../../styles/admin-panel-card.module.css";
+          import {AdminDecimalText} from "../../components/admin/AdminDecimalText";
+          import {adminGlobalIdValue} from "../../lib/adminGlobalIdDisplay";
+          import {format8} from "../../lib/format";
+          import {Button} from "../../components/ui/Button";
+          import type {GlobalId} from "../../types/identity";
+          import type {DbId} from "../../types/db-id";
+          `+source.slice(start,end)+`
+          const common={public_id:"PNL-00000101",global_id:"0000000042",is_active:true,activated_at:"2026-12-01T00:00:00Z",expires_at:"2027-01-01T00:00:00Z",remaining_seconds:123456,generated_kwh:"123456.12345678"};
+          const states=[
+            {...common,id:"101",protective_lifecycle_allowed:false},
+            {...common,id:"102",protective_lifecycle_allowed:true},
+            {...common,id:"103",is_active:false,protectively_voided:true,protective_lifecycle_allowed:true},
+            {...common,id:"104",is_active:false,protectively_voided:true,protective_lifecycle_allowed:false},
+            {...common,id:"105",is_active:false,protective_lifecycle_allowed:false},
+          ];
+          window.fixtureClicks=[];
+          createRoot(document.getElementById("fixture")!).render(<>{states.map(panel=><AdminPanelCard key={panel.id} panel={panel} busy={false} onDeactivate={()=>window.fixtureClicks.push("off")} onReactivate={()=>window.fixtureClicks.push("on")}/>)}</>);
+          `);
+          await build({entryPoints:[fixture],outfile:root+'/fixture.js',bundle:true,jsx:'automatic',define:{'process.env.NODE_ENV':'"production"'},loader:{'.css':'local-css'}});
+          fs.unlinkSync(fixture);
+          for(const name of ['globals.css','admin-theme03-canon.css','admin-active-palette.css']){
+            fs.copyFileSync('src/styles/'+name,root+'/'+name);
+          }
+          fs.copyFileSync('src/design-system/color-theme-registry.json',root+'/colors.json');
+          fs.writeFileSync(root+'/fixture.html',`<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="globals.css"><link rel="stylesheet" href="admin-theme03-canon.css"><link rel="stylesheet" href="admin-active-palette.css"><link rel="stylesheet" href="fixture.css"><div class="efhc-independent-shell" data-interface-app-mode="admin"><section class="efhc-admin-shell" data-admin-page-marker="ADM-09"><div id="fixture"></div></section></div><script src="fixture.js"></script>`);
+          JS
+      - name: Render exact card in ten palettes at two mobile widths, synthetic action callbacks only
+        run: |
+          python -m venv "$RUNNER_TEMP/panel-browser"
+          "$RUNNER_TEMP/panel-browser/bin/python" -m pip --isolated install --index-url https://pypi.org/simple playwright
+          "$RUNNER_TEMP/panel-browser/bin/python" -m playwright install --with-deps chromium
+          "$RUNNER_TEMP/panel-browser/bin/python" - <<'PY'
+          import os,json,pathlib
+          from playwright.sync_api import sync_playwright
+          root=pathlib.Path(os.environ["RUNNER_TEMP"])/"panel-evidence"
+          colors=json.loads((root/"colors.json").read_text())["themes"]
+          output=[]
+          with sync_playwright() as p:
+              browser=p.chromium.launch()
+              for width in (320,390):
+                  page=browser.new_page(viewport={"width":width,"height":1000})
+                  page.route("http://**/*", lambda route: route.abort())
+                  page.route("https://**/*", lambda route: route.abort())
+                  page.goto((root/"fixture.html").as_uri())
+                  page.locator("[data-admin-panel-search-card]").nth(4).wait_for()
+                  for ct in colors:
+                      page.evaluate("""ct=>{document.documentElement.dataset.adminActiveColorThemeId=ct.id;document.documentElement.style.setProperty('--efhc-admin-palette-accent',ct.accent)}""",ct)
+                      data=page.evaluate("""()=>Array.from(document.querySelectorAll('[data-admin-panel-search-card]')).map(card=>({id:card.dataset.adminPanelSearchCard,buttons:card.querySelectorAll('button').length,rect:card.getBoundingClientRect().width,fields:[...card.querySelectorAll('[data-panel-card-field="date-range"],[data-panel-card-contract="date-countdown"]')].map(group=>{const a=group.children[0].getBoundingClientRect(),b=group.children[1].getBoundingClientRect();return {sameRow:Math.abs(a.top-b.top)<1,columns:a.left<b.left}}),text:card.textContent}))""")
+                      assert [x["buttons"] for x in data]==[0,1,1,0,0],data
+                      assert all(x["rect"]<=width and len(x["fields"])==2 and all(f["sameRow"] and f["columns"] for f in x["fields"]) for x in data),data
+                      assert all("0000000042" in x["text"] and "123456.12345678" in x["text"] for x in data),data
+                      output.append({"theme":ct["id"],"width":width,"cards":len(data),"buttons":[x["buttons"] for x in data]})
+                  page.locator('[data-admin-panel-search-card="102"] button').click()
+                  page.locator('[data-admin-panel-search-card="103"] button').click()
+                  assert page.evaluate("window.fixtureClicks")==["off","on"]
+                  page.screenshot(path=str(root/f"cards-{width}.png"),full_page=True)
+                  page.close()
+              browser.close()
+          (root/"render.json").write_text(json.dumps(output,indent=2))
+          print("ADMIN_PANEL_RENDER_PASS",len(output),"palette-width combinations, synthetic callbacks only")
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: panel-frontend-evidence
+          path: ${{ runner.temp }}/panel-evidence
+          retention-days: 3
