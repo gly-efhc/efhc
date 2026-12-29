@@ -1002,7 +1002,9 @@ def jetton_notification_link(
                         "notification": notice,
                         "internal_transfer": incoming,
                         "internal_body_agreement": parents[0][1],
-                        "notification_body_agreement": _message_body_agreement(
+                        (
+                            'notification_body_agreement'
+                        ): _message_body_agreement(
                             provider, msg, notice
                         ),
                     }

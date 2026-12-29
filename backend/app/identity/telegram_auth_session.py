@@ -475,7 +475,9 @@ def build_telegram_auth_session_contract() -> dict[str, object]:
             "cycle": 1638,
             "normalized_param_accepted": True,
             "existing_account_ignored": False,
-            "new_account_consumer": "bind_existing_referral_in_transaction",
+            "new_account_consumer": (
+                'bind_existing_referral_in_transaction'
+            ),
             "loss_before_consumer": False,
         },
         "replay": {

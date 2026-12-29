@@ -134,7 +134,8 @@ async def fetch_provider_report(
         }
     elif provider == "adexium":
         widget = str(public["report_widget_id"]).strip()
-        version = 1  # fixed external API protocol version, not an internal name
+        # fixed external API protocol version, not an internal name
+        version = 1
         url = f"https://api.adexium.io/api/v{version}/widget/stats/{widget}"
         headers = {"Authorization": f"Bearer {key}"}
         params = {"startDate": first, "endDate": last, "viewBy": "date"}
