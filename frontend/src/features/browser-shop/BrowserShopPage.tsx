@@ -373,8 +373,18 @@ function shopOrderIdFromUnknown(value: unknown): string {
 }
 function isInsufficientEfhcFunds(error: unknown): boolean {
   if (!(error instanceof ApiError)) return false;
-  return ["INSUFFICIENT_EFHC_MAIN_BALANCE", "INSUFFICIENT_EFHC_BALANCE", "INSUFFICIENT_FUNDS"]
-    .includes(String(error.code || "").trim().toUpperCase());
+  return isProvenUnpaidInsufficientEfhc(error) ||
+    ["INSUFFICIENT_EFHC_MAIN_BALANCE", "INSUFFICIENT_EFHC_BALANCE", "INSUFFICIENT_FUNDS"]
+      .includes(String(error.code || "").trim().toUpperCase());
+}
+
+// Only the scoped Shop boundary's terminal rollback proof releases a marker.
+// Timeouts, conflicts and 5xx remain fenced for the exact idempotent recovery.
+function isProvenUnpaidInsufficientEfhc(error: unknown): boolean {
+  if (!(error instanceof ApiError) || error.status !== 422) return false;
+  const payload = error.payload;
+  return Boolean(payload && typeof payload === "object" &&
+    (payload as Record<string, unknown>).error === "insufficient_efhc_balance");
 }
 function shopRequestErrorKey(error: unknown): string {
   if (!(error instanceof ApiError)) return "error.fallback_server";
@@ -1457,7 +1467,12 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
       } catch (caught) {
         if (attempt && await recover(attempt).catch(() => false)) return;
         if (!stillScoped()) return;
-        if (isInsufficientEfhcFunds(caught)) setLocalNotice(t("portal.browser_shop.insufficient_funds"));
+        if (isInsufficientEfhcFunds(caught)) {
+          if (attempt && isProvenUnpaidInsufficientEfhc(caught)) {
+            clearInternalPurchaseAttempt(owner, attempt.sku, attempt.idempotencyKey);
+          }
+          setLocalNotice(t("portal.browser_shop.insufficient_funds"));
+        }
         else if (attempt) setLocalNotice(t("portal.browser_shop.active_intent_error"));
         else setLocalError(t("portal.browser_shop.efhc_purchase_failed"));
       } finally {

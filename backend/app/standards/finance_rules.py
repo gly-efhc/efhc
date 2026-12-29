@@ -39,6 +39,10 @@ def quantize_external_efhc_d2(x: Decimal | str) -> Decimal:
     )
 
 
+class InsufficientEfhcFunds(ValueError):
+    """Locked BONUS + MAIN cannot cover a new debit."""
+
+
 @dataclass(frozen=True)
 class SpendBreakdown:
     bonus_part: Decimal
@@ -60,7 +64,7 @@ def split_bonus_then_main(
     if b < Decimal("0") or m < Decimal("0"):
         raise ValueError("Balance must be >= 0")
     if d8(b + m) < amt:
-        raise ValueError("Insufficient funds (bonus+main)")
+        raise InsufficientEfhcFunds("Insufficient funds (bonus+main)")
     bonus_part = d8(min(b, amt))
     main_part = d8(amt - bonus_part)
     return SpendBreakdown(bonus_part=bonus_part, main_part=main_part)

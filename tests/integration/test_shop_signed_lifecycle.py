@@ -234,3 +234,110 @@ async def test_signed_shop_lifecycle(db_clean,integration_session_factory,monkey
   assert sum(int(order.id)==row['id'] for order in history)==1
   assert (await post('status',{'key':body['key']})).json()['state']=='paid'
   assert (await post('cancel',body)).status_code==409
+
+@pytest.mark.asyncio
+async def test_scoped_shop_insufficient_efhc_is_proven_unpaid(
+    db_clean, integration_session_factory, monkeypatch,
+):
+    """A known balance rejection rolls back all money, order and inventory writes."""
+    from app.core.errors_core import setup_exception_handlers
+    from app.lib.time import utcnow
+
+    factory = integration_session_factory
+
+    async def wallets(db, *, global_id):
+        return [SimpleNamespace(
+            id=1, wallet_address="0:" + "22" * 32, wallet_app=None,
+            is_primary=True, is_active=True, proof_verified=True,
+            created_at="2026-01-01T00:00:00Z",
+        )]
+
+    monkeypatch.setattr(wallets_service, "list_wallets", wallets)
+    monkeypatch.setattr(database_core, "new_session", factory)
+    monkeypatch.setattr(shopfront_session, "new_session", factory)
+    monkeypatch.setattr(shopfront_session, "get_session_factory", lambda: factory)
+    monkeypatch.setattr(hub_shop_http_boundary, "new_session", factory)
+    monkeypatch.setattr(shopfront_routes, "new_session", factory)
+    monkeypatch.setattr(security_core, "_get_secret_key", lambda: "synthetic-signing-secret-for-isolated-tests-only")
+    origin = "https://shop-fixture.invalid"
+    monkeypatch.setenv("HUB_EFHC_BUY_URL", origin + "/efhc/browser-shop/")
+    sku = "EFHC_VIP_NFT_ANY"
+    async with factory() as db:
+        owner = (await db.execute(text(
+            "INSERT INTO efhc_core.users(main_balance,bonus_balance) "
+            "VALUES(1,2) RETURNING global_id"
+        ))).scalar_one()
+        identity = UserIdentity(
+            global_id=owner, provider="telegram", provider_subject="900000000",
+            status="active", is_primary=True, is_verified=True, verified_at=utcnow(),
+        )
+        db.add(identity)
+        await db.flush()
+        identity_id = identity.id
+        await db.execute(text(
+            "INSERT INTO efhc_core.bank_balance(key,balance) VALUES ('EFHC_MAIN',1000)"
+        ))
+        await db.execute(text(
+            "INSERT INTO efhc_core.shop_items(sku,title,is_active,extra,created_at,updated_at) "
+            "VALUES(:sku,:sku,TRUE,CAST(:extra AS jsonb),NOW(),NOW())"
+        ), {"sku": sku, "extra": json.dumps({
+            "item_type": "NFT_VIP", "price_efhc": "100.00000000",
+            "pay_currencies": ["EFHC"], "status": "live",
+        })})
+        await db.commit()
+
+    async def snapshot():
+        async with factory() as db:
+            balances = tuple((await db.execute(text(
+                "SELECT main_balance,bonus_balance FROM efhc_core.users WHERE global_id=:owner"
+            ), {"owner": owner})).one())
+            bank = [tuple(row) for row in (await db.execute(text(
+                "SELECT key,balance FROM efhc_core.bank_balance ORDER BY key"
+            ))).all()]
+            ledger_count = (await db.execute(text(
+                "SELECT count(*) FROM efhc_core.efhc_transfers_log"
+            ))).scalar_one()
+            order_count = (await db.execute(text(
+                "SELECT count(*) FROM efhc_core.shop_orders WHERE global_id=:owner"
+            ), {"owner": owner})).scalar_one()
+            inventory = (await db.execute(text(
+                "SELECT extra FROM efhc_core.shop_items WHERE sku=:sku"
+            ), {"sku": sku})).scalar_one()
+        return balances, bank, ledger_count, order_count, inventory
+
+    before = await snapshot()
+    assert before[0] == (Decimal("1"), Decimal("2"))
+    assert before[2:4] == (0, 0)
+    sessions = AuthSessionService(factory)
+    native = await sessions.issue(
+        global_id=global_id_from_database(owner), identity_id=identity_id,
+        ttl=timedelta(minutes=30),
+    )
+    context = await sessions.authenticate(native.token)
+    handoff = await hub_routes.create_efhc_handoff(
+        FinancialReadOwner(global_id=owner, provider_tg_id=None), context
+    )
+    grant = parse_qs(urlparse(handoff.redirect_url).fragment)["token"][0]
+    app = FastAPI()
+    setup_exception_handlers(app)
+    app.include_router(shopfront_routes.router, prefix="/api")
+    async with AsyncClient(
+        transport=ASGITransport(app=app, raise_app_exceptions=False),
+        base_url="http://isolated",
+    ) as client:
+        exchange = await client.post("/api/shopfront/session/exchange", headers={
+            "X-EFHC-Handoff": grant, "Origin": origin,
+        })
+        assert exchange.status_code == 200, exchange.text
+        headers = {
+            "X-EFHC-Handoff": exchange.json()["token"], "Origin": origin,
+            "Idempotency-Key": uuid.uuid4().hex,
+        }
+        for _ in range(2):
+            response = await client.post("/api/shopfront/purchase-efhc", headers=headers, json={
+                "sku": sku, "quantity": 1,
+            })
+            assert response.status_code == 422, response.text
+            assert response.json()["error"] == "insufficient_efhc_balance"
+            assert await snapshot() == before
+
