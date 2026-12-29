@@ -6,8 +6,10 @@
 # Канон:
 # • Время — триггер. Пересчёт идёт по данным БД.
 # • Scheduler тикает часто, но DB-backed claim допускает не более одного
-#   canonical rebuild на UTC hour. Catch-up uses one common actual boundary.
-# • Обновляются только изменившиеся users.rank_position; общий snapshot в app_settings.
+#   canonical rebuild на UTC hour. Catch-up uses one common actual
+# boundary.
+# • Обновляются только изменившиеся users.rank_position; общий snapshot
+# в app_settings.
 # ======================================================================
 
 from __future__ import annotations
@@ -50,7 +52,10 @@ async def run_once() -> dict[str, Any]:
         meta, ran, claim_hour = await run_hourly_rank_update_if_due(db)
 
     logger.info(
-        "update_ranks: snapshot_at=%s total_users=%s ran=%s claim_hour=%s",
+        (
+            'update_ranks: snapshot_at=%s total_users=%s ran=%s '
+            'claim_hour=%s'
+        ),
         meta.snapshot_at,
         meta.total_users,
         ran,

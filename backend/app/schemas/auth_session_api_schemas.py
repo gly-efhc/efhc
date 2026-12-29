@@ -4,7 +4,10 @@ from pydantic import BaseModel, ConfigDict
 
 
 class ProfilePhotoSourceResponse(BaseModel):
-    """Безопасное описание provider photo без provider subject и credentials."""
+    (
+        'Безопасное описание provider photo без provider subject и '
+        'credentials.'
+    )
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 

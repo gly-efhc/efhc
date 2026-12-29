@@ -1,4 +1,7 @@
-"""Compatibility imports; the neutral domain owns all TON provider rules."""
+(
+    'Compatibility imports; the neutral domain owns all TON provider '
+    'rules.'
+)
 
 from app.domain.ton_provider_schedule import (
     PASS_WARNING_SEC,
