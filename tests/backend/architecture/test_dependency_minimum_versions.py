@@ -37,7 +37,9 @@ FLOORS = {
         "pytest-asyncio": "1.5.0",
         "httpx": "0.29.0",
         "requests": "2.34.2",
-        "bandit": "1.9.4"
+        "bandit": "1.9.4",
+        "httpx2": "2.18.2",
+        "httpcore2": "2.18.2"
     },
     "requirements-test.txt": {
         "pytest": "9.2.0",
@@ -46,7 +48,9 @@ FLOORS = {
         "psycopg": "3.3.11",
         "alembic": "1.20.1",
         "pyjwt": "2.15.1",
-        "requests": "2.34.2"
+        "requests": "2.34.2",
+        "httpx2": "2.18.2",
+        "httpcore2": "2.18.2"
     }
 }
 

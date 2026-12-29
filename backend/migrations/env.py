@@ -64,6 +64,11 @@ def _get_database_url() -> str:
 
 
 DB_URL = _get_database_url()
+# SQLAlchemy 2.1 changed the default PostgreSQL driver to psycopg 3.
+# RELEASE installs psycopg2-binary by contract. Preserve explicitly configured
+# drivers, but never rely on SQLAlchemy's changing default for a plain URL.
+if DB_URL.startswith("postgresql://"):
+    DB_URL = DB_URL.replace("postgresql://", "postgresql+psycopg2://", 1)
 # Конфигурация Alembic
 # Логи Alembic
 if config.config_file_name is not None:
