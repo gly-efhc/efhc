@@ -61,7 +61,11 @@ class UpdateIdempotencyMiddleware(BaseMiddleware):
             return await handler(event, data)
 
         try:
-            await record_update_receipt(db, update_id=int(update_id), received_at=datetime.now(UTC))
+            await record_update_receipt(
+                db,
+                update_id=int(update_id),
+                received_at=datetime.now(UTC),
+            )
             # flush is optional.
             # Transaction commit is owned by explicit service logic
             # or by the webhook/route boundary.
@@ -74,4 +78,3 @@ class UpdateIdempotencyMiddleware(BaseMiddleware):
             )
 
         return await handler(event, data)
-

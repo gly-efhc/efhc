@@ -60,7 +60,10 @@ class VerifiedTelegramInitData:
             f"auth_date={self.auth_date!r}, "
             f"verified_at={self.verified_at!r}, "
             "replay_key='<redacted>', "
-            f"profile_photo_url={'<present>' if self.profile_photo_url else None!r})"
+            f"profile_photo_url="
+            f"""{
+                "<present>" if self.profile_photo_url else None
+            !r})"""
         )
 
 
@@ -136,11 +139,13 @@ def _build_replay_key(value: object) -> str:
 
 
 def _safe_profile_photo_url(value: object) -> str | None:
-    """Вернуть только безопасный для браузера HTTPS URL фотографии профиля.
-
-    Необязательный URL берётся из уже проверенного подписью Telegram user object.
-    Некорректные presentation metadata не должны блокировать аутентификацию.
-    """
+    (
+        'Вернуть только безопасный для браузера HTTPS URL фотографии '
+        'профиля.\n\n    Необязательный URL берётся из уже '
+        'проверенного подписью Telegram user object.\n    Некорректные '
+        'presentation metadata не должны блокировать аутентификацию.\n '
+        '   '
+    )
     if not isinstance(value, str):
         return None
     candidate = value.strip()
@@ -159,8 +164,13 @@ def _safe_profile_photo_url(value: object) -> str | None:
     return candidate
 
 
-def resolve_verified_profile_name(user: Mapping[str, Any]) -> str | None:
-    """Use verified first name and last name, never the public username."""
+def resolve_verified_profile_name(
+    user: Mapping[str, Any],
+) -> str | None:
+    (
+        'Use verified first name and last name, never the public '
+        'username.'
+    )
     return TelegramProfileFields.from_verified(user).display_name
 
 
@@ -183,9 +193,9 @@ class TelegramInitDataAdapter:
     def verify_subject(self, raw_input: object) -> str | None:
         """Выполнить provider adapter contract без side effects."""
 
-        subject = (
-            self.verify(raw_input).verified_identity.provider_subject
-        )
+        subject = self.verify(
+            raw_input
+        ).verified_identity.provider_subject
         if not isinstance(subject, str):
             raise TelegramInitDataError("VERIFIER_RESULT_INVALID")
         return subject
@@ -199,9 +209,7 @@ class TelegramInitDataAdapter:
         except TelegramInitDataError:
             raise
         except Exception as exc:
-            error = TelegramInitDataError(
-                "SIGNATURE_OR_TTL_INVALID"
-            )
+            error = TelegramInitDataError("SIGNATURE_OR_TTL_INVALID")
             raise error from exc
         if not isinstance(parsed, Mapping):
             raise TelegramInitDataError("VERIFIER_RESULT_INVALID")
@@ -216,7 +224,9 @@ class TelegramInitDataAdapter:
             raise TelegramInitDataError("USER_REQUIRED")
         tg_id = _validate_tg_id(user.get("id"))
         replay_key = _build_replay_key(parsed.get("hash"))
-        profile_photo_url = _safe_profile_photo_url(user.get("photo_url"))
+        profile_photo_url = _safe_profile_photo_url(
+            user.get("photo_url")
+        )
         identity = finalize_verified_provider_subject(
             AuthProvider.TELEGRAM,
             str(tg_id.value),

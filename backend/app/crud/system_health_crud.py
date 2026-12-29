@@ -35,7 +35,9 @@ async def watcher_latest(db: AsyncSession):
     return (await db.execute(q)).first()
 
 
-async def withdraw_columns(db: AsyncSession, *, schema: str) -> set[str]:
+async def withdraw_columns(
+    db: AsyncSession, *, schema: str
+) -> set[str]:
     q = text(
         "\n".join(
             [

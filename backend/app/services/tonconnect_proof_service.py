@@ -210,10 +210,14 @@ def _candidate_api_bases() -> list[str]:
             parsed = urlsplit(url)
         except ValueError:
             continue
-        if (parsed.scheme == "https" and parsed.hostname
-                and not parsed.username and not parsed.password
-                and "testnet" not in (parsed.hostname + parsed.path).lower()
-                and url not in out):
+        if (
+            parsed.scheme == "https"
+            and parsed.hostname
+            and not parsed.username
+            and not parsed.password
+            and "testnet" not in (parsed.hostname + parsed.path).lower()
+            and url not in out
+        ):
             out.append(url)
     return out
 
@@ -335,7 +339,10 @@ async def _resolve_public_key(
     address: str,
     state_init: str | None,
 ) -> tuple[bytes | None, str]:
-    """Получить authoritative public key только из verified state-init."""
+    (
+        'Получить authoritative public key только из verified '
+        'state-init.'
+    )
     if not state_init:
         raise TonProofInvalid("STATE_INIT_REQUIRED")
     settings = get_settings()

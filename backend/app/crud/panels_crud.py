@@ -88,17 +88,20 @@ async def create_panel(
     lifetime_days: int = PANEL_LIFETIME_DAYS,
     now: datetime | None = None,
 ) -> Panel:
-    """Reject direct creation: it bypasses paid atomic PNL issuance.
-
-    All purchases, including ADMIN actions and batch purchases, must go
-    through services.panels_service.activate_panel with Idempotency-Key.
-    Keeping this compatibility symbol fail-closed prevents legacy callers
-    from creating unnumbered, unpaid records on an existing TEST schema.
-    """
+    (
+        'Reject direct creation: it bypasses paid atomic PNL '
+        'issuance.\n\n    All purchases, including ADMIN actions and '
+        'batch purchases, must go\n    through '
+        'services.panels_service.activate_panel with Idempotency-Key.\n'
+        '    Keeping this compatibility symbol fail-closed prevents '
+        'legacy callers\n    from creating unnumbered, unpaid records '
+        'on an existing TEST schema.\n    '
+    )
     raise RuntimeError(
         "Direct panel creation is forbidden; use canonical paid "
         "panels_service.activate_panel with Idempotency-Key."
     )
+
 
 # ======================================================================
 # READ: одна панель, счётчики, лимиты
@@ -343,12 +346,14 @@ async def force_reset_base_rate_to_canon(
 # • archive — это состояние строки Panel: is_active=false + archived_at;
 #   отдельной таблицы архива нет.
 # • lock_active_panels_for_energy использует SKIP LOCKED между workers.
-# • accrue_generated_kwh изменяет только энергию панели, не EFHC balances.
+# • accrue_generated_kwh изменяет только энергию панели, не EFHC
+# balances.
 # ======================================================================
 
 
 async def lock_user_row(db: AsyncSession, params: dict[str, Any]):
-    return await db.execute(text(
+    return await db.execute(
+        text(
             """
             SELECT global_id, is_vip,
                    main_balance, bonus_balance,
@@ -357,73 +362,108 @@ async def lock_user_row(db: AsyncSession, params: dict[str, Any]):
              WHERE global_id = :global_id
              FOR UPDATE
             """
-        ), params)
+        ),
+        params,
+    )
 
 
-async def count_operational_panels(db: AsyncSession, params: dict[str, Any]):
-    return await db.execute(text(
-            """
-            SELECT COUNT(*)
-            FROM efhc_core.panels
-            WHERE global_id = :global_id
-              AND expires_at > :now_utc
-              AND COALESCE((meta ->> 'protectively_voided')::boolean, FALSE) = FALSE
-            """
-        ), params)
+async def count_operational_panels(
+    db: AsyncSession, params: dict[str, Any]
+):
+    return await db.execute(
+        text(
+            
+                '\n            SELECT COUNT(*)\n            FROM '
+                'efhc_core.panels\n            WHERE global_id = '
+                ':global_id\n              AND expires_at > :now_utc\n '
+                '             AND COALESCE((meta ->> '
+                "'protectively_voided')::boolean, FALSE) = FALSE\n     "
+                '       '
+            
+        ),
+        params,
+    )
 
 
-async def ensure_public_id_counter(db: AsyncSession, params: dict[str, Any]):
-    return await db.execute(text(
+async def ensure_public_id_counter(
+    db: AsyncSession, params: dict[str, Any]
+):
+    return await db.execute(
+        text(
             """
             INSERT INTO efhc_core.app_settings (key, value)
             VALUES (:key, '0')
             ON CONFLICT (key) DO NOTHING
             """
-        ), params)
+        ),
+        params,
+    )
 
 
-async def lock_public_id_counter(db: AsyncSession, params: dict[str, Any]):
-    return await db.execute(text(
+async def lock_public_id_counter(
+    db: AsyncSession, params: dict[str, Any]
+):
+    return await db.execute(
+        text(
             """
             SELECT value FROM efhc_core.app_settings
             WHERE key = :key FOR UPDATE
             """
-        ), params)
+        ),
+        params,
+    )
 
 
 async def read_max_public_id(db: AsyncSession):
-    return await db.execute(text(
-                """
+    return await db.execute(
+        text(
+            """
                 SELECT public_id FROM efhc_core.panels
                 WHERE public_id >= 'PNL-00000001'
                   AND public_id <= 'PNL-99999999'
                 ORDER BY public_id DESC LIMIT 1
                 """
-            ))
+        )
+    )
 
 
 async def has_any_panel(db: AsyncSession):
-    return await db.execute(text("SELECT EXISTS (SELECT 1 FROM efhc_core.panels)"))
+    return await db.execute(
+        text("SELECT EXISTS (SELECT 1 FROM efhc_core.panels)")
+    )
 
 
-async def advance_public_id_counter(db: AsyncSession, params: dict[str, Any]):
-    return await db.execute(text(
+async def advance_public_id_counter(
+    db: AsyncSession, params: dict[str, Any]
+):
+    return await db.execute(
+        text(
             """
             UPDATE efhc_core.app_settings
                SET value = :next_value, updated_at = NOW()
              WHERE key = :key
             """
-        ), params)
+        ),
+        params,
+    )
 
 
-async def read_panel_public_ids(db: AsyncSession, *, panel_ids: list[int]):
-    return await db.execute(select(Panel.id, Panel.public_id, Panel.global_id)
-            .where(Panel.id.in_(panel_ids)))
+async def read_panel_public_ids(
+    db: AsyncSession, *, panel_ids: list[int]
+):
+    return await db.execute(
+        select(Panel.id, Panel.public_id, Panel.global_id).where(
+            Panel.id.in_(panel_ids)
+        )
+    )
 
 
-async def insert_panel_batch(db: AsyncSession, params: dict[str, Any], *, values: str):
-    return await db.execute(text(
-        f"""
+async def insert_panel_batch(
+    db: AsyncSession, params: dict[str, Any], *, values: str
+):
+    return await db.execute(
+        text(
+            f"""
         INSERT INTO efhc_core.panels
           (
             global_id, public_id, activated_at, created_at,
@@ -436,41 +476,60 @@ async def insert_panel_batch(db: AsyncSession, params: dict[str, Any], *, values
         FROM (VALUES {values}) AS source(public_id)
         RETURNING id, public_id
         """
-    ), params)
+        ),
+        params,
+    )
 
 
-async def read_activation_meta(db: AsyncSession, params: dict[str, Any]):
-    return await db.execute(text(
-                """
+async def read_activation_meta(
+    db: AsyncSession, params: dict[str, Any]
+):
+    return await db.execute(
+        text(
+            """
                 SELECT meta
                 FROM efhc_core.efhc_transfers_log
                 WHERE idempotency_key = :idk
                 LIMIT 1
                 """
-            ), params)
+        ),
+        params,
+    )
 
 
 async def lock_split_panels(db: AsyncSession, *, panel_ids: list[int]):
-    return await db.execute(select(Panel)
-            .where(Panel.id.in_(panel_ids))
-            .with_for_update())
+    return await db.execute(
+        select(Panel).where(Panel.id.in_(panel_ids)).with_for_update()
+    )
 
 
 async def archive_owner_panel(db: AsyncSession, params: dict[str, Any]):
-    return await db.execute(text(
-            """
-            UPDATE efhc_core.panels
-            SET is_archived = TRUE,
-                is_active = FALSE,
-                archived_at = :now
-            WHERE id = :panel_id
-              AND global_id = :global_id
-              AND COALESCE((meta ->> 'protectively_voided')::boolean, FALSE) = FALSE
-            """
-        ), params)
+    return await db.execute(
+        text(
+            
+                '\n            UPDATE efhc_core.panels\n            '
+                'SET is_archived = TRUE,\n                is_active = '
+                'FALSE,\n                archived_at = :now\n          '
+                '  WHERE id = :panel_id\n              AND global_id = '
+                ':global_id\n              AND COALESCE((meta ->> '
+                "'protectively_voided')::boolean, FALSE) = FALSE\n     "
+                '       '
+            
+        ),
+        params,
+    )
 
 
-async def read_panel_page(db: AsyncSession, *, global_id: int, kind: str, server_now_utc: datetime, c_at: datetime | None, last_id: int, limit: int):
+async def read_panel_page(
+    db: AsyncSession,
+    *,
+    global_id: int,
+    kind: str,
+    server_now_utc: datetime,
+    c_at: datetime | None,
+    last_id: int,
+    limit: int,
+):
     act_at = func.coalesce(Panel.activated_at, Panel.created_at)
     stmt = select(
         Panel.id,
@@ -480,7 +539,10 @@ async def read_panel_page(db: AsyncSession, *, global_id: int, kind: str, server
         Panel.base_gen_per_sec,
         Panel.generated_kwh,
         Panel.archived_at,
-        select(User.meta['temporal_energy_enabled'].as_boolean()).where(User.global_id==int(global_id)).scalar_subquery().label('temporal_enabled'),
+        select(User.meta["temporal_energy_enabled"].as_boolean())
+        .where(User.global_id == int(global_id))
+        .scalar_subquery()
+        .label("temporal_enabled"),
     ).where(
         Panel.global_id == int(global_id),
         panel_is_operational_clause(),
@@ -492,7 +554,9 @@ async def read_panel_page(db: AsyncSession, *, global_id: int, kind: str, server
         stmt = stmt.where(Panel.expires_at <= server_now_utc)
 
     if c_at is not None and last_id > 0:
-        stmt = stmt.where(tuple_(act_at, Panel.id) < (c_at, int(last_id)))
+        stmt = stmt.where(
+            tuple_(act_at, Panel.id) < (c_at, int(last_id))
+        )
 
     stmt = stmt.order_by(desc(act_at), desc(Panel.id)).limit(
         int(limit) + 1
@@ -501,42 +565,47 @@ async def read_panel_page(db: AsyncSession, *, global_id: int, kind: str, server
 
 
 async def read_panel_summary(db: AsyncSession, params: dict[str, Any]):
-    return await db.execute(text(
-                """
-                SELECT
-                  COUNT(*) FILTER (WHERE expires_at > :now_utc),
-                  COALESCE(SUM(generated_kwh), 0),
-                  MIN(expires_at) FILTER (
-                      WHERE expires_at > :now_utc
-                  ),
-                  (SELECT COALESCE(u.meta->>'temporal_energy_enabled','false')='true'
-                     FROM efhc_core.users u WHERE u.global_id=:global_id)
-                FROM efhc_core.panels
-                WHERE global_id = :global_id
-                  AND COALESCE((meta ->> 'protectively_voided')::boolean, FALSE) = FALSE
-                """
-            ), params)
+    return await db.execute(
+        text(
+            
+                '\n                SELECT\n                  COUNT(*) '
+                'FILTER (WHERE expires_at > :now_utc),\n               '
+                '   COALESCE(SUM(generated_kwh), 0),\n                 '
+                ' MIN(expires_at) FILTER (\n                      '
+                'WHERE expires_at > :now_utc\n                  ),\n   '
+                "               (SELECT COALESCE(u.meta->>'temporal_ene"
+                "rgy_enabled','false')='true'\n                     "
+                'FROM efhc_core.users u WHERE u.global_id=:global_id)\n'
+                '                FROM efhc_core.panels\n               '
+                ' WHERE global_id = :global_id\n                  AND '
+                "COALESCE((meta ->> 'protectively_voided')::boolean, "
+                'FALSE) = FALSE\n                '
+            
+        ),
+        params,
+    )
 
 
-async def archive_expired_panels(db: AsyncSession, params: dict[str, Any]):
-    return await db.execute(text(
-            """
-            WITH cte AS (
-                SELECT id
-                FROM efhc_core.panels
-                WHERE is_active = TRUE
-                  AND expires_at <= :now
-                  AND COALESCE((meta ->> 'protectively_voided')::boolean, FALSE) = FALSE
-                ORDER BY id
-                LIMIT :lim
-                FOR UPDATE SKIP LOCKED
-            )
-            UPDATE efhc_core.panels AS p
-               SET is_active = FALSE,
-                   is_archived = TRUE,
-                   archived_at = :now
-            FROM cte
-            WHERE p.id = cte.id
-            RETURNING p.id
-            """
-        ), params)
+async def archive_expired_panels(
+    db: AsyncSession, params: dict[str, Any]
+):
+    return await db.execute(
+        text(
+            
+                '\n            WITH cte AS (\n                SELECT '
+                'id\n                FROM efhc_core.panels\n           '
+                '     WHERE is_active = TRUE\n                  AND '
+                'expires_at <= :now\n                  AND '
+                "COALESCE((meta ->> 'protectively_voided')::boolean, "
+                'FALSE) = FALSE\n                ORDER BY id\n         '
+                '       LIMIT :lim\n                FOR UPDATE SKIP '
+                'LOCKED\n            )\n            UPDATE '
+                'efhc_core.panels AS p\n               SET is_active = '
+                'FALSE,\n                   is_archived = TRUE,\n      '
+                '             archived_at = :now\n            FROM '
+                'cte\n            WHERE p.id = cte.id\n            '
+                'RETURNING p.id\n            '
+            
+        ),
+        params,
+    )

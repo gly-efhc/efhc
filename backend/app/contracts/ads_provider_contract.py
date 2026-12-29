@@ -1,4 +1,7 @@
-"""Provider descriptors and runtime configuration shared by ADS adapters and services."""
+(
+    'Provider descriptors and runtime configuration shared by ADS '
+    'adapters and services.'
+)
 from __future__ import annotations
 
 from dataclasses import dataclass

@@ -129,7 +129,9 @@ class AdminWithdrawDecisionIn(StrictIn):
         ...,
         description="True - одобрить; False - отклонить.",
     )
-    operator_global_id: ApiExternalGlobalId = Field(..., description="global_id оператора.")
+    operator_global_id: ApiExternalGlobalId = Field(
+        ..., description="global_id оператора."
+    )
     reason: str | None = Field(
         None,
         max_length=240,
@@ -140,7 +142,9 @@ class AdminWithdrawDecisionIn(StrictIn):
 class AdminWithdrawMarkPaidIn(StrictIn):
     """Отметить заявку как PAID (денежный POST: Idempotency-Key)."""
 
-    operator_global_id: ApiExternalGlobalId = Field(..., description="global_id оператора.")
+    operator_global_id: ApiExternalGlobalId = Field(
+        ..., description="global_id оператора."
+    )
     tx_hash: str = Field(
         ...,
         min_length=16,

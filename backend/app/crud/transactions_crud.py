@@ -48,9 +48,7 @@ async def insert_transfer_log_readthrough(
     payload = {
         "global_id": int(global_id),
         "tg_id": (
-            int(provider_tg_id)
-            if provider_tg_id is not None
-            else None
+            int(provider_tg_id) if provider_tg_id is not None else None
         ),
         "amount_efhc": d8(amount_efhc),
         "direction": str(direction),
@@ -496,7 +494,9 @@ _APPEND_LOG_EXTRA_BY_IDK_PG_SQL = text("""
     """)
 
 
-async def merge_log_meta_by_key(db: AsyncSession, params: dict[str, Any]):
+async def merge_log_meta_by_key(
+    db: AsyncSession, params: dict[str, Any]
+):
     return await db.execute(_APPEND_LOG_EXTRA_BY_IDK_PG_SQL, params)
 
 
@@ -582,7 +582,9 @@ _SELECT_LOG_BY_IDK_SQL = text("""
     """)
 
 
-async def read_bank_log_by_key(db: AsyncSession, params: dict[str, Any]):
+async def read_bank_log_by_key(
+    db: AsyncSession, params: dict[str, Any]
+):
     return await db.execute(_SELECT_LOG_BY_IDK_SQL, params)
 
 
@@ -601,36 +603,58 @@ async def mark_log_conflict(db: AsyncSession, params: dict[str, Any]):
 
 
 async def read_energy_totals(db: AsyncSession, params: dict[str, Any]):
-    return await db.execute(text("SELECT "
-                "COALESCE(total_generated_kwh, 0), "
-                "COALESCE(exchanged_kwh_total, 0) "
-                "FROM efhc_core.users WHERE global_id = :global_id"), params)
+    return await db.execute(
+        text(
+            "SELECT "
+            "COALESCE(total_generated_kwh, 0), "
+            "COALESCE(exchanged_kwh_total, 0) "
+            "FROM efhc_core.users WHERE global_id = :global_id"
+        ),
+        params,
+    )
 
 
 async def lock_exchange_state(db: AsyncSession, params: dict[str, Any]):
-    return await db.execute(text(
-                "SELECT "
-                "COALESCE(main_balance, 0), "
-                "COALESCE(bonus_balance, 0), "
-                "COALESCE(total_generated_kwh, 0), "
-                "COALESCE(exchanged_kwh_total, 0), "
-                "COALESCE(meta->>'temporal_energy_enabled','false')='true' "
-                "FROM efhc_core.users "
-                "WHERE global_id = :global_id FOR UPDATE"
-            ), params)
+    return await db.execute(
+        text(
+            "SELECT "
+            "COALESCE(main_balance, 0), "
+            "COALESCE(bonus_balance, 0), "
+            "COALESCE(total_generated_kwh, 0), "
+            "COALESCE(exchanged_kwh_total, 0), "
+            "COALESCE(meta->>'temporal_energy_enabled','false')='true' "
+            "FROM efhc_core.users "
+            "WHERE global_id = :global_id FOR UPDATE"
+        ),
+        params,
+    )
 
 
-async def write_exchanged_total(db: AsyncSession, params: dict[str, Any]):
-    return await db.execute(text("UPDATE efhc_core.users "
-                "SET exchanged_kwh_total = :ex, "
-                "    updated_at = now() "
-                "WHERE global_id = :global_id"), params)
+async def write_exchanged_total(
+    db: AsyncSession, params: dict[str, Any]
+):
+    return await db.execute(
+        text(
+            "UPDATE efhc_core.users "
+            "SET exchanged_kwh_total = :ex, "
+            "    updated_at = now() "
+            "WHERE global_id = :global_id"
+        ),
+        params,
+    )
 
 
-async def read_user_balances_snapshot(db: AsyncSession, params: dict[str, Any]):
-    return await db.execute(text("SELECT COALESCE(main_balance, 0), "
-        "COALESCE(bonus_balance, 0) "
-        "FROM efhc_core.users WHERE global_id = :owner"), params)
+async def read_user_balances_snapshot(
+    db: AsyncSession, params: dict[str, Any]
+):
+    return await db.execute(
+        text(
+            "SELECT COALESCE(main_balance, 0), "
+            "COALESCE(bonus_balance, 0) "
+            "FROM efhc_core.users WHERE global_id = :owner"
+        ),
+        params,
+    )
 
 
 _GET_USER_SQL = text("""

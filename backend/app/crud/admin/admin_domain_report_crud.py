@@ -20,7 +20,8 @@ ADMIN_SCHEMA = canon_schema(
 
 def _trusted_static_sql(query: str) -> TextClause:
     # Вызывающий код передаёт только статический SQL из canon_schema()
-    # и локальных констант. Пользовательские значения остаются bind-параметрами.
+    # и локальных констант. Пользовательские значения остаются
+    # bind-параметрами.
     return text(query)
 
 
@@ -46,7 +47,9 @@ async def _all_mappings(
     return [dict(row) for row in rows]
 
 
-async def read_users(db: AsyncSession, *, range_hours: int, bucket: str):
+async def read_users(
+    db: AsyncSession, *, range_hours: int, bucket: str
+):
     await _set_statement_timeout(db)
     snapshot_q = _trusted_static_sql(
         "select\n"  # nosec B608
@@ -84,7 +87,9 @@ async def read_users(db: AsyncSession, *, range_hours: int, bucket: str):
         "order by bucket_ts asc\n"
     )
     params = {"hours": int(range_hours), "bucket": bucket}
-    return await _first_mapping(db, snapshot_q, params), await _all_mappings(db, trend_q, params)
+    return await _first_mapping(
+        db, snapshot_q, params
+    ), await _all_mappings(db, trend_q, params)
 
 
 async def read_bank(db: AsyncSession, *, range_hours: int, bucket: str):
@@ -135,10 +140,14 @@ async def read_bank(db: AsyncSession, *, range_hours: int, bucket: str):
         "order by bucket_ts asc\n"
     )
     params = {"hours": int(range_hours), "bucket": bucket}
-    return await _first_mapping(db, snapshot_q, params), await _all_mappings(db, trend_q, params)
+    return await _first_mapping(
+        db, snapshot_q, params
+    ), await _all_mappings(db, trend_q, params)
 
 
-async def read_panels(db: AsyncSession, *, range_hours: int, bucket: str):
+async def read_panels(
+    db: AsyncSession, *, range_hours: int, bucket: str
+):
     await _set_statement_timeout(db)
     snapshot_q = _trusted_static_sql(
         "select\n"  # nosec B608
@@ -167,21 +176,26 @@ async def read_panels(db: AsyncSession, *, range_hours: int, bucket: str):
         "    where is_active and expires_at is null\n"
         "  )::numeric as missing_expiry,\n"
         "  count(*) filter (\n"
-        "    where is_active and now() - coalesce(activated_at, created_at)"
+        "    where is_active and now() - "
+        "coalesce(activated_at, created_at)"
         " < interval '30 days'\n"
         "  )::numeric as active_age_under_30d,\n"
         "  count(*) filter (\n"
-        "    where is_active and now() - coalesce(activated_at, created_at)"
+        "    where is_active and now() - "
+        "coalesce(activated_at, created_at)"
         " >= interval '30 days'\n"
         "      and now() - coalesce(activated_at, created_at)"
         " < interval '120 days'\n"
         "  )::numeric as active_age_30_119d,\n"
         "  count(*) filter (\n"
-        "    where is_active and now() - coalesce(activated_at, created_at)"
+        "    where is_active and now() - "
+        "coalesce(activated_at, created_at)"
         " >= interval '120 days'\n"
         "  )::numeric as active_age_120d_plus,\n"
-        "  coalesce(sum(generated_kwh), 0)::numeric as generated_kwh_total,\n"
-        "  coalesce(sum(base_gen_per_sec) filter (where is_active), 0)::numeric"
+        "  coalesce(sum(generated_kwh), 0)::numeric as "
+        "generated_kwh_total,\n"
+        "  coalesce(sum(base_gen_per_sec) filter (where "
+        "is_active), 0)::numeric"
         " as active_base_rate_total,\n"
         "  coalesce(avg(\n"
         "    extract(epoch from (\n"
@@ -201,10 +215,14 @@ async def read_panels(db: AsyncSession, *, range_hours: int, bucket: str):
         "order by bucket_ts asc\n"
     )
     params = {"hours": int(range_hours), "bucket": bucket}
-    return await _first_mapping(db, snapshot_q, params), await _all_mappings(db, trend_q, params)
+    return await _first_mapping(
+        db, snapshot_q, params
+    ), await _all_mappings(db, trend_q, params)
 
 
-async def read_withdrawals(db: AsyncSession, *, range_hours: int, bucket: str):
+async def read_withdrawals(
+    db: AsyncSession, *, range_hours: int, bucket: str
+):
     await _set_statement_timeout(db)
     snapshot_q = _trusted_static_sql(
         "select\n"  # nosec B608
@@ -234,10 +252,14 @@ async def read_withdrawals(db: AsyncSession, *, range_hours: int, bucket: str):
         "order by bucket_ts asc\n"
     )
     params = {"hours": int(range_hours), "bucket": bucket}
-    return await _first_mapping(db, snapshot_q, params), await _all_mappings(db, trend_q, params)
+    return await _first_mapping(
+        db, snapshot_q, params
+    ), await _all_mappings(db, trend_q, params)
 
 
-async def read_deposits(db: AsyncSession, *, range_hours: int, bucket: str):
+async def read_deposits(
+    db: AsyncSession, *, range_hours: int, bucket: str
+):
     await _set_statement_timeout(db)
     snapshot_q = _trusted_static_sql(
         "select\n"  # nosec B608
@@ -268,42 +290,56 @@ async def read_deposits(db: AsyncSession, *, range_hours: int, bucket: str):
         "order by bucket_ts asc\n"
     )
     params = {"hours": int(range_hours), "bucket": bucket}
-    return await _first_mapping(db, snapshot_q, params), await _all_mappings(db, trend_q, params)
+    return await _first_mapping(
+        db, snapshot_q, params
+    ), await _all_mappings(db, trend_q, params)
+
 
 async def read_withdrawal_payout_analytics(
     db: AsyncSession, *, range_hours: int, bucket: str
 ) -> Mapping[str, Any] | None:
-    # Reuse the existing bounded report transaction and statement timeout.
+    # Reuse the existing bounded report transaction and statement
+    # timeout.
     query = _trusted_static_sql(
         "with period as (select now() as period_end),\n"  # nosec B608
         "paid as materialized (\n"
         " select w.amount, w.processed_at\n"
         f" from {CORE_SCHEMA}.withdraw_requests w cross join period p\n"
         " where w.status = 'PAID' and w.processed_at is not null\n"
-        " and w.processed_at >= p.period_end - make_interval(hours => :hours)\n"
+        " and w.processed_at >= p.period_end - "
+        "make_interval(hours => :hours)\n"
         " and w.processed_at <= p.period_end\n"
         " and nullif(btrim(w.tx_hash), '') is not null\n"
         " and exists (\n"
         f"  select 1 from {ADMIN_SCHEMA}.admin_action_log l\n"
-        "  where l.target_type = 'withdrawal' and l.target_id = cast(w.id as text)\n"
+        "  where l.target_type = 'withdrawal' and "
+        "l.target_id = cast(w.id as text)\n"
         "  and ((l.action = 'WITHDRAWAL_PAYOUT_NETWORK_RECONCILED'\n"
-        "    and l.details_json -> 'meta' ->> 'source' = 'scheduler_network_reconciliation'\n"
+        "    and l.details_json -> 'meta' ->> 'source' = "
+        "'scheduler_network_reconciliation'\n"
         "    and l.details_json -> 'meta' ->> 'tx_hash' = w.tx_hash)\n"
         "   or (l.action = 'WITHDRAWAL_WALLET_SEND_CONFIRMED'\n"
-        "    and right(l.details_json ->> 'details', length('; tx_hash=' || w.tx_hash))\n"
+        "    and right(l.details_json ->> 'details', "
+        "length('; tx_hash=' || w.tx_hash))\n"
         "       = '; tx_hash=' || w.tx_hash))\n"
         " )) ,\n"
         "series as (\n"
-        " select date_trunc(:bucket, processed_at, 'UTC') as bucket_ts, sum(amount) as amount\n"
+        " select date_trunc(:bucket, processed_at, 'UTC') "
+        "as bucket_ts, sum(amount) as amount\n"
         " from paid group by bucket_ts\n"
         ")\n"
         "select p.period_end,\n"
-        " coalesce((select sum(amount) from paid), 0) as paid_total_efhc,\n"
-        f" coalesce((select sum(amount) from {CORE_SCHEMA}.withdraw_requests\n"
-        "          where status = 'PENDING'), 0) as pending_total_efhc,\n"
+        " coalesce((select sum(amount) from paid), 0) as "
+        "paid_total_efhc,\n"
+        f" coalesce((select sum(amount) from {CORE_SCHEMA}."
+        "withdraw_requests\n"
+        "          where status = 'PENDING'), 0) as "
+        "pending_total_efhc,\n"
         " coalesce((select jsonb_agg(jsonb_build_object(\n"
-        "   'bucket', to_char(bucket_ts at time zone 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"'),\n"
-        "   'amount_efhc', amount::text) order by bucket_ts) from series), '[]'::jsonb)\n"
+        "   'bucket', to_char(bucket_ts at time zone "
+        "'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"'),\n"
+        "   'amount_efhc', amount::text) order by "
+        "bucket_ts) from series), '[]'::jsonb)\n"
         " as confirmed_paid_dynamics\n"
         "from period p"
     )

@@ -27,11 +27,23 @@ def _iso(dt: Any) -> str | None:
     return str(dt)
 
 
-async def search_users(db: AsyncSession, *, q: str, limit: int) -> list[UserItem]:
+async def search_users(
+    db: AsyncSession, *, q: str, limit: int
+) -> list[UserItem]:
     rows = await crud.search_rows(db, q=q, limit=limit)
     out: list[UserItem] = []
-    ids = [int(row.global_id) for row in rows if getattr(row,'temporal_enabled',False) is True]
-    projections = await project_owner_generation(db,global_ids=ids,as_of=utcnow()) if ids else {}
+    ids = [
+        int(row.global_id)
+        for row in rows
+        if getattr(row, "temporal_enabled", False) is True
+    ]
+    projections = (
+        await project_owner_generation(
+            db, global_ids=ids, as_of=utcnow()
+        )
+        if ids
+        else {}
+    )
     for row in rows:
         projection = projections.get(int(row.global_id))
         out.append(
@@ -43,9 +55,19 @@ async def search_users(db: AsyncSession, *, q: str, limit: int) -> list[UserItem
                 ton_wallet=row.ton_wallet,
                 main_balance=format_decimal_str(d8(row.main_balance)),
                 bonus_balance=format_decimal_str(d8(row.bonus_balance)),
-                available_kwh=format_decimal_str(d8(projection.available_kwh if projection else row.available_kwh)),
+                available_kwh=format_decimal_str(
+                    d8(
+                        projection.available_kwh
+                        if projection
+                        else row.available_kwh
+                    )
+                ),
                 total_generated_kwh=format_decimal_str(
-                    d8(projection.total_generated_kwh if projection else row.total_generated_kwh)
+                    d8(
+                        projection.total_generated_kwh
+                        if projection
+                        else row.total_generated_kwh
+                    )
                 ),
                 active_panels_count=int(row.active_panels_count or 0),
                 last_seen_at=_iso(row.last_seen_at),
@@ -54,17 +76,34 @@ async def search_users(db: AsyncSession, *, q: str, limit: int) -> list[UserItem
     return out
 
 
-async def resolve_provider_ids(db: AsyncSession, *, subject: str, username: str, global_id_value: int | None) -> list[int]:
-    return await crud.resolve_provider_rows(db, subject=subject, username=username, global_id_value=global_id_value)
+async def resolve_provider_ids(
+    db: AsyncSession,
+    *,
+    subject: str,
+    username: str,
+    global_id_value: int | None,
+) -> list[int]:
+    return await crud.resolve_provider_rows(
+        db,
+        subject=subject,
+        username=username,
+        global_id_value=global_id_value,
+    )
 
 
-async def get_user_detail(db: AsyncSession, *, global_id: str) -> UserDetail | None:
+async def get_user_detail(
+    db: AsyncSession, *, global_id: str
+) -> UserDetail | None:
     row = await crud.get_detail_row(db, global_id=global_id)
     if not row:
         return None
     projection = None
-    if getattr(row,'temporal_enabled',False) is True:
-        projection = (await project_owner_generation(db,global_ids=[int(row.global_id)],as_of=utcnow()))[int(row.global_id)]
+    if getattr(row, "temporal_enabled", False) is True:
+        projection = (
+            await project_owner_generation(
+                db, global_ids=[int(row.global_id)], as_of=utcnow()
+            )
+        )[int(row.global_id)]
     owner = int(row.global_id)
     avatars = await read_rank_avatars(db, [owner])
     return UserDetail(
@@ -75,9 +114,19 @@ async def get_user_detail(db: AsyncSession, *, global_id: str) -> UserDetail | N
         ton_wallet=row.ton_wallet,
         main_balance=format_decimal_str(d8(row.main_balance)),
         bonus_balance=format_decimal_str(d8(row.bonus_balance)),
-        available_kwh=format_decimal_str(d8(projection.available_kwh if projection else row.available_kwh)),
+        available_kwh=format_decimal_str(
+            d8(
+                projection.available_kwh
+                if projection
+                else row.available_kwh
+            )
+        ),
         total_generated_kwh=format_decimal_str(
-            d8(projection.total_generated_kwh if projection else row.total_generated_kwh)
+            d8(
+                projection.total_generated_kwh
+                if projection
+                else row.total_generated_kwh
+            )
         ),
         active_panels_count=int(row.active_panels_count or 0),
         last_seen_at=_iso(row.last_seen_at),
@@ -87,5 +136,8 @@ async def get_user_detail(db: AsyncSession, *, global_id: str) -> UserDetail | N
         vip_checked_at=_iso(row.vip_checked_at),
         vip_since=_iso(row.vip_since),
         avatar=avatars.get(owner, RankAvatarOut()),
-        public_social_handles=getattr(row, 'public_social_handles', None) or [],
+        public_social_handles=getattr(
+            row, "public_social_handles", None
+        )
+        or [],
     )

@@ -1,15 +1,17 @@
-"""Исполняемый контур простой финансовой ретенции без partitioning.
-
-Утверждённая владельцем модель:
-- первичное признание внешней операции: < 10 суток по OWNER 12.11.2026;
-- 180 суток в retention/withdrawal cleanup — отдельная существующая политика, не срок первичного признания;
-- история хранится до возраста 370 суток;
-- массовая уборка истории начинается только при накоплении >= 400 суток;
-- статус жизненного цикла не продлевает историю после границы хранения;
-- удаление выполняется ограниченными батчами и не меняет BANK/balances;
-- старый PENDING withdrawal сначала автоматически отменяется с каноническим
-  возвратом холда, поэтому удаление истории не уничтожает денежное обязательство.
-"""
+(
+    'Исполняемый контур простой финансовой ретенции без partitioning.\n'
+    '\nУтверждённая владельцем модель:\n- первичное признание внешней '
+    'операции: < 10 суток по OWNER 12.11.2026;\n- 180 суток в '
+    'retention/withdrawal cleanup — отдельная существующая политика, '
+    'не срок первичного признания;\n- история хранится до возраста 370 '
+    'суток;\n- массовая уборка истории начинается только при '
+    'накоплении >= 400 суток;\n- статус жизненного цикла не продлевает '
+    'историю после границы хранения;\n- удаление выполняется '
+    'ограниченными батчами и не меняет BANK/balances;\n- старый '
+    'PENDING withdrawal сначала автоматически отменяется с '
+    'каноническим\n  возвратом холда, поэтому удаление истории не '
+    'уничтожает денежное обязательство.\n'
+)
 
 from __future__ import annotations
 
@@ -39,7 +41,6 @@ DEFAULT_REPLAY_BATCH_SIZE: Final[int] = 1_000
 DEFAULT_REPLAY_MAX_BATCHES: Final[int] = 50
 
 
-
 @dataclass(frozen=True, slots=True)
 class RetentionRunStats:
     """Итог одного ограниченного запуска ретенции."""
@@ -61,9 +62,14 @@ def _bounded_positive(value: int, *, maximum: int) -> int:
 async def _oldest_financial_history_created_at(
     db: AsyncSession,
 ) -> datetime | None:
-    """Найти серверное время самой старой строки области финансовой истории."""
+    (
+        'Найти серверное время самой старой строки области финансовой '
+        'истории.'
+    )
 
-    value = (await crud.read_oldest_financial_history(db)).scalar_one_or_none()
+    value = (
+        await crud.read_oldest_financial_history(db)
+    ).scalar_one_or_none()
     if value is None:
         return None
     if not isinstance(value, datetime):
@@ -77,11 +83,15 @@ async def _stale_pending_withdrawals(
     now: datetime,
     limit: int,
 ) -> list[tuple[int, int]]:
-    """Вернуть старые PENDING-заявки на вывод для отмены и возврата холда."""
+    (
+        'Вернуть старые PENDING-заявки на вывод для отмены и возврата '
+        'холда.'
+    )
 
     cutoff = tx_hash_cleanup_cutoff(now)
     rows = (
-        await crud.read_stale_pending_withdrawals(db,
+        await crud.read_stale_pending_withdrawals(
+            db,
             {"cutoff": cutoff, "limit": int(limit)},
         )
     ).all()
@@ -95,7 +105,10 @@ async def expire_stale_pending_withdrawals(
     batch_size: int = DEFAULT_WITHDRAW_EXPIRY_BATCH_SIZE,
     max_batches: int = DEFAULT_WITHDRAW_EXPIRY_MAX_BATCHES,
 ) -> int:
-    """После 180 суток отменить PENDING withdrawal и вернуть его холд."""
+    (
+        'После 180 суток отменить PENDING withdrawal и вернуть его '
+        'холд.'
+    )
 
     current = require_utc(now)
     size = _bounded_positive(batch_size, maximum=5_000)
@@ -122,9 +135,11 @@ async def expire_stale_pending_withdrawals(
                 )
             except (ValueError, RuntimeError) as exc:
                 # Допустима только гонка, в которой другой процесс уже
-                # перевёл заявку из PENDING. Денежную ошибку не скрываем.
+                # перевёл заявку из PENDING. Денежную ошибку не
+                # скрываем.
                 row = (
-                    await crud.read_withdraw_status(db,
+                    await crud.read_withdraw_status(
+                        db,
                         {"request_id": request_id},
                     )
                 ).first()
@@ -146,10 +161,14 @@ async def _assert_no_unresolved_old_withdraw_hold(
     *,
     delete_before: datetime,
 ) -> None:
-    """Fail-closed: старый неразрешённый холд нельзя удалить как историю."""
+    (
+        'Fail-closed: старый неразрешённый холд нельзя удалить как '
+        'историю.'
+    )
 
     row = (
-        await crud.read_unresolved_old_hold(db,
+        await crud.read_unresolved_old_hold(
+            db,
             {"delete_before": delete_before},
         )
     ).first()
@@ -180,7 +199,10 @@ async def delete_financial_history_bounded(
     batch_size: int = DEFAULT_HISTORY_BATCH_SIZE,
     max_batches_per_table: int = DEFAULT_HISTORY_MAX_BATCHES_PER_TABLE,
 ) -> tuple[bool, dict[str, int]]:
-    """Удалить историю старше 370 суток только после trigger >=400 суток."""
+    (
+        'Удалить историю старше 370 суток только после trigger >=400 '
+        'суток.'
+    )
 
     current = require_utc(now)
     size = _bounded_positive(batch_size, maximum=10_000)
@@ -190,7 +212,9 @@ async def delete_financial_history_bounded(
         now=current,
         oldest_created_at=oldest,
     )
-    deleted = {table: 0 for table in SIMPLE_FINANCIAL_HISTORY_DELETE_ORDER}
+    deleted = {
+        table: 0 for table in SIMPLE_FINANCIAL_HISTORY_DELETE_ORDER
+    }
     if not plan.cleanup_required:
         return False, deleted
 
@@ -233,7 +257,9 @@ async def _delete_bounded_by_cutoff(
         }
         if expires_before is not None:
             params["expires_before"] = expires_before
-        rows = (await crud.delete_replay_batch(db, statement, params)).all()
+        rows = (
+            await crud.delete_replay_batch(db, statement, params)
+        ).all()
         await db.commit()
         total += len(rows)
         if len(rows) < size:
@@ -278,11 +304,17 @@ async def run_simple_financial_retention(
 
     current = require_utc(now)
     expired = await expire_stale_pending_withdrawals(db, now=current)
-    cleanup_triggered, history_deleted = await delete_financial_history_bounded(
+    (
+        cleanup_triggered,
+        history_deleted,
+    ) = await delete_financial_history_bounded(
         db,
         now=current,
     )
-    tx_deleted, idem_deleted = await cleanup_replay_and_idempotency_bounded(
+    (
+        tx_deleted,
+        idem_deleted,
+    ) = await cleanup_replay_and_idempotency_bounded(
         db,
         now=current,
     )
@@ -296,25 +328,33 @@ async def run_simple_financial_retention(
 
 
 async def run_serialized_financial_retention() -> dict[str, Any]:
-    """Serialize the existing retention use case across scheduler replicas.
-
-    The transaction-scoped advisory lock lives on a separate session:
-    commits made by the bounded retention service cannot release it.
-    PostgreSQL releases it when the lock transaction ends, including
-    rollback or cancellation; no session lock can leak into the pool.
-    The bigint key is unchanged from the historical session-level lock.
-    """
+    (
+        'Serialize the existing retention use case across scheduler '
+        'replicas.\n\n    The transaction-scoped advisory lock lives '
+        'on a separate session:\n    commits made by the bounded '
+        'retention service cannot release it.\n    PostgreSQL releases '
+        'it when the lock transaction ends, including\n    rollback or '
+        'cancellation; no session lock can leak into the pool.\n    '
+        'The bigint key is unchanged from the historical session-level '
+        'lock.\n    '
+    )
     async with db_session() as lock_db, lock_db.begin():
-        if not await crud.try_retention_advisory_lock(lock_db, _RETENTION_ADVISORY_LOCK):
+        if not await crud.try_retention_advisory_lock(
+            lock_db, _RETENTION_ADVISORY_LOCK
+        ):
             return {"skipped": True, "reason": "retention_lock_busy"}
         async with db_session() as db:
-            stats = await run_simple_financial_retention(db, now=utcnow())
+            stats = await run_simple_financial_retention(
+                db, now=utcnow()
+            )
             return {
                 "cleanup_triggered": stats.cleanup_triggered,
                 "expired_withdrawals": stats.expired_withdrawals,
                 "history_deleted": stats.history_deleted,
                 "tx_hash_locks_deleted": stats.tx_hash_locks_deleted,
-                "idempotency_keys_deleted": stats.idempotency_keys_deleted,
+                (
+                    'idempotency_keys_deleted'
+                ): stats.idempotency_keys_deleted,
             }
 
 

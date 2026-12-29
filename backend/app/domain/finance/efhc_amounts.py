@@ -1,5 +1,8 @@
-"""Единая exact D8 граница EFHC: валидация без округления и потери atomic\
- units."""
+(
+    'Единая exact D8 граница EFHC: валидация без округления и потери '
+    'atomic units.'
+)
+
 from __future__ import annotations
 
 from decimal import Decimal, InvalidOperation, localcontext
@@ -25,7 +28,9 @@ def exact_efhc_d8(value: Any) -> Decimal:
     if not isinstance(exponent, int) or exponent < -EFHC_DECIMALS:
         raise ValueError("EFHC_AMOUNT_PRECISION_INVALID")
     with localcontext() as ctx:
-        ctx.prec = max(30, len(amount.as_tuple().digits) + EFHC_DECIMALS)
+        ctx.prec = max(
+            30, len(amount.as_tuple().digits) + EFHC_DECIMALS
+        )
         try:
             return amount.quantize(EFHC_QUANTUM)
         except InvalidOperation as exc:
@@ -33,7 +38,10 @@ def exact_efhc_d8(value: Any) -> Decimal:
 
 
 def efhc_from_atomic(value: int | str) -> Decimal:
-    """Atomic integer / 10^8 без float и зависимости от Decimal context."""
+    (
+        'Atomic integer / 10^8 без float и зависимости от Decimal '
+        'context.'
+    )
     text = str(value).strip()
     if not text or not text.lstrip("-").isdigit():
         raise ValueError("EFHC_AMOUNT_ATOMIC_INVALID")
@@ -49,18 +57,28 @@ def efhc_to_atomic(value: Any) -> int:
     return -atomic if parts.sign else atomic
 
 
-
 def efhc_from_jetton_atomic(value: int | str, decimals: int) -> Decimal:
-    """Convert verified Jetton atomic units to EFHC D8 without losing units."""
-    if isinstance(decimals, bool) or not isinstance(decimals, int) or not 0 <= decimals <= 18:
+    (
+        'Convert verified Jetton atomic units to EFHC D8 without '
+        'losing units.'
+    )
+    if (
+        isinstance(decimals, bool)
+        or not isinstance(decimals, int)
+        or not 0 <= decimals <= 18
+    ):
         raise ValueError("EFHC_AMOUNT_PRECISION_INVALID")
     raw = str(value).strip()
     if not raw.isascii() or not raw.isdigit():
         raise ValueError("EFHC_AMOUNT_ATOMIC_INVALID")
     atomic = int(raw)
     if decimals <= EFHC_DECIMALS:
-        return efhc_from_atomic(atomic * 10 ** (EFHC_DECIMALS - decimals))
-    quotient, remainder = divmod(atomic, 10 ** (decimals - EFHC_DECIMALS))
+        return efhc_from_atomic(
+            atomic * 10 ** (EFHC_DECIMALS - decimals)
+        )
+    quotient, remainder = divmod(
+        atomic, 10 ** (decimals - EFHC_DECIMALS)
+    )
     if remainder:
         raise ValueError("EFHC_AMOUNT_PRECISION_INVALID")
     return efhc_from_atomic(quotient)

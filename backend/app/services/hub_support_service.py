@@ -23,5 +23,7 @@ def _public_support_link(link: HubLink) -> dict[str, Any]:
 async def list_active_support_links(
     db: AsyncSession,
 ) -> list[dict[str, Any]]:
-    rows = await list_active_links(db, code_prefix=SUPPORT_LINK_CODE_PREFIX)
+    rows = await list_active_links(
+        db, code_prefix=SUPPORT_LINK_CODE_PREFIX
+    )
     return [_public_support_link(row) for row in rows]

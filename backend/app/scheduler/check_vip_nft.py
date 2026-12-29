@@ -30,7 +30,8 @@ async def run_check_vip_nft_once(
 ) -> dict[str, Any]:
     """Один канонический прогон NFT/VIP/Admin-NFT проверки."""
     # One central VIP ownership feed. Admin credential and collection
-    # number metadata are independent, scoped tasks, never USER wallet scans.
+    # number metadata are independent, scoped tasks, never USER wallet
+    # scans.
     from app.services.vip_collection_monitor import (
         run_once as observe_collection_once,
     )
@@ -40,7 +41,9 @@ async def run_check_vip_nft_once(
         collection = await observe_collection_once()
         logger.info("VIP collection observation: %s", collection)
     except Exception as exc:
-        logger.warning("VIP collection observation failed: %s", type(exc).__name__)
+        logger.warning(
+            "VIP collection observation failed: %s", type(exc).__name__
+        )
 
     result = await nft_check_service.check__all__users_once(
         db,
@@ -48,7 +51,9 @@ async def run_check_vip_nft_once(
         force_refresh=bool(force),
     )
     try:
-        await nft_check_service.refresh_admin_credential(db, force=bool(force))
+        await nft_check_service.refresh_admin_credential(
+            db, force=bool(force)
+        )
     except nft_check_service.NftCheckError as exc:
         logger.warning("Admin NFT credential refresh failed: %s", exc)
     return {
@@ -112,7 +117,9 @@ async def scheduler_task_check_vip_nft(
                     stats.get("took_ms"),
                 )
         except asyncio.CancelledError:
-            logger.warning("VIP NFT checker: cancellation передан lifecycle owner")
+            logger.warning(
+                "VIP NFT checker: cancellation передан lifecycle owner"
+            )
             raise
         except Exception as e:
             logger.warning(

@@ -41,13 +41,13 @@ async def bank_balance(db: AsyncSession):
 
 async def panel_counts(db: AsyncSession):
     q = (
-        "SELECT\n"
-        "  SUM(CASE WHEN is_active "
-        "THEN 1 ELSE 0 END) AS active_cnt,\n"
-        "  SUM(CASE WHEN is_active "
-        "THEN 0 ELSE 1 END) AS inactive_cnt\n"
-        "FROM efhc_core.panels\n"
-        "WHERE COALESCE(meta ->> 'protectively_voided', 'false') <> 'true'"
+        
+            'SELECT\n  SUM(CASE WHEN is_active THEN 1 ELSE 0 END) AS '
+            'active_cnt,\n  SUM(CASE WHEN is_active THEN 0 ELSE 1 END) '
+            'AS inactive_cnt\nFROM efhc_core.panels\nWHERE '
+            "COALESCE(meta ->> 'protectively_voided', 'false') <> "
+            "'true'"
+        
     )
     return await db.execute(text(q))
 
@@ -55,14 +55,16 @@ async def panel_counts(db: AsyncSession):
 async def panel_top(db: AsyncSession):
     return await db.execute(
                 text(
-                    """
-            SELECT global_id, COUNT(1) AS c
-                    FROM efhc_core.panels
-                    WHERE is_active = TRUE
-                      AND COALESCE(meta ->> 'protectively_voided', 'false') <> 'true'
-                    GROUP BY global_id
-                    ORDER BY c DESC
-                    LIMIT 20"""
+                    
+                        '\n            SELECT global_id, COUNT(1) AS '
+                        'c\n                    FROM efhc_core.panels\n'
+                        '                    WHERE is_active = TRUE\n  '
+                        '                    AND COALESCE(meta ->> '
+                        "'protectively_voided', 'false') <> 'true'\n   "
+                        '                 GROUP BY global_id\n         '
+                        '           ORDER BY c DESC\n                  '
+                        '  LIMIT 20'
+                    
                 )
             )
 

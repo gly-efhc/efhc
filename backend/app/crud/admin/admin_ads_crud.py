@@ -10,9 +10,15 @@ def add_audit_log(db: AsyncSession, row: AdAdminAuditLog) -> None:
     db.add(row)
 
 
-async def read_provider_config(db: AsyncSession, code: str) -> Result[AdProviderConfig]:
-    return await db.execute(select(AdProviderConfig).where(AdProviderConfig.code == code))
+async def read_provider_config(
+    db: AsyncSession, code: str
+) -> Result[AdProviderConfig]:
+    return await db.execute(
+        select(AdProviderConfig).where(AdProviderConfig.code == code)
+    )
 
 
-def add_provider_config(db: AsyncSession, row: AdProviderConfig) -> None:
+def add_provider_config(
+    db: AsyncSession, row: AdProviderConfig
+) -> None:
     db.add(row)

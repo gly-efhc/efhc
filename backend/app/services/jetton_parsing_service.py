@@ -64,9 +64,9 @@ def parse_payment_intent_transport_from_tx(
 
 def is_strict_usdt_master(*, jetton_master: Any) -> bool:
     try:
-        return canonicalize_ton_address(jetton_master) == canonicalize_ton_address(
-            USDT_JETTON_MASTER_ADDRESS
-        )
+        return canonicalize_ton_address(
+            jetton_master
+        ) == canonicalize_ton_address(USDT_JETTON_MASTER_ADDRESS)
     except TonAddressError:
         return False
 

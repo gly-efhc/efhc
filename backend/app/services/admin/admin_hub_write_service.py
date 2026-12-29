@@ -34,7 +34,9 @@ class AdminHubWriteError(Exception):
         self.detail = detail
 
 
-async def admin_hub_link_create_operation(db: AsyncSession, *, payload: HubLinkAdminCreateIn) -> HubLinkAdminOut:
+async def admin_hub_link_create_operation(
+    db: AsyncSession, *, payload: HubLinkAdminCreateIn
+) -> HubLinkAdminOut:
     try:
         row = await admin_create_hub_link(
             db,
@@ -52,7 +54,9 @@ async def admin_hub_link_create_operation(db: AsyncSession, *, payload: HubLinkA
         return HubLinkAdminOut.model_validate(row)
     except HubLinkAdminError as exc:
         await db.rollback()
-        raise AdminHubWriteError(status_code=400, detail=str(exc)) from exc
+        raise AdminHubWriteError(
+            status_code=400, detail=str(exc)
+        ) from exc
     except Exception:
         await db.rollback()
         logger.exception("admin hub create failed")
@@ -61,7 +65,10 @@ async def admin_hub_link_create_operation(db: AsyncSession, *, payload: HubLinkA
             detail="ADMIN_HUB_CREATE_UNAVAILABLE",
         ) from None
 
-async def admin_hub_link_update_operation(db: AsyncSession, *, link_id: int, payload: HubLinkAdminUpdateIn) -> HubLinkAdminOut:
+
+async def admin_hub_link_update_operation(
+    db: AsyncSession, *, link_id: int, payload: HubLinkAdminUpdateIn
+) -> HubLinkAdminOut:
     try:
         row = await admin_update_hub_link(
             db,
@@ -79,7 +86,9 @@ async def admin_hub_link_update_operation(db: AsyncSession, *, link_id: int, pay
         return HubLinkAdminOut.model_validate(row)
     except HubLinkAdminError as exc:
         await db.rollback()
-        raise AdminHubWriteError(status_code=404, detail=str(exc)) from exc
+        raise AdminHubWriteError(
+            status_code=404, detail=str(exc)
+        ) from exc
     except Exception:
         await db.rollback()
         logger.exception("admin hub update failed")
@@ -88,7 +97,10 @@ async def admin_hub_link_update_operation(db: AsyncSession, *, link_id: int, pay
             detail="ADMIN_HUB_UPDATE_UNAVAILABLE",
         ) from None
 
-async def admin_hub_link_toggle_operation(db: AsyncSession, *, link_id: int, payload: HubLinkAdminToggleIn) -> HubLinkAdminOut:
+
+async def admin_hub_link_toggle_operation(
+    db: AsyncSession, *, link_id: int, payload: HubLinkAdminToggleIn
+) -> HubLinkAdminOut:
     try:
         row = await admin_toggle_hub_link(
             db,
@@ -99,7 +111,9 @@ async def admin_hub_link_toggle_operation(db: AsyncSession, *, link_id: int, pay
         return HubLinkAdminOut.model_validate(row)
     except HubLinkAdminError as exc:
         await db.rollback()
-        raise AdminHubWriteError(status_code=404, detail=str(exc)) from exc
+        raise AdminHubWriteError(
+            status_code=404, detail=str(exc)
+        ) from exc
     except Exception:
         await db.rollback()
         logger.exception("admin hub toggle failed")
@@ -108,7 +122,10 @@ async def admin_hub_link_toggle_operation(db: AsyncSession, *, link_id: int, pay
             detail="ADMIN_HUB_TOGGLE_UNAVAILABLE",
         ) from None
 
-async def admin_hub_links_reorder_operation(db: AsyncSession, *, payload: HubLinkAdminReorderIn) -> list[HubLinkAdminOut]:
+
+async def admin_hub_links_reorder_operation(
+    db: AsyncSession, *, payload: HubLinkAdminReorderIn
+) -> list[HubLinkAdminOut]:
     try:
         row_items = [item.model_dump() for item in payload.items]
         rows = await admin_reorder_hub_links(db, items=row_items)
@@ -116,7 +133,9 @@ async def admin_hub_links_reorder_operation(db: AsyncSession, *, payload: HubLin
         return [HubLinkAdminOut.model_validate(row) for row in rows]
     except HubLinkAdminError as exc:
         await db.rollback()
-        raise AdminHubWriteError(status_code=404, detail=str(exc)) from exc
+        raise AdminHubWriteError(
+            status_code=404, detail=str(exc)
+        ) from exc
     except Exception:
         await db.rollback()
         logger.exception("admin hub reorder failed")
@@ -125,7 +144,10 @@ async def admin_hub_links_reorder_operation(db: AsyncSession, *, payload: HubLin
             detail="ADMIN_HUB_REORDER_UNAVAILABLE",
         ) from None
 
-async def admin_support_link_create_operation(db: AsyncSession, *, payload: HubSupportLinkAdminCreateIn) -> HubLinkAdminOut:
+
+async def admin_support_link_create_operation(
+    db: AsyncSession, *, payload: HubSupportLinkAdminCreateIn
+) -> HubLinkAdminOut:
     try:
         row = await admin_create_support_link(
             db,
@@ -141,15 +163,24 @@ async def admin_support_link_create_operation(db: AsyncSession, *, payload: HubS
         return HubLinkAdminOut.model_validate(row)
     except HubLinkAdminError as exc:
         await db.rollback()
-        raise AdminHubWriteError(status_code=400, detail=str(exc)) from exc
+        raise AdminHubWriteError(
+            status_code=400, detail=str(exc)
+        ) from exc
     except Exception:
         await db.rollback()
         logger.exception("admin support link create failed")
         raise AdminHubWriteError(
-            status_code=500, detail="ADMIN_SUPPORT_LINK_CREATE_UNAVAILABLE"
+            status_code=500,
+            detail="ADMIN_SUPPORT_LINK_CREATE_UNAVAILABLE",
         ) from None
 
-async def admin_support_link_update_operation(db: AsyncSession, *, link_id: int, payload: HubSupportLinkAdminUpdateIn) -> HubLinkAdminOut:
+
+async def admin_support_link_update_operation(
+    db: AsyncSession,
+    *,
+    link_id: int,
+    payload: HubSupportLinkAdminUpdateIn,
+) -> HubLinkAdminOut:
     try:
         row = await admin_update_support_link(
             db,
@@ -165,15 +196,21 @@ async def admin_support_link_update_operation(db: AsyncSession, *, link_id: int,
         return HubLinkAdminOut.model_validate(row)
     except HubLinkAdminError as exc:
         await db.rollback()
-        raise AdminHubWriteError(status_code=404, detail=str(exc)) from exc
+        raise AdminHubWriteError(
+            status_code=404, detail=str(exc)
+        ) from exc
     except Exception:
         await db.rollback()
         logger.exception("admin support link update failed")
         raise AdminHubWriteError(
-            status_code=500, detail="ADMIN_SUPPORT_LINK_UPDATE_UNAVAILABLE"
+            status_code=500,
+            detail="ADMIN_SUPPORT_LINK_UPDATE_UNAVAILABLE",
         ) from None
 
-async def admin_support_link_toggle_operation(db: AsyncSession, *, link_id: int, payload: HubLinkAdminToggleIn) -> HubLinkAdminOut:
+
+async def admin_support_link_toggle_operation(
+    db: AsyncSession, *, link_id: int, payload: HubLinkAdminToggleIn
+) -> HubLinkAdminOut:
     try:
         row = await admin_toggle_support_link(
             db, link_id=link_id, is_active=payload.is_active
@@ -182,15 +219,21 @@ async def admin_support_link_toggle_operation(db: AsyncSession, *, link_id: int,
         return HubLinkAdminOut.model_validate(row)
     except HubLinkAdminError as exc:
         await db.rollback()
-        raise AdminHubWriteError(status_code=404, detail=str(exc)) from exc
+        raise AdminHubWriteError(
+            status_code=404, detail=str(exc)
+        ) from exc
     except Exception:
         await db.rollback()
         logger.exception("admin support link toggle failed")
         raise AdminHubWriteError(
-            status_code=500, detail="ADMIN_SUPPORT_LINK_TOGGLE_UNAVAILABLE"
+            status_code=500,
+            detail="ADMIN_SUPPORT_LINK_TOGGLE_UNAVAILABLE",
         ) from None
 
-async def admin_support_links_reorder_operation(db: AsyncSession, *, payload: HubLinkAdminReorderIn) -> list[HubLinkAdminOut]:
+
+async def admin_support_links_reorder_operation(
+    db: AsyncSession, *, payload: HubLinkAdminReorderIn
+) -> list[HubLinkAdminOut]:
     try:
         rows = await admin_reorder_support_links(
             db, items=[item.model_dump() for item in payload.items]
@@ -199,22 +242,29 @@ async def admin_support_links_reorder_operation(db: AsyncSession, *, payload: Hu
         return [HubLinkAdminOut.model_validate(row) for row in rows]
     except HubLinkAdminError as exc:
         await db.rollback()
-        raise AdminHubWriteError(status_code=404, detail=str(exc)) from exc
+        raise AdminHubWriteError(
+            status_code=404, detail=str(exc)
+        ) from exc
     except Exception:
         await db.rollback()
         logger.exception("admin support links reorder failed")
         raise AdminHubWriteError(
-            status_code=500, detail="ADMIN_SUPPORT_LINK_REORDER_UNAVAILABLE"
+            status_code=500,
+            detail="ADMIN_SUPPORT_LINK_REORDER_UNAVAILABLE",
         ) from None
 
 
-async def admin_hub_link_delete_operation(db: AsyncSession, *, link_id: int) -> None:
+async def admin_hub_link_delete_operation(
+    db: AsyncSession, *, link_id: int
+) -> None:
     try:
         await admin_delete_hub_link(db, link_id=link_id)
         await db.commit()
     except HubLinkAdminError as exc:
         await db.rollback()
-        raise AdminHubWriteError(status_code=409, detail="ADMIN_HUB_DELETE_PROTECTED") from exc
+        raise AdminHubWriteError(
+            status_code=409, detail="ADMIN_HUB_DELETE_PROTECTED"
+        ) from exc
     except Exception:
         await db.rollback()
         logger.exception("admin hub delete failed")

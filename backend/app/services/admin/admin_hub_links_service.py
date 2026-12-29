@@ -16,7 +16,9 @@ from app.services.hub_reserved_links import is_reserved
 from sqlalchemy.ext.asyncio import AsyncSession
 
 SUPPORT_LINK_CODE_PREFIX = "support_"
-SUPPORT_LINK_ALLOWED_SCHEMES = frozenset({"https", "tg", "mailto", "tel"})
+SUPPORT_LINK_ALLOWED_SCHEMES = frozenset(
+    {"https", "tg", "mailto", "tel"}
+)
 
 
 class HubLinkAdminError(ValueError):
@@ -24,8 +26,11 @@ class HubLinkAdminError(ValueError):
 
 
 def _is_support_code(code: str) -> bool:
-    return str(code or "").strip().lower().startswith(
-        SUPPORT_LINK_CODE_PREFIX
+    return (
+        str(code or "")
+        .strip()
+        .lower()
+        .startswith(SUPPORT_LINK_CODE_PREFIX)
     )
 
 
@@ -60,9 +65,7 @@ async def admin_list_hub_links(
 ) -> list[dict[str, Any]]:
     rows = await list_hub_links(db, active_only=active_only)
     return [
-        _to_dict(row)
-        for row in rows
-        if not _is_support_code(row.code)
+        _to_dict(row) for row in rows if not _is_support_code(row.code)
     ]
 
 
@@ -194,9 +197,7 @@ async def admin_reorder_hub_links(
         await save_hub_link(db, link=link)
     rows = await list_hub_links(db, active_only=False)
     return [
-        _to_dict(row)
-        for row in rows
-        if not _is_support_code(row.code)
+        _to_dict(row) for row in rows if not _is_support_code(row.code)
     ]
 
 
@@ -331,10 +332,16 @@ async def admin_reorder_support_links(
     return await admin_list_support_links(db, active_only=False)
 
 
-
-async def admin_delete_hub_link(db: AsyncSession, *, link_id: int) -> None:
-    """Remove only a non-system Hub link. A missing link is already absent."""
-    link = await get_hub_link_by_id(db, link_id=link_id, for_update=True)
+async def admin_delete_hub_link(
+    db: AsyncSession, *, link_id: int
+) -> None:
+    (
+        'Remove only a non-system Hub link. A missing link is already '
+        'absent.'
+    )
+    link = await get_hub_link_by_id(
+        db, link_id=link_id, for_update=True
+    )
     if link is None:
         return
     _reject_reserved_support_link(link)

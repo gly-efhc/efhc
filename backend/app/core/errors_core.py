@@ -226,7 +226,10 @@ class TasksError(EFHCError):
 
 
 class TelegramTaskActivationError(EFHCError):
-    """A Telegram membership task could not be authorized for activation."""
+    (
+        'A Telegram membership task could not be authorized for '
+        'activation.'
+    )
 
     def __init__(self, reason: str) -> None:
         super().__init__(

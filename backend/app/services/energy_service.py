@@ -13,7 +13,8 @@
 # 2) Точный «догон» генерации пользователя при открытии его экрана.
 #
 # Принципы и инварианты (канон):
-# • Никаких «суточных» значений — только per-second канонические ставки из кода.
+# • Никаких «суточных» значений — только per-second канонические ставки
+# из кода.
 # • Балансы энергии храним раздельно:
 # users.available_kwh       — доступно к обмену,
 # users.total_generated_kwh — для рейтинга/достижений.
@@ -91,7 +92,8 @@ settings = get_settings()
 # --------------------------------------------------------------------
 # ЕДИНЫЙ источник истинных ставок — только из конфигурации
 # • никаких «локальных копий» значений в коде;
-# • ставки GEN_PER_SEC_* неизменяемы и определяются только в system_locks.
+# • ставки GEN_PER_SEC_* неизменяемы и определяются только в
+# system_locks.
 # без пересборки (при перезапуске приложения).
 # --------------------------------------------------------------------
 
@@ -121,13 +123,12 @@ def _now_utc() -> dt.datetime:
 
 
 def _calc_add_kwh(delta_sec: Decimal, is_vip: bool) -> Decimal:
-    """
-    Возвращает ΔkWh = delta_sec * rate, округляя вниз до 8 знаков.
-
-    ИИ-защита:
-      • Для отрицательных/нулевых интервалов всегда возвращаем 0.
-      • Ставка берётся только из канонического кода (_rate_base/_rate_vip).
-    """
+    (
+        '\n    Возвращает ΔkWh = delta_sec * rate, округляя вниз до 8 '
+        'знаков.\n\n    ИИ-защита:\n      • Для отрицательных/нулевых '
+        'интервалов всегда возвращаем 0.\n      • Ставка берётся '
+        'только из канонического кода (_rate_base/_rate_vip).\n    '
+    )
     if delta_sec <= 0:
         return cast(Decimal, d8(0))
     rate = _rate_vip() if is_vip else _rate_base()
@@ -150,10 +151,9 @@ def _clamp_to_expiry(
     """
     end_ts = ts_now if ts_now <= ts_expire else ts_expire
     elapsed = end_ts - ts_last
-    delta = (
-        Decimal(elapsed.days * 86400 + elapsed.seconds)
-        + Decimal(elapsed.microseconds) / Decimal(1_000_000)
-    )
+    delta = Decimal(elapsed.days * 86400 + elapsed.seconds) + Decimal(
+        elapsed.microseconds
+    ) / Decimal(1_000_000)
     if delta < 0:
         delta = Decimal(0)
     return (end_ts, delta)
@@ -244,11 +244,14 @@ async def generate_energy_tick(
                     add_kwh = d8(0)
 
                 # Обновляем панель
-                await crud.update_panel_generation(db, {
+                await crud.update_panel_generation(
+                    db,
+                    {
                         "new_ts": new_last,
                         "add_kwh": str(add_kwh),
                         "pid": int(pid),
-                    })
+                    },
+                )
 
                 # Накапливаем по пользователю
                 if add_kwh > 0:
@@ -276,10 +279,13 @@ async def generate_energy_tick(
         for global_id, add_sum in users_acc.items():
             if add_sum <= 0:
                 continue
-            await crud.update_user_generation(db, {
+            await crud.update_user_generation(
+                db,
+                {
                     "add_kwh": str(add_sum),
                     "global_id": int(global_id),
-                })
+                },
+            )
             updated_users += 1
 
         await db.commit()
@@ -312,7 +318,9 @@ async def generate_energy_tick(
             try:
                 await _begin_tx(db)
                 # заново читаем актуальные значения (могли измениться)
-                row = await crud.select_panel_for_fallback(db, {"pid": int(pid)})
+                row = await crud.select_panel_for_fallback(
+                    db, {"pid": int(pid)}
+                )
                 one = row.fetchone()
                 if not one:
                     await db.rollback()
@@ -336,16 +344,22 @@ async def generate_energy_tick(
                     )
                     add2 = d8(0)
 
-                await crud.update_panel_generation(db, {
+                await crud.update_panel_generation(
+                    db,
+                    {
                         "new_ts": new_last2,
                         "add_kwh": str(add2),
                         "pid": int(pid),
-                    })
+                    },
+                )
                 if add2 > 0:
-                    await crud.update_user_generation(db, {
+                    await crud.update_user_generation(
+                        db,
+                        {
                             "add_kwh": str(add2),
                             "global_id": int(global_id2),
-                        })
+                        },
+                    )
                     total_add = d8(total_add + add2)
                     panels_val = stats.get("panels_processed", 0)
                     panels_processed = (
@@ -390,20 +404,25 @@ async def checkpoint_energy_before_rate_change(
     old_is_vip: bool,
     effective_at: dt.datetime | None = None,
 ) -> Decimal:
-    """Начислить старую ставку точно до подтверждённой границы статуса.
-
-    Транзакцией управляет caller: функция намеренно не делает commit.
-    После успешного checkpoint caller может изменить ``users.is_vip`` в той
-    же DB transaction, исключая ретроспективное применение новой ставки.
-    """
+    (
+        'Начислить старую ставку точно до подтверждённой границы '
+        'статуса.\n\n    Транзакцией управляет caller: функция '
+        'намеренно не делает commit.\n    После успешного checkpoint '
+        'caller может изменить ``users.is_vip`` в той\n    же DB '
+        'transaction, исключая ретроспективное применение новой '
+        'ставки.\n    '
+    )
 
     boundary = effective_at or utcnow()
     rate = _rate_vip() if old_is_vip else _rate_base()
-    result = await crud.bulk_generate_user(db, {
+    result = await crud.bulk_generate_user(
+        db,
+        {
             "global_id": int(global_id),
             "now_ts": boundary,
             "rate": str(rate),
-        })
+        },
+    )
     return cast(Decimal, d8(result.scalar() or 0))
 
 
@@ -414,16 +433,21 @@ async def set_user_vip_with_energy_checkpoint(
     new_is_vip: bool,
     effective_at: dt.datetime | None = None,
 ) -> bool:
-    """Атомарно checkpoint старой ставки и переключить account VIP-state."""
+    (
+        'Атомарно checkpoint старой ставки и переключить account '
+        'VIP-state.'
+    )
 
     boundary = effective_at or utcnow()
     row = (
-        await crud.read_vip_for_update(db, {"global_id": int(global_id)})
+        await crud.read_vip_for_update(
+            db, {"global_id": int(global_id)}
+        )
     ).first()
     if row is None:
         return False
 
-    if len(row)>1 and bool(row[1]):
+    if len(row) > 1 and bool(row[1]):
         # Temporal VIP is owned by the qualified collection scheduler.
         return False
     old_is_vip = bool(row[0])
@@ -436,12 +460,15 @@ async def set_user_vip_with_energy_checkpoint(
             effective_at=boundary,
         )
 
-    result = await crud.write_vip_state(db, {
+    result = await crud.write_vip_state(
+        db,
+        {
             "global_id": int(global_id),
             "flag": target,
             "old_flag": old_is_vip,
             "now": boundary,
-        })
+        },
+    )
     return int(getattr(result, "rowcount", 0) or 0) == 1
 
 
@@ -464,26 +491,34 @@ async def checkpoint_user_energy_nocommit(
     """
     boundary = now_ts or _now_utc()
     row = (
-        await crud.read_vip_for_update(db, {"global_id": int(global_id)})
+        await crud.read_vip_for_update(
+            db, {"global_id": int(global_id)}
+        )
     ).fetchone()
     if row is None:
         raise ValueError("ENERGY_USER_NOT_FOUND")
 
     if len(row) > 1 and bool(row[1]):
         added, _ = await settle_temporal_owner_nocommit(
-            db, global_id=global_id, as_of=boundary,
+            db,
+            global_id=global_id,
+            as_of=boundary,
         )
         return {
-            "global_id": int(global_id), "kwh_added": str(d8(added)),
+            "global_id": int(global_id),
+            "kwh_added": str(d8(added)),
             "checkpoint_at": boundary.isoformat(),
         }
 
     rate = _rate_vip() if bool(row[0]) else _rate_base()
-    result = await crud.bulk_generate_user(db, {
+    result = await crud.bulk_generate_user(
+        db,
+        {
             "global_id": int(global_id),
             "now_ts": boundary,
             "rate": str(rate),
-        })
+        },
+    )
     added = result.scalar()
     return {
         "global_id": int(global_id),
@@ -526,9 +561,13 @@ async def generate_energy_for_user(
                 "kwh_added": str(d8(0)),
             }
         if len(r) > 1 and bool(r[1]):
-            # Ordinary refresh must not advance a temporal financial checkpoint.
-            return {"global_id": int(global_id), "panels_processed": 0,
-                    "kwh_added": str(d8(0))}
+            # Ordinary refresh must not advance a temporal financial
+            # checkpoint.
+            return {
+                "global_id": int(global_id),
+                "panels_processed": 0,
+                "kwh_added": str(d8(0)),
+            }
         is_vip = bool(r[0])
     except Exception:
         # Если выборка VIP упала — не валим запрос, просто не начисляем.
@@ -544,14 +583,19 @@ async def generate_energy_for_user(
         await _begin_tx(db)
         # Посчитаем, сколько панелей реально требует обновления (для
         # статистики).
-        row_cnt = await crud.count_pending_panels(db, {"global_id": int(global_id), "now_ts": now_ts})
+        row_cnt = await crud.count_pending_panels(
+            db, {"global_id": int(global_id), "now_ts": now_ts}
+        )
         panels_to_process = int(row_cnt.scalar() or 0)
 
-        row_add = await crud.bulk_generate_user(db, {
+        row_add = await crud.bulk_generate_user(
+            db,
+            {
                 "global_id": int(global_id),
                 "now_ts": now_ts,
                 "rate": str(rate),
-            })
+            },
+        )
         add_total = row_add.scalar()
         await db.commit()
 
@@ -570,9 +614,7 @@ async def generate_energy_for_user(
                 "energy.user: rollback failed (bulk)",
                 exc_info=True,
             )
-        logger.warning(
-            "energy.user(%s): bulk failed: %s", global_id, e
-        )
+        logger.warning("energy.user(%s): bulk failed: %s", global_id, e)
         return {
             "global_id": int(global_id),
             "panels_processed": 0,

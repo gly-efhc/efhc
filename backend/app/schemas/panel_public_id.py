@@ -1,4 +1,7 @@
-"""Single API contract for the immutable eight-digit global panel identifier."""
+(
+    'Single API contract for the immutable eight-digit global panel '
+    'identifier.'
+)
 
 from __future__ import annotations
 
@@ -18,7 +21,10 @@ def is_valid_panel_public_id(value: object) -> bool:
 
 
 class PanelPublicIdMixin(BaseModel):
-    """Reject missing, zero or legacy public identity in confirmed API rows."""
+    (
+        'Reject missing, zero or legacy public identity in confirmed '
+        'API rows.'
+    )
 
     public_id: str = Field(
         min_length=12,

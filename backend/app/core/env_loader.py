@@ -25,10 +25,10 @@ from dotenv import load_dotenv
 
 
 def _repo_root() -> Path:
-    """Определяет корень репозитория.
-
-    env_loader.py лежит в backend/app/core → определяем корень исходника.
-    """
+    (
+        'Определяет корень репозитория.\n\n    env_loader.py лежит в '
+        'backend/app/core → определяем корень исходника.\n    '
+    )
     return Path(__file__).resolve().parents[3]
 
 

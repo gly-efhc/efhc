@@ -1,4 +1,5 @@
 """Server-owned notification preferences; no financial mutation."""
+
 from __future__ import annotations
 
 from typing import Literal
@@ -12,8 +13,28 @@ from pydantic import (
 )
 
 NotificationLanguage = Literal[
-    "ru", "en", "uk", "de", "fr", "es", "it", "tr", "pl", "da", "hi",
-    "id", "sw", "pt", "ko", "ja", "fil", "ms", "th", "vi", "nl", "pt-BR",
+    "ru",
+    "en",
+    "uk",
+    "de",
+    "fr",
+    "es",
+    "it",
+    "tr",
+    "pl",
+    "da",
+    "hi",
+    "id",
+    "sw",
+    "pt",
+    "ko",
+    "ja",
+    "fil",
+    "ms",
+    "th",
+    "vi",
+    "nl",
+    "pt-BR",
 ]
 
 
@@ -28,13 +49,17 @@ class NotificationPreferences(BaseModel):
 class NotificationPreferenceUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    expected_revision: int = Field(ge=0, le=9007199254740990, strict=True)
+    expected_revision: int = Field(
+        ge=0, le=9007199254740990, strict=True
+    )
     enabled: StrictBool | None = None
     language: NotificationLanguage | None = None
 
     @model_validator(mode="after")
     def explicit_fields(self) -> NotificationPreferenceUpdate:
         fields = self.model_fields_set & {"enabled", "language"}
-        if not fields or any(getattr(self, key) is None for key in fields):
+        if not fields or any(
+            getattr(self, key) is None for key in fields
+        ):
             raise ValueError("Explicit notification settings required")
         return self

@@ -267,7 +267,10 @@ class AdminUsersService:
         idempotency_key: str,
         admin: AdminUser,
     ) -> dict[str, Any]:
-        """Compatibility entrypoint: делегирует BONUS в единый BankService."""
+        (
+            'Compatibility entrypoint: делегирует BONUS в единый '
+            'BankService.'
+        )
         return await AdminUsersService.adjust_user_balance_via_bank(
             db,
             AdjustUserBalanceRequest(
@@ -291,7 +294,10 @@ class AdminUsersService:
         idempotency_key: str,
         admin: AdminUser,
     ) -> dict[str, Any]:
-        """Compatibility entrypoint: делегирует MAIN в единый BankService."""
+        (
+            'Compatibility entrypoint: делегирует MAIN в единый '
+            'BankService.'
+        )
         return await AdminUsersService.adjust_user_balance_via_bank(
             db,
             AdjustUserBalanceRequest(

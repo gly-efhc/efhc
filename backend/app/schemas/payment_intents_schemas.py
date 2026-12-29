@@ -66,7 +66,9 @@ class PaymentIntentStatusOut(EfhcBaseModel):
                 "external_amount_display": "1.000000000",
                 "efhc_amount_d8": "10.00000000",
                 "status": "PENDING",
-                "payload": "EFHC2:deposit_efhc:12:G0000009001:TON:1000000000",
+                "payload": (
+                    'EFHC2:deposit_efhc:12:G0000009001:TON:1000000000'
+                ),
                 "to_address": "EQ...",
                 "external_tx_hash": None,
                 "created_at": "2026-02-25T00:00:00Z",

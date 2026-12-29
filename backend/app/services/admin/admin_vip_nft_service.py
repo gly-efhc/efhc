@@ -1,9 +1,10 @@
-"""Административный VIP/NFT-контур без ручного назначения VIP.
-
-VIP определяется только фактическим владением NFT на подтверждённом TON-кошельке.
-Заявки на ручную выдачу VIP NFT остаются ShopOrder(type='NFT') и не
-дублируются отдельной таблицей или второй заявкой.
-"""
+(
+    'Административный VIP/NFT-контур без ручного назначения VIP.\n\n'
+    'VIP определяется только фактическим владением NFT на '
+    'подтверждённом TON-кошельке.\nЗаявки на ручную выдачу VIP NFT '
+    "остаются ShopOrder(type='NFT') и не\nдублируются отдельной "
+    'таблицей или второй заявкой.\n'
+)
 
 from __future__ import annotations
 
@@ -33,9 +34,11 @@ async def check_user_vip_nft_now(
 ) -> dict[str, Any]:
     """Принудительно обновить VIP/Admin NFT для одного global_id."""
 
-    wallet = await nft_check_service.NftCheckService.get_wallet_for_user(
-        db,
-        int(global_id),
+    wallet = (
+        await nft_check_service.NftCheckService.get_wallet_for_user(
+            db,
+            int(global_id),
+        )
     )
     result = await nft_check_service.check_user_vip_once(
         db,
@@ -44,7 +47,8 @@ async def check_user_vip_nft_now(
     )
     if not wallet:
         # Каноническая проверка уже синхронизировала is_vip=False:
-        # отсутствие подтверждённого TON-кошелька не оставляет старый VIP.
+        # отсутствие подтверждённого TON-кошелька не оставляет старый
+        # VIP.
         await AdminLogger.write(
             db,
             actor_global_id=int(actor_global_id),
@@ -71,19 +75,29 @@ async def check_user_vip_nft_now(
             "global_id": f"{int(global_id):010d}",
             "is_vip": False,
             "has_admin_nft": False,
-            "message": "Не удалось проверить NFT. Повторите проверку позже.",
+            "message": (
+                'Не удалось проверить NFT. Повторите проверку позже.'
+            ),
         }
 
     from app.services.admin.admin_rbac import EFHC_SUPERADMIN_GLOBAL_ID
 
     if int(global_id) == EFHC_SUPERADMIN_GLOBAL_ID:
         try:
-            credential = await nft_check_service.refresh_admin_credential(db, force=True)
+            credential = (
+                await nft_check_service.refresh_admin_credential(
+                    db, force=True
+                )
+            )
         except nft_check_service.NftCheckError:
             credential = None
-        result = result.model_copy(update={
-            "has_admin_nft": bool(credential and credential.has_admin_nft),
-        })
+        result = result.model_copy(
+            update={
+                "has_admin_nft": bool(
+                    credential and credential.has_admin_nft
+                ),
+            }
+        )
     await AdminLogger.write(
         db,
         actor_global_id=int(actor_global_id),
@@ -169,7 +183,9 @@ async def list_vip_nft_requests(
         item_type="NFT",
         global_id=global_id,
     )
-    counts_result = await crud.count_nft_orders_by_status(db, global_id=global_id)
+    counts_result = await crud.count_nft_orders_by_status(
+        db, global_id=global_id
+    )
     counts = {
         str(row.status): int(row.cnt or 0)
         for row in counts_result.fetchall()
@@ -186,18 +202,35 @@ async def list_vip_nft_requests(
 
 
 async def verify_nft_delivery_recipient(
-    db: AsyncSession, *, global_id: int, extra: dict[str, Any], transaction_id: str | None,
+    db: AsyncSession,
+    *,
+    global_id: int,
+    extra: dict[str, Any],
+    transaction_id: str | None,
 ) -> None:
-    """Compare the provider's actual NFT recipient to the order's wallet."""
+    (
+        "Compare the provider's actual NFT recipient to the order's "
+        'wallet.'
+    )
     _, _, tx_hash = tx_hash_identity(transaction_id or "")
     if tx_hash is None:
         raise ValueError("NFT_REQUEST_TRANSACTION_ID_INVALID")
-    raw_wallet = str(extra.get("delivery_wallet_address") or extra.get("payer_wallet_address") or "").strip()
+    raw_wallet = str(
+        extra.get("delivery_wallet_address")
+        or extra.get("payer_wallet_address")
+        or ""
+    ).strip()
     if not raw_wallet:
         try:
-            raw_wallet = await shop_service.verified_vip_delivery_wallet(db, global_id=global_id)
+            raw_wallet = (
+                await shop_service.verified_vip_delivery_wallet(
+                    db, global_id=global_id
+                )
+            )
         except ValueError as exc:
-            raise ValueError("NFT_REQUEST_RECIPIENT_UNAVAILABLE") from exc
+            raise ValueError(
+                "NFT_REQUEST_RECIPIENT_UNAVAILABLE"
+            ) from exc
     try:
         expected = canonicalize_ton_address(raw_wallet)
     except TonAddressError as exc:
@@ -209,20 +242,28 @@ async def verify_nft_delivery_recipient(
     try:
         async with open_toncenter_reader(
             network="mainnet",
-            api_key=settings.TONCENTER_API_KEY, timeout=8.0,
+            api_key=settings.TONCENTER_API_KEY,
+            timeout=8.0,
         ) as reader:
             page = await reader.nft_transfer_actions(tx_hash)
     except Exception as exc:
         raise ValueError("NFT_REQUEST_TRANSACTION_UNAVAILABLE") from exc
     recipients: set[str] = set()
     for action in page.get("actions") or []:
-        if not isinstance(action, dict) or action.get("type") not in {"nft_transfer", "nft_purchase"} or action.get("success") is not True:
+        if (
+            not isinstance(action, dict)
+            or action.get("type")
+            not in {"nft_transfer", "nft_purchase"}
+            or action.get("success") is not True
+        ):
             continue
         details = action.get("details")
         if not isinstance(details, dict):
             continue
         try:
-            recipients.add(canonicalize_ton_address(details.get("new_owner") or ""))
+            recipients.add(
+                canonicalize_ton_address(details.get("new_owner") or "")
+            )
         except TonAddressError:
             continue
     if not recipients:
@@ -242,13 +283,21 @@ async def decide_vip_nft_request(
     admin_role: str | None = None,
     delivery_tx_hash: str | None = None,
 ) -> dict[str, Any]:
-    """Завершить ручную выдачу NFT или отклонить её с обязательной причиной."""
+    (
+        'Завершить ручную выдачу NFT или отклонить её с обязательной '
+        'причиной.'
+    )
 
     row = (
-        await crud.lock_nft_order(db,
-            {"order_id": int(order_id)},
+        (
+            await crud.lock_nft_order(
+                db,
+                {"order_id": int(order_id)},
+            )
         )
-    ).mappings().first()
+        .mappings()
+        .first()
+    )
     if row is None:
         raise ValueError("NFT_REQUEST_NOT_FOUND")
     if str(row.get("type") or "") != "NFT":
@@ -268,7 +317,12 @@ async def decide_vip_nft_request(
 
     note = str(reason or "").strip()
     if decision == "issued":
-        note = re.sub(r"(?:^|\s)\[VIP_NUMBER:[0-9]{4}\](?=\s|$)", " ", note, flags=re.I).strip()
+        note = re.sub(
+            r"(?:^|\s)\[VIP_NUMBER:[0-9]{4}\](?=\s|$)",
+            " ",
+            note,
+            flags=re.I,
+        ).strip()
     if not note:
         raise ValueError("NFT_REQUEST_REASON_REQUIRED")
     delivery_hash = str(delivery_tx_hash or "").strip() or None
@@ -280,7 +334,10 @@ async def decide_vip_nft_request(
         extra = {}
     if decision == "issued":
         await verify_nft_delivery_recipient(
-            db, global_id=int(row["global_id"]), extra=extra, transaction_id=delivery_hash,
+            db,
+            global_id=int(row["global_id"]),
+            extra=extra,
+            transaction_id=delivery_hash,
         )
     now = datetime.now(UTC).isoformat()
     extra = dict(extra)
@@ -292,7 +349,8 @@ async def decide_vip_nft_request(
         "decided_at": now,
     }
 
-    await crud.write_nft_order_decision(db,
+    await crud.write_nft_order_decision(
+        db,
         {
             "order_id": int(order_id),
             "status": target,
@@ -327,6 +385,9 @@ async def decide_vip_nft_request(
         "message": (
             "Выдача VIP NFT подтверждена."
             if decision == "issued"
-            else "Заявка отклонена. Оплата не возвращается автоматически."
+            else (
+                'Заявка отклонена. Оплата не возвращается '
+                'автоматически.'
+            )
         ),
     }

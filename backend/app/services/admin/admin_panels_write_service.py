@@ -21,7 +21,14 @@ class PanelWriteError(Exception):
         self.detail = detail
 
 
-async def activate_panel(db: AsyncSession, *, panel_id: int, admin: Any, idem: str, reason: str | None = None) -> None:
+async def activate_panel(
+    db: AsyncSession,
+    *,
+    panel_id: int,
+    admin: Any,
+    idem: str,
+    reason: str | None = None,
+) -> None:
     try:
         result = await AdminPanelsService.set_panel_active(
             db,
@@ -57,7 +64,12 @@ async def activate_panel(db: AsyncSession, *, panel_id: int, admin: Any, idem: s
         await db.rollback()
         raise
 
-    if not result.replay and result.notification_id and result.notification_event and result.notification_message:
+    if (
+        not result.replay
+        and result.notification_id
+        and result.notification_event
+        and result.notification_message
+    ):
         await AdminNotifier.send_telegram_after_commit(
             notification_id=result.notification_id,
             event=result.notification_event,
@@ -66,7 +78,14 @@ async def activate_panel(db: AsyncSession, *, panel_id: int, admin: Any, idem: s
     return None
 
 
-async def deactivate_panel(db: AsyncSession, *, panel_id: int, admin: Any, idem: str, reason: str | None = None) -> None:
+async def deactivate_panel(
+    db: AsyncSession,
+    *,
+    panel_id: int,
+    admin: Any,
+    idem: str,
+    reason: str | None = None,
+) -> None:
     try:
         result = await AdminPanelsService.set_panel_active(
             db,
@@ -96,7 +115,12 @@ async def deactivate_panel(db: AsyncSession, *, panel_id: int, admin: Any, idem:
         await db.rollback()
         raise
 
-    if not result.replay and result.notification_id and result.notification_event and result.notification_message:
+    if (
+        not result.replay
+        and result.notification_id
+        and result.notification_event
+        and result.notification_message
+    ):
         await AdminNotifier.send_telegram_after_commit(
             notification_id=result.notification_id,
             event=result.notification_event,

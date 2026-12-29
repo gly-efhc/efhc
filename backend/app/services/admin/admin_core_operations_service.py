@@ -45,8 +45,16 @@ class AdminCoreOperationError(Exception):
         self.detail = detail
 
 
-async def transfer(db: AsyncSession, *, payload: AdminTransferIn, auth: AuthContext, idempotency_key: str) -> AdminTransferOut:
-    if payload.amount is None or Decimal(payload.amount) <= Decimal("0"):
+async def transfer(
+    db: AsyncSession,
+    *,
+    payload: AdminTransferIn,
+    auth: AuthContext,
+    idempotency_key: str,
+) -> AdminTransferOut:
+    if payload.amount is None or Decimal(payload.amount) <= Decimal(
+        "0"
+    ):
         raise AdminCoreOperationError(
             status_code=400,
             detail="Сумма должна быть больше нуля.",
@@ -57,13 +65,19 @@ async def transfer(db: AsyncSession, *, payload: AdminTransferIn, auth: AuthCont
 
     try:
         admin = RBAC.admin_from_auth_context(auth)
-        req = BankUserTransferRequest.model_validate({
-            "global_id": global_id_from_database(global_id), "amount": amount_q8,
-            "direction": payload.direction,
-            "balance_type": "REGULAR" if payload.balance == "main" else "BONUS",
-            "reason": payload.reason or "Ручная корректировка администратора",
-            "idempotency_key": idempotency_key,
-        })
+        req = BankUserTransferRequest.model_validate(
+            {
+                "global_id": global_id_from_database(global_id),
+                "amount": amount_q8,
+                "direction": payload.direction,
+                "balance_type": "REGULAR"
+                if payload.balance == "main"
+                else "BONUS",
+                "reason": payload.reason
+                or "Ручная корректировка администратора",
+                "idempotency_key": idempotency_key,
+            }
+        )
         transfer_result = await BankService.manual_bank_user_transfer(
             db,
             req=req,
@@ -84,7 +98,9 @@ async def transfer(db: AsyncSession, *, payload: AdminTransferIn, auth: AuthCont
         ) from exc
 
     try:
-        owner_row = await crud.read_transfer_owner(db, global_id=global_id)
+        owner_row = await crud.read_transfer_owner(
+            db, global_id=global_id
+        )
         if owner_row:
             resolved_global_id = int(owner_row[0])
             mb, bb = owner_row[1], owner_row[2]
@@ -111,7 +127,9 @@ async def transfer(db: AsyncSession, *, payload: AdminTransferIn, auth: AuthCont
     )
 
 
-async def process_deposit(db: AsyncSession, *, payload: AdminEfhcDepositIn, auth: AuthContext) -> AdminEfhcDepositOut:
+async def process_deposit(
+    db: AsyncSession, *, payload: AdminEfhcDepositIn, auth: AuthContext
+) -> AdminEfhcDepositOut:
     admin = RBAC.admin_from_auth_context(auth)
     try:
         result = await process_efhc_deposit(
@@ -179,7 +197,9 @@ async def process_deposit(db: AsyncSession, *, payload: AdminEfhcDepositIn, auth
             raise
         raise AdminCoreOperationError(
             status_code=400,
-            detail="Подтверждённую входящую операцию обработать нельзя.",
+            detail=(
+                'Подтверждённую входящую операцию обработать нельзя.'
+            ),
         ) from exc
     except Exception as exc:
         await db.rollback()
@@ -242,11 +262,16 @@ async def read_overview(db: AsyncSession) -> ReportsOverviewOut:
             counters["users_total"] = int(row["total_users"] or 0)
             counters["users_active"] = int(row["active_users"] or 0)
             counters["users_inactive"] = int(row["inactive_users"] or 0)
-            # OWNER: expose only confirmed queue counts in the existing snapshot.
+            # OWNER: expose only confirmed queue counts in the existing
+            # snapshot.
             if row.get("withdrawals_waiting") is not None:
-                counters["withdrawals_waiting"] = int(row["withdrawals_waiting"])
+                counters["withdrawals_waiting"] = int(
+                    row["withdrawals_waiting"]
+                )
             if row.get("vip_nft_waiting") is not None:
-                counters["vip_nft_waiting"] = int(row["vip_nft_waiting"])
+                counters["vip_nft_waiting"] = int(
+                    row["vip_nft_waiting"]
+                )
 
             facts["panels_total_bought"] = str(
                 int(row["panels_total_bought"] or 0)
@@ -311,7 +336,9 @@ async def read_overview(db: AsyncSession) -> ReportsOverviewOut:
         await db.commit()
     except Exception as exc:
         await db.rollback()
-        logger.warning("reports_overview bank metrics snapshot partial: %s", exc)
+        logger.warning(
+            "reports_overview bank metrics snapshot partial: %s", exc
+        )
         suffix = (
             "bank_metrics_snapshot не обновлён; примените "
             "URGENT_BANK_METRICS_SNAPSHOT.sql для существующей базы."

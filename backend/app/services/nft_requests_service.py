@@ -1,12 +1,13 @@
-"""Совместимые entrypoints обслуживания VIP/Admin NFT.
-
-Модуль сохраняет исторические maintenance-импорты, которые безопасно
-делегируют действующему ``nft_check_service``. Legacy manual claim через
-``tg_id`` сюда намеренно не возвращается: business owner после cutover —
-только ``global_id``. Historical ``submit_manual_vip_nft_claim`` имеет статус
-``REPLACED_BY_CANON / DO_NOT_RESTORE``: оплаченный Shop NFT order уже является
-единственной заявкой на ручную выдачу.
-"""
+(
+    'Совместимые entrypoints обслуживания VIP/Admin NFT.\n\nМодуль '
+    'сохраняет исторические maintenance-импорты, которые безопасно\n'
+    'делегируют действующему ``nft_check_service``. Legacy manual '
+    'claim через\n``tg_id`` сюда намеренно не возвращается: business '
+    'owner после cutover —\nтолько ``global_id``. Historical '
+    '``submit_manual_vip_nft_claim`` имеет статус\n``REPLACED_BY_CANON '
+    '/ DO_NOT_RESTORE``: оплаченный Shop NFT order уже является\n'
+    'единственной заявкой на ручную выдачу.\n'
+)
 
 from __future__ import annotations
 

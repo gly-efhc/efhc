@@ -141,13 +141,20 @@ async def _read_deposit_idempotency_cache(
     fingerprint: str,
 ) -> dict[str, Any] | None:
     """Read a stored long-retention deposit response, if any."""
-    row = (await crud.read_deposit_idempotency(db, key=key, scope=DEPOSIT_IDEMPOTENCY_SCOPE)).mappings().first()
+    row = (
+        (
+            await crud.read_deposit_idempotency(
+                db, key=key, scope=DEPOSIT_IDEMPOTENCY_SCOPE
+            )
+        )
+        .mappings()
+        .first()
+    )
     if not row:
         return None
     existing_fingerprint = row.get("request_fingerprint")
-    if (
-        existing_fingerprint
-        and str(existing_fingerprint) != str(fingerprint)
+    if existing_fingerprint and str(existing_fingerprint) != str(
+        fingerprint
     ):
         raise DepositError(
             "idempotency_fingerprint_mismatch: "
@@ -170,7 +177,13 @@ async def _reserve_deposit_idempotency_key(
     fingerprint: str,
 ) -> None:
     """Persist a non-expiring EFHC deposit idempotency record."""
-    await crud.reserve_deposit_idempotency(db, key=key, fingerprint=fingerprint, scope=DEPOSIT_IDEMPOTENCY_SCOPE, expires_at=DEPOSIT_IDEMPOTENCY_EXPIRES_AT)
+    await crud.reserve_deposit_idempotency(
+        db,
+        key=key,
+        fingerprint=fingerprint,
+        scope=DEPOSIT_IDEMPOTENCY_SCOPE,
+        expires_at=DEPOSIT_IDEMPOTENCY_EXPIRES_AT,
+    )
 
 
 async def _store_deposit_idempotency_response(
@@ -181,7 +194,10 @@ async def _store_deposit_idempotency_response(
     response: dict[str, Any],
     response_code: int = 200,
 ) -> None:
-    """Сохраняет первый ответ депозита без владения transaction boundary."""
+    (
+        'Сохраняет первый ответ депозита без владения transaction '
+        'boundary.'
+    )
     payload = json.loads(
         json.dumps(
             response,
@@ -190,7 +206,15 @@ async def _store_deposit_idempotency_response(
             default=str,
         )
     )
-    await crud.store_deposit_response(db, key=key, fingerprint=fingerprint, payload=payload, response_code=response_code, scope=DEPOSIT_IDEMPOTENCY_SCOPE, expires_at=DEPOSIT_IDEMPOTENCY_EXPIRES_AT)
+    await crud.store_deposit_response(
+        db,
+        key=key,
+        fingerprint=fingerprint,
+        payload=payload,
+        response_code=response_code,
+        scope=DEPOSIT_IDEMPOTENCY_SCOPE,
+        expires_at=DEPOSIT_IDEMPOTENCY_EXPIRES_AT,
+    )
 
 
 # ----------------------------------------------------------------------
@@ -205,7 +229,10 @@ class DepositError(Exception):
 def _external_efhc_from_transport_meta(
     raw_meta: dict[str, Any] | None,
 ) -> tuple[Decimal, Decimal, Decimal]:
-    """Восстановить exact EFHC jetton amount из transport-v2 evidence."""
+    (
+        'Восстановить exact EFHC jetton amount из transport-v2 '
+        'evidence.'
+    )
     meta = raw_meta or {}
     if int(meta.get("transport_version") or 0) < 2:
         raise DepositError("EFHC_DEPOSIT_TRANSPORT_V2_REQUIRED")
@@ -215,14 +242,26 @@ def _external_efhc_from_transport_meta(
         amount_atomic = int(str(meta["amount_atomic"]).strip())
         token_decimals = int(str(meta["token_decimals"]).strip())
     except (KeyError, TypeError, ValueError) as exc:
-        raise DepositError("EFHC_DEPOSIT_TRANSPORT_AMOUNT_INVALID") from exc
+        raise DepositError(
+            "EFHC_DEPOSIT_TRANSPORT_AMOUNT_INVALID"
+        ) from exc
     if amount_atomic < 0 or not 0 <= token_decimals <= 18:
         raise DepositError("EFHC_DEPOSIT_TRANSPORT_AMOUNT_INVALID")
     try:
-        dec_amount = efhc_from_jetton_atomic(amount_atomic, token_decimals)
+        dec_amount = efhc_from_jetton_atomic(
+            amount_atomic, token_decimals
+        )
     except ValueError as exc:
-        raise DepositError("EFHC_DEPOSIT_TRANSPORT_PRECISION_INVALID") from exc
-    raw_external_efhc = Decimal((0, tuple(int(digit) for digit in str(amount_atomic)), -token_decimals))
+        raise DepositError(
+            "EFHC_DEPOSIT_TRANSPORT_PRECISION_INVALID"
+        ) from exc
+    raw_external_efhc = Decimal(
+        (
+            0,
+            tuple(int(digit) for digit in str(amount_atomic)),
+            -token_decimals,
+        )
+    )
     return dec_amount, raw_external_efhc, Decimal("0")
 
 
@@ -230,13 +269,18 @@ async def _refetch_legacy_efhc_transport_meta(
     *,
     tx_hash: str,
 ) -> dict[str, Any] | None:
-    """Best-effort authoritative refetch для legacy row без transport-v2 meta."""
+    (
+        'Best-effort authoritative refetch для legacy row без '
+        'transport-v2 meta.'
+    )
     settings = get_settings()
     wallet = str(getattr(settings, "TON_MAIN_WALLET", "") or "").strip()
     if not wallet:
         return None
     try:
-        event = await lookup_exact_sdk_incoming(wallet, tx_hash, efhc_only=True)
+        event = await lookup_exact_sdk_incoming(
+            wallet, tx_hash, efhc_only=True
+        )
     except Exception as exc:
         logger.warning(
             "EFHC emergency deposit refetch failed for %s: %s",
@@ -293,7 +337,9 @@ async def _global_id_for_telegram_subject(
     db: AsyncSession,
     telegram_subject: int,
 ) -> int | None:
-    value = await crud.read_verified_telegram_global_id(db, telegram_subject)
+    value = await crud.read_verified_telegram_global_id(
+        db, telegram_subject
+    )
     return int(value) if value is not None else None
 
 
@@ -359,7 +405,9 @@ async def _resolve_user_by_wallet(
         addr_norm = canonicalize_ton_address(addr_raw)
     except TonAddressError:
         addr_norm = addr_raw
-    resolved_global_id = await crud.read_verified_wallet_global_id(db, addr_norm)
+    resolved_global_id = await crud.read_verified_wallet_global_id(
+        db, addr_norm
+    )
     if resolved_global_id is None:
         return None
     return await _resolved_user_from_global_id(
@@ -390,17 +438,17 @@ async def process_efhc_deposit(
     *,
     tx_hash: str,
 ) -> dict[str, Any]:
-    """Аварийно обработать уже материализованную on-chain операцию.
-
-    Admin-клиент не является источником суммы, MEMO, адресов или owner.
-    Все факты читаются только из ``efhc_core.ton_inbox_logs`` под
-    ``FOR UPDATE``. Если watcher не материализовал транзакцию, ручное
-    начисление под видом депозита запрещено.
-
-    Денежный write выполняется через ``*_nocommit``: корневая transaction
-    принадлежит Admin route, который обязан записать audit и только затем
-    выполнить единый commit.
-    """
+    (
+        'Аварийно обработать уже материализованную on-chain операцию.\n'
+        '\n    Admin-клиент не является источником суммы, MEMO, '
+        'адресов или owner.\n    Все факты читаются только из '
+        '``efhc_core.ton_inbox_logs`` под\n    ``FOR UPDATE``. Если '
+        'watcher не материализовал транзакцию, ручное\n    начисление '
+        'под видом депозита запрещено.\n\n    Денежный write '
+        'выполняется через ``*_nocommit``: корневая transaction\n    '
+        'принадлежит Admin route, который обязан записать audit и '
+        'только затем\n    выполнить единый commit.\n    '
+    )
     tx_hash = str(tx_hash or "").strip()
     if not tx_hash:
         raise DepositError("tx_hash обязателен для идемпотентности")
@@ -444,16 +492,22 @@ async def process_efhc_deposit(
         }
 
     if not raw_tx or int(raw_tx.get("transport_version") or 0) < 2:
-        refetched_meta = await _refetch_legacy_efhc_transport_meta(tx_hash=tx_hash)
+        refetched_meta = await _refetch_legacy_efhc_transport_meta(
+            tx_hash=tx_hash
+        )
         if refetched_meta is None:
-            raise DepositError("EFHC_DEPOSIT_TRANSPORT_EVIDENCE_REQUIRED")
+            raise DepositError(
+                "EFHC_DEPOSIT_TRANSPORT_EVIDENCE_REQUIRED"
+            )
         raw_tx = refetched_meta
 
     dec_amount, raw_external_efhc, rounding_dust = (
         _external_efhc_from_transport_meta(raw_tx)
     )
     if dec_amount <= Decimal("0"):
-        raise DepositError("Материализованная сумма EFHC должна быть > 0")
+        raise DepositError(
+            "Материализованная сумма EFHC должна быть > 0"
+        )
 
     idem_key = _canonical_deposit_idempotency_key(tx_hash)
     fingerprint = _deposit_request_fingerprint(
@@ -479,7 +533,9 @@ async def process_efhc_deposit(
     resolved: ResolvedUser | None
     if inbox.resolved_global_id is not None:
         resolved = ResolvedUser(
-            global_id=str(global_id_from_database(inbox.resolved_global_id)),
+            global_id=str(
+                global_id_from_database(inbox.resolved_global_id)
+            ),
             provider_tg_id=(
                 int(inbox.parsed_tg_id)
                 if inbox.parsed_tg_id is not None
@@ -533,8 +589,11 @@ async def process_efhc_deposit(
             "ok": False,
             "error": "settlement_already_claimed",
             "detail": (
-                "Эта blockchain-транзакция уже заявлена другим "
-                "settlement-контуром и не может быть начислена повторно."
+                
+                    'Эта blockchain-транзакция уже заявлена другим '
+                    'settlement-контуром и не может быть начислена '
+                    'повторно.'
+                
             ),
             "tx_hash": tx_hash,
             "amount": str(dec_amount),
@@ -589,7 +648,8 @@ async def process_efhc_deposit(
             f"Не удалось зачислить EFHC: {type(exc).__name__}: {exc}"
         ) from exc
 
-    # Already locked inbox; record the successful settlement in the same root transaction.
+    # Already locked inbox; record the successful settlement in the same
+    # root transaction.
     crud.mark_materialized_deposit_credited(
         inbox,
         global_id=global_id_to_database(parse_global_id(global_id)),

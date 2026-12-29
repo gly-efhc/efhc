@@ -1,9 +1,10 @@
-"""Reserved EFHC Global IDs; never issued by ordinary account registration.
-
-OWNER release canon: public SuperAdmin is 0000000088. Public Global ID is
-an account reference, NEVER proof of identity or authorization. Retain the
-legacy 1313131313 allocation reservation for existing database constraints.
-"""
+(
+    'Reserved EFHC Global IDs; never issued by ordinary account '
+    'registration.\n\nOWNER release canon: public SuperAdmin is '
+    '0000000088. Public Global ID is\nan account reference, NEVER '
+    'proof of identity or authorization. Retain the\nlegacy 1313131313 '
+    'allocation reservation for existing database constraints.\n'
+)
 from __future__ import annotations
 
 from typing import Final
@@ -17,7 +18,10 @@ RESERVED_GLOBAL_ID_DB_VALUES: Final[frozenset[int]] = frozenset(
 
 
 def is_reserved_global_id_db(value: int) -> bool:
-    """Prevent regular account allocation of either owner or legacy ID."""
+    (
+        'Prevent regular account allocation of either owner or legacy '
+        'ID.'
+    )
     return int(value) in RESERVED_GLOBAL_ID_DB_VALUES
 
 

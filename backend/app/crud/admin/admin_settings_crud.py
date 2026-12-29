@@ -5,7 +5,9 @@ from sqlalchemy.engine import Result
 from sqlalchemy.ext.asyncio import AsyncSession
 
 
-async def get_row(db: AsyncSession, *, SCHEMA_ADMIN: str, norm_key: str):
+async def get_row(
+    db: AsyncSession, *, SCHEMA_ADMIN: str, norm_key: str
+):
     sql = text(
         "\n".join(
             [
@@ -21,7 +23,9 @@ async def get_row(db: AsyncSession, *, SCHEMA_ADMIN: str, norm_key: str):
     return row
 
 
-async def mget_rows(db: AsyncSession, *, SCHEMA_ADMIN: str, norm_keys: list[str]):
+async def mget_rows(
+    db: AsyncSession, *, SCHEMA_ADMIN: str, norm_keys: list[str]
+):
     sql = text(
         "\n".join(
             [
@@ -38,7 +42,9 @@ async def mget_rows(db: AsyncSession, *, SCHEMA_ADMIN: str, norm_keys: list[str]
     return rows
 
 
-async def set_row(db: AsyncSession, *, SCHEMA_ADMIN: str, norm_key: str, norm_val: str):
+async def set_row(
+    db: AsyncSession, *, SCHEMA_ADMIN: str, norm_key: str, norm_val: str
+):
     sql = text(
         "\n".join(
             [
@@ -52,8 +58,6 @@ async def set_row(db: AsyncSession, *, SCHEMA_ADMIN: str, norm_key: str, norm_va
             ]
         )
     )
-    r: Result = await db.execute(
-        sql, {"k": norm_key, "v": norm_val}
-    )
+    r: Result = await db.execute(sql, {"k": norm_key, "v": norm_val})
     row = r.fetchone()
     return row

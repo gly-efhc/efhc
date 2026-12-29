@@ -1,9 +1,9 @@
-"""Read-only доступ к historical/internal строкам ShopOrder.
-
-Все активные записи магазина принадлежат canonical shop/browser-shop
-сервисам. Этот модуль намеренно не предоставляет write-path для платежей,
-остатков или NFT.
-"""
+(
+    'Read-only доступ к historical/internal строкам ShopOrder.\n\nВсе '
+    'активные записи магазина принадлежат canonical shop/browser-shop\n'
+    'сервисам. Этот модуль намеренно не предоставляет write-path для '
+    'платежей,\nостатков или NFT.\n'
+)
 
 from __future__ import annotations
 

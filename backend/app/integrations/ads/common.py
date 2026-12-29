@@ -47,7 +47,12 @@ def decimal_or_none(value: Any) -> Decimal | None:
 
 def normalized_provider_error(error: object) -> str:
     raw = str(error or "").lower()
-    if "no fill" in raw or "nofill" in raw or "no_feed" in raw or "no feed" in raw:
+    if (
+        "no fill" in raw
+        or "nofill" in raw
+        or "no_feed" in raw
+        or "no feed" in raw
+    ):
         return "NO_FILL"
     if "timeout" in raw:
         return "TIMEOUT"
@@ -59,17 +64,24 @@ def normalized_provider_error(error: object) -> str:
 
 
 def make_signed_correlation(session_id: str, secret: str) -> str:
-    """Создать opaque correlation без передачи provider secret в URL/log."""
+    (
+        'Создать opaque correlation без передачи provider secret в '
+        'URL/log.'
+    )
 
     sid = str(session_id).strip()
     key = str(secret or "").encode("utf-8")
     if not sid or not key:
         raise ValueError("NOT_CONFIGURED")
-    digest = hmac.new(key, sid.encode("ascii"), hashlib.sha256).hexdigest()
+    digest = hmac.new(
+        key, sid.encode("ascii"), hashlib.sha256
+    ).hexdigest()
     return f"{sid}.{digest}"
 
 
-def verify_signed_correlation(value: object, session_id: str, secret: str) -> bool:
+def verify_signed_correlation(
+    value: object, session_id: str, secret: str
+) -> bool:
     candidate = str(value or "")
     try:
         expected = make_signed_correlation(session_id, secret)
