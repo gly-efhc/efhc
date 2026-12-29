@@ -13,7 +13,8 @@
 # 2) Точный «догон» генерации пользователя при открытии его экрана.
 #
 # Принципы и инварианты (канон):
-# • Никаких «суточных» значений — только per-second канонические ставки из кода.
+# • Никаких «суточных» значений — только per-second канонические ставки
+# из кода.
 # • Балансы энергии храним раздельно:
 # users.available_kwh       — доступно к обмену,
 # users.total_generated_kwh — для рейтинга/достижений.
@@ -91,7 +92,8 @@ settings = get_settings()
 # --------------------------------------------------------------------
 # ЕДИНЫЙ источник истинных ставок — только из конфигурации
 # • никаких «локальных копий» значений в коде;
-# • ставки GEN_PER_SEC_* неизменяемы и определяются только в system_locks.
+# • ставки GEN_PER_SEC_* неизменяемы и определяются только в
+# system_locks.
 # без пересборки (при перезапуске приложения).
 # --------------------------------------------------------------------
 
@@ -121,13 +123,12 @@ def _now_utc() -> dt.datetime:
 
 
 def _calc_add_kwh(delta_sec: Decimal, is_vip: bool) -> Decimal:
-    """
-    Возвращает ΔkWh = delta_sec * rate, округляя вниз до 8 знаков.
-
-    ИИ-защита:
-      • Для отрицательных/нулевых интервалов всегда возвращаем 0.
-      • Ставка берётся только из канонического кода (_rate_base/_rate_vip).
-    """
+    (
+        '\n    Возвращает ΔkWh = delta_sec * rate, округляя вниз до 8 '
+        'знаков.\n\n    ИИ-защита:\n      • Для отрицательных/нулевых '
+        'интервалов всегда возвращаем 0.\n      • Ставка берётся '
+        'только из канонического кода (_rate_base/_rate_vip).\n    '
+    )
     if delta_sec <= 0:
         return cast(Decimal, d8(0))
     rate = _rate_vip() if is_vip else _rate_base()
@@ -403,12 +404,14 @@ async def checkpoint_energy_before_rate_change(
     old_is_vip: bool,
     effective_at: dt.datetime | None = None,
 ) -> Decimal:
-    """Начислить старую ставку точно до подтверждённой границы статуса.
-
-    Транзакцией управляет caller: функция намеренно не делает commit.
-    После успешного checkpoint caller может изменить ``users.is_vip`` в той
-    же DB transaction, исключая ретроспективное применение новой ставки.
-    """
+    (
+        'Начислить старую ставку точно до подтверждённой границы '
+        'статуса.\n\n    Транзакцией управляет caller: функция '
+        'намеренно не делает commit.\n    После успешного checkpoint '
+        'caller может изменить ``users.is_vip`` в той\n    же DB '
+        'transaction, исключая ретроспективное применение новой '
+        'ставки.\n    '
+    )
 
     boundary = effective_at or utcnow()
     rate = _rate_vip() if old_is_vip else _rate_base()
@@ -430,7 +433,10 @@ async def set_user_vip_with_energy_checkpoint(
     new_is_vip: bool,
     effective_at: dt.datetime | None = None,
 ) -> bool:
-    """Атомарно checkpoint старой ставки и переключить account VIP-state."""
+    (
+        'Атомарно checkpoint старой ставки и переключить account '
+        'VIP-state.'
+    )
 
     boundary = effective_at or utcnow()
     row = (
@@ -555,7 +561,8 @@ async def generate_energy_for_user(
                 "kwh_added": str(d8(0)),
             }
         if len(r) > 1 and bool(r[1]):
-            # Ordinary refresh must not advance a temporal financial checkpoint.
+            # Ordinary refresh must not advance a temporal financial
+            # checkpoint.
             return {
                 "global_id": int(global_id),
                 "panels_processed": 0,

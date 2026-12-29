@@ -1,13 +1,13 @@
-"""Fail-closed окно первичной исполнимости внешней финансовой операции.
-
-Канон владельца:
-- доверенное время внешней операции обязательно;
-- server first-seen является второй независимой временной границей;
-- первичное изменение денег разрешено только раньше 10 суток;
-- ровно 10 суток и старше — EXPIRED / NO CREDIT;
-- более новое first-seen никогда не «омолаживает» старую операцию;
-- replay/idempotency проверяется только после успешной временной проверки.
-"""
+(
+    'Fail-closed окно первичной исполнимости внешней финансовой '
+    'операции.\n\nКанон владельца:\n- доверенное время внешней '
+    'операции обязательно;\n- server first-seen является второй '
+    'независимой временной границей;\n- первичное изменение денег '
+    'разрешено только раньше 10 суток;\n- ровно 10 суток и старше — '
+    'EXPIRED / NO CREDIT;\n- более новое first-seen никогда не '
+    '«омолаживает» старую операцию;\n- replay/idempotency проверяется '
+    'только после успешной временной проверки.\n'
+)
 
 from __future__ import annotations
 
@@ -78,7 +78,10 @@ def _aware_utc(value: datetime | None) -> datetime | None:
 def trusted_datetime_from_unix(
     value: int | str | None,
 ) -> datetime | None:
-    """Преобразовать trusted unix-time без догадок и локальной timezone."""
+    (
+        'Преобразовать trusted unix-time без догадок и локальной '
+        'timezone.'
+    )
     try:
         raw = int(value or 0)
     except (TypeError, ValueError):
@@ -107,7 +110,10 @@ def validate_external_financial_execution(
     server_first_seen_at: datetime | None,
     now: datetime | None = None,
 ) -> FinancialExecutionDecision:
-    """Проверить двойную временную границу до replay и money mutation."""
+    (
+        'Проверить двойную временную границу до replay и money '
+        'mutation.'
+    )
     checked_at = (
         _aware_utc(now) if now is not None else _aware_utc(utcnow())
     )

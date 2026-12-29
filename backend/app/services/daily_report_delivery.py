@@ -1,4 +1,7 @@
-"""Bounded daily report claims; no financial mutation or automatic retries."""
+(
+    'Bounded daily report claims; no financial mutation or automatic '
+    'retries.'
+)
 
 from __future__ import annotations
 
@@ -66,7 +69,8 @@ logger = get_logger(__name__)
 _BATCH = 200
 _MAX_PER_TICK = 2500
 _MAX_CONCURRENT = 8
-# This is a conservative application-side pacing policy, not a Telegram quota.
+# This is a conservative application-side pacing policy, not a Telegram
+# quota.
 _MIN_SEND_INTERVAL = 0.10
 _SEND_TIMEOUT = 15.0
 
@@ -84,7 +88,10 @@ def latest_daily_period(now: datetime) -> tuple[datetime, datetime]:
 def configured_personal_test_owner(
     now: datetime | None = None,
 ) -> int | None:
-    """Return an explicitly authorized one-period TEST owner, or no target."""
+    (
+        'Return an explicitly authorized one-period TEST owner, or no '
+        'target.'
+    )
     _, end = latest_daily_period(now or datetime.now(UTC))
     return personal_test_owner_for_period(end)
 
@@ -161,8 +168,12 @@ async def claim_report(
     app_url: str,
     boundary: ReportingBoundaryEvidence | None = None,
 ) -> DeliveryClaim | None:
-    """Caller commits this exact claim BEFORE any Telegram network call."""
-    # A single preference row serializes concurrent claim creation for an
+    (
+        'Caller commits this exact claim BEFORE any Telegram network '
+        'call.'
+    )
+    # A single preference row serializes concurrent claim creation for
+    # an
     # owner and coordinates preference mutations. Never use users.tg_id.
     preference = await locked_preference(db, global_id)
     if (
@@ -205,8 +216,10 @@ async def claim_report(
                 period_end=end,
             )
         except ValueError:
-            # A malformed historic checkpoint is not evidence of generation.
-            # Still capture the independently verified new boundary when valid.
+            # A malformed historic checkpoint is not evidence of
+            # generation.
+            # Still capture the independently verified new boundary when
+            # valid.
             try:
                 forward = qualify_forward_boundary(
                     None,
@@ -280,7 +293,10 @@ def _matches(
 
 
 async def claim_still_eligible(claim: DeliveryClaim) -> bool:
-    """Recheck immediately before network I/O; never reassign a claimed chat."""
+    (
+        'Recheck immediately before network I/O; never reassign a '
+        'claimed chat.'
+    )
     async with get_session_factory().begin() as db:
         preference = await locked_preference(db, claim.global_id)
         state = await locked_report(db, claim.global_id)
@@ -332,7 +348,10 @@ async def finish_claim(
 
 @dataclass
 class DailyAnimationCache:
-    """One bot-specific Telegram file ID, reused for this scheduler tick."""
+    (
+        'One bot-specific Telegram file ID, reused for this scheduler '
+        'tick.'
+    )
 
     file_id: str | None = None
 
@@ -345,7 +364,10 @@ async def deliver_claim(
     wait_send_slot: Callable[[], Awaitable[None]],
     personal_test: bool = False,
 ) -> str:
-    """At most one send attempt; unknown/cancelled results never retry today."""
+    (
+        'At most one send attempt; unknown/cancelled results never '
+        'retry today.'
+    )
     owner = claim.global_id if personal_test else None
     if not _delivery_allowed(
         personal_test_owner=owner, period_end=claim.period_end
@@ -373,8 +395,10 @@ async def deliver_claim(
         if result.chat.id != claim.chat_id or result.message_id <= 0:
             await finish_claim(claim, "unknown")
             return "unknown"
-        # Telegram returns reusable bot-specific media identifiers. Concurrent
-        # first requests may upload once each; never store user-specific media.
+        # Telegram returns reusable bot-specific media identifiers.
+        # Concurrent
+        # first requests may upload once each; never store user-specific
+        # media.
         if result.animation and animation_cache.file_id is None:
             animation_cache.file_id = result.animation.file_id
     except TelegramBadRequest:
@@ -389,7 +413,8 @@ async def deliver_claim(
         await finish_claim(claim, "failed")
         return "failed"
     except asyncio.CancelledError:
-        # The committed claim remains terminal for this period if interrupted.
+        # The committed claim remains terminal for this period if
+        # interrupted.
         raise
     except Exception:
         await finish_claim(claim, "unknown")
@@ -402,7 +427,10 @@ async def run_daily_reports_once(
     *,
     personal_test_owner: int | None = None,
 ) -> dict[str, int | str]:
-    """Bounded tick, or explicit one-owner TEST with the mass gate still OFF."""
+    (
+        'Bounded tick, or explicit one-owner TEST with the mass gate '
+        'still OFF.'
+    )
     start, end = latest_daily_period(datetime.now(UTC))
 
     def allowed() -> bool:
@@ -505,8 +533,10 @@ async def run_daily_reports_once(
             break
         ids = ids[: _MAX_PER_TICK - processed]
         after = ids[-1]
-        # Independent groups: an unavailable read does not destroy another
-        # verified group. One bounded aggregate per source, no N fallback.
+        # Independent groups: an unavailable read does not destroy
+        # another
+        # verified group. One bounded aggregate per source, no N
+        # fallback.
         try:
             async with get_session_factory()() as db:
                 refs = await read_daily_report_metrics(
@@ -578,11 +608,12 @@ async def run_daily_reports_once(
 async def run_owner_test_preview_once(
     *, global_id: int, request_id: str
 ) -> str:
-    """One explicitly requested TEST message, never reset/reclaim a daily period.
-
-    A new confirmed message replaces the interactive pointer for the same
-    already-sent period. The prior claim and no-retry state remain intact.
-    """
+    (
+        'One explicitly requested TEST message, never reset/reclaim a '
+        'daily period.\n\n    A new confirmed message replaces the '
+        'interactive pointer for the same\n    already-sent period. '
+        'The prior claim and no-retry state remain intact.\n    '
+    )
     if configured_test_preview_request() != (global_id, request_id):
         return "disabled"
     from app.bot.bot import get_bot
@@ -677,7 +708,8 @@ async def run_owner_test_preview_once(
             db, global_id=global_id, request_id=request_id
         ):
             return "already_claimed"
-    # A durable external request marker is committed first. Never retry an
+    # A durable external request marker is committed first. Never retry
+    # an
     # uncertain Telegram send, even after a service restart.
     if configured_test_preview_request() != (global_id, request_id):
         return "disabled"
@@ -733,8 +765,10 @@ async def run_owner_test_preview_once(
             or state.telegram_chat_id != chat_id
         ):
             return "sent_pointer_unchanged"
-        # Update presentation evidence and the confirmed pointer only. Never
-        # reset or advance claim_period_end, claimed_at or delivery_status.
+        # Update presentation evidence and the confirmed pointer only.
+        # Never
+        # reset or advance claim_period_end, claimed_at or
+        # delivery_status.
         for name, value in report.state_values().items():
             setattr(state, name, value)
         state.telegram_message_id = result.message_id

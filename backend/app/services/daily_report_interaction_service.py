@@ -1,4 +1,7 @@
-"""Authorize and resolve an interaction with the current confirmed daily report."""
+(
+    'Authorize and resolve an interaction with the current confirmed '
+    'daily report.'
+)
 
 from __future__ import annotations
 
@@ -48,7 +51,10 @@ async def resolve_daily_interaction(
     message_id: int,
     ref: DailyCallbackRef,
 ) -> DailyInteraction | None:
-    """Own the protected transaction; return only an authorized presentation DTO."""
+    (
+        'Own the protected transaction; return only an authorized '
+        'presentation DTO.'
+    )
     if (
         telegram_id != chat_id
         or message_id <= 0

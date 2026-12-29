@@ -1,4 +1,7 @@
-"""Bot account and receipt use cases; authoritative webhook owns root transaction."""
+(
+    'Bot account and receipt use cases; authoritative webhook owns '
+    'root transaction.'
+)
 
 from __future__ import annotations
 
@@ -21,8 +24,10 @@ async def get_user_by_telegram_subject(
 async def record_update_receipt(
     db: AsyncSession, *, update_id: int, received_at: datetime
 ) -> None:
-    # Optional legacy receipt table must not abort the authoritative webhook transaction.
-    # Duplicate authorization is still handled by process_verified_update.
+    # Optional legacy receipt table must not abort the authoritative
+    # webhook transaction.
+    # Duplicate authorization is still handled by
+    # process_verified_update.
     async with db.begin_nested():
         await telegram_update_crud.insert_update_receipt(
             db, update_id=update_id, received_at=received_at
@@ -32,6 +37,9 @@ async def record_update_receipt(
 def panel_generation_rate(
     active_count: int, *, is_vip: bool
 ) -> Decimal:
-    """Read-only aggregate rate using the same canonical rates as energy_service."""
+    (
+        'Read-only aggregate rate using the same canonical rates as '
+        'energy_service.'
+    )
     rate = get_rate_vip_d8() if is_vip else get_rate_base_d8()
     return d8(int(active_count) * rate)
