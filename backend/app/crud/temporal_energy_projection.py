@@ -198,7 +198,11 @@ async def project_temporal_panel(
         text(
             '\n'
             'WITH '
-            f"""{_TEMPORAL_SETTLEMENT_CTES.split(", projection_input AS (", 1)[0]}"""
+            f"""{
+                _TEMPORAL_SETTLEMENT_CTES.split(
+                    ", projection_input AS (", 1
+                )[0]
+            }"""
             ', projection_input AS (\n'
             '    SELECT CAST(:gid AS bigint) AS global_id,\n'
             '           COALESCE(CAST(:panel_id AS '
@@ -1178,7 +1182,11 @@ async def reconcile_temporal_checkpoint_nocommit(
         '    WHERE baseline_valid AND NOT voided AND (is_active OR '
         'is_archived)\n'
         '), '
-        f"""{_PROJECTION_CTES.replace("FROM projection_input p", "FROM correction_input p")}"""
+        f"""{
+            _PROJECTION_CTES.replace(
+                "FROM projection_input p", "FROM correction_input p"
+            )
+        }"""
         ',\n'
         'totals AS (\n'
         '    SELECT global_id,sum(kwh-stored_kwh) AS delta,\n'
