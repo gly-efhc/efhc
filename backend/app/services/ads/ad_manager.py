@@ -1,12 +1,13 @@
-(
-    'Единый backend AdManager EFHC.\n\nАрхитектурные границы:\n- Tasks '
-    'определяет ``bonus_efhc`` и task-specific ADS policy;\n- provider '
-    'adapter только подтверждает/описывает рекламное событие;\n- '
-    'AdManager владеет server session, mediation/fallback, лимитом и '
-    'verification;\n- существующий ``tasks_service`` выполняет '
-    'единственное EFHCb начисление.\n\nНи один provider callback не '
-    'может задавать внутренний размер EFHCb.\n'
-)
+"""Единый backend AdManager EFHC.
+
+Архитектурные границы:
+- Tasks определяет ``bonus_efhc`` и task-specific ADS policy;
+- provider adapter только подтверждает/описывает рекламное событие;
+- AdManager владеет server session, mediation/fallback, лимитом и verification;
+- существующий ``tasks_service`` выполняет единственное EFHCb начисление.
+
+Ни один provider callback не может задавать внутренний размер EFHCb.
+"""
 
 from __future__ import annotations
 
@@ -50,61 +51,42 @@ from sqlalchemy.ext.asyncio import AsyncSession
 logger = get_logger(__name__)
 settings = get_settings()
 
-NORMALIZED_ERRORS: Final[frozenset[str]] = frozenset(
-    {
-        "NO_FILL",
-        "NOT_CONFIGURED",
-        "DISABLED",
-        "NOT_SUPPORTED",
-        "GEO_NOT_SUPPORTED",
-        "LANG_NOT_SUPPORTED",
-        "SDK_LOAD_FAILED",
-        "TIMEOUT",
-        "USER_SKIPPED",
-        "PROVIDER_ERROR",
-        "VERIFICATION_FAILED",
-        "DAILY_LIMIT_REACHED",
-        "SESSION_EXPIRED",
-        "PROVIDER_SESSION_EXPIRED",
-        "PROVIDER_COOLDOWN",
-    }
-)
+NORMALIZED_ERRORS: Final[frozenset[str]] = frozenset({
+    "NO_FILL",
+    "NOT_CONFIGURED",
+    "DISABLED",
+    "NOT_SUPPORTED",
+    "GEO_NOT_SUPPORTED",
+    "LANG_NOT_SUPPORTED",
+    "SDK_LOAD_FAILED",
+    "TIMEOUT",
+    "USER_SKIPPED",
+    "PROVIDER_ERROR",
+    "VERIFICATION_FAILED",
+    "DAILY_LIMIT_REACHED",
+    "SESSION_EXPIRED",
+    "PROVIDER_SESSION_EXPIRED",
+    "PROVIDER_COOLDOWN",
+})
 
-TERMINAL_STATUSES: Final[frozenset[str]] = frozenset(
-    {
-        "rewarded",
-        "no_fill",
-        "failed",
-        "skipped",
-        "expired",
-        "fraud_rejected",
-    }
-)
+TERMINAL_STATUSES: Final[frozenset[str]] = frozenset({
+    "rewarded", "no_fill", "failed", "skipped", "expired", "fraud_rejected"
+})
 
 TECHNICAL_FAILURE_EVENTS: Final[tuple[str, ...]] = (
-    "provider_error",
-    "timeout",
-    "preload_failed",
+    "provider_error", "timeout", "preload_failed"
 )
 
 
-CLIENT_TELEMETRY_EVENTS: Final[frozenset[str]] = frozenset(
-    {
-        "ad_requested",
-        "preload_started",
-        "preload_success",
-        "preload_failed",
-        "client_failure",
-    }
-)
+CLIENT_TELEMETRY_EVENTS: Final[frozenset[str]] = frozenset({
+    "ad_requested", "preload_started", "preload_success", "preload_failed", "client_failure",
+})
 
 # Browser completion может разрешать EFHCb reward только если adapter
 # независимо подтверждает событие через provider-side boundary.
-CLIENT_REWARD_AUTHORITY_MODES: Final[frozenset[str]] = frozenset(
-    {
-        "sdk_completion_plus_server_task_check",
-    }
-)
+CLIENT_REWARD_AUTHORITY_MODES: Final[frozenset[str]] = frozenset({
+    "sdk_completion_plus_server_task_check",
+})
 
 
 class AdManagerError(RuntimeError):
@@ -175,16 +157,11 @@ def _gid(external_global_id: str) -> GlobalId:
     try:
         return parse_global_id(external_global_id)
     except Exception as exc:
-        raise AdManagerError(
-            "VERIFICATION_FAILED", status_code=403
-        ) from exc
+        raise AdManagerError("VERIFICATION_FAILED", status_code=403) from exc
 
 
 def _safe_metadata(values: dict[str, Any] | None) -> dict[str, Any]:
-    (
-        'Удалить secret/token/credential-похожие ключи из append-only '
-        'telemetry.'
-    )
+    """Удалить secret/token/credential-похожие ключи из append-only telemetry."""
 
     if not values:
         return {}
@@ -192,29 +169,16 @@ def _safe_metadata(values: dict[str, Any] | None) -> dict[str, Any]:
     for key, value in values.items():
         name = str(key)
         lowered = name.lower()
-        if any(
-            marker in lowered
-            for marker in (
-                "secret",
-                "token",
-                "password",
-                "api_key",
-                "credential",
-            )
-        ):
+        if any(marker in lowered for marker in ("secret", "token", "password", "api_key", "credential")):
             continue
         if isinstance(value, dict):
             out[name] = _safe_metadata(value)
-        elif (
-            isinstance(value, (str, int, float, bool)) or value is None
-        ):
+        elif isinstance(value, (str, int, float, bool)) or value is None:
             out[name] = value
     return out
 
 
-async def _load_task_policy(
-    db: AsyncSession, task_code: str
-) -> AdTaskPolicy:
+async def _load_task_policy(db: AsyncSession, task_code: str) -> AdTaskPolicy:
     task = (
         await crud.read_task_policy(db, task_code)
     ).scalar_one_or_none()
@@ -224,30 +188,16 @@ async def _load_task_policy(
         raise AdManagerError("DISABLED", status_code=409)
     if str(task.type or "") != "watch_ad":
         raise AdManagerError("NOT_SUPPORTED", status_code=409)
-    if task.total_limit is not None and int(
-        task.performed_count or 0
-    ) >= int(task.total_limit):
+    if task.total_limit is not None and int(task.performed_count or 0) >= int(task.total_limit):
         raise AdManagerError("DAILY_LIMIT_REACHED", status_code=409)
 
-    ads = _task_ads_meta(
-        task.meta if isinstance(task.meta, dict) else None
-    )
-    primary = (
-        str(ads.get("primary_provider") or "").strip().lower() or None
-    )
+    ads = _task_ads_meta(task.meta if isinstance(task.meta, dict) else None)
+    primary = str(ads.get("primary_provider") or "").strip().lower() or None
     daily_limit = ad_daily_limit(ads)
-    # OWNER: exactly one assigned provider per earning task; old
-    # fallback setting is not authoritative.
+    # OWNER: exactly one assigned provider per earning task; old fallback setting is not authoritative.
     fallback_enabled = False
-    required_format = (
-        str(ads.get("required_format") or "rewarded").strip().lower()
-    )
-    placement = (
-        str(
-            ads.get("placement") or ads.get("provider_placement") or ""
-        ).strip()
-        or None
-    )
+    required_format = str(ads.get("required_format") or "rewarded").strip().lower()
+    placement = str(ads.get("placement") or ads.get("provider_placement") or "").strip() or None
 
     return AdTaskPolicy(
         task_code=str(task.code),
@@ -257,9 +207,7 @@ async def _load_task_policy(
         fallback_enabled=fallback_enabled,
         required_format=required_format,
         placement=placement,
-        total_limit=int(task.total_limit)
-        if task.total_limit is not None
-        else None,
+        total_limit=int(task.total_limit) if task.total_limit is not None else None,
     )
 
 
@@ -277,14 +225,11 @@ async def _append_event(
     event_provider = provider or session.actual_provider
     if provider_event_id is not None:
         exists = (
-            await crud.find_provider_event(
-                db, event_provider, provider_event_id, event_type
-            )
+            await crud.find_provider_event(db, event_provider, provider_event_id, event_type)
         ).scalar_one_or_none()
         if exists is not None:
             return
-    crud.append_event(
-        db,
+    crud.append_event(db,
         AdEvent(
             session_id=str(session.session_id),
             provider=event_provider,
@@ -294,8 +239,9 @@ async def _append_event(
             estimated_revenue_usd=estimated_revenue_usd,
             actual_revenue_usd=actual_revenue_usd,
             metadata_json=_safe_metadata(metadata),
-        ),
+        )
     )
+
 
 
 async def _claim_reward_authoritative_provider_event(
@@ -324,13 +270,7 @@ async def _claim_reward_authoritative_provider_event(
         return
 
     inserted = (
-        await crud.insert_provider_claim(
-            db,
-            provider,
-            event_id,
-            str(session.session_id),
-            int(session.global_id),
-        )
+        await crud.insert_provider_claim(db, provider, event_id, str(session.session_id), int(session.global_id))
     ).scalar_one_or_none()
     if inserted is not None:
         return
@@ -338,9 +278,10 @@ async def _claim_reward_authoritative_provider_event(
     existing = (
         await crud.lock_provider_claim(db, provider, event_id)
     ).scalar_one()
-    if str(existing.session_id) == str(session.session_id) and int(
-        existing.global_id
-    ) == int(session.global_id):
+    if (
+        str(existing.session_id) == str(session.session_id)
+        and int(existing.global_id) == int(session.global_id)
+    ):
         return
 
     session.status = "fraud_rejected"
@@ -360,9 +301,8 @@ async def _claim_reward_authoritative_provider_event(
     raise AdManagerError("VERIFICATION_FAILED", status_code=409)
 
 
-def _require_session_status(
-    session: AdSession, allowed: frozenset[str]
-) -> None:
+
+def _require_session_status(session: AdSession, allowed: frozenset[str]) -> None:
     current = str(session.status or "")
     if current not in allowed:
         raise AdManagerError("VERIFICATION_FAILED", status_code=409)
@@ -389,29 +329,24 @@ async def _record_attempt_and_check_limit(
     task_code: str,
     daily_limit: int,
 ) -> None:
-    counter = await _lock_daily_counter(
-        db, gid_db=gid_db, task_code=task_code
-    )
+    counter = await _lock_daily_counter(db, gid_db=gid_db, task_code=task_code)
     if int(counter.successful_views or 0) >= int(daily_limit):
         raise AdManagerError("DAILY_LIMIT_REACHED", status_code=429)
     counter.attempts = int(counter.attempts or 0) + 1
 
 
 async def _circuit_open(db: AsyncSession, provider: str) -> bool:
-    (
-        'DB-backed circuit breaker: технические отказы отделены от '
-        'NO_FILL.\n\n    После пяти минут без новых технических '
-        'отказов провайдер допускается в\n    состояние ``probe``. '
-        'Первый успешный impression/completion снова делает\n    его '
-        '``healthy`` через ``_set_provider_health``.\n    '
-    )
+    """DB-backed circuit breaker: технические отказы отделены от NO_FILL.
+
+    После пяти минут без новых технических отказов провайдер допускается в
+    состояние ``probe``. Первый успешный impression/completion снова делает
+    его ``healthy`` через ``_set_provider_health``.
+    """
 
     since = _now() - timedelta(minutes=5)
     failures = int(
         (
-            await crud.count_technical_failures(
-                db, provider, since, frozenset(TECHNICAL_FAILURE_EVENTS)
-            )
+            await crud.count_technical_failures(db, provider, since, frozenset(TECHNICAL_FAILURE_EVENTS))
         ).scalar_one()
         or 0
     )
@@ -430,16 +365,8 @@ async def _circuit_open(db: AsyncSession, provider: str) -> bool:
     return opened
 
 
-async def _rate_limit_session_creation(
-    db: AsyncSession, *, gid_db: int
-) -> None:
-    limit = max(
-        1,
-        int(
-            getattr(settings, "ADS_SESSION_RATE_LIMIT_PER_MIN", 20)
-            or 20
-        ),
-    )
+async def _rate_limit_session_creation(db: AsyncSession, *, gid_db: int) -> None:
+    limit = max(1, int(getattr(settings, "ADS_SESSION_RATE_LIMIT_PER_MIN", 20) or 20))
     since = _now() - timedelta(minutes=1)
     count = int(
         (
@@ -458,50 +385,32 @@ def _candidate_codes(
     test_mode: bool,
 ) -> list[str]:
     ordered = [item.code for item in configs]
-    production = [
-        code for code in ordered if code in RUNTIME_PROVIDER_CODES
-    ]
-    if test_mode and bool(
-        getattr(settings, "ADS_BUILTIN_TIMER_ENABLED", False)
-    ):
+    production = [code for code in ordered if code in RUNTIME_PROVIDER_CODES]
+    if test_mode and bool(getattr(settings, "ADS_BUILTIN_TIMER_ENABLED", False)):
         production.append("builtin_timer")
     if policy.primary_provider:
-        result = (
-            [policy.primary_provider]
-            if policy.primary_provider in production
-            else []
-        )
+        result = [policy.primary_provider] if policy.primary_provider in production else []
         if policy.fallback_enabled:
-            result.extend(
-                code
-                for code in production
-                if code != policy.primary_provider
-            )
+            result.extend(code for code in production if code != policy.primary_provider)
         return result
     return production
 
 
-def _provider_supports_format(
-    config: ProviderRuntimeConfig, required_format: str
-) -> bool:
+
+
+def _provider_supports_format(config: ProviderRuntimeConfig, required_format: str) -> bool:
     value = str(required_format or "rewarded").strip().lower()
     if value in {"", "rewarded"}:
         return "rewarded" in config.descriptor.capabilities
     aliases: dict[str, frozenset[str]] = {
-        "rewarded_interstitial": frozenset(
-            {"adsgram", "monetag", "adexium"}
-        ),
+        "rewarded_interstitial": frozenset({"adsgram", "monetag", "adexium"}),
         "rewarded_popup": frozenset({"monetag"}),
         "interstitial_video": frozenset({"richads", "adexium"}),
         "task_reward": frozenset({"admaven"}),
         "rewarded_video": frozenset({"adsgram"}),
     }
     allowed = aliases.get(value)
-    return (
-        config.code in allowed
-        if allowed is not None
-        else value in config.descriptor.capabilities
-    )
+    return config.code in allowed if allowed is not None else value in config.descriptor.capabilities
 
 
 async def _set_provider_health(
@@ -522,10 +431,8 @@ async def _set_provider_health(
         row.health_status = "healthy"
     else:
         if error_code == "NO_FILL":
-            # NO_FILL — нормальная характеристика inventory, а не
-            # технический
-            # отказ credentials/SDK. Он учитывается в analytics, но не
-            # портит
+            # NO_FILL — нормальная характеристика inventory, а не технический
+            # отказ credentials/SDK. Он учитывается в analytics, но не портит
             # Обновить состояние health/circuit breaker провайдера.
             return
         row.last_error_at = _now()
@@ -547,23 +454,13 @@ def _view(session: AdSession) -> AdSessionView:
         primary_provider=session.primary_provider,
         actual_provider=session.actual_provider,
         provider=provider,
-        reward_efhcb=str(
-            d8(session.reward_snapshot_efhcb or Decimal("0"))
-        ),
+        reward_efhcb=str(d8(session.reward_snapshot_efhcb or Decimal("0"))),
         expires_at=session.expires_at.isoformat(),
         failure_code=session.failure_code,
         fallback_count=int(session.fallback_count or 0),
         verification_level=session.verification_level,
-        estimated_revenue_usd=(
-            str(session.estimated_revenue_usd)
-            if session.estimated_revenue_usd is not None
-            else None
-        ),
-        actual_revenue_usd=(
-            str(session.actual_revenue_usd)
-            if session.actual_revenue_usd is not None
-            else None
-        ),
+        estimated_revenue_usd=(str(session.estimated_revenue_usd) if session.estimated_revenue_usd is not None else None),
+        actual_revenue_usd=(str(session.actual_revenue_usd) if session.actual_revenue_usd is not None else None),
         rewarded=session.rewarded_at is not None,
         test_mode=bool(session.test_mode),
     )
@@ -577,15 +474,9 @@ async def create_session(
     context: AdContext,
     test_mode: bool = False,
 ) -> AdSessionView:
-    (
-        'Создать server-owned ad_session и выбрать первый доступный '
-        'provider.'
-    )
+    """Создать server-owned ad_session и выбрать первый доступный provider."""
 
-    if (
-        not bool(getattr(settings, "ADS_ENABLED", True))
-        and not test_mode
-    ):
+    if not bool(getattr(settings, "ADS_ENABLED", True)) and not test_mode:
         raise AdManagerError("DISABLED", status_code=503)
     gid = _gid(global_id)
     gid_db = global_id_to_database(gid)
@@ -606,33 +497,21 @@ async def create_session(
         primary_provider=policy.primary_provider,
         status="created",
         app_language=str(context.app_language or "en"),
-        country_code=(
-            str(context.country_code).upper()
-            if context.country_code
-            else None
-        ),
+        country_code=(str(context.country_code).upper() if context.country_code else None),
         platform=context.platform,
         reward_snapshot_efhcb=policy.reward_snapshot_efhcb,
         attempted_providers=[],
-        expires_at=now
-        + timedelta(seconds=int(settings.ADS_SESSION_TTL_SEC)),
+        expires_at=now + timedelta(seconds=int(settings.ADS_SESSION_TTL_SEC)),
         test_mode=bool(test_mode),
     )
     crud.add_session(db, session)
     await db.flush()
-    await _append_event(
-        db,
-        session,
-        "session_created",
-        metadata={"daily_limit": policy.daily_limit},
-    )
+    await _append_event(db, session, "session_created", metadata={"daily_limit": policy.daily_limit})
 
     configs = await load_all_provider_configs(db)
     config_by_code = {item.code: item for item in configs}
     candidates = _candidate_codes(configs, policy, test_mode=test_mode)
-    max_fallbacks = int(
-        getattr(settings, "ADS_MAX_FALLBACKS", 10) or 10
-    )
+    max_fallbacks = int(getattr(settings, "ADS_MAX_FALLBACKS", 10) or 10)
     if policy.primary_provider and not policy.fallback_enabled:
         max_attempts = 1
     else:
@@ -654,37 +533,18 @@ async def create_session(
             continue
         if await _circuit_open(db, code):
             last_reason = "PROVIDER_ERROR"
-            await _append_event(
-                db,
-                session,
-                "fallback",
-                provider=code,
-                metadata={"reason": "circuit_open"},
-            )
+            await _append_event(db, session, "fallback", provider=code, metadata={"reason": "circuit_open"})
             continue
         adapter = get_provider_adapter(code)
-        eligible, reason = adapter.is_eligible(
-            cfg, context, surface="miniapp"
-        )
-        if eligible and not _provider_supports_format(
-            cfg, policy.required_format
-        ):
+        eligible, reason = adapter.is_eligible(cfg, context, surface="miniapp")
+        if eligible and not _provider_supports_format(cfg, policy.required_format):
             eligible, reason = False, "NOT_SUPPORTED"
         if not eligible:
             last_reason = str(reason or "NOT_SUPPORTED")
-            await _append_event(
-                db,
-                session,
-                "fallback",
-                provider=code,
-                metadata={"reason": last_reason},
-            )
+            await _append_event(db, session, "fallback", provider=code, metadata={"reason": last_reason})
             continue
         await _append_event(
-            db,
-            session,
-            "ad_requested",
-            provider=code,
+            db, session, "ad_requested", provider=code,
             metadata={"fallback_index": index},
         )
         try:
@@ -698,100 +558,50 @@ async def create_session(
             )
         except Exception as exc:
             last_reason = adapter.normalize_error(exc)
-            event_type = (
-                "no_fill"
-                if last_reason == "NO_FILL"
-                else (
-                    "timeout"
-                    if last_reason == "TIMEOUT"
-                    else "provider_error"
-                )
-            )
-            await _append_event(
-                db,
-                session,
-                event_type,
-                provider=code,
-                metadata={"reason": last_reason},
-            )
-            await _set_provider_health(
-                db, code, success=False, error_code=last_reason
-            )
+            event_type = "no_fill" if last_reason == "NO_FILL" else ("timeout" if last_reason == "TIMEOUT" else "provider_error")
+            await _append_event(db, session, event_type, provider=code, metadata={"reason": last_reason})
+            await _set_provider_health(db, code, success=False, error_code=last_reason)
             if index + 1 < max_attempts:
-                session.fallback_count = (
-                    int(session.fallback_count or 0) + 1
-                )
+                session.fallback_count = int(session.fallback_count or 0) + 1
                 await _append_event(
-                    db,
-                    session,
-                    "fallback_out",
-                    provider=code,
+                    db, session, "fallback_out", provider=code,
                     metadata={"reason": last_reason},
                 )
             continue
 
         session.actual_provider = code
-        session.provider_ref = preparation.provider_ref or str(
-            session.session_id
-        )
+        session.provider_ref = preparation.provider_ref or str(session.session_id)
         session.provider_public_config = {
             **dict(preparation.public_config),
-            "efhc_timeout_sec": int(
-                getattr(settings, "ADS_PROVIDER_TIMEOUT_SEC", 8) or 8
-            ),
+            "efhc_timeout_sec": int(getattr(settings, "ADS_PROVIDER_TIMEOUT_SEC", 8) or 8),
         }
         session.verification_level = cfg.verification_level
         session.status = "provider_selected"
-        session.estimated_revenue_usd = (
-            preparation.estimated_revenue_usd
-        )
+        session.estimated_revenue_usd = preparation.estimated_revenue_usd
         await _append_event(
             db,
             session,
             "provider_selected",
             provider=code,
             estimated_revenue_usd=preparation.estimated_revenue_usd,
-            metadata={
-                "primary_provider": policy.primary_provider,
-                "fallback_index": index,
-            },
+            metadata={"primary_provider": policy.primary_provider, "fallback_index": index},
         )
         if index > 0:
             await _append_event(
-                db,
-                session,
-                "fallback_in",
-                provider=code,
+                db, session, "fallback_in", provider=code,
                 metadata={"fallback_index": index},
             )
         await db.commit()
         return _view(session)
 
     session.status = "no_fill"
-    session.failure_code = (
-        "NO_FILL"
-        if last_reason
-        in {
-            "NO_FILL",
-            "NOT_CONFIGURED",
-            "DISABLED",
-            "NOT_SUPPORTED",
-            "GEO_NOT_SUPPORTED",
-            "LANG_NOT_SUPPORTED",
-            "PROVIDER_ERROR",
-        }
-        else last_reason
-    )
-    await _append_event(
-        db, session, "no_fill", metadata={"last_reason": last_reason}
-    )
+    session.failure_code = "NO_FILL" if last_reason in {"NO_FILL", "NOT_CONFIGURED", "DISABLED", "NOT_SUPPORTED", "GEO_NOT_SUPPORTED", "LANG_NOT_SUPPORTED", "PROVIDER_ERROR"} else last_reason
+    await _append_event(db, session, "no_fill", metadata={"last_reason": last_reason})
     await db.commit()
     return _view(session)
 
 
-async def _lock_owned_session(
-    db: AsyncSession, *, session_id: str, global_id: str | None = None
-) -> AdSession:
+async def _lock_owned_session(db: AsyncSession, *, session_id: str, global_id: str | None = None) -> AdSession:
     session = (
         await crud.lock_session(db, session_id)
     ).scalar_one_or_none()
@@ -799,22 +609,12 @@ async def _lock_owned_session(
         raise AdManagerError("SESSION_EXPIRED", status_code=404)
     if global_id is not None:
         gid = _gid(global_id)
-        if global_id_to_database(
-            global_id_from_database(session.global_id)
-        ) != global_id_to_database(gid):
+        if global_id_to_database(global_id_from_database(session.global_id)) != global_id_to_database(gid):
             raise AdManagerError("VERIFICATION_FAILED", status_code=403)
-    if (
-        session.expires_at <= _now()
-        and session.status not in TERMINAL_STATUSES
-    ):
+    if session.expires_at <= _now() and session.status not in TERMINAL_STATUSES:
         session.status = "expired"
         session.failure_code = "SESSION_EXPIRED"
-        await _append_event(
-            db,
-            session,
-            "provider_error",
-            metadata={"reason": "SESSION_EXPIRED"},
-        )
+        await _append_event(db, session, "provider_error", metadata={"reason": "SESSION_EXPIRED"})
         await db.commit()
         raise AdManagerError("SESSION_EXPIRED", status_code=410)
     return session
@@ -828,14 +628,9 @@ async def fallback_session(
     context: AdContext,
     reason: str,
 ) -> AdSessionView:
-    (
-        'Legacy endpoint: record a failure without substituting a '
-        'provider.'
-    )
+    """Legacy endpoint: record a failure without substituting a provider."""
 
-    session = await _lock_owned_session(
-        db, session_id=session_id, global_id=global_id
-    )
+    session = await _lock_owned_session(db, session_id=session_id, global_id=global_id)
     if session.rewarded_at is not None:
         return _view(session)
     if session.status in {"fraud_rejected", "expired"}:
@@ -843,45 +638,30 @@ async def fallback_session(
     normalized_reason = str(reason or "PROVIDER_ERROR").strip().upper()
     if normalized_reason not in NORMALIZED_ERRORS:
         normalized_reason = "PROVIDER_ERROR"
-    # Backward-compatible legacy endpoint: record the failed attempt,
-    # not a
-    # second provider. Never discard an already completed or verified
-    # view.
+    # Backward-compatible legacy endpoint: record the failed attempt, not a
+    # second provider. Never discard an already completed or verified view.
     _ = context
     if session.status in {"completed", "verified"}:
         return _view(session)
-    session.status = (
-        "no_fill" if normalized_reason == "NO_FILL" else "failed"
-    )
+    session.status = "no_fill" if normalized_reason == "NO_FILL" else "failed"
     session.failure_code = normalized_reason
     await _append_event(
-        db,
-        session,
-        "client_failure",
-        provider=session.actual_provider,
+        db, session, "client_failure", provider=session.actual_provider,
         metadata={"reason": normalized_reason},
     )
     await db.commit()
     return _view(session)
 
 
-async def mark_shown(
-    db: AsyncSession, *, session_id: str, global_id: str
-) -> AdSessionView:
-    session = await _lock_owned_session(
-        db, session_id=session_id, global_id=global_id
-    )
-    _require_session_status(
-        session, frozenset({"provider_selected", "loading", "shown"})
-    )
+async def mark_shown(db: AsyncSession, *, session_id: str, global_id: str) -> AdSessionView:
+    session = await _lock_owned_session(db, session_id=session_id, global_id=global_id)
+    _require_session_status(session, frozenset({"provider_selected", "loading", "shown"}))
     if session.shown_at is None:
         session.shown_at = _now()
         session.status = "shown"
         await _append_event(db, session, "impression")
         if session.actual_provider:
-            await _set_provider_health(
-                db, session.actual_provider, success=True
-            )
+            await _set_provider_health(db, session.actual_provider, success=True)
     await db.commit()
     return _view(session)
 
@@ -891,13 +671,12 @@ async def _reserve_task_total_slot(
     *,
     session: AdSession,
 ) -> None:
-    (
-        'Атомарно учесть completion в optional Task.total_limit.\n\n   '
-        ' Для unlimited задания ``total_limit IS NULL`` счётчик всё '
-        'равно растёт и\n    остаётся полезным Admin analytics; для '
-        'ограниченного задания UPDATE\n    одновременно служит '
-        'concurrency-safe guard.\n    '
-    )
+    """Атомарно учесть completion в optional Task.total_limit.
+
+    Для unlimited задания ``total_limit IS NULL`` счётчик всё равно растёт и
+    остаётся полезным Admin analytics; для ограниченного задания UPDATE
+    одновременно служит concurrency-safe guard.
+    """
 
     if session.task_slot_reserved_at is not None:
         return
@@ -906,10 +685,7 @@ async def _reserve_task_total_slot(
         session.status = "failed"
         session.failure_code = "DAILY_LIMIT_REACHED"
         await _append_event(
-            db,
-            session,
-            "fraud_rejected",
-            metadata={"reason": "TASK_TOTAL_LIMIT_REACHED"},
+            db, session, "fraud_rejected", metadata={"reason": "TASK_TOTAL_LIMIT_REACHED"}
         )
         await db.commit()
         raise AdManagerError("DAILY_LIMIT_REACHED", status_code=409)
@@ -922,23 +698,19 @@ async def _reserve_daily_reward_slot(
     session: AdSession,
     daily_limit: int,
 ) -> None:
-    (
-        'Атомарно зарезервировать максимум один reward slot этой '
-        'session.\n\n    ``tasks_service`` внутри canonical financial '
-        'path делает commit, поэтому\n    нельзя полагаться на '
-        'удержание SELECT FOR UPDATE вокруг вызова. Отдельный\n    DB '
-        'counter reservation закрывает гонку двух подтверждений на '
-        '10-й слот.\n    Повторный вызов той же session не резервирует '
-        'слот второй раз.\n    '
-    )
+    """Атомарно зарезервировать максимум один reward slot этой session.
+
+    ``tasks_service`` внутри canonical financial path делает commit, поэтому
+    нельзя полагаться на удержание SELECT FOR UPDATE вокруг вызова. Отдельный
+    DB counter reservation закрывает гонку двух подтверждений на 10-й слот.
+    Повторный вызов той же session не резервирует слот второй раз.
+    """
 
     if session.reward_slot_reserved_at is not None:
         return
     counter = await _lock_daily_counter(
         db,
-        gid_db=global_id_to_database(
-            global_id_from_database(session.global_id)
-        ),
+        gid_db=global_id_to_database(global_id_from_database(session.global_id)),
         task_code=session.task_code,
     )
     result = await crud.reserve_daily_slot(db, counter.id, daily_limit)
@@ -947,10 +719,7 @@ async def _reserve_daily_reward_slot(
         session.status = "failed"
         session.failure_code = "DAILY_LIMIT_REACHED"
         await _append_event(
-            db,
-            session,
-            "fraud_rejected",
-            metadata={"reason": "DAILY_LIMIT_REACHED"},
+            db, session, "fraud_rejected", metadata={"reason": "DAILY_LIMIT_REACHED"}
         )
         await db.commit()
         raise AdManagerError("DAILY_LIMIT_REACHED", status_code=429)
@@ -965,10 +734,7 @@ async def _finalize_verified_reward(
 ) -> AdSessionView:
     if session.rewarded_at is not None:
         return _view(session)
-    if (
-        bool(session.test_mode)
-        or session.actual_provider == "builtin_timer"
-    ):
+    if bool(session.test_mode) or session.actual_provider == "builtin_timer":
         session.status = "verified"
         session.verified_at = session.verified_at or _now()
         await _append_event(
@@ -993,15 +759,11 @@ async def _finalize_verified_reward(
     )
     await _reserve_task_total_slot(db, session=session)
 
-    # Единственный финансовый путь: existing tasks_service +
-    # TaskCompleteLock.
-    # Размер берётся только из immutable
-    # ad_session.reward_snapshot_efhcb.
+    # Единственный финансовый путь: existing tasks_service + TaskCompleteLock.
+    # Размер берётся только из immutable ad_session.reward_snapshot_efhcb.
     result = await confirm_ad_view_and_credit(
         db,
-        global_id=global_id_to_database(
-            global_id_from_database(session.global_id)
-        ),
+        global_id=global_id_to_database(global_id_from_database(session.global_id)),
         task_code=str(session.task_code),
         provider=str(session.actual_provider or "unknown"),
         provider_ref=str(session.provider_ref or session.session_id),
@@ -1009,9 +771,7 @@ async def _finalize_verified_reward(
         idempotency_key=f"ads-session:{session.session_id}",
     )
 
-    session = await _lock_owned_session(
-        db, session_id=session.session_id
-    )
+    session = await _lock_owned_session(db, session_id=session.session_id)
     if session.rewarded_at is None:
         now = _now()
         session.completed_at = session.completed_at or now
@@ -1019,28 +779,16 @@ async def _finalize_verified_reward(
         session.rewarded_at = now
         session.status = "rewarded"
         session.failure_code = None
-        session.estimated_revenue_usd = (
-            verification.estimated_revenue_usd
-            or session.estimated_revenue_usd
-        )
-        session.actual_revenue_usd = (
-            verification.actual_revenue_usd
-            or session.actual_revenue_usd
-        )
+        session.estimated_revenue_usd = verification.estimated_revenue_usd or session.estimated_revenue_usd
+        session.actual_revenue_usd = verification.actual_revenue_usd or session.actual_revenue_usd
         counter = await _lock_daily_counter(
             db,
-            gid_db=global_id_to_database(
-                global_id_from_database(session.global_id)
-            ),
+            gid_db=global_id_to_database(global_id_from_database(session.global_id)),
             task_code=session.task_code,
         )
-        # result.replayed означает, что reward уже был создан тем же
-        # session idk.
-        # Счётчик session-level обновляем максимум один раз благодаря
-        # rewarded_at lock.
-        counter.successful_views = (
-            int(counter.successful_views or 0) + 1
-        )
+        # result.replayed означает, что reward уже был создан тем же session idk.
+        # Счётчик session-level обновляем максимум один раз благодаря rewarded_at lock.
+        counter.successful_views = int(counter.successful_views or 0) + 1
         counter.rewards = int(counter.rewards or 0) + 1
         counter.last_view_at = now
         await _append_event(
@@ -1050,25 +798,17 @@ async def _finalize_verified_reward(
             provider_event_id=verification.provider_event_id,
             estimated_revenue_usd=verification.estimated_revenue_usd,
             actual_revenue_usd=verification.actual_revenue_usd,
-            metadata={
-                "replayed_financial": bool(
-                    result.get("replayed", False)
-                )
-            },
+            metadata={"replayed_financial": bool(result.get("replayed", False))},
         )
     await db.commit()
     return _view(session)
-
 
 async def reconcile_due_ad_rewards(
     db: AsyncSession,
     *,
     limit: int = 100,
 ) -> dict[str, int]:
-    (
-        'Довести verified/completed ADS reward obligation ровно один '
-        'раз.'
-    )
+    """Довести verified/completed ADS reward obligation ровно один раз."""
     safe_limit = max(1, min(int(limit), 500))
     session_ids = list(
         (
@@ -1078,17 +818,12 @@ async def reconcile_due_ad_rewards(
     credited = 0
     replayed = 0
     for session_id in session_ids:
-        session = await _lock_owned_session(
-            db, session_id=str(session_id)
-        )
+        session = await _lock_owned_session(db, session_id=str(session_id))
         if session.rewarded_at is not None:
             continue
         if session.completed_at is None or session.verified_at is None:
             continue
-        if (
-            bool(session.test_mode)
-            or session.actual_provider == "builtin_timer"
-        ):
+        if bool(session.test_mode) or session.actual_provider == "builtin_timer":
             continue
 
         result = await confirm_ad_view_and_credit(
@@ -1098,16 +833,12 @@ async def reconcile_due_ad_rewards(
             ),
             task_code=str(session.task_code),
             provider=str(session.actual_provider or "unknown"),
-            provider_ref=str(
-                session.provider_ref or session.session_id
-            ),
+            provider_ref=str(session.provider_ref or session.session_id),
             bonus_efhc=d8(session.reward_snapshot_efhcb),
             idempotency_key=f"ads-session:{session.session_id}",
         )
 
-        session = await _lock_owned_session(
-            db, session_id=str(session_id)
-        )
+        session = await _lock_owned_session(db, session_id=str(session_id))
         if session.rewarded_at is not None:
             replayed += 1
             continue
@@ -1122,9 +853,7 @@ async def reconcile_due_ad_rewards(
             ),
             task_code=session.task_code,
         )
-        counter.successful_views = (
-            int(counter.successful_views or 0) + 1
-        )
+        counter.successful_views = int(counter.successful_views or 0) + 1
         counter.rewards = int(counter.rewards or 0) + 1
         counter.last_view_at = now
         await _append_event(
@@ -1133,9 +862,7 @@ async def reconcile_due_ad_rewards(
             "reward_credited",
             metadata={
                 "reconciliation": True,
-                "replayed_financial": bool(
-                    result.get("replayed", False)
-                ),
+                "replayed_financial": bool(result.get("replayed", False)),
             },
         )
         await db.commit()
@@ -1156,39 +883,22 @@ async def client_complete(
 ) -> AdSessionView:
     """Нормализовать SDK completion; уровень B ждёт server postback."""
 
-    session = await _lock_owned_session(
-        db, session_id=session_id, global_id=global_id
-    )
+    session = await _lock_owned_session(db, session_id=session_id, global_id=global_id)
     if session.rewarded_at is not None:
         return _view(session)
     _require_session_status(
-        session,
-        frozenset(
-            {
-                "provider_selected",
-                "loading",
-                "shown",
-                "completed",
-                "verified",
-            }
-        ),
+        session, frozenset({"provider_selected", "loading", "shown", "completed", "verified"})
     )
     provider = str(session.actual_provider or "")
     if not provider:
         raise AdManagerError("NO_FILL", status_code=409)
     cfg = await load_provider_config(db, provider)
-    if (
-        provider not in RUNTIME_PROVIDER_CODES
-        and provider != "builtin_timer"
-    ):
+    if provider not in RUNTIME_PROVIDER_CODES and provider != "builtin_timer":
         raise AdManagerError("NOT_SUPPORTED", status_code=409)
     adapter = get_provider_adapter(provider)
-    # OWNER: the isolated Genesis TEST accepts standard AdsGram SDK
-    # completion.
-    # This is explicitly weaker than independent provider evidence and
-    # cannot
-    # authorize RELEASE. The existing owner/session, daily cap and
-    # ledger apply.
+    # OWNER: the isolated Genesis TEST accepts standard AdsGram SDK completion.
+    # This is explicitly weaker than independent provider evidence and cannot
+    # authorize RELEASE. The existing owner/session, daily cap and ledger apply.
     test_sdk_reward = (
         settings.env_normalized == "local"
         and settings.ADS_TEST_SDK_REWARD_ENABLED
@@ -1197,34 +907,20 @@ async def client_complete(
     )
     completion_payload = dict(payload or {})
     if test_sdk_reward:
-        completion_payload["event_id"] = (
-            f"adsgram-client:{session.session_id}"
-        )
+        completion_payload["event_id"] = f"adsgram-client:{session.session_id}"
     try:
-        verification = await adapter.verify_callback(
-            cfg, completion_payload, session_id=session.session_id
-        )
+        verification = await adapter.verify_callback(cfg, completion_payload, session_id=session.session_id)
     except Exception as exc:
         code = adapter.normalize_error(exc)
         session.failure_code = code
-        await _append_event(
-            db,
-            session,
-            "provider_error",
-            provider=provider,
-            metadata={"reason": code},
-        )
-        await _set_provider_health(
-            db, provider, success=False, error_code=code
-        )
+        await _append_event(db, session, "provider_error", provider=provider, metadata={"reason": code})
+        await _set_provider_health(db, provider, success=False, error_code=code)
         await db.commit()
         raise AdManagerError(code, status_code=409) from exc
 
     if bool(payload.get("shown", True)) and session.shown_at is None:
         session.shown_at = _now()
-        await _append_event(
-            db, session, "impression", provider=provider
-        )
+        await _append_event(db, session, "impression", provider=provider)
     if verification.completed:
         session.completed_at = session.completed_at or _now()
         session.status = "completed"
@@ -1238,12 +934,9 @@ async def client_complete(
             metadata=verification.metadata,
         )
     client_can_authorize_reward = (
-        cfg.verification_mode in CLIENT_REWARD_AUTHORITY_MODES
-        or test_sdk_reward
+        cfg.verification_mode in CLIENT_REWARD_AUTHORITY_MODES or test_sdk_reward
     )
-    diagnostic_only = (
-        bool(session.test_mode) and provider == "builtin_timer"
-    )
+    diagnostic_only = bool(session.test_mode) and provider == "builtin_timer"
     if client_can_authorize_reward:
         session.estimated_revenue_usd = (
             verification.estimated_revenue_usd
@@ -1251,8 +944,7 @@ async def client_complete(
         )
 
     if cfg.verification_level == "B":
-        # Monetag/AdMaven client result — только UX/telemetry; reward
-        # ждёт
+        # Monetag/AdMaven client result — только UX/telemetry; reward ждёт
         # независимо аутентифицированный provider postback.
         await db.commit()
         return _view(session)
@@ -1277,18 +969,12 @@ async def client_complete(
     session.verified_at = session.verified_at or _now()
     session.status = "verified"
     await _append_event(
-        db,
-        session,
-        "verified",
-        provider=provider,
+        db, session, "verified", provider=provider,
         provider_event_id=verification.provider_event_id,
-        metadata={"authority": "adsgram_sdk_genesis_test"}
-        if test_sdk_reward
-        else None,
+        metadata={"authority": "adsgram_sdk_genesis_test"} if test_sdk_reward else None,
     )
-    return await _finalize_verified_reward(
-        db, session=session, verification=verification
-    )
+    return await _finalize_verified_reward(db, session=session, verification=verification)
+
 
 
 async def provider_postback(
@@ -1298,10 +984,7 @@ async def provider_postback(
     session_id: str,
     payload: dict[str, Any],
 ) -> AdSessionView:
-    (
-        'Обработать server-to-server provider event с session '
-        'correlation.'
-    )
+    """Обработать server-to-server provider event с session correlation."""
 
     code = str(provider or "").strip().lower()
     session = await _lock_owned_session(db, session_id=session_id)
@@ -1310,24 +993,13 @@ async def provider_postback(
     if session.rewarded_at is not None:
         return _view(session)
     _require_session_status(
-        session,
-        frozenset(
-            {
-                "provider_selected",
-                "loading",
-                "shown",
-                "completed",
-                "verified",
-            }
-        ),
+        session, frozenset({"provider_selected", "loading", "shown", "completed", "verified"})
     )
     cfg = await load_provider_config(db, code)
     if code not in RUNTIME_PROVIDER_CODES and code != "builtin_timer":
         raise AdManagerError("NOT_SUPPORTED", status_code=403)
     adapter = get_provider_adapter(code)
-    verification = await adapter.verify_callback(
-        cfg, dict(payload or {}), session_id=session.session_id
-    )
+    verification = await adapter.verify_callback(cfg, dict(payload or {}), session_id=session.session_id)
     await _append_event(
         db,
         session,
@@ -1337,26 +1009,16 @@ async def provider_postback(
         estimated_revenue_usd=verification.estimated_revenue_usd,
         metadata=verification.metadata,
     )
-    provider_event_type = (
-        str(verification.metadata.get("event_type") or "")
-        .strip()
-        .lower()
-    )
+    provider_event_type = str(verification.metadata.get("event_type") or "").strip().lower()
     if provider_event_type == "click":
         await _append_event(
-            db,
-            session,
-            "click",
-            provider=code,
+            db, session, "click", provider=code,
             provider_event_id=verification.provider_event_id,
             metadata={"source": "provider_postback"},
         )
     if verification.valued is True:
         await _append_event(
-            db,
-            session,
-            "valued",
-            provider=code,
+            db, session, "valued", provider=code,
             provider_event_id=verification.provider_event_id,
             estimated_revenue_usd=verification.estimated_revenue_usd,
             metadata={"source": "provider_postback"},
@@ -1369,24 +1031,11 @@ async def provider_postback(
     session.completed_at = session.completed_at or _now()
     session.verified_at = session.verified_at or _now()
     session.status = "verified"
-    session.estimated_revenue_usd = (
-        verification.estimated_revenue_usd
-        or session.estimated_revenue_usd
-    )
-    session.actual_revenue_usd = (
-        verification.actual_revenue_usd or session.actual_revenue_usd
-    )
-    await _append_event(
-        db,
-        session,
-        "verified",
-        provider=code,
-        provider_event_id=verification.provider_event_id,
-    )
+    session.estimated_revenue_usd = verification.estimated_revenue_usd or session.estimated_revenue_usd
+    session.actual_revenue_usd = verification.actual_revenue_usd or session.actual_revenue_usd
+    await _append_event(db, session, "verified", provider=code, provider_event_id=verification.provider_event_id)
     await _set_provider_health(db, code, success=True)
-    return await _finalize_verified_reward(
-        db, session=session, verification=verification
-    )
+    return await _finalize_verified_reward(db, session=session, verification=verification)
 
 
 async def record_client_telemetry(
@@ -1399,37 +1048,21 @@ async def record_client_telemetry(
 ) -> AdSessionView:
     """Записать безопасную SDK telemetry без влияния на reward state."""
 
-    session = await _lock_owned_session(
-        db, session_id=session_id, global_id=global_id
-    )
+    session = await _lock_owned_session(db, session_id=session_id, global_id=global_id)
     normalized = str(event_type or "").strip().lower()
     if normalized not in CLIENT_TELEMETRY_EVENTS:
         raise AdManagerError("NOT_SUPPORTED", status_code=400)
-    _require_session_status(
-        session, frozenset({"provider_selected", "loading", "shown"})
-    )
+    _require_session_status(session, frozenset({"provider_selected", "loading", "shown"}))
     await _append_event(
-        db,
-        session,
-        normalized,
-        provider=session.actual_provider,
-        metadata=metadata,
+        db, session, normalized, provider=session.actual_provider, metadata=metadata,
     )
-    if (
-        normalized in {"ad_requested", "preload_started"}
-        and session.status == "provider_selected"
-    ):
+    if normalized in {"ad_requested", "preload_started"} and session.status == "provider_selected":
         session.status = "loading"
-    elif (
-        normalized == "preload_success" and session.status == "loading"
-    ):
+    elif normalized == "preload_success" and session.status == "loading":
         session.status = "provider_selected"
     if normalized == "preload_failed" and session.actual_provider:
         await _set_provider_health(
-            db,
-            session.actual_provider,
-            success=False,
-            error_code="SDK_LOAD_FAILED",
+            db, session.actual_provider, success=False, error_code="SDK_LOAD_FAILED"
         )
     await db.commit()
     return _view(session)
@@ -1441,9 +1074,7 @@ async def get_session(
     session_id: str,
     global_id: str,
 ) -> AdSessionView:
-    session = await _lock_owned_session(
-        db, session_id=session_id, global_id=global_id
-    )
+    session = await _lock_owned_session(db, session_id=session_id, global_id=global_id)
     await db.commit()
     return _view(session)
 
@@ -1455,10 +1086,7 @@ async def create_admin_test_session(
     task_code: str,
     context: AdContext,
 ) -> AdSessionView:
-    (
-        'Admin/diagnostic session. Даже successful completion не '
-        'выдаёт EFHCb.'
-    )
+    """Admin/diagnostic session. Даже successful completion не выдаёт EFHCb."""
 
     return await create_session(
         db,
