@@ -78,7 +78,6 @@ type FormState = {
   targetUrl: string;
   adPrimaryProvider: string;
   adDailyLimit: string;
-  adFallbackEnabled: boolean;
   legacyTitle: string;
   legacyDescription: string;
 };
@@ -92,7 +91,6 @@ const EMPTY_FORM: FormState = {
   targetUrl: "",
   adPrimaryProvider: "",
   adDailyLimit: "10",
-  adFallbackEnabled: false,
   legacyTitle: "",
   legacyDescription: "",
 };
@@ -184,7 +182,6 @@ function formFromTask(task: AdminTaskEditorItem): FormState {
     targetUrl: taskTemplateTarget(task.meta),
     adPrimaryProvider: String(ads.primary_provider || ""),
     adDailyLimit: String(ads.daily_limit ?? 10),
-    adFallbackEnabled: Boolean(ads.fallback_enabled),
     legacyTitle: task.title || "",
     legacyDescription: task.description || "",
   };
@@ -194,12 +191,26 @@ function providerLabel(provider: ProviderRow): string {
   return String(provider.title || provider.display_name || provider.code);
 }
 
+// The Admin API owns the seven-network catalog. The timer is diagnostic only.
+// Connection status is separate from activation; an absent integration is not usable.
+function taskProviderOptions(providers: ProviderRow[]) {
+  return providers.filter(provider => provider.code !== "builtin_timer").map(provider => {
+    const pending = ["PENDING_RUNTIME_INTEGRATION", "CABINET_CONTRACT_REQUIRED"].includes(provider.contract_status || "");
+    return {
+      code: provider.code,
+      label: `${providerLabel(provider)} — ${provider.is_configured && !pending ? "подключён" : "не подключён"}`,
+      disabled: pending,
+    };
+  });
+}
+
 export function AdminTasksEditorPanel(props: Props) {
   const t = useT();
   const adminApiRequest = useAdminLinkedTransport();
   const [form, setForm] = useState<FormState>(EMPTY_FORM);
   const [localError, setLocalError] = useState<string | null>(null);
   const [providers, setProviders] = useState<ProviderRow[]>([]);
+  const taskProviders = taskProviderOptions(providers);
 
   useEffect(() => {
     let alive = true;
@@ -250,7 +261,7 @@ export function AdminTasksEditorPanel(props: Props) {
       meta.ads = {
         primary_provider: form.adPrimaryProvider.trim(),
         daily_limit: dailyLimit,
-        fallback_enabled: form.adFallbackEnabled,
+        fallback_enabled: false,
         required_format: "rewarded",
         ...retainExistingPlacement(props.mode === "edit" && props.task ? adsMeta(props.task.meta) : null),
       };
@@ -333,7 +344,7 @@ export function AdminTasksEditorPanel(props: Props) {
       patch.total_limit = integerOrNull(form.totalLimit, "Общий лимит");
     }
     const changedConfig = selectedTemplate.advertising
-      ? (["adPrimaryProvider", "adDailyLimit", "adFallbackEnabled"] as const).some(key => form[key] !== original[key])
+      ? (["adPrimaryProvider", "adDailyLimit"] as const).some(key => form[key] !== original[key])
       : form.targetUrl !== original.targetUrl;
     if (changedConfig) {
       const configured = buildTemplateMeta(selectedTemplate);
@@ -420,12 +431,12 @@ export function AdminTasksEditorPanel(props: Props) {
             <>
               <label className="grid min-w-0 gap-1">
                 <span>Рекламный сервис</span>
-                <AdminThemedSelect aria-label="Рекламный сервис" className={fieldClass()} value={form.adPrimaryProvider} onChange={(event) => update("adPrimaryProvider", event.target.value)}>
+                <AdminThemedSelect aria-label="Рекламный сервис" blurBackdrop className={fieldClass()} value={form.adPrimaryProvider} onChange={(event) => update("adPrimaryProvider", event.target.value)}>
                   <option value="">Выберите сервис</option>
-                  {form.adPrimaryProvider && !providers.some(provider => provider.code === form.adPrimaryProvider) ? <option value={form.adPrimaryProvider}>{form.adPrimaryProvider} — недоступен</option> : null}
-                  {providers.filter((provider) => provider.enabled || provider.code === form.adPrimaryProvider || provider.contract_status === "PENDING_RUNTIME_INTEGRATION").map((provider) => (
-                    <option key={provider.code} value={provider.code} disabled={provider.contract_status === "PENDING_RUNTIME_INTEGRATION"}>
-                      {providerLabel(provider)}{provider.code === "builtin_timer" ? " — только для проверки" : provider.contract_status === "PENDING_RUNTIME_INTEGRATION" ? " — не подключён" : provider.is_configured ? "" : " — не настроен"}
+                  {form.adPrimaryProvider && !taskProviders.some(provider => provider.code === form.adPrimaryProvider) ? <option value={form.adPrimaryProvider} disabled>{form.adPrimaryProvider} — недоступен</option> : null}
+                  {taskProviders.map((provider) => (
+                    <option key={provider.code} value={provider.code} disabled={provider.disabled}>
+                      {provider.label}
                     </option>
                   ))}
                 </AdminThemedSelect>
@@ -433,10 +444,6 @@ export function AdminTasksEditorPanel(props: Props) {
               <label className="grid min-w-0 gap-1">
                 <span>Просмотров в сутки</span>
                 <input className={fieldClass()} inputMode="numeric" value={form.adDailyLimit} onChange={(event) => update("adDailyLimit", event.target.value)} />
-              </label>
-              <label className="flex gap-2 items-center sm:col-span-2">
-                <input type="checkbox" checked={form.adFallbackEnabled} onChange={(event) => update("adFallbackEnabled", event.target.checked)} />
-                <span>Резервные рекламные сервисы</span>
               </label>
             </>
           ) : (
