@@ -61,8 +61,6 @@ JobCallable = Callable[[], Awaitable[Any]]
 # ----------------------------------------------------------------------
 
 
-
-
 SETTINGS = SchedulerSettings()
 
 
@@ -192,7 +190,10 @@ class SchedulerService:
         self._stop = asyncio.Event()
         self._lock = asyncio.Lock()
         self._main_task: asyncio.Task[None] | None = None
-        self._ton_candidate_jobs: dict[Provider, Callable[[int, ProviderPassBudget], Awaitable[Any]]] = {}
+        self._ton_candidate_jobs: dict[
+            Provider,
+            Callable[[int, ProviderPassBudget], Awaitable[Any]],
+        ] = {}
         self._ton_candidate_running: set[Provider] = set()
         self._ton_candidate_results: dict[Provider, str] = {}
         self._ton_runtime = False
@@ -251,7 +252,10 @@ class SchedulerService:
         )
         self._add_job(
             "withdrawals_network_reconciliation",
-            _factory_or_skip(withdrawals_network_run_once, "withdrawals_network_reconciliation"),
+            _factory_or_skip(
+                withdrawals_network_run_once,
+                "withdrawals_network_reconciliation",
+            ),
         )
         self._add_job(
             "check_vip_nft",
@@ -315,7 +319,10 @@ class SchedulerService:
             recover_expired_export_reserves,
         )
 
-        self._add_job("journal_export_reserve_recovery", lambda: recover_expired_export_reserves)
+        self._add_job(
+            "journal_export_reserve_recovery",
+            lambda: recover_expired_export_reserves,
+        )
         self._add_job(
             "financial_retention",
             _factory_or_skip(
@@ -337,14 +344,20 @@ class SchedulerService:
 
             self._add_job(
                 "bot_daily_report",
-                _factory_or_skip(run_daily_reports_once, "bot_daily_report"),
+                _factory_or_skip(
+                    run_daily_reports_once, "bot_daily_report"
+                ),
             )
 
         from app.services.watcher_service import run_scheduled_sdk_pass
 
         self.register_ton_candidate_pair(
-            tonapi=lambda slot, budget: run_scheduled_sdk_pass("tonapi", slot, budget),
-            toncenter=lambda slot, budget: run_scheduled_sdk_pass("toncenter", slot, budget),
+            tonapi=lambda slot, budget: run_scheduled_sdk_pass(
+                "tonapi", slot, budget
+            ),
+            toncenter=lambda slot, budget: run_scheduled_sdk_pass(
+                "toncenter", slot, budget
+            ),
         )
         self._ton_runtime = True
 
@@ -370,17 +383,30 @@ class SchedulerService:
         )
 
     def register_ton_candidate_pair(
-        self, *, tonapi: Callable[[int, ProviderPassBudget], Awaitable[Any]],
+        self,
+        *,
+        tonapi: Callable[[int, ProviderPassBudget], Awaitable[Any]],
         toncenter: Callable[[int, ProviderPassBudget], Awaitable[Any]],
     ) -> None:
         """Attach two independent TON provider callbacks to this Scheduler."""
         if self._main_task is not None or self._ton_candidate_jobs:
-            raise RuntimeError("TON candidate registration already fixed")
-        self._ton_candidate_jobs = {"tonapi": tonapi, "toncenter": toncenter}
+            raise RuntimeError(
+                "TON candidate registration already fixed"
+            )
+        self._ton_candidate_jobs = {
+            "tonapi": tonapi,
+            "toncenter": toncenter,
+        }
 
     def register_ton_watcher_qualification(
-        self, *, window_start: int, window_end: int, limit: int,
-        max_pages: int, settlement_references=None, resolve_references: bool = False,
+        self,
+        *,
+        window_start: int,
+        window_end: int,
+        limit: int,
+        max_pages: int,
+        settlement_references=None,
+        resolve_references: bool = False,
         collect_state_candidates: bool = False,
         account_state_snapshot_seqno: int | None = None,
         qualify_attested_window: bool = False,
@@ -396,11 +422,20 @@ class SchedulerService:
 
         if not 0 <= window_start < window_end:
             raise ValueError("invalid qualification window")
-        async def run(provider: Provider, slot: int, budget: ProviderPassBudget):
+
+        async def run(
+            provider: Provider, slot: int, budget: ProviderPassBudget
+        ):
             return await run_sdk_candidate_pass(
-                provider=provider, slot=slot, window_start=window_start,
-                window_end=window_end, limit=limit, max_pages=max_pages, budget=budget,
-                settlement_references=settlement_references, resolve_references=resolve_references,
+                provider=provider,
+                slot=slot,
+                window_start=window_start,
+                window_end=window_end,
+                limit=limit,
+                max_pages=max_pages,
+                budget=budget,
+                settlement_references=settlement_references,
+                resolve_references=resolve_references,
                 collect_state_candidates=collect_state_candidates,
                 account_state_snapshot_seqno=account_state_snapshot_seqno,
                 qualify_attested_window=qualify_attested_window,
@@ -408,10 +443,14 @@ class SchedulerService:
 
         self.register_ton_candidate_pair(
             tonapi=lambda slot, budget: run("tonapi", slot, budget),
-            toncenter=lambda slot, budget: run("toncenter", slot, budget),
+            toncenter=lambda slot, budget: run(
+                "toncenter", slot, budget
+            ),
         )
 
-    async def _run_ton_candidate_slot(self, provider: Provider, slot: int) -> None:
+    async def _run_ton_candidate_slot(
+        self, provider: Provider, slot: int
+    ) -> None:
         """Cooperative request cutoff; never cancel an in-flight operation on phase."""
         if provider in self._ton_candidate_running:
             return
@@ -419,14 +458,28 @@ class SchedulerService:
         budget = ProviderPassBudget.start()
         outcome = "cancelled"
         try:
-            result = await self._ton_candidate_jobs[provider](slot, budget)
+            result = await self._ton_candidate_jobs[provider](
+                slot, budget
+            )
             if self._ton_runtime:
-                transitions = getattr(result, "progress_transitions", {})
-                outcome = ("observed" if set(transitions) == {"native", "jetton"}
-                           and all(x.get("coverage_proven") is True for x in transitions.values())
-                           else "partial")
+                transitions = getattr(
+                    result, "progress_transitions", {}
+                )
+                outcome = (
+                    "observed"
+                    if set(transitions) == {"native", "jetton"}
+                    and all(
+                        x.get("coverage_proven") is True
+                        for x in transitions.values()
+                    )
+                    else "partial"
+                )
             else:
-                outcome = "observed" if getattr(result, "complete_scan", False) else "partial"
+                outcome = (
+                    "observed"
+                    if getattr(result, "complete_scan", False)
+                    else "partial"
+                )
         except asyncio.CancelledError:
             raise
         except TimeoutError:
@@ -442,12 +495,20 @@ class SchedulerService:
                     from app.services.scheduler_maintenance_service import (
                         record_provider_pass_warning,
                     )
+
                     try:
                         await record_provider_pass_warning(
-                            provider=provider, slot=slot, elapsed=elapsed, outcome=outcome,
+                            provider=provider,
+                            slot=slot,
+                            elapsed=elapsed,
+                            outcome=outcome,
                         )
                     except Exception:
-                        logger.error("TON pass warning persistence failed: provider=%s slot=%s", provider, slot)
+                        logger.error(
+                            "TON pass warning persistence failed: provider=%s slot=%s",
+                            provider,
+                            slot,
+                        )
             finally:
                 self._ton_candidate_running.discard(provider)
 
@@ -461,13 +522,24 @@ class SchedulerService:
         while not self._stop.is_set():
             now = int(_utcnow().timestamp())
             slot = latest_due_slot(provider, now)
-            if slot is not None and (last_dispatched is None or slot > last_dispatched):
+            if slot is not None and (
+                last_dispatched is None or slot > last_dispatched
+            ):
                 last_dispatched = slot
                 await self._run_ton_candidate_slot(provider, slot)
                 continue
-            next_slot = PHASE_SEC[provider] if slot is None else slot + PERIOD_SEC
+            next_slot = (
+                PHASE_SEC[provider]
+                if slot is None
+                else slot + PERIOD_SEC
+            )
             with contextlib.suppress(TimeoutError):
-                await asyncio.wait_for(self._stop.wait(), timeout=max(0.01, next_slot - _utcnow().timestamp()))
+                await asyncio.wait_for(
+                    self._stop.wait(),
+                    timeout=max(
+                        0.01, next_slot - _utcnow().timestamp()
+                    ),
+                )
 
     async def _run_lifecycle(self) -> None:
         # Both provider loops are children of the existing scheduler lifecycle.
@@ -545,14 +617,23 @@ class SchedulerService:
     async def run_single_tick(self) -> dict[str, Any]:
         """Один проход тика (для Serverless /cron/tick)."""
         if self._ton_candidate_jobs and not self._ton_runtime:
-            raise RuntimeError("TON candidate pair requires long-running qualification lifecycle")
+            raise RuntimeError(
+                "TON candidate pair requires long-running qualification lifecycle"
+            )
         if self._ton_runtime:
             now = int(_utcnow().timestamp())
-            provider: Provider = "toncenter" if now % PERIOD_SEC >= PHASE_SEC["toncenter"] else "tonapi"
+            provider: Provider = (
+                "toncenter"
+                if now % PERIOD_SEC >= PHASE_SEC["toncenter"]
+                else "tonapi"
+            )
             slot = latest_due_slot(provider, now)
             if slot is not None:
                 tick_task = asyncio.create_task(self._run_tick())
-                await asyncio.gather(tick_task, self._run_ton_candidate_slot(provider, slot))
+                await asyncio.gather(
+                    tick_task,
+                    self._run_ton_candidate_slot(provider, slot),
+                )
                 return tick_task.result()
         return await self._run_tick()
 
@@ -679,25 +760,40 @@ class SchedulerService:
             detail = None
             if isinstance(res, dict):
                 result_status = str(res.get("status") or "ok")
-                if result_status in {
-                    "error",
-                    "failed",
-                    "partial",
-                    "timeout_error",
-                } or res.get("ok") is False:
+                if (
+                    result_status
+                    in {
+                        "error",
+                        "failed",
+                        "partial",
+                        "timeout_error",
+                    }
+                    or res.get("ok") is False
+                ):
                     status = "error"
                     detail = str(
                         res.get("error_text")
                         or res.get("error_code")
                         or res.get("detail")
                         or res.get("error")
-                        or ("failed" if res.get("ok") is False else result_status)
+                        or (
+                            "failed"
+                            if res.get("ok") is False
+                            else result_status
+                        )
                     )
                     job.consecutive_failures += 1
                     job.last_error = detail
                     self._apply_backoff(job)
-                    logger.warning("Job '%s' returned failure: %s", job.name, detail)
-                elif result_status == "skipped" or res.get("skipped") is True:
+                    logger.warning(
+                        "Job '%s' returned failure: %s",
+                        job.name,
+                        detail,
+                    )
+                elif (
+                    result_status == "skipped"
+                    or res.get("skipped") is True
+                ):
                     status = "skipped"
                     detail = str(res.get("reason") or "skipped")
 
@@ -740,7 +836,9 @@ class SchedulerService:
                 else None
             ),
             "detail": detail,
-            "result": job.last_result if status in {"ok", "skipped"} else None,
+            "result": job.last_result
+            if status in {"ok", "skipped"}
+            else None,
         }
 
     def _write_health(
