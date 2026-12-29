@@ -112,6 +112,15 @@ function modalTabbables(root: HTMLElement): HTMLElement[] {
     .map(({ element }) => element);
 }
 
+// Respect the actual vertical alignment, including all existing responsive centered surfaces.
+function modalOverlayIsCentered(overlay: HTMLElement | null): boolean {
+  if (!overlay) return false;
+  const style = window.getComputedStyle(overlay);
+  const vertical = style.flexDirection.startsWith("column") && style.display.includes("flex")
+    ? style.justifyContent : style.alignItems;
+  return /^(?:safe |unsafe )?center$/.test(vertical);
+}
+
 export function Modal(
   props: React.PropsWithChildren<{
     open: boolean;
@@ -120,7 +129,7 @@ export function Modal(
     closeDisabled?: boolean;
     portalColorThemeId?: ColorThemeId;
     referenceLayout?: "deposit" | "settings";
-    surface?: "withdraw-ad" | "confirmation" | "profile-settings" | "admin-select" | "task-ad" | "admin-withdraw-decision" | "admin-bank-functions";
+    surface?: "withdraw-ad" | "confirmation" | "profile-settings" | "admin-select" | "task-ad" | "admin-withdraw-decision" | "admin-bank-functions" | "admin-task-create";
     confirmationStyle?: "user" | "user-exchange" | "user-panels";
     confirmationPurpose?: "withdraw-create";
     sheetHeight?: number;
@@ -163,6 +172,7 @@ export function Modal(
       if (sheetRef.current) sheetRef.current.style.transform = "";
     };
     if (props.surface === "admin-bank-functions") reset();
+    else if (modalOverlayIsCentered(overlayRef.current)) reset();
     // Layout viewport may change when the keyboard opens or device rotates.
     window.addEventListener("resize", reset);
     return () => window.removeEventListener("resize", reset);
@@ -170,6 +180,7 @@ export function Modal(
 
   const onDragStart = (event: React.PointerEvent<HTMLDivElement>) => {
     if (props.surface === "admin-bank-functions") return;
+    if (modalOverlayIsCentered(overlayRef.current)) return;
     if (event.button !== 0 || event.target instanceof Element &&
       event.target.closest("button, a, input, select, textarea, [data-no-modal-drag]")) return;
     const sheet = sheetRef.current;
@@ -192,6 +203,13 @@ export function Modal(
     if (!drag || drag.pointerId !== event.pointerId) return;
     const sheet = sheetRef.current;
     if (!sheet) return;
+    if (modalOverlayIsCentered(overlayRef.current)) {
+      sheet.style.transform = "";
+      dragOffsetRef.current = { x: 0, y: 0 };
+      dragRef.current = null;
+      if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
+      return;
+    }
     const rect = drag.originRect;
     const dx = Math.max(-rect.left, Math.min(
       window.innerWidth - rect.right,
