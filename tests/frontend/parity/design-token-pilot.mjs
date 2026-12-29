@@ -16,7 +16,7 @@ export async function verifyDesignTokenPilot(page,{base,artifacts}){
  for(const [route,mode,selector] of [
   ['', 'user','.efhc-independent-shell[data-interface-app-mode="user"]'],
   ['admin/','admin','[data-interface-app-mode="admin"]'],
-  ['browser-shop/','shop-landing','.efhc-shop-site[data-interface-app-mode="shop-landing"]']
+  ['shop/','shop-landing','.efhc-shop-site[data-interface-app-mode="shop-landing"]']
  ]){
   await page.goto(base+route,{waitUntil:'domcontentloaded',timeout:20000});
   await page.waitForFunction(({selector,mode})=>document.querySelector(selector)||(mode==='admin'&&document.querySelector('[data-admin-access="denied"]')),{selector,mode});

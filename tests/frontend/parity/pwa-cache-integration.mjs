@@ -1021,7 +1021,7 @@ try {
     assert.equal(info.registered,true);
     assert.equal(info.scope,base);
     assert.deepEqual(info.missing,[],"all application pages and non-on-demand resources must be available offline");
-    for (const route of ["/panels/portfolio/index.html","/admin/index.html","/browser-shop/index.html"]) {
+    for (const route of ["/panels/portfolio/index.html","/admin/index.html","/shop/index.html"]) {
       assert.ok(info.cachedPaths.some(path=>path.endsWith(route)),"Offline page missing: "+route);
     }
     assert.ok(info.cachedPaths.some(path=>path.includes("/_next/static/")));
@@ -1500,7 +1500,7 @@ try {
     await page.reload({waitUntil:"domcontentloaded",timeout:30000});
     await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller),null,{timeout:15000});
     await context.setOffline(true);
-    for(const route of ["","panels/portfolio/","faq/","hub/","admin/","browser-shop/"]){
+    for(const route of ["","panels/portfolio/","faq/","hub/","admin/","shop/"]){
       await page.goto(base+route,{waitUntil:"domcontentloaded",timeout:25000});
       const rendered = await page.evaluate(() => ({
         title:document.title,
@@ -1524,21 +1524,121 @@ try {
     assert.ok(htmlRoutes.length >= 41,"all 41 approved Next routes are required, not just six smoke pages");
     assert.ok(!htmlRoutes.some(route => /\/(?:404|500)\/(?:index\.html)?$/.test(route)),
       "retired technical error routes must not reappear in the cached page set");
+    const legacyShopTargets = new Map([
+      [new URL("browser-shop/",base).pathname,new URL("shop/",base).pathname],
+      [new URL("browser-shop/profile/",base).pathname,new URL("shop/profile/",base).pathname],
+      [new URL("browser-shop/orders/",base).pathname,new URL("shop/orders/",base).pathname],
+    ]);
+    const verifiedAliases = new Set();
+    const inspectRoute = () => page.evaluate(() => ({
+      href:location.href,
+      controlled:Boolean(navigator.serviceWorker.controller),
+      reactRoot:Boolean(document.querySelector("#__next")),
+      bodySize:document.body.innerText.length,
+      fallback:document.body.innerText.includes("EFHC is offline."),
+      shopRoute:document.querySelector("main[data-browser-shop-public-route]")?.getAttribute("data-browser-shop-public-route")||null,
+    }));
+    const assertRouteShell = (destination,view) => assert.ok(
+      view.controlled && view.reactRoot && view.bodySize>10 && !view.fallback,
+      "route shell failed: "+JSON.stringify({destination,view}));
+    const verifyAlias = async (requested,aliasTarget,mode) => {
+      // No real handoff credential: stable benign parameters exercise the
+      // redirect without authorizing an exchange or payment.
+      requested.searchParams.set("offline_alias","compatibility");
+      requested.hash = "offline_alias=compatibility";
+      const canonical = new URL(aliasTarget,origin);
+      canonical.search = requested.search;
+      canonical.hash = requested.hash;
+      const expectedRoute = "/" + canonical.pathname.slice(new URL(base).pathname.length).replace(/\/$/,"");
+      const navigationWitness = [];
+      const capture = frame => {
+        if (frame===page.mainFrame()) navigationWitness.push(frame.url());
+      };
+      page.on("framenavigated",capture);
+      try {
+        await page.goto(requested.href,{waitUntil:"domcontentloaded",timeout:25000});
+        // The canonical page normalizes checkout metadata after hydration
+        // (adds method and serializes the fragment). Wait for the actual
+        // canonical document, not a transient exact URL before normalization.
+        await page.waitForURL(url=>url.origin===canonical.origin && url.pathname===canonical.pathname,
+          {waitUntil:"domcontentloaded",timeout:25000});
+        await page.locator('main[data-browser-shop-public-route="'+expectedRoute+'"]').waitFor({state:"attached",timeout:15000});
+        const view = await inspectRoute();
+        assertRouteShell(requested.pathname,view);
+        assert.equal(view.shopRoute,expectedRoute,"real canonical Shop route must render");
+        const landed = new URL(view.href);
+        assert.equal(landed.origin,canonical.origin);
+        assert.equal(landed.pathname,canonical.pathname);
+        assert.equal(landed.searchParams.get("offline_alias"),"compatibility","redirect must preserve query data");
+        assert.equal(new URLSearchParams(landed.hash.slice(1)).get("offline_alias"),"compatibility",
+          "redirect must preserve fragment data");
+        assert.ok(navigationWitness.some(href=>{
+          const url=new URL(href);
+          return url.origin===canonical.origin && url.pathname===canonical.pathname &&
+            url.searchParams.get("offline_alias")==="compatibility" &&
+            new URLSearchParams(url.hash.slice(1)).get("offline_alias")==="compatibility";
+        }),"canonical navigation witness must preserve both fields");
+        console.log("PWA_SHOP_ALIAS_OK",JSON.stringify({mode,from:requested.pathname,to:view.href,navigationWitness,shopRoute:view.shopRoute}));
+      } catch(error) {
+        const observed=await inspectRoute().catch(e=>({inspectionError:String(e),href:page.url()}));
+        console.error("PWA_SHOP_ALIAS_DIAGNOSTIC",JSON.stringify({mode,from:requested.pathname,expected:canonical.href,navigationWitness,observed}));
+        throw error;
+      } finally {
+        page.off("framenavigated",capture);
+      }
+    };
+    const proveColdAlias = async (legacyPath,canonicalPath) => {
+      // This disposable browser context deliberately has no runtime HTML
+      // entry for either document. Keep native precache bytes untouched.
+      const documents=[legacyPath,canonicalPath].map(path=>path+"index.html");
+      const evidence=await page.evaluate(async documents=>{
+        const cacheNames=await caches.keys();
+        const installed=new Set();
+        for(const name of cacheNames.filter(name=>name.includes("precache"))){
+          for(const req of await (await caches.open(name)).keys()){
+            const pathname=new URL(req.url).pathname;
+            if(documents.includes(pathname))installed.add(pathname);
+          }
+        }
+        const removed=[],remaining=[];
+        if(cacheNames.includes("efhc-serwist-pages")){
+          const runtime=await caches.open("efhc-serwist-pages");
+          for(const req of await runtime.keys()){
+            const pathname=new URL(req.url).pathname;
+            if(documents.includes(pathname) && await runtime.delete(req))removed.push(pathname);
+          }
+          for(const req of await runtime.keys()){
+            const pathname=new URL(req.url).pathname;
+            if(documents.includes(pathname))remaining.push(pathname);
+          }
+        }
+        return {installed:[...installed].sort(),removed,remaining};
+      },documents);
+      assert.deepEqual(evidence.installed,[...documents].sort(),"both real HTML documents must be in native precache");
+      assert.deepEqual(evidence.remaining,[],"cold alias must not use a warmed runtime HTML entry");
+      console.log("PWA_SHOP_COLD_ALIAS_PRECACHE",JSON.stringify({legacyPath,canonicalPath,...evidence}));
+    };
+    // Verify the real online redirect first, independently of cached HTML.
+    const firstAlias=[...legacyShopTargets.entries()][0];
+    await verifyAlias(new URL(firstAlias[0],origin),firstAlias[1],"online");
     await context.setOffline(true);
     try {
       for (const html of htmlRoutes) {
         const destination = html.endsWith("/index.html") ? html.slice(0,-"index.html".length) : html;
-        await page.goto(new URL(destination,origin).href,{waitUntil:"domcontentloaded",timeout:25000});
-        const view = await page.evaluate(() => ({
-          controlled:Boolean(navigator.serviceWorker.controller),
-          reactRoot:Boolean(document.querySelector("#__next")),
-          bodySize:document.body.innerText.length,
-          fallback:document.body.innerText.includes("EFHC is offline."),
-        }));
-        assert.ok(view.controlled && view.reactRoot && view.bodySize>10 && !view.fallback,
-          "offline route shell failed: "+JSON.stringify({destination,view}));
+        const requested = new URL(destination,origin);
+        const aliasTarget = legacyShopTargets.get(requested.pathname);
+        if (aliasTarget) {
+          await proveColdAlias(requested.pathname,aliasTarget);
+          await verifyAlias(requested,aliasTarget,"offline");
+          verifiedAliases.add(requested.pathname);
+        } else {
+          await page.goto(requested.href,{waitUntil:"domcontentloaded",timeout:25000});
+          assertRouteShell(destination,await inspectRoute());
+        }
       }
     } finally { await context.setOffline(false); }
+    assert.deepEqual([...verifiedAliases].sort(),[...legacyShopTargets.keys()].sort(),
+      "every exported temporary Shop compatibility alias must redirect to its canonical cached document");
     console.log("PWA_ALL_EXPORTED_ROUTES_OK "+htmlRoutes.length);
     results.push({name:"all_exported_routes_inventory",status:"INFO",count:htmlRoutes.length});
   });
@@ -2455,12 +2555,12 @@ try {
       await isolated.route("**/*", route => new URL(route.request().url()).origin === origin
         ? route.continue() : route.abort());
       const page=await isolated.newPage();
-      await page.goto(base+"browser-shop/?method=EFHC",{waitUntil:"domcontentloaded"});
+      await page.goto(base+"shop/?method=EFHC",{waitUntil:"domcontentloaded"});
       const language=page.locator(".efhc-shop-site_language-picker button[aria-haspopup='listbox']");
       await language.click();
       await page.getByRole("option",{name:"Русский",exact:true}).click();
       await page.getByRole("tab",{name:"Профиль",exact:true}).waitFor({state:"visible"});
-      assert.equal(await page.locator(".efhc-shop-site_header a:is([href$='/browser-shop/profile/'],[href$='/browser-shop/profile'])").count(),0);
+      assert.equal(await page.locator(".efhc-shop-site_header a:is([href$='/shop/profile/'],[href$='/shop/profile'])").count(),0);
       const currency=page.getByRole("combobox",{name:"Валюта магазина",exact:true});
       const waitCurrency=async(expected,stage)=>{
         try {
@@ -2511,7 +2611,7 @@ try {
       }
       assert.equal(await page.locator("#top.efhc-shop-site").count(),1);
       await page.getByRole("tab",{name:"Профиль",exact:true}).click();
-      await page.waitForURL(url => /\/browser-shop\/profile\/?$/.test(url.pathname));
+      await page.waitForURL(url => /\/shop\/profile\/?$/.test(url.pathname));
       await page.locator("#profileTitle").waitFor({state:"visible"});
       await page.locator("#ordersTitle").waitFor({state:"visible"});
       assert.equal(await page.getByRole("tab",{name:"Мои заказы",exact:true}).count(),0,"Orders are inline, not another navigation tab");
@@ -2521,23 +2621,23 @@ try {
       await waitCurrency("USDT","Profile navigation");
       assert.equal(await currency.inputValue(),"USDT","Explicit choice survives opening Profile");
       await page.getByRole("tab",{name:"Магазин",exact:true}).click();
-      await page.waitForURL(url => /\/browser-shop\/?$/.test(url.pathname));
+      await page.waitForURL(url => /\/shop\/?$/.test(url.pathname));
       await waitCurrency("USDT","return to Shop");
       await page.reload({waitUntil:"domcontentloaded"});
       await waitCurrency("USDT","reload");
       await page.getByRole("tab",{name:"Профиль",exact:true}).click();
-      await page.waitForURL(url => /\/browser-shop\/profile\/?$/.test(url.pathname));
+      await page.waitForURL(url => /\/shop\/profile\/?$/.test(url.pathname));
       await page.locator("#profileTitle").waitFor({state:"visible"});
       await page.locator("#ordersTitle").waitFor({state:"visible"});
       // Checkout metadata may be restored asynchronously after navigation.
       // Prove both the canonical route and the preserved Next history entry.
       await page.waitForFunction(() => new URLSearchParams(location.search).has("method"));
-      assert.match(new URL(page.url()).pathname,/\/browser-shop\/profile\/?$/);
+      assert.match(new URL(page.url()).pathname,/\/shop\/profile\/?$/);
       assert.equal(await page.evaluate(() => history.state?.__N), true,
         "Checkout URL cleanup must preserve Next router history metadata");
       assert.equal(new URL(page.url()).searchParams.has("token"),false);
       assert.equal(await page.getByRole("tab",{name:"Профиль",exact:true}).getAttribute("aria-selected"),"true");
-      await page.goto(base+"browser-shop/orders/",{waitUntil:"domcontentloaded"});
+      await page.goto(base+"shop/orders/",{waitUntil:"domcontentloaded"});
       await page.locator("#profileTitle").waitFor({state:"visible"});
       await page.locator("#ordersTitle").waitFor({state:"visible"});
       assert.equal(await page.getByRole("tab",{name:"Мои заказы",exact:true}).count(),0,"Legacy Orders bookmark renders the same unified profile");
@@ -2656,7 +2756,7 @@ try {
         return u.origin===origin ? route.continue() : route.abort();
       });
       const page=await isolated.newPage();
-      await page.goto(base+"browser-shop/#token="+handoff,{waitUntil:"domcontentloaded"});
+      await page.goto(base+"shop/#token="+handoff,{waitUntil:"domcontentloaded"});
       const product=page.locator('button[data-browser-shop-package-slot="10"]');
       const modal=page.locator(".efhc-shop-checkout-modal");
       const anyVip=page.locator('[data-shop-vip-buy="any"]');

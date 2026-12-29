@@ -51,7 +51,7 @@ export async function verifyIndicators(page,{open,width,artifacts}){
   const response=await page.request.get(new URL(route,appRoot).href,{failOnStatusCode:false});
   assert.equal(response.status(),404,'retired error export must be absent: '+route);
  }
- for(const route of ['admin/','browser-shop/']){
+ for(const route of ['admin/','shop/']){
   await page.goto(new URL(route,appRoot).href,{waitUntil:'domcontentloaded'});await page.waitForTimeout(500);
   assert.equal(await page.locator('[data-user-indicator-dock]').count(),0,'independent renderer '+route);
  }

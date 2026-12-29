@@ -17,11 +17,11 @@ function observe(){
   // removal only after the real control existed; final assertions still reject
   // routes whose controls never appeared.
   if(control)state.adminSeen=true;else if(state.adminSeen)state.adminReplaced=true;
- }}else if(state.seen&&!location.pathname.includes('/browser-shop'))state.lost=true;};
+ }}else if(state.seen&&!/(?:\/browser-shop|\/shop)(?:\/|$)/.test(location.pathname))state.lost=true;};
  new MutationObserver(read).observe(document,{subtree:true,childList:true});
 }
 async function assertSurface(page,route){
- const shop=route.startsWith('browser-shop');
+ const shop=route==='shop'||route.startsWith('shop/')||route.startsWith('browser-shop');
  if(shop){await page.locator('[data-public-surface="browser-shop"]').waitFor({state:'visible'});assert.ok(await page.locator('button,a,input').count()>2,'Shop controls persist');return;}
  const main=page.locator('#efhc-main-content');await main.waitFor({state:'visible'});
  assert.equal(await page.locator('[data-app-render-error]').count(),0,'an error boundary is not a page');
@@ -79,7 +79,7 @@ export async function verifyStaticPages({base,artifacts,widths=[390,1440],modes=
     if(mode==='slow')await page.waitForTimeout(3000).catch(()=>undefined);
     return r.fulfill({status:mode==='malformed'?200:Number(mode)||503,contentType:'application/json',headers,body:mode==='malformed'?'{}':'{"code":"TEST_API_UNAVAILABLE"}'}).catch(()=>undefined);
    });
-   const routes=mode==='offline'?staticRoutes:['','panels/portfolio','referrals','withdraw','admin','admin/users','admin/bank','browser-shop'];
+   const routes=mode==='offline'?staticRoutes:['','panels/portfolio','referrals','withdraw','admin','admin/users','admin/bank','shop'];
    try{for(const route of routes){const start=Date.now();try{
     const response=await page.goto(base+(route?route+'/':''),{waitUntil:'domcontentloaded'});assert.equal(response.status(),200);
     await assertSurface(page,route);await page.waitForTimeout(200);await assertSurface(page,route);

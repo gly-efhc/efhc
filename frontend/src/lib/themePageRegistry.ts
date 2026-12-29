@@ -18,7 +18,7 @@ const USER_THEME_PAGES: Readonly<Record<string, ThemePageDescriptor>> = Object.f
   "/hub": { marker: "THM-09", groups: ["HU"], kind: "user" },
   "/faq": { marker: "THM-10", groups: ["FQ"], kind: "user" },
   "/withdraw": { marker: "THM-11", groups: ["WD"], kind: "user" },
-  "/browser-shop": { marker: "THM-13", groups: ["BS", "HS"], kind: "user" },
+  "/shop": { marker: "THM-13", groups: ["BS", "HS"], kind: "user" },
   "/404": { marker: "THM-14", groups: ["ER"], kind: "user" },
   "/500": { marker: "THM-15", groups: ["ER"], kind: "user" },
 });
@@ -41,7 +41,7 @@ export const GLOBAL_THEME_PAGE_PATHS = Object.freeze([
   "/web-profile",
   "/faq",
   "/withdraw",
-  "/browser-shop",
+  "/shop",
   "/404",
   "/500",
   "/_error",

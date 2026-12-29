@@ -148,10 +148,11 @@ test('rank selections use the authored style identities from frozen HTML',()=>{
 
 // OWNER explicitly replaces dot positioning; retain its new renderer
 // checksum and independent behavioral geometry guards. Provider checksum now records the OWNER-approved CT02 preset and persistence.
+// Shop canonical route exclusion adds /shop; the legacy route remains excluded during compatibility transition.
 // Preserve rollback state/DOM. OWNER subsequently authorized progress ordering
 // and four Energy unit text wrappers; physical models stay covered above.
 test('OWNER-rejected progress and Header adapters stay detached after rollback',()=>{
- const expected={"src/components/interface-settings/InterfaceCustomizationProvider.tsx": "89d9ecf41c6467ec8c5f58bcf8410a34b794afb77843ae11a3c9a60fa5a0296f", "src/components/interface-settings/InterfaceVariantDotsLayer.tsx": "6e33cbe39795db57cf3eb24063901b7116398ffde5d92d5521d4534877f02120"};
+ const expected={"src/components/interface-settings/InterfaceCustomizationProvider.tsx": "1f675259d903d7d7f7788414906c466fbfd40b5e1b726f94105b43c6a02b9c85", "src/components/interface-settings/InterfaceVariantDotsLayer.tsx": "6e33cbe39795db57cf3eb24063901b7116398ffde5d92d5521d4534877f02120"};
  for(const [file,hash] of Object.entries(expected))assert.equal(crypto.createHash('sha256').update(fs.readFileSync(path.join(root,file))).digest('hex'),hash,file);
  const app=fs.readFileSync(path.join(root,'src/pages/_app.tsx'),'utf8');
  assert.doesNotMatch(app,/v866-react-progress\.css|react-header-transparent\.css/);
@@ -280,7 +281,7 @@ test('OWNER square preset is optional on all palettes and CT02 restores the inde
  assert.equal(registry.squarePageGroup('/referrals/inactive'),'RI');
  assert.equal(registry.squarePageGroup('/support'),'SU');
  assert.equal(registry.squarePageGroup('/admin'),undefined);
- assert.equal(registry.squarePageGroup('/browser-shop'),undefined);
+ assert.equal(registry.squarePageGroup('/shop'),undefined);
 });
 
 

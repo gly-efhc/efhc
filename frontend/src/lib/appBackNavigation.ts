@@ -92,7 +92,7 @@ function previousRoute(currentValue: string, fallback?: string): string {
   if (current.startsWith("/admin/")) return "/admin";
   if (current.startsWith("/referrals/")) return "/referrals";
   if (current.startsWith("/panels/")) return "/panels";
-  if (current.startsWith("/browser-shop/")) return "/browser-shop";
+  if (current.startsWith("/shop/") || current.startsWith("/browser-shop/")) return "/shop";
   return "/";
 }
 

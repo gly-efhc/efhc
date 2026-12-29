@@ -35,7 +35,7 @@ const ADMIN_MODULES: AdminAppItem[] = [
   { href: "/admin/shop", label: "Магазин", category: "commerce" },
   { href: "/admin/tasks", label: "Задания", category: "engagement" },
   { href: "/admin/ads", label: "Рекламные сервисы", category: "engagement" },
-  { href: "/admin/hub", label: "Центр ссылок", category: "engagement" },
+  { href: "/admin/hub", label: "Центр ссылок HUB", category: "engagement" },
   { href: "/admin/referrals", label: "Рефералы", category: "engagement" },
   { href: "/admin/panels", label: "Панели", category: "analytics" },
   { href: "/admin/efhc-deposits", label: "Входящие платежи EFHC", category: "finance" },

@@ -206,7 +206,7 @@ try{
       await sample.route('**/*',route=>new URL(route.request().url()).origin===ownOrigin?route.continue():route.abort());
       const shop=await sample.newPage();
       shop.setDefaultTimeout(12000);
-      await shop.goto(base+'browser-shop/?shopLocale=pt-BR',{waitUntil:'domcontentloaded',timeout:20000});
+      await shop.goto(base+'shop/?shopLocale=pt-BR',{waitUntil:'domcontentloaded',timeout:20000});
       await shop.locator('html[lang="pt-BR"]').waitFor({state:'attached'});
       const picker=shop.locator('[data-shop-language-picker]');
       await picker.waitFor({state:'visible'});
@@ -419,7 +419,7 @@ try{
     assert.ok((await page.locator('body').innerText()).includes('Доступ'));
   });
   await check('Browser Shop remains a full local page without external requests',async()=>{
-    await visit('browser-shop/');
+    await visit('shop/');
     await page.locator('[data-public-surface="browser-shop"]').waitFor({state:'visible'});
     assert.ok((await page.locator('body').innerText()).trim().length>25);
   });

@@ -207,7 +207,7 @@ export default function App(props: AppProps) {
 
 function GameApplication({ Component, pageProps }: AppProps) {
   const router = useRouter();
-  const isBrowserShop = router.pathname === "/browser-shop" || router.pathname.startsWith("/browser-shop/");
+  const isBrowserShop = router.pathname === "/shop" || router.pathname.startsWith("/shop/") || router.pathname === "/browser-shop" || router.pathname.startsWith("/browser-shop/");
   const isAdminRoute = router.pathname.startsWith("/admin");
   const [queryClient] = useState(() => createEfhcQueryClient());
   // Restore only after hydration, before QueryObserver's passive subscription.
@@ -639,7 +639,7 @@ function AppInner(props: {
   const router = useRouter();
   useAppBackNavigation(router);
 
-  const isBrowserShop = router.pathname === "/browser-shop" || router.pathname.startsWith("/browser-shop/");
+  const isBrowserShop = router.pathname === "/shop" || router.pathname.startsWith("/shop/") || router.pathname === "/browser-shop" || router.pathname.startsWith("/browser-shop/");
   const [adminVisualProofPath, setAdminVisualProofPath] = useState<
     string | null
   >(null);

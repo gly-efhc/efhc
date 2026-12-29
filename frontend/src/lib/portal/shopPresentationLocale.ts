@@ -21,7 +21,7 @@ export function appendShopPresentationLocale(input: string, candidate: ShopEntry
   try {
     const destination = new URL(input);
     if (destination.protocol !== "https:" || destination.username || destination.password
-      || !/^(?:\/efhc)?\/browser-shop\/?$/.test(destination.pathname)
+      || !/^(?:\/efhc)?\/(?:shop|browser-shop)\/?$/.test(destination.pathname)
       || destination.searchParams.has("shopLocale")) return input;
     // Keep the existing path, query bytes and any checkout credential in the original fragment.
     const hashIndex = input.indexOf("#");

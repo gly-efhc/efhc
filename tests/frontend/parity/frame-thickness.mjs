@@ -143,7 +143,7 @@ export async function verifyFrameThickness(page,{base}) {
   }
   await page.setViewportSize({width:390,height:844});
 
-  await visit(page,base,'browser-shop/');
+  await visit(page,base,'shop/');
   const shop=await page.evaluate(()=>{
     const root=document.querySelector('.efhc-shop-site[data-interface-app-mode="shop-landing"]');
     if(!root)throw Error('Missing rendered Browser Shop');
@@ -161,7 +161,7 @@ export async function verifyFrameThickness(page,{base}) {
   for(const [route,rootSelector] of [
     ['', '.efhc-independent-shell[data-interface-app-mode="user"]'],
     ['admin/', '[data-interface-app-mode="admin"]'],
-    ['browser-shop/', '.efhc-shop-site[data-interface-app-mode="shop-landing"]']
+    ['shop/', '.efhc-shop-site[data-interface-app-mode="shop-landing"]']
   ]){
     await visit(page,base,route);
     const marker=await page.evaluate(selector=>{

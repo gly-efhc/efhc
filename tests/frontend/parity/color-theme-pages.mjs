@@ -7,7 +7,7 @@ const routeSource = readFileSync(new URL("../../../frontend/src/lib/themePageReg
 const routeList = routeSource.match(/export const GLOBAL_THEME_PAGE_PATHS = Object\.freeze\(\[([\s\S]*?)\]\s+as const\)/)?.[1];
 assert.ok(routeList, "Missing source USER route registry");
 const routes = [...routeList.matchAll(/"([^"]+)"/g)].map((item) => item[1])
-  .filter((path) => !["/browser-shop", "/404", "/500", "/_error"].includes(path));
+  .filter((path) => !["/shop", "/browser-shop", "/404", "/500", "/_error"].includes(path));
 const roles = [
   "canvas", "page", "chrome", "chrome-inset", "hero", "card", "inset",
   "active", "accent", "accent-soft", "accent-strong", "border",

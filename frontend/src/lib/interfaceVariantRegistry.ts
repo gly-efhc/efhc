@@ -291,7 +291,7 @@ export function getRouteInterfaceGroups(
   if (pathname === "/ads") return ["HS", "AD", "BN"];
   // The Admin Header is inherited, not an editable surface.
   if (pathname.startsWith("/admin")) return [];
-  if (pathname === "/browser-shop") return ["HS", "BS"];
+  if (pathname === "/shop") return ["HS", "BS"];
   if (["/404", "/500", "/_error"].includes(pathname)) {
     return ["HS", "ER", "BN"];
   }
