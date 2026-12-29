@@ -29,7 +29,10 @@ async def selected_referral_summary(
     *,
     global_id: str | int,
 ) -> dict[str, Any]:
-    """Return zero or one exact-owner summary row without all-user fallback."""
+    (
+        'Return zero or one exact-owner summary row without all-user '
+        'fallback.'
+    )
 
     owner = _normalize_selected_global_id(global_id)
     row = await crud.read_summary_stats(db, owner=owner)
@@ -60,7 +63,10 @@ async def selected_referral_logs(
     limit: int = 50,
     cursor: str | None = None,
 ) -> dict[str, Any]:
-    """Return detailed referral rows belonging only to one selected inviter."""
+    (
+        'Return detailed referral rows belonging only to one selected '
+        'inviter.'
+    )
 
     owner = _normalize_selected_global_id(global_id)
     row_limit = max(1, min(200, int(limit)))

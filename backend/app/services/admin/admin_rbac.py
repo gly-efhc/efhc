@@ -154,14 +154,18 @@ class RBAC:
         db: AsyncSession,
         global_id: int,
     ) -> AdminUser | None:
-        """Разрешить резервный Admin NFT-доступ через ``ton_wallet_id``.
-
-        ``global_id`` берётся только из проверенной server-side session.
-        Далее проверенная TON identity этого аккаунта сопоставляется с
-        материализованным результатом штатной NFT-проверки. Источник права —
-        точный Admin NFT-item address из TON_ADMIN_NFT_IDS внутри VIP-коллекции; строка БД сама по
-        себе права не выдаёт. ``ton_wallet_id`` остаётся provider subject.
-        """
+        (
+            'Разрешить резервный Admin NFT-доступ через '
+            '``ton_wallet_id``.\n\n        ``global_id`` берётся '
+            'только из проверенной server-side session.\n        Далее '
+            'проверенная TON identity этого аккаунта сопоставляется с\n'
+            '        материализованным результатом штатной '
+            'NFT-проверки. Источник права —\n        точный Admin '
+            'NFT-item address из TON_ADMIN_NFT_IDS внутри '
+            'VIP-коллекции; строка БД сама по\n        себе права не '
+            'выдаёт. ``ton_wallet_id`` остаётся provider subject.\n    '
+            '    '
+        )
 
         if int(global_id) != EFHC_SUPERADMIN_GLOBAL_ID:
             return None
@@ -215,16 +219,18 @@ class RBAC:
 
     @staticmethod
     def admin_from_auth_context(auth: Any) -> AdminUser:
-        """Построить canonical principal из уже проверенного Admin gate.
-
-        Центральный ``require_admin_or_nft_or_key`` уже выполнил весь
-        authentication/access resolution, включая обычный whitelist и Admin
-        NFT. Повторный вызов ``resolve_admin`` после этого запрещён: он
-        whitelist-only и исторически ломал законный Admin NFT access.
-
-        Этот helper НЕ является новым способом авторизации. Он только переносит
-        уже разрешённые ``global_id/admin_id/role`` в service-layer DTO.
-        """
+        (
+            'Построить canonical principal из уже проверенного Admin '
+            'gate.\n\n        Центральный ``require_admin_or_nft_or_key'
+            '`` уже выполнил весь\n        authentication/access '
+            'resolution, включая обычный whitelist и Admin\n        '
+            'NFT. Повторный вызов ``resolve_admin`` после этого '
+            'запрещён: он\n        whitelist-only и исторически ломал '
+            'законный Admin NFT access.\n\n        Этот helper НЕ '
+            'является новым способом авторизации. Он только переносит\n'
+            '        уже разрешённые ``global_id/admin_id/role`` в '
+            'service-layer DTO.\n        '
+        )
 
         try:
             global_id = int(auth.global_id)
@@ -251,11 +257,13 @@ class RBAC:
     def is_original_payout_actor(
         global_id: int, admin_id: int, *, modern: bool
     ) -> bool:
-        """Validate immutable scheduler attribution; never grant session access.
-
-        The release canon is unchanged. The isolated TEST adapter may supply
-        its already-authorized synthetic principal from a modern audit only.
-        """
+        (
+            'Validate immutable scheduler attribution; never grant '
+            'session access.\n\n        The release canon is '
+            'unchanged. The isolated TEST adapter may supply\n        '
+            'its already-authorized synthetic principal from a modern '
+            'audit only.\n        '
+        )
         return (
             global_id == EFHC_SUPERADMIN_GLOBAL_ID
             and type(admin_id) is int
@@ -264,15 +272,18 @@ class RBAC:
 
     @staticmethod
     def is_superadmin(admin: AdminUser) -> bool:
-        """Вернуть только факт уже разрешённой роли SuperAdmin.
-
-        Решение цикла 1728 для будущих аудитов: helper сохраняется как
-        стабильный compatibility/public convenience API, но НИКОГДА не является
-        вторым способом авторизации. Перед ним администратор уже должен быть
-        получен через канонический resolve_admin/require_role либо законный
-        Admin NFT access-contour. Нельзя использовать этот bool-helper для
-        обхода whitelist, RBAC, session/global_id или NFT-проверки.
-        """
+        (
+            'Вернуть только факт уже разрешённой роли SuperAdmin.\n\n  '
+            '      Решение цикла 1728 для будущих аудитов: helper '
+            'сохраняется как\n        стабильный compatibility/public '
+            'convenience API, но НИКОГДА не является\n        вторым '
+            'способом авторизации. Перед ним администратор уже должен '
+            'быть\n        получен через канонический '
+            'resolve_admin/require_role либо законный\n        Admin '
+            'NFT access-contour. Нельзя использовать этот bool-helper '
+            'для\n        обхода whitelist, RBAC, session/global_id '
+            'или NFT-проверки.\n        '
+        )
         return (
             admin.global_id == EFHC_SUPERADMIN_GLOBAL_ID
             and admin.role == AdminRole.SUPERADMIN

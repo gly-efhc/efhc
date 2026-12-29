@@ -128,7 +128,10 @@ async def _activation_split_from_ledger(
     panel_id: int,
     global_id: int,
 ) -> SpendBreakdown | None:
-    """Восстановить legacy split из канонических metadata перевода panel_activation."""
+    (
+        'Восстановить legacy split из канонических metadata перевода '
+        'panel_activation.'
+    )
 
     result = await crud.read_legacy_activation_metadata(
         db,
@@ -160,10 +163,12 @@ async def _activation_split_from_ledger(
         if spent_bonus is None or spent_main is None:
             continue
 
-        # Для legacy batch без сохранённого per-Panel split автоматическое
+        # Для legacy batch без сохранённого per-Panel split
+        # автоматическое
         # восстановление разрешено только при однозначном evidence.
         # Смешанный общий платёж нескольких Панелей не доказывает, какая
-        # конкретно Панель была оплачена EFHCb/EFHCm, поэтому fail closed.
+        # конкретно Панель была оплачена EFHCb/EFHCm, поэтому fail
+        # closed.
         if len(panel_ids) > 1 and spent_bonus > 0 and spent_main > 0:
             continue
         try:
@@ -196,7 +201,8 @@ async def _resolve_activation_split(
         raise PanelProtectiveError(
             "ADMIN_PANEL_PAYMENT_EVIDENCE_MISSING", status_code=422
         )
-    # Материализовать найденное каноническое evidence в той же корневой транзакции.
+    # Материализовать найденное каноническое evidence в той же корневой
+    # транзакции.
     meta["activation_payment_split"] = {
         "bonus": str(d8(legacy.bonus_part)),
         "main": str(d8(legacy.main_part)),
@@ -273,7 +279,10 @@ async def protectively_deactivate_panel_nocommit(
     idempotency_key: str,
     reason: str | None = None,
 ) -> ProtectivePanelResult:
-    """Атомарно защитно деактивировать активную Панель; границей владеет вызывающий код."""
+    (
+        'Атомарно защитно деактивировать активную Панель; границей '
+        'владеет вызывающий код.'
+    )
 
     reason = reason or "Ручная защитная деактивация"
     idem = str(idempotency_key or "").strip()
@@ -291,7 +300,8 @@ async def protectively_deactivate_panel_nocommit(
         )
 
     now = utcnow()
-    # Агрегат A должен быть актуальным по всем живым Панелям пользователя.
+    # Агрегат A должен быть актуальным по всем живым Панелям
+    # пользователя.
     # Корневая транзакция уже принадлежит Admin route.
     await checkpoint_user_energy_nocommit(
         db,
@@ -515,7 +525,10 @@ async def reactivate_dead_panel_nocommit(
     idempotency_key: str,
     reason: str | None = None,
 ) -> ProtectivePanelResult:
-    """Повторно активировать тот же мёртвый Panel ID после новой оплаты 100 EFHC."""
+    (
+        'Повторно активировать тот же мёртвый Panel ID после новой '
+        'оплаты 100 EFHC.'
+    )
 
     reason = reason or "Повторная активация мёртвой Панели"
     idem = str(idempotency_key or "").strip()
@@ -532,7 +545,8 @@ async def reactivate_dead_panel_nocommit(
             "ADMIN_PANEL_NOT_FOUND", status_code=404
         )
 
-    # Единый порядок финансовых блокировок: сначала пользователь, затем Панель.
+    # Единый порядок финансовых блокировок: сначала пользователь, затем
+    # Панель.
     # Это совпадает с protective deactivation и обычной активацией.
     await _lock_user_state(db, int(owner_row))
     panel = await _lock_panel(db, int(panel_id))
@@ -584,8 +598,10 @@ async def reactivate_dead_panel_nocommit(
             "ADMIN_PANEL_REACTIVATION_INSUFFICIENT_FUNDS"
         ) from exc
     if result.payment.detail == "idempotent":
-        # Событие уровня операции обычно распознаёт replay первым. Если существует только
-        # денежный лог без lifecycle event, применяется fail closed вместо неоднозначного изменения.
+        # Событие уровня операции обычно распознаёт replay первым. Если
+        # существует только
+        # денежный лог без lifecycle event, применяется fail closed
+        # вместо неоднозначного изменения.
         raise PanelProtectiveError(
             "ADMIN_PANEL_REACTIVATION_REPLAY_STATE_MISSING",
             status_code=422,

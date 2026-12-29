@@ -35,7 +35,10 @@ def _read_canonical(key: str) -> SystemSetting:
 
 
 class SettingsService:
-    """Generation rates can be read but never changed by Admin or database."""
+    (
+        'Generation rates can be read but never changed by Admin or '
+        'database.'
+    )
 
     @staticmethod
     async def get(db: AsyncSession, key: str) -> SystemSetting | None:
