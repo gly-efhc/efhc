@@ -16,7 +16,8 @@ from app.lib.ton_address import parse_ton_address
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-PREFIX = "shop.vip_nft.occupied."  # Preserve the existing per-number lock namespace.
+# Preserve the existing per-number lock namespace.
+PREFIX = "shop.vip_nft.occupied."
 STOCK_KEY = "shop.vip_nft.custody_stock"
 AVAILABLE_KEY = STOCK_KEY + ".available"
 OCCUPIED_KEY = STOCK_KEY + ".occupied"

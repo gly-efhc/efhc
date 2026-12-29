@@ -87,14 +87,30 @@ class ProviderScope:
     @property
     def key(self) -> str:
         digest = hashlib.sha256(self.wallet.encode("ascii")).hexdigest()
-        return f"scheduler.ton.progress.{self.network}.{self.provider}.{self.capability}.{digest}"
+        return (
+            'scheduler.ton.progress.'
+            f"""{self.network}"""
+            '.'
+            f"""{self.provider}"""
+            '.'
+            f"""{self.capability}"""
+            '.'
+            f"""{digest}"""
+        )
 
     @property
     def advisory_keys(self) -> tuple[int, int]:
         # Independent from the legacy (0xEF0C, 1) lock. Native/jetton
         # capability shares one provider/wallet guard, not a financial
         # lock.
-        scope = f"efhc.ton.provider:{self.network}:{self.provider}:{self.wallet}"
+        scope = (
+            'efhc.ton.provider:'
+            f"""{self.network}"""
+            ':'
+            f"""{self.provider}"""
+            ':'
+            f"""{self.wallet}"""
+        )
         digest = hashlib.sha256(scope.encode("ascii")).digest()
         return (
             int.from_bytes(digest[:4], "big", signed=True),

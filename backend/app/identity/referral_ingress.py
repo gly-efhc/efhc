@@ -60,7 +60,9 @@ def build_referral_ingress_contract() -> dict[str, object]:
         "сырой_параметр_не_idempotency": True,
         "поздняя_привязка": True,
         "существующий_account_игнорирует": False,
-        "создание_referral_link": "bind_existing_referral_in_transaction",
+        "создание_referral_link": (
+            'bind_existing_referral_in_transaction'
+        ),
         "caller_migration": "bot_webapp_ton",
     }
 

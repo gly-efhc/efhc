@@ -195,26 +195,43 @@ async def project_temporal_panel(
         raise ValueError("projection precedes qualified panel baseline")
     end = min(as_of, expires_at)
     result = await db.execute(
-        text(f"""
-WITH {_TEMPORAL_SETTLEMENT_CTES.split(", projection_input AS (", 1)[0]}, projection_input AS (
-    SELECT CAST(:gid AS bigint) AS global_id,
-           COALESCE(CAST(:panel_id AS bigint),9223372036854775807) AS id,
-           COALESCE((SELECT activated_at FROM panel_scope
-                     WHERE id=CAST(:panel_id AS bigint)),
-                    CAST(:baseline AS timestamptz)) AS activated_at,
-           CAST(:baseline AS timestamptz) AS baseline_at,
-           CAST(:end AS timestamptz) AS end_at,
-           CAST(:baseline_units AS numeric)/100000000 AS baseline_kwh
-), {_PROJECTION_CTES}
-SELECT kwh,vip_us,remainder,elapsed_us,
-       CASE WHEN CAST(:panel_id AS bigint) IS NOT NULL THEN EXISTS (
-           SELECT 1 FROM checked_panels WHERE id=CAST(:panel_id AS bigint)
-             AND baseline_valid AND NOT voided
-             AND activated_at<=CAST(:baseline AS timestamptz)
-             AND expires_at=CAST(:expires AS timestamptz)
-       ) ELSE NOT EXISTS (SELECT 1 FROM capacity_owners) END AS identity_valid
-FROM projection_result
-    """),
+        text(
+            '\n'
+            'WITH '
+            f"""{_TEMPORAL_SETTLEMENT_CTES.split(", projection_input AS (", 1)[0]}"""
+            ', projection_input AS (\n'
+            '    SELECT CAST(:gid AS bigint) AS global_id,\n'
+            '           COALESCE(CAST(:panel_id AS '
+            'bigint),9223372036854775807) AS id,\n'
+            '           COALESCE((SELECT activated_at FROM '
+            'panel_scope\n'
+            '                     WHERE id=CAST(:panel_id AS '
+            'bigint)),\n'
+            '                    CAST(:baseline AS timestamptz)) AS '
+            'activated_at,\n'
+            '           CAST(:baseline AS timestamptz) AS '
+            'baseline_at,\n'
+            '           CAST(:end AS timestamptz) AS end_at,\n'
+            '           CAST(:baseline_units AS numeric)/100000000 AS '
+            'baseline_kwh\n'
+            '), '
+            f"""{_PROJECTION_CTES}"""
+            '\n'
+            'SELECT kwh,vip_us,remainder,elapsed_us,\n'
+            '       CASE WHEN CAST(:panel_id AS bigint) IS NOT NULL '
+            'THEN EXISTS (\n'
+            '           SELECT 1 FROM checked_panels WHERE '
+            'id=CAST(:panel_id AS bigint)\n'
+            '             AND baseline_valid AND NOT voided\n'
+            '             AND activated_at<=CAST(:baseline AS '
+            'timestamptz)\n'
+            '             AND expires_at=CAST(:expires AS '
+            'timestamptz)\n'
+            '       ) ELSE NOT EXISTS (SELECT 1 FROM capacity_owners) '
+            'END AS identity_valid\n'
+            'FROM projection_result\n'
+            '    '
+        ),
         {
             "gid": int(global_id),
             "global_ids": [int(global_id)],
@@ -303,23 +320,32 @@ _OWNER_READ_PROJECTION_CTES = _PROJECTION_CTES.replace(
     1,
 )
 
-_OWNER_PROJECTION_SQL = text(f"""
-WITH {_TEMPORAL_SETTLEMENT_CTES}, {_OWNER_READ_PROJECTION_CTES}, projected_tail AS (
-    SELECT global_id,sum(kwh-stored_kwh) AS additional_kwh,
-           bool_and(kwh>=stored_kwh AND vip_us>=0 AND vip_us<=elapsed_us
-                    AND remainder>=0 AND remainder<1000000) AS valid
-    FROM projection_result GROUP BY global_id
+_OWNER_PROJECTION_SQL = text(
+    '\n'
+    'WITH '
+    f"""{_TEMPORAL_SETTLEMENT_CTES}"""
+    ', '
+    f"""{_OWNER_READ_PROJECTION_CTES}"""
+    ', projected_tail AS (\n'
+    '    SELECT global_id,sum(kwh-stored_kwh) AS additional_kwh,\n'
+    '           bool_and(kwh>=stored_kwh AND vip_us>=0 AND '
+    'vip_us<=elapsed_us\n'
+    '                    AND remainder>=0 AND remainder<1000000) AS '
+    'valid\n'
+    '    FROM projection_result GROUP BY global_id\n'
+    ')\n'
+    'SELECT u.global_id,u.total_generated_kwh,u.exchanged_kwh_total,\n'
+    '       COALESCE(t.additional_kwh,0) AS additional_kwh,\n'
+    '       COALESCE(p.valid,true) AND COALESCE(t.valid,true)\n'
+    '         AND u.total_generated_kwh=COALESCE(p.stored_panel_kwh,0)'
+    '\n'
+    '         AND u.exchanged_kwh_total>=0 AND '
+    'u.total_generated_kwh>=0 AS valid\n'
+    'FROM owner_scope u\n'
+    'LEFT JOIN panel_totals p USING(global_id)\n'
+    'LEFT JOIN projected_tail t USING(global_id)\n'
+    'ORDER BY u.global_id\n'
 )
-SELECT u.global_id,u.total_generated_kwh,u.exchanged_kwh_total,
-       COALESCE(t.additional_kwh,0) AS additional_kwh,
-       COALESCE(p.valid,true) AND COALESCE(t.valid,true)
-         AND u.total_generated_kwh=COALESCE(p.stored_panel_kwh,0)
-         AND u.exchanged_kwh_total>=0 AND u.total_generated_kwh>=0 AS valid
-FROM owner_scope u
-LEFT JOIN panel_totals p USING(global_id)
-LEFT JOIN projected_tail t USING(global_id)
-ORDER BY u.global_id
-""")
 
 
 # Snapshot-only extension: reuse the same qualified projection rows.
@@ -704,63 +730,94 @@ _REPORT_INTERVAL_OWNER_CTES = _TEMPORAL_SETTLEMENT_CTES.split(
     1,
 )
 
-_REPORT_INTERVAL_SQL = text(f"""
-WITH {_REPORT_INTERVAL_OWNER_CTES},
-interval_panels AS (
-    SELECT p.*,
-           LEAST(p.expires_at,GREATEST(CAST(:report_start AS timestamptz),
-                                      p.activated_at)) AS start_at,
-           LEAST(p.expires_at,CAST(:report_end AS timestamptz)) AS end_at,
-           (p.baseline_valid AND NOT p.voided AND (p.is_active OR p.is_archived)
-            AND COALESCE(p.meta->'protective_events','[]'::jsonb)='[]'::jsonb
-            AND p.created_at<=p.activated_at
-            AND p.anchor_at<=GREATEST(CAST(:report_start AS timestamptz),p.activated_at)
-            AND (p.activated_at<CAST(:report_start AS timestamptz) OR
-                 (p.anchor_at=p.activated_at AND p.anchor_kwh=0))) AS qualified
-    FROM checked_panels p
-    WHERE p.created_at<CAST(:report_end AS timestamptz)
-      AND p.activated_at<CAST(:report_end AS timestamptz)
-      AND p.expires_at>CAST(:report_start AS timestamptz)
-), projection_input AS (
-    SELECT p.id,p.global_id,p.activated_at,p.anchor_at AS baseline_at,p.anchor_kwh AS baseline_kwh,
-           CASE WHEN z.kind='start' THEN p.start_at ELSE p.end_at END AS end_at,
-           z.kind
-    FROM interval_panels p CROSS JOIN (VALUES ('start'),('end')) z(kind)
-    WHERE p.qualified
-), {_PROJECTION_CTES}, deltas AS (
-    SELECT global_id,id,
-           SUM(CASE WHEN kind='end' THEN kwh ELSE -kwh END) AS delta,
-           COUNT(*)=2 AND bool_and(vip_us>=0 AND vip_us<=elapsed_us
-                          AND remainder>=0 AND remainder<1000000) AS valid,
-           jsonb_agg(jsonb_build_array(kind,baseline_at,baseline_kwh,end_at,
-                                       vip_us,remainder,kwh) ORDER BY kind) AS endpoints
-    FROM projection_result GROUP BY global_id,id
-), interval_totals AS (
-    SELECT p.global_id,
-           SUM(d.delta) AS generated_kwh,
-           bool_and(COALESCE(p.qualified AND d.valid AND d.delta>=0,false)) AS valid,
-           jsonb_agg(jsonb_build_array(p.id,p.created_at,p.activated_at,p.expires_at,
-                                       d.endpoints) ORDER BY p.id) AS evidence
-    FROM interval_panels p LEFT JOIN deltas d USING(global_id,id)
-    GROUP BY p.global_id
+_REPORT_INTERVAL_SQL = text(
+    '\n'
+    'WITH '
+    f"""{_REPORT_INTERVAL_OWNER_CTES}"""
+    ',\n'
+    'interval_panels AS (\n'
+    '    SELECT p.*,\n'
+    '           LEAST(p.expires_at,GREATEST(CAST(:report_start AS '
+    'timestamptz),\n'
+    '                                      p.activated_at)) AS '
+    'start_at,\n'
+    '           LEAST(p.expires_at,CAST(:report_end AS timestamptz)) '
+    'AS end_at,\n'
+    '           (p.baseline_valid AND NOT p.voided AND (p.is_active OR '
+    'p.is_archived)\n'
+    "            AND COALESCE(p.meta->'protective_events','[]'::jsonb)="
+    "'[]'::jsonb\n"
+    '            AND p.created_at<=p.activated_at\n'
+    '            AND p.anchor_at<=GREATEST(CAST(:report_start AS '
+    'timestamptz),p.activated_at)\n'
+    '            AND (p.activated_at<CAST(:report_start AS '
+    'timestamptz) OR\n'
+    '                 (p.anchor_at=p.activated_at AND '
+    'p.anchor_kwh=0))) AS qualified\n'
+    '    FROM checked_panels p\n'
+    '    WHERE p.created_at<CAST(:report_end AS timestamptz)\n'
+    '      AND p.activated_at<CAST(:report_end AS timestamptz)\n'
+    '      AND p.expires_at>CAST(:report_start AS timestamptz)\n'
+    '), projection_input AS (\n'
+    '    SELECT p.id,p.global_id,p.activated_at,p.anchor_at AS '
+    'baseline_at,p.anchor_kwh AS baseline_kwh,\n'
+    "           CASE WHEN z.kind='start' THEN p.start_at ELSE p.end_at "
+    'END AS end_at,\n'
+    '           z.kind\n'
+    "    FROM interval_panels p CROSS JOIN (VALUES ('start'),('end')) "
+    'z(kind)\n'
+    '    WHERE p.qualified\n'
+    '), '
+    f"""{_PROJECTION_CTES}"""
+    ', deltas AS (\n'
+    '    SELECT global_id,id,\n'
+    "           SUM(CASE WHEN kind='end' THEN kwh ELSE -kwh END) AS "
+    'delta,\n'
+    '           COUNT(*)=2 AND bool_and(vip_us>=0 AND '
+    'vip_us<=elapsed_us\n'
+    '                          AND remainder>=0 AND remainder<1000000) '
+    'AS valid,\n'
+    '           jsonb_agg(jsonb_build_array(kind,baseline_at,baseline_k'
+    'wh,end_at,\n'
+    '                                       vip_us,remainder,kwh) '
+    'ORDER BY kind) AS endpoints\n'
+    '    FROM projection_result GROUP BY global_id,id\n'
+    '), interval_totals AS (\n'
+    '    SELECT p.global_id,\n'
+    '           SUM(d.delta) AS generated_kwh,\n'
+    '           bool_and(COALESCE(p.qualified AND d.valid AND '
+    'd.delta>=0,false)) AS valid,\n'
+    '           jsonb_agg(jsonb_build_array(p.id,p.created_at,p.activat'
+    'ed_at,p.expires_at,\n'
+    '                                       d.endpoints) ORDER BY '
+    'p.id) AS evidence\n'
+    '    FROM interval_panels p LEFT JOIN deltas d '
+    'USING(global_id,id)\n'
+    '    GROUP BY p.global_id\n'
+    ')\n'
+    'SELECT u.global_id,COALESCE(t.generated_kwh,0),\n'
+    '       u.temporal_enabled AND COALESCE(p.valid,true) AND '
+    'COALESCE(t.valid,true)\n'
+    '         AND u.total_generated_kwh=COALESCE(p.stored_panel_kwh,0)'
+    '\n'
+    '         AND u.exchanged_kwh_total>=0 AND '
+    'u.total_generated_kwh>=0\n'
+    '         AND EXISTS (SELECT 1 FROM efhc_core.users a\n'
+    '                     WHERE a.global_id=u.global_id AND '
+    'a.created_at<CAST(:report_end AS timestamptz))\n'
+    '         AND CAST(:report_end AS '
+    'timestamptz)<=statement_timestamp() AS valid,\n'
+    '       encode(sha256(convert_to(jsonb_build_array(\n'
+    "           'efhc-daily-direct-interval-proof',u.global_id,\n"
+    '           CAST(:report_start AS timestamptz),CAST(:report_end AS '
+    'timestamptz),\n'
+    '           CAST(:base_units AS text),CAST(:vip_units AS text),\n'
+    "           COALESCE(t.evidence,'[]'::jsonb)\n"
+    "       )::text,'UTF8')),'hex') AS proof\n"
+    'FROM owner_scope u LEFT JOIN panel_totals p USING(global_id)\n'
+    'LEFT JOIN interval_totals t USING(global_id)\n'
+    'ORDER BY u.global_id\n'
 )
-SELECT u.global_id,COALESCE(t.generated_kwh,0),
-       u.temporal_enabled AND COALESCE(p.valid,true) AND COALESCE(t.valid,true)
-         AND u.total_generated_kwh=COALESCE(p.stored_panel_kwh,0)
-         AND u.exchanged_kwh_total>=0 AND u.total_generated_kwh>=0
-         AND EXISTS (SELECT 1 FROM efhc_core.users a
-                     WHERE a.global_id=u.global_id AND a.created_at<CAST(:report_end AS timestamptz))
-         AND CAST(:report_end AS timestamptz)<=statement_timestamp() AS valid,
-       encode(sha256(convert_to(jsonb_build_array(
-           'efhc-daily-direct-interval-proof',u.global_id,
-           CAST(:report_start AS timestamptz),CAST(:report_end AS timestamptz),
-           CAST(:base_units AS text),CAST(:vip_units AS text),
-           COALESCE(t.evidence,'[]'::jsonb)
-       )::text,'UTF8')),'hex') AS proof
-FROM owner_scope u LEFT JOIN panel_totals p USING(global_id)
-LEFT JOIN interval_totals t USING(global_id)
-ORDER BY u.global_id
-""")
 
 
 async def read_reporting_interval_evidence(
@@ -829,43 +886,58 @@ async def read_reporting_interval_evidence(
 # Immutable per-panel anchor is stored in existing JSONB only after a
 # protected owner cutover. Later settlements do not move this anchor;
 # late proven VIP and fractional D8 tails are therefore never discarded.
-_SETTLE_OWNER_SQL = text(f"""
-WITH {_TEMPORAL_SETTLEMENT_CTES}, {_PROJECTION_CTES}, totals AS (
-    SELECT global_id,sum(kwh-stored_kwh) AS delta,
-           bool_and(kwh>=stored_kwh AND vip_us>=0 AND vip_us<=elapsed_us
-                    AND remainder>=0 AND remainder<1000000) AS valid
-    FROM projection_result GROUP BY global_id
-), eligibility AS (
-    SELECT u.global_id,COALESCE(t.delta,0) AS delta,
-           u.temporal_enabled AND COALESCE(p.valid,true) AND COALESCE(t.valid,true)
-            AND u.total_generated_kwh=COALESCE(p.stored_panel_kwh,0)
-            AND u.exchanged_kwh_total>=0 AND u.total_generated_kwh>=0 AS valid
-    FROM owner_scope u LEFT JOIN panel_totals p USING(global_id)
-    LEFT JOIN totals t USING(global_id)
-), panel_write AS (
-    UPDATE efhc_core.panels p
-       SET generated_kwh=r.kwh,last_generated_at=r.end_at,
-           meta=COALESCE(p.meta,'{{}}'::jsonb) ||
-                jsonb_build_object('temporal_energy_anchor',
-                    jsonb_build_object('at',r.baseline_at,'kwh',r.baseline_kwh))
-      FROM projection_result r JOIN eligibility e USING(global_id)
-     WHERE p.id=r.id AND e.valid
-       AND (p.generated_kwh<>r.kwh OR p.last_generated_at<>r.end_at
-            OR NOT COALESCE(p.meta ? 'temporal_energy_anchor',false))
-    RETURNING p.id
-), user_write AS (
-    UPDATE efhc_core.users u
-       SET total_generated_kwh=u.total_generated_kwh+e.delta,
-           updated_at=now()
-      FROM eligibility e
-     WHERE u.global_id=e.global_id AND e.valid AND e.delta>0
-    RETURNING u.total_generated_kwh
+_SETTLE_OWNER_SQL = text(
+    '\n'
+    'WITH '
+    f"""{_TEMPORAL_SETTLEMENT_CTES}"""
+    ', '
+    f"""{_PROJECTION_CTES}"""
+    ', totals AS (\n'
+    '    SELECT global_id,sum(kwh-stored_kwh) AS delta,\n'
+    '           bool_and(kwh>=stored_kwh AND vip_us>=0 AND '
+    'vip_us<=elapsed_us\n'
+    '                    AND remainder>=0 AND remainder<1000000) AS '
+    'valid\n'
+    '    FROM projection_result GROUP BY global_id\n'
+    '), eligibility AS (\n'
+    '    SELECT u.global_id,COALESCE(t.delta,0) AS delta,\n'
+    '           u.temporal_enabled AND COALESCE(p.valid,true) AND '
+    'COALESCE(t.valid,true)\n'
+    '            AND u.total_generated_kwh=COALESCE(p.stored_panel_kwh,'
+    '0)\n'
+    '            AND u.exchanged_kwh_total>=0 AND '
+    'u.total_generated_kwh>=0 AS valid\n'
+    '    FROM owner_scope u LEFT JOIN panel_totals p USING(global_id)\n'
+    '    LEFT JOIN totals t USING(global_id)\n'
+    '), panel_write AS (\n'
+    '    UPDATE efhc_core.panels p\n'
+    '       SET generated_kwh=r.kwh,last_generated_at=r.end_at,\n'
+    "           meta=COALESCE(p.meta,'{}'::jsonb) ||\n"
+    "                jsonb_build_object('temporal_energy_anchor',\n"
+    "                    jsonb_build_object('at',r.baseline_at,'kwh',r."
+    'baseline_kwh))\n'
+    '      FROM projection_result r JOIN eligibility e '
+    'USING(global_id)\n'
+    '     WHERE p.id=r.id AND e.valid\n'
+    '       AND (p.generated_kwh<>r.kwh OR '
+    'p.last_generated_at<>r.end_at\n'
+    '            OR NOT COALESCE(p.meta ? '
+    "'temporal_energy_anchor',false))\n"
+    '    RETURNING p.id\n'
+    '), user_write AS (\n'
+    '    UPDATE efhc_core.users u\n'
+    '       SET total_generated_kwh=u.total_generated_kwh+e.delta,\n'
+    '           updated_at=now()\n'
+    '      FROM eligibility e\n'
+    '     WHERE u.global_id=e.global_id AND e.valid AND e.delta>0\n'
+    '    RETURNING u.total_generated_kwh\n'
+    ')\n'
+    'SELECT e.valid,e.delta,\n'
+    '       COALESCE((SELECT total_generated_kwh FROM '
+    'user_write),u.total_generated_kwh),\n'
+    '       (SELECT count(*) FROM panel_write)\n'
+    'FROM eligibility e JOIN owner_scope u USING(global_id)\n'
 )
-SELECT e.valid,e.delta,
-       COALESCE((SELECT total_generated_kwh FROM user_write),u.total_generated_kwh),
-       (SELECT count(*) FROM panel_write)
-FROM eligibility e JOIN owner_scope u USING(global_id)
-""")
 
 
 async def settle_temporal_owner_nocommit(
@@ -922,28 +994,39 @@ _RANK_TEMPORAL_CTES = _TEMPORAL_SETTLEMENT_CTES.replace(
         'kwh,p.meta,u.temporal_enabled,'
     ),
 )
-_RANK_SCORE_CTES = f"""
-{_RANK_TEMPORAL_CTES}, {_OWNER_READ_PROJECTION_CTES}, projected_tail AS (
-    SELECT global_id,sum(kwh-stored_kwh) AS additional_kwh,
-           bool_and(kwh>=stored_kwh AND vip_us>=0 AND vip_us<=elapsed_us
-                    AND remainder>=0 AND remainder<1000000) AS valid
-    FROM projection_result GROUP BY global_id
-), qualified AS (
-    SELECT u.global_id,u.total_generated_kwh+COALESCE(t.additional_kwh,0) AS score,
-           COALESCE(p.valid,true) AND COALESCE(t.valid,true)
-             AND u.total_generated_kwh=COALESCE(p.stored_panel_kwh,0)
-             AND u.exchanged_kwh_total>=0 AND u.total_generated_kwh>=0 AS valid
-    FROM owner_scope u LEFT JOIN panel_totals p USING(global_id)
-    LEFT JOIN projected_tail t USING(global_id)
-), guard AS (
-    SELECT COALESCE(bool_and(valid),true) AS valid FROM qualified
-), scores AS (
-    SELECT global_id,score FROM qualified
-), ranked AS (
-    SELECT global_id,score,DENSE_RANK() OVER (ORDER BY score DESC) AS rank_position
-    FROM scores
+_RANK_SCORE_CTES = (
+    '\n'
+    f"""{_RANK_TEMPORAL_CTES}"""
+    ', '
+    f"""{_OWNER_READ_PROJECTION_CTES}"""
+    ', projected_tail AS (\n'
+    '    SELECT global_id,sum(kwh-stored_kwh) AS additional_kwh,\n'
+    '           bool_and(kwh>=stored_kwh AND vip_us>=0 AND '
+    'vip_us<=elapsed_us\n'
+    '                    AND remainder>=0 AND remainder<1000000) AS '
+    'valid\n'
+    '    FROM projection_result GROUP BY global_id\n'
+    '), qualified AS (\n'
+    '    SELECT u.global_id,u.total_generated_kwh+COALESCE(t.additional'
+    '_kwh,0) AS score,\n'
+    '           COALESCE(p.valid,true) AND COALESCE(t.valid,true)\n'
+    '             AND u.total_generated_kwh=COALESCE(p.stored_panel_kwh'
+    ',0)\n'
+    '             AND u.exchanged_kwh_total>=0 AND '
+    'u.total_generated_kwh>=0 AS valid\n'
+    '    FROM owner_scope u LEFT JOIN panel_totals p USING(global_id)\n'
+    '    LEFT JOIN projected_tail t USING(global_id)\n'
+    '), guard AS (\n'
+    '    SELECT COALESCE(bool_and(valid),true) AS valid FROM '
+    'qualified\n'
+    '), scores AS (\n'
+    '    SELECT global_id,score FROM qualified\n'
+    '), ranked AS (\n'
+    '    SELECT global_id,score,DENSE_RANK() OVER (ORDER BY score '
+    'DESC) AS rank_position\n'
+    '    FROM scores\n'
+    ')\n'
 )
-"""
 
 _RANK_WRITE_SQL = text(f"""
 WITH {_RANK_SCORE_CTES}, written AS (
@@ -1082,44 +1165,64 @@ async def reconcile_temporal_checkpoint_nocommit(
         'signed energy residual; new generation naturally covers it '
         'before exchange.\n    '
     )
-    query = text(f"""
-WITH {_TEMPORAL_SETTLEMENT_CTES}, correction_input AS (
-    SELECT id,global_id,activated_at,anchor_at AS baseline_at,anchor_kwh AS baseline_kwh,
-           generated_kwh AS stored_kwh,last_generated_at AS end_at
-    FROM checked_panels
-    WHERE baseline_valid AND NOT voided AND (is_active OR is_archived)
-), {_PROJECTION_CTES.replace("FROM projection_input p", "FROM correction_input p")},
-totals AS (
-    SELECT global_id,sum(kwh-stored_kwh) AS delta,
-           bool_and(kwh>=0 AND vip_us>=0 AND vip_us<=elapsed_us
-                    AND remainder>=0 AND remainder<1000000) AS valid
-    FROM projection_result GROUP BY global_id
-), eligibility AS (
-    SELECT u.global_id,u.total_generated_kwh AS previous,
-           u.exchanged_kwh_total,COALESCE(t.delta,0) AS delta,
-           u.temporal_enabled AND COALESCE(p.valid,true)
-             AND COALESCE(t.valid,true)
-             AND u.total_generated_kwh=COALESCE(p.stored_panel_kwh,0)
-             AND u.exchanged_kwh_total>=0
-             AND u.total_generated_kwh+COALESCE(t.delta,0)>=0
-             AS valid
-    FROM owner_scope u LEFT JOIN panel_totals p USING(global_id)
-    LEFT JOIN totals t USING(global_id)
-), panel_write AS (
-    UPDATE efhc_core.panels p SET generated_kwh=r.kwh,updated_at=now()
-    FROM projection_result r JOIN eligibility e USING(global_id)
-    WHERE p.id=r.id AND e.valid AND p.generated_kwh<>r.kwh
-    RETURNING p.id
-), user_write AS (
-    UPDATE efhc_core.users u
-    SET total_generated_kwh=e.previous+e.delta,updated_at=now()
-    FROM eligibility e WHERE u.global_id=e.global_id AND e.valid AND e.delta<>0
-    RETURNING u.global_id
-)
-SELECT e.valid,e.previous,e.delta,e.exchanged_kwh_total,
-       (SELECT count(*) FROM panel_write),(SELECT count(*) FROM user_write)
-FROM eligibility e
-    """)
+    query = text(
+        '\n'
+        'WITH '
+        f"""{_TEMPORAL_SETTLEMENT_CTES}"""
+        ', correction_input AS (\n'
+        '    SELECT id,global_id,activated_at,anchor_at AS '
+        'baseline_at,anchor_kwh AS baseline_kwh,\n'
+        '           generated_kwh AS stored_kwh,last_generated_at AS '
+        'end_at\n'
+        '    FROM checked_panels\n'
+        '    WHERE baseline_valid AND NOT voided AND (is_active OR '
+        'is_archived)\n'
+        '), '
+        f"""{_PROJECTION_CTES.replace("FROM projection_input p", "FROM correction_input p")}"""
+        ',\n'
+        'totals AS (\n'
+        '    SELECT global_id,sum(kwh-stored_kwh) AS delta,\n'
+        '           bool_and(kwh>=0 AND vip_us>=0 AND '
+        'vip_us<=elapsed_us\n'
+        '                    AND remainder>=0 AND remainder<1000000) '
+        'AS valid\n'
+        '    FROM projection_result GROUP BY global_id\n'
+        '), eligibility AS (\n'
+        '    SELECT u.global_id,u.total_generated_kwh AS previous,\n'
+        '           u.exchanged_kwh_total,COALESCE(t.delta,0) AS '
+        'delta,\n'
+        '           u.temporal_enabled AND COALESCE(p.valid,true)\n'
+        '             AND COALESCE(t.valid,true)\n'
+        '             AND u.total_generated_kwh=COALESCE(p.stored_panel'
+        '_kwh,0)\n'
+        '             AND u.exchanged_kwh_total>=0\n'
+        '             AND u.total_generated_kwh+COALESCE(t.delta,0)>=0'
+        '\n'
+        '             AS valid\n'
+        '    FROM owner_scope u LEFT JOIN panel_totals p '
+        'USING(global_id)\n'
+        '    LEFT JOIN totals t USING(global_id)\n'
+        '), panel_write AS (\n'
+        '    UPDATE efhc_core.panels p SET '
+        'generated_kwh=r.kwh,updated_at=now()\n'
+        '    FROM projection_result r JOIN eligibility e '
+        'USING(global_id)\n'
+        '    WHERE p.id=r.id AND e.valid AND p.generated_kwh<>r.kwh\n'
+        '    RETURNING p.id\n'
+        '), user_write AS (\n'
+        '    UPDATE efhc_core.users u\n'
+        '    SET total_generated_kwh=e.previous+e.delta,updated_at=now('
+        ')\n'
+        '    FROM eligibility e WHERE u.global_id=e.global_id AND '
+        'e.valid AND e.delta<>0\n'
+        '    RETURNING u.global_id\n'
+        ')\n'
+        'SELECT e.valid,e.previous,e.delta,e.exchanged_kwh_total,\n'
+        '       (SELECT count(*) FROM panel_write),(SELECT count(*) '
+        'FROM user_write)\n'
+        'FROM eligibility e\n'
+        '    '
+    )
     valid, previous, delta, exchanged, panels, _ = (
         await db.execute(
             query,
