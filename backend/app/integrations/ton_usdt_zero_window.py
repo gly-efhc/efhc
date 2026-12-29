@@ -637,7 +637,15 @@ async def tonapi_usdt_zero_window(
 
     witnesses = []
     for block in (lower, upper):
-        target = f"(-1,8000000000000000,{block.seqno},{block.root_hash},{block.file_hash})"
+        target = (
+            '(-1,8000000000000000,'
+            f"""{block.seqno}"""
+            ','
+            f"""{block.root_hash}"""
+            ','
+            f"""{block.file_hash}"""
+            ')'
+        )
         response = await admitted(
             reader.raw_account_state, master, target_block=target
         )

@@ -156,7 +156,12 @@ class TonapiSdkReader:
         from app.integrations.ton_sdk_evidence import hash_bytes
 
         return _raw_page(
-            await self._client.blockchain.get_transaction_by_message_hash(
+            await (
+                self
+                ._client
+                .blockchain
+                .get_transaction_by_message_hash
+            )(
                 msg_id=hash_bytes(message_hash).hex(),
             )
         )
@@ -436,7 +441,13 @@ class ToncenterSdkReader:
         from app.integrations.ton_sdk_evidence import hash_bytes
 
         return _raw_page(
-            await self._client.v3.blockchain.get_transactions_by_message(
+            await (
+                self
+                ._client
+                .v3
+                .blockchain
+                .get_transactions_by_message
+            )(
                 msg_hash=hash_bytes(message_hash).hex(),
                 direction="in",
                 limit=2,

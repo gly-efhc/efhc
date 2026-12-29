@@ -107,7 +107,9 @@ class ReferralLink(Base):
     unit_reward_no: Mapped[int | None] = mapped_column(
         Integer,
         nullable=True,
-        comment="Номер monetary slot 1..10000 для direct referral reward.",
+        comment=(
+            'Номер monetary slot 1..10000 для direct referral reward.'
+        ),
     )
     campaign: Mapped[str | None] = mapped_column(
         String(64),

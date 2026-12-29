@@ -2068,7 +2068,8 @@ async def fetch_account_chain_window(
             break
         prev_hash, prev_lt = account_predecessor(provider, row)
         if prev_lt == 0:
-            break  # The structural check below validates explicit genesis.
+            # The structural check below validates explicit genesis.
+            break
         if prev_hash == bytes(32) or not 0 < prev_lt < expected_lt:
             raise ValueError("invalid account predecessor")
         expected_hash, expected_lt, previous_time = (
@@ -2264,7 +2265,8 @@ def compare_jetton_account_window(
             try:
                 opcode = _opcode(provider, incoming)
             except ValueError:
-                continue  # Unknown remains unresolved; never deemed nonfinancial.
+                # Unknown remains unresolved; never deemed nonfinancial.
+                continue
             if opcode == 0x178D4519:
                 candidates.add(key)
     matched: set[str] = set()

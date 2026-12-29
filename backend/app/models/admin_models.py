@@ -111,7 +111,9 @@ class AdminWhitelist(Base):
     ton_wallet_id: Mapped[str | None] = mapped_column(
         String(128),
         nullable=True,
-        comment="ton_wallet_id: адрес TON-кошелька как provider subject",
+        comment=(
+            'ton_wallet_id: адрес TON-кошелька как provider subject'
+        ),
     )
 
     is_active: Mapped[bool] = mapped_column(
