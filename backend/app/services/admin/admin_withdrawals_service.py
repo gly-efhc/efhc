@@ -569,7 +569,9 @@ def _message_reservation_ref(
         ':'
         f"""{_payout_b64(header)}"""
         ':'
-        f"""{_payout_b64(bytes.fromhex(message_hash))}"""
+        f"""{
+            _payout_b64(bytes.fromhex(message_hash))
+        }"""
     )
 
 
@@ -586,7 +588,11 @@ def _parse_payout_reservation_ref(
                 return None
             sender = normalize_wallet_address(
                 
-                    f"""{int.from_bytes(header[16:17], 'big', signed=True)}"""
+                    f"""{
+                        int.from_bytes(
+                            header[16:17], 'big', signed=True
+                        )
+                    }"""
                     ':'
                     f"""{header[17:].hex()}"""
                 
@@ -907,7 +913,8 @@ class WithdrawalsService:
                         row.external_address
                     ),
                     "amount_efhc": format_decimal_str(
-                        d8(row.amount), EFHC_DECIMALS
+                        d8(row.amount),
+                        EFHC_DECIMALS,
                     ),
                 }
             raise EfhcConflictError(
@@ -999,7 +1006,11 @@ class WithdrawalsService:
                     '; recipient='
                     f"""{row.external_address}"""
                     '; amount='
-                    f"""{format_decimal_str(d8(row.amount), EFHC_DECIMALS)}"""
+                    f"""{
+                        format_decimal_str(
+                            d8(row.amount), EFHC_DECIMALS
+                        )
+                    }"""
                 
             ),
             meta={
@@ -1795,7 +1806,9 @@ class WithdrawalsService:
                         "wid": withdrawal_id,
                         "suffix": (
                             ':'
-                            f"""{_payout_b64(bytes.fromhex(commitment))}"""
+                            f"""{
+                                _payout_b64(bytes.fromhex(commitment))
+                            }"""
                         ),
                     },
                 )
@@ -2049,11 +2062,19 @@ class WithdrawalsService:
                         '; sender_wallet='
                         f"""{binding.wallet_address}"""
                         '; wallet_provider='
-                        f"""{req.wallet_provider or binding.wallet_app or ''}"""
+                        f"""{
+                            req.wallet_provider
+                            or binding.wallet_app
+                            or ''
+                        }"""
                         '; tx_hash='
                         f"""{req.tx_hash or persisted_tx_hash}"""
                         '; confirmation_source='
-                        f"""{'tonconnect_response' if wallet_response else 'network_receipt'}"""
+                        f"""{
+                            'tonconnect_response'
+                            if wallet_response
+                            else 'network_receipt'
+                        }"""
                     
                 ),
                 required=True,
@@ -2156,7 +2177,11 @@ class WithdrawalsService:
                 '; confirmation_mode='
                 f"""{mode}"""
                 '; confirmation_source='
-                f"""{'tonconnect_response' if wallet_response else 'network_receipt'}"""
+                f"""{
+                    'tonconnect_response'
+                    if wallet_response
+                    else 'network_receipt'
+                }"""
                 '; manual_reason='
                 f"""{manual_reason if mode == 'manual' else ''}"""
             
@@ -2586,7 +2611,9 @@ class WithdrawalsService:
                         "wid": withdrawal_id,
                         "suffix": (
                             ':'
-                            f"""{_payout_b64(bytes.fromhex(message_hash))}"""
+                            f"""{
+                                _payout_b64(bytes.fromhex(message_hash))
+                            }"""
                         ),
                     },
                 )
