@@ -564,7 +564,6 @@ async def test_website_redirect_attempt_is_one_time_and_not_website_view(
     from datetime import timedelta
     from urllib.parse import urlencode
 
-    from app.core import security_core
     from app.identity.auth_runtime_services import AuthSessionService
     from app.identity.task_visit_attempt import (
         VISIT_AUDIENCE,
@@ -579,8 +578,9 @@ async def test_website_redirect_attempt_is_one_time_and_not_website_view(
     from app.services.tasks_service import moderate_submission_and_pay
     from fastapi import Request
 
-    monkeypatch.setattr(
-        security_core.get_settings(), "SECRET_KEY",
+    # CI get_settings() intentionally reads fresh environment each call.
+    monkeypatch.setenv(
+        "SECRET_KEY",
         "synthetic-website-fixture-signing-key-not-for-production",
     )
     gid = await _seed_owner(db_session, tg_id=916443001, total_kwh="0")
@@ -922,7 +922,9 @@ async def test_ad_provider_signed_delivery_replay_and_daily_quota(
     db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Real Monetag adapter, isolated PG, synthetic provider delivery only."""
-    from app.contracts.ads_provider_contract import ProviderRuntimeConfig
+    from app.contracts.ads_provider_contract import (
+        ProviderRuntimeConfig,
+    )
     from app.identity.nonfinancial_owner import NonFinancialReadOwner
     from app.routes import ads_routes
     from app.schemas.ads_schemas import (

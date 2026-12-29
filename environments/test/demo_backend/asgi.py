@@ -38,6 +38,10 @@ from app.main import app  # noqa: E402
 from app.routes.auth_telegram_routes import (  # noqa: E402
     get_telegram_auth_session_service,
 )
+from fastapi import Request  # noqa: E402
+from fastapi.middleware.cors import CORSMiddleware  # noqa: E402
+from fastapi.responses import JSONResponse  # noqa: E402
+
 from demo_backend.account_guards import is_safe_synthetic_account  # noqa: E402
 from demo_backend.auth_adapter import (  # noqa: E402
     authenticate_native_session,
@@ -67,9 +71,7 @@ from demo_backend.tonconnect import (  # noqa: E402
     install_test_tonconnect_binding,
 )
 from demo_backend.visual_admin_read import visual_admin_report_allowed  # noqa: E402
-from fastapi import Request  # noqa: E402
-from fastapi.middleware.cors import CORSMiddleware  # noqa: E402
-from fastapi.responses import JSONResponse  # noqa: E402
+
 
 log = logging.getLogger("efhc.demo_backend")
 SESSIONS = DemoSessionStore()
@@ -172,7 +174,9 @@ async def demo_isolation(request: Request, call_next):
     # Only the exact independently verified Shop capability may authorize
     # these Shop routes in an external browser without an unrelated native
     # bearer. Each route revalidates the live native source session and owner.
-    from app.identity.shopfront_session import shop_scope_gateway_allowed
+    from app.identity.shopfront_session import (
+        shop_scope_gateway_allowed,
+    )
 
     if shop_scope_gateway_allowed(
         method, path, str(request.headers.get("X-EFHC-Handoff") or "").strip(), origin,
