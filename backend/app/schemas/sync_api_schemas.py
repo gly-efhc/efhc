@@ -59,7 +59,8 @@ class PanelContinuation(BaseModel):
     generated_kwh: str
     remainder: int = Field(ge=0, lt=1000000)
     expires_at_us: str
-    # Server-confirmed display continuation; None never gets VIP before sync.
+    # Server-confirmed display continuation; None never gets VIP before
+    # sync.
     vip_from_us: str | None = None
 
 

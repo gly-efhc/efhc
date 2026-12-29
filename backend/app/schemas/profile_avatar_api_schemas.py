@@ -128,7 +128,8 @@ class AvatarSources(StrictModel):
 
 
 class ProfileUsernameUpdate(StrictModel):
-    # Backward-compatible display field; this never changes Telegram username.
+    # Backward-compatible display field; this never changes Telegram
+    # username.
     username: str | None = Field(
         default=None, min_length=1, max_length=64
     )
