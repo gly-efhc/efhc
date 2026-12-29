@@ -64,7 +64,10 @@ def normalized_provider_error(error: object) -> str:
 
 
 def make_signed_correlation(session_id: str, secret: str) -> str:
-    """Создать opaque correlation без передачи provider secret в URL/log."""
+    (
+        'Создать opaque correlation без передачи provider secret в '
+        'URL/log.'
+    )
 
     sid = str(session_id).strip()
     key = str(secret or "").encode("utf-8")

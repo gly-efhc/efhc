@@ -1,4 +1,7 @@
-"""Read-only daily earnings reports; never used as proof of an EFHC reward."""
+(
+    'Read-only daily earnings reports; never used as proof of an EFHC '
+    'reward.'
+)
 
 from __future__ import annotations
 
@@ -49,8 +52,10 @@ def _rows(payload: Any, provider: str) -> list[Any]:
             raise ValueError("ADS_REPORT_INVALID_SHAPE")
         payload = payload["response"].get("result")
     elif provider == "admaven" and isinstance(payload, dict):
-        # The documented endpoint promises JSON and named columns but does
-        # not publish a response example. Accept only an explicit data array.
+        # The documented endpoint promises JSON and named columns but
+        # does
+        # not publish a response example. Accept only an explicit data
+        # array.
         payload = payload.get("data")
     if not isinstance(payload, list):
         raise ValueError("ADS_REPORT_INVALID_SHAPE")
@@ -153,7 +158,8 @@ async def fetch_provider_report(
             raise ValueError("ADS_REPORT_TOO_LARGE")
         payload = response.json(parse_float=Decimal)
     except (httpx.HTTPError, ValueError):
-        # Never propagate an exception containing a credential-bearing URL.
+        # Never propagate an exception containing a credential-bearing
+        # URL.
         raise ValueError("ADS_REPORT_FETCH_FAILED") from None
     return _parse(payload, provider, start, end)
 

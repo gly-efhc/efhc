@@ -1,4 +1,7 @@
-"""Monetag Rewarded adapter: SDK correlation через ymid + server postback."""
+(
+    'Monetag Rewarded adapter: SDK correlation через ymid + server '
+    'postback.'
+)
 
 from __future__ import annotations
 

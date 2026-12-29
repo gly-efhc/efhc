@@ -1,4 +1,7 @@
-"""Технический builtin timer adapter. Не production monetization provider."""
+(
+    'Технический builtin timer adapter. Не production monetization '
+    'provider.'
+)
 
 from __future__ import annotations
 
@@ -70,8 +73,10 @@ class BuiltinTimerAdapter:
     ) -> ProviderVerification:
         _ = config
         completed = bool(payload.get("diagnostic_completed", False))
-        # Даже successful diagnostic не разрешает production EFHCb reward;
-        # AdManager отдельно запрещает reward для test_mode/builtin_timer.
+        # Даже successful diagnostic не разрешает production EFHCb
+        # reward;
+        # AdManager отдельно запрещает reward для
+        # test_mode/builtin_timer.
         return ProviderVerification(
             self.code, f"builtin:{session_id}", completed, completed
         )

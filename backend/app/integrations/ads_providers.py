@@ -2,16 +2,24 @@
 #
 # COMPATIBILITY ONLY / REPLACED_BY_CANON ДЛЯ PRODUCTION ADS.
 # ----------------------------------------------------------------------
-# Этот исторический модуль сохраняется ради старых import/runtime surfaces и
+# Этот исторический модуль сохраняется ради старых import/runtime
+# surfaces и
 # DEV/CI builtin-token flow. Он НЕ является production mediation layer.
-# Каноническая реализация: app.services.ads.ad_manager + app.integrations.ads.
-# Исторический самодельный AdsGram JSON/HMAC contract ниже не подтверждён
-# официальным provider API и запрещён для production reward verification.
-# builtin_timer здесь допустим только как DEV/CI/diagnostic compatibility.
+# Каноническая реализация: app.services.ads.ad_manager +
+# app.integrations.ads.
+# Исторический самодельный AdsGram JSON/HMAC contract ниже не
+# подтверждён
+# официальным provider API и запрещён для production reward
+# verification.
+# builtin_timer здесь допустим только как DEV/CI/diagnostic
+# compatibility.
 # Новый код не должен строить рекламную экономику поверх этого файла.
-# Обычный cleanup не имеет права удалить surface только из-за отсутствия caller:
-# удаление потребует отдельного решения владельца и полного delete-proof внешних
-# import/compatibility потребителей. Вторую реализацию AdManager здесь создавать
+# Обычный cleanup не имеет права удалить surface только из-за отсутствия
+# caller:
+# удаление потребует отдельного решения владельца и полного delete-proof
+# внешних
+# import/compatibility потребителей. Вторую реализацию AdManager здесь
+# создавать
 # также запрещено.
 # ----------------------------------------------------------------------
 # ======================================================================
