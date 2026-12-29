@@ -116,13 +116,16 @@ async def issue_telegram_auth_session(
         TelegramAuthSessionIn | None,
         Body(),
     ] = None,
-    _enabled: None = Depends(require_telegram_login_enabled),
-    adapter: TelegramInitDataAdapter = Depends(
-        get_telegram_init_data_adapter
-    ),
-    service: TelegramAuthSessionService = Depends(
-        get_telegram_auth_session_service
-    ),
+    *,
+    _enabled: Annotated[None, Depends(require_telegram_login_enabled)],
+    adapter: Annotated[
+        TelegramInitDataAdapter,
+        Depends(get_telegram_init_data_adapter),
+    ],
+    service: Annotated[
+        TelegramAuthSessionService,
+        Depends(get_telegram_auth_session_service),
+    ],
 ) -> TelegramAuthSessionOut:
     """Разрешить Telegram account без tg_id owner semantics."""
 
@@ -196,8 +199,8 @@ class TelegramInvitationResponse(BaseModel):
 async def prepare_my_telegram_invitation(
     request: TelegramInvitationRequest,
     response: Response,
-    db: AsyncSession = Depends(get_db),
-    context: AuthContext = Depends(require_auth_context),
+    db: Annotated[AsyncSession, Depends(get_db)],
+    context: Annotated[AuthContext, Depends(require_auth_context)],
 ) -> TelegramInvitationResponse:
     if request.locale not in INVITATION_LOCALES:
         raise HTTPException(status_code=400, detail="Unsupported invitation locale")

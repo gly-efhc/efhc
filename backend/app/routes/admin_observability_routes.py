@@ -12,6 +12,8 @@
 
 from __future__ import annotations
 
+from typing import Annotated
+
 from app.deps import AuthContext, get_db, require_admin
 from app.schemas.admin.admin_observability_schemas import (
     AdminObservabilityEventsOut,
@@ -36,8 +38,8 @@ router = APIRouter(
     summary="Read-only observability summary for dashboard contracts",
 )
 async def admin_observability_summary(
-    db: AsyncSession = Depends(get_db),
-    _auth: AuthContext = Depends(require_admin),
+    db: Annotated[AsyncSession, Depends(get_db)],
+    _auth: Annotated[AuthContext, Depends(require_admin)],
 ) -> AdminObservabilitySummaryOut:
     return await service.read_summary(db)
 
@@ -48,11 +50,12 @@ async def admin_observability_summary(
     summary="Read-only real time-series for dashboard panels",
 )
 async def admin_observability_timeseries(
-    metric: MetricName = Query(default="efhc_transfer_count"),
-    bucket: Bucket = Query(default="hour"),
-    range_hours: int = Query(default=24, ge=1, le=720),
-    db: AsyncSession = Depends(get_db),
-    _auth: AuthContext = Depends(require_admin),
+    metric: Annotated[MetricName, Query()] = 'efhc_transfer_count',
+    bucket: Annotated[Bucket, Query()] = 'hour',
+    range_hours: Annotated[int, Query(ge=1, le=720)] = 24,
+    *,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    _auth: Annotated[AuthContext, Depends(require_admin)],
 ) -> AdminObservabilityTimeseriesOut:
     return await service.read_timeseries(db, metric=metric, bucket=bucket, range_hours=range_hours)
 
@@ -63,8 +66,9 @@ async def admin_observability_timeseries(
     summary="Отключённый дублирующий поток observability events",
 )
 async def admin_observability_events(
-    _limit: int = Query(default=40, ge=1, le=100, alias="limit"),
-    _auth: AuthContext = Depends(require_admin),
+    _limit: Annotated[int, Query(ge=1, le=100, alias='limit')] = 40,
+    *,
+    _auth: Annotated[AuthContext, Depends(require_admin)],
 ) -> AdminObservabilityEventsOut:
     # ЗАГЛУШКА ЦИКЛА 1719.
     # Причина: этот endpoint повторял безопасную проекцию тех же записей
@@ -83,6 +87,6 @@ async def admin_observability_events(
     summary="Read-only observability contract health",
 )
 async def admin_observability_health(
-    _auth: AuthContext = Depends(require_admin),
+    _auth: Annotated[AuthContext, Depends(require_admin)],
 ) -> AdminObservabilityHealthOut:
     return await service.read_health()
