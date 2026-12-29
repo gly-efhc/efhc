@@ -970,7 +970,7 @@ class WithdrawalsService:
             legacy = dict(part.split("=", 1) for part in str(details.get("details") or "").split("; ") if "=" in part)
             sender = _normalize_payout_sender(legacy.get("sender_wallet"))
             recipient = _normalize_payout_sender(str(row.external_address or ""))
-            if (legacy.get("payout_ref") != ref or not sender or not recipient or sender == recipient
+            if (legacy.get("payout_ref") != ref or not sender or not recipient
                     or _normalize_payout_sender(legacy.get("recipient")) != recipient
                     or d8(legacy.get("amount")) != d8(row.amount)
                     or not isinstance(audit.created_at, datetime)):

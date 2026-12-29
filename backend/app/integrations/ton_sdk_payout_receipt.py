@@ -287,6 +287,10 @@ async def _scan_recipient_payout_receipts(
     from app.integrations.ton_sdk_pagination import unsigned_int
 
     sender, recipient = _address(sender), _address(recipient)
+    same_owner = sender == recipient
+    # Modern settlement never accepts self-payout; only legacy read-only review can scan it.
+    if same_owner and query_id is not None:
+        raise ValueError("self-payout")
     master = _address(get_settings().EFHC_JETTON_MASTER_ADDRESS)
     async with open_provider_reader("toncenter", budget=budget) as reader:
         async def admitted(call, *args, **kwargs):
@@ -295,9 +299,9 @@ async def _scan_recipient_payout_receipts(
 
         receiver_wallet = jetton_wallet_observation("toncenter",
             await admitted(reader.jetton_wallet, recipient, master), owner=recipient, master=master)
-        sender_wallet = jetton_wallet_observation("toncenter",
+        sender_wallet = receiver_wallet if same_owner else jetton_wallet_observation("toncenter",
             await admitted(reader.jetton_wallet, sender, master), owner=sender, master=master)
-        if receiver_wallet == sender_wallet:
+        if receiver_wallet == sender_wallet and not same_owner:
             raise ValueError("self-payout")
         matches: set[str] = set()
         complete_page_window = False
@@ -365,7 +369,8 @@ async def observe_legacy_payout_receiver(
         query_id=None, issued_at=issued_at, now=now,
         budget=budget or ProviderPassBudget.start())
     return {"candidate_count": len(matches), "candidate_hashes": sorted(matches)[:4],
-            "indexed_window_complete": complete, "absence_proven": False}
+            "indexed_window_complete": complete, "absence_proven": False,
+            "self_payout": _address(sender) == _address(recipient)}
 
 
 

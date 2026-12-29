@@ -520,13 +520,15 @@ async def test_owner_requested_cancel_preserves_claim_until_verified_absence(db_
         assert after == before and balance == Decimal("90")
 
 
-async def test_legacy_rekeyed_reservation_gets_read_only_network_review(db_session, monkeypatch):
+@pytest.mark.parametrize("same_owner", [False, True])
+async def test_legacy_rekeyed_reservation_gets_read_only_network_review(db_session, monkeypatch, same_owner):
     import json
     from app.services import withdraw_service
     wid, req = await _claim(db_session, key="legacy-owner-cancel")
     await service.WithdrawalsService.reserve_payout_attempt(
         db_session, withdrawal_id=wid, req=req, idempotency_key="legacy-reserve", admin=ADMIN)
     legacy_ref = f"wpr1:16003:123:{wid}:legacy-token"
+    historical_sender = RECIPIENT if same_owner else SENDER
     await db_session.execute(text("""
         UPDATE efhc_core.withdraw_requests SET payout_ref=:ref WHERE id=:wid
     """), {"ref": legacy_ref, "wid": wid})
@@ -536,7 +538,7 @@ async def test_legacy_rekeyed_reservation_gets_read_only_network_review(db_sessi
          WHERE target_type='withdrawal' AND target_id=CAST(:wid AS text)
            AND action='WITHDRAWAL_PAYOUT_ATTEMPT_RESERVED'
     """), {"wid": str(wid), "details": json.dumps({"details":
-        f"payout_ref={legacy_ref}; sender_wallet={SENDER}; recipient={RECIPIENT}; amount=10"})})
+        f"payout_ref={legacy_ref}; sender_wallet={historical_sender}; recipient={RECIPIENT}; amount=10"})})
     await db_session.commit()
     before = await _state(db_session, wid)
     await db_session.rollback()
@@ -547,7 +549,7 @@ async def test_legacy_rekeyed_reservation_gets_read_only_network_review(db_sessi
     monkeypatch.setattr(service, "observe_legacy_payout_receiver", observation)
     result = await service.WithdrawalsService.reconcile_payout(db_session, withdrawal_id=wid)
     assert result["legacy_review"] and result["reserved"]
-    assert observation.await_args.kwargs["sender"] == SENDER
+    assert observation.await_args.kwargs["sender"] == historical_sender
     assert observation.await_args.kwargs["recipient"] == RECIPIENT
     assert observation.await_args.kwargs["amount_atomic"] == Decimal("1000000000")
     assert await _state(db_session, wid) == before
@@ -557,3 +559,31 @@ async def test_legacy_rekeyed_reservation_gets_read_only_network_review(db_sessi
     await db_session.rollback()
     await service.WithdrawalsService.reconcile_payout(db_session, withdrawal_id=wid)
     assert observation.await_count == 1
+
+
+async def test_legacy_self_payout_scan_is_read_only_but_modern_self_payout_rejected(monkeypatch):
+    from contextlib import asynccontextmanager
+    from types import SimpleNamespace
+    from app.integrations import ton_sdk_payout_receipt as receipt
+
+    master, wallet = "0:" + "12" * 32, "0:" + "34" * 32
+    reader = SimpleNamespace(jetton_wallet=AsyncMock(return_value={"fixture": True}),
+                             native_page=AsyncMock(return_value={"transactions": []}))
+
+    @asynccontextmanager
+    async def open_reader(*args, **kwargs):
+        yield reader
+
+    monkeypatch.setattr(receipt, "get_settings", lambda: SimpleNamespace(EFHC_JETTON_MASTER_ADDRESS=master))
+    monkeypatch.setattr(receipt, "jetton_wallet_observation", lambda *args, **kwargs: wallet)
+    monkeypatch.setattr(receipt, "open_provider_reader", open_reader)
+    args = dict(sender=RECIPIENT, recipient=RECIPIENT, amount_atomic=Decimal("1000000000"),
+                issued_at=100, now=200, budget=receipt.ProviderPassBudget.start())
+    result = await receipt.observe_legacy_payout_receiver(**args)
+    assert result == {"candidate_count": 0, "candidate_hashes": [], "indexed_window_complete": True,
+                      "absence_proven": False, "self_payout": True}
+    assert reader.jetton_wallet.await_count == 1
+    assert reader.native_page.await_count == 1
+    with pytest.raises(ValueError, match="self-payout"):
+        await receipt.resolve_reserved_payout_receiver_direct(**args, query_id=1)
+    assert reader.native_page.await_count == 1
