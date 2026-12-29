@@ -152,10 +152,6 @@ class DeleteItemIn(BaseModel):
     code: str = Field(..., min_length=1, max_length=64)
 
 
-class ForceFulfillOrderIn(BaseModel):
-    reason: str | None = Field(default=None, max_length=512)
-
-
 class NftRequestDecisionIn(BaseModel):
     decision: Literal["issued", "rejected"]
     reason: str = Field(..., min_length=1, max_length=512)

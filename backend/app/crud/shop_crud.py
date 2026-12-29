@@ -688,52 +688,6 @@ async def read_confirmed_order_analytics(db: AsyncSession):
     )
 
 
-async def lock_order_for_fulfillment(
-    db: AsyncSession, params: dict[str, Any]
-):
-    return await db.execute(
-        text(
-            """
-            SELECT id, global_id, type, status, quantity_efhc,
-                   tx_hash, extra
-              FROM efhc_core.shop_orders
-             WHERE id = :oid
-             FOR UPDATE
-            """
-        ),
-        params,
-    )
-
-
-async def read_settlement_timestamps(
-    db: AsyncSession, params: dict[str, Any]
-):
-    return await db.execute(
-        text(
-            "SELECT trusted_operation_at, server_first_seen_at "
-            "FROM efhc_core.tx_hash_locks "
-            "WHERE tx_hash = :tx_hash AND order_id = :order_id LIMIT 1"
-        ),
-        params,
-    )
-
-
-async def write_order_fulfillment_error(
-    db: AsyncSession, params: dict[str, Any]
-):
-    return await db.execute(
-        text(
-            
-                'UPDATE efhc_core.shop_orders SET status = :status, '
-                'payment_error_log = :message, fulfilled_at = '
-                'COALESCE(fulfilled_at, NOW()), updated_at = NOW() '
-                'WHERE id = :oid'
-            
-        ),
-        params,
-    )
-
-
 async def read_active_catalog(
     db: AsyncSession,
     *,

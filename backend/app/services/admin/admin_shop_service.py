@@ -155,25 +155,3 @@ async def admin_order_status_counters(
         dict[str, Any],
         await _shop.admin_order_status_counters(db),
     )
-
-
-async def admin_force_fulfill_order(
-    db: AsyncSession,
-    *,
-    order_id: int,
-    reason: str | None = None,
-    actor_global_id: int | None = None,
-    admin_id: int | None = None,
-    admin_role: str | None = None,
-) -> dict[str, Any]:
-    return cast(
-        dict[str, Any],
-        await _shop.admin_force_fulfill_order(
-            db,
-            order_id=int(order_id),
-            reason=reason,
-            actor_global_id=actor_global_id,
-            admin_id=admin_id,
-            admin_role=admin_role,
-        ),
-    )

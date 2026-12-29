@@ -13,6 +13,8 @@ test("Shop order action opens the existing protected Admin VIP NFT screen", () =
   const shop = read("pages/admin/shop.tsx");
   assert.match(shop, /<Button variant="secondary" href="\/admin\/vip-nft">Выдача NFT<\/Button>/);
   assert.doesNotMatch(shop, /setActiveTab\("nft"\)/);
+  assert.match(shop, /orderType\.includes\("NFT"\) && row\.status === "PAID_PENDING_MANUAL"/);
+  assert.doesNotMatch(shop, /forceFulfillOrder|Принудительно исполнить заказ|Завершить<\/Button>/);
   assert.match(read("pages/admin/vip-nft.tsx"), /AdminVipNftRequestsPanel/);
 });
 

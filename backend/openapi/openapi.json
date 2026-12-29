@@ -1427,35 +1427,6 @@
         "x-efhc-admin-route": true
       }
     },
-    "/admin/shop/orders/{order_id}/force-fulfill": {
-      "post": {
-        "tags": [
-          "admin:shop"
-        ],
-        "summary": "Admin force fulfill shop order",
-        "operationId": "admin_force_fulfill_shop_order",
-        "responses": {
-          "200": {
-            "description": "OK"
-          }
-        },
-        "x-efhc-ssot-handler": "admin_force_fulfill_shop_order",
-        "x-efhc-ssot-file": "backend/app/routes/admin_shop_routes.py",
-        "x-efhc-ssot-line": "272",
-        "x-efhc-generated-from": "backend route source static scan",
-        "parameters": [
-          {
-            "name": "order_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "x-efhc-admin-route": true
-      }
-    },
     "/admin/shop/vip-numbers/occupied": {
       "get": {
         "tags": [
@@ -8450,24 +8421,6 @@
           "detail"
         ],
         "title": "ExchangePreviewOut"
-      },
-      "ForceFulfillOrderIn": {
-        "properties": {
-          "reason": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 512
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Reason"
-          }
-        },
-        "type": "object",
-        "title": "ForceFulfillOrderIn"
       },
       "GenerationContinuation": {
         "properties": {

@@ -8,7 +8,6 @@ import { useRouter } from "next/router";
 import { AdminPage } from "../../components/admin/AdminPage";
 import { AdminCompactOperationList } from "../../components/admin/AdminCompactOperationList";
 import { AdminListExpandControl, useAdminListWindow } from "../../components/admin/AdminListWindow";
-import { AdminPromptModal } from "../../components/admin/AdminPromptModal";
 import { AdminSectionCard } from "../../components/admin/AdminSectionCard";
 import { AdminKpiCard } from "../../components/admin/AdminDashboardUiKit";
 import { AdminDecimalText } from "../../components/admin/AdminDecimalText";
@@ -26,7 +25,6 @@ import {
   ADMIN_SHOP_ORDERS_PATH,
   ADMIN_SHOP_ORDERS_STATUS_COUNTERS_PATH,
   ADMIN_SHOP_ORDERS_USER_GLOBAL_ID_PATH,
-  ADMIN_SHOP_ORDERS_ORDER_ID_FORCE_FULFILL_PATH,
   ADMIN_SHOP_ITEMS_PATH,
   ADMIN_SHOP_ORDER_ORDER_ID_PATH,
   ADMIN_SHOP_ITEMS_SET_PRICE_PATH,
@@ -249,8 +247,6 @@ export default function AdminShopPage() {
   const [message, setMessage] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [fulfillModalOpen, setFulfillModalOpen] = useState(false);
-  const [fulfillForm, setFulfillForm] = useState({ order_id: "", reason: "Ручное завершение подтверждённого заказа" });
   const [orderSearchInput, setOrderSearchInput] = useState("");
   const [appliedOrderSearch, setAppliedOrderSearch] = useState("");
 
@@ -329,30 +325,6 @@ export default function AdminShopPage() {
       setOrderCounters(res);
     } catch (e: any) {
       setMessage(adminUiErrorMessage(e, t));
-    }
-  }
-
-  async function forceFulfillOrder() {
-    setLoading(true);
-    setMessage(null);
-    try {
-      const orderId = dbIdFromApi(fulfillForm.order_id.trim());
-      await adminApiRequest(
-        adminPath(ADMIN_SHOP_ORDERS_ORDER_ID_FORCE_FULFILL_PATH, {
-          order_id: orderId,
-        }),
-        "POST",
-        {
-        body: { reason: fulfillForm.reason.trim() || "Ручное завершение подтверждённого заказа" },
-        idempotencyKey: newIdempotencyKey(),
-      });
-      setFulfillModalOpen(false);
-      await loadOrders();
-      await loadOrderCounters();
-    } catch (e: any) {
-      setMessage(adminUiErrorMessage(e, t));
-    } finally {
-      setLoading(false);
     }
   }
 
@@ -1073,22 +1045,9 @@ export default function AdminShopPage() {
                       amount: `${amount}${payment ? ` ${payment}` : ""}`,
                       subject: adminGlobalIdCaption(row.global_id),
                       time: formatUnknown(row.created_at || row.updated_at),
-                      action: orderType.includes("NFT") ? (
+                      action: orderType.includes("NFT") && row.status === "PAID_PENDING_MANUAL" ? (
                         <Button variant="secondary" href="/admin/vip-nft">Выдача NFT</Button>
-                      ) : (
-                        <Button
-                          variant="secondary"
-                          onClick={() => {
-                            setFulfillForm({
-                              order_id: orderId,
-                              reason: "Ручное завершение подтверждённого заказа",
-                            });
-                            setFulfillModalOpen(true);
-                          }}
-                        >
-                          Завершить
-                        </Button>
-                      ),
+                      ) : undefined,
                     };
                   })}
                 />
@@ -1115,24 +1074,6 @@ export default function AdminShopPage() {
         </div>
       ) : null}
 
-      <AdminPromptModal
-          centered
-        open={fulfillModalOpen}
-        title="Принудительно исполнить заказ"
-        submitLabel="Зачислить вручную"
-        busy={loading}
-        values={fulfillForm}
-        fields={[
-          { key: "order_id", label: "ID заказа" },
-          { key: "reason", label: "Причина" },
-        ]}
-        onChange={(key, value) => {
-          setFulfillForm((prev) => ({ ...prev, [key]: value }));
-        }}
-        onClose={() => setFulfillModalOpen(false)}
-        onSubmit={() => void forceFulfillOrder()}
-      />
- 
     </AdminPage>
   );
 }

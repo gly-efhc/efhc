@@ -26,7 +26,6 @@ from app.schemas.admin.admin_shop_api_schemas import (
     AdminShopItemOut,
     AdminShopItemUpsertIn,
     DeleteItemIn,
-    ForceFulfillOrderIn,
     NftRequestDecisionIn,
     SetItemStatusIn,
     SetPriceIn,
@@ -34,7 +33,6 @@ from app.schemas.admin.admin_shop_api_schemas import (
 from app.schemas.id_schemas import ApiLifetimeId
 from app.services.admin.admin_shop_service import (
     admin_delete_item,
-    admin_force_fulfill_order,
     admin_list_items,
     admin_list_orders,
     admin_order_status_counters,
@@ -167,38 +165,6 @@ async def admin_shop_order_status_counters(
         raise HTTPException(
             status_code=500,
             detail="ADMIN_ORDER_COUNTERS_UNAVAILABLE",
-        ) from None
-
-
-@router.post("/orders/{order_id}/force-fulfill")
-async def admin_force_fulfill_shop_order(
-    order_id: ApiLifetimeId,
-    payload: ForceFulfillOrderIn,
-    db: Annotated[AsyncSession, Depends(get_db)],
-    auth: Annotated[Any, Depends(require_admin_write)],
-) -> dict[str, Any]:
-    try:
-        return cast(
-            dict[str, Any],
-            await admin_force_fulfill_order(
-                db,
-                order_id=int(order_id),
-                reason=payload.reason,
-                actor_global_id=int(auth.global_id),
-                admin_id=int(auth.admin_id),
-                admin_role=str(auth.role),
-            ),
-        )
-    except ValueError as e:
-        status_code = 404 if str(e) == "ORDER_NOT_FOUND" else 409
-        raise HTTPException(
-            status_code=status_code, detail=str(e)
-        ) from e
-    except Exception:
-        logger.exception("force fulfill failed")
-        raise HTTPException(
-            status_code=500,
-            detail="ADMIN_FORCE_FULFILL_UNAVAILABLE",
         ) from None
 
 

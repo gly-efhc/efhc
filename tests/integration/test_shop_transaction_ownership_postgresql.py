@@ -268,3 +268,161 @@ async def test_vip_nft_decision_status_binding_has_one_postgresql_type(
             assert row["status"] == status
             assert (row["fulfilled_at"] is not None) == (status == "APPROVED")
             assert row["extra"]["nft_delivery"]["decision"] == "confirmed"
+
+async def test_retired_admin_order_fulfill_and_automatic_package(
+    db_clean,
+    integration_session_factory,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import hashlib
+    import time
+    from decimal import Decimal
+
+    from app.deps import VerifiedAdminPrincipal
+    from app.routes.admin_shop_routes import router as admin_shop_router
+    from app.services import (
+        shop_service, wallets_service, watcher_service,
+    )
+    from app.services.admin.admin_rbac import (
+        EFHC_SUPERADMIN_GLOBAL_ID,
+        AdminRole,
+    )
+    from fastapi import FastAPI
+    from httpx import ASGITransport, AsyncClient
+
+    sender = "0:" + "22" * 32
+    recipient = "0:" + "11" * 32
+    key = "fixture-auto-package-no-manual"
+
+    async def wallet_ok(*_args, **_kwargs):
+        return None
+
+    async def primary_wallets(*_args, **_kwargs):
+        return [SimpleNamespace(
+            wallet_address=sender, wallet_app="Tonkeeper",
+            is_primary=True, is_active=True, proof_verified=True,
+        )]
+
+    monkeypatch.setattr(deps, "require_wallet_connected", wallet_ok)
+    monkeypatch.setattr(
+        wallets_service, "list_wallets", primary_wallets,
+    )
+    monkeypatch.setattr(
+        shop_service.settings, "TON_MAIN_WALLET", recipient,
+    )
+    monkeypatch.setattr(watcher_service, "TON_MAIN_WALLET", recipient)
+    monkeypatch.setattr(
+        watcher_service,
+        "_dispatch_shop_notifications_after_settlement", wallet_ok,
+    )
+    async with integration_session_factory() as db:
+        gid = int((await db.execute(text(
+            "INSERT INTO efhc_core.users (main_balance, bonus_balance) "
+            "VALUES (100,10) RETURNING global_id"
+        ))).scalar_one())
+        for sku, quantity, price in (
+            ("EFHC_PACKAGE_10", 10, "1.00"),
+            ("EFHC_PACKAGE_CUSTOM", 1, "0.10"),
+        ):
+            await db.execute(text(
+                "INSERT INTO efhc_core.shop_items "
+                "(sku,title,quantity_efhc,is_active,extra,created_at,"
+                "updated_at) VALUES (:sku,:sku,:qty,TRUE,"
+                "CAST(:extra AS jsonb),NOW(),NOW())"
+            ), {
+                "sku": sku, "qty": quantity,
+                "extra": (
+                    '{"item_type":"EFHC_PACKAGE","status":"live",'
+                    '"price_ton":"' + price + '",'
+                    '"pay_currencies":["TON"]}'
+                ),
+            })
+        await db.commit()
+        created = await shop_routes.create_order_external(
+            SimpleNamespace(state=SimpleNamespace()),
+            ShopOrderExternalIn(
+                sku="EFHC_PACKAGE_10", quantity=1, pay_method="TON",
+            ),
+            db=db, owner=SimpleNamespace(global_id=gid),
+            idempotency_key=key, svc=ShopFacade(db),
+        )
+        order_id = int(created.order["id"])
+        memo = created.pay["memo"]
+
+        app = FastAPI()
+        app.include_router(admin_shop_router)
+
+        async def admin():
+            return VerifiedAdminPrincipal(
+                global_id=EFHC_SUPERADMIN_GLOBAL_ID, admin_id=1,
+                role=AdminRole.SUPERADMIN, is_admin=True,
+                auth_source="fixture",
+            )
+
+        async def get_fixture_db():
+            return db
+
+        app.dependency_overrides[deps.get_db] = get_fixture_db
+        app.dependency_overrides[deps.require_admin] = admin
+        app.dependency_overrides[deps.require_admin_write] = admin
+
+        async def snapshot():
+            row = (await db.execute(text(
+                "SELECT o.status, o.paid_at, u.main_balance,"
+                "u.bonus_balance FROM efhc_core.shop_orders o "
+                "JOIN efhc_core.users u ON o.global_id=u.global_id "
+                "WHERE o.id=:oid"
+            ), {"oid": order_id})).one()
+            ledger = (await db.execute(text(
+                "SELECT direction, global_id, system_entity, amount, "
+                "reason FROM efhc_core.efhc_transfers_log "
+                "ORDER BY id"
+            ))).all()
+            return tuple(row), [tuple(entry) for entry in ledger]
+
+        before = await snapshot()
+        assert before[0] == ("PENDING", None, 100, 10)
+        async with AsyncClient(
+            transport=ASGITransport(app=app), base_url="http://test"
+        ) as client:
+            endpoint = f"/admin/shop/orders/{order_id}/force-fulfill"
+            for _ in range(2):
+                rejected = await client.post(
+                    endpoint, json={"reason": "fixture"},
+                    headers={"Idempotency-Key": "retired-order-test"},
+                )
+                assert rejected.status_code in (404, 405)
+            assert await snapshot() == before
+
+            incoming = watcher_service.IncomingTx(
+                tx_hash=hashlib.sha256(key.encode()).hexdigest(),
+                from_address=sender, to_address=recipient,
+                amount=Decimal("1"), memo=memo, utime=int(time.time()),
+                asset="TON", jetton_master="",
+                amount_asset=Decimal("0"),
+            )
+            result = await watcher_service.process_incoming_tx(
+                db, incoming,
+            )
+            await db.commit()
+            assert result == watcher_service.STATUS_PAID_AUTO
+            paid = await snapshot()
+            assert paid[0][0] == "PAID_AUTO"
+            assert paid[0][1] is not None
+            assert paid[0][2:] == (110, 10)
+            credits = paid[1][len(before[1]):]
+            assert len(credits) == 2
+            assert ("credit", gid, None, 10,
+                    "shop_external_efhc_confirm") in credits
+            assert ("debit", None, "BANK_EFHC", 10,
+                    "mirror:shop_external_efhc_confirm") in credits
+
+            await watcher_service.process_incoming_tx(db, incoming)
+            await db.commit()
+            repeated = await client.post(
+                endpoint, json={"reason": "fixture"},
+                headers={"Idempotency-Key": "retired-order-test"},
+            )
+            assert repeated.status_code in (404, 405)
+            assert await snapshot() == paid
+
