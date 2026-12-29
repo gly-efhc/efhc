@@ -1,5 +1,5 @@
 """Operator-only DEMO control plane; does not create or migrate tables."""
-from __future__ import annotations
+# Eager annotations bind the per-controller DB dependency in _register.
 
 import hashlib
 import secrets
