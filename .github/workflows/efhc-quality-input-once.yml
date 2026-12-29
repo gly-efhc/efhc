@@ -1,0 +1,34 @@
+name: EFHC isolated quality correction input
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/workflows/efhc-quality-input-once.yml"
+permissions:
+  contents: read
+jobs:
+  materialize:
+    if: github.head_ref == 'work/quality-correction-materialize-2026-12-29'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: d0a70b6871b3c135ed806dde9b4d5b0d3c501bc6
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - name: Materialize exact public source and wheel-only qualified dependencies
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/efhc-quality-input"
+          mkdir -p "$out/wheels"
+          git archive --format=tar.gz HEAD backend tests pyproject.toml requirements-dev.txt requirements-test.txt requirements.txt pytest.ini > "$out/source.tar.gz"
+          python -m pip --isolated download --only-binary=:all: -r backend/requirements.lock -r requirements-test.txt ruff==0.17.8 mypy==2.5.0 -d "$out/wheels"
+          (cd "$out"; sha256sum source.tar.gz wheels/* > SHA256SUMS)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: efhc-quality-input
+          path: ${{ runner.temp }}/efhc-quality-input
+          retention-days: 3
