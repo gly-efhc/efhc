@@ -185,13 +185,15 @@ class AdminNotifier:
         event: str,
         message: str,
     ) -> None:
-        """Доставить Telegram-уведомление только после DB commit.
-
-        Денежные сервисы сначала сохраняют ``admin_notifications`` как
-        outbox-запись в той же DB transaction, что и money+audit. Сетевой
-        Telegram вызов выполняется уже после commit и не может откатить или
-        скрыть финансовую операцию.
-        """
+        (
+            'Доставить Telegram-уведомление только после DB commit.\n\n'
+            '        Денежные сервисы сначала сохраняют '
+            '``admin_notifications`` как\n        outbox-запись в той '
+            'же DB transaction, что и money+audit. Сетевой\n        '
+            'Telegram вызов выполняется уже после commit и не может '
+            'откатить или\n        скрыть финансовую операцию.\n       '
+            ' '
+        )
 
         await _send_telegram_message(
             f"🔔 {event}\n{message}\nNID: {int(notification_id)}"

@@ -335,7 +335,10 @@ async def admin_reorder_support_links(
 async def admin_delete_hub_link(
     db: AsyncSession, *, link_id: int
 ) -> None:
-    """Remove only a non-system Hub link. A missing link is already absent."""
+    (
+        'Remove only a non-system Hub link. A missing link is already '
+        'absent.'
+    )
     link = await get_hub_link_by_id(
         db, link_id=link_id, for_update=True
     )

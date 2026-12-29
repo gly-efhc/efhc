@@ -1,8 +1,9 @@
-"""Read-only adapters for the shared server-side native Admin export.
-
-These use existing domain read services and bounded pages; no browser rows,
-arbitrary SQL, extra public fields, or writes are accepted.
-"""
+(
+    'Read-only adapters for the shared server-side native Admin '
+    'export.\n\nThese use existing domain read services and bounded '
+    'pages; no browser rows,\narbitrary SQL, extra public fields, or '
+    'writes are accepted.\n'
+)
 
 from __future__ import annotations
 
