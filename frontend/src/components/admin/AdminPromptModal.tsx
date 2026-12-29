@@ -24,6 +24,7 @@ export function AdminPromptModal(props: {
   onClose: () => void;
   onSubmit: () => void;
   dataAdminPromptMarker?: string;
+  centered?: boolean;
 }) {
   const t = useT();
   return (
@@ -32,6 +33,7 @@ export function AdminPromptModal(props: {
       onClose={props.onClose}
       closeDisabled={props.busy}
       title={props.title}
+      surface={props.centered ? "admin-centered" : undefined}
     >
       <div
         className="grid gap-3"

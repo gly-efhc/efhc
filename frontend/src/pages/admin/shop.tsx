@@ -1116,6 +1116,7 @@ export default function AdminShopPage() {
       ) : null}
 
       <AdminPromptModal
+          centered
         open={fulfillModalOpen}
         title="Принудительно исполнить заказ"
         submitLabel="Зачислить вручную"

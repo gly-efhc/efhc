@@ -196,10 +196,11 @@ function providerLabel(provider: ProviderRow): string {
 function taskProviderOptions(providers: ProviderRow[]) {
   return providers.filter(provider => provider.code !== "builtin_timer").map(provider => {
     const pending = ["PENDING_RUNTIME_INTEGRATION", "CABINET_CONTRACT_REQUIRED"].includes(provider.contract_status || "");
+    const connected = Boolean(provider.is_configured) && !pending;
     return {
       code: provider.code,
-      label: `${providerLabel(provider)} — ${provider.is_configured && !pending ? "подключён" : "не подключён"}`,
-      disabled: pending,
+      label: `${providerLabel(provider)} — ${connected ? "подключён" : "не подключён"}`,
+      disabled: !connected,
     };
   });
 }
@@ -412,7 +413,7 @@ export function AdminTasksEditorPanel(props: Props) {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 min-w-0" data-admin-task-template-fields>
           <label className="grid min-w-0 gap-1 sm:col-span-2">
             <span>Тип задания</span>
-            <AdminThemedSelect aria-label="Тип задания"
+            <AdminThemedSelect aria-label="Тип задания" blurBackdrop
               className={fieldClass()}
               value={form.templateId}
               onChange={(event) => changeTemplate(event.target.value as TaskTemplateId)}

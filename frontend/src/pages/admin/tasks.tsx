@@ -356,7 +356,7 @@ export default function AdminTasksPage() {
         </section>
       </div>
 
-      <Modal open={editorMode !== null} onClose={closeEditor} closeDisabled={saving} title={editorMode === "create" ? "Новое задание" : "Изменить задание"}>
+      <Modal open={editorMode !== null} onClose={closeEditor} closeDisabled={saving} title={editorMode === "create" ? "Новое задание" : "Изменить задание"} surface={editorMode === "create" ? "admin-task-create" : "admin-centered"}>
         {editorMode ? <div data-admin-primitive="modal" data-admin-task-editor-portal="true" data-admin-task-editor-mode={editorMode}>
           <AdminTasksEditorPanel
             key={`${editorMode}-${String(selectedTask?.id ?? "new")}`}

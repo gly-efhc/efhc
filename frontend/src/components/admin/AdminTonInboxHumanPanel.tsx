@@ -400,7 +400,7 @@ export function AdminTonInboxHumanPanel({ refreshRevision = 0 }: { refreshRevisi
         Обновить входящие GRAM
       </Button>
       {!reconcileOpen && reconcileMessage ? <p className="text-sm" role={reconcileMessage.ok ? "status" : "alert"} data-admin-feedback={reconcileMessage.ok ? "notice" : "error"}>{reconcileMessage.text}</p> : null}
-      <Modal open={reconcileOpen} title="Обновить входящие GRAM" closeDisabled={reconcileBusy}
+      <Modal surface="admin-centered" open={reconcileOpen} title="Обновить входящие GRAM" closeDisabled={reconcileBusy}
         onClose={() => { if (!reconcileInFlight.current) setReconcileOpen(false); }}>
         <div className="grid gap-3 min-w-0" data-admin-primitive="modal" data-admin-gram-reconcile>
           <label className="grid gap-1">

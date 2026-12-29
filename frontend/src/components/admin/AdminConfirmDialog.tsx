@@ -38,7 +38,7 @@ export function AdminConfirmContent(props: ConfirmContentProps) {
 
 export function AdminConfirmDialog(props: ConfirmContentProps & { open: boolean; title: string }) {
   return (
-    <Modal open={props.open} title={props.title} closeDisabled={props.busy} onClose={props.onCancel}>
+    <Modal surface="admin-centered" open={props.open} title={props.title} closeDisabled={props.busy} onClose={props.onCancel}>
       <AdminConfirmContent description={props.description} confirmLabel={props.confirmLabel} busy={props.busy} onCancel={props.onCancel} onConfirm={props.onConfirm} />
     </Modal>
   );

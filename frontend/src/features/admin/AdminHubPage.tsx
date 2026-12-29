@@ -289,6 +289,7 @@ export default function AdminHubPage() {
       </div>
 
       <Modal
+        surface="admin-centered"
         open={mode !== null}
         onClose={() => { if (!busy) { setRemovePending(null); setMode(null); } }}
         closeDisabled={busy}

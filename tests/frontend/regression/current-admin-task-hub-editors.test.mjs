@@ -48,7 +48,9 @@ test("only the five exact legacy tasks recover their canonical form, with safe p
   assert.equal(result[0].label,"adsgram — подключён");
   assert.equal(result[1].label,"monetag — не подключён");
   assert.equal(result[2].label,"adexium — не подключён");
-  assert.deepEqual(result.map(p=>p.disabled),[false,false,false,true,true,true,true]);
+  assert.deepEqual(result.map(p=>p.disabled),[false,true,true,true,true,true,true]);
+  const connected = JSON.parse(JSON.stringify(taskProviderOptions(rows.map(p=>({...p,is_configured:true})))));
+  assert.deepEqual(connected.map(p=>p.disabled),[false,false,false,true,true,true,true]);
   assert.match(editor,/taskProviders.map\(\(provider\) =>/);
   assert.match(editor,/disabled=\{provider.disabled\}/);
   assert.match(editor,/form.adPrimaryProvider && !taskProviders.some/);
@@ -168,15 +170,44 @@ test("Admin Tasks card opens the existing editor while its separate menu retains
   assert.match(page, /<Modal open=\{editorMode !== null\} onClose=\{closeEditor\}/);
 });
 
-test("Admin task create window is centered and only provider selection blurs its background",()=>{
+test("Admin task create and the explicit type and provider pickers are centered, framed and blurred",()=>{
  const page=read("frontend/src/pages/admin/tasks.tsx"),editor=read("frontend/src/components/admin/AdminTasksEditorPanel.tsx");
  const select=read("frontend/src/components/admin/AdminThemedSelect.tsx"),css=read("frontend/src/styles/admin-primitives.css");
  assert.match(page,/data-admin-task-editor-mode=\{editorMode\}/);
  assert.match(editor,/<AdminThemedSelect aria-label="Рекламный сервис" blurBackdrop/);
+ assert.match(editor,/<AdminThemedSelect aria-label="Тип задания" blurBackdrop/);
+ assert.match(page,/surface=\{editorMode === "create" \? "admin-task-create" : "admin-centered"\}/);
  assert.match(select,/blurBackdrop\?: boolean/);
  assert.match(select,/data-admin-select-blur=\{props.blurBackdrop \? "true" : undefined\}/);
  const create=css.split('.efhc-modal-overlay:has([data-admin-task-editor-mode="create"]) {')[1]?.split("}")[0];
- assert.ok(create);assert.match(create,/align-items:center;/);
+ assert.ok(create);assert.match(create,/align-items:center;/);assert.match(create,/backdrop-filter:blur\(8px\)/);
+ assert.match(css,/\[data-modal-surface="admin-task-create"\] > .efhc-modal-sheet \{\s*border:1px solid var\(--efhc-admin-canon-border-strong\)!important;/);
+ assert.match(select,/disabled=\{option.disabled\}/);
+ assert.match(css,/\.efhc-admin-themed-select-option:disabled \{opacity:\.5;\}/);
  const blur=css.split('.efhc-modal-overlay[data-modal-surface="admin-select"]:has([data-admin-select-blur="true"]) {')[1]?.split("}")[0];
  assert.ok(blur);assert.match(blur,/backdrop-filter:blur\(8px\)/);
+});
+
+test("Centered modal layouts never start a drag while bottom sheets keep their existing behavior",()=>{
+ const modal=read("frontend/src/components/ui/Modal.tsx");
+ const source=modal.match(/function modalOverlayIsCentered\([\s\S]*?\n}/)[0];
+ for (const [style,expected] of [[{display:"flex",flexDirection:"row",alignItems:"center",justifyContent:"center"},true],[{display:"flex",flexDirection:"row",alignItems:"flex-end",justifyContent:"center"},false],[{display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"safe center"},true],[{display:"grid",flexDirection:"row",alignItems:"center",justifyContent:"normal"},true]]) {
+   const centered=runInNewContext(stripTypeScriptTypes(source)+"\nmodalOverlayIsCentered;",{window:{getComputedStyle:()=>style}});
+   assert.equal(centered({}),expected);
+   assert.equal(centered(null),false);
+ }
+ assert.match(modal,/const onDragStart[\s\S]*?if \(modalOverlayIsCentered\(overlayRef.current\)\) return;/);
+ assert.match(modal,/const onDragMove[\s\S]*?if \(modalOverlayIsCentered\(overlayRef.current\)\) \{[\s\S]*?sheet.style.transform = "";/);
+});
+
+test("Only approved additional Admin dialogs opt into fixed central placement",()=>{
+ const targets=[["frontend/src/features/admin/AdminHubPage.tsx",/<Modal\s+surface="admin-centered"\s+open=\{mode !== null\}/],["frontend/src/pages/admin/panels.tsx",/<Modal surface="admin-centered" open=\{Boolean\(decision\)\}/],["frontend/src/components/admin/AdminConfirmDialog.tsx",/<Modal surface="admin-centered" open=\{props.open\}/],["frontend/src/components/admin/AdminTonInboxHumanPanel.tsx",/<Modal surface="admin-centered" open=\{reconcileOpen\}/],["frontend/src/pages/admin/shop.tsx",/<AdminPromptModal\s+centered\b/],["frontend/src/components/admin/AdminPromptModal.tsx",/surface=\{props.centered \? "admin-centered" : undefined\}/]];
+ for(const [path,pattern] of targets)assert.match(read(path),pattern,path);
+ const css=read("frontend/src/styles/admin-primitives.css");
+ const rule=css.split('.efhc-modal-overlay[data-modal-surface="admin-centered"] {')[1]?.split("}")[0];
+ assert.ok(rule);assert.match(rule,/align-items:center!important/);assert.doesNotMatch(rule,/backdrop-filter/);
+ const sheet=css.split('.efhc-modal-overlay[data-modal-surface="admin-centered"] > .efhc-modal-sheet {')[1]?.split("}")[0];
+ assert.match(sheet,/transform:none!important/);
+ assert.doesNotMatch(read("frontend/src/pages/admin/api-workbench.tsx"),/surface="admin-centered"/);
+ assert.doesNotMatch(read("frontend/src/components/Layout.tsx"),/surface="admin-centered"/);
 });

@@ -22,7 +22,7 @@ test("One Bank modal preserves confirmation, session and actual Mint/Burn reques
   assert.match(source, /isAdminSessionCurrent\(session\) && cachedAdminView\(owner\) === "allowed"/);
   assert.match(source, /busyRef.current \|\| !ready \|\| !mode \|\| !current\(\)/);
   assert.match(source, /ADMIN_BANK_MINT_PATH : ADMIN_BANK_BURN_PATH/);
-  assert.match(source, /ensureAdminBankMutationRequest\(\{ amount, reason: reason.trim\(\) \}\)/);
+  assert.match(source, /ensureAdminBankMutationRequest\(\{ amount, reason: mode === "mint" \? MINT_DEFAULT_REASON : reason.trim\(\) \}\)/);
   assert.match(source, /"POST", \{ idempotencyKey, body, beforeSend: current \}/);
   assert.match(source, /if \(!result.ok\) throw/);
   // Qualified copy and the actual confirmation gate are operation-specific.
@@ -69,6 +69,7 @@ test("One Bank modal preserves confirmation, session and actual Mint/Burn reques
         busyRef:{current:false}, ready:true, mode, current:()=>allowed,
         setBusy:()=>{}, setError:()=>{},
         amount:"5000000.00000000", reason:"  Корректировка  ", idempotencyKey,
+        MINT_DEFAULT_REASON:"Плановая эмиссия EFHC",
         ADMIN_BANK_MINT_PATH:"/admin/bank/mint", ADMIN_BANK_BURN_PATH:"/admin/bank/burn",
         ensureAdminBankMutationRequest:validate,
         adminApiRequest:async(path,method,options)=>{
@@ -88,10 +89,23 @@ test("One Bank modal preserves confirmation, session and actual Mint/Burn reques
       assert.equal(options.body.idempotency_key,options.idempotencyKey);
       assert.equal(options.idempotencyKey,idempotencyKey);
       assert.equal(options.body.amount,"5000000.00000000");
-      assert.equal(options.body.reason,"Корректировка");
+      assert.equal(options.body.reason,mode==="mint"?"Плановая эмиссия EFHC":"Корректировка");
       assert.equal(options.beforeSend(),true);
       allowed = false;
       assert.equal(options.beforeSend(),false);
     }
   }
+});
+
+test("Bank and planned Mint use one fixed centered themed modal with a static reason", () => {
+  const source = read("components/admin/AdminBankFunctionsModal.tsx");
+  const modal = read("components/ui/Modal.tsx");
+  const css = read("styles/admin-primitives.css");
+  assert.ok(source.includes('surface={mode === "burn" ? undefined : "admin-bank-functions"}'));
+  assert.ok(source.includes('data-admin-bank-mint-amount={mode === "mint" ? "true" : undefined}'));
+  assert.ok(source.includes('<span data-admin-bank-mint-reason="true">{MINT_DEFAULT_REASON}</span>'));
+  assert.ok(modal.includes('if (props.surface === "admin-bank-functions") return;'));
+  assert.ok(modal.includes('if (props.surface === "admin-bank-functions") reset();'));
+  const scoped = css.split("/* ADM-02: center and fix Bank functions")[1].split("/* ADM-06:")[0];
+  for (const rule of ["align-items:center!important", "backdrop-filter:blur(8px)", "border:1px solid var(--efhc-admin-canon-border-strong)!important", "transform:none!important", 'input.efhc-input[data-admin-bank-mint-amount="true"]']) assert.ok(scoped.includes(rule), rule);
 });
