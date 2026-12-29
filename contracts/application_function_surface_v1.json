@@ -4,7 +4,7 @@
   "cycle": 1842,
   "purpose": "Fail-closed контроль публичных, операционных, фоновых, Admin и compatibility capabilities; следующий GitHub CI должен выявлять их случайное удаление без исполнения production-модулей.",
   "identity_canon": "provider + subject -> global_id -> business runtime",
-  "openapi_path_count": 172,
+  "openapi_path_count": 169,
   "required_openapi_paths": [
     "/admin/access",
     "/admin/ads/dashboard",
@@ -43,8 +43,6 @@
     "/admin/observability/timeseries",
     "/admin/panels/",
     "/admin/panels/{panel_id}",
-    "/admin/panels/{panel_id}/activate",
-    "/admin/panels/{panel_id}/deactivate",
     "/admin/referrals/summary",
     "/admin/reports/bank",
     "/admin/reports/deposits",
@@ -81,7 +79,6 @@
     "/admin/users/{global_id}",
     "/admin/users/{global_id}/active",
     "/admin/users/{global_id}/history",
-    "/admin/users/{global_id}/panels/activate",
     "/admin/users/{global_id}/vip",
     "/admin/users/{global_id}/vip/check",
     "/admin/users/{global_id}/wallet/reset",
@@ -251,7 +248,6 @@
     "backend/app/services/admin/admin_bonus_service.py",
     "backend/app/services/admin/admin_log_export_service.py",
     "backend/app/services/admin/admin_notifications.py",
-    "backend/app/services/admin/admin_panel_protective_service.py",
     "backend/app/services/admin/admin_panels_service.py",
     "backend/app/services/admin/admin_vip_nft_service.py",
     "backend/app/services/ads/ad_manager.py",
@@ -375,11 +371,7 @@
     ],
     "backend/app/domain/panels_rules.py": [
       "PANEL_PRICE_D8",
-      "PROTECTIVELY_VOIDED_META_KEY",
-      "ProtectiveVoidAmounts",
-      "allocate_panel_payment_splits",
-      "calculate_protective_refund_split",
-      "calculate_protective_void_amounts"
+      "allocate_panel_payment_splits"
     ],
     "backend/app/init.py": [
       "create_app"
@@ -431,7 +423,6 @@
       "admin_vip_nft_requests"
     ],
     "backend/app/routes/admin_users_routes.py": [
-      "admin_users_activate_paid_panel",
       "admin_users_check_all_vip_nft",
       "admin_users_check_vip_nft",
       "admin_users_get",
@@ -529,8 +520,7 @@
       "AdminService.restore_settings_from_snapshot",
       "AdminService.rollback_bank_user_tx",
       "AdminService.set_setting",
-      "AdminService.snapshot_settings_daily",
-      "AdminService.toggle_user_panel"
+      "AdminService.snapshot_settings_daily"
     ],
     "backend/app/services/admin/admin_log_export_service.py": [
       "export_headers",
@@ -540,15 +530,7 @@
       "AdminNotifier.notify_generic",
       "AdminNotifier.send_telegram_after_commit"
     ],
-    "backend/app/services/admin/admin_panel_protective_service.py": [
-      "PanelProtectiveError",
-      "ProtectivePanelResult",
-      "protectively_deactivate_panel_nocommit",
-      "reactivate_dead_panel_nocommit"
-    ],
     "backend/app/services/admin/admin_panels_service.py": [
-      "AdminPanelsService.set_panel_active",
-      "AdminPanelsService.toggle_panel",
       "PanelBrief"
     ],
     "backend/app/services/admin/admin_rbac.py": [
@@ -859,7 +841,7 @@
     "Не заменяет runtime/integration/CI проверки.",
     "Не разрешает возвращать tg_id как business owner или transition-only migration infrastructure."
   ],
-  "openapi_operation_count": 178,
+  "openapi_operation_count": 175,
   "required_openapi_operations": [
     "DELETE /admin/tasks/{task_id}",
     "DELETE /wallets/{wallet_id}",
@@ -962,8 +944,6 @@
     "GET /withdraw/list",
     "GET /withdraw/list/me",
     "GET /withdraw/{request_id}",
-    "PATCH /admin/panels/{panel_id}/activate",
-    "PATCH /admin/panels/{panel_id}/deactivate",
     "PATCH /admin/tasks/{task_id}",
     "PATCH /admin/users/{global_id}/active",
     "PATCH /admin/users/{global_id}/vip",
@@ -995,7 +975,6 @@
     "POST /admin/ton/reconcile",
     "POST /admin/transfer",
     "POST /admin/users/vip/check-all",
-    "POST /admin/users/{global_id}/panels/activate",
     "POST /admin/users/{global_id}/vip/check",
     "POST /admin/users/{global_id}/wallet/reset",
     "POST /admin/withdrawals/repair-consistency",
@@ -1190,26 +1169,16 @@
       "`/ranks/top/me?${params.toString()}`"
     ],
     "backend/app/routes/admin_users_routes.py": [
-      "\"/{global_id}/panels/activate\"",
-      "panels_service.activate_panel("
+      "admin_users_get",
+      "admin_users_history"
     ],
     "backend/app/services/admin/admin_panels_service.py": [
-      "FreePanelActivationForbidden",
-      "Повторная Admin-активация разрешена только для мёртвой Панели.",
-      "protectively_deactivate_panel_nocommit",
-      "reactivate_dead_panel_nocommit"
-    ],
-    "backend/app/services/admin/admin_panel_protective_service.py": [
-      "U=min(G,A)",
-      "panel_protective_refund",
-      "PROTECTIVELY_VOIDED_META_KEY",
-      "checkpoint_user_energy_nocommit",
-      "spend_user_to_bank_bonus_then__main__nocommit"
+      "list_user_panels",
+      "panels_health_snapshot"
     ],
     "frontend/src/pages/admin/panels.tsx": [
-      "protectively_voided",
-      "Защитно деактивировать",
-      "Повторно активировать",
+      "data-admin-panel-search-card",
+      "Global ID",
       "1000000",
       "value=\"all\""
     ],
@@ -1240,8 +1209,8 @@
     "STUBBED_DUPLICATE": "Compatibility route сохранён, но дублирующая реализация отключена прямым решением пользователя; заглушка обязана объяснять причину и replacement.",
     "UI_CONNECTED_EXTERNAL_SHOP": "Frontend/внешняя HTML-витрина имеет прямую интеграцию с capability."
   },
-  "critical_registered_python_symbol_count": 377,
-  "critical_registered_python_module_count": 72,
+  "critical_registered_python_symbol_count": 365,
+  "critical_registered_python_module_count": 71,
   "frontend_authority": "INTEGRATED_FRONTEND_SOURCE",
   "frontend_merge_policy": "FRONTEND_OWNER_AUTHORITY__LATEST_OWNER_CANON_OVERLAYS__RECONCILIATION_HANDOFF_REQUIRED",
   "frontend_source_releases": {
@@ -1269,5 +1238,5 @@
     "POST /hub/browser-shop-create-intent",
     "POST /tg/webhook"
   ],
-  "mounted_http_operation_count": 184
+  "mounted_http_operation_count": 181
 }

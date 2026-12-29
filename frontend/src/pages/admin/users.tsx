@@ -34,7 +34,6 @@ import {
   adminPath,
   ADMIN_USERS_GLOBAL_ID_HISTORY_PATH,
   ADMIN_USERS_GLOBAL_ID_PATH,
-  ADMIN_USERS_GLOBAL_ID_PANELS_ACTIVATE_PATH,
   ADMIN_USERS_RESOLVE_PROVIDER_PATH,
   ADMIN_TRANSFER_PATH,
 } from "../../lib/api/generated/adminSeams";
@@ -79,7 +78,6 @@ type TransferState = {
 };
 
 const ADMIN_USERS_LAST_GLOBAL_ID_KEY = "efhc:admin:users:last-global-id";
-const PANEL_PRICE_EFHC = "100.00000000";
 
 function normalAmount(value: string): string {
   return value.trim().replace(",", ".");
@@ -141,8 +139,8 @@ function AdminUsersContent({ adminOwner }: { adminOwner: GlobalId | null }) {
   const [notice, setNotice] = useState("");
   const [transferConfirmed, setTransferConfirmed] = useState(false);
   const [transferIdempotencyKey, setTransferIdempotencyKey] = useState("");
-  const [panelConfirmed, setPanelConfirmed] = useState(false);
-  const [panelIdempotencyKey, setPanelIdempotencyKey] = useState("");
+
+
   const [historyItems, setHistoryItems] = useState<ProfileHistoryItem[]>([]);
   const [historyCursor, setHistoryCursor] = useState<string | null>(null);
   const [historyLoading, setHistoryLoading] = useState(false);
@@ -212,8 +210,8 @@ function AdminUsersContent({ adminOwner }: { adminOwner: GlobalId | null }) {
     setHistoryError(null);
     setTransferConfirmed(false);
     setTransferIdempotencyKey("");
-    setPanelConfirmed(false);
-    setPanelIdempotencyKey("");
+
+
     return generation;
   }
 
@@ -250,8 +248,8 @@ function AdminUsersContent({ adminOwner }: { adminOwner: GlobalId | null }) {
       if (readMode === "live") rememberUser(data.global_id, session);
       setTransferConfirmed(false);
       setTransferIdempotencyKey("");
-      setPanelConfirmed(false);
-      setPanelIdempotencyKey("");
+
+
       setHistoryItems([]);
       setHistoryCursor(null);
       historyRequestGeneration.current++;
@@ -388,8 +386,8 @@ function AdminUsersContent({ adminOwner }: { adminOwner: GlobalId | null }) {
     setNotice("");
     setTransferConfirmed(false);
     setTransferIdempotencyKey("");
-    setPanelConfirmed(false);
-    setPanelIdempotencyKey("");
+
+
     setHistoryItems([]);
     setHistoryCursor(null);
     historyRequestGeneration.current++;
@@ -429,17 +427,6 @@ function AdminUsersContent({ adminOwner }: { adminOwner: GlobalId | null }) {
     }
   }, [normalizedAmount, selected, transfer.balance, transfer.direction]);
 
-  const panelPreview = useMemo(() => {
-    if (!balances) return null;
-    const before = toScaledBigintDown(balances.total, 8);
-    const cost = toScaledBigintDown(PANEL_PRICE_EFHC, 8);
-    return {
-      before: fromScaledBigint(before, 8),
-      after: fromScaledBigint(before - cost, 8),
-      valid: before >= cost,
-    };
-  }, [balances]);
-
   const selectionConfirmed = Boolean(selected && globalId === String(selected.global_id) && !loading && !providerLoading);
   const canTransfer = Boolean(
     selected && selectionConfirmed &&
@@ -471,42 +458,6 @@ function AdminUsersContent({ adminOwner }: { adminOwner: GlobalId | null }) {
       const message = transfer.direction === "credit"
         ? `${formatD8ToHuman(normalizedAmount)} ${transfer.balance === "bonus" ? "EFHCb" : "EFHCm"} переведено`
         : `${formatD8ToHuman(normalizedAmount)} ${transfer.balance === "bonus" ? "EFHCb" : "EFHCm"} списано`;
-      if (selectionGeneration === userRequestGeneration.current && inputOwner.current === String(owner)) {
-        const refresh = loadUser(String(owner));
-        const refreshGeneration = userRequestGeneration.current;
-        await refresh;
-        showNotice(refreshGeneration === userRequestGeneration.current ? message : `${message} · Global ID ${owner}`);
-      } else {
-        showNotice(`${message} · Global ID ${owner}`);
-      }
-    } catch (e: unknown) {
-      if (selectionGeneration === userRequestGeneration.current && inputOwner.current === String(owner)) setUiError(adminUiErrorMessage(e, t));
-      else showNotice(`${adminUiErrorMessage(e, t)} · Global ID ${owner}`);
-    } finally {
-      actionInFlight.current = false;
-      setBusyAction("");
-    }
-  }
-
-  async function activatePaidPanel() {
-    if (!selected || !panelConfirmed || !panelPreview?.valid || !selectionConfirmed || userSelectionPending.current || actionInFlight.current || confirmedOwner.current !== selected.global_id || inputOwner.current !== String(selected.global_id)) return;
-    actionInFlight.current = true;
-    const selectionGeneration = userRequestGeneration.current;
-    const owner = selected.global_id;
-    setBusyAction("panel");
-    setUiError("");
-    try {
-      const idem = panelIdempotencyKey || newIdempotencyKey();
-      if (!panelIdempotencyKey) setPanelIdempotencyKey(idem);
-      await adminApiRequest(
-        adminPath(
-          ADMIN_USERS_GLOBAL_ID_PANELS_ACTIVATE_PATH,
-          { global_id: selected.global_id },
-        ),
-        "POST",
-        { idempotencyKey: idem, body: {} },
-      );
-      const message = "Панель активирована";
       if (selectionGeneration === userRequestGeneration.current && inputOwner.current === String(owner)) {
         const refresh = loadUser(String(owner));
         const refreshGeneration = userRequestGeneration.current;
@@ -618,8 +569,8 @@ function AdminUsersContent({ adminOwner }: { adminOwner: GlobalId | null }) {
               if (value !== String(confirmedOwner.current || "")) {
                 setTransferConfirmed(false);
                 setTransferIdempotencyKey("");
-                setPanelConfirmed(false);
-                setPanelIdempotencyKey("");
+
+
               }
             }}
             onKeyDown={(e) => {
@@ -813,42 +764,6 @@ function AdminUsersContent({ adminOwner }: { adminOwner: GlobalId | null }) {
             </Button>
           </SectionCard>
 
-          <SectionCard title="Активировать панель" eam="EAM-ADMIN-010">
-            <div className="efhc-admin-user-data-grid grid gap-2">
-              <div className="flex items-center justify-between gap-3">
-                <span className="text-sm text-[color:var(--tg-hint)]">Стоимость</span>
-                <strong ref={fitAdminLabel} data-admin-exact-amount="true">{formatD8ToHuman(PANEL_PRICE_EFHC)} EFHC</strong>
-              </div>
-                  <div className="flex items-center justify-between gap-3">
-                    <span className="text-sm text-[color:var(--tg-hint)]">Баланс до</span>
-                    <strong ref={fitAdminLabel} data-admin-exact-amount="true">{panelPreview ? formatD8ToHuman(panelPreview.before) : "—"} EFHC</strong>
-                  </div>
-                  <div className="flex items-center justify-between gap-3">
-                    <span className="text-sm text-[color:var(--tg-hint)]">После активации</span>
-                    <strong ref={fitAdminLabel} data-admin-exact-amount="true">{panelPreview ? formatD8ToHuman(panelPreview.after) : "—"} EFHC</strong>
-                  </div>
-            </div>
-            <label className="mt-3 flex items-start gap-2 text-xs">
-              <input
-                type="checkbox"
-                checked={panelConfirmed}
-                disabled={!selectionConfirmed}
-                onChange={(e) => {
-                  const checked = e.target.checked;
-                  setPanelConfirmed(checked);
-                  setPanelIdempotencyKey(checked ? newIdempotencyKey() : "");
-                }}
-              />
-              <span>Подтверждаю активацию панели для Global ID {selected?.global_id || "—"}.</span>
-            </label>
-            <Button
-              className="mt-3 w-full"
-              disabled={busyAction !== "" || !selectionConfirmed || !panelConfirmed || !panelPreview?.valid}
-              onClick={() => void activatePaidPanel()}
-            >
-              {busyAction === "panel" ? t("admin.working") : "Активировать панель"}
-            </Button>
-          </SectionCard>
         </section>
       ) : null}
 

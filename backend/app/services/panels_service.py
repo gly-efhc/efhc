@@ -443,8 +443,6 @@ async def activate_panel(
     global_id: int,
     qty: int = 1,
     idempotency_key: str | None = None,
-    admin_actor_global_id: int | None = None,
-    admin_reason: str | None = None,
 ) -> PurchaseResult:
     """Activate panels atomically for canonical ``global_id`` owner."""
     if not idempotency_key or not idempotency_key.strip():
@@ -488,13 +486,7 @@ async def activate_panel(
                     "qty": int(qty),
                     "price_per_panel": str(d8(PANEL_PRICE)),
                     "panel_activation_atomicity": "true",
-                    "activation_source": (
-                        "admin_user_ops"
-                        if admin_actor_global_id is not None
-                        else "user"
-                    ),
-                    "admin_actor_global_id": admin_actor_global_id,
-                    "admin_reason": admin_reason,
+                    "activation_source": "user",
                 },
             )
 
@@ -617,28 +609,6 @@ async def activate_panel(
                     idempotency_key=str(idempotency_key),
                 )
 
-            if admin_actor_global_id is not None and status != "replay":
-                from app.services.admin.admin_logging import AdminLogger
-
-                await AdminLogger.write(
-                    db,
-                    actor_global_id=int(admin_actor_global_id),
-                    action="ADMIN_PAID_PANEL_ACTIVATION",
-                    entity="panel",
-                    entity_id=int(created_ids[0]) if created_ids else None,
-                    details=(
-                        f"global_id={owner.global_id}; qty={qty}; "
-                        f"price={d8(PANEL_PRICE)}; ik={idempotency_key}; "
-                        f"comment={admin_reason or 'Admin активация панели'}"
-                    ),
-                    meta={
-                        "spent_bonus": str(d8(breakdown.bonus_part)),
-                        "spent_main": str(d8(breakdown.main_part)),
-                        "bonus_first": True,
-                        "source": "admin_user_ops",
-                    },
-                    required=True,
-                )
     except ValueError as exc:
         logger.warning(
             "panel activation denied global_id=%s: %s",

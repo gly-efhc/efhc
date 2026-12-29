@@ -39,7 +39,6 @@ from app.schemas.profile_history_schemas import (
     ProfileHistoryItemOut,
     ProfileHistoryPageOut,
 )
-from app.services import panels_service
 from app.services.admin.admin_users_read_service import (
     get_user_detail,
     resolve_provider_ids,
@@ -235,40 +234,6 @@ async def admin_users_history(
         next_cursor=page.next_cursor,
         page_size=PROFILE_HISTORY_PAGE_SIZE,
     )
-
-
-@router.post(
-    "/{global_id}/panels/activate",
-    status_code=status.HTTP_204_NO_CONTENT,
-)
-async def admin_users_activate_paid_panel(
-    global_id: ApiExternalGlobalId,
-    idempotency_key: Annotated[
-        str | None,
-        Header(alias='Idempotency-Key'),
-    ] = None,
-    *,
-    ctx: Annotated[Any, Depends(require_admin_write)],
-    db: Annotated[AsyncSession, Depends(get_db)],
-) -> None:
-    """Активировать одну панель по обычной платной логике пользователя."""
-
-    idem = _require_idempotency(idempotency_key)
-    try:
-        await panels_service.activate_panel(
-            db,
-            global_id=int(global_id),
-            qty=1,
-            idempotency_key=idem,
-            admin_actor_global_id=int(ctx.global_id),
-            admin_reason="Admin активация панели",
-        )
-    except panels_service.PanelPurchaseError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail=str(exc),
-        ) from exc
-    return None
 
 
 @router.post("/{global_id}/vip/check", response_model=VipNftCheckOut)

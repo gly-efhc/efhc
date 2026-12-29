@@ -965,64 +965,6 @@
         "x-efhc-admin-route": true
       }
     },
-    "/admin/panels/{panel_id}/activate": {
-      "patch": {
-        "tags": [
-          "admin:panels"
-        ],
-        "summary": "Admin panels activate",
-        "operationId": "admin_panels_activate",
-        "responses": {
-          "200": {
-            "description": "OK"
-          }
-        },
-        "x-efhc-ssot-handler": "admin_panels_activate",
-        "x-efhc-ssot-file": "backend/app/routes/admin_panels_routes.py",
-        "x-efhc-ssot-line": "192",
-        "x-efhc-generated-from": "backend route source static scan",
-        "parameters": [
-          {
-            "name": "panel_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "x-efhc-admin-route": true
-      }
-    },
-    "/admin/panels/{panel_id}/deactivate": {
-      "patch": {
-        "tags": [
-          "admin:panels"
-        ],
-        "summary": "Admin panels deactivate",
-        "operationId": "admin_panels_deactivate",
-        "responses": {
-          "200": {
-            "description": "OK"
-          }
-        },
-        "x-efhc-ssot-handler": "admin_panels_deactivate",
-        "x-efhc-ssot-file": "backend/app/routes/admin_panels_routes.py",
-        "x-efhc-ssot-line": "246",
-        "x-efhc-generated-from": "backend route source static scan",
-        "parameters": [
-          {
-            "name": "panel_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "x-efhc-admin-route": true
-      }
-    },
     "/admin/referrals/logs": {
       "get": {
         "tags": [
@@ -2016,35 +1958,6 @@
         "x-efhc-ssot-handler": "admin_users_history",
         "x-efhc-ssot-file": "backend/app/routes/admin_users_routes.py",
         "x-efhc-ssot-line": "410",
-        "x-efhc-generated-from": "backend route source static scan",
-        "parameters": [
-          {
-            "name": "global_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "x-efhc-admin-route": true
-      }
-    },
-    "/admin/users/{global_id}/panels/activate": {
-      "post": {
-        "tags": [
-          "admin:users"
-        ],
-        "summary": "Admin users activate paid panel",
-        "operationId": "admin_users_activate_paid_panel",
-        "responses": {
-          "200": {
-            "description": "OK"
-          }
-        },
-        "x-efhc-ssot-handler": "admin_users_activate_paid_panel",
-        "x-efhc-ssot-file": "backend/app/routes/admin_users_routes.py",
-        "x-efhc-ssot-line": "448",
         "x-efhc-generated-from": "backend route source static scan",
         "parameters": [
           {
@@ -9654,11 +9567,6 @@
           "generated_kwh": {
             "type": "string",
             "title": "Generated Kwh"
-          },
-          "protectively_voided": {
-            "type": "boolean",
-            "title": "Protectively Voided",
-            "default": false
           },
           "remaining_seconds": {
             "anyOf": [

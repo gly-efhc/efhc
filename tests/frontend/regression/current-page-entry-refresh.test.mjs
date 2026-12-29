@@ -526,7 +526,7 @@ test("Admin panels display list refreshes on entry without caching lifecycle rea
   try{
     const p="/admin/panels/?global_id="+owner+"&limit=20";
     await request(p,"GET",{},"page");await request(p,"GET",{},"page");assert.equal(calls,2);
-    await request(p+"&dead_only=true","GET",{},"page");assert.equal(calls,3);
+    await request(p+"&is_active=true","GET",{},"page");assert.equal(calls,3);
     await request(p,"GET",{},"display-refresh");assert.equal(calls,4);
     await request(p,"GET");assert.equal(calls,5);
     await client.invalidateQueries({queryKey:["admin-linked"]});await request(p,"GET",{},"page");assert.equal(calls,6);

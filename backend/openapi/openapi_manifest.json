@@ -3,9 +3,9 @@
   "mode": "backend-route-source-derived-snapshot",
   "source": "backend/app/routes/*.py static route decorators",
   "ssot": "docs/SSOT/ssot_pack/SSOT_ROUTES.csv",
-  "path_count": 186,
-  "operation_count": 193,
+  "path_count": 183,
+  "operation_count": 190,
   "schema_count": 192,
   "runtime_live_export": "not_claimed_in_this_environment",
-  "note": "Static source-derived snapshot: Shop canonical paths, Admin HUB display, website visit and signed partner task routes. Live FastAPI export remains separate."
+  "note": "Static source-derived snapshot: Shop canonical paths, Admin HUB display, website visit and signed partner task routes; retired three ADMIN manual panel operations and legacy PanelItem status field. Live FastAPI export remains separate."
 }

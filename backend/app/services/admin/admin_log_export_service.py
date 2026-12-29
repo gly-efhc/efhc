@@ -36,8 +36,6 @@ PANEL_EXPORT_HEADERS = [
     "archived_at",
     "generated_kwh",
     "base_gen_per_sec",
-    "protectively_voided",
-    "dead_state",
 ]
 
 
@@ -107,8 +105,6 @@ async def _panels_batch(before_id: int | None, *, batch_limit: int, global_id: i
             _iso(row.archived_at),
             format_decimal_str(d8(row.generated_kwh or 0)),
             format_decimal_str(d8(row.base_gen_per_sec or 0)),
-            "1" if isinstance(row.meta, dict) and row.meta.get("protectively_voided") is True else "0",
-            str(row.meta.get("dead_state") or "") if isinstance(row.meta, dict) else "",
         ]
         for row in rows
     ]
