@@ -18,7 +18,9 @@ class SystemSetting(BaseModel):
 
 
 ALLOWED_SETTINGS: dict[str, str] = {
-    "GEN_PER_SEC_BASE_KWH": "Скорость генерации kWh/сек для обычных пользователей",
+    "GEN_PER_SEC_BASE_KWH": (
+        'Скорость генерации kWh/сек для обычных пользователей'
+    ),
     "GEN_PER_SEC_VIP_KWH": "Скорость генерации kWh/сек для VIP",
 }
 

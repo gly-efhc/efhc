@@ -75,7 +75,9 @@ async def check_user_vip_nft_now(
             "global_id": f"{int(global_id):010d}",
             "is_vip": False,
             "has_admin_nft": False,
-            "message": "Не удалось проверить NFT. Повторите проверку позже.",
+            "message": (
+                'Не удалось проверить NFT. Повторите проверку позже.'
+            ),
         }
 
     from app.services.admin.admin_rbac import EFHC_SUPERADMIN_GLOBAL_ID

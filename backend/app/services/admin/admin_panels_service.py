@@ -127,7 +127,9 @@ class PanelToggleRequest(BaseModel):
         default=None,
         min_length=1,
         max_length=128,
-        description="Idempotency-Key для финансовой Admin Panel операции",
+        description=(
+            'Idempotency-Key для финансовой Admin Panel операции'
+        ),
     )
 
     @field_validator("global_id")

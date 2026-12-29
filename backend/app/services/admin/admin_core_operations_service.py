@@ -197,7 +197,9 @@ async def process_deposit(
             raise
         raise AdminCoreOperationError(
             status_code=400,
-            detail="Подтверждённую входящую операцию обработать нельзя.",
+            detail=(
+                'Подтверждённую входящую операцию обработать нельзя.'
+            ),
         ) from exc
     except Exception as exc:
         await db.rollback()

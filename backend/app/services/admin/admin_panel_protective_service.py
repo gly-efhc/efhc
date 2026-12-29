@@ -677,8 +677,13 @@ async def reactivate_dead_panel_nocommit(
         required=True,
     )
     notification_message = (
-        f"Мёртвая Панель #{int(panel.id)} для global_id={int(panel.global_id)} "
-        "повторно активирована за 100 EFHC"
+        
+            'Мёртвая Панель #'
+            f"""{int(panel.id)}"""
+            ' для global_id='
+            f"""{int(panel.global_id)}"""
+            ' повторно активирована за 100 EFHC'
+        
     )
     notification_id = await AdminNotifier.notify_generic(
         db,
