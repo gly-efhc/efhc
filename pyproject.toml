@@ -11,7 +11,7 @@ src = ["backend/app"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "SIM", "A"]
-ignore = ["E501"]
+ignore = []
 
 [tool.ruff.format]
 quote-style = "double"
