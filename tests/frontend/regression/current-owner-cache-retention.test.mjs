@@ -178,3 +178,27 @@ test("Withdrawal page retains its actual form with populated and malformed read 
   assert.match(recovered, /801\.00000000 EFHCm/);
   assert.doesNotMatch(recovered, /9007199254740993/);
 });
+
+
+test("Website visit grants remain memory-only while task display snapshots survive", () => {
+  const storage = new Map(), session = new Map();
+  const {client} = configured(sourceRuntime({storage, session}));
+  const taskKey = ["tasksMy", owner];
+  const ticket = "not-a-durable-credential";
+  const data = [{task_id: "9", status: "available", progress: {ad_count: 3, website_visit: {ticket, expires_at: "2099-01-01T00:00:00Z"}}}];
+  client.setQueryData(taskKey, data);
+  assert.equal(client.getQueryData(taskKey)[0].progress.website_visit.ticket, ticket);
+  for (const [target, name] of [[storage, key + ":" + owner], [session,key]]) {
+    assert.doesNotMatch(target.get(name), /not-a-durable-credential|website_visit/);
+    const stored = JSON.parse(target.get(name));
+    assert.equal(stored.entries.find(entry => entry.key[0] === "tasksMy").data[0].progress.ad_count, 3);
+    // Defensive warm-start sanitation if a stale client supplies a legacy grant.
+    stored.entries.find(entry => entry.key[0] === "tasksMy").data = data;
+    target.set(name, JSON.stringify(stored));
+  }
+  client.clear();
+  const {client: restored} = configured(sourceRuntime({storage, session}));
+  assert.equal(restored.getQueryData(taskKey)[0].progress.ad_count, 3);
+  assert.equal(restored.getQueryData(taskKey)[0].progress.website_visit, undefined);
+  restored.clear();
+});

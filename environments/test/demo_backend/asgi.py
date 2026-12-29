@@ -129,9 +129,13 @@ async def demo_isolation(request: Request, call_next):
         "/api/profile/history/export-download",
         "/api/admin/logs/export-download",
     }
+    website_visit_handoff = (method, path) in {
+        ("GET", "/api/tasks/visit/open"),
+        ("POST", "/api/tasks/visit/redirect"),
+    }
     if origin and origin not in CONFIG.cors_origins and not (
         prepared_export_download and origin == "https://web.telegram.org"
-    ):
+    ) and not website_visit_handoff:
         return JSONResponse({"detail": "DEMO_ORIGIN_FORBIDDEN"}, status_code=403)
     # Retain original external integrations (including TON Proof). The real
     # underlying backend verifies proofs, source signatures and credentials.
@@ -159,7 +163,7 @@ async def demo_isolation(request: Request, call_next):
         supplied = request.headers.get("X-Telegram-Bot-Api-Secret-Token", "")
         if not secrets.compare_digest(supplied.encode("utf-8"), secret.encode("utf-8")):
             return JSONResponse({"detail": "TELEGRAM_WEBHOOK_SECRET_INVALID"}, status_code=401)
-    public = telegram_callback or prepared_export_download or path in {
+    public = telegram_callback or prepared_export_download or website_visit_handoff or path in {
         "/api/staging/login", "/api/staging/guest", "/api/staging/health", "/api/staging/visual-access", "/meta/health_db",
         "/openapi.json", "/docs", "/redoc",
         "/api/auth/ton/challenge", "/api/auth/ton/proof",

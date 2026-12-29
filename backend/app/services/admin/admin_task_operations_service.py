@@ -4,6 +4,7 @@ from typing import Any
 
 from app.core.errors_core import TelegramTaskActivationError
 from app.core.logging_core import get_logger
+from app.identity.task_visit_attempt import WebsiteVisitActivationError
 from app.schemas.admin.admin_tasks_api_schemas import (
     TaskCreate,
     TaskOut,
@@ -28,7 +29,7 @@ async def create_task_admin_operation(db: AsyncSession, *, payload: TaskCreate, 
         data = payload.model_dump()
         obj = await operation(db, data)
         return TaskOut(**obj)
-    except TelegramTaskActivationError:
+    except (TelegramTaskActivationError, WebsiteVisitActivationError):
         await db.rollback()
         raise
     except (HTTPException, TaskOperationError):
@@ -63,7 +64,7 @@ async def update_task_admin_operation(db: AsyncSession, *, task_id: int, payload
                 detail="Задание не найдено",
             )
         return TaskOut(**obj)
-    except TelegramTaskActivationError:
+    except (TelegramTaskActivationError, WebsiteVisitActivationError):
         await db.rollback()
         raise
     except (HTTPException, TaskOperationError):

@@ -40,7 +40,9 @@ import {
 } from "../queries/useTasks";
 import type { ClaimTaskResponse, MyTaskItem, TaskCatalogItem } from "../services/tasks.service";
 import { queryKeys } from "../queries/queryKeys";
-import { membershipTargetUrl, createMembershipReturn } from "../lib/tasks/telegramMembershipReturn";
+import { membershipTargetUrl, createMembershipReturn, readWebsiteVisitAttempt, websiteVisitOpenUrl } from "../lib/tasks/telegramMembershipReturn";
+import { demoApiOrigin } from "../demo/config";
+import { isDemoBackendMode } from "../demo/session";
 
 const READY_AD_STATUSES = new Set(["available", "not_started", "ready"]);
 
@@ -66,9 +68,10 @@ export default function TasksPage(props: { snap: SyncSnapshot | null }) {
   const [busyCode, setBusyCode] = useState<string | null>(null);
   const membershipReturn = useRef(createMembershipReturn());
   const membershipInFlight = useRef<string | null>(null);
+  const visitOpening = useRef<string | null>(null);
   const currentOwner = useRef(globalId);
   currentOwner.current = globalId;
-  const completeMembershipReturn = useRef<(taskId: string) => void>(() => {});
+  const completeMembershipReturn = useRef<(taskId: string, ticket?: string) => void>(() => {});
   const [confirmedMembership, setConfirmedMembership] = useState<{ owner: string | null; taskIds: Set<string> }>({
     owner: null, taskIds: new Set(),
   });
@@ -80,7 +83,7 @@ export default function TasksPage(props: { snap: SyncSnapshot | null }) {
     const resume = (telegramActivated = false) => {
       const foreground = document.visibilityState !== "hidden" && (telegramActivated || telegram?.isActive !== false);
       const pending = membershipReturn.current.take(currentOwner.current, foreground);
-      if (pending) completeMembershipReturn.current(pending.taskId);
+      if (pending) completeMembershipReturn.current(pending.taskId, pending.ticket);
     };
     const focus = () => resume();
     const activate = () => resume(true);
@@ -180,7 +183,7 @@ export default function TasksPage(props: { snap: SyncSnapshot | null }) {
     const progress = isAdTask(item) ? adDailyProgress(state?.progress, utcAdDay()) : null;
     if (dailyLimitedCodes.has(item.code) || progress?.remaining === 0) return false;
     if (isAdTask(item)) return READY_AD_STATUSES.has(String(state?.status || "not_started"));
-    if (item.kind === "join_channel") {
+    if (item.kind === "join_channel" || item.kind === "visit") {
       if (confirmedMembership.owner === globalId && confirmedMembership.taskIds.has(item.id)) return false;
       return state?.can_claim === true || (!isCompletedStatus(state?.status) && state?.status !== "done" && Boolean(targetOf(item)));
     }
@@ -200,10 +203,10 @@ export default function TasksPage(props: { snap: SyncSnapshot | null }) {
   };
 
 
-  const claim = async (item: TaskCatalogItem): Promise<void> => {
+  const claim = async (item: TaskCatalogItem, websiteTicket?: string): Promise<void> => {
     if (!globalId || customization.mutationBlocked) return;
     const owner = globalId;
-    const membership = item.kind === "join_channel";
+    const membership = !isAdTask(item);
     const requestKey = `${owner}:${item.id}`;
     if (membership) {
       if (membershipInFlight.current !== null ||
@@ -214,7 +217,7 @@ export default function TasksPage(props: { snap: SyncSnapshot | null }) {
     setBusyCode(item.code);
     setMessage(null);
     try {
-      const result = await claimMutation.mutateAsync({ taskId: item.id, idempotencyKey: newIdempotencyKey() });
+      const result = await claimMutation.mutateAsync({ taskId: item.id, idempotencyKey: newIdempotencyKey(), websiteTicket });
       if (currentOwner.current !== owner) return;
       if (membership) {
         if (result.ok) markMembershipCompleted(owner, item.id);
@@ -226,12 +229,19 @@ export default function TasksPage(props: { snap: SyncSnapshot | null }) {
       if (currentOwner.current !== owner) return;
       const payload = (error as { payload?: { error?: string; details?: { reason?: string } } } | null)?.payload;
       const reason = membership && payload?.error === "task_error" ? payload.details?.reason : null;
-      if (reason === "telegram_already_completed") {
+      if (reason === "telegram_already_completed" || reason === "website_already_completed") {
         markMembershipCompleted(owner, item.id);
         setMessage(t("tasks.telegram_completed"));
         return;
       }
-      const text = reason === "telegram_membership_required" ? t("tasks.template.telegram_join.title")
+      if (reason === "website_visit_confirmation_required") {
+        // Retry only an explicitly failed attempt, with a fresh ticket. Never
+        // launch or pay again automatically.
+        await myTasksQuery.refetch();
+        if (currentOwner.current !== owner) return;
+      }
+      const text = reason === "website_visit_confirmation_required" ? t("tasks.template.website_visit.title")
+        : reason === "telegram_membership_required" ? t("tasks.template.telegram_join.title")
         : reason === "telegram_identity_required" ? t("tasks.telegram_identity_required")
         : reason === "telegram_verification_unavailable" ? t("common.service_temporarily_unavailable")
         : publicApiErrorMessage(error, t);
@@ -244,11 +254,12 @@ export default function TasksPage(props: { snap: SyncSnapshot | null }) {
     }
   };
 
-  completeMembershipReturn.current = (taskId) => {
-    const item = catalog.find(candidate => candidate.id === taskId && candidate.kind === "join_channel");
+  completeMembershipReturn.current = (taskId, ticket) => {
+    const item = catalog.find(candidate => candidate.id === taskId &&
+      candidate.kind === (ticket ? "visit" : "join_channel"));
     if (!item || !publicTaskTemplate(item) || !taskVisibleForLanguage(item, audienceLanguage) ||
       !canUse(item, statesByTaskId.get(item.id))) return;
-    void claim(item);
+    void claim(item, ticket);
   };
 
   const executeTask = async (item: TaskCatalogItem, state: MyTaskItem | undefined): Promise<void> => {
@@ -277,6 +288,42 @@ export default function TasksPage(props: { snap: SyncSnapshot | null }) {
       openTelegramLink(target);
       return;
     }
+    if (item.kind === "visit") {
+      if (membershipInFlight.current !== null || visitOpening.current !== null || !canUse(item, state)) return;
+      if (state?.can_claim) { await claim(item); return; }
+      const repeat = membershipReturn.current.takeExplicit(globalId, item.id);
+      if (repeat?.ticket) { await claim(item, repeat.ticket); return; }
+      const owner = globalId;
+      const key = `${owner}:${item.id}`;
+      let ticket = readWebsiteVisitAttempt(state?.progress);
+      if (!ticket) {
+        // Ordinary owner read only, once for this explicit retry/expired grant.
+        visitOpening.current = key;
+        setBusyCode(item.code);
+        try {
+          const fresh = await myTasksQuery.refetch();
+          ticket = readWebsiteVisitAttempt(fresh.data?.find(row => row.task_id === item.id)?.progress);
+        } catch { ticket = null; }
+        finally {
+          if (visitOpening.current === key) visitOpening.current = null;
+          if (currentOwner.current === owner) setBusyCode(null);
+        }
+      }
+      if (currentOwner.current !== owner || customization.mutationBlocked) return;
+      if (!ticket) { setMessage(t("common.service_temporarily_unavailable")); return; }
+      try {
+        const origin = isDemoBackendMode() ? demoApiOrigin() : window.location.origin;
+        const redirect = websiteVisitOpenUrl(origin, ticket);
+        membershipReturn.current.arm(owner, item.id, ticket);
+        setMessage(null);
+        hapticMedium(ctx.settings.haptics_enabled);
+        openTelegramLink(redirect);
+      } catch {
+        membershipReturn.current.clear();
+        setMessage(t("common.service_temporarily_unavailable"));
+      }
+      return;
+    }
     if (state?.can_claim) {
       await claim(item);
       return;
@@ -284,7 +331,15 @@ export default function TasksPage(props: { snap: SyncSnapshot | null }) {
     const target = targetOf(item);
     if (!target) return;
     hapticMedium(ctx.settings.haptics_enabled);
-    openTelegramLink(target);
+    // An authorised Telegram launch only opens its target. It is not evidence
+    // of a partner app/bot action and does not result in a reward.
+    const nativeTarget = membershipTargetUrl(target);
+    if (nativeTarget) {
+      const telegram = getTelegramWebApp();
+      try { if (telegram?.openTelegramLink) { telegram.openTelegramLink(nativeTarget); return; } }
+      catch { /* fallback below */ }
+    }
+    openTelegramLink(nativeTarget || target);
   };
 
   const watchAd = async (item: TaskCatalogItem): Promise<void> => {
@@ -345,8 +400,8 @@ export default function TasksPage(props: { snap: SyncSnapshot | null }) {
     const template = publicTaskTemplate(item);
     if (!template || isSystemAdPlacementCode(item.code) || !taskVisibleForLanguage(item, audienceLanguage)) return [];
     const state = statesByTaskId.get(item.id);
-    if (item.kind === "join_channel" && confirmedMembership.owner === globalId && confirmedMembership.taskIds.has(item.id)) return [];
-    if (!isAdTask(item) && !state?.can_claim && (isCompletedStatus(state?.status) || (item.kind === "join_channel" && state?.status === "done"))) return [];
+    if (!isAdTask(item) && confirmedMembership.owner === globalId && confirmedMembership.taskIds.has(item.id)) return [];
+    if (!isAdTask(item) && !state?.can_claim && (isCompletedStatus(state?.status) || state?.status === "done")) return [];
     return [{ item, template }];
   });
 

@@ -40,6 +40,18 @@ function restorableEntry(entry: Entry): boolean {
     pages.length > 0 && pages.length === pageParams.length &&
     pages.every(page => WithdrawPageResponseSchema.safeParse(page).success);
 }
+// Website redirect grants are transient native-session capabilities, not display data.
+// Preserve task status/advertising counters but never put a visit grant on disk.
+function withoutTransientTaskGrants(entry: Entry): Entry {
+  if (entry.key[0] !== "tasksMy" || !Array.isArray(entry.data)) return entry;
+  return {...entry, data: entry.data.map(item => {
+    if (!item || typeof item !== "object" || !item.progress ||
+        typeof item.progress !== "object" || !("website_visit" in item.progress)) return item;
+    const progress = {...item.progress};
+    delete progress.website_visit;
+    return {...item, progress};
+  })};
+}
 const emptyCache = (): Cache => ({owner: null, entries: []});
 
 function decode(raw: string | null): Cache {
@@ -51,7 +63,8 @@ function decode(raw: string | null): Cache {
       return {
       owner: value.owner,
       entries: value.entries.filter((e: Entry) => restorableEntry(e) && e.key[1] === value.owner && e.data !== undefined && Number.isFinite(e.updatedAt))
-        .filter((e: Entry) => e.key[0] !== "syncSnapshot" || (syncSnapshotSchema.safeParse(e.data).success && (e.data as {profile: {global_id: string}}).profile.global_id === value.owner)),
+        .filter((e: Entry) => e.key[0] !== "syncSnapshot" || (syncSnapshotSchema.safeParse(e.data).success && (e.data as {profile: {global_id: string}}).profile.global_id === value.owner))
+        .map(withoutTransientTaskGrants),
       };
     }
   } catch { /* Storage is optional; it never gates rendering. */ }
@@ -100,7 +113,7 @@ export function startUserDataPersistence(client: QueryClient) {
     if (query.state.data === undefined) return;
     if (!restorableEntry({key: query.queryKey, data: query.state.data, updatedAt: query.state.dataUpdatedAt})) return;
     const key = JSON.stringify(query.queryKey);
-    cache.entries = [{key: query.queryKey, data: query.state.data, updatedAt: query.state.dataUpdatedAt}, ...cache.entries.filter(e => JSON.stringify(e.key) !== key)];
+    cache.entries = [withoutTransientTaskGrants({key: query.queryKey, data: query.state.data, updatedAt: query.state.dataUpdatedAt}), ...cache.entries.filter(e => JSON.stringify(e.key) !== key)];
     persist(cache);
   });
 }
