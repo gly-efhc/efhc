@@ -16,7 +16,9 @@ class BankMetricsSnapshot(Base):
 
     __tablename__ = "bank_metrics_snapshot"
     __table_args__ = (
-        CheckConstraint("id = 1", name="ck_bank_metrics_snapshot_singleton"),
+        CheckConstraint(
+            "id = 1", name="ck_bank_metrics_snapshot_singleton"
+        ),
         CheckConstraint(
             "panel_spent_efhc_d8 >= 0",
             name="ck_bank_metrics_snapshot_spent_nonnegative",

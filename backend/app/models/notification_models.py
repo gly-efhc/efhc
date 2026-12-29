@@ -52,19 +52,24 @@ class UserNotificationPreference(Base):
         nullable=False,
     )
     enabled: Mapped[bool] = mapped_column(
-        Boolean, nullable=False,
+        Boolean,
+        nullable=False,
         server_default=text("true"),
     )
     language: Mapped[str | None] = mapped_column(
-        String(12), nullable=True,
+        String(12),
+        nullable=True,
     )
     revision: Mapped[int] = mapped_column(
-        BigInteger, nullable=False,
+        BigInteger,
+        nullable=False,
         server_default=text("1"),
     )
     updated_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), nullable=False,
-        server_default=text("now()"), onupdate=func.now(),
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=text("now()"),
+        onupdate=func.now(),
     )
 
 
@@ -176,77 +181,106 @@ class UserDailyReportState(Base):
         nullable=False,
     )
     baseline_at: Mapped[datetime | None] = mapped_column(
-        DateTime(timezone=True), nullable=True,
+        DateTime(timezone=True),
+        nullable=True,
     )
     baseline_total_kwh_d8: Mapped[Decimal | None] = mapped_column(
-        Numeric(30, 0), nullable=True,
+        Numeric(30, 0),
+        nullable=True,
     )
     baseline_proof: Mapped[str | None] = mapped_column(
-        String(64), nullable=True,
+        String(64),
+        nullable=True,
     )
     period_start: Mapped[datetime | None] = mapped_column(
-        DateTime(timezone=True), nullable=True,
+        DateTime(timezone=True),
+        nullable=True,
     )
     period_end: Mapped[datetime | None] = mapped_column(
-        DateTime(timezone=True), nullable=True,
+        DateTime(timezone=True),
+        nullable=True,
     )
     generated_period_kwh_d8: Mapped[Decimal | None] = mapped_column(
-        Numeric(30, 0), nullable=True,
+        Numeric(30, 0),
+        nullable=True,
     )
     generated_total_kwh_d8: Mapped[Decimal | None] = mapped_column(
-        Numeric(30, 0), nullable=True,
+        Numeric(30, 0),
+        nullable=True,
     )
     referrals_active: Mapped[int | None] = mapped_column(
-        BigInteger, nullable=True,
+        BigInteger,
+        nullable=True,
     )
     referrals_inactive: Mapped[int | None] = mapped_column(
-        BigInteger, nullable=True,
+        BigInteger,
+        nullable=True,
     )
     referrals_total: Mapped[int | None] = mapped_column(
-        BigInteger, nullable=True,
+        BigInteger,
+        nullable=True,
     )
     referrals_new_active: Mapped[int | None] = mapped_column(
-        BigInteger, nullable=True,
+        BigInteger,
+        nullable=True,
     )
-    generated_period_source_start: Mapped[datetime | None] = mapped_column(
-        DateTime(timezone=True), nullable=True,
+    generated_period_source_start: Mapped[datetime | None] = (
+        mapped_column(
+            DateTime(timezone=True),
+            nullable=True,
+        )
     )
-    generated_period_source_end: Mapped[datetime | None] = mapped_column(
-        DateTime(timezone=True), nullable=True,
+    generated_period_source_end: Mapped[datetime | None] = (
+        mapped_column(
+            DateTime(timezone=True),
+            nullable=True,
+        )
     )
     generated_period_proof: Mapped[str | None] = mapped_column(
-        String(64), nullable=True,
+        String(64),
+        nullable=True,
     )
     generated_total_as_of: Mapped[datetime | None] = mapped_column(
-        DateTime(timezone=True), nullable=True,
+        DateTime(timezone=True),
+        nullable=True,
     )
     generated_total_proof: Mapped[str | None] = mapped_column(
-        String(64), nullable=True,
+        String(64),
+        nullable=True,
     )
     referrals_source_start: Mapped[datetime | None] = mapped_column(
-        DateTime(timezone=True), nullable=True,
+        DateTime(timezone=True),
+        nullable=True,
     )
     referrals_source_end: Mapped[datetime | None] = mapped_column(
-        DateTime(timezone=True), nullable=True,
+        DateTime(timezone=True),
+        nullable=True,
     )
     claim_period_end: Mapped[datetime | None] = mapped_column(
-        DateTime(timezone=True), nullable=True,
+        DateTime(timezone=True),
+        nullable=True,
     )
     claimed_at: Mapped[datetime | None] = mapped_column(
-        DateTime(timezone=True), nullable=True,
+        DateTime(timezone=True),
+        nullable=True,
     )
     delivery_status: Mapped[str] = mapped_column(
-        String(16), nullable=False,
+        String(16),
+        nullable=False,
         server_default=text("'idle'"),
     )
     # The Telegram message id is scoped to its actual verified private chat.
     telegram_chat_id: Mapped[int | None] = mapped_column(
-        BigInteger, nullable=True,
+        BigInteger,
+        nullable=True,
     )
     telegram_message_id: Mapped[int | None] = mapped_column(
-        BigInteger, nullable=True,
+        BigInteger,
+        nullable=True,
     )
     updated_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), nullable=False,
-        server_default=text("now()"), onupdate=func.now(),
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=text("now()"),
+        onupdate=func.now(),
     )

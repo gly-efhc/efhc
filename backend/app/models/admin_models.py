@@ -79,7 +79,9 @@ class AdminWhitelist(Base):
             "global_id",
             name="uq_admin_whitelist_global_id",
         ),
-        UniqueConstraint("ton_wallet_id", name="uq_admin_whitelist_ton"),
+        UniqueConstraint(
+            "ton_wallet_id", name="uq_admin_whitelist_ton"
+        ),
         {"schema": ADMIN_SCHEMA},
     )
 

@@ -56,8 +56,12 @@ class WithdrawRequest(Base):
             name="uq_withdraw_payout_ref",
         ),
         sa.Index(
-            "ix_withdraw_cancel_requested_pending", "cancel_requested_at", "id",
-            postgresql_where=sa.text("status = 'PENDING' AND cancel_requested_at IS NOT NULL"),
+            "ix_withdraw_cancel_requested_pending",
+            "cancel_requested_at",
+            "id",
+            postgresql_where=sa.text(
+                "status = 'PENDING' AND cancel_requested_at IS NOT NULL"
+            ),
         ),
         {"schema": SCHEMA},
     )
