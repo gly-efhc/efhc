@@ -1,4 +1,5 @@
 """Auth storage primitives; root transaction and security policy remain in Identity."""
+
 from __future__ import annotations
 
 import uuid
@@ -19,14 +20,18 @@ from sqlalchemy.dialects.postgresql import insert as postgresql_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 
-async def lock_challenge_issuance(session: AsyncSession, *, lock_key: str):
+async def lock_challenge_issuance(
+    session: AsyncSession, *, lock_key: str
+):
     await session.execute(
         text("SELECT pg_advisory_xact_lock(hashtext(:lock_key))"),
         {"lock_key": lock_key},
     )
 
 
-async def cleanup_challenges(session: AsyncSession, *, now: datetime, cleanup_batch: int):
+async def cleanup_challenges(
+    session: AsyncSession, *, now: datetime, cleanup_batch: int
+):
     stale_ids = (
         select(AuthChallenge.id)
         .where(
@@ -44,7 +49,13 @@ async def cleanup_challenges(session: AsyncSession, *, now: datetime, cleanup_ba
     )
 
 
-async def count_active_challenges(session: AsyncSession, *, provider: str, purpose_value: str, now: datetime):
+async def count_active_challenges(
+    session: AsyncSession,
+    *,
+    provider: str,
+    purpose_value: str,
+    now: datetime,
+):
     return int(
         (
             await session.scalar(
@@ -63,7 +74,14 @@ async def count_active_challenges(session: AsyncSession, *, provider: str, purpo
     )
 
 
-async def count_recent_challenges(session: AsyncSession, *, provider: str, purpose_value: str, window_start: datetime, issuance_fingerprint: str):
+async def count_recent_challenges(
+    session: AsyncSession,
+    *,
+    provider: str,
+    purpose_value: str,
+    window_start: datetime,
+    issuance_fingerprint: str,
+):
     return int(
         (
             await session.scalar(
@@ -88,7 +106,17 @@ def add_challenge(session: AsyncSession, row: AuthChallenge):
     session.add(row)
 
 
-async def consume_challenge(session: AsyncSession, *, token_hash: str, provider: str, tenant: str, purpose_value: str, domain_value: str, now: datetime, expected_challenge_id: uuid.UUID | None):
+async def consume_challenge(
+    session: AsyncSession,
+    *,
+    token_hash: str,
+    provider: str,
+    tenant: str,
+    purpose_value: str,
+    domain_value: str,
+    now: datetime,
+    expected_challenge_id: uuid.UUID | None,
+):
     predicates = [
         AuthChallenge.challenge_hash == token_hash,
         AuthChallenge.provider == provider,
@@ -122,7 +150,14 @@ async def read_active_roles(session: AsyncSession, *, global_id: int):
     ).scalars()
 
 
-async def grant_role(session: AsyncSession, *, global_id: int, role_value: str, source_value: str, now: datetime):
+async def grant_role(
+    session: AsyncSession,
+    *,
+    global_id: int,
+    role_value: str,
+    source_value: str,
+    now: datetime,
+):
     statement = (
         postgresql_insert(UserRole)
         .values(
@@ -149,7 +184,13 @@ async def grant_role(session: AsyncSession, *, global_id: int, role_value: str, 
     await session.execute(statement)
 
 
-async def revoke_role(session: AsyncSession, *, global_id: int, role_value: str, now: datetime) -> bool:
+async def revoke_role(
+    session: AsyncSession,
+    *,
+    global_id: int,
+    role_value: str,
+    now: datetime,
+) -> bool:
     statement = (
         update(UserRole)
         .where(
@@ -164,10 +205,14 @@ async def revoke_role(session: AsyncSession, *, global_id: int, role_value: str,
         )
         .returning(UserRole.id)
     )
-    return (await session.execute(statement)).scalar_one_or_none() is not None
+    return (
+        await session.execute(statement)
+    ).scalar_one_or_none() is not None
 
 
-async def lock_session_identity(session: AsyncSession, *, global_id: int, identity_id: int):
+async def lock_session_identity(
+    session: AsyncSession, *, global_id: int, identity_id: int
+):
     return (
         await session.execute(
             select(UserIdentity)
@@ -175,8 +220,7 @@ async def lock_session_identity(session: AsyncSession, *, global_id: int, identi
             .where(
                 UserIdentity.id == identity_id,
                 UserIdentity.global_id == global_id,
-                UserIdentity.status
-                == UserIdentityStatus.ACTIVE.value,
+                UserIdentity.status == UserIdentityStatus.ACTIVE.value,
                 UserIdentity.is_verified.is_(True),
                 UserIdentity.verified_at.is_not(None),
                 User.is_active.is_(True),
@@ -186,7 +230,16 @@ async def lock_session_identity(session: AsyncSession, *, global_id: int, identi
     ).scalar_one_or_none()
 
 
-async def insert_session(session: AsyncSession, *, session_id: uuid.UUID, global_id: int, identity_id: int, token_hash: str, expires_at: datetime, now: datetime):
+async def insert_session(
+    session: AsyncSession,
+    *,
+    session_id: uuid.UUID,
+    global_id: int,
+    identity_id: int,
+    token_hash: str,
+    expires_at: datetime,
+    now: datetime,
+):
     session.add(
         AuthSession(
             id=session_id,
@@ -202,27 +255,24 @@ async def insert_session(session: AsyncSession, *, session_id: uuid.UUID, global
     await session.flush()
 
 
-async def read_active_session(session: AsyncSession, *, token_hash: str, now: datetime):
+async def read_active_session(
+    session: AsyncSession, *, token_hash: str, now: datetime
+):
     return (
         await session.execute(
             select(AuthSession, UserIdentity)
             .join(
                 UserIdentity,
                 (UserIdentity.id == AuthSession.identity_id)
-                & (
-                    UserIdentity.global_id
-                    == AuthSession.global_id
-                ),
+                & (UserIdentity.global_id == AuthSession.global_id),
             )
             .join(User, User.global_id == AuthSession.global_id)
             .where(
                 AuthSession.token_hash == token_hash,
-                AuthSession.status
-                == AuthSessionStatus.ACTIVE.value,
+                AuthSession.status == AuthSessionStatus.ACTIVE.value,
                 AuthSession.revoked_at.is_(None),
                 AuthSession.expires_at > now,
-                UserIdentity.status
-                == UserIdentityStatus.ACTIVE.value,
+                UserIdentity.status == UserIdentityStatus.ACTIVE.value,
                 UserIdentity.is_verified.is_(True),
                 UserIdentity.verified_at.is_not(None),
                 User.is_active.is_(True),
@@ -232,8 +282,12 @@ async def read_active_session(session: AsyncSession, *, token_hash: str, now: da
 
 
 async def read_active_shop_source(
-    session: AsyncSession, *, global_id: int, session_id: uuid.UUID,
-    provider: str, now: datetime,
+    session: AsyncSession,
+    *,
+    global_id: int,
+    session_id: uuid.UUID,
+    provider: str,
+    now: datetime,
 ) -> datetime | None:
     """A Shop capability cannot outlive its verified native source session."""
     return (
@@ -261,7 +315,9 @@ async def read_active_shop_source(
     ).scalar_one_or_none()
 
 
-async def revoke_session(session: AsyncSession, *, token_hash: str, now: datetime) -> bool:
+async def revoke_session(
+    session: AsyncSession, *, token_hash: str, now: datetime
+) -> bool:
     statement = (
         update(AuthSession)
         .where(
@@ -275,14 +331,20 @@ async def revoke_session(session: AsyncSession, *, token_hash: str, now: datetim
         )
         .returning(AuthSession.id)
     )
-    return (await session.execute(statement)).scalar_one_or_none() is not None
+    return (
+        await session.execute(statement)
+    ).scalar_one_or_none() is not None
 
 
-async def record_user_app_visit(session: AsyncSession, *, global_id: int, now: datetime):
+async def record_user_app_visit(
+    session: AsyncSession, *, global_id: int, now: datetime
+):
     """Monotonic server timestamp, scoped to the already authenticated account."""
     await session.execute(
         update(User)
         .where(User.global_id == global_id, User.is_active.is_(True))
-        .where(or_(User.last_seen_at.is_(None), User.last_seen_at < now))
+        .where(
+            or_(User.last_seen_at.is_(None), User.last_seen_at < now)
+        )
         .values(last_seen_at=now, updated_at=User.updated_at)
     )

@@ -17,12 +17,18 @@ PREFIX = "shop.vip_nft.occupied."  # Preserve the existing per-number lock names
 STOCK_KEY = "shop.vip_nft.custody_stock"
 AVAILABLE_KEY = STOCK_KEY + ".available"
 OCCUPIED_KEY = STOCK_KEY + ".occupied"
-BITSET_BYTES = 1250  # 10,000 bits; base64 is 1668 chars, within varchar(2048).
+BITSET_BYTES = (
+    1250  # 10,000 bits; base64 is 1668 chars, within varchar(2048).
+)
 OBSERVATION_KEY = "scheduler.vip_collection.observation"
-CUSTODY_WALLET = "0:4795616959ff5c3eac1dae7db7cc56ee55eec34c3ac90ba52f8086a40d79a0e0"
+CUSTODY_WALLET = (
+    "0:4795616959ff5c3eac1dae7db7cc56ee55eec34c3ac90ba52f8086a40d79a0e0"
+)
 # OWNER Q1417: canonical Admin NFT #0113 is protected stock, even when
 # NFT-based Admin authentication is disabled. This never grants Admin access.
-RESERVED_ADMIN_NFT_ITEM = "EQDvvZCMEs5WIOrdO4r-F9NmsyEU5HyVN0uo1yfAqLG3qyLj"
+RESERVED_ADMIN_NFT_ITEM = (
+    "EQDvvZCMEs5WIOrdO4r-F9NmsyEU5HyVN0uo1yfAqLG3qyLj"
+)
 _NUMBER = re.compile(r"(?!0000)[0-9]{4}")
 
 
@@ -37,7 +43,9 @@ def admin_nft_addresses() -> set[str]:
     """Sale-only protected NFT item identities; never an RBAC authorization."""
     configured = {
         parse_ton_address(str(value).strip()).raw
-        for value in (getattr(get_settings(), "TON_ADMIN_NFT_IDS", []) or [])
+        for value in (
+            getattr(get_settings(), "TON_ADMIN_NFT_IDS", []) or []
+        )
         if str(value).strip()
     }
     return configured | {parse_ton_address(RESERVED_ADMIN_NFT_ITEM).raw}
@@ -51,7 +59,9 @@ async def lock_number(db: AsyncSession, number: str) -> None:
 
 
 def _address_fingerprint(addresses: set[str]) -> str:
-    payload = json.dumps(sorted(addresses), separators=(",", ":")).encode("ascii")
+    payload = json.dumps(
+        sorted(addresses), separators=(",", ":")
+    ).encode("ascii")
     return hashlib.sha256(payload).hexdigest()
 
 
@@ -79,12 +89,15 @@ def _decode_numbers(value: str) -> set[str]:
 
 
 def _bitset_digest(available: str, occupied: str) -> str:
-    return hashlib.sha256((available + ":" + occupied).encode("ascii")).hexdigest()
+    return hashlib.sha256(
+        (available + ":" + occupied).encode("ascii")
+    ).hexdigest()
 
 
 async def read_stock(db: AsyncSession) -> VipNumberStock:
     """One read, fail closed if the exact observation or Admin set changed."""
-    result = await db.execute(text("""
+    result = await db.execute(
+        text("""
         SELECT stock.value AS stock_value, observation.value AS observation_value,
                available.value AS available_value, occupied.value AS occupied_value,
                extract(epoch FROM (now() - observation.updated_at)) AS age_seconds
@@ -93,24 +106,36 @@ async def read_stock(db: AsyncSession) -> VipNumberStock:
           JOIN efhc_core.app_settings available ON available.key = :available_key
           JOIN efhc_core.app_settings occupied ON occupied.key = :occupied_key
          WHERE stock.key = :stock_key
-    """), {
-        "stock_key": STOCK_KEY, "observation_key": OBSERVATION_KEY,
-        "available_key": AVAILABLE_KEY, "occupied_key": OCCUPIED_KEY,
-    })
+    """),
+        {
+            "stock_key": STOCK_KEY,
+            "observation_key": OBSERVATION_KEY,
+            "available_key": AVAILABLE_KEY,
+            "occupied_key": OCCUPIED_KEY,
+        },
+    )
     row = result.mappings().first()
     empty = VipNumberStock(False, set(), set())
     if row is None:
         return empty
     try:
         manifest = json.loads(row["stock_value"])
-        available_value, occupied_value = row["available_value"], row["occupied_value"]
+        available_value, occupied_value = (
+            row["available_value"],
+            row["occupied_value"],
+        )
         if (
             not isinstance(manifest, dict)
             or manifest.get("observation") != row["observation_value"]
-            or manifest.get("admin_sha256") != _address_fingerprint(admin_nft_addresses())
-            or manifest.get("bitsets_sha256") != _bitset_digest(available_value, occupied_value)
-            or not 0 <= float(row["age_seconds"]) <= int(
-                getattr(get_settings(), "NFT_CACHE_TTL_SECONDS", 900) or 900
+            or manifest.get("admin_sha256")
+            != _address_fingerprint(admin_nft_addresses())
+            or manifest.get("bitsets_sha256")
+            != _bitset_digest(available_value, occupied_value)
+            or not 0
+            <= float(row["age_seconds"])
+            <= int(
+                getattr(get_settings(), "NFT_CACHE_TTL_SECONDS", 900)
+                or 900
             )
         ):
             return empty
@@ -129,7 +154,11 @@ async def read_occupied(db: AsyncSession) -> set[str]:
 
 
 async def publish_stock(
-    db: AsyncSession, *, observation: str, stock: dict[str, str], occupied: set[str],
+    db: AsyncSession,
+    *,
+    observation: str,
+    stock: dict[str, str],
+    occupied: set[str],
 ) -> int:
     """Materialize new verified custody rows without changing existing rows.
 
@@ -138,14 +167,18 @@ async def publish_stock(
     The number advisory locks serialize first insertion with manual writes.
     """
     if (
-        any(_NUMBER.fullmatch(number) is None for number in [*stock, *occupied])
+        any(
+            _NUMBER.fullmatch(number) is None
+            for number in [*stock, *occupied]
+        )
         or set(stock) & occupied
     ):
         raise ValueError("Invalid VIP stock numbers")
     numbers = sorted(stock)
     new_rows = 0
     if numbers:
-        missing = await db.execute(text("""
+        missing = await db.execute(
+            text("""
             SELECT number FROM unnest(CAST(:numbers AS text[])) AS n(number)
              WHERE NOT EXISTS (
                 SELECT 1 FROM efhc_core.shop_items item
@@ -153,12 +186,15 @@ async def publish_stock(
                                     'EFHC_VIP_NFT_NUMBER_' || n.number)
              )
              ORDER BY number
-        """), {"numbers": numbers})
+        """),
+            {"numbers": numbers},
+        )
         missing_numbers = list(missing.scalars())
         for number in missing_numbers:
             await lock_number(db, number)
         if missing_numbers:
-            inserted = await db.execute(text("""
+            inserted = await db.execute(
+                text("""
                 WITH parent AS (
                     SELECT sku FROM efhc_core.shop_items
                      WHERE sku IN ('EFHC_VIP_NFT_ANY', 'EFHC_VIP_NFT')
@@ -185,30 +221,53 @@ async def publish_stock(
                                         'EFHC_VIP_NFT_NUMBER_' || n.number)
                  )
                 ON CONFLICT (sku) DO NOTHING RETURNING sku
-            """), {"numbers": missing_numbers})
+            """),
+                {"numbers": missing_numbers},
+            )
             new_rows = len(inserted.fetchall())
     # Two fixed-size bitsets and one hash-bound manifest; no new DDL,
     # no repeated writes to unchanged bits, no persisted owner identity.
     admin = admin_nft_addresses()
-    if any(parse_ton_address(address).raw in admin for address in stock.values()):
+    if any(
+        parse_ton_address(address).raw in admin
+        for address in stock.values()
+    ):
         raise ValueError("Admin NFT cannot enter VIP stock")
     available_bits = _encode_numbers(set(stock))
     occupied_bits = _encode_numbers(occupied)
-    await db.execute(text("""
+    await db.execute(
+        text("""
         INSERT INTO efhc_core.app_settings (key, value)
         VALUES (:available_key, :available_value), (:occupied_key, :occupied_value)
         ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()
           WHERE app_settings.value IS DISTINCT FROM EXCLUDED.value
-    """), {
-        "available_key": AVAILABLE_KEY, "available_value": available_bits,
-        "occupied_key": OCCUPIED_KEY, "occupied_value": occupied_bits,
-    })
-    await db.execute(text("""
+    """),
+        {
+            "available_key": AVAILABLE_KEY,
+            "available_value": available_bits,
+            "occupied_key": OCCUPIED_KEY,
+            "occupied_value": occupied_bits,
+        },
+    )
+    await db.execute(
+        text("""
         INSERT INTO efhc_core.app_settings (key, value)
         VALUES (:key, :value)
         ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()
-    """), {"key": STOCK_KEY, "value": json.dumps({
-        "observation": observation, "admin_sha256": _address_fingerprint(admin),
-        "bitsets_sha256": _bitset_digest(available_bits, occupied_bits),
-    }, sort_keys=True, separators=(",", ":"))})
+    """),
+        {
+            "key": STOCK_KEY,
+            "value": json.dumps(
+                {
+                    "observation": observation,
+                    "admin_sha256": _address_fingerprint(admin),
+                    "bitsets_sha256": _bitset_digest(
+                        available_bits, occupied_bits
+                    ),
+                },
+                sort_keys=True,
+                separators=(",", ":"),
+            ),
+        },
+    )
     return new_rows

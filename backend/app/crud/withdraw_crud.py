@@ -8,9 +8,12 @@ from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 
-async def read_request_by_idempotency(db: AsyncSession, params: dict[str, Any]):
-    return await db.execute(text(
-                        """
+async def read_request_by_idempotency(
+    db: AsyncSession, params: dict[str, Any]
+):
+    return await db.execute(
+        text(
+            """
                         SELECT id, tg_id, amount, status,
                                idempotency_key, hold_done,
                                refund_done, payout_ref,
@@ -20,24 +23,32 @@ async def read_request_by_idempotency(db: AsyncSession, params: dict[str, Any]):
                          WHERE idempotency_key = :idempotency_key
                          FOR UPDATE
                         """
-                    ), params)
+        ),
+        params,
+    )
 
 
-async def check_owner_identity(db: AsyncSession, params: dict[str, Any]):
-    return await db.execute(text(
-                        """
+async def check_owner_identity(
+    db: AsyncSession, params: dict[str, Any]
+):
+    return await db.execute(
+        text(
+            """
                         SELECT EXISTS(
                           SELECT 1 FROM efhc_core.withdraw_requests
                            WHERE global_id = :global_id
                              AND status = :status
                         )
                         """
-                    ), params)
+        ),
+        params,
+    )
 
 
 async def insert_request(db: AsyncSession, params: dict[str, Any]):
-    return await db.execute(text(
-                            """
+    return await db.execute(
+        text(
+            """
                             INSERT INTO efhc_core.withdraw_requests
                               (tg_id, global_id, amount, status,
                                idempotency_key, external_address)
@@ -50,23 +61,29 @@ async def insert_request(db: AsyncSession, params: dict[str, Any]):
                               refund_done, payout_ref,
                               created_at, updated_at, global_id
                             """
-                        ), params)
+        ),
+        params,
+    )
 
 
 async def read_main_balance(db: AsyncSession, params: dict[str, Any]):
-    return await db.execute(text(
-                            """
+    return await db.execute(
+        text(
+            """
                             SELECT COALESCE(main_balance, 0)
                               FROM efhc_core.users
                              WHERE global_id = :global_id
                              FOR UPDATE
                             """
-                        ), params)
+        ),
+        params,
+    )
 
 
 async def mark_hold_done(db: AsyncSession, params: dict[str, Any]):
-    return await db.execute(text(
-                        """
+    return await db.execute(
+        text(
+            """
                         UPDATE efhc_core.withdraw_requests
                            SET hold_done = TRUE, updated_at = now()
                          WHERE id = :request_id
@@ -77,12 +94,17 @@ async def mark_hold_done(db: AsyncSession, params: dict[str, Any]):
                           hold_done, refund_done, payout_ref,
                           created_at, updated_at, global_id
                         """
-                    ), params)
+        ),
+        params,
+    )
 
 
-async def lock_request_for_cancel(db: AsyncSession, params: dict[str, Any]):
-    return await db.execute(text(
-                    """
+async def lock_request_for_cancel(
+    db: AsyncSession, params: dict[str, Any]
+):
+    return await db.execute(
+        text(
+            """
                     SELECT id, tg_id, amount, status, idempotency_key,
                            hold_done, refund_done, payout_ref,
                            created_at, updated_at, global_id,
@@ -95,13 +117,18 @@ async def lock_request_for_cancel(db: AsyncSession, params: dict[str, Any]):
                        AND global_id = :global_id
                      FOR UPDATE
                     """
-                ), params)
+        ),
+        params,
+    )
 
 
-async def mark_cancel_requested(db: AsyncSession, params: dict[str, Any]):
+async def mark_cancel_requested(
+    db: AsyncSession, params: dict[str, Any]
+):
     """Persist the owner's intent without releasing an ambiguous payout."""
-    return await db.execute(text(
-        """
+    return await db.execute(
+        text(
+            """
         UPDATE efhc_core.withdraw_requests
            SET cancel_requested_at = COALESCE(cancel_requested_at, now()),
                updated_at = CASE WHEN cancel_requested_at IS NULL THEN now() ELSE updated_at END
@@ -110,23 +137,31 @@ async def mark_cancel_requested(db: AsyncSession, params: dict[str, Any]):
                   hold_done, refund_done, payout_ref, created_at, updated_at,
                   global_id, cancel_requested_at
         """
-    ), params)
+        ),
+        params,
+    )
 
 
-async def list_ready_requested_cancellations(db: AsyncSession, *, limit: int):
-    return await db.execute(text(
-        """
+async def list_ready_requested_cancellations(
+    db: AsyncSession, *, limit: int
+):
+    return await db.execute(
+        text(
+            """
         SELECT id, global_id FROM efhc_core.withdraw_requests
          WHERE status = 'PENDING' AND cancel_requested_at IS NOT NULL
            AND processing_idempotency_key IS NULL AND payout_ref IS NULL AND tx_hash IS NULL
          ORDER BY cancel_requested_at, id LIMIT :lim
         """
-    ), {"lim": limit})
+        ),
+        {"lim": limit},
+    )
 
 
 async def read_payout_cancel_review(db: AsyncSession, *, limit: int):
-    return await db.execute(text(
-        """
+    return await db.execute(
+        text(
+            """
         SELECT id, count(*) OVER () AS total
           FROM efhc_core.withdraw_requests
          WHERE status = 'PENDING'
@@ -135,12 +170,15 @@ async def read_payout_cancel_review(db: AsyncSession, *, limit: int):
                 OR updated_at <= now() - interval '45 minutes')
          ORDER BY id LIMIT :lim
         """
-    ), {"lim": limit})
+        ),
+        {"lim": limit},
+    )
 
 
 async def mark_canceled(db: AsyncSession, params: dict[str, Any]):
-    return await db.execute(text(
-                        """
+    return await db.execute(
+        text(
+            """
                         UPDATE efhc_core.withdraw_requests
                            SET status = :status,
                                processed_at = NOW() AT TIME ZONE 'UTC',
@@ -156,12 +194,17 @@ async def mark_canceled(db: AsyncSession, params: dict[str, Any]):
                           hold_done, refund_done, payout_ref,
                           created_at, updated_at, global_id
                         """
-                    ), params)
+        ),
+        params,
+    )
 
 
-async def mark_cancel_refunded(db: AsyncSession, params: dict[str, Any]):
-    return await db.execute(text(
-                    """
+async def mark_cancel_refunded(
+    db: AsyncSession, params: dict[str, Any]
+):
+    return await db.execute(
+        text(
+            """
                     UPDATE efhc_core.withdraw_requests
                        SET refund_done = TRUE, updated_at = now()
                      WHERE id = :request_id
@@ -172,12 +215,15 @@ async def mark_cancel_refunded(db: AsyncSession, params: dict[str, Any]):
                       hold_done, refund_done, payout_ref,
                       created_at, updated_at, global_id
                     """
-                ), params)
+        ),
+        params,
+    )
 
 
 async def mark_approved_paid(db: AsyncSession, params: dict[str, Any]):
-    return await db.execute(text(
-        """
+    return await db.execute(
+        text(
+            """
         UPDATE efhc_core.withdraw_requests
            SET status       = :st,
                processed_at = NOW() AT TIME ZONE 'UTC',
@@ -197,11 +243,16 @@ async def mark_approved_paid(db: AsyncSession, params: dict[str, Any]):
           created_at,
           updated_at
         """
-    ), params)
+        ),
+        params,
+    )
 
 
-async def lock_rejection_request(db: AsyncSession, params: dict[str, Any]):
-    return await db.execute(text(
+async def lock_rejection_request(
+    db: AsyncSession, params: dict[str, Any]
+):
+    return await db.execute(
+        text(
             """
             SELECT
               id,
@@ -219,12 +270,15 @@ async def lock_rejection_request(db: AsyncSession, params: dict[str, Any]):
             WHERE id = :rid
             FOR UPDATE
             """
-        ), params)
+        ),
+        params,
+    )
 
 
 async def mark_rejected(db: AsyncSession, params: dict[str, Any]):
-    return await db.execute(text(
-                """
+    return await db.execute(
+        text(
+            """
                 UPDATE efhc_core.withdraw_requests
                    SET status       = :st,
                        processed_at = NOW() AT TIME ZONE 'UTC',
@@ -244,11 +298,16 @@ async def mark_rejected(db: AsyncSession, params: dict[str, Any]):
                   updated_at,
                   global_id
                 """
-            ), params)
+        ),
+        params,
+    )
 
 
-async def mark_rejection_refunded(db: AsyncSession, params: dict[str, Any]):
-    return await db.execute(text(
+async def mark_rejection_refunded(
+    db: AsyncSession, params: dict[str, Any]
+):
+    return await db.execute(
+        text(
             """
             UPDATE efhc_core.withdraw_requests
                SET refund_done = TRUE,
@@ -268,12 +327,15 @@ async def mark_rejection_refunded(db: AsyncSession, params: dict[str, Any]):
               updated_at,
               global_id
             """
-        ), params)
+        ),
+        params,
+    )
 
 
 async def mark_paid(db: AsyncSession, params: dict[str, Any]):
-    return await db.execute(text(
-        """
+    return await db.execute(
+        text(
+            """
         UPDATE efhc_core.withdraw_requests
            SET status       = :st,
                payout_ref   = COALESCE(:pref, payout_ref),
@@ -294,12 +356,17 @@ async def mark_paid(db: AsyncSession, params: dict[str, Any]):
           created_at,
           updated_at
         """
-    ), params)
+        ),
+        params,
+    )
 
 
-async def list_pending_hold_repairs(db: AsyncSession, params: dict[str, Any]):
-    return await db.execute(text(
-                """
+async def list_pending_hold_repairs(
+    db: AsyncSession, params: dict[str, Any]
+):
+    return await db.execute(
+        text(
+            """
                 SELECT id
                   FROM efhc_core.withdraw_requests
                  WHERE status = :st
@@ -308,12 +375,17 @@ async def list_pending_hold_repairs(db: AsyncSession, params: dict[str, Any]):
                  ORDER BY created_at ASC
                  LIMIT :lim
                 """
-            ), params)
+        ),
+        params,
+    )
 
 
-async def lock_pending_hold_repair(db: AsyncSession, params: dict[str, Any]):
-    return await db.execute(text(
-                            """
+async def lock_pending_hold_repair(
+    db: AsyncSession, params: dict[str, Any]
+):
+    return await db.execute(
+        text(
+            """
                             SELECT id, tg_id, amount, status,
                                    idempotency_key, hold_done, refund_done,
                                    payout_ref, created_at, updated_at,
@@ -322,12 +394,15 @@ async def lock_pending_hold_repair(db: AsyncSession, params: dict[str, Any]):
                              WHERE id = :rid
                              FOR UPDATE
                             """
-                        ), params)
+        ),
+        params,
+    )
 
 
 async def mark_repaired_hold(db: AsyncSession, params: dict[str, Any]):
-    return await db.execute(text(
-                            """
+    return await db.execute(
+        text(
+            """
                             UPDATE efhc_core.withdraw_requests
                                SET hold_done = TRUE,
                                    updated_at = now()
@@ -335,12 +410,17 @@ async def mark_repaired_hold(db: AsyncSession, params: dict[str, Any]):
                                AND status = :st
                                AND hold_done = FALSE
                             """
-                        ), params)
+        ),
+        params,
+    )
 
 
-async def list_pending_refund_repairs(db: AsyncSession, params: dict[str, Any]):
-    return await db.execute(text(
-                """
+async def list_pending_refund_repairs(
+    db: AsyncSession, params: dict[str, Any]
+):
+    return await db.execute(
+        text(
+            """
                 SELECT id
                   FROM efhc_core.withdraw_requests
                  WHERE (status = :st1 OR status = :st2)
@@ -350,12 +430,17 @@ async def list_pending_refund_repairs(db: AsyncSession, params: dict[str, Any]):
                  ORDER BY updated_at ASC
                  LIMIT :lim
                 """
-            ), params)
+        ),
+        params,
+    )
 
 
-async def lock_pending_refund_repair(db: AsyncSession, params: dict[str, Any]):
-    return await db.execute(text(
-                            """
+async def lock_pending_refund_repair(
+    db: AsyncSession, params: dict[str, Any]
+):
+    return await db.execute(
+        text(
+            """
                             SELECT id, tg_id, amount, status,
                                    idempotency_key, hold_done, refund_done,
                                    payout_ref, created_at, updated_at,
@@ -364,12 +449,17 @@ async def lock_pending_refund_repair(db: AsyncSession, params: dict[str, Any]):
                              WHERE id = :rid
                              FOR UPDATE
                             """
-                        ), params)
+        ),
+        params,
+    )
 
 
-async def mark_repaired_refund(db: AsyncSession, params: dict[str, Any]):
-    return await db.execute(text(
-                            """
+async def mark_repaired_refund(
+    db: AsyncSession, params: dict[str, Any]
+):
+    return await db.execute(
+        text(
+            """
                             UPDATE efhc_core.withdraw_requests
                                SET refund_done = TRUE,
                                    updated_at = now()
@@ -378,10 +468,14 @@ async def mark_repaired_refund(db: AsyncSession, params: dict[str, Any]):
                                AND hold_done = TRUE
                                AND refund_done = FALSE
                             """
-                        ), params)
+        ),
+        params,
+    )
 
 
-async def read_request(db: AsyncSession, *, request_id: int, global_id: int | None):
+async def read_request(
+    db: AsyncSession, *, request_id: int, global_id: int | None
+):
     if global_id is None:
         query = text(
             """
@@ -419,7 +513,16 @@ async def read_admin_whitelist(db: AsyncSession, gid: int):
     return await db.execute(q)
 
 
-async def ensure_idempotency(db: AsyncSession, *, schema: str, k: str, sc: str | None, fp: str | None, actor_global_id: int, admin_id: int | None):
+async def ensure_idempotency(
+    db: AsyncSession,
+    *,
+    schema: str,
+    k: str,
+    sc: str | None,
+    fp: str | None,
+    actor_global_id: int,
+    admin_id: int | None,
+):
     sql = text(
         "\n".join(
             [
@@ -439,14 +542,14 @@ async def ensure_idempotency(db: AsyncSession, *, schema: str, k: str, sc: str |
             "sc": sc,
             "fp": fp,
             "global_id": int(actor_global_id),
-            "admin_id": (
-                None if admin_id is None else int(admin_id)
-            ),
+            "admin_id": (None if admin_id is None else int(admin_id)),
         },
     )
 
 
-async def lock_idempotency(db: AsyncSession, k: str) -> IdempotencyKey | None:
+async def lock_idempotency(
+    db: AsyncSession, k: str
+) -> IdempotencyKey | None:
     stmt = (
         select(IdempotencyKey)
         .where(IdempotencyKey.key == k)
@@ -456,7 +559,14 @@ async def lock_idempotency(db: AsyncSession, k: str) -> IdempotencyKey | None:
     return res.scalars().first()
 
 
-async def mark_idempotency_used(db: AsyncSession, *, schema: str, k: str, response_code: int, payload_json: str):
+async def mark_idempotency_used(
+    db: AsyncSession,
+    *,
+    schema: str,
+    k: str,
+    response_code: int,
+    payload_json: str,
+):
     sql = text(
         "\n".join(
             [
@@ -488,7 +598,15 @@ async def lock_approval_request(db: AsyncSession, rid: int):
     return await db.execute(lock_q, {"rid": rid})
 
 
-async def read_owner_requests(db: AsyncSession, *, global_id: int, limit: int, status_filter: str | None, c_ts: datetime | None, c_id: int | None):
+async def read_owner_requests(
+    db: AsyncSession,
+    *,
+    global_id: int,
+    limit: int,
+    status_filter: str | None,
+    c_ts: datetime | None,
+    c_id: int | None,
+):
     base = """
         SELECT
           id, tg_id, amount, status, idempotency_key,
@@ -518,4 +636,3 @@ async def read_owner_requests(db: AsyncSession, *, global_id: int, limit: int, s
 
     r = await db.execute(text(base), params)
     return r.fetchall()
-

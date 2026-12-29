@@ -1,4 +1,5 @@
 """Canonical persistence helpers for bounded notification settings and reports."""
+
 from __future__ import annotations
 
 from datetime import datetime
@@ -18,7 +19,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 
 async def read_eligible_owner_batch(
-    db: AsyncSession, *, period_end: datetime, after: int, limit: int,
+    db: AsyncSession,
+    *,
+    period_end: datetime,
+    after: int,
+    limit: int,
     only_global_id: int | None = None,
 ) -> list[int]:
     if not 1 <= limit <= 1000:
@@ -28,7 +33,8 @@ async def read_eligible_owner_batch(
     verified_channel = (
         select(UserIdentity.id)
         .where(
-            UserIdentity.global_id == UserNotificationPreference.global_id,
+            UserIdentity.global_id
+            == UserNotificationPreference.global_id,
             UserIdentity.provider == AuthProvider.TELEGRAM.value,
             UserIdentity.provider_tenant == "default",
             UserIdentity.status == "active",
@@ -38,15 +44,19 @@ async def read_eligible_owner_batch(
         .exists()
     )
     if only_global_id is not None and (
-        type(only_global_id) is not int or not 1 <= only_global_id <= 9_999_999_999
+        type(only_global_id) is not int
+        or not 1 <= only_global_id <= 9_999_999_999
     ):
         raise ValueError("invalid personal report Global ID")
     query = (
         select(UserNotificationPreference.global_id)
-        .join(User, User.global_id == UserNotificationPreference.global_id)
+        .join(
+            User, User.global_id == UserNotificationPreference.global_id
+        )
         .outerjoin(
             UserDailyReportState,
-            UserDailyReportState.global_id == UserNotificationPreference.global_id,
+            UserDailyReportState.global_id
+            == UserNotificationPreference.global_id,
         )
         .where(
             UserNotificationPreference.global_id > after,
@@ -64,13 +74,16 @@ async def read_eligible_owner_batch(
         .limit(limit)
     )
     if only_global_id is not None:
-        query = query.where(UserNotificationPreference.global_id == only_global_id)
+        query = query.where(
+            UserNotificationPreference.global_id == only_global_id
+        )
     result = await db.scalars(query)
     return list(result)
 
 
-
-async def locked_preference(db: AsyncSession, global_id: int) -> UserNotificationPreference | None:
+async def locked_preference(
+    db: AsyncSession, global_id: int
+) -> UserNotificationPreference | None:
     return await db.scalar(
         select(UserNotificationPreference)
         .where(UserNotificationPreference.global_id == global_id)
@@ -78,7 +91,9 @@ async def locked_preference(db: AsyncSession, global_id: int) -> UserNotificatio
     )
 
 
-async def locked_report(db: AsyncSession, global_id: int) -> UserDailyReportState | None:
+async def locked_report(
+    db: AsyncSession, global_id: int
+) -> UserDailyReportState | None:
     return await db.scalar(
         select(UserDailyReportState)
         .where(UserDailyReportState.global_id == global_id)
@@ -86,39 +101,69 @@ async def locked_report(db: AsyncSession, global_id: int) -> UserDailyReportStat
     )
 
 
+async def report_statement_timestamp(
+    db: AsyncSession,
+) -> datetime | None:
+    return cast(
+        datetime | None,
+        await db.scalar(select(func.statement_timestamp())),
+    )
 
-async def report_statement_timestamp(db: AsyncSession) -> datetime | None:
-    return cast(datetime | None, await db.scalar(select(func.statement_timestamp())))
 
-
-def create_report_state(db: AsyncSession, *, global_id: int) -> UserDailyReportState:
+def create_report_state(
+    db: AsyncSession, *, global_id: int
+) -> UserDailyReportState:
     state = UserDailyReportState(global_id=global_id)
     db.add(state)
     return state
 
 
 async def insert_notification_preference_if_absent(
-    db: AsyncSession, *, global_id: int, enabled: bool, language: str | None,
+    db: AsyncSession,
+    *,
+    global_id: int,
+    enabled: bool,
+    language: str | None,
 ) -> int | None:
     return await db.scalar(
         insert(UserNotificationPreference)
-        .values(global_id=global_id, enabled=enabled, language=language, revision=1)
+        .values(
+            global_id=global_id,
+            enabled=enabled,
+            language=language,
+            revision=1,
+        )
         .on_conflict_do_nothing(index_elements=["global_id"])
         .returning(UserNotificationPreference.global_id)
     )
 
 
-async def read_notification_language(db: AsyncSession, *, global_id: int) -> str | None:
+async def read_notification_language(
+    db: AsyncSession, *, global_id: int
+) -> str | None:
     return await db.scalar(
-        select(UserNotificationPreference.language)
-        .where(UserNotificationPreference.global_id == global_id)
+        select(UserNotificationPreference.language).where(
+            UserNotificationPreference.global_id == global_id
+        )
     )
 
-async def claim_owner_preview_request(db: AsyncSession, *, global_id: int, request_id: str) -> bool:
+
+async def claim_owner_preview_request(
+    db: AsyncSession, *, global_id: int, request_id: str
+) -> bool:
     """Deduplicate this external OWNER test instruction, not the daily report period."""
-    return await db.scalar(
-        insert(ProcessedExternalEvent)
-        .values(provider="owner_test_preview", event_id=request_id, resolved_global_id=global_id)
-        .on_conflict_do_nothing(index_elements=["provider", "event_id"])
-        .returning(ProcessedExternalEvent.id)
-    ) is not None
+    return (
+        await db.scalar(
+            insert(ProcessedExternalEvent)
+            .values(
+                provider="owner_test_preview",
+                event_id=request_id,
+                resolved_global_id=global_id,
+            )
+            .on_conflict_do_nothing(
+                index_elements=["provider", "event_id"]
+            )
+            .returning(ProcessedExternalEvent.id)
+        )
+        is not None
+    )
