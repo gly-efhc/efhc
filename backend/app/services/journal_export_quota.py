@@ -1,4 +1,7 @@
-"""Owner-authorized 30-day free checkpoint and canonical paid export reservation."""
+(
+    'Owner-authorized 30-day free checkpoint and canonical paid export '
+    'reservation.'
+)
 
 from __future__ import annotations
 
@@ -137,7 +140,8 @@ async def claim_user_export(
         if row.state in {"pending", "sending", "uncertain"}:
             if row.lease_until > now:
                 raise ExportBusy("JOURNAL_EXPORT_BUSY")
-            # A stale, unconfirmed delivery cannot become a paid/final charge.
+            # A stale, unconfirmed delivery cannot become a paid/final
+            # charge.
             await _release(db, row)
         next_free = _next_free(row)
         paid = next_free is not None and next_free > now

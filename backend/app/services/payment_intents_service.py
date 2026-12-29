@@ -10,8 +10,10 @@
 # • tg_id — только из Telegram initData (routes/deps).
 # • Внутренний EFHC — D8; TON/USDT — asset-native integer atomic units.
 # • Идемпотентность: UNIQUE(global_id,purpose,idempotency_key).
-# • Новые payload: EFHC2:<purpose>:<intent_id>:G<global_id>:<asset>:<atomic>.
-# • Legacy EFHC:<purpose>:<intent_id>:<global_id> читается только совместимо.
+# • Новые payload:
+# EFHC2:<purpose>:<intent_id>:G<global_id>:<asset>:<atomic>.
+# • Legacy EFHC:<purpose>:<intent_id>:<global_id> читается только
+# совместимо.
 # • Статусы: PENDING|CONFIRMED|EXPIRED|CANCELED.
 # • SENT больше не создаётся сервером; старые сохранённые записи
 #   могут читаться как историческое состояние до их завершения.
@@ -90,7 +92,10 @@ STATUS_PARSED = "parsed"
 
 
 def _global_id_db(global_id: str) -> int:
-    """Преобразовать внешний global_id в физическое значение только у БД."""
+    (
+        'Преобразовать внешний global_id в физическое значение только '
+        'у БД.'
+    )
     return cast(int, global_id_to_database(parse_global_id(global_id)))
 
 
@@ -498,7 +503,10 @@ def _ttl_minutes() -> int:
 
 
 def _ton_to_nano_from_d8(amount_d8: Decimal) -> str:
-    """Compatibility seam: external TON display → exact nanotons; EFHC d8 не используется."""
+    (
+        'Compatibility seam: external TON display → exact nanotons; '
+        'EFHC d8 не используется.'
+    )
     return str(
         external_amount_from_display(
             "TON", amount_d8, require_positive=False
@@ -507,7 +515,10 @@ def _ton_to_nano_from_d8(amount_d8: Decimal) -> str:
 
 
 def _usdt_to_units_from_d8(amount_d8: Decimal) -> str:
-    """Compatibility seam: external USDT display → exact 10^6 units; EFHC d8 не используется."""
+    (
+        'Compatibility seam: external USDT display → exact 10^6 units; '
+        'EFHC d8 не используется.'
+    )
     return str(
         external_amount_from_display(
             "USDT", amount_d8, require_positive=False
@@ -550,7 +561,10 @@ _PI_SEQUENCE_EXPR = "pg_get_serial_sequence(:pi_table, 'id')"
 
 
 def _legacy_external_amount_d8(value: Decimal) -> Decimal:
-    """Frozen NUMERIC(38,8) compatibility projection; not v2 settlement authority."""
+    (
+        'Frozen NUMERIC(38,8) compatibility projection; not v2 '
+        'settlement authority.'
+    )
     return Decimal(str(value)).quantize(
         Decimal("0.00000001"), rounding=ROUND_DOWN
     )
@@ -564,7 +578,10 @@ def build_payload(
     asset: str | None = None,
     external_amount_atomic: int | str | None = None,
 ) -> str:
-    """Build payload; new external intents use EFHC2 with immutable atomic snapshot."""
+    (
+        'Build payload; new external intents use EFHC2 with immutable '
+        'atomic snapshot.'
+    )
     owner_token = f"G{global_id}"
     if asset is not None and external_amount_atomic is not None:
         external = external_amount_from_atomic(
@@ -639,7 +656,10 @@ def build_tonconnect_tx(
     amount_asset_d8: Decimal | None = None,
     valid_until: int | None = None,
 ) -> dict[str, Any] | None:
-    """Собрать TonConnect transaction из server-owned atomic intent truth."""
+    (
+        'Собрать TonConnect transaction из server-owned atomic intent '
+        'truth.'
+    )
     if S.TON_NETWORK != TON_MAINNET:
         raise ValueError("TON_MAINNET_REQUIRED")
     asset_u = str(asset or "TON").upper()
@@ -716,7 +736,10 @@ def _assert_intent_fingerprint(
     to_address: str,
     external_amount_atomic: int | str | None = None,
 ) -> None:
-    """Проверить immutable fingerprint; v2 authority = asset-native atomic amount."""
+    (
+        'Проверить immutable fingerprint; v2 authority = asset-native '
+        'atomic amount.'
+    )
     saved_package_id = row.get("package_id")
     package_matches = (
         saved_package_id is None and package_id is None
@@ -934,7 +957,10 @@ def _external_truth_from_row(row: Mapping[str, Any]):
 
 
 def _intent_response(*, row: Mapping[str, Any]) -> dict[str, Any]:
-    """Построить ответ из DB row; v2 external authority берётся из payload."""
+    (
+        'Построить ответ из DB row; v2 external authority берётся из '
+        'payload.'
+    )
     payload = str(row["payload"])
     asset = str(row["asset"]).upper()
     external = _external_truth_from_row(row)
@@ -1068,7 +1094,10 @@ async def create_intent_shop_external_in_transaction(
     amount_asset_d8: Decimal | None = None,
     efhc_amount_d8: Decimal | str | None = None,
 ) -> dict[str, Any]:
-    """Создать shop PaymentIntent без root commit/rollback; v2 authority = atomic."""
+    (
+        'Создать shop PaymentIntent без root commit/rollback; v2 '
+        'authority = atomic.'
+    )
     if not idempotency_key:
         raise ValueError("IDEMPOTENCY_REQUIRED")
     owner = await resolve_and_lock_financial_write_owner(

@@ -46,7 +46,10 @@ async def update_notification_preferences(
     global_id: int,
     update: NotificationPreferenceUpdate,
 ) -> NotificationPreferences:
-    """Caller owns transaction. Never create a preference for a guest."""
+    (
+        'Caller owns transaction. Never create a preference for a '
+        'guest.'
+    )
     if await read_active_owner_global_id(db, gid=global_id) is None:
         raise NotificationOwnerUnavailable()
 
@@ -94,5 +97,8 @@ async def update_notification_preferences(
 async def read_synced_notification_language(
     db: AsyncSession, *, global_id: int
 ) -> str | None:
-    """The same server-owned language selected in authenticated application settings."""
+    (
+        'The same server-owned language selected in authenticated '
+        'application settings.'
+    )
     return await read_notification_language(db, global_id=global_id)
