@@ -1,4 +1,5 @@
 """Transaction-owning application use case; HTTP verification stays outside."""
+
 from __future__ import annotations
 
 from collections.abc import Awaitable, Callable
@@ -16,7 +17,12 @@ class TelegramWebhookUnavailable(RuntimeError):
     pass
 
 
-async def process_verified_update(db: AsyncSession, *, payload: dict[str, Any], register_event: Callable[[], Awaitable[dict[str, Any]]]) -> dict[str, Any]:
+async def process_verified_update(
+    db: AsyncSession,
+    *,
+    payload: dict[str, Any],
+    register_event: Callable[[], Awaitable[dict[str, Any]]],
+) -> dict[str, Any]:
     from app.bot.bot import process_update
 
     try:
@@ -30,7 +36,9 @@ async def process_verified_update(db: AsyncSession, *, payload: dict[str, Any], 
         return {"status": "ok"}
     except ExternalEventDedupeUnavailable as exc:
         await db.rollback()
-        raise TelegramWebhookUnavailable("WEBHOOK_DEDUPE_UNAVAILABLE") from exc
+        raise TelegramWebhookUnavailable(
+            "WEBHOOK_DEDUPE_UNAVAILABLE"
+        ) from exc
     except HTTPException:
         await db.rollback()
         raise

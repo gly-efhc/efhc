@@ -75,7 +75,6 @@ def require_utc(value: datetime) -> datetime:
     return value
 
 
-
 def financial_execution_record_eligible(
     operation_at: datetime,
     *,
@@ -85,12 +84,17 @@ def financial_execution_record_eligible(
 
     operation = require_utc(operation_at)
     current = require_utc(now)
-    return operation > current - timedelta(days=FINANCIAL_EXECUTION_DAYS)
+    return operation > current - timedelta(
+        days=FINANCIAL_EXECUTION_DAYS
+    )
+
 
 def financial_history_delete_cutoff(now: datetime) -> datetime:
     """Удалять history с created_at <= now - 370 days."""
 
-    return require_utc(now) - timedelta(days=FINANCIAL_HISTORY_DELETE_AGE_DAYS)
+    return require_utc(now) - timedelta(
+        days=FINANCIAL_HISTORY_DELETE_AGE_DAYS
+    )
 
 
 def financial_history_cleanup_trigger_cutoff(now: datetime) -> datetime:

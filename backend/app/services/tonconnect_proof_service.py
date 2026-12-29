@@ -210,10 +210,14 @@ def _candidate_api_bases() -> list[str]:
             parsed = urlsplit(url)
         except ValueError:
             continue
-        if (parsed.scheme == "https" and parsed.hostname
-                and not parsed.username and not parsed.password
-                and "testnet" not in (parsed.hostname + parsed.path).lower()
-                and url not in out):
+        if (
+            parsed.scheme == "https"
+            and parsed.hostname
+            and not parsed.username
+            and not parsed.password
+            and "testnet" not in (parsed.hostname + parsed.path).lower()
+            and url not in out
+        ):
             out.append(url)
     return out
 

@@ -23,7 +23,9 @@ _RE_INTENT_SUBSTR = re.compile(
 )
 
 
-def _result(match: re.Match[str], payload: str, *, version: int) -> dict[str, Any]:
+def _result(
+    match: re.Match[str], payload: str, *, version: int
+) -> dict[str, Any]:
     owner = str(match.group("owner"))
     result: dict[str, Any] = {
         "purpose": str(match.group("purpose")),
