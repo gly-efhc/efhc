@@ -72,7 +72,6 @@ from demo_backend.tonconnect import (  # noqa: E402
 )
 from demo_backend.visual_admin_read import visual_admin_report_allowed  # noqa: E402
 
-
 log = logging.getLogger("efhc.demo_backend")
 SESSIONS = DemoSessionStore()
 install_demo_auth(SESSIONS)
