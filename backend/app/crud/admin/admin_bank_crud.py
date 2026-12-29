@@ -21,7 +21,11 @@ async def read_bank_user_transfers(
     offset: int,
     sort_desc: bool,
 ):
-    params: dict[str, Any] = {"bank_entity": bank_entity, "limit": limit, "offset": offset}
+    params: dict[str, Any] = {
+        "bank_entity": bank_entity,
+        "limit": limit,
+        "offset": offset,
+    }
     where = "ledger.global_id IS NOT NULL OR ledger.system_entity = :bank_entity"
     if global_id is not None:
         where = f"""
@@ -50,20 +54,29 @@ async def read_bank_user_transfers(
     return await db.execute(query, params)
 
 
-async def lock_transfer_for_rollback(db: AsyncSession, params: dict[str, Any]):
-    return await db.execute(text(
-                """
+async def lock_transfer_for_rollback(
+    db: AsyncSession, params: dict[str, Any]
+):
+    return await db.execute(
+        text(
+            """
                 SELECT id, global_id, system_entity, amount, direction,
                        balance_type, reason, idempotency_key, meta
                   FROM efhc_core.efhc_transfers_log
                  WHERE id = :txid
                  FOR UPDATE
                 """
-            ), params)
+        ),
+        params,
+    )
 
 
 async def read_rollback_transfer(
-    db: AsyncSession, *, global_id: int, transfer_log_id: int, compensation_idk: str
+    db: AsyncSession,
+    *,
+    global_id: int,
+    transfer_log_id: int,
+    compensation_idk: str,
 ):
     query = text(f"""
         SELECT id, amount, direction, balance_type, idempotency_key, meta
@@ -80,9 +93,12 @@ async def read_rollback_transfer(
          ORDER BY id ASC
          LIMIT 1
     """)
-    return await db.execute(query, {
-        "global_id": global_id,
-        "transfer_log_id": transfer_log_id,
-        "compensation_idk": compensation_idk,
-        "legacy_prefix": f"ROLLBACK:{transfer_log_id}|",
-    })
+    return await db.execute(
+        query,
+        {
+            "global_id": global_id,
+            "transfer_log_id": transfer_log_id,
+            "compensation_idk": compensation_idk,
+            "legacy_prefix": f"ROLLBACK:{transfer_log_id}|",
+        },
+    )
