@@ -16,7 +16,7 @@ import { adminUiErrorMessage } from "../../lib/adminError";
 import {
   ADMIN_REPORTS_OVERVIEW_PATH,
 } from "../../lib/api/generated/adminSeams";
-import { formatFixedDown, formatD8ToHuman, fromScaledBigint, toScaledBigintDown } from "../../lib/format";
+import { formatFixedDown, fromScaledBigint, toScaledBigintDown } from "../../lib/format";
 import { useAdminLinkedTransport } from "../../queries/useAdminLinkedTransport";
 
 type Overview = {
@@ -54,6 +54,16 @@ function bankPercentWidth(value: string | undefined): string {
     return `${fromScaledBigint(clamped, 8)}%`;
   } catch {
     return "0%";
+  }
+}
+
+// ADM-00 presentation only. Exact source values and finance remain untouched.
+function homeWholeLabel(value: string | number | null | undefined): string {
+  if (value === null || value === undefined || value === "") return "—";
+  try {
+    return formatFixedDown(value, 0);
+  } catch {
+    return "—";
   }
 }
 
@@ -112,25 +122,27 @@ export default function AdminHome() {
         </AdminSectionCard>
       ) : null}
 
-      <div className="admin-reference-stats grid gap-3 md:grid-cols-4" data-admin-business-summary="true" data-efhc-admin-canon-home-stats="v866">
-        <AdminStatCard label="Пользователи" value={overview?.counters?.users_total === undefined ? "—" : String(overview.counters.users_total)} tone="success" />
-        <AdminStatCard label="Активные панели" value={overview?.facts?.panels_total_active || "—"} tone="neutral" />
-        <AdminStatCard label="Сгенерировано kWh" value={overview?.facts?.users_total_generated_kwh || "—"} decimal tone="neutral" />
-        <AdminStatCard label="Основной баланс EFHCm" value={overview?.facts?.users_total__main__efhc || "—"} decimal tone="neutral" />
-      </div>
+      <div className="efhc-admin-home-metrics">
+        <div className="admin-reference-stats grid gap-3 md:grid-cols-4" data-admin-business-summary="true" data-efhc-admin-canon-home-stats="v866">
+          <AdminStatCard label="Пользователи" value={homeWholeLabel(overview?.counters?.users_total)} tone="success" />
+          <AdminStatCard label="Активные панели" value={homeWholeLabel(overview?.facts?.panels_total_active)} tone="neutral" />
+          <AdminStatCard label="Сгенерировано kWh" value={homeWholeLabel(overview?.facts?.users_total_generated_kwh)} decimal tone="neutral" />
+          <AdminStatCard label="Основной баланс EFHCm" value={homeWholeLabel(overview?.facts?.users_total__main__efhc)} decimal tone="neutral" />
+        </div>
 
-      <div className="efhc-admin-home-bank-charts admin-home-bank-charts-v218" data-admin-home-bank-charts="reserve-left-circulation-right" data-efhc-admin-canon-bank="v866" data-eam-family="EAM-ADMIN-003">
-        {[
-          { key: "reserve", label: "Резерв Банка EFHC", amount: facts.bank_metrics_reserve_efhc, percent: facts.bank_metrics_reserve_pct },
-          { key: "circulation", label: "В обороте EFHC", amount: facts.bank_metrics_circulation_efhc, percent: facts.bank_metrics_circulation_pct },
-        ].map((chart) => (
-          <article key={chart.key} data-bank-chart={chart.key}>
-            <span>{chart.label}</span>
-            <strong ref={fitAdminLabel}><AdminDecimalText value={facts.bank_metrics_ready === "1" ? formatD8ToHuman(chart.amount || "0.00000000") : "—"} /></strong>
-            <div aria-label={`${chart.label}: ${bankPercentLabel(chart.percent)}`} role="img"><i style={{ width: bankPercentWidth(chart.percent) }} /></div>
-            <b>{facts.bank_metrics_ready === "1" ? bankPercentLabel(chart.percent) : "—"}</b>
-          </article>
-        ))}
+        <div className="efhc-admin-home-bank-charts admin-home-bank-charts-v218" data-admin-home-bank-charts="reserve-left-circulation-right" data-efhc-admin-canon-bank="v866" data-eam-family="EAM-ADMIN-003">
+          {[
+            { key: "reserve", label: "Резерв Банка EFHC", amount: facts.bank_metrics_reserve_efhc, percent: facts.bank_metrics_reserve_pct },
+            { key: "circulation", label: "В обороте EFHC", amount: facts.bank_metrics_circulation_efhc, percent: facts.bank_metrics_circulation_pct },
+          ].map((chart) => (
+            <article key={chart.key} data-bank-chart={chart.key}>
+              <span>{chart.label}</span>
+              <strong ref={fitAdminLabel}><AdminDecimalText value={facts.bank_metrics_ready === "1" ? homeWholeLabel(chart.amount || "0.00000000") : "—"} /></strong>
+              <b>{facts.bank_metrics_ready === "1" ? bankPercentLabel(chart.percent) : "—"}</b>
+              <div aria-label={`${chart.label}: ${bankPercentLabel(chart.percent)}`} role="img"><i style={{ width: bankPercentWidth(chart.percent) }} /></div>
+            </article>
+          ))}
+        </div>
       </div>
 
       <AdminSectionCard title="Административные модули">

@@ -430,6 +430,40 @@ body:has(.efhc-independent-shell[data-interface-app-mode="admin"] :is([data-admi
 }
 
 /* ADM-00: restore the physical reference home type scale without changing card layout. */
+/* ADM-00: use the existing KPI row gap and a single equal-size grid.
+   Presentation only; preserve the six semantic cards, type scale, and themes. */
+.efhc-independent-shell[data-interface-app-mode="admin"] .efhc-admin-shell[data-admin-page-marker="ADM-00"] {
+  --efhc-admin-home-gap:calc(var(--spacing,.25rem) * 3);
+  row-gap:var(--efhc-admin-home-gap);
+}
+.efhc-independent-shell[data-interface-app-mode="admin"] .efhc-admin-shell[data-admin-page-marker="ADM-00"] :is(.efhc-admin-header,.efhc-admin-home-metrics,.efhc-admin-section-card) {
+  margin-block:0;
+}
+.efhc-independent-shell[data-interface-app-mode="admin"] .efhc-admin-shell[data-admin-page-marker="ADM-00"] .efhc-admin-home-metrics {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  grid-auto-rows:1fr;
+  row-gap:var(--efhc-admin-home-gap);
+  column-gap:var(--efhc-admin-home-gap);
+  min-inline-size:0;
+}
+.efhc-independent-shell[data-interface-app-mode="admin"] .efhc-admin-shell[data-admin-page-marker="ADM-00"] .efhc-admin-home-metrics > :is([data-admin-business-summary="true"],.efhc-admin-home-bank-charts) {
+  display:contents;
+}
+.efhc-independent-shell[data-interface-app-mode="admin"] .efhc-admin-shell[data-admin-page-marker="ADM-00"] .efhc-admin-home-bank-charts article {
+  grid-template-columns:minmax(0,1fr) auto;
+  grid-template-rows:auto auto auto;
+  align-content:center;
+  row-gap:.12rem;
+  column-gap:.32rem;
+  padding-block:.28rem;
+  padding-inline:1rem;
+}
+.efhc-independent-shell[data-interface-app-mode="admin"] .efhc-admin-shell[data-admin-page-marker="ADM-00"] .efhc-admin-home-bank-charts article > div {
+  grid-column:1/-1;
+  grid-row:3;
+}
+
 .efhc-independent-shell[data-interface-app-mode="admin"] .efhc-admin-shell[data-admin-page-marker="ADM-00"] {
   --efhc-admin-ui-heading:1.18rem;
 }
@@ -443,14 +477,21 @@ body:has(.efhc-independent-shell[data-interface-app-mode="admin"] :is([data-admi
   color:var(--efhc-admin-canon-text);
 }
 .efhc-independent-shell[data-interface-app-mode="admin"] .efhc-admin-shell[data-admin-page-marker="ADM-00"] .efhc-admin-home-bank-charts article > span {
+  grid-column:1/-1;
+  grid-row:1;
   font-size:.58rem;
   line-height:1.2;
 }
 .efhc-independent-shell[data-interface-app-mode="admin"] .efhc-admin-shell[data-admin-page-marker="ADM-00"] .efhc-admin-home-bank-charts article > strong {
+  grid-column:1;
+  grid-row:2;
   font-size:.86rem;
   line-height:1.1;
 }
 .efhc-independent-shell[data-interface-app-mode="admin"] .efhc-admin-shell[data-admin-page-marker="ADM-00"] .efhc-admin-home-bank-charts article > b {
+  grid-column:2;
+  grid-row:2;
+  align-self:baseline;
   font-size:.58rem;
   line-height:1.2;
   color:#fff8e8;

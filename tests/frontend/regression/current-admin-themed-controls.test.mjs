@@ -127,10 +127,34 @@ test("ADMIN home renders the 16 OWNER modules in the approved eight-row order",(
 });
 
 
-test("ADM-00 bank chart percentages are entirely warm white while amounts retain split decimals",()=>{
+test("ADM-00 truncates only displayed amounts but preserves exact percentages",()=>{
+ const page=read("pages/admin/index.tsx"),format=read("lib/format.ts");
+ const fn=(source,name)=>{const match=source.match(new RegExp("function "+name+"\\([\\s\\S]*?\\n}"));assert.ok(match,name);return match[0];};
+ const actual=[fn(format,"normalizeDecimalStr"),fn(format,"formatFixedDown"),fn(page,"homeWholeLabel"),fn(page,"bankPercentLabel")].join("\n");
+ const {homeWholeLabel,bankPercentLabel}=runInNewContext(stripTypeScriptTypes(actual)+"\n({homeWholeLabel,bankPercentLabel});");
+ for(const [input,expected] of [["6015456.48543504","6015456"],["3984543.51456496","3984543"],["1635046.99999999","1635046"],["0.99999999","0"],["900719925474099299.99999999","900719925474099299"],["0","0"],[null,"—"],["bad","—"]])assert.equal(homeWholeLabel(input),expected);
+ assert.equal(bankPercentLabel("60.15999999"),"60.15%");
+ assert.equal(bankPercentLabel("39.84999999"),"39.84%");
+ assert.match(page,/value=\{homeWholeLabel\(overview\?\.facts\?\.users_total_generated_kwh\)\}/);
+ assert.match(page,/value=\{homeWholeLabel\(overview\?\.facts\?\.users_total__main__efhc\)\}/);
+ assert.match(page,/<strong[^>]*><AdminDecimalText value=\{facts\.bank_metrics_ready === "1" \? homeWholeLabel\(chart\.amount \|\| "0\.00000000"\)/);
+ assert.match(page,/width: bankPercentWidth\(chart\.percent\)/);
+});
+
+test("ADM-00 six cards share geometry and exact warm-white percentages sit above progress",()=>{
  const page=read("pages/admin/index.tsx"),css=read("styles/admin-primitives.css");
- assert.match(page,/<b>\{facts\.bank_metrics_ready === "1" \? bankPercentLabel\(chart\.percent\) : "—"\}<\/b>/);
- assert.match(page,/<strong[^>]*><AdminDecimalText value=\{facts\.bank_metrics_ready === "1" \? formatD8ToHuman\(chart\.amount/);
- const rule=css.split('.efhc-independent-shell[data-interface-app-mode="admin"] .efhc-admin-shell[data-admin-page-marker="ADM-00"] .efhc-admin-home-bank-charts article > b {')[1]?.split("}")[0];
- assert.ok(rule);assert.match(rule,/color:#fff8e8;/);
+ assert.match(page,/<div className="efhc-admin-home-metrics">[\s\S]*?data-admin-business-summary="true"[\s\S]*?data-admin-home-bank-charts=/);
+ assert.match(page,/<span>\{chart\.label\}<\/span>\s*<strong[^>]*>[\s\S]*?<\/strong>\s*<b>\{facts\.bank_metrics_ready === "1" \? bankPercentLabel\(chart\.percent\) : "—"\}<\/b>\s*<div aria-label=/);
+ const rule=selector=>{const block=css.split(selector+" {")[1]?.split("}")[0];assert.ok(block,selector);return block;};
+ const prefix='.efhc-independent-shell[data-interface-app-mode="admin"] .efhc-admin-shell[data-admin-page-marker="ADM-00"] ';
+ const grid=rule(prefix+".efhc-admin-home-metrics");
+ assert.match(grid,/grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+ assert.match(grid,/grid-auto-rows:1fr;/);
+ assert.match(grid,/row-gap:var\(--efhc-admin-home-gap\)/);
+ assert.match(css,/--efhc-admin-home-gap:calc\(var\(--spacing,\.25rem\) \* 3\);/);
+ assert.match(grid,/column-gap:var\(--efhc-admin-home-gap\)/);
+ assert.match(rule(prefix+".efhc-admin-home-bank-charts article > b"),/color:#fff8e8;/);
+ assert.match(rule(prefix+".efhc-admin-home-bank-charts article > b"),/font-size:\.58rem;/);
+ assert.match(rule(prefix+".efhc-admin-home-bank-charts article > strong"),/font-size:\.86rem;/);
+ assert.match(rule(prefix+".efhc-admin-home-bank-charts article > span"),/font-size:\.58rem;/);
 });
