@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, realpathSync } from "node:fs";
+import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
 import vm from "node:vm";
@@ -62,6 +63,38 @@ test("official UI is installed directly, not shadowed by a vendor alias", () => 
     existsSync(resolve(root, "src/lib/vendor/tonconnect-ui-react-compat.tsx")),
     false,
   );
+});
+
+test("installed npm graph has a single TonConnect SDK and no invalid or unsatisfied peers", () => {
+  const run = (args) => spawnSync("npm", args, {
+    cwd: root, encoding: "utf8", maxBuffer: 16 * 1024 * 1024, timeout: 30000,
+  });
+  const graph = run(["ls", "--all", "--json"]);
+  assert.ifError(graph.error);
+  let data;
+  try { data = JSON.parse(graph.stdout); }
+  catch { assert.fail("npm ls did not return a dependency graph: " + String(graph.stderr).slice(0, 1500)); }
+  assert.equal(graph.status, 0, "npm dependency errors: " + JSON.stringify(data.problems ?? []).slice(0, 2000));
+  assert.deepEqual(data.problems ?? [], [], "invalid/missing/peer dependencies");
+  const sdk = run(["ls", "@tonconnect/sdk", "--all", "--parseable"]);
+  assert.ifError(sdk.error);
+  assert.equal(sdk.status, 0, String(sdk.stderr).slice(0, 2000));
+  const actualPaths = [...new Set(sdk.stdout.trim().split(/\r?\n/)
+    .filter(path => /[\\/]node_modules[\\/]@tonconnect[\\/]sdk$/.test(path))
+    .map(path => realpathSync(path)))];
+  assert.equal(actualPaths.length, 1, "physically installed TonConnect SDK copies");
+  const installed = {};
+  for (const path of Object.keys(lock.packages).filter(path => /(?:^|\/)node_modules\/@tonconnect\/[^/]+$/.test(path))) {
+    const actual = JSON.parse(get(path + "/package.json"));
+    assert.equal(actual.version, lock.packages[path].version, actual.name);
+    assert.ok(!installed[actual.name], "duplicate actual package: " + actual.name);
+    installed[actual.name] = actual.version;
+  }
+  for (const name of ["react", "react-dom", "next"]) {
+    installed[name] = JSON.parse(get("node_modules/" + name + "/package.json")).version;
+    assert.equal(installed[name], lock.packages["node_modules/" + name].version, name);
+  }
+  console.log("EFHC_TONCONNECT_INSTALLED_GRAPH", JSON.stringify({ packages: installed, sdkCopies: actualPaths.length, npmProblems: data.problems ?? [] }));
 });
 
 test("one official client-only provider preserves EFHC protected shell during SSR", () => {
