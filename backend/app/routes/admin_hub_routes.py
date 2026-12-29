@@ -35,6 +35,7 @@ from app.services.admin.admin_hub_links_service import (
 from app.services.admin.admin_hub_write_service import (
     AdminHubWriteError,
     admin_hub_link_create_operation,
+    admin_hub_link_delete_operation,
     admin_hub_link_toggle_operation,
     admin_hub_link_update_operation,
     admin_hub_links_reorder_operation,
@@ -177,5 +178,17 @@ async def admin_support_links_reorder(
 ) -> list[HubLinkAdminOut]:
     try:
         return await admin_support_links_reorder_operation(db, payload=payload)
+    except AdminHubWriteError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
+
+
+@router.delete("/links/{link_id}", status_code=204)
+async def admin_hub_link_delete(
+    link_id: ApiLifetimeId,
+    db: AsyncSession = Depends(get_db),
+    _auth: Any = Depends(require_admin_write),
+) -> None:
+    try:
+        await admin_hub_link_delete_operation(db, link_id=link_id)
     except AdminHubWriteError as exc:
         raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc

@@ -14,6 +14,7 @@ from app.services.admin.admin_hub_links_service import (
     HubLinkAdminError,
     admin_create_hub_link,
     admin_create_support_link,
+    admin_delete_hub_link,
     admin_reorder_hub_links,
     admin_reorder_support_links,
     admin_toggle_hub_link,
@@ -204,4 +205,20 @@ async def admin_support_links_reorder_operation(db: AsyncSession, *, payload: Hu
         logger.exception("admin support links reorder failed")
         raise AdminHubWriteError(
             status_code=500, detail="ADMIN_SUPPORT_LINK_REORDER_UNAVAILABLE"
+        ) from None
+
+
+async def admin_hub_link_delete_operation(db: AsyncSession, *, link_id: int) -> None:
+    try:
+        await admin_delete_hub_link(db, link_id=link_id)
+        await db.commit()
+    except HubLinkAdminError as exc:
+        await db.rollback()
+        raise AdminHubWriteError(status_code=409, detail="ADMIN_HUB_DELETE_PROTECTED") from exc
+    except Exception:
+        await db.rollback()
+        logger.exception("admin hub delete failed")
+        raise AdminHubWriteError(
+            status_code=500,
+            detail="ADMIN_HUB_DELETE_UNAVAILABLE",
         ) from None

@@ -34,8 +34,11 @@ async def get_hub_link_by_id(
     db: AsyncSession,
     *,
     link_id: int,
+    for_update: bool = False,
 ) -> HubLink | None:
     stmt = select(HubLink).where(HubLink.id == int(link_id))
+    if for_update:
+        stmt = stmt.with_for_update()
     res = await db.execute(stmt)
     return res.scalar_one_or_none()
 
@@ -79,3 +82,8 @@ async def save_hub_link(
     await db.flush()
     await db.refresh(link)
     return link
+
+
+async def delete_hub_link(db: AsyncSession, *, link: HubLink) -> None:
+    await db.delete(link)
+    await db.flush()

@@ -546,6 +546,36 @@
       }
     },
     "/admin/hub/links/{link_id}": {
+      "delete": {
+        "tags": [
+          "admin:hub"
+        ],
+        "summary": "Admin hub link delete",
+        "operationId": "admin_hub_link_delete",
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "409": {
+            "description": "Protected HUB link"
+          }
+        },
+        "x-efhc-ssot-handler": "admin_hub_link_delete",
+        "x-efhc-ssot-file": "backend/app/routes/admin_hub_routes.py",
+        "x-efhc-ssot-line": "185",
+        "x-efhc-generated-from": "backend route source static scan",
+        "parameters": [
+          {
+            "name": "link_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "x-efhc-admin-route": true
+      },
       "put": {
         "tags": [
           "admin:hub"
