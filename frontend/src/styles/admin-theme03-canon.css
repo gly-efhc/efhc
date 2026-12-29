@@ -947,8 +947,6 @@
   border-color:var(--efhc-admin-canon-border-strong);
   background:var(--efhc-admin-canon-accent-soft);
 }
-.efhc-admin-shell[data-admin-page-marker="ADM-09"] .efhc-admin-panels-contour-v183 .efhc-btn-primary,
-.efhc-independent-shell[data-interface-app-mode="admin"] #adminDetailPage[data-admin-page-marker="ADM-09"] .admin-panels-contour-v183 .source-button:not(.secondary),
 .efhc-independent-shell[data-interface-app-mode="admin"] #adminDetailPage[data-admin-page-marker="ADM-10"] .source-button:not(.secondary):not(.danger),
 .efhc-independent-shell[data-interface-app-mode="admin"] #adminDetailPage[data-admin-page-marker="ADM-11"] :is(
   .source-button:not(.secondary):not(.danger),
@@ -1659,8 +1657,6 @@
   input
 ),
 .efhc-admin-shell[data-admin-page-marker="ADM-09"] :is(
-  .efhc-admin-panels-contour-v183 .efhc-btn-primary,
-  .efhc-admin-panels-contour-v183 .efhc-btn-secondary,
   .efhc-admin-panels-search-v170 .efhc-btn-primary,
   .efhc-admin-panels-search-v170 .efhc-btn-secondary,
   .efhc-admin-panels-export-v188 .efhc-btn-secondary,
@@ -1668,7 +1664,6 @@
   .efhc-admin-panels-export-v188 select
 ),
 .efhc-independent-shell[data-interface-app-mode="admin"] #adminDetailPage[data-admin-page-marker="ADM-09"] :is(
-  .admin-panels-contour-v183 .source-button,
   .admin-panels-search-v170 .source-button,
   .admin-panels-export-v188 .source-button,
   input,
