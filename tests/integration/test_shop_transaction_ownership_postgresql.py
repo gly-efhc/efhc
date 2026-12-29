@@ -278,9 +278,10 @@ async def test_admin_order_analytics_only_confirmed_currency_evidence(
                 await db.execute(text("""
                     INSERT INTO efhc_core.tx_hash_locks
                         (tx_hash,purpose,intent_id,order_id,global_id,
-                         trusted_operation_at,server_first_seen_at)
+                         trusted_operation_at,server_first_seen_at,
+                         created_at)
                     VALUES (:tx,'shop_external',:iid,:oid,:owner,
-                            NOW(),NOW())
+                            NOW(),NOW(),NOW())
                 """), {
                     "tx": tx, "iid": iid, "oid": oid, "owner": owner,
                 })
