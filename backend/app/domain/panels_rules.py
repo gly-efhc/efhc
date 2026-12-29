@@ -3,12 +3,10 @@
 Канон владельца от 2026-10-21:
 - цена активации одной Панели = 100 EFHC;
 - оплата EFHCb -> EFHCm -> недостающие kWh;
-- U=min(G,A), R=G-U используются для аннулирования генерации.
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 from decimal import Decimal
 from typing import Final
 
@@ -16,41 +14,6 @@ from app.standards.finance_rules import SpendBreakdown, d8
 
 PANEL_PRICE_D8: Final[Decimal] = d8("100")
 PANEL_LIFETIME_DAYS: Final[int] = 180
-PROTECTIVELY_VOIDED_META_KEY = "protectively_voided"
-
-
-@dataclass(frozen=True)
-class ProtectiveVoidAmounts:
-    """D8-результат аннулирования генерации одной Панели."""
-
-    generated_kwh: Decimal
-    available_kwh_before: Decimal
-    unused_kwh: Decimal
-    realized_kwh: Decimal
-
-
-def calculate_protective_void_amounts(
-    *,
-    generated_kwh: Decimal,
-    available_kwh: Decimal,
-) -> ProtectiveVoidAmounts:
-    """Рассчитать U/R для аннулирования генерации."""
-
-    generated = d8(generated_kwh)
-    available = d8(available_kwh)
-    if generated < Decimal("0") or available < Decimal("0"):
-        raise ValueError("PANEL_PROTECTIVE_NEGATIVE_INPUT")
-
-    unused = d8(min(generated, available))
-    realized = d8(generated - unused)
-    return ProtectiveVoidAmounts(
-        generated_kwh=generated,
-        available_kwh_before=available,
-        unused_kwh=unused,
-        realized_kwh=realized,
-    )
-
-
 def allocate_panel_payment_splits(
     *,
     panel_ids: list[int],
@@ -94,8 +57,5 @@ def allocate_panel_payment_splits(
 __all__ = [
     "PANEL_PRICE_D8",
     "PANEL_LIFETIME_DAYS",
-    "PROTECTIVELY_VOIDED_META_KEY",
-    "ProtectiveVoidAmounts",
     "allocate_panel_payment_splits",
-    "calculate_protective_void_amounts",
 ]

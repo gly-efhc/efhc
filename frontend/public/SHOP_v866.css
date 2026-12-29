@@ -2133,8 +2133,7 @@
 .efhc-admin-shell[data-admin-page-marker="ADM-09"] :is(
   .efhc-admin-panels-map-v188_row,
   [data-admin-panels-result-line="v190"],
-  .efhc-admin-panels-protection-note-v170,
-  .efhc-admin-panel-row-v188:not(.efhc-admin-panel-dead-v183),
+  .efhc-admin-panel-row-v188,
   .efhc-admin-panel-row-v188_metric
 ),
 .efhc-admin-shell[data-admin-page-marker="ADM-10"] :is(.efhc-admin-hub-row-main-v252,.efhc-admin-hub-position-v252),

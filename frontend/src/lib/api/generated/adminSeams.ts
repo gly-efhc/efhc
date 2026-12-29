@@ -113,10 +113,6 @@ export const ADMIN_PANELS_PATH =
   "/admin/panels/" as const;
 export const ADMIN_PANELS_PANEL_ID_PATH =
   "/admin/panels/{panel_id}" as const;
-export const ADMIN_PANELS_PANEL_ID_ACTIVATE_PATH =
-  "/admin/panels/{panel_id}/activate" as const;
-export const ADMIN_PANELS_PANEL_ID_DEACTIVATE_PATH =
-  "/admin/panels/{panel_id}/deactivate" as const;
 export const ADMIN_REFERRALS_SUMMARY_PATH =
   "/admin/referrals/summary" as const;
 export const ADMIN_REFERRALS_LOGS_PATH =
@@ -189,8 +185,6 @@ export const ADMIN_USERS_GLOBAL_ID_ACTIVE_PATH =
   "/admin/users/{global_id}/active" as const;
 export const ADMIN_USERS_GLOBAL_ID_HISTORY_PATH =
   "/admin/users/{global_id}/history" as const;
-export const ADMIN_USERS_GLOBAL_ID_PANELS_ACTIVATE_PATH =
-  "/admin/users/{global_id}/panels/activate" as const;
 export const ADMIN_USERS_GLOBAL_ID_VIP_PATH =
   "/admin/users/{global_id}/vip" as const;
 export const ADMIN_USERS_GLOBAL_ID_VIP_CHECK_PATH =

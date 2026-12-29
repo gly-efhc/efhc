@@ -53,12 +53,6 @@ from app.services.admin.admin_notifications import (
     AdminNotification,
 )
 
-# Панели пользователей
-from app.services.admin.admin_panels_service import (
-    AdminPanelsService,
-    PanelToggleRequest,
-)
-
 # RBAC / логи / настройки / нотификации
 from app.services.admin.admin_rbac import (
     RBAC,
@@ -303,29 +297,6 @@ class AdminService:
             db,
             transfer_log_id=transfer_log_id,
             idempotency_key=idempotency_key,
-            admin=admin,
-        )
-
-    # ------------------------------------------------------------------
-    # --- #
-    # 5. ПАНЕЛИ ПОЛЬЗОВАТЕЛЕЙ
-    # #
-    # ------------------------------------------------------------------
-    # --- #
-
-    @staticmethod
-    async def toggle_user_panel(
-        db: AsyncSession,
-        req: PanelToggleRequest,
-        admin: AdminUser,
-    ) -> Any:
-        """
-        Включение/выключение панелей пользователя (ручная
-        корректировка).
-        """
-        return await AdminPanelsService.toggle_panel(
-            db,
-            req=req,
             admin=admin,
         )
 
@@ -677,7 +648,6 @@ __all__ = [
     "SystemSetting",
     "ALLOWED_SETTINGS",
     "AdminNotification",
-    "PanelToggleRequest",
     "MintBurnRequest",
     "BankUserTransferRequest",
     "BankBalance",

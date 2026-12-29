@@ -1,0 +1,37 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+const read=path=>fs.readFileSync(new URL('../../../'+path,import.meta.url),'utf8');
+
+test('ADMIN panel results are read-only compact cards with Global ID and two 2-column rows',()=>{
+  const source=read('frontend/src/pages/admin/panels.tsx');
+  const css=read('frontend/src/styles/admin-panel-card.module.css');
+  const card=source.slice(source.indexOf('function AdminPanelCard('),source.indexOf('export default function AdminPanelsPage'));
+  assert.match(card,/Global ID \{adminGlobalIdValue/);
+  assert.match(card,/className=\{styles.group\} data-panel-card-field="date-range"/);
+  assert.match(card,/className=\{styles.group\} data-panel-card-contract="date-countdown"/);
+  for(const field of ['activated-at','deactivated-at','generated-kwh','remaining-countdown']){
+    assert.match(card,new RegExp('className=\\{styles.metric\\} data-panel-card-field="'+field+'"'));
+  }
+  assert.doesNotMatch(card,/<Button|<button|protectively_voided|dead/);
+  assert.doesNotMatch(source,/dead_only|changePanelLifecycle|openPanelDecision|Мёртвые/);
+  assert.match(css,/grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/);
+  assert.doesNotMatch(css,/#panelsPortfolioPage|\.efhc-panel-tile/);
+});
+
+test('all three retired ADMIN write routes are absent from UI, generated catalog and OpenAPI',()=>{
+  const users=read('frontend/src/pages/admin/users.tsx');
+  const workbench=read('frontend/src/pages/admin/api-workbench.tsx');
+  const catalog=read('frontend/src/lib/adminRouteCatalog.ts');
+  const seams=read('frontend/src/lib/api/generated/adminSeams.ts');
+  const schema=JSON.parse(read('backend/openapi/openapi.json'));
+  assert.doesNotMatch(users,/activatePaidPanel|panelConfirmed|PANEL_PRICE_EFHC/);
+  assert.doesNotMatch(workbench,/supportsPanelLifecycleReason|panelChange/);
+  for(const route of ['/admin/panels/{panel_id}/activate','/admin/panels/{panel_id}/deactivate','/admin/users/{global_id}/panels/activate']){
+    assert.ok(!catalog.includes(route));
+    assert.ok(!seams.includes(route));
+    assert.ok(!(route in schema.paths));
+  }
+  assert.ok(schema.paths['/admin/panels/'].get);
+  assert.ok(schema.paths['/admin/panels/{panel_id}'].get);
+});

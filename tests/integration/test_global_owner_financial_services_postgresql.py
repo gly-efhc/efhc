@@ -10,7 +10,7 @@ from app.crud.admin.admin_bank_crud import read_rollback_transfer
 from app.crud.bank_metrics_snapshot_crud import read_snapshot_source
 from app.deps import VerifiedAdminPrincipal, get_db, require_admin
 from app.routes.admin_panels_routes import router as admin_panels_router
-from app.services.admin import admin_panel_protective_service as protective
+from app.routes.admin_users_routes import router as admin_users_router
 from app.services.admin.admin_bank_service import BankService
 from app.services.admin.admin_rbac import EFHC_SUPERADMIN_GLOBAL_ID, AdminRole, AdminUser
 from app.services.panels_service import activate_panel
@@ -178,7 +178,7 @@ async def test_ton_only_credit_panel_withdraw_и_cancel(
 
 
 @pytest.mark.asyncio
-async def test_panel_lifecycle_energy_settlement_and_replay(db_session, monkeypatch):
+async def test_user_panel_purchase_and_retired_admin_routes(db_session):
     gid = await _seed_control_bank_and_owner(db_session, tg_id=None)
     admin = AdminUser(id=1, global_id=EFHC_SUPERADMIN_GLOBAL_ID, role=AdminRole.SUPERADMIN)
     await db_session.execute(text(
@@ -186,6 +186,7 @@ async def test_panel_lifecycle_energy_settlement_and_replay(db_session, monkeypa
     ), {"actor": admin.global_id})
     app = FastAPI()
     app.include_router(admin_panels_router)
+    app.include_router(admin_users_router)
 
     async def test_admin():
         return VerifiedAdminPrincipal(
@@ -201,9 +202,6 @@ async def test_panel_lifecycle_energy_settlement_and_replay(db_session, monkeypa
 
     app.dependency_overrides[get_db] = test_db
     app.dependency_overrides[require_admin] = test_admin
-    delivered = AsyncMock()
-    monkeypatch.setattr(protective.AdminNotifier, "notify_generic", AsyncMock(return_value=1))
-    monkeypatch.setattr(protective.AdminNotifier, "send_telegram_after_commit", delivered)
 
     async def fund(total):
         await db_session.execute(text(
@@ -248,54 +246,44 @@ async def test_panel_lifecycle_energy_settlement_and_replay(db_session, monkeypa
     assert replay.created_panel_ids == [panel_id]
     await assert_settlement(key, "panel_activation", 40, 20)
 
-    now = datetime.now(UTC)
-    monkeypatch.setattr(protective, "utcnow", lambda: now)
     public_id = (await db_session.execute(text(
-        "UPDATE efhc_core.panels SET generated_kwh=8, last_generated_at=:now "
-        "WHERE id=:panel_id RETURNING public_id"
-    ), {"panel_id": panel_id, "now": now})).scalar_one()
-    await fund(40)
-    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
-        endpoint = f"/admin/panels/{panel_id}/deactivate"
-        headers = {"Idempotency-Key": "fixture-off"}
-        assert (await client.patch(endpoint, headers=headers, json={"reason": "  "})).status_code == 422
-        assert (await client.get("/admin/panels/", params={"dead_only": True})).status_code == 400
-        reason = {"reason": "  Контрольное отключение  "}
-        assert (await client.patch(endpoint, headers=headers, json=reason)).status_code == 204
-        assert (await client.patch(endpoint, headers=headers, json=reason)).status_code == 204
-        owner = {"global_id": f"{gid:010d}"}
-        assert (await client.get("/admin/panels/", params=owner)).json()["items"] == []
-        dead = (await client.get("/admin/panels/", params={**owner, "dead_only": True})).json()["items"]
-        assert [row["public_id"] for row in dead] == [public_id]
-        assert dead[0]["lifecycle_reason_supported"] is True
+        "SELECT public_id FROM efhc_core.panels WHERE id=:panel_id"
+    ), {"panel_id": panel_id})).scalar_one()
+    before_count = (await db_session.execute(text(
+        "SELECT count(*) FROM efhc_core.efhc_transfers_log"
+    ))).scalar_one()
+    owner = {"global_id": f"{gid:010d}"}
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://test"
+    ) as client:
+        response = await client.get("/admin/panels/", params=owner)
+        items = response.json()["items"]
+        assert [row["public_id"] for row in items] == [public_id]
+        assert "protectively_voided" not in items[0]
+        assert "lifecycle_reason_supported" not in items[0]
+        assert (await client.get(
+            f"/admin/panels/{public_id}"
+        )).json()["public_id"] == public_id
+        retired = [
+            ("PATCH", f"/admin/panels/{panel_id}/deactivate"),
+            ("PATCH", f"/admin/panels/{panel_id}/activate"),
+            ("POST", f"/admin/users/{gid:010d}/panels/activate"),
+        ]
+        for method, endpoint in retired:
+            result = await client.request(
+                method, endpoint, json={"reason": "fixture"},
+                headers={"Idempotency-Key": "retired-admin-panel-test"},
+            )
+            assert result.status_code in (404, 405)
+        item = (await client.get(f"/admin/panels/{panel_id}")).json()
+        assert item["is_active"] is True
     assert (await db_session.execute(text(
-        "SELECT is_active, generated_kwh FROM efhc_core.panels WHERE id=:panel_id"
-    ), {"panel_id": panel_id})).one() == (False, 0)
-    await assert_settlement("fixture-off:reversal", "panel_protective_reversal", 32, 32)
-
-    await fund(52)
-    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
-        endpoint = f"/admin/panels/{panel_id}/activate"
-        headers = {"Idempotency-Key": "fixture-on"}
-        reason = {"reason": "Контрольное восстановление"}
-        assert (await client.patch(endpoint, headers=headers, json=reason)).status_code == 204
-        assert (await client.patch(endpoint, headers=headers, json=reason)).status_code == 204
-        assert (await client.get("/admin/panels/", params={**owner, "dead_only": True})).json()["items"] == []
-    await assert_settlement("fixture-on:reactivation", "panel_reactivation", 52, 52)
-    panel = (await db_session.execute(text(
-        "SELECT id, public_id, is_active FROM efhc_core.panels WHERE global_id=:gid"
-    ), {"gid": gid})).one()
-    assert panel == (panel_id, public_id, True)
-    assert (await read_snapshot_source(db_session))["panel_spent_efhc_d8"] == 30_000_000_000
-    audit = (await db_session.execute(text(
-        "SELECT action, actor_global_id, details_json->'meta'->>'admin_reason' "
-        "FROM efhc_admin.admin_action_log WHERE target_type='panel' AND target_id=:id ORDER BY id"
-    ), {"id": str(panel_id)})).all()
-    assert audit == [
-        ("PANEL_PROTECTIVE_DEACTIVATE", admin.global_id, "Контрольное отключение"),
-        ("PANEL_DEAD_REACTIVATED", admin.global_id, "Контрольное восстановление"),
-    ]
-    assert delivered.await_count == 2
+        "SELECT count(*) FROM efhc_core.efhc_transfers_log"
+    ))).scalar_one() == before_count
+    await assert_settlement(key, "panel_activation", 40, 20)
+    assert (await read_snapshot_source(db_session))[
+        "panel_spent_efhc_d8"
+    ] == 10_000_000_000
 
 
 @pytest.mark.asyncio

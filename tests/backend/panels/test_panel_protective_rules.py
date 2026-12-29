@@ -5,26 +5,8 @@ from unittest.mock import AsyncMock
 import pytest
 from app.domain.panels_rules import (
     allocate_panel_payment_splits,
-    calculate_protective_void_amounts,
 )
 from app.services import transactions_service as tx
-
-
-def test_protective_void_примеры_соответствуют_owner_contract() -> None:
-    cases = [
-        ("15", "40", "15", "0"),
-        ("15", "0", "0", "15"),
-        ("15", "6", "6", "9"),
-        ("75", "5", "5", "70"),
-        ("120", "0", "0", "120"),
-    ]
-    for generated, available, unused, realized in cases:
-        result = calculate_protective_void_amounts(
-            generated_kwh=Decimal(generated),
-            available_kwh=Decimal(available),
-        )
-        assert result.unused_kwh == Decimal(unused).quantize(Decimal("0.00000001"))
-        assert result.realized_kwh == Decimal(realized).quantize(Decimal("0.00000001"))
 
 
 @pytest.mark.asyncio

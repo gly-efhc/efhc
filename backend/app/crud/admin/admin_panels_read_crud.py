@@ -7,11 +7,13 @@ from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 
-async def list_panels(db: AsyncSession, *, global_id: str | None, is_active: bool, limit: int, before_id: int | None, dead_only: bool = False):
-    lifecycle = panel_is_operational_clause()
+async def list_panels(
+    db: AsyncSession, *, global_id: str | None, is_active: bool,
+    limit: int, before_id: int | None,
+):
     stmt = (
         select(Panel)
-        .where(~lifecycle if dead_only else lifecycle)
+        .where(panel_is_operational_clause())
         .order_by(Panel.id.desc())
         .limit(int(limit) + 1)
     )
@@ -28,11 +30,15 @@ async def list_panels(db: AsyncSession, *, global_id: str | None, is_active: boo
 
 
 async def find_by_public_id(db: AsyncSession, *, panel_id: str) -> Panel | None:
-    return (await db.execute(select(Panel).where(Panel.public_id == panel_id))).scalar_one_or_none()
+    return (await db.execute(select(Panel).where(
+        Panel.public_id == panel_id, panel_is_operational_clause(),
+    ))).scalar_one_or_none()
 
 
 async def find_by_internal_id(db: AsyncSession, *, panel_id: int) -> Panel | None:
-    return await db.get(Panel, panel_id)
+    return (await db.execute(select(Panel).where(
+        Panel.id == panel_id, panel_is_operational_clause(),
+    ))).scalar_one_or_none()
 
 
 async def count_owner_panels(db: AsyncSession, params: dict[str, Any]):
@@ -57,17 +63,6 @@ async def count_owner_active_panels(db: AsyncSession, params: dict[str, Any]):
         ), params)
 
 
-async def lock_panel_owner_lifecycle(db: AsyncSession, params: dict[str, Any]):
-    return await db.execute(text(
-                """
-                SELECT global_id
-                  FROM efhc_core.users
-                 WHERE global_id = :global_id
-                 FOR UPDATE
-                """
-            ), params)
-
-
 async def read_panel_owner_exists(db: AsyncSession, params: dict[str, Any]):
     return await db.execute(text(
             """
@@ -76,16 +71,6 @@ async def read_panel_owner_exists(db: AsyncSession, params: dict[str, Any]):
             WHERE global_id = :global_id
             LIMIT 1"""
         ), params)
-
-
-async def read_panel_owner(db: AsyncSession, params: dict[str, Any]):
-    return await db.execute(text(
-                        """
-                        SELECT global_id
-                          FROM efhc_core.panels
-                         WHERE id = :panel_id
-                        """
-                    ), params)
 
 
 async def read_panels_health_totals(db: AsyncSession):

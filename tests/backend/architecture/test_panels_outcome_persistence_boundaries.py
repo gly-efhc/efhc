@@ -7,7 +7,11 @@ import pytest
 ROOT = Path(__file__).resolve().parents[3] / "backend" / "app"
 
 
-@pytest.mark.parametrize("module", ["admin/admin_panels_service","admin/admin_panel_protective_service","outcome_service"])
+@pytest.mark.parametrize("module", [
+    "admin/admin_panels_service",
+    "admin/admin_panels_read_service",
+    "outcome_service",
+])
 def test_no_direct_session_persistence(module):
     tree = ast.parse((ROOT / "services" / f"{module}.py").read_text(encoding="utf-8"))
     assert not [n for n in ast.walk(tree) if isinstance(n, ast.Call)

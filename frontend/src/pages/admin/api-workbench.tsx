@@ -12,8 +12,6 @@ import {
 import { adminUiErrorMessage } from "../../lib/adminError";
 import { newIdempotencyKey } from "../../lib/idempotency";
 import { useAdminLinkedTransport } from "../../queries/useAdminLinkedTransport";
-import { supportsPanelLifecycleReason } from "../../services/adminPanels.service";
-import { ADMIN_PANELS_PANEL_ID_ACTIVATE_PATH, ADMIN_PANELS_PANEL_ID_DEACTIVATE_PATH } from "../../lib/api/generated/adminSeams";
 
 const WRITE_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 
@@ -100,13 +98,6 @@ export default function AdminApiWorkbenchPage() {
         return;
       }
     }
-    const panelChange = selected.path === ADMIN_PANELS_PANEL_ID_ACTIVATE_PATH
-      || selected.path === ADMIN_PANELS_PANEL_ID_DEACTIVATE_PATH;
-    const reason = (body as { reason?: unknown } | null | undefined)?.reason;
-    if (panelChange && (typeof reason !== "string" || !reason.trim() || [...reason.trim()].length > 500)) {
-      setRequestMessage("Для изменения состояния Панели укажите причину в JSON (поле reason, до 500 символов).");
-      return;
-    }
     executionLock.current = true;
     setBusy(true);
     setRequestMessage("");
@@ -114,10 +105,6 @@ export default function AdminApiWorkbenchPage() {
     setLastRoute(`${selected.method} ${path}`);
     if (isWrite) setAllowWrite(false);
     try {
-      if (panelChange && !(await supportsPanelLifecycleReason(path.split("/")[3]))) {
-        setRequestMessage("Сервер пока не поддерживает запись причины для этой операции.");
-        return;
-      }
       const fingerprint = JSON.stringify([selected.method, path, body]);
       const idempotencyKey = isWrite ? writeAttempts.current.get(fingerprint) ?? newIdempotencyKey() : undefined;
       if (idempotencyKey) writeAttempts.current.set(fingerprint, idempotencyKey);
