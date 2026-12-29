@@ -157,8 +157,12 @@ def snapshot_to_facts(snapshot: Mapping[str, Any]) -> dict[str, str]:
         "bank_metrics_actual_mass_efhc": "actual_mass_efhc_d8",
         "bank_metrics_panel_spent_efhc": "panel_spent_efhc_d8",
         "bank_metrics_generated_kwh": "generated_kwh_d8",
-        "bank_metrics_new_obligations_efhcm": "new_obligations_efhcm_d8",
-        "bank_metrics_fixed_obligations_efhcm": "fixed_obligations_efhcm_d8",
+        (
+            'bank_metrics_new_obligations_efhcm'
+        ): "new_obligations_efhcm_d8",
+        (
+            'bank_metrics_fixed_obligations_efhcm'
+        ): "fixed_obligations_efhcm_d8",
         "bank_metrics_converted_kwh": "converted_kwh_d8",
         "bank_metrics_pending_kwh": "pending_kwh_d8",
         "bank_metrics_expected_supply_efhc": "expected_supply_efhc_d8",
@@ -171,7 +175,9 @@ def snapshot_to_facts(snapshot: Mapping[str, Any]) -> dict[str, str]:
         "bank_metrics_users_main_pct": "users_main_pct_d8",
         "bank_metrics_users_bonus_pct": "users_bonus_pct_d8",
         "bank_metrics_actual_mass_pct": "actual_mass_pct_d8",
-        "bank_metrics_fixed_obligations_pct": "fixed_obligations_pct_d8",
+        (
+            'bank_metrics_fixed_obligations_pct'
+        ): "fixed_obligations_pct_d8",
         "bank_metrics_panel_spent_pct": "panel_spent_pct_d8",
         "bank_metrics_generated_pct": "generated_pct_d8",
         "bank_metrics_converted_pct": "converted_pct_d8",

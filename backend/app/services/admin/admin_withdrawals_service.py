@@ -564,7 +564,13 @@ def _message_reservation_ref(
         + int(chain).to_bytes(1, "big", signed=True)
         + bytes.fromhex(address)
     )
-    return f"{_PAYOUT_MESSAGE_PREFIX}:{_payout_b64(header)}:{_payout_b64(bytes.fromhex(message_hash))}"
+    return (
+        f"""{_PAYOUT_MESSAGE_PREFIX}"""
+        ':'
+        f"""{_payout_b64(header)}"""
+        ':'
+        f"""{_payout_b64(bytes.fromhex(message_hash))}"""
+    )
 
 
 def _parse_payout_reservation_ref(
@@ -579,7 +585,11 @@ def _parse_payout_reservation_ref(
             if min(admin_id, withdrawal_id) <= 0:
                 return None
             sender = normalize_wallet_address(
-                f"{int.from_bytes(header[16:17], 'big', signed=True)}:{header[17:].hex()}"
+                
+                    f"""{int.from_bytes(header[16:17], 'big', signed=True)}"""
+                    ':'
+                    f"""{header[17:].hex()}"""
+                
             )
             return _PayoutReservationContext(
                 admin_global_id=admin_id,
@@ -981,9 +991,16 @@ class WithdrawalsService:
             entity="withdrawal",
             entity_id=int(withdrawal_id),
             details=(
-                f"payout_ref={payout_ref}; sender_wallet={binding.wallet_address}; "
-                f"recipient={row.external_address}; "
-                f"amount={format_decimal_str(d8(row.amount), EFHC_DECIMALS)}"
+                
+                    'payout_ref='
+                    f"""{payout_ref}"""
+                    '; sender_wallet='
+                    f"""{binding.wallet_address}"""
+                    '; recipient='
+                    f"""{row.external_address}"""
+                    '; amount='
+                    f"""{format_decimal_str(d8(row.amount), EFHC_DECIMALS)}"""
+                
             ),
             meta={
                 "query_id": str(query_id),
@@ -1289,7 +1306,10 @@ class WithdrawalsService:
                         "WITHDRAWAL_PAYOUT_RESERVATION_RACE"
                     )
                 if previous is None:
-                    if not await progress_crud.compare_set_ton_provider_progress(
+                    if not await (
+                        progress_crud
+                        .compare_set_ton_provider_progress
+                    )(
                         db,
                         review_key,
                         None,
@@ -1683,7 +1703,10 @@ class WithdrawalsService:
                         )
                     if (
                         encoded != previous_progress
-                        and not await progress_crud.compare_set_ton_provider_progress(
+                        and not await (
+                            progress_crud
+                            .compare_set_ton_provider_progress
+                        )(
                             db, progress_key, previous_progress, encoded
                         )
                     ):
@@ -1729,7 +1752,10 @@ class WithdrawalsService:
                 )
             if (
                 encoded != previous_progress
-                and not await progress_crud.compare_set_ton_provider_progress(
+                and not await (
+                    progress_crud
+                    .compare_set_ton_provider_progress
+                )(
                     db, progress_key, previous_progress, encoded
                 )
             ):
@@ -1767,7 +1793,10 @@ class WithdrawalsService:
                     db,
                     {
                         "wid": withdrawal_id,
-                        "suffix": f":{_payout_b64(bytes.fromhex(commitment))}",
+                        "suffix": (
+                            ':'
+                            f"""{_payout_b64(bytes.fromhex(commitment))}"""
+                        ),
                     },
                 )
             ).scalar_one_or_none()
@@ -2014,11 +2043,18 @@ class WithdrawalsService:
                 entity="withdrawal",
                 entity_id=withdrawal_id,
                 details=(
-                    f"payout_ref={persisted_payout_ref}; "
-                    f"sender_wallet={binding.wallet_address}; "
-                    f"wallet_provider={req.wallet_provider or binding.wallet_app or ''}; "
-                    f"tx_hash={req.tx_hash or persisted_tx_hash}; "
-                    f"confirmation_source={'tonconnect_response' if wallet_response else 'network_receipt'}"
+                    
+                        'payout_ref='
+                        f"""{persisted_payout_ref}"""
+                        '; sender_wallet='
+                        f"""{binding.wallet_address}"""
+                        '; wallet_provider='
+                        f"""{req.wallet_provider or binding.wallet_app or ''}"""
+                        '; tx_hash='
+                        f"""{req.tx_hash or persisted_tx_hash}"""
+                        '; confirmation_source='
+                        f"""{'tonconnect_response' if wallet_response else 'network_receipt'}"""
+                    
                 ),
                 required=True,
             )
@@ -2102,15 +2138,28 @@ class WithdrawalsService:
 
         amount_s = format_decimal_str(amount, EFHC_DECIMALS)
         details = (
-            f"telegram_recipient={tg_id}; amount={amount_s}; "
-            f"tx_hash={req.tx_hash or ''}; "
-            f"payout_ref={req.payout_ref or ''}; "
-            f"wallet_send_confirmed={req.wallet_send_confirmed}; "
-            f"wallet_provider={req.wallet_provider or ''}; "
-            f"sender_wallet={req.sender_wallet_address or ''}; "
-            f"confirmation_mode={mode}; "
-            f"confirmation_source={'tonconnect_response' if wallet_response else 'network_receipt'}; "
-            f"manual_reason={manual_reason if mode == 'manual' else ''}"
+            
+                'telegram_recipient='
+                f"""{tg_id}"""
+                '; amount='
+                f"""{amount_s}"""
+                '; tx_hash='
+                f"""{req.tx_hash or ''}"""
+                '; payout_ref='
+                f"""{req.payout_ref or ''}"""
+                '; wallet_send_confirmed='
+                f"""{req.wallet_send_confirmed}"""
+                '; wallet_provider='
+                f"""{req.wallet_provider or ''}"""
+                '; sender_wallet='
+                f"""{req.sender_wallet_address or ''}"""
+                '; confirmation_mode='
+                f"""{mode}"""
+                '; confirmation_source='
+                f"""{'tonconnect_response' if wallet_response else 'network_receipt'}"""
+                '; manual_reason='
+                f"""{manual_reason if mode == 'manual' else ''}"""
+            
         )
         await AdminLogger.write(
             db,
@@ -2124,8 +2173,15 @@ class WithdrawalsService:
         )
 
         message = (
-            f"Выплачен вывод # {withdrawal_id} пользователю с Global ID {int(row.global_id):010d} "
-            f"на сумму {amount_s} EFHC"
+            
+                'Выплачен вывод # '
+                f"""{withdrawal_id}"""
+                ' пользователю с Global ID '
+                f"""{int(row.global_id):010d}"""
+                ' на сумму '
+                f"""{amount_s}"""
+                ' EFHC'
+            
         )
         payload = {
             "withdrawal_id": withdrawal_id,
@@ -2155,7 +2211,9 @@ class WithdrawalsService:
             {
                 "status": WithdrawalStatus.PAID,
                 "amount": amount_s,
-                "external_message_hash": reserved_ref.external_message_hash
+                (
+                    'external_message_hash'
+                ): reserved_ref.external_message_hash
                 if reserved_ref
                 else None,
                 "tx_hash": req.tx_hash or "",
@@ -2526,7 +2584,10 @@ class WithdrawalsService:
                     db,
                     {
                         "wid": withdrawal_id,
-                        "suffix": f":{_payout_b64(bytes.fromhex(message_hash))}",
+                        "suffix": (
+                            ':'
+                            f"""{_payout_b64(bytes.fromhex(message_hash))}"""
+                        ),
                     },
                 )
             ).scalar_one_or_none()
@@ -3217,7 +3278,10 @@ async def run_network_reconciliation_once() -> dict[str, int]:
                 await db.rollback()
                 # Dispatch fairness only, never a statement of chain
                 # coverage.
-                if not await progress_crud.compare_set_ton_provider_progress(
+                if not await (
+                    progress_crud
+                    .compare_set_ton_provider_progress
+                )(
                     db, _DISPATCH_KEY, raw, str(claim_id)
                 ):
                     await db.rollback()
@@ -3251,11 +3315,19 @@ async def run_network_reconciliation_once() -> dict[str, int]:
             ).scalar_one_or_none()
             if review_payload != previous_review:
                 notice = None
-                if await progress_crud.compare_set_ton_provider_progress(
+                if await (
+                    progress_crud
+                    .compare_set_ton_provider_progress
+                )(
                     db, review_key, previous_review, review_payload
                 ):
                     if review_count:
-                        review_message = f"Требуется проверка резервов вывода: {review_count}. Заявки: {', '.join(map(str, review_ids))}"
+                        review_message = (
+                            'Требуется проверка резервов вывода: '
+                            f"""{review_count}"""
+                            '. Заявки: '
+                            f"""{', '.join(map(str, review_ids))}"""
+                        )
                         notice = await AdminNotifier.notify_generic(
                             db,
                             event="withdrawals.cancel_review",

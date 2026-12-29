@@ -307,7 +307,10 @@ class NftCheckService:
         try:
             wallets = {
                 parse_ton_address(wallet).raw
-                for wallet in await NftCheckService.get_wallets_for_user(
+                for wallet in await (
+                    NftCheckService
+                    .get_wallets_for_user
+                )(
                     db, global_id
                 )
             }
@@ -351,7 +354,10 @@ class NftCheckService:
                     )
             current_wallets = {
                 parse_ton_address(wallet).raw
-                for wallet in await NftCheckService.get_wallets_for_user(
+                for wallet in await (
+                    NftCheckService
+                    .get_wallets_for_user
+                )(
                     db, global_id
                 )
             }
@@ -583,7 +589,10 @@ class NftCheckService:
                     ):
                         try:
                             occupied_numbers.update(
-                                await NftCheckService.read_owned_vip_numbers(
+                                await (
+                                    NftCheckService
+                                    .read_owned_vip_numbers
+                                )(
                                     db, global_id
                                 )
                             )

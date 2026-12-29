@@ -75,14 +75,18 @@ _WITHDRAW_COMMENT_DEFAULTS: dict[str, dict[str, str]] = {
                 'EFHC của bạn đang được chuyển.'
             
         ),
-        "ms": "Pengeluaran disahkan. Bayaran EFHC anda sedang dihantar.",
+        "ms": (
+            'Pengeluaran disahkan. Bayaran EFHC anda sedang dihantar.'
+        ),
         "th": "ยืนยันการถอนเงินแล้ว กำลังส่งการจ่าย EFHC ให้คุณ",
         "fil": (
             'Nakumpirma ang pag-withdraw. Ipinapadala na ang iyong '
             'EFHC.'
         ),
         "nl": "Opname bevestigd. Je EFHC-uitbetaling is onderweg.",
-        "pt-BR": "Saque confirmado. Seu pagamento em EFHC está a caminho.",
+        "pt-BR": (
+            'Saque confirmado. Seu pagamento em EFHC está a caminho.'
+        ),
     },
     "withdraw_reject_comment": {
         "en": "The withdrawal request was not approved.",
@@ -182,7 +186,9 @@ _WITHDRAW_PROMO_DEFAULTS: dict[str, dict[str, str]] = {
             "o seu percurso de energia limpa."
         ),
         "ko": "프로필로 돌아가 청정 에너지 여정을 계속하세요.",
-        "ja": "プロフィールに戻り、クリーンエネルギーの歩みを続けましょう。",
+        "ja": (
+            'プロフィールに戻り、クリーンエネルギーの歩みを続けましょう。'
+        ),
         "vi": "Quay lại hồ sơ và tiếp tục hành trình năng lượng sạch.",
         "ms": (
             'Kembali ke profil dan teruskan perjalanan tenaga bersih '
@@ -201,7 +207,9 @@ _WITHDRAW_PROMO_DEFAULTS: dict[str, dict[str, str]] = {
                 'energie voort.'
             
         ),
-        "pt-BR": "Volte ao perfil e continue sua jornada pela energia limpa.",
+        "pt-BR": (
+            'Volte ao perfil e continue sua jornada pela energia limpa.'
+        ),
     },
     "cta_label": {
         "en": "Open profile",
@@ -457,7 +465,15 @@ def build_withdraw_outcome_telegram_message(
         normalize_outcome_lang(bundle.locale)
     ]
     amount = Decimal(str(bundle.metadata["amount"]))
-    return f"✅ {title.format(id=bundle.request_id)}\n{amount_label}: {amount:.8f} EFHC"
+    return (
+        '✅ '
+        f"""{title.format(id=bundle.request_id)}"""
+        '\n'
+        f"""{amount_label}"""
+        ': '
+        f"""{amount:.8f}"""
+        ' EFHC'
+    )
 
 
 def _withdraw_outcome_ton_url(bundle: WithdrawOutcomeBundle) -> str:

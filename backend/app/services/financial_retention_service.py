@@ -352,7 +352,9 @@ async def run_serialized_financial_retention() -> dict[str, Any]:
                 "expired_withdrawals": stats.expired_withdrawals,
                 "history_deleted": stats.history_deleted,
                 "tx_hash_locks_deleted": stats.tx_hash_locks_deleted,
-                "idempotency_keys_deleted": stats.idempotency_keys_deleted,
+                (
+                    'idempotency_keys_deleted'
+                ): stats.idempotency_keys_deleted,
             }
 
 
