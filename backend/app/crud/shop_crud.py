@@ -604,9 +604,9 @@ _ADMIN_PAID_PROOF = """
     CROSS JOIN LATERAL (
         SELECT i.asset AS asset,
                CASE WHEN matched.v2 IS NOT NULL
-                    THEN number.payload_atomic / scale.factor
+                    THEN number.payload_atomic * scale.unit
                     WHEN number.inbox_atomic IS NOT NULL
-                    THEN number.inbox_atomic / scale.factor
+                    THEN number.inbox_atomic * scale.unit
                     ELSE i.amount_asset_d8 END AS amount,
                COALESCE(o.paid_at, l.trusted_operation_at) AS paid_at,
                CASE WHEN matched.v2 IS NOT NULL
@@ -621,8 +621,8 @@ _ADMIN_PAID_PROOF = """
           CROSS JOIN LATERAL (
               SELECT CASE i.asset WHEN 'TON' THEN 9 ELSE 6 END
                        AS decimals,
-                     CASE i.asset WHEN 'TON' THEN 1000000000::numeric
-                                  ELSE 1000000::numeric END AS factor
+                     CASE i.asset WHEN 'TON' THEN 0.000000001::numeric
+                                  ELSE 0.000001::numeric END AS unit
           ) scale
           CROSS JOIN LATERAL (
               SELECT regexp_match(
@@ -684,7 +684,7 @@ _ADMIN_PAID_PROOF = """
                  AND i.amount_asset_d8 > 0
                  AND (
                     (number.inbox_atomic > 0
-                     AND trunc(number.inbox_atomic/scale.factor,8)=
+                     AND trunc(number.inbox_atomic*scale.unit,8)=
                          i.amount_asset_d8)
                     OR (number.inbox_atomic IS NULL AND
                         COALESCE(matched.meta->>'transport_version','1')

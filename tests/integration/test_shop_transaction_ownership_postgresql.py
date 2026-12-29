@@ -222,7 +222,7 @@ async def test_admin_order_analytics_only_confirmed_currency_evidence(
         ))).scalar_one())
 
         for asset, value, atomic, tx, state, version, lock in (
-            ("TON", "1.23456789", "1234567891",
+            ("TON", "123456789.23456789", "123456789234567891",
              "a" * 64, "CONFIRMED", 2, True),
             ("USDT", "3.75", "3750000",
              "b" * 64, "CONFIRMED", 2, True),
@@ -240,13 +240,14 @@ async def test_admin_order_analytics_only_confirmed_currency_evidence(
                      to_address,external_tx_hash,created_at,
                      expires_at,updated_at)
                 VALUES (:owner,'shop_external',:asset,:amount,10,
-                        :state,:key,:key,:receiver,:tx,NOW(),
+                        :state,:key,:payload,:receiver,:tx,NOW(),
                         NOW()+interval '1 hour',NOW())
                 RETURNING id
             """), {
                 "owner": owner, "asset": asset,
                 "amount": Decimal(value), "state": state,
                 "key": "intent-" + tx[0],
+                "payload": "placeholder-" + tx[0],
                 "receiver": "0:" + "22" * 32, "tx": tx,
             })).scalar_one())
             payload = (
@@ -352,7 +353,7 @@ async def test_admin_order_analytics_only_confirmed_currency_evidence(
         assert result["packages_count"] == 3
         assert result["vip_count"] == 21
         assert result["awaiting_nft_count"] == 20
-        assert result["gram_revenue"] == "3.734567891"
+        assert result["gram_revenue"] == "123456791.734567891"
         assert result["gram_legacy_count"] == 1
         assert result["usdt_revenue"] == "3.750000"
         assert result["internal_efhc"] == "16800.00000000"
@@ -372,7 +373,7 @@ async def test_admin_order_analytics_only_confirmed_currency_evidence(
         assert len({row["id"] for row in rows}) == 24
         assert all(row["global_id"] == f"{owner:010d}" for row in rows)
         assert any(
-            row["paid_amount"] == "1.234567891" for row in rows
+            row["paid_amount"] == "123456789.234567891" for row in rows
         )
         rejected = next(
             row for row in rows if row["status"] == "REJECTED"

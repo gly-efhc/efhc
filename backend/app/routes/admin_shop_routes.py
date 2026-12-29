@@ -104,6 +104,7 @@ async def admin_orders(
 async def admin_shop_order_status_counters(
     db: Annotated[AsyncSession, Depends(get_db)],
     _auth: Annotated[Any, Depends(require_admin)],
+    analytics_only: bool = False,
 ) -> dict[str, Any]:
     (
         'Глобальный Shop dashboard по всем заказам, а не только '

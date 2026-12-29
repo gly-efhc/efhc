@@ -1873,21 +1873,14 @@ def _build_memo_for_external(
     Прочие SKU можно расширять по мере добавления типов товаров.
     """
     if item.item_type == ITEM_TYPE_EFHC_PACKAGE:
-        qty = 0
-        if _is_custom_efhc_package(item):
-            custom = _normalize_custom_efhc_amount_d8(
-                custom_efhc_amount_d8
-            )
-            if custom is None:
-                raise ValueError("CUSTOM_EFHC_AMOUNT_REQUIRED")
-            qty = int(custom)
-        elif item.extra_json and "quantity_efhc" in item.extra_json:
-            try:
-                qty = int(
-                    Decimal(str(item.extra_json["quantity_efhc"]))
-                )
-            except Exception:
-                qty = 0
+        raw_quantity = _scaled_item_quantity_text(
+            item, 1,
+            custom_efhc_amount_d8=custom_efhc_amount_d8,
+        )
+        quantity = Decimal(raw_quantity or "0")
+        qty = int(quantity)
+        if qty <= 0 or quantity != Decimal(qty):
+            raise ValueError("ORDER_EFHC_QUANTITY_REQUIRED")
         return f"SKU:EFHC|Q:{qty}|G:{global_id:010d}"
     elif _is_vip_item(item):
         return f"SKU:NFT_VIP|Q:1|G:{global_id:010d}"

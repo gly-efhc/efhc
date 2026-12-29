@@ -212,6 +212,25 @@ function statusOf(item: CatalogItem): string {
   return item.status || ((item.active ?? item.is_active) ? "live" : "hidden");
 }
 
+// One generation per immutable read scope; stale responses have no authority.
+function createOrderReadEpoch() {
+  let generation = 0;
+  const claimed = new Set<string>();
+  return {
+    begin() { generation += 1; claimed.clear(); return generation; },
+    current() { return generation; },
+    isCurrent(token: number) { return token === generation; },
+    claim(token: number, cursor: string) {
+      if (token !== generation || claimed.has(cursor)) return false;
+      claimed.add(cursor);
+      return true;
+    },
+    retry(token: number, cursor: string) {
+      if (token === generation) claimed.delete(cursor);
+    },
+  };
+}
+
 function provenOrder(row: Record<string, unknown>): AdminOrder {
   const orderId = dbIdFromApi(row.order_id ?? row.id);
   const globalId = String(row.global_id ?? "");
@@ -262,6 +281,9 @@ export default function AdminShopPage() {
   const { selectedGlobalId, restored, rememberGlobalId, clearGlobalId } = useAdminPageGlobalIdSelection("shop");
   const t = useT();
   const [orders, setOrders] = useState<AdminOrder[]>([]);
+  const orderReadEpoch = useRef(createOrderReadEpoch());
+  const ownerReadEpoch = useRef(createOrderReadEpoch());
+  const [ordersLoading, setOrdersLoading] = useState(false);
   const [ordersLoaded, setOrdersLoaded] = useState(false);
   const [ordersError, setOrdersError] = useState(false);
   const [ordersCursor, setOrdersCursor] = useState<string | null>(null);
@@ -298,8 +320,11 @@ export default function AdminShopPage() {
   const vipMapWriteInFlight = useRef(false);
   async function loadOrders(nextCursor?: string | null, mode: "page" | "display-refresh" = "display-refresh") {
     const append = Boolean(nextCursor);
+    const gate = orderReadEpoch.current;
+    const epoch = append ? gate.current() : gate.begin();
+    if (append && !gate.claim(epoch, nextCursor!)) return;
     if (append) setOrdersLoadingMore(true);
-    else setLoading(true);
+    else { setOrdersLoading(true); setOrdersLoadingMore(false); }
     setOrdersError(false);
     setMessage(null);
     try {
@@ -309,6 +334,8 @@ export default function AdminShopPage() {
         `${ADMIN_SHOP_ORDERS_PATH}?${params.toString()}`,
         "GET", {}, append ? "live" : mode,
       );
+      if (!gate.isCurrent(epoch)) return;
+      if (nextCursor && res.next_cursor === nextCursor) throw new Error("ADMIN_ORDER_CURSOR_LOOP");
       const rows = (Array.isArray(res.items) ? res.items : []).map(provenOrder);
       setOrders(current => append ? appendOrders(current, rows) : rows);
       setOrdersCursor(res.next_cursor || null);
@@ -316,11 +343,15 @@ export default function AdminShopPage() {
       if (append) ordersWindow.revealServerPage();
       else ordersWindow.collapse();
     } catch (error: unknown) {
+      if (!gate.isCurrent(epoch)) return;
+      if (nextCursor) gate.retry(epoch, nextCursor);
       setOrdersError(true);
       setMessage(adminUiErrorMessage(error, t));
     } finally {
-      if (append) setOrdersLoadingMore(false);
-      else setLoading(false);
+      if (gate.isCurrent(epoch)) {
+        if (append) setOrdersLoadingMore(false);
+        else setOrdersLoading(false);
+      }
     }
   }
 
@@ -380,6 +411,9 @@ export default function AdminShopPage() {
 
   async function loadOrder(rawOrderId?: string) {
     const raw = String(rawOrderId ?? orderSearchInput).trim().replace(/^#/, "");
+    const gate = ownerReadEpoch.current;
+    const epoch = gate.begin();
+    setSelectedUserOrdersLoading(false);
     setLoading(true);
     setMessage(null);
     setSelectedOrder(null);
@@ -394,14 +428,16 @@ export default function AdminShopPage() {
       const res = await adminApiRequest<AdminOrder>(
         adminPath(ADMIN_SHOP_ORDER_ORDER_ID_PATH, { order_id: orderId }), "GET",
       );
+      if (!gate.isCurrent(epoch)) return;
       setSearchedOrder(provenOrder(res as unknown as Record<string, unknown>));
       setUserSearchState("found");
       setActiveTab("orders");
     } catch (error: unknown) {
+      if (!gate.isCurrent(epoch)) return;
       setUserSearchState("error");
       setMessage(adminUiErrorMessage(error, t));
     } finally {
-      setLoading(false);
+      if (gate.isCurrent(epoch)) setLoading(false);
     }
   }
 
@@ -410,14 +446,20 @@ export default function AdminShopPage() {
     appliedQuery = globalId,
     cursor?: string | null,
     mode: "page" | "display-refresh" = "display-refresh",
+    resolvedEpoch?: number,
   ) {
+    const gate = ownerReadEpoch.current;
     const append = Boolean(cursor);
+    const epoch = resolvedEpoch ?? (append ? gate.current() : gate.begin());
+    if (!gate.isCurrent(epoch)) return;
+    if (append && !gate.claim(epoch, cursor!)) return;
     if (!isExactGlobalId(globalId)) {
       setUserSearchState("invalid");
       return;
     }
     if (append) setSelectedUserOrdersLoading(true);
     else {
+      setSelectedUserOrdersLoading(false);
       setLoading(true);
       setUserSearchState("loading");
       setSelectedOrder(null);
@@ -435,6 +477,8 @@ export default function AdminShopPage() {
         `${ADMIN_SHOP_ORDERS_PATH}?${params.toString()}`,
         "GET", {}, append ? "live" : mode,
       );
+      if (!gate.isCurrent(epoch)) return;
+      if (cursor && res.next_cursor === cursor) throw new Error("ADMIN_ORDER_CURSOR_LOOP");
       const rows = (Array.isArray(res.items) ? res.items : []).map(provenOrder);
       if (rows.some(row => row.global_id !== globalId)) {
         throw new Error("ADMIN_ORDER_OWNER_RESOLUTION_INVALID");
@@ -449,11 +493,15 @@ export default function AdminShopPage() {
       if (append) selectedUserOrdersWindow.revealServerPage();
       else selectedUserOrdersWindow.collapse();
     } catch (error: unknown) {
+      if (!gate.isCurrent(epoch)) return;
+      if (cursor) gate.retry(epoch, cursor);
       if (!append) setUserSearchState("error");
       setMessage(adminUiErrorMessage(error, t));
     } finally {
-      if (append) setSelectedUserOrdersLoading(false);
-      else setLoading(false);
+      if (gate.isCurrent(epoch)) {
+        if (append) setSelectedUserOrdersLoading(false);
+        else setLoading(false);
+      }
     }
   }
 
@@ -468,6 +516,9 @@ export default function AdminShopPage() {
       await loadOrder(raw);
       return;
     }
+    const gate = ownerReadEpoch.current;
+    const epoch = gate.begin();
+    setSelectedUserOrdersLoading(false);
     setLoading(true);
     setUserSearchState("loading");
     setMessage(null);
@@ -482,14 +533,16 @@ export default function AdminShopPage() {
       const resolved = await adminApiRequest<{ global_id: string }>(
         `${ADMIN_USERS_RESOLVE_PROVIDER_PATH}?${query.toString()}`, "GET",
       );
+      if (!gate.isCurrent(epoch)) return;
       const globalId = String(resolved.global_id || "").trim();
       if (!isExactGlobalId(globalId)) throw new Error("ADMIN_ORDER_OWNER_RESOLUTION_INVALID");
-      await loadUserOrders(globalId, raw);
+      await loadUserOrders(globalId, raw, null, "display-refresh", epoch);
     } catch (error: unknown) {
+      if (!gate.isCurrent(epoch)) return;
       setUserSearchState("error");
       setMessage(adminUiErrorMessage(error, t));
     } finally {
-      setLoading(false);
+      if (gate.isCurrent(epoch)) setLoading(false);
     }
   }
 
@@ -503,6 +556,9 @@ export default function AdminShopPage() {
   }, [restored, activeTab]);
 
   function resetOrderOwnerSelection() {
+    ownerReadEpoch.current.begin();
+    setSelectedUserOrdersLoading(false);
+    setLoading(false);
     clearGlobalId();
     setOrderSearchInput("");
     setAppliedOrderSearch("");
@@ -782,7 +838,7 @@ export default function AdminShopPage() {
       : "Магазин · Товары и цены";
 
   return (
-    <AdminPage title={pageTitle} compactNavigation backHref="/admin" refreshBusy={loading || saving}
+    <AdminPage title={pageTitle} compactNavigation backHref="/admin" refreshBusy={loading || saving || ordersLoading || ordersLoadingMore || selectedUserOrdersLoading}
       onRefresh={async () => {
         if (activeTab === "catalog") { await loadCatalog(); return; }
         await Promise.all([loadOrders(), loadOrderCounters()]);
@@ -1084,7 +1140,7 @@ export default function AdminShopPage() {
               </div>
             ) : (
               <TelegramEmptyState
-                title={ordersError ? "Не удалось загрузить заказы" : !ordersLoaded || loading ? "Загрузка заказов…" : "Нет оплаченных заказов"}
+                title={ordersError ? "Не удалось загрузить заказы" : !ordersLoaded || ordersLoading ? "Загрузка заказов…" : "Нет оплаченных заказов"}
                 actionLabel={ordersError ? "Повторить" : undefined}
                 onAction={ordersError ? () => void loadOrders() : undefined}
               />
