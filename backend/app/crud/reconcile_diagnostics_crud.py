@@ -9,7 +9,8 @@ async def read_status_counts(db: AsyncSession, *, hours: int):
         """
         SELECT status, COUNT(*) AS cnt
           FROM efhc_core.ton_inbox_logs
-         WHERE created_at >= NOW() - (:hours || ' hours')::interval
+         WHERE created_at >= NOW() -
+               make_interval(hours => CAST(:hours AS integer))
          GROUP BY status
         """
     )
@@ -22,7 +23,8 @@ async def read_unmatched_counts(db: AsyncSession, *, hours: int):
         """
         SELECT reason, COUNT(*) AS cnt
           FROM efhc_core.unmatched_incoming
-         WHERE created_at >= NOW() - (:hours || ' hours')::interval
+         WHERE created_at >= NOW() -
+               make_interval(hours => CAST(:hours AS integer))
          GROUP BY reason
         """
     )

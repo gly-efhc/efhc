@@ -187,3 +187,61 @@ async def test_submission_cooldown_never_suppresses_planned_slot(monkeypatch):
     assert (await scheduler._run_deposit_submission(db, lock_db))["reason"] == "cooldown"
     claim.assert_not_awaited()
     lock_db.commit.assert_not_awaited()
+
+
+@pytest.mark.parametrize("hours,stats,role,status", [
+    (6, {"credited": 1}, "SuperAdmin", 200),
+    (168, {"error_network": 1}, "SuperAdmin", 200),
+    (6, {"credited": 1}, "Analyst", 403),
+])
+async def test_admin_reconcile_real_postgres_diagnostics(
+    db_session, monkeypatch, hours, stats, role, status,
+):
+    import httpx
+    from fastapi import FastAPI
+    from app import deps
+
+    app = FastAPI()
+    app.include_router(admin_routes.router)
+
+    async def isolated_db():
+        yield db_session
+
+    async def verified_principal():
+        return deps.VerifiedAdminPrincipal(
+            global_id=88,
+            admin_id=1,
+            role=role,
+            is_admin=True,
+            auth_source="isolated-postgresql-test",
+        )
+
+    app.dependency_overrides[deps.get_db] = isolated_db
+    app.dependency_overrides[
+        deps.require_admin_or_nft_or_key
+    ] = verified_principal
+    upstream = AsyncMock(return_value=stats)
+    monkeypatch.setattr(admin_routes, "reconcile_last_hours", upstream)
+    # Exercise both real PostgreSQL diagnostic queries, not a fake DB.
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app),
+        base_url="http://testserver",
+    ) as client:
+        response = await client.post(
+            "/admin/ton/reconcile", json={"last_hours": hours},
+        )
+    assert response.status_code == status
+    if status == 403:
+        upstream.assert_not_awaited()
+        return
+    upstream.assert_awaited_once()
+    assert upstream.await_args.kwargs["hours"] == hours
+    result = response.json()
+    assert result["diagnostics"] == {}
+    assert result["ok"] is ("error_network" not in stats)
+    assert result["credited"] == stats.get("credited", 0)
+    if "error_network" in stats:
+        assert result["errors"] == 1
+        assert result["note"] == (
+            "Не удалось получить входящие операции от TON API."
+        )
