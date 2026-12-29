@@ -25,10 +25,10 @@ def run_case(browser, label, width, height, mobile=False):
  scope='synthetic-verified-shop-scope-'+label
  exchanged=False
  delayed_guest=None
- native_owner_change=mobile
+ native_owner_change=mobile or label=='desktop-payment-rejected'
  # This additional rendered case is entirely synthetic. The browser's actual
  # official TonConnect SDK talks to an injected wallet API, not a mocked page.
- payment_case=label=='android-payment-rejected'
+ payment_case=label=='desktop-payment-rejected'
  source='0:'+('1'*64); recipient='0:'+('2'*64)
  wallet_app='efhc-ci-wallet'; wallet_name='EFHC CI Wallet'; wallet_id='7351'
  intent_id='7352'; order_id='7353'
@@ -48,8 +48,8 @@ def run_case(browser, label, width, height, mobile=False):
    context.add_init_script("""
     (() => {
       const source = %s;
-      const deviceInfo = {platform:'android',appName:'efhc-ci-wallet',appVersion:'1.0.0',maxProtocolVersion:2,features:['SendTransaction',{name:'SendTransaction',maxMessages:4}]};
-      const walletInfo = {name:'EFHC CI Wallet',app_name:'efhc-ci-wallet',image:'https://shop-fixture.invalid/wallet.png',about_url:'https://shop-fixture.invalid/',platforms:['android','chrome']};
+      const deviceInfo = {platform:'chrome',appName:'efhc-ci-wallet',appVersion:'1.0.0',maxProtocolVersion:2,features:['SendTransaction',{name:'SendTransaction',maxMessages:4}]};
+      const walletInfo = {name:'EFHC CI Wallet',app_name:'efhc-ci-wallet',image:'https://shop-fixture.invalid/wallet.png',about_url:'https://shop-fixture.invalid/',platforms:['chrome']};
       const connectEvent = () => ({event:'connect',id:1,payload:{device:deviceInfo,items:[{name:'ton_addr',address:source,network:'-239',publicKey:'1'.repeat(64),walletStateInit:''}]}});
       window.__shopWalletSimulation={connections:0,requests:[],rejected:0};
       window.efhcCiWallet={tonconnect:{
@@ -106,7 +106,7 @@ def run_case(browser, label, width, height, mobile=False):
     return r.abort()
    if payment_case and path.endswith('/wallets-v2.json'):
     # The official SDK resolves the fixture wallet via ordinary registry metadata.
-    return r.fulfill(status=200,content_type='application/json',headers={'Access-Control-Allow-Origin':'*'},body=json.dumps([{'name':wallet_name,'app_name':wallet_app,'image':'https://shop-fixture.invalid/wallet.png','about_url':'https://shop-fixture.invalid/','platforms':['android','chrome'],'bridge':[{'type':'js','key':'efhcCiWallet'}]}]))
+    return r.fulfill(status=200,content_type='application/json',headers={'Access-Control-Allow-Origin':'*'},body=json.dumps([{'name':wallet_name,'app_name':wallet_app,'image':'https://shop-fixture.invalid/wallet.png','about_url':'https://shop-fixture.invalid/','platforms':['chrome'],'bridge':[{'type':'js','key':'efhcCiWallet'}]}]))
    if '/shopfront/' in u:
     path=urlsplit(u).path
     supplied=r.request.headers.get('x-efhc-handoff')
@@ -201,6 +201,10 @@ def run_case(browser, label, width, height, mobile=False):
    expect(official).to_be_visible(timeout=15000)
    expect(official.get_by_text(wallet_name,exact=True).first).to_be_visible(timeout=15000)
    official.get_by_text(wallet_name,exact=True).first.click()
+   # Desktop JS-only metadata should select extension directly. If the SDK
+   # exposes an additional commitment button, click the actual rendered control.
+   extension=official.get_by_role('button',name=re.compile(r'(?:Browser Extension|Open EFHC CI Wallet.*Extension)',re.I))
+   if extension.count() and extension.first.is_visible(): extension.first.click()
    page.wait_for_function("() => window.__shopWalletSimulation.connections === 1",timeout=15000)
    page.wait_for_function("() => window.__shopWalletSimulation.rejected === 1",timeout=20000)
    # SDK rejection must restore exactly the same checkout, without a second
@@ -231,7 +235,7 @@ def run_case(browser, label, width, height, mobile=False):
   assert all(x['scoped'] for x in writes[1:]),requests
   assert all(x['scoped'] and not x['native_bearer'] and not x['csrf'] for x in requests if x['method']=='GET'),requests
   assert not any('/checkout-requests/' in x['url'] for x in requests),requests
-  report['no_real_purchase_or_prepayment_request']='PASS'
+  report['no_purchase_or_prepayment_request']='PASS' if not payment_case else 'synthetic_only'
   report['requests']=requests;report['pageerrors']=errors
   assert not errors,errors
   report['status']='PASS'
@@ -246,7 +250,7 @@ try:
  with sync_playwright() as p:
   browser=p.chromium.launch(headless=True,args=['--disable-dev-shm-usage'])
   try:
-   for label,width,height,mobile in [('desktop',1440,1000,False),('android-viewport',412,820,True),('android-payment-rejected',412,820,True)]:
+   for label,width,height,mobile in [('desktop',1440,1000,False),('android-viewport',412,820,True),('desktop-payment-rejected',1440,1000,False)]:
     result['cases'][label]=run_case(browser,label,width,height,mobile)
   finally:
    browser.close()
