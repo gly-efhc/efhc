@@ -597,141 +597,169 @@ async def count_order_payment_methods(db: AsyncSession):
     )
 
 
+# Payment truth shared by analytics, paged reads and export.
+# External CONFIRMED intents matched exact native transport amounts;
+# internal NFT payments must match the immutable owner/split ledger.
+_ADMIN_PAID_PROOF = """
+    CROSS JOIN LATERAL (
+        SELECT i.asset AS asset,
+               CASE WHEN matched.exact_payload IS NOT NULL
+                    THEN number.payload_atomic * scale.unit
+                    WHEN number.inbox_atomic IS NOT NULL
+                    THEN number.inbox_atomic * scale.unit
+                    ELSE i.amount_asset_d8 END AS amount,
+               COALESCE(o.paid_at, l.trusted_operation_at) AS paid_at,
+               CASE WHEN matched.exact_payload IS NOT NULL
+                         OR number.inbox_atomic IS NOT NULL
+                    THEN scale.decimals ELSE 8 END AS precision
+          FROM efhc_core.payment_intents i
+          JOIN efhc_core.tx_hash_locks l
+            ON l.tx_hash=i.external_tx_hash AND l.intent_id=i.id
+           AND l.order_id=o.id AND l.global_id=o.global_id
+           AND l.purpose=i.purpose
+          LEFT JOIN efhc_core.ton_inbox_logs t ON t.tx_hash=l.tx_hash
+          CROSS JOIN LATERAL (
+              SELECT CASE i.asset WHEN 'TON' THEN 9 ELSE 6 END
+                       AS decimals,
+                     CASE i.asset WHEN 'TON' THEN 0.000000001::numeric
+                                  ELSE 0.000001::numeric END AS unit
+          ) scale
+          CROSS JOIN LATERAL (
+              SELECT regexp_match(
+                i.payload,
+                '^EFHC2:shop_external:([0-9]{1,20}):' ||
+                '(G[0-9]{10}|[0-9]{1,20}):(TON|USDT):([0-9]{1,38})$'
+              ) AS exact_payload,
+              regexp_match(
+                i.payload,
+                '^EFHC:shop_external:([0-9]{1,20}):' ||
+                '(G[0-9]{10}|[0-9]{1,20})$'
+              ) AS legacy_payload,
+              CASE WHEN pg_input_is_valid(t.meta::text,'jsonb')
+                   THEN t.meta::jsonb ELSE '{}'::jsonb END AS meta
+          ) matched
+          CROSS JOIN LATERAL (
+              SELECT (matched.exact_payload)[4]::numeric
+                         AS payload_atomic,
+                     CASE WHEN matched.meta->>'transport_version'='2'
+                       AND matched.meta->>'financial_asset'=i.asset
+                       AND matched.meta->>'token_decimals'=
+                           scale.decimals::text
+                       AND (
+                          (i.asset='TON'
+                           AND matched.meta->>'asset'='TON'
+                           AND matched.meta->>'native_amount_atomic'=
+                               matched.meta->>'amount_atomic')
+                          OR (i.asset='USDT'
+                              AND matched.meta->>'asset'='JETTON')
+                       )
+                       AND matched.meta->>'amount_atomic' ~
+                           '^[0-9]{1,38}$'
+                     THEN (matched.meta->>'amount_atomic')::numeric
+                     END AS inbox_atomic
+          ) number
+         WHERE i.external_tx_hash=o.tx_hash
+           AND i.id::text=o.extra->>'intent_id'
+           AND i.global_id=o.global_id
+           AND i.purpose='shop_external'
+           AND i.status='CONFIRMED'
+           AND i.asset IN ('TON','USDT')
+           AND i.asset=o.extra->>'payment_method'
+           AND i.external_tx_hash IS NOT NULL
+           AND (
+               (
+                 (matched.exact_payload)[1]=i.id::text
+                 AND ((matched.exact_payload)[2]=
+                       'G'||lpad(i.global_id::text,10,'0')
+                      OR (matched.exact_payload)[2]=i.tg_id::text)
+                 AND (matched.exact_payload)[3]=i.asset
+                 AND number.payload_atomic > 0
+                 AND (t.tx_hash IS NULL
+                      OR number.inbox_atomic=number.payload_atomic)
+               )
+               OR (
+                 (matched.legacy_payload)[1]=i.id::text
+                 AND ((matched.legacy_payload)[2]=
+                       'G'||lpad(i.global_id::text,10,'0')
+                      OR (matched.legacy_payload)[2]=i.tg_id::text)
+                 AND i.amount_asset_d8 > 0
+                 AND (
+                    (number.inbox_atomic > 0
+                     AND trunc(number.inbox_atomic*scale.unit,8)=
+                         i.amount_asset_d8)
+                    OR (number.inbox_atomic IS NULL AND
+                        COALESCE(matched.meta->>'transport_version','1')
+                           <> '2')
+                 )
+               )
+           )
+        UNION ALL
+        SELECT 'EFHC'::text AS asset,
+               SUM(e.amount)::numeric AS amount,
+               COALESCE(o.paid_at, MAX(e.created_at)) AS paid_at,
+               8 AS precision
+          FROM efhc_core.efhc_transfers_log e
+          CROSS JOIN LATERAL (
+              SELECT CASE WHEN pg_input_is_valid(e.meta::text,'jsonb')
+                          THEN e.meta::jsonb
+                          ELSE '{}'::jsonb END AS meta
+          ) safe
+         WHERE o.type = 'NFT'
+           AND o.extra->>'payment_method' = 'EFHC'
+           AND o.expected_amount > 0
+           AND o.idempotency_key IS NOT NULL
+           AND e.global_id = o.global_id
+           AND e.idempotency_key IN (
+               concat(o.idempotency_key, chr(58), 'bonus'),
+               concat(o.idempotency_key, chr(58), 'main')
+           )
+         HAVING SUM(e.amount) = o.expected_amount
+            AND BOOL_AND((
+                e.direction = 'debit'
+                AND e.reason = CASE WHEN
+                    length('mirror:shop:'||(o.extra->>'sku'))<=64
+                    THEN 'shop:'||(o.extra->>'sku')
+                    ELSE 'shop:purchase' END
+                AND safe.meta->>'item_code' = o.extra->>'sku'
+                AND safe.meta->>'qty' =
+                    COALESCE(o.extra->>'request_quantity','1')
+                AND (
+                    (e.balance_type = 'bonus' AND e.idempotency_key =
+                        concat(o.idempotency_key, chr(58), 'bonus'))
+                    OR
+                    (e.balance_type = 'main' AND e.idempotency_key =
+                        concat(o.idempotency_key, chr(58), 'main'))
+                )
+            ) IS TRUE)
+    ) paid
+"""
+
+
 async def read_confirmed_order_analytics(db: AsyncSession):
-    (
-        "Same-owner immutable payment evidence, not an order's quoted "
-        'price.'
-    )
-    return await db.execute(
-        text(
-            '\n'
-            '        WITH candidate_orders AS (\n'
-            '            SELECT id, global_id, type, status, '
-            'expected_amount, tx_hash,\n'
-            '                   idempotency_key, extra\n'
-            '              FROM efhc_core.shop_orders\n'
-            '             WHERE status IN '
-            "('PAID_AUTO','PAID_PENDING_MANUAL','APPROVED','FULFILLED')"
-            '\n'
-            '        ), external_paid AS (\n'
-            '            SELECT o.id, o.type, o.status, i.asset AS '
-            'asset,\n'
-            '                   i.amount_asset_d8::numeric AS amount\n'
-            '              FROM candidate_orders o\n'
-            '              JOIN efhc_core.payment_intents i\n'
-            "                ON i.id::text = o.extra->>'intent_id'\n"
-            '               AND i.global_id = o.global_id\n'
-            '               AND i.external_tx_hash = o.tx_hash\n'
-            "             WHERE i.purpose = 'shop_external'\n"
-            "               AND i.status = 'CONFIRMED'\n"
-            "               AND i.asset IN ('TON','USDT')\n"
-            "               AND i.asset = o.extra->>'payment_method'\n"
-            '               AND i.external_tx_hash IS NOT NULL\n'
-            '               AND i.amount_asset_d8 > 0\n'
-            '        ), internal_paid AS (\n'
-            "            SELECT o.id, o.type, o.status, 'EFHC'::text "
-            'AS asset,\n'
-            '                   SUM(e.amount)::numeric AS amount\n'
-            '              FROM candidate_orders o\n'
-            '              JOIN efhc_core.efhc_transfers_log e\n'
-            '                ON e.global_id = o.global_id\n'
-            '               AND e.idempotency_key IN '
-            '(concat(o.idempotency_key, chr(58), '
-            "'bonus'),concat(o.idempotency_key, chr(58), 'main'))\n"
-            "             WHERE o.type = 'NFT'\n"
-            "               AND o.extra->>'payment_method' = 'EFHC'\n"
-            '               AND o.expected_amount > 0\n'
-            '               AND o.idempotency_key IS NOT NULL\n'
-            '             GROUP BY o.id, o.type, o.status, '
-            'o.expected_amount, o.idempotency_key,\n'
-            "                      o.extra->>'sku', "
-            "o.extra->>'request_quantity'\n"
-            '            HAVING SUM(e.amount) = o.expected_amount\n'
-            '               AND BOOL_AND(\n'
-            "                   e.direction = 'debit'\n"
-            '                   AND e.reason = '
-            "'shop:'||(o.extra->>'sku')\n"
-            "                   AND e.meta::jsonb->>'item_code' = "
-            "o.extra->>'sku'\n"
-            "                   AND e.meta::jsonb->>'qty' = "
-            "COALESCE(o.extra->>'request_quantity','1')\n"
-            '                   AND (\n'
-            "                       (e.balance_type = 'bonus' AND "
-            'e.idempotency_key = concat(o.idempotency_key, chr(58), '
-            "'bonus'))\n"
-            "                       OR (e.balance_type = 'main' AND "
-            'e.idempotency_key = concat(o.idempotency_key, chr(58), '
-            "'main'))\n"
-            '                   )\n'
-            '               ) IS TRUE\n'
-            '        ), paid AS (\n'
-            '            SELECT * FROM external_paid\n'
-            '            UNION ALL SELECT * FROM internal_paid\n'
-            '        )\n'
-            '        SELECT COUNT(*)::bigint AS confirmed_count,\n'
-            '               COUNT(*) FILTER (WHERE type = '
-            "'EFHC')::bigint AS packages_count,\n"
-            '               COUNT(*) FILTER (WHERE type = '
-            "'NFT')::bigint AS vip_count,\n"
-            "               COUNT(*) FILTER (WHERE type = 'NFT' AND "
-            "status = 'PAID_PENDING_MANUAL')::bigint AS "
-            'awaiting_nft_count,\n'
-            '               COALESCE(SUM(amount) FILTER (WHERE asset = '
-            "'TON'),0) AS gram_revenue,\n"
-            '               COALESCE(SUM(amount) FILTER (WHERE asset = '
-            "'USDT'),0) AS usdt_revenue,\n"
-            '               COALESCE(SUM(amount) FILTER (WHERE asset = '
-            "'EFHC'),0) AS internal_efhc\n"
-            '          FROM paid\n'
-            '    '
-        )
-    )
-
-
-async def lock_order_for_fulfillment(
-    db: AsyncSession, params: dict[str, Any]
-):
-    return await db.execute(
-        text(
-            """
-            SELECT id, global_id, type, status, quantity_efhc,
-                   tx_hash, extra
-              FROM efhc_core.shop_orders
-             WHERE id = :oid
-             FOR UPDATE
-            """
-        ),
-        params,
-    )
-
-
-async def read_settlement_timestamps(
-    db: AsyncSession, params: dict[str, Any]
-):
-    return await db.execute(
-        text(
-            "SELECT trusted_operation_at, server_first_seen_at "
-            "FROM efhc_core.tx_hash_locks "
-            "WHERE tx_hash = :tx_hash AND order_id = :order_id LIMIT 1"
-        ),
-        params,
-    )
-
-
-async def write_order_fulfillment_error(
-    db: AsyncSession, params: dict[str, Any]
-):
-    return await db.execute(
-        text(
-            
-                'UPDATE efhc_core.shop_orders SET status = :status, '
-                'payment_error_log = :message, fulfilled_at = '
-                'COALESCE(fulfilled_at, NOW()), updated_at = NOW() '
-                'WHERE id = :oid'
-            
-        ),
-        params,
-    )
+    """Single aggregate over the shared proven-paid projection."""
+    sql = """
+        SELECT COUNT(*)::bigint AS confirmed_count,
+               COUNT(*) FILTER (WHERE o.type='EFHC') AS packages_count,
+               COUNT(*) FILTER (WHERE o.type='NFT') AS vip_count,
+               COUNT(*) FILTER (
+                   WHERE o.type='NFT'
+                   AND o.status='PAID_PENDING_MANUAL'
+               ) AS awaiting_nft_count,
+               COALESCE(SUM(paid.amount) FILTER (
+                   WHERE paid.asset='TON'),0) AS gram_revenue,
+               COUNT(*) FILTER (WHERE paid.asset='TON'
+                   AND paid.precision=8) AS gram_legacy_count,
+               COALESCE(SUM(paid.amount) FILTER (
+                   WHERE paid.asset='USDT'),0) AS usdt_revenue,
+               COALESCE(SUM(paid.amount) FILTER (
+                   WHERE paid.asset='EFHC'),0) AS internal_efhc
+          FROM efhc_core.shop_orders o
+          {proof}
+         WHERE o.status NOT IN ('SELECTED','SELECTION_CANCELED')
+    """
+    return await db.execute(text(sql.replace(
+        "{proof}", _ADMIN_PAID_PROOF,
+    )))
 
 
 async def read_active_catalog(
@@ -851,6 +879,8 @@ async def read_admin_orders(
     global_id: int | None,
     after_created_at: datetime | None,
     after_id: int | None,
+    paid_only: bool = False,
+    order_id: int | None = None,
 ):
     conds = ["o.status NOT IN ('SELECTED','SELECTION_CANCELED')"]
     params: dict[str, Any] = {}
@@ -869,6 +899,10 @@ async def read_admin_orders(
         params["ca"] = after_created_at
         params["cid"] = after_id
 
+    if order_id is not None:
+        conds.append("o.id = :order_id")
+        params["order_id"] = int(order_id)
+
     where_clause = " AND ".join(conds)
 
     sql_tpl = """
@@ -885,17 +919,30 @@ async def read_admin_orders(
           o.extra,
           o.quantity_efhc,
           o.expected_amount,
-          o.paid_at,
+          {paid_at},
           o.fulfilled_at,
           o.updated_at,
-          o.idempotency_key
+          o.idempotency_key,
+          {paid_asset},
+          {paid_amount},
+          {paid_precision}
         FROM efhc_core.shop_orders o
         LEFT JOIN efhc_core.users u ON u.global_id = o.global_id
+        {proof}
         WHERE {where_clause}
         ORDER BY o.created_at DESC, o.id DESC
         LIMIT :lim
         """
-    q = text(sql_tpl.replace("{where_clause}", where_clause))
+    q = text(sql_tpl.replace("{where_clause}", where_clause)
+        .replace("{proof}", _ADMIN_PAID_PROOF if paid_only else "")
+        .replace("{paid_at}",
+                 "paid.paid_at" if paid_only else "o.paid_at")
+        .replace("{paid_asset}", "paid.asset" if paid_only else "NULL")
+        .replace("{paid_amount}",
+                 "paid.amount" if paid_only else "NULL")
+        .replace("{paid_precision}",
+                 "paid.precision" if paid_only else "NULL")
+    )
     params["lim"] = limit + 1
     # +1: определить наличие next_cursor
 

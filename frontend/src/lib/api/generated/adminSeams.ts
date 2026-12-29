@@ -155,8 +155,6 @@ export const ADMIN_SHOP_VIP_NUMBERS_OCCUPIED_PATH =
   "/admin/shop/vip-numbers/occupied" as const;
 export const ADMIN_SHOP_ORDERS_USER_GLOBAL_ID_PATH =
   "/admin/shop/orders/user/{global_id}" as const;
-export const ADMIN_SHOP_ORDERS_ORDER_ID_FORCE_FULFILL_PATH =
-  "/admin/shop/orders/{order_id}/force-fulfill" as const;
 export const ADMIN_TASKS_PATH =
   "/admin/tasks/" as const;
 export const ADMIN_TASKS_REFRESH_STATUSES_PATH =

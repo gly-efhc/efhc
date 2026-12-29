@@ -71,9 +71,6 @@ from app.schemas.shop_schemas import (
 )
 from app.services import transactions_service as bank
 from app.services import wallets_service
-from app.services.financial_execution_window import (
-    validate_external_financial_execution,
-)
 from app.services.shop_prepayment_store import (
     require_no_active_legacy_shop_intent,
     require_no_active_shop_preparation,
@@ -1876,21 +1873,14 @@ def _build_memo_for_external(
     Прочие SKU можно расширять по мере добавления типов товаров.
     """
     if item.item_type == ITEM_TYPE_EFHC_PACKAGE:
-        qty = 0
-        if _is_custom_efhc_package(item):
-            custom = _normalize_custom_efhc_amount_d8(
-                custom_efhc_amount_d8
-            )
-            if custom is None:
-                raise ValueError("CUSTOM_EFHC_AMOUNT_REQUIRED")
-            qty = int(custom)
-        elif item.extra_json and "quantity_efhc" in item.extra_json:
-            try:
-                qty = int(
-                    Decimal(str(item.extra_json["quantity_efhc"]))
-                )
-            except Exception:
-                qty = 0
+        raw_quantity = _scaled_item_quantity_text(
+            item, 1,
+            custom_efhc_amount_d8=custom_efhc_amount_d8,
+        )
+        quantity = Decimal(raw_quantity or "0")
+        qty = int(quantity)
+        if qty <= 0 or quantity != Decimal(qty):
+            raise ValueError("ORDER_EFHC_QUANTITY_REQUIRED")
         return f"SKU:EFHC|Q:{qty}|G:{global_id:010d}"
     elif _is_vip_item(item):
         return f"SKU:NFT_VIP|Q:1|G:{global_id:010d}"
@@ -3677,13 +3667,37 @@ async def admin_delete_item(
     }
 
 
+def _paid_amount_text(value: Any, precision: int) -> str:
+    return format(Decimal(str(value)), f".{precision}f")
+
+
 async def admin_order_status_counters(
     db: AsyncSession,
+    *,
+    analytics_only: bool = False,
 ) -> dict[str, Any]:
     (
         'Глобальные счётчики заказов по всей таблице, не по '
         'UI-странице.'
     )
+    proof = (
+        (await crud.read_confirmed_order_analytics(db)).mappings().one()
+    )
+    result: dict[str, Any] = {
+        "analytics": {
+            "confirmed_count": int(proof["confirmed_count"]),
+            "packages_count": int(proof["packages_count"]),
+            "vip_count": int(proof["vip_count"]),
+            "awaiting_nft_count": int(proof["awaiting_nft_count"]),
+            "gram_revenue": _paid_amount_text(proof["gram_revenue"], 9),
+            "gram_legacy_count": int(proof["gram_legacy_count"]),
+            "usdt_revenue": _paid_amount_text(proof["usdt_revenue"], 6),
+            "internal_efhc": str(d8(proof["internal_efhc"])),
+            "refund_evidence_available": False,
+        },
+    }
+    if analytics_only:
+        return result
     status_rows = (await crud.count_order_statuses(db)).mappings().all()
     payment_rows = (
         (await crud.count_order_payment_methods(db)).mappings().all()
@@ -3694,19 +3708,7 @@ async def admin_order_status_counters(
     methods = {
         str(row["method"]): int(row["count"]) for row in payment_rows
     }
-    proof = (
-        (await crud.read_confirmed_order_analytics(db)).mappings().one()
-    )
-    return {
-        "analytics": {
-            "confirmed_count": int(proof["confirmed_count"]),
-            "packages_count": int(proof["packages_count"]),
-            "vip_count": int(proof["vip_count"]),
-            "awaiting_nft_count": int(proof["awaiting_nft_count"]),
-            "gram_revenue": str(d8(proof["gram_revenue"])),
-            "usdt_revenue": str(d8(proof["usdt_revenue"])),
-            "internal_efhc": str(d8(proof["internal_efhc"])),
-        },
+    result.update({
         "total": sum(statuses.values()),
         "statuses": statuses,
         "payment_methods": methods,
@@ -3718,184 +3720,8 @@ async def admin_order_status_counters(
         "cancelled": int(
             statuses.get("CANCELED", statuses.get("CANCELLED", 0))
         ),
-    }
-
-
-async def admin_force_fulfill_order(
-    db: AsyncSession,
-    *,
-    order_id: int,
-    reason: str | None = None,
-    actor_global_id: int | None = None,
-    admin_id: int | None = None,
-    admin_role: str | None = None,
-) -> dict[str, Any]:
-    (
-        'Emergency Admin fulfill с mandatory audit и canonical NFT '
-        'payment gate.'
-    )
-    note = str(reason or "").strip()
-    if not note:
-        raise ValueError("SHOP_FORCE_FULFILL_REASON_REQUIRED")
-    if (
-        actor_global_id is None
-        or admin_id is None
-        or not str(admin_role or "").strip()
-    ):
-        raise ValueError("SHOP_FORCE_FULFILL_ACTOR_REQUIRED")
-
-    row = (
-        (
-            await crud.lock_order_for_fulfillment(
-                db,
-                {"oid": int(order_id)},
-            )
-        )
-        .mappings()
-        .first()
-    )
-    if row is None:
-        raise ValueError("ORDER_NOT_FOUND")
-    current = str(row.get("status") or "")
-    order_type = str(row.get("type") or "")
-    if current in {"REJECTED", "CANCELED", "CANCELLED"}:
-        raise ValueError("ORDER_TERMINAL_STATUS_BLOCKS_FORCE_FULFILL")
-
-    if order_type == "NFT":
-        # Никакой отдельной force state machine: только canonical paid
-        # NFT decision.
-        if current == "APPROVED":
-            return {
-                "ok": True,
-                "order_id": int(order_id),
-                "status": current,
-                "credited": False,
-                "already_fulfilled": True,
-                "reason": note,
-            }
-        if current != "PAID_PENDING_MANUAL":
-            raise ValueError("NFT_REQUEST_NOT_WAITING_FOR_DECISION")
-        from app.services.admin.admin_vip_nft_service import (
-            decide_vip_nft_request,
-        )
-
-        result = await decide_vip_nft_request(
-            db,
-            order_id=int(order_id),
-            decision="issued",
-            reason=note,
-            actor_global_id=int(actor_global_id),
-            admin_id=int(admin_id),
-            admin_role=str(admin_role),
-        )
-        return {**result, "credited": False, "reason": note}
-
-    target = "PAID_AUTO"
-    if current == target:
-        return {
-            "ok": True,
-            "order_id": int(order_id),
-            "status": current,
-            "credited": False,
-            "already_fulfilled": True,
-            "reason": note,
-        }
-
-    try:
-        extra = row.get("extra") or {}
-        if not isinstance(extra, dict):
-            extra = {}
-        payment_method = str(extra.get("payment_method") or "").upper()
-        if payment_method in {PAY_TON, PAY_USDT}:
-            lock_row = (
-                (
-                    await crud.read_settlement_timestamps(
-                        db,
-                        {
-                            "tx_hash": str(row.get("tx_hash") or ""),
-                            "order_id": int(order_id),
-                        },
-                    )
-                )
-                .mappings()
-                .first()
-            )
-            time_decision = validate_external_financial_execution(
-                trusted_operation_at=(
-                    lock_row.get("trusted_operation_at")
-                    if lock_row
-                    else None
-                ),
-                server_first_seen_at=(
-                    lock_row.get("server_first_seen_at")
-                    if lock_row
-                    else None
-                ),
-            )
-            if not time_decision.allowed:
-                raise ValueError(time_decision.code)
-
-        qty = d8(Decimal(str(row.get("quantity_efhc") or "0")))
-        if qty <= 0:
-            raise ValueError("ORDER_EFHC_QUANTITY_REQUIRED")
-        await bank.credit_user_from_bank_nocommit(
-            db,
-            global_id=int(row["global_id"]),
-            amount_efhc=qty,
-            reason="admin_force_fulfill_shop_order",
-            idempotency_key=f"admin:force_fulfill:order:{int(order_id)}",
-            meta={
-                "module": "shop_service",
-                "order_id": int(order_id),
-                "recovery": True,
-                "reason": note,
-                "actor_global_id": int(actor_global_id),
-                "admin_id": int(admin_id),
-                "admin_role": str(admin_role),
-            },
-        )
-        await crud.write_order_fulfillment_error(
-            db,
-            {
-                "oid": int(order_id),
-                "status": target,
-                "message": f"manual fulfill: {note}",
-            },
-        )
-        from app.services.admin.admin_logging import AdminLogger
-
-        await AdminLogger.write(
-            db,
-            actor_global_id=int(actor_global_id),
-            admin_id=int(admin_id),
-            action="SHOP_FORCE_FULFILL",
-            entity="shop_order",
-            entity_id=int(order_id),
-            details=(
-                'global_id='
-                f"""{int(row['global_id']):010d}"""
-                '; reason='
-                f"""{note}"""
-            ),
-            meta={
-                "admin_role": str(admin_role),
-                "credited_efhc": str(qty),
-            },
-            required=True,
-        )
-        await db.commit()
-    except BaseException:
-        await db.rollback()
-        raise
-    return {
-        "ok": True,
-        "order_id": int(order_id),
-        "global_id": f"{int(row['global_id']):010d}",
-        "status": target,
-        "credited": True,
-        "already_fulfilled": False,
-        "reason": note,
-    }
+    })
+    return result
 
 
 # ---- Витрина заказов пользователя (для WebApp)
@@ -3973,6 +3799,8 @@ async def admin_list_orders(
     item_type: str | None = None,
     global_id: int | None = None,
     include_export_snapshot: bool = False,
+    paid_only: bool = False,
+    order_id: int | None = None,
 ) -> dict[str, Any]:
     """
     Админская витрина заказов с курсорной пагинацией.
@@ -4018,6 +3846,8 @@ async def admin_list_orders(
         global_id=global_id,
         after_created_at=after_created_at,
         after_id=after_id,
+        paid_only=paid_only,
+        order_id=order_id,
     )
 
     items: list[dict[str, Any]] = []
@@ -4034,7 +3864,8 @@ async def admin_list_orders(
         payment_method = extra.get("payment_method")
         paid_at = r[12]
         if (
-            paid_at is None
+            not paid_only
+            and paid_at is None
             and r[3] == "NFT"
             and payment_method == PAY_EFHC
             and r[4]
@@ -4075,7 +3906,7 @@ async def admin_list_orders(
                 paid_at = proven[0]
         items.append(
             {
-                "id": int(r[0]),
+                "id": str(r[0]) if paid_only else int(r[0]),
                 "global_id": f"{int(r[1]):010d}",
                 "username": r[2],
                 "item_id": None,
@@ -4084,6 +3915,12 @@ async def admin_list_orders(
                 "item_type": r[3],
                 "status": r[4],
                 "payment_method": payment_method,
+                "paid_asset": str(r[16]) if paid_only else None,
+                "paid_amount": (
+                    _paid_amount_text(r[17], int(r[18]))
+                    if paid_only else None
+                ),
+                "paid_precision": int(r[18]) if paid_only else None,
                 "memo": r[5],
                 "tx_hash": r[6],
                 "payment_error_log": (

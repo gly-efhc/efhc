@@ -284,9 +284,8 @@ _REASON_NUMBER = re.compile(
 
 
 def _paid_order(item: dict[str, Any]) -> bool:
-    # The server records confirmation at paid_at. A later rejection or
-    # cancellation does not erase that historical payment.
-    return item.get("paid_at") is not None
+    return bool(item.get("paid_at") and item.get("paid_asset")
+                and item.get("paid_amount"))
 
 
 def _price_d2(value: Any) -> str:
@@ -318,6 +317,7 @@ async def _shop_rows(
                 item_type="NFT" if vip else None,
                 global_id=_owner(request),
                 include_export_snapshot=vip,
+                paid_only=not vip,
             )
         items = page.get("items")
         if not isinstance(items, list):
@@ -426,9 +426,9 @@ async def _shop_rows(
                         item.get("item_title"),
                         order_type,
                         item.get("status"),
-                        item.get("payment_method"),
-                        item.get("expected_amount")
-                        or item.get("quantity_efhc"),
+                        "GRAM" if item.get("paid_asset") == "TON"
+                        else item.get("paid_asset"),
+                        item.get("paid_amount"),
                         item.get("tx_hash"),
                         item.get("memo"),
                         item.get("fulfillment_state"),
@@ -444,9 +444,9 @@ async def _shop_rows(
                         code,
                         order_type,
                         item.get("status"),
-                        item.get("payment_method"),
-                        item.get("expected_amount")
-                        or item.get("quantity_efhc"),
+                        "GRAM" if item.get("paid_asset") == "TON"
+                        else item.get("paid_asset"),
+                        item.get("paid_amount"),
                         item.get("tx_hash"),
                         item.get("created_at"),
                         item.get("paid_at"),

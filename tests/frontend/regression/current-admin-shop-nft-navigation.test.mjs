@@ -9,11 +9,56 @@ const { Address } = require("@ton/core/dist/address/Address");
 
 const read = file => readFileSync(new URL("../../../frontend/src/" + file, import.meta.url), "utf8");
 
-test("Shop order action opens the existing protected Admin VIP NFT screen", () => {
+test("Order analytics is read only and VIP issuance remains separate", () => {
   const shop = read("pages/admin/shop.tsx");
-  assert.match(shop, /<Button variant="secondary" href="\/admin\/vip-nft">Выдача NFT<\/Button>/);
-  assert.doesNotMatch(shop, /setActiveTab\("nft"\)/);
+  assert.doesNotMatch(shop, /forceFulfillOrder|Принудительно исполнить заказ|href="\/admin\/vip-nft"/);
+  assert.match(shop, /<Modal surface="admin-centered" open=\{Boolean\(selectedOrder\)\}/);
+  assert.match(read("pages/admin/index.tsx"), /href: "\/admin\/vip-nft"/);
   assert.match(read("pages/admin/vip-nft.tsx"), /AdminVipNftRequestsPanel/);
+});
+
+test("Delayed order pages cannot resurrect another applied owner or reset", async () => {
+  const shop = read("pages/admin/shop.tsx");
+  const source = shop.slice(
+    shop.indexOf("function createOrderReadEpoch("),
+    shop.indexOf("function provenOrder("),
+  );
+  const mod = { exports: {} };
+  new Function("module", "exports", "require", compileTestSource(
+    source.replace("function createOrderReadEpoch", "export function createOrderReadEpoch"),
+  ))(mod, mod.exports, require);
+  const gate = mod.exports.createOrderReadEpoch();
+  const applied = [];
+  const a = gate.begin();
+  assert.equal(gate.claim(a, "cursor-A"), true);
+  assert.equal(gate.claim(a, "cursor-A"), false);
+  let resolveA;
+  const delayedA = new Promise(resolve => { resolveA = resolve; });
+  const oldPage = delayedA.then(rows => {
+    if (gate.isCurrent(a)) applied.push(...rows);
+  });
+  const b = gate.begin();
+  applied.push("owner-B");
+  resolveA(["owner-A"]);
+  await oldPage;
+  assert.deepEqual(applied, ["owner-B"]);
+  assert.equal(gate.claim(b, "cursor-B"), true);
+  let resolveB;
+  const delayedB = new Promise(resolve => { resolveB = resolve; });
+  const oldB = delayedB.then(rows => {
+    if (gate.isCurrent(b)) applied.push(...rows);
+  });
+  gate.begin(); // explicit Reset
+  applied.length = 0;
+  resolveB(["owner-B-more"]);
+  await oldB;
+  assert.deepEqual(applied, []);
+  assert.match(shop, /ownerReadEpoch\.current\.begin\(\);\s*setSelectedUserOrdersLoading\(false\)/);
+  const loader = shop.split("async function loadUserOrders(")[1].split("async function runUniversalOrderSearch")[0];
+  assert.match(loader, /if \(!gate\.isCurrent\(epoch\)\) return;[\s\S]*?setSelectedUserOrders\(current/);
+  assert.match(loader, /if \(gate\.isCurrent\(epoch\)\) \{\s*if \(append\) setSelectedUserOrdersLoading\(false\)/);
+  const list = shop.split("async function loadOrders(")[1].split("function appendOrders")[0];
+  assert.match(list, /if \(!gate\.isCurrent\(epoch\)\) return;[\s\S]*?setOrders\(current/);
 });
 
 test("VIP issuance opens a compact decision without automatic navigation or free-form notes", () => {
@@ -92,6 +137,11 @@ test("Admin order analytics header uses confirmed server counts and distinct rev
  assert.match(analytics,/data-admin-order-revenue-currencies="separate"/);
  assert.match(analytics,/orderCounters\?\.analytics\?\.\[key\] \?\? "—"/);
  assert.match(shop,/await Promise\.all\(\[loadOrders\(\), loadOrderCounters\(\)\]\)/);
+ assert.match(shop,/analytics_only=true/);
+ assert.match(shop,/limit: "20", paid_only: "true", global_id: globalId/);
+ assert.doesNotMatch(shop,/while \(rows.length < 20\)/);
+ assert.match(shop,/useState<AdminLogExportRows>\("100"\)/);
+ assert.match(shop,/Подтверждённые возвраты: нет подтверждённых данных/);
 });
 
 

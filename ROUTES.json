@@ -220,9 +220,6 @@
     "/admin/shop/orders/user/{global_id}": [
       "GET"
     ],
-    "/admin/shop/orders/{order_id}/force-fulfill": [
-      "POST"
-    ],
     "/admin/shop/vip-numbers/occupied": [
       "GET"
     ],

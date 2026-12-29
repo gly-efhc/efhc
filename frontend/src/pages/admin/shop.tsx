@@ -8,25 +8,20 @@ import { useRouter } from "next/router";
 import { AdminPage } from "../../components/admin/AdminPage";
 import { AdminCompactOperationList } from "../../components/admin/AdminCompactOperationList";
 import { AdminListExpandControl, useAdminListWindow } from "../../components/admin/AdminListWindow";
-import { AdminPromptModal } from "../../components/admin/AdminPromptModal";
 import { AdminSectionCard } from "../../components/admin/AdminSectionCard";
 import { AdminKpiCard } from "../../components/admin/AdminDashboardUiKit";
 import { AdminDecimalText } from "../../components/admin/AdminDecimalText";
-import { fitAdminLabel } from "../../components/admin/fitAdminLabel";
 import { Button } from "../../components/ui/Button";
+import { Modal } from "../../components/ui/Modal";
 import { AdminShopPriceTable, type PriceField } from "../../features/admin/AdminShopPriceTable";
 import { useT } from "../../hooks/useT";
 import { newIdempotencyKey } from "../../lib/idempotency";
 import { TelegramEmptyState } from "../../components/ui/telegram/TelegramEmptyState";
-import { TelegramSectionRow } from "../../components/ui/telegram/TelegramSectionRow";
-import { TelegramStatusBadge } from "../../components/ui/telegram/TelegramStatusBadge";
 import {
   adminApiRequest as requestAdminLive,
   adminPath,
   ADMIN_SHOP_ORDERS_PATH,
   ADMIN_SHOP_ORDERS_STATUS_COUNTERS_PATH,
-  ADMIN_SHOP_ORDERS_USER_GLOBAL_ID_PATH,
-  ADMIN_SHOP_ORDERS_ORDER_ID_FORCE_FULFILL_PATH,
   ADMIN_SHOP_ITEMS_PATH,
   ADMIN_SHOP_ORDER_ORDER_ID_PATH,
   ADMIN_SHOP_ITEMS_SET_PRICE_PATH,
@@ -120,8 +115,10 @@ type AdminOrderCounters = {
     vip_count: number;
     awaiting_nft_count: number;
     gram_revenue: string;
+    gram_legacy_count?: number;
     usdt_revenue: string;
     internal_efhc: string;
+    refund_evidence_available?: boolean;
   };
 };
 
@@ -135,6 +132,9 @@ type AdminOrder = {
   payment_method?: string | null;
   quantity_efhc?: string | null;
   expected_amount?: string | null;
+  paid_amount?: string | null;
+  paid_asset?: string | null;
+  paid_precision?: number | null;
   tx_hash?: string | null;
   memo?: string | null;
   payment_error_log?: string | null;
@@ -208,20 +208,67 @@ function isOwnedVipNumberItem(item: CatalogItem): boolean {
   return ["sold", "owned", "issued", "occupied"].includes(status);
 }
 
-function formatUnknown(value: unknown): string {
-  if (value == null) return "—";
-  if (typeof value === "string") return value;
-  if (typeof value === "number") return String(value);
-  if (typeof value === "boolean") return value ? "true" : "false";
-  return JSON.stringify(value);
-}
-
 function statusOf(item: CatalogItem): string {
   return item.status || ((item.active ?? item.is_active) ? "live" : "hidden");
 }
 
-function isPaidShopOrderRecord(row: Record<string, unknown>): boolean {
-  return typeof row.paid_at === "string" && row.paid_at.trim().length > 0;
+// One generation per immutable read scope; stale responses have no authority.
+function createOrderReadEpoch() {
+  let generation = 0;
+  const claimed = new Set<string>();
+  return {
+    begin() { generation += 1; claimed.clear(); return generation; },
+    current() { return generation; },
+    isCurrent(token: number) { return token === generation; },
+    claim(token: number, cursor: string) {
+      if (token !== generation || claimed.has(cursor)) return false;
+      claimed.add(cursor);
+      return true;
+    },
+    retry(token: number, cursor: string) {
+      if (token === generation) claimed.delete(cursor);
+    },
+  };
+}
+
+function provenOrder(row: Record<string, unknown>): AdminOrder {
+  const orderId = dbIdFromApi(row.order_id ?? row.id);
+  const globalId = String(row.global_id ?? "");
+  if (!/^\d{10}$/.test(globalId) || !row.paid_at ||
+      typeof row.paid_amount !== "string" ||
+      !["TON", "USDT", "EFHC"].includes(String(row.paid_asset))) {
+    throw new Error("ADMIN_ORDER_PROOF_INVALID");
+  }
+  return {
+    ...(row as unknown as AdminOrder), order_id: orderId,
+    global_id: globalId, type: String(row.type ?? row.item_type ?? ""),
+  };
+}
+
+function orderStatusLabel(status: string): string {
+  switch (status.toUpperCase()) {
+    case "PAID_AUTO": return "Оплачен";
+    case "PAID_PENDING_MANUAL": return "Ожидает выдачи";
+    case "APPROVED":
+    case "FULFILLED": return "Выполнен";
+    case "REJECTED": return "Выдача отклонена";
+    case "CANCELED":
+    case "CANCELLED": return "Отменён";
+    default: return "Статус не определён";
+  }
+}
+
+function orderDate(value: string | null | undefined): string {
+  const date = new Date(value || "");
+  if (!Number.isFinite(date.getTime())) return "—";
+  return date.toLocaleString("ru-RU", {
+    day: "2-digit", month: "2-digit", year: "numeric",
+    hour: "2-digit", minute: "2-digit", timeZone: "UTC",
+  }) + " UTC";
+}
+
+function orderAmount(row: AdminOrder): string {
+  return `${row.paid_amount} ${displayCoinSymbol(row.paid_asset)}`;
 }
 
 function isExactGlobalId(value: string): boolean {
@@ -233,24 +280,31 @@ export default function AdminShopPage() {
   const adminApiRequest = useAdminLinkedTransport();
   const { selectedGlobalId, restored, rememberGlobalId, clearGlobalId } = useAdminPageGlobalIdSelection("shop");
   const t = useT();
-  const [orders, setOrders] = useState<Array<Record<string, unknown>>>([]);
+  const [orders, setOrders] = useState<AdminOrder[]>([]);
+  const orderReadEpoch = useRef(createOrderReadEpoch());
+  const ownerReadEpoch = useRef(createOrderReadEpoch());
+  const [ordersLoading, setOrdersLoading] = useState(false);
+  const [ordersLoaded, setOrdersLoaded] = useState(false);
+  const [ordersError, setOrdersError] = useState(false);
   const [ordersCursor, setOrdersCursor] = useState<string | null>(null);
   const [ordersLoadingMore, setOrdersLoadingMore] = useState(false);
-  const [ordersExportRows, setOrdersExportRows] = useState<AdminLogExportRows>("100000");
+  const [ordersExportRows, setOrdersExportRows] = useState<AdminLogExportRows>("100");
   const [ordersExporting, setOrdersExporting] = useState<AdminLogExportFormat | null>(null);
   const [orderCounters, setOrderCounters] = useState<AdminOrderCounters | null>(null);
   const [catalog, setCatalog] = useState<CatalogItem[]>([]);
   const [catalogReady, setCatalogReady] = useState(false);
   const [selectedOrder, setSelectedOrder] = useState<AdminOrder | null>(null);
+  const [searchedOrder, setSearchedOrder] = useState<AdminOrder | null>(null);
   const [selectedUserOrders, setSelectedUserOrders] = useState<AdminOrder[]>([]);
+  const [selectedUserOrdersCursor, setSelectedUserOrdersCursor] = useState<string | null>(null);
+  const [selectedUserOrdersLoading, setSelectedUserOrdersLoading] = useState(false);
+  const restoredOrderSearch = useRef(false);
   const [searchedGlobalId, setSearchedGlobalId] = useState("");
   const [userSearchState, setUserSearchState] = useState<"idle" | "invalid" | "loading" | "found" | "empty" | "error">("idle");
   const [userOrdersExporting, setUserOrdersExporting] = useState<AdminLogExportFormat | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [fulfillModalOpen, setFulfillModalOpen] = useState(false);
-  const [fulfillForm, setFulfillForm] = useState({ order_id: "", reason: "Ручное завершение подтверждённого заказа" });
   const [orderSearchInput, setOrderSearchInput] = useState("");
   const [appliedOrderSearch, setAppliedOrderSearch] = useState("");
 
@@ -266,48 +320,48 @@ export default function AdminShopPage() {
   const vipMapWriteInFlight = useRef(false);
   async function loadOrders(nextCursor?: string | null, mode: "page" | "display-refresh" = "display-refresh") {
     const append = Boolean(nextCursor);
+    const gate = orderReadEpoch.current;
+    const epoch = append ? gate.current() : gate.begin();
+    if (append && !gate.claim(epoch, nextCursor!)) return;
     if (append) setOrdersLoadingMore(true);
-    else setLoading(true);
+    else { setOrdersLoading(true); setOrdersLoadingMore(false); }
+    setOrdersError(false);
     setMessage(null);
     try {
-      // The backend feed can contain PaymentIntent/unpaid legacy records. Filtering
-      // after a single raw 20-row page would expose fewer than 20 paid ShopOrders
-      // and would violate the owner-approved paid-only 20+20 operational window.
-      const rows: Record<string, unknown>[] = [];
-      const seenCursors = new Set<string>();
-      let cursor = String(nextCursor || "").trim();
-      let next: string | null = null;
-      while (rows.length < 20) {
-        const params = new URLSearchParams({ limit: String(Math.max(1, 20 - rows.length)) });
-        if (cursor) params.set("cursor", cursor);
-        const res = await adminApiRequest<AdminOrdersResponse>(
-          `${ADMIN_SHOP_ORDERS_PATH}?${params.toString()}`,
-          "GET", {}, cursor ? "live" : mode,
-        );
-        rows.push(...(Array.isArray(res.items) ? res.items : []).filter(isPaidShopOrderRecord));
-        next = String(res.next_cursor || "").trim() || null;
-        if (!next || seenCursors.has(next)) break;
-        seenCursors.add(next);
-        cursor = next;
-      }
-      setOrders((current) => {
-        if (!append) return rows;
-        const key = (row: Record<string, unknown>) => String(row.order_id ?? row.id ?? "");
-        const seen = new Set(current.map(key));
-        return [...current, ...rows.filter((row) => !seen.has(key(row)))];
-      });
-      setOrdersCursor(next);
+      const params = new URLSearchParams({ limit: "20", paid_only: "true" });
+      if (nextCursor) params.set("cursor", nextCursor);
+      const res = await adminApiRequest<AdminOrdersResponse>(
+        `${ADMIN_SHOP_ORDERS_PATH}?${params.toString()}`,
+        "GET", {}, append ? "live" : mode,
+      );
+      if (!gate.isCurrent(epoch)) return;
+      if (nextCursor && res.next_cursor === nextCursor) throw new Error("ADMIN_ORDER_CURSOR_LOOP");
+      const rows = (Array.isArray(res.items) ? res.items : []).map(provenOrder);
+      setOrders(current => append ? appendOrders(current, rows) : rows);
+      setOrdersCursor(res.next_cursor || null);
+      setOrdersLoaded(true);
       if (append) ordersWindow.revealServerPage();
-    } catch (e: any) {
-      setMessage(adminUiErrorMessage(e, t));
+      else ordersWindow.collapse();
+    } catch (error: unknown) {
+      if (!gate.isCurrent(epoch)) return;
+      if (nextCursor) gate.retry(epoch, nextCursor);
+      setOrdersError(true);
+      setMessage(adminUiErrorMessage(error, t));
     } finally {
-      if (append) setOrdersLoadingMore(false);
-      else setLoading(false);
+      if (gate.isCurrent(epoch)) {
+        if (append) setOrdersLoadingMore(false);
+        else setOrdersLoading(false);
+      }
     }
   }
 
+  function appendOrders(previous: AdminOrder[], incoming: AdminOrder[]) {
+    const known = new Set(previous.map(row => String(row.order_id)));
+    return [...previous, ...incoming.filter(row => !known.has(String(row.order_id)))];
+  }
+
   async function exportPaidOrders(format: AdminLogExportFormat) {
-    if (ordersExporting) return;
+    if (ordersExporting || orderSearchInput.trim() || selectedGlobalId || searchedGlobalId) return;
     setOrdersExporting(format);
     setMessage(null);
     try {
@@ -325,34 +379,10 @@ export default function AdminShopPage() {
 
   async function loadOrderCounters(mode: "page" | "display-refresh" = "display-refresh") {
     try {
-      const res = await adminApiRequest<AdminOrderCounters>(ADMIN_SHOP_ORDERS_STATUS_COUNTERS_PATH, "GET", {}, mode);
+      const res = await adminApiRequest<AdminOrderCounters>(`${ADMIN_SHOP_ORDERS_STATUS_COUNTERS_PATH}?analytics_only=true`, "GET", {}, mode);
       setOrderCounters(res);
     } catch (e: any) {
       setMessage(adminUiErrorMessage(e, t));
-    }
-  }
-
-  async function forceFulfillOrder() {
-    setLoading(true);
-    setMessage(null);
-    try {
-      const orderId = dbIdFromApi(fulfillForm.order_id.trim());
-      await adminApiRequest(
-        adminPath(ADMIN_SHOP_ORDERS_ORDER_ID_FORCE_FULFILL_PATH, {
-          order_id: orderId,
-        }),
-        "POST",
-        {
-        body: { reason: fulfillForm.reason.trim() || "Ручное завершение подтверждённого заказа" },
-        idempotencyKey: newIdempotencyKey(),
-      });
-      setFulfillModalOpen(false);
-      await loadOrders();
-      await loadOrderCounters();
-    } catch (e: any) {
-      setMessage(adminUiErrorMessage(e, t));
-    } finally {
-      setLoading(false);
     }
   }
 
@@ -381,68 +411,97 @@ export default function AdminShopPage() {
 
   async function loadOrder(rawOrderId?: string) {
     const raw = String(rawOrderId ?? orderSearchInput).trim().replace(/^#/, "");
+    const gate = ownerReadEpoch.current;
+    const epoch = gate.begin();
+    setSelectedUserOrdersLoading(false);
     setLoading(true);
     setMessage(null);
+    setSelectedOrder(null);
+    setSearchedOrder(null);
+    setSelectedUserOrders([]);
+    setSelectedUserOrdersCursor(null);
+    setSearchedGlobalId("");
+    setAppliedOrderSearch("");
+    clearGlobalId();
     try {
       const orderId = dbIdFromApi(raw);
       const res = await adminApiRequest<AdminOrder>(
-        adminPath(ADMIN_SHOP_ORDER_ORDER_ID_PATH, {
-          order_id: orderId,
-        }),
-        "GET",
+        adminPath(ADMIN_SHOP_ORDER_ORDER_ID_PATH, { order_id: orderId }), "GET",
       );
-      if (!isPaidShopOrderRecord(res as unknown as Record<string, unknown>)) {
-        throw new Error("SHOP_ORDER_NOT_PAID");
-      }
-      setSelectedOrder(res);
-      if (isExactGlobalId(String(res.global_id || ""))) rememberGlobalId(String(res.global_id));
-      setSelectedUserOrders([]);
-      setSearchedGlobalId("");
+      if (!gate.isCurrent(epoch)) return;
+      setSearchedOrder(provenOrder(res as unknown as Record<string, unknown>));
       setUserSearchState("found");
       setActiveTab("orders");
-    } catch (e: any) {
-      setSelectedOrder(null);
+    } catch (error: unknown) {
+      if (!gate.isCurrent(epoch)) return;
       setUserSearchState("error");
-      setMessage(adminUiErrorMessage(e, t));
+      setMessage(adminUiErrorMessage(error, t));
     } finally {
-      setLoading(false);
+      if (gate.isCurrent(epoch)) setLoading(false);
     }
   }
 
-  async function loadUserOrders(rawGlobalId?: string) {
-    const globalId = String(rawGlobalId ?? orderSearchInput).trim();
+  async function loadUserOrders(
+    globalId: string,
+    appliedQuery = globalId,
+    cursor?: string | null,
+    mode: "page" | "display-refresh" = "display-refresh",
+    resolvedEpoch?: number,
+  ) {
+    const gate = ownerReadEpoch.current;
+    const append = Boolean(cursor);
+    const epoch = resolvedEpoch ?? (append ? gate.current() : gate.begin());
+    if (!gate.isCurrent(epoch)) return;
+    if (append && !gate.claim(epoch, cursor!)) return;
     if (!isExactGlobalId(globalId)) {
-      setSelectedUserOrders([]);
-      setSearchedGlobalId("");
       setUserSearchState("invalid");
       return;
     }
-    setLoading(true);
-    setUserSearchState("loading");
+    if (append) setSelectedUserOrdersLoading(true);
+    else {
+      setSelectedUserOrdersLoading(false);
+      setLoading(true);
+      setUserSearchState("loading");
+      setSelectedOrder(null);
+      setSearchedOrder(null);
+      setSelectedUserOrders([]);
+      setSelectedUserOrdersCursor(null);
+    }
     setMessage(null);
     try {
-      const res = await adminApiRequest<AdminOrder[]>(
-        adminPath(ADMIN_SHOP_ORDERS_USER_GLOBAL_ID_PATH, {
-          global_id: globalId,
-        }),
-        "GET",
+      const params = new URLSearchParams({
+        limit: "20", paid_only: "true", global_id: globalId,
+      });
+      if (cursor) params.set("cursor", cursor);
+      const res = await adminApiRequest<AdminOrdersResponse>(
+        `${ADMIN_SHOP_ORDERS_PATH}?${params.toString()}`,
+        "GET", {}, append ? "live" : mode,
       );
-      const paidRows = (res || []).filter((row) => isPaidShopOrderRecord(row as unknown as Record<string, unknown>));
-      setSelectedOrder(null);
-      if (paidRows.some(row => String(row.global_id) !== globalId)) throw new Error("ADMIN_ORDER_OWNER_RESOLUTION_INVALID");
-      setSelectedUserOrders(paidRows);
+      if (!gate.isCurrent(epoch)) return;
+      if (cursor && res.next_cursor === cursor) throw new Error("ADMIN_ORDER_CURSOR_LOOP");
+      const rows = (Array.isArray(res.items) ? res.items : []).map(provenOrder);
+      if (rows.some(row => row.global_id !== globalId)) {
+        throw new Error("ADMIN_ORDER_OWNER_RESOLUTION_INVALID");
+      }
+      setSelectedUserOrders(current => append ? appendOrders(current, rows) : rows);
+      setSelectedUserOrdersCursor(res.next_cursor || null);
       setSearchedGlobalId(globalId);
-      setAppliedOrderSearch(globalId);
+      setAppliedOrderSearch(appliedQuery);
       rememberGlobalId(globalId);
-      setUserSearchState(paidRows.length ? "found" : "empty");
+      setUserSearchState(append || rows.length ? "found" : "empty");
       setActiveTab("orders");
-    } catch (e: any) {
-      setSelectedUserOrders([]);
-      setSearchedGlobalId(globalId);
-      setUserSearchState("error");
-      setMessage(adminUiErrorMessage(e, t));
+      if (append) selectedUserOrdersWindow.revealServerPage();
+      else selectedUserOrdersWindow.collapse();
+    } catch (error: unknown) {
+      if (!gate.isCurrent(epoch)) return;
+      if (cursor) gate.retry(epoch, cursor);
+      if (!append) setUserSearchState("error");
+      setMessage(adminUiErrorMessage(error, t));
     } finally {
-      setLoading(false);
+      if (gate.isCurrent(epoch)) {
+        if (append) setSelectedUserOrdersLoading(false);
+        else setLoading(false);
+      }
     }
   }
 
@@ -450,61 +509,62 @@ export default function AdminShopPage() {
     const raw = orderSearchInput.trim();
     if (!raw || loading) return;
     if (/^\d{10}$/.test(raw)) {
-      await loadUserOrders(raw);
+      await loadUserOrders(raw, raw);
       return;
     }
     if (/^#?\d+$/.test(raw)) {
       await loadOrder(raw);
       return;
     }
-
+    const gate = ownerReadEpoch.current;
+    const epoch = gate.begin();
+    setSelectedUserOrdersLoading(false);
     setLoading(true);
     setUserSearchState("loading");
     setMessage(null);
     setSelectedOrder(null);
     setSelectedUserOrders([]);
+    setSelectedUserOrdersCursor(null);
+    setSearchedGlobalId("");
+    setAppliedOrderSearch("");
+    clearGlobalId();
     try {
       const query = new URLSearchParams({ q: raw });
       const resolved = await adminApiRequest<{ global_id: string }>(
-        `${ADMIN_USERS_RESOLVE_PROVIDER_PATH}?${query.toString()}`,
-        "GET",
+        `${ADMIN_USERS_RESOLVE_PROVIDER_PATH}?${query.toString()}`, "GET",
       );
+      if (!gate.isCurrent(epoch)) return;
       const globalId = String(resolved.global_id || "").trim();
       if (!isExactGlobalId(globalId)) throw new Error("ADMIN_ORDER_OWNER_RESOLUTION_INVALID");
-      const res = await adminApiRequest<AdminOrder[]>(
-        adminPath(ADMIN_SHOP_ORDERS_USER_GLOBAL_ID_PATH, { global_id: globalId }),
-        "GET",
-      );
-      const paidRows = (res || []).filter((row) => isPaidShopOrderRecord(row as unknown as Record<string, unknown>));
-      if (paidRows.some(row => String(row.global_id) !== globalId)) throw new Error("ADMIN_ORDER_OWNER_RESOLUTION_INVALID");
-      setSelectedUserOrders(paidRows);
-      setSearchedGlobalId(globalId);
-      setAppliedOrderSearch(raw);
-      rememberGlobalId(globalId);
-      setUserSearchState(paidRows.length ? "found" : "empty");
-      setActiveTab("orders");
-    } catch (e: unknown) {
-      setSearchedGlobalId("");
+      await loadUserOrders(globalId, raw, null, "display-refresh", epoch);
+    } catch (error: unknown) {
+      if (!gate.isCurrent(epoch)) return;
       setUserSearchState("error");
-      setMessage(adminUiErrorMessage(e, t));
+      setMessage(adminUiErrorMessage(error, t));
     } finally {
-      setLoading(false);
+      if (gate.isCurrent(epoch)) setLoading(false);
     }
   }
 
   useEffect(() => {
-    if (!restored || !selectedGlobalId) return;
+    if (!restored || activeTab !== "orders" || restoredOrderSearch.current) return;
+    restoredOrderSearch.current = true;
+    if (!selectedGlobalId) return;
     const remembered = String(selectedGlobalId);
     setOrderSearchInput(remembered);
-    setSearchedGlobalId(remembered);
-  }, [restored]);
+    void loadUserOrders(remembered, remembered, null, "page");
+  }, [restored, activeTab]);
 
   function resetOrderOwnerSelection() {
+    ownerReadEpoch.current.begin();
+    setSelectedUserOrdersLoading(false);
+    setLoading(false);
     clearGlobalId();
     setOrderSearchInput("");
     setAppliedOrderSearch("");
     setSelectedOrder(null);
     setSelectedUserOrders([]);
+    setSelectedUserOrdersCursor(null);
     setSearchedGlobalId("");
     setUserSearchState("idle");
     setMessage(null);
@@ -778,12 +838,13 @@ export default function AdminShopPage() {
       : "Магазин · Товары и цены";
 
   return (
-    <AdminPage title={pageTitle} compactNavigation backHref="/admin" refreshBusy={loading || saving}
+    <AdminPage title={pageTitle} compactNavigation backHref="/admin" refreshBusy={loading || saving || ordersLoading || ordersLoadingMore || selectedUserOrdersLoading}
       onRefresh={async () => {
         if (activeTab === "catalog") { await loadCatalog(); return; }
         await Promise.all([loadOrders(), loadOrderCounters()]);
-        if (selectedOrder) await loadOrder(String(selectedOrder.order_id));
-        else if (searchedGlobalId) await loadUserOrders(searchedGlobalId);
+        if (searchedGlobalId && appliedOrderSearch) {
+          await loadUserOrders(searchedGlobalId, appliedOrderSearch);
+        } else if (searchedOrder) await loadOrder(String(searchedOrder.order_id));
       }}>
       <div data-admin-shop-cycle="FRONTEND_ADMIN_CYCLE_0082" />
 
@@ -874,7 +935,7 @@ export default function AdminShopPage() {
                 eamFamily="EAM-ADMIN-022" visualPrimitive="ADMIN_SUMMARY_KPI" label={label}
                 value={orderCounters?.analytics?.[key] ?? "—"} tone="neutral" />)}
             </div>
-            <AdminSectionCard title="Доход от заказов">
+            <AdminSectionCard title="Подтверждённые оплаты">
               <div className="grid gap-2" data-admin-order-revenue-currencies="separate">
                 {([
                   ["gram_revenue","GRAM"],
@@ -885,6 +946,8 @@ export default function AdminShopPage() {
                   <span>{label}</span>
                   <strong className="min-w-0"><AdminDecimalText value={orderCounters?.analytics?.[key] ?? "—"} /></strong>
                 </div>)}
+                {Boolean(orderCounters?.analytics?.gram_legacy_count) ? <small className="efhc-text-muted2">Часть исторических GRAM подтверждена с точностью D8.</small> : null}
+                <small className="efhc-text-muted2">Подтверждённые возвраты: нет подтверждённых данных</small>
               </div>
             </AdminSectionCard>
           </section>
@@ -929,7 +992,7 @@ export default function AdminShopPage() {
                 <Button
                   className="w-full min-w-0"
                   variant="secondary"
-                  disabled={loading || (!orderSearchInput && !selectedGlobalId && !selectedOrder && !selectedUserOrders.length)}
+                  disabled={loading || (!orderSearchInput && !selectedGlobalId && !searchedOrder && !selectedUserOrders.length)}
                   onClick={resetOrderOwnerSelection}
                   data-admin-orders-search-action="reset"
                   data-admin-visual-primitive="ADMIN_BUTTON_SECONDARY"
@@ -956,43 +1019,29 @@ export default function AdminShopPage() {
               {userSearchState === "empty" ? (
                 <TelegramEmptyState
                   title={`Оплаченных заказов Global ID ${searchedGlobalId} нет`}
-                  detail="API вернул пользователя без оплаченных ShopOrder в этом контуре."
+                  detail="Нет подтверждённых оплат."
                 />
               ) : null}
               {userSearchState === "error" ? (
-                <div className="text-sm efhc-text-muted2" data-admin-orders-search-state="error">Ошибка API при поиске заказа или владельца.</div>
+                <div className="text-sm efhc-text-muted2" data-admin-orders-search-state="error">Не удалось выполнить поиск.</div>
               ) : null}
 
-              {selectedOrder ? (
-                <TelegramSectionRow
-                  compact
-                  title={`Заказ №${selectedOrder.order_id}`}
-                  subtitle={
-                    `Состояние: ${selectedOrder.status} · Тип: ${selectedOrder.type}`
-                    + ` · Товар: ${selectedOrder.item_title || selectedOrder.item_code || "—"}`
-                    + ` · Оплата: ${displayCoinSymbol(selectedOrder.payment_method) || "—"}`
-                    + ` · Сумма: ${selectedOrder.expected_amount || selectedOrder.quantity_efhc || "—"}`
-                    + ` · Создан: ${selectedOrder.created_at || "—"}`
-                    + ` · Оплачен: ${selectedOrder.paid_at || "—"}`
-                    + ` · Выполнен: ${selectedOrder.fulfilled_at || selectedOrder.fulfillment_state || "—"}`
-                    + ` · Memo: ${selectedOrder.memo || "—"}`
-                  }
-                  rightSlot={
-                    <TelegramStatusBadge
-                      label={selectedOrder.tx_hash || "нет хэша"}
-                      tone="neutral"
-                    />
-                  }
-                />
-              ) : null}
+              {searchedOrder ? <AdminCompactOperationList rows={[{
+                id: searchedOrder.order_id,
+                operation: `№${searchedOrder.order_id} · ${searchedOrder.item_title || searchedOrder.item_code || searchedOrder.type}`,
+                amount: orderAmount(searchedOrder),
+                subject: `${adminGlobalIdCaption(searchedOrder.global_id)} · ${orderStatusLabel(searchedOrder.status)}`,
+                time: orderDate(searchedOrder.paid_at),
+                onClick: () => setSelectedOrder(searchedOrder),
+              }]} /> : null}
               {selectedUserOrdersWindow.visibleItems.length ? (
                 <AdminCompactOperationList
                   rows={selectedUserOrdersWindow.visibleItems.map((row) => ({
                     id: row.order_id,
-                    operation: `Заказ №${row.order_id} · ${row.status} · ${row.item_title || row.item_code || row.type || "—"}`,
-                    amount: `${row.expected_amount || row.quantity_efhc || "—"}${row.payment_method ? ` ${displayCoinSymbol(row.payment_method)}` : ""}`,
-                    subject: `${adminGlobalIdCaption(row.global_id)} · TX ${row.tx_hash || "—"}`,
-                    time: row.fulfilled_at || row.paid_at || row.created_at || row.updated_at || "—",
+                    operation: `№${row.order_id} · ${row.item_title || row.item_code || row.type || "—"}`,
+                    amount: orderAmount(row),
+                    subject: `${adminGlobalIdCaption(row.global_id)} · ${orderStatusLabel(row.status)}`,
+                    time: orderDate(row.paid_at),
                     onClick: () => setSelectedOrder(row),
                     ariaLabel: `Открыть детали заказа ${row.order_id}`,
                   }))}
@@ -1003,7 +1052,12 @@ export default function AdminShopPage() {
                   <AdminListExpandControl
                     shown={selectedUserOrdersWindow.visibleCount}
                     total={selectedUserOrdersWindow.totalCount}
-                    onExpand={selectedUserOrdersWindow.expand}
+                    hasServerMore={Boolean(selectedUserOrdersCursor)}
+                    loadingMore={selectedUserOrdersLoading}
+                    onExpand={() => {
+                      if (selectedUserOrdersWindow.hasMore) selectedUserOrdersWindow.expand();
+                      else if (selectedUserOrdersCursor) void loadUserOrders(searchedGlobalId, appliedOrderSearch, selectedUserOrdersCursor);
+                    }}
                     onCollapse={selectedUserOrdersWindow.collapse}
                   />
                 </>
@@ -1034,10 +1088,10 @@ export default function AdminShopPage() {
                       {userOrdersExporting === "xlsx" ? "Скачивание…" : "Скачать XLSX по Global ID"}
                     </Button>
                   </div>
-              {!selectedOrder && userSearchState === "idle" ? (
+              {!searchedOrder && userSearchState === "idle" ? (
                 <TelegramEmptyState
                   title="Поиск заказа"
-                  detail="Один поисковый контур: точный 10-значный Global ID, ShopOrder ID или серверно однозначно привязанный TON-кошелёк. Показываются только оплаченные заказы."
+                  detail="Введите Global ID, номер заказа или TON-кошелёк."
                 />
               ) : null}
             </div>
@@ -1047,7 +1101,7 @@ export default function AdminShopPage() {
             title="Логи заказов"
           >
             <div className="efhc-admin-export-controls-v445 efhc-admin-orders-log-export-v443" data-admin-shop-orders-log-export="json-csv-xlsx-paid-only-v445">
-              <AdminThemedSelect className="efhc-admin-export-rows-v445" value={ordersExportRows} onChange={(event) => setOrdersExportRows(event.target.value as AdminLogExportRows)} disabled={Boolean(ordersExporting)} aria-label="Строк экспорта"><option value="100">100</option><option value="1000">1 000</option><option value="100000">100 000</option><option value="1000000">1 000 000</option><option value="all">Все</option></AdminThemedSelect>
+              <AdminThemedSelect className="efhc-admin-export-rows-v445" value={ordersExportRows} onChange={(event) => setOrdersExportRows(event.target.value as AdminLogExportRows)} disabled={Boolean(ordersExporting || orderSearchInput.trim() || selectedGlobalId || searchedGlobalId)} aria-label="Строк экспорта"><option value="100">100</option><option value="1000">1 000</option><option value="100000">100 000</option><option value="1000000">1 000 000</option><option value="all">Все</option></AdminThemedSelect>
               <div className="efhc-admin-log-export-strip efhc-admin-orders-export-strip-v443">
                 <Button variant="secondary" disabled={Boolean(ordersExporting)} onClick={() => void exportPaidOrders("json")} aria-busy={ordersExporting === "json"}>JSON</Button>
                 <Button variant="secondary" disabled={Boolean(ordersExporting)} onClick={() => void exportPaidOrders("csv")} aria-busy={ordersExporting === "csv"}>CSV</Button>
@@ -1062,35 +1116,15 @@ export default function AdminShopPage() {
             {orders.length ? (
               <div className="space-y-2">
                 <AdminCompactOperationList
-                  rows={ordersWindow.visibleItems.map((row, idx) => {
-                    const orderId = String(row.id || row.order_id || idx);
-                    const orderType = String(row.item_type || row.type || "").trim().toUpperCase();
-                    const amount = String(row.expected_amount || row.quantity_efhc || "—");
-                    const payment = String(row.payment_method || "");
-                    return {
-                      id: orderId,
-                      operation: `Заказ №${orderId} · ${formatUnknown(row.status)}`,
-                      amount: `${amount}${payment ? ` ${payment}` : ""}`,
-                      subject: adminGlobalIdCaption(row.global_id),
-                      time: formatUnknown(row.created_at || row.updated_at),
-                      action: orderType.includes("NFT") ? (
-                        <Button variant="secondary" href="/admin/vip-nft">Выдача NFT</Button>
-                      ) : (
-                        <Button
-                          variant="secondary"
-                          onClick={() => {
-                            setFulfillForm({
-                              order_id: orderId,
-                              reason: "Ручное завершение подтверждённого заказа",
-                            });
-                            setFulfillModalOpen(true);
-                          }}
-                        >
-                          Завершить
-                        </Button>
-                      ),
-                    };
-                  })}
+                  rows={ordersWindow.visibleItems.map(row => ({
+                    id: row.order_id,
+                    operation: `№${row.order_id} · ${row.item_title || row.item_code || row.type || "—"}`,
+                    amount: orderAmount(row),
+                    subject: `${adminGlobalIdCaption(row.global_id)} · ${orderStatusLabel(row.status)}`,
+                    time: orderDate(row.paid_at),
+                    onClick: () => setSelectedOrder(row),
+                    ariaLabel: `Открыть детали заказа ${row.order_id}`,
+                  }))}
                 />
                 <AdminListExpandControl
                   shown={ordersWindow.visibleCount}
@@ -1106,33 +1140,33 @@ export default function AdminShopPage() {
               </div>
             ) : (
               <TelegramEmptyState
-                title="Заказы ещё не загружены"
-                actionLabel="Загрузить"
-                onAction={() => void loadOrders()}
+                title={ordersError ? "Не удалось загрузить заказы" : !ordersLoaded || ordersLoading ? "Загрузка заказов…" : "Нет оплаченных заказов"}
+                actionLabel={ordersError ? "Повторить" : undefined}
+                onAction={ordersError ? () => void loadOrders() : undefined}
               />
             )}
           </AdminSectionCard>
         </div>
       ) : null}
 
-      <AdminPromptModal
-          centered
-        open={fulfillModalOpen}
-        title="Принудительно исполнить заказ"
-        submitLabel="Зачислить вручную"
-        busy={loading}
-        values={fulfillForm}
-        fields={[
-          { key: "order_id", label: "ID заказа" },
-          { key: "reason", label: "Причина" },
-        ]}
-        onChange={(key, value) => {
-          setFulfillForm((prev) => ({ ...prev, [key]: value }));
-        }}
-        onClose={() => setFulfillModalOpen(false)}
-        onSubmit={() => void forceFulfillOrder()}
-      />
- 
+      <Modal surface="admin-centered" open={Boolean(selectedOrder)}
+        title={selectedOrder ? `Заказ №${selectedOrder.order_id}` : "Заказ"}
+        onClose={() => setSelectedOrder(null)}>
+        {selectedOrder ? (
+          <div className="grid gap-2 min-w-0 text-sm">
+            <b>{selectedOrder.item_title || selectedOrder.item_code || selectedOrder.type}</b>
+            <span>{adminGlobalIdCaption(selectedOrder.global_id)}</span>
+            <b>{orderAmount(selectedOrder)}</b>
+            {selectedOrder.paid_asset === "TON" && selectedOrder.paid_precision === 8 ? <small>Историческая точность D8</small> : null}
+            <span>{orderStatusLabel(selectedOrder.status)}</span>
+            <span>Оплачен: {orderDate(selectedOrder.paid_at)}</span>
+            <span>Создан: {orderDate(selectedOrder.created_at)}</span>
+            <span>Выполнен: {orderDate(selectedOrder.fulfilled_at)}</span>
+            <span className="break-all">TX: {selectedOrder.tx_hash || "—"}</span>
+            <span className="break-all">Memo: {selectedOrder.memo || "—"}</span>
+          </div>
+        ) : null}
+      </Modal>
     </AdminPage>
   );
 }

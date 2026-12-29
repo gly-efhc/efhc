@@ -66,7 +66,6 @@ export const ADMIN_ROUTE_CATALOG: readonly AdminRouteCatalogItem[] = [
   { method: "GET", path: "/admin/shop/orders", module: "Магазин" },
   { method: "GET", path: "/admin/shop/orders/status-counters", module: "Магазин" },
   { method: "GET", path: "/admin/shop/orders/user/{global_id}", module: "Магазин" },
-  { method: "POST", path: "/admin/shop/orders/{order_id}/force-fulfill", module: "Магазин" },
   { method: "GET", path: "/admin/shop/vip-numbers/owned", module: "Магазин" },
   { method: "GET", path: "/admin/shop/vip-numbers/occupied", module: "Магазин" },
   { method: "GET", path: "/admin/templates", module: "Совместимость API" },

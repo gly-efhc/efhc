@@ -17,6 +17,8 @@ async def admin_list_orders(
     status: str | None = None,
     item_type: str | None = None,
     global_id: int | None = None,
+    paid_only: bool = False,
+    order_id: int | None = None,
 ) -> dict[str, Any]:
     return cast(
         dict[str, Any],
@@ -27,6 +29,8 @@ async def admin_list_orders(
             status=status,
             item_type=item_type,
             global_id=global_id,
+            paid_only=paid_only,
+            order_id=order_id,
         ),
     )
 
@@ -149,31 +153,13 @@ async def admin_delete_item(
 
 async def admin_order_status_counters(
     db: AsyncSession,
+    *,
+    analytics_only: bool = False,
 ) -> dict[str, Any]:
     """Вернуть глобальные счётчики Shop orders для Admin dashboard."""
     return cast(
         dict[str, Any],
-        await _shop.admin_order_status_counters(db),
-    )
-
-
-async def admin_force_fulfill_order(
-    db: AsyncSession,
-    *,
-    order_id: int,
-    reason: str | None = None,
-    actor_global_id: int | None = None,
-    admin_id: int | None = None,
-    admin_role: str | None = None,
-) -> dict[str, Any]:
-    return cast(
-        dict[str, Any],
-        await _shop.admin_force_fulfill_order(
-            db,
-            order_id=int(order_id),
-            reason=reason,
-            actor_global_id=actor_global_id,
-            admin_id=admin_id,
-            admin_role=admin_role,
+        await _shop.admin_order_status_counters(
+            db, analytics_only=analytics_only,
         ),
     )

@@ -237,18 +237,28 @@ def test_native_admin_ticket_protected_immutable_scoped_formats(monkeypatch):
                         store.release(ticket)
                         tickets.remove(ticket)
 
-            async def orders(_db, *, limit, cursor, item_type, global_id, include_export_snapshot):
+            async def orders(
+                _db, *, limit, cursor, item_type, global_id,
+                include_export_snapshot, paid_only,
+            ):
                 assert limit == 200 and cursor is None and item_type is None
                 assert include_export_snapshot is False
+                assert paid_only is True
                 entries = [
                     (6, selected_id, "CANCELED", "2026-12-25T01:00:00+00:00"),
                     (5, wrong_id, "REJECTED", "2026-12-25T01:00:00+00:00"),
-                    (4, selected_id, "CANCELED", None),
+                    (4, selected_id, "CANCELED", "2026-12-25T01:00:00+00:00"),
                     (3, wrong_id, "REJECTED", None),
                     (2, selected_id, "PENDING", None),
                 ]
                 return {"items": [
-                    {"id": key, "global_id": gid, "status": state, "paid_at": paid,
+                    {"id": key, "global_id": gid,
+                     "status": state, "paid_at": paid,
+                     "paid_asset": {6: "TON", 5: "USDT"}.get(key),
+                     "paid_amount": {
+                         6: "1.234567891", 5: "2.500000"
+                     }.get(key),
+                     "expected_amount": "999.00000000",
                      "created_at": f"2026-12-24T00:00:0{key}+00:00"}
                     for key, gid, state, paid in entries
                     if global_id is None or int(gid) == global_id
@@ -268,8 +278,14 @@ def test_native_admin_ticket_protected_immutable_scoped_formats(monkeypatch):
                 tickets.append(ticket)
                 file_data = client.get("/admin/logs/export-download", params={"download_token": ticket})
                 assert file_data.status_code == 200
+                items = file_data.json()["items"]
                 assert [(item["ShopOrder ID"], item["Статус"])
-                        for item in file_data.json()["items"]] == expected
+                        for item in items] == expected
+                assert [(item["Способ оплаты"], item["Сумма"])
+                        for item in items] == [
+                    ("GRAM", "1.234567891") if oid == "6"
+                    else ("USDT", "2.500000") for oid, _ in expected
+                ]
                 store.release(ticket)
                 tickets.remove(ticket)
 

@@ -1,8 +1,8 @@
 import styles from "../../styles/admin-panel-card.module.css";
 import { AdminThemedSelect } from "../../components/admin/AdminThemedSelect";
 import React, { FormEvent, useEffect, useRef, useState } from "react";
-import { AdminDecimalText } from "../../components/admin/AdminDecimalText";
-import { adminGlobalIdValue } from "../../lib/adminGlobalIdDisplay";
+import { fitPortfolioText } from "../../components/ui/fitPortfolioText";
+import { useVisualClock } from "../../hooks/useVisualClock";
 import type { GlobalId } from "../../types/identity";
 import { AdminPage } from "../../components/admin/AdminPage";
 import { AdminPanelsObligationsRuntime } from "../../components/admin/AdminPanelsObligationsRuntime";
@@ -38,6 +38,7 @@ type PanelItem = {
   generated_kwh: string;
 };
 
+type PanelDisplayItem = PanelItem & { receivedAtMs: number };
 type PanelsOut = { ok?: boolean; items?: PanelItem[]; item?: PanelItem; next_cursor?: string | null };
 
 type SearchKind = "global" | "panel";
@@ -46,12 +47,12 @@ function pad2(value: number): string {
   return value < 10 ? `0${value}` : String(value);
 }
 
-function formatUtcMinute(iso: string | null | undefined): string {
+function formatUtcDateTime(iso: string | null | undefined): string {
   if (!iso) return "—";
   const ms = Date.parse(iso);
   if (Number.isNaN(ms)) return "—";
   const date = new Date(ms);
-  return `${pad2(date.getUTCDate())}.${pad2(date.getUTCMonth() + 1)}.${date.getUTCFullYear()} ${pad2(date.getUTCHours())}:${pad2(date.getUTCMinutes())} UTC`;
+  return `${pad2(date.getUTCDate())}.${pad2(date.getUTCMonth() + 1)}.${date.getUTCFullYear()}, ${pad2(date.getUTCHours())}:${pad2(date.getUTCMinutes())}:${pad2(date.getUTCSeconds())} UTC`;
 }
 
 function panelPublicId(panel: PanelItem): string {
@@ -62,11 +63,14 @@ function panelPublicId(panel: PanelItem): string {
 }
 
 function formatRemaining(seconds: number | null | undefined): string {
-  const safe = Math.max(0, Math.floor(Number(seconds || 0)));
+  if (seconds == null || !Number.isFinite(seconds)) return "—";
+  const safe = Math.max(0, Math.floor(seconds));
+  if (safe <= 0) return "Срок панели завершён";
   const days = Math.floor(safe / 86400);
   const hours = Math.floor((safe % 86400) / 3600);
   const minutes = Math.floor((safe % 3600) / 60);
-  return `${days}д ${hours}ч ${minutes}м`;
+  const secs = safe % 60;
+  return `${days}д ${hours}ч ${minutes}м ${secs}с`;
 }
 
 function parseSearch(raw: string): { kind: SearchKind; value: string } | null {
@@ -80,22 +84,40 @@ function parseSearch(raw: string): { kind: SearchKind; value: string } | null {
   return null;
 }
 
-function AdminPanelCard({ panel }: { panel: PanelItem }) {
+function AdminPanelText(props: { className: string; text: string; sample?: string; invalid?: boolean }) {
+  return (
+    <div ref={fitPortfolioText} className={`${styles.fit} ${props.className}`} data-portfolio-fit="true" data-notification={props.invalid || undefined}>
+      <span data-portfolio-fit-text="true">{props.text}</span>
+      {props.sample !== undefined ? <span aria-hidden="true" data-portfolio-fit-sample="true">{props.sample}</span> : null}
+    </div>
+  );
+}
+
+const AdminPanelCard = React.memo(function AdminPanelCard({ panel, nowMs }: { panel: PanelDisplayItem; nowMs: number }) {
   const publicLabel = panelPublicId(panel);
   const active = panel.is_active;
   const activatedIso = panel.activated_at ?? panel.created_at ?? null;
-  const expiresIso = panel.archived_at ?? panel.expires_at ?? null;
+  const expiryIso = active ? panel.expires_at ?? null : panel.archived_at ?? panel.expires_at ?? null;
+  const remaining = active && panel.remaining_seconds != null
+    ? panel.remaining_seconds - Math.max(0, Math.floor((nowMs - panel.receivedAtMs) / 1000))
+    : null;
+  const generated = format8(panel.generated_kwh);
+  const countdown = active ? formatRemaining(remaining) : "Срок панели завершён";
+  const countdownSample = remaining !== null && remaining >= 1
+    ? `${"8".repeat(String(Math.floor(remaining / 86400)).length)}д 88ч 88м 88с`
+    : countdown;
   return (
     <article className={`${styles.tile} efhc-admin-panel-row-v188`}
       data-admin-panel-search-card={String(panel.id)}
       data-panel-card={active ? "active" : "archive"}
+      data-admin-panel-template="PC-05"
     >
       <div className={styles.head} data-panel-card-field="panel-id">
-        <div className="min-w-0">
-          <strong className={`${styles.identity} tabular-nums`} data-notification={publicLabel !== panel.public_id || undefined}>{publicLabel}</strong>
-          <span className={styles.caption}>Global ID {adminGlobalIdValue(panel.global_id)}</span>
+        <div className={styles.headCopy}>
+          <AdminPanelText className={`${styles.value} ${styles.identity} tabular-nums`} text={publicLabel} invalid={publicLabel !== panel.public_id} />
+          <AdminPanelText className={styles.caption} text="Панель" />
         </div>
-        <span className="efhc-panel-activ-status"
+        <span className={`${styles.status} efhc-panel-activ-status`}
           data-status="activ"
           data-active={active ? "true" : "false"}
           data-i18n-fixed-token="Activ"
@@ -104,27 +126,40 @@ function AdminPanelCard({ panel }: { panel: PanelItem }) {
       </div>
       <div className={styles.group} data-panel-card-field="date-range">
         <div className={styles.metric} data-panel-card-field="activated-at">
-          <span className={styles.caption}>Активация</span>
-          <strong className="tabular-nums">{formatUtcMinute(activatedIso)}</strong>
+          <AdminPanelText className={styles.caption} text="Активирована" />
+          <AdminPanelText className={styles.value} text={formatUtcDateTime(activatedIso)} />
         </div>
         <div className={styles.metric} data-panel-card-field="deactivated-at">
-          <span className={styles.caption}>Деактивация / срок</span>
-          <strong className="tabular-nums">{formatUtcMinute(expiresIso)}</strong>
+          <AdminPanelText className={styles.caption} text="Деактивация" />
+          <AdminPanelText className={styles.value} text={formatUtcDateTime(expiryIso)} />
         </div>
       </div>
       <div className={styles.group} data-panel-card-contract="date-countdown">
         <div className={styles.metric} data-panel-card-field="generated-kwh">
-          <span className={styles.caption}>Сгенерировано</span>
-          <strong className="tabular-nums"><AdminDecimalText value={format8(panel.generated_kwh)} /> kWh</strong>
+          <AdminPanelText className={styles.caption} text="Сгенерировано kWh" />
+          <AdminPanelText className={styles.value} text={generated} sample={generated.replace(/[0-9]/g, "8")} />
         </div>
-        <div className={styles.metric} data-panel-card-field="remaining-countdown">
-          <span className={styles.caption}>Осталось</span>
-          <strong className="efhc-panel-countdown-live tabular-nums">
-            {active ? formatRemaining(panel.remaining_seconds) : formatRemaining(0)}
-          </strong>
+        <div className={styles.metric} data-panel-card-field="remaining-countdown"
+          data-panel-countdown-live={active ? "client-stopwatch" : undefined}>
+          <AdminPanelText className={styles.caption} text="Осталось" />
+          <AdminPanelText className={styles.value} text={countdown} sample={countdownSample} />
         </div>
       </div>
     </article>
+  );
+});
+
+function AdminPanelResults({ results }: { results: PanelDisplayItem[] }) {
+  const tick = useVisualClock(results.some(panel => panel.is_active && panel.remaining_seconds != null));
+  // One shared visible clock, one update per second for active cards. Archived
+  // records are fixed history and never receive the countdown tick.
+  const nowMs = Math.floor(tick / 1000) * 1000;
+  return (
+    <div className={`${styles.results} efhc-admin-panels-results-v188`} data-admin-panel-search-results="real-panel-cards">
+      {results.map(panel => (
+        <AdminPanelCard key={String(panel.id)} panel={panel} nowMs={panel.is_active ? nowMs : 0} />
+      ))}
+    </div>
   );
 }
 
@@ -134,7 +169,7 @@ export default function AdminPanelsPage() {
   const { selectedGlobalId, restored, rememberGlobalId, clearGlobalId } = useAdminPageGlobalIdSelection("panels");
   const t = useT();
   const [searchTerm, setSearchTerm] = useState("");
-  const [results, setResults] = useState<PanelItem[]>([]);
+  const [results, setResults] = useState<PanelDisplayItem[]>([]);
   const [searchLoading, setSearchLoading] = useState(false);
   const [searchCompleted, setSearchCompleted] = useState(false);
   const [refreshRevision, setRefreshRevision] = useState(0);
@@ -167,7 +202,7 @@ export default function AdminPanelsPage() {
     setResults([]);
     try {
       if (parsed.kind === "global") {
-        const loaded: PanelItem[] = [];
+        const loaded: PanelDisplayItem[] = [];
         const seenIds = new Set<string>();
         const seenCursors = new Set<string>();
         let cursor: string | null = null;
@@ -176,10 +211,11 @@ export default function AdminPanelsPage() {
           if (cursor) params.set("cursor", cursor);
           const data = await adminApiRequest<PanelsOut>(`${ADMIN_PANELS_PATH}?${params.toString()}`, "GET", {}, readMode);
           const rows = Array.isArray(data.items) ? data.items : [];
+          const receivedAtMs = Date.now();
           for (const row of rows) {
             const id = String(row.id);
             if (!seenIds.has(id)) {
-              loaded.push(row);
+              loaded.push({ ...row, receivedAtMs });
               seenIds.add(id);
             }
           }
@@ -195,7 +231,7 @@ export default function AdminPanelsPage() {
       } else {
         const item = await loadPanelById(parsed.value);
         if (!item) { setSearchCompleted(true); return; }
-        setResults([item]);
+        setResults([{ ...item, receivedAtMs: Date.now() }]);
         setSearchCompleted(true);
         rememberGlobalId(String(item.global_id));
       }
@@ -304,21 +340,16 @@ export default function AdminPanelsPage() {
         </form>
         </div>
 
-        {searchCompleted && !searchLoading ? <p role="status" className="text-sm" data-admin-panels-search-result>Найдено: {results.length}</p> : null}
+        {searchCompleted && !searchLoading ? (
+          <div role="status" className={styles.searchCount} data-admin-panels-search-result>
+            <span>Найдено</span><strong>{results.length}</strong>
+          </div>
+        ) : null}
 
 
         {searchError ? <div role="alert" data-admin-feedback="error" className="text-sm">{searchError}</div> : null}
       </AdminSectionCard>
-        {results.length > 0 ? (
-          <div className="efhc-admin-panels-results-v188" data-admin-panel-search-results="real-panel-cards">
-            {results.map((panel) => (
-              <AdminPanelCard
-                key={String(panel.id)}
-                panel={panel}
-              />
-            ))}
-          </div>
-        ) : null}
+        {results.length > 0 ? <AdminPanelResults results={results} /> : null}
 
       <AdminSectionCard
         title="Логи Панелей"
