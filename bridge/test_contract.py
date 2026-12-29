@@ -402,7 +402,7 @@ class BridgeContractTests(unittest.TestCase):
             socket = MemorySocket(raw)
             handler(socket, ("127.0.0.1", 12345), Mock())
             return bytes(socket.response)
-        wrong_auth = exchange("/v1/operations", "Bearer wrong")
+        wrong_auth = exchange("/operations", "Bearer wrong")
         self.assertIn(b" 401 ", wrong_auth.split(b"\r\n", 1)[0])
         wrong_path = exchange("/other", "Bearer " + TOKEN.decode())
         self.assertIn(b" 404 ", wrong_path.split(b"\r\n", 1)[0])

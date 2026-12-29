@@ -181,7 +181,7 @@ def ssh_argv(config: Config) -> list[str]:
             "-o", "ControlMaster=no", "-o", "ProxyCommand=none",
             "-o", "ProxyJump=none", "-o", "ConnectTimeout=10",
             "-i", config.identity_file, "-p", str(config.port), "--",
-            config.user + "@" + config.host, "efhc-bridge-v1"]
+            config.user + "@" + config.host, "efhc-bridge-gateway"]
 
 
 def ssh_call(config: Config, envelope: dict[str, Any]) -> bytes:
@@ -296,7 +296,7 @@ def make_handler(config: Config, transport: Transport = ssh_call) -> type[BaseHT
                 return
             if not self.auth():
                 return
-            prefix = "/v1/operations/"
+            prefix = "/operations/"
             operation_id = self.path[len(prefix):] if self.path.startswith(prefix) else ""
             if not match(ID, operation_id):
                 self.send_json(404, {"error": "NOT_FOUND"})
@@ -308,7 +308,7 @@ def make_handler(config: Config, transport: Transport = ssh_call) -> type[BaseHT
         def do_POST(self) -> None:
             if not self.auth():
                 return
-            if self.path != "/v1/operations":
+            if self.path != "/operations":
                 self.send_json(404, {"error": "NOT_FOUND"})
                 return
             try:

@@ -5,9 +5,9 @@ runtime, release pipeline, hosting API or SSH shell. PUBLIC source-only
 experiment. Real VPS, credentials, SSH, systemd, SFX signing, artifact
 staging, Docker and production deployment are NOT exercised by tests.
 
-## Protocol v1
+## Protocol
 
-Separately provisioned forced SSH command: efhc-bridge-v1.
+Separately provisioned forced SSH command: efhc-bridge-gateway.
 One UTF-8 JSON object (max 4096 bytes), through EOF, on stdin.
 Gateway reading is bounded to 10 seconds. Duplicate keys, noncanonical IDs,
 unknown fields/commands, wrong target and changed requests for an existing
@@ -87,7 +87,7 @@ updates cannot overwrite it. Production setup requires separate review:
 Dedicated SSH key must be restricted to independently provisioned
 forced-command wrapper; no port, agent or X11 forwarding, PTY, user rc, or
 interactive shell. Wrapper checks SSH_ORIGINAL_COMMAND equals exactly
-efhc-bridge-v1 and execs only the fixed gateway
+efhc-bridge-gateway and execs only the fixed gateway
 (/usr/bin/python3 -I /opt/efhc-bridge/vps_worker.py), no caller arguments.
 If escalation is required, dedicated service identity's sudoers entry must
 authorize only that exact no-argument worker invocation, not Python generally,

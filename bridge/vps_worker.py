@@ -398,7 +398,7 @@ class Worker:
             if os.path.lexists(self.marker):
                 raise ProtocolError("JOURNAL_MISSING")
             return {"schema": 1, "active": None, "operations": {}}
-        if _read_file(self.marker, 32) != b"EFHC_BRIDGE_V1\n":
+        if _read_file(self.marker, 32) != b"EFHC_BRIDGE_JOURNAL\n":
             raise ProtocolError("JOURNAL_INVALID")
         state = _strict_json(raw)
         if (not isinstance(state, dict) or set(state) != {"schema", "active", "operations"}
@@ -449,7 +449,7 @@ class Worker:
         if not os.path.lexists(self.marker):
             # A lost journal after any reservation must fail closed, not
             # silently recreate an empty replayable ledger.
-            _atomic_write(self.marker, b"EFHC_BRIDGE_V1\n")
+            _atomic_write(self.marker, b"EFHC_BRIDGE_JOURNAL\n")
         _atomic_write(self.journal, data)
 
     @staticmethod

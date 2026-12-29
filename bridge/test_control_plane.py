@@ -67,7 +67,7 @@ class ControlPlaneTest(unittest.TestCase):
         self.assertFalse(authorized(self.config.token, ["Bearer x"]))
         self.assertFalse(authorized(self.config.token, ["Bearer " + "x" * 32] * 2))
         handler = make_handler(self.config, self.transport)
-        code, data = http(handler, b"POST /v1/operations HTTP/1.0\r\n\r\n")
+        code, data = http(handler, b"POST /operations HTTP/1.0\r\n\r\n")
         self.assertEqual((code, data), (401, {"error": "UNAUTHORIZED"}))
         self.transport.assert_not_called()
         code, data = http(handler, b"GET /health HTTP/1.0\r\n\r\n")
@@ -77,7 +77,7 @@ class ControlPlaneTest(unittest.TestCase):
     def test_http_paths_and_framing(self):
         handler = make_handler(self.config, self.transport)
         body = encode(self.request)
-        prefix = (b"POST /v1/operations HTTP/1.0\r\nAuthorization: Bearer " +
+        prefix = (b"POST /operations HTTP/1.0\r\nAuthorization: Bearer " +
                   b"x" * 32 + b"\r\nContent-Type: application/json\r\n")
         valid = prefix + b"Content-Length: " + str(len(body)).encode() + b"\r\n\r\n" + body
         self.assertEqual(http(handler, valid), (202, self.response))
@@ -125,18 +125,18 @@ class ControlPlaneTest(unittest.TestCase):
         self.transport.return_value = encode(missing)
         handler = make_handler(self.config, self.transport)
         auth = b" HTTP/1.0\r\nAuthorization: Bearer " + b"x" * 32 + b"\r\n\r\n"
-        self.assertEqual(http(handler, b"GET /v1/operations/" + b"a" * 32 + auth),
+        self.assertEqual(http(handler, b"GET /operations/" + b"a" * 32 + auth),
                          (404, missing))
         self.transport.assert_called_once_with(self.config, envelope)
         self.transport.reset_mock()
-        self.assertEqual(http(handler, b"GET /v1/operations/" + b"a" * 32 +
+        self.assertEqual(http(handler, b"GET /operations/" + b"a" * 32 +
                               b"?target=bad" + auth)[0], 404)
         self.transport.assert_not_called()
 
     def test_ssh_fixed_command_and_strict_host_key(self):
         argv = ssh_argv(self.config)
         self.assertEqual(argv[0], "/usr/bin/ssh")
-        self.assertEqual(argv[-2:], ["deploy@fixture.invalid", "efhc-bridge-v1"])
+        self.assertEqual(argv[-2:], ["deploy@fixture.invalid", "efhc-bridge-gateway"])
         for item in ("StrictHostKeyChecking=yes", "BatchMode=yes", "IdentitiesOnly=yes",
                      "UserKnownHostsFile=/fixture/known_hosts", "IdentityAgent=none",
                      "ProxyCommand=none", "ClearAllForwardings=yes",
