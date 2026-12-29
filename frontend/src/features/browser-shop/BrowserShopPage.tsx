@@ -541,6 +541,9 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
   const [incomingHandoff, setIncomingHandoff] = useState("");
   const [handoffErrorKey, setHandoffErrorKey] = useState<string | null>(null);
   const pendingHandoff = useRef("");
+  // The scoped Shop identity is separate from the external browser's native
+  // (possibly guest) account. Retain the previous verified owner across grants.
+  const lastScopedShopOwner = useRef("");
   const [selectedSku, setSelectedSku] = useState("");
   const [catalogViewPreference, setCatalogViewPreference] = useState<"grid" | "list" | null>(null);
   const [wideCatalog, setWideCatalog] = useState(false);
@@ -635,6 +638,8 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
     if (typeof window === "undefined") return;
     const restoreContext = () => {
       const restored = readInitialContext();
+      const storedScope = readScopedShopSession();
+      if (!lastScopedShopOwner.current && storedScope) lastScopedShopOwner.current = storedScope.global_id;
       if (restored.handoff && pendingHandoff.current !== restored.handoff) {
         pendingHandoff.current = restored.handoff;
         try { window.sessionStorage.removeItem(SCOPE_TOKEN_KEY); } catch { /* tab storage may be unavailable */ }
@@ -667,6 +672,38 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
     setHandoffErrorKey(null);
     void exchangeBrowserShopSession(grant).then(session => {
       if (!current || pendingHandoff.current !== grant) return;
+      if (lastScopedShopOwner.current && lastScopedShopOwner.current !== session.global_id) {
+        // Never poll, recover or display the previous owner's intent with this
+        // credential. Its server-side payment and durable markers stay intact.
+        setActiveIntentId(null);
+        setCreatedExpiresAt("");
+        setCheckout(null);
+        setSelectedOrder(null);
+        setConfirmedOrderId("");
+        setReservedVipNumber("");
+        setSelectedVipNumber("");
+        setSelectedSku("");
+        setCustomEfhcAmount("");
+        setEfhcVipPurchased(false);
+        setVipSearch("");
+        setOrdersVisibleCount(ORDERS_PAGE);
+        setPaymentRecoveryRequired(false);
+        setDeniedPaymentCredential(null);
+        setLocalNotice("");
+        setWalletTxPhase("idle");
+        deferredWalletAction.current = null;
+        setWalletRestoreWaiting(false);
+        setPendingPrimaryPayment(null);
+        setPendingWalletPayment(null);
+        setWalletChooserOpen(false);
+        setPendingInitialSessionAddress("");
+        setPendingSawDisconnect(false);
+        setTonConnectBindingRequested(false);
+        setTonConnectProofState(null);
+        shopBindingAttemptRef.current = "";
+      }
+      // A refreshed grant for the same verified owner retains active recovery.
+      lastScopedShopOwner.current = session.global_id;
       try { window.sessionStorage.setItem(SCOPE_TOKEN_KEY, JSON.stringify(session)); }
       catch { /* retain scoped credential in this page only */ }
       pendingHandoff.current = "";
@@ -1043,8 +1080,10 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
     ? "history.status_pending"
     : noticeKey ? "common.status" : "portal.browser_shop.awaiting_payment";
   const pendingIntentVisible = Boolean(activeStatus && !["done", "error"].includes(state));
+  // Reserved/claimed numbers leave the public catalog; confirmed payment
+  // presentation must use the canonical requested SKU, not inventory visibility.
   const nftPaymentConfirmed = Boolean(
-    selectedSku && publishedCatalog.find((item) => item.sku === selectedSku && itemType(item) !== "EFHC_PACKAGE") && state === "done",
+    (isShopNumberSku(selectedSku) || selectedSku === "EFHC_VIP_NFT_ANY" || selectedSku === "EFHC_VIP_NFT") && state === "done",
   ) || efhcVipPurchased;
 
   function openWebProfile() {

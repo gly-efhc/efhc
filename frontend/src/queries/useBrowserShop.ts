@@ -85,7 +85,12 @@ export function useBrowserShopCreateIntent(token: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: createBrowserShopIntent,
-    onSuccess: async (result) => {
+    onSuccess: async (result, request) => {
+      // A selected VIP number was reserved by this confirmed intent creation.
+      // Refresh inventory once, without extending the path to wallet signing.
+      if (/^EFHC_VIP_NFT(?:_ANY)?_NUMBER_(?!0000)[0-9]{4}$/.test(request.sku)) {
+        void queryClient.invalidateQueries({ queryKey: queryKeys.browserShop.catalog }).catch(() => undefined);
+      }
       await Promise.all([
         queryClient.invalidateQueries({
           queryKey: queryKeys.browserShop.bootstrap(token),
