@@ -139,6 +139,7 @@ test("Shop display is bound to its verified handoff independently of native gues
 });
 
 test("avatar source list is requested only by the editor or an active provider selection", () => {
+  const realAvatarPreference = sourceRuntime().load("lib/avatarPreference.ts");
   for (const [selection,editor,globalId,expected] of [
     ["system",false,owner,false],["icon",false,owner,false],["url",false,owner,false],
     ["provider",false,owner,true],["system",true,owner,true],["system",true,null,false]
@@ -155,7 +156,7 @@ test("avatar source list is requested only by the editor or an active provider s
       },
       "../auth/AuthSessionProvider":{useAuthOwnerGlobalId:()=>globalId},
       "../lib/api":{apiRequest:()=>{throw Error("unexpected request");}},
-      "../lib/avatarPreference":{ICON_FALLBACK:{kind:"icon"},resolveAvatar:()=>({kind:"icon"})}
+      "../lib/avatarPreference":{...realAvatarPreference, ICON_FALLBACK:{kind:"icon"},resolveAvatar:()=>({kind:"icon"})}
     }});
     h.load("queries/useAvatarPreference.ts").useAvatarPreference(editor);
     const actual=typeof enabled==="function" ? enabled({state:{status:"pending"}}) : enabled;

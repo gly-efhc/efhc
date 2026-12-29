@@ -551,6 +551,7 @@ async def test_telegram_membership_multiple_and_all_audiences_use_real_db_and_ba
 @pytest.mark.asyncio
 async def test_website_redirect_attempt_is_one_time_and_not_website_view(
     db_session: AsyncSession, integration_session_factory,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     from datetime import timedelta
     from urllib.parse import urlencode
@@ -562,6 +563,11 @@ async def test_website_redirect_attempt_is_one_time_and_not_website_view(
     from app.services.tasks_service import moderate_submission_and_pay
     from fastapi import Request
 
+    # CI get_settings() reads the environment on every call.
+    monkeypatch.setenv(
+        "SECRET_KEY",
+        "synthetic-website-fixture-signing-key-not-for-production",
+    )
     gid = await _seed_owner(db_session, tg_id=916443001, total_kwh="0")
     other = await _seed_owner(db_session, tg_id=916443002, total_kwh="0")
     await db_session.commit()

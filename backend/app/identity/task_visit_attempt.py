@@ -20,8 +20,8 @@ from app.lib.time import utcnow
 from fastapi import HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
-VISIT_AUDIENCE = "efhc_website_redirect_v1"
-VISIT_PROOF_PREFIX = "website_redirect_v1:"
+VISIT_AUDIENCE = "efhc_website_redirect"
+VISIT_PROOF_PREFIX = "website_redirect:"
 VISIT_TTL = timedelta(minutes=15)
 
 
@@ -88,7 +88,7 @@ class WebsiteVisitAttempt:
     issued_at_us: int
 
     def newer_than(self, marker: str) -> bool:
-        match = re.fullmatch(r"website_redirect_v1:([0-9]+):[0-9a-f]{32}", marker)
+        match = re.fullmatch(r"website_redirect:([0-9]+):[0-9a-f]{32}", marker)
         return match is not None and self.issued_at_us > int(match[1])
 
     @property
