@@ -11,8 +11,8 @@
   gap: 0;
   min-width: 0;
   font-family: var(--efhc-font-sans);
-  font-size: 15px;
-  line-height: 1.42;
+  font-size: 1rem;
+  line-height: 1.5;
 }
 .results { display: grid; gap: .5rem; min-width: 0; }
 .head {
@@ -25,16 +25,26 @@
 .headCopy { flex: 1 1 auto; min-width: 0; }
 .identity { font-weight: 600; }
 .caption {
-  color: #cbd5e1;
+  color: rgba(255, 255, 255, .66);
   font-size: .75rem;
-  line-height: 1rem;
+  line-height: 1.45;
 }
 .value {
-  color: #f8fafc;
-  font-size: 15px;
+  color: #fff8df;
+  font-size: 1rem;
   font-weight: 600;
-  line-height: 1.42;
+  line-height: 1.5;
   font-variant-numeric: tabular-nums;
+}
+/* USER responsive-layout owns the countdown ink via --tg-text; the
+ * projected legacy themes 06 and 10 explicitly use white for that role,
+ * while the other PC-05 values inherit the common warm card foreground. */
+:global(.efhc-independent-shell[data-admin-header-global-theme-id="06"]) [data-panel-card-field="remaining-countdown"] .value,
+:global(.efhc-independent-shell[data-admin-header-global-theme-id="10"]) [data-panel-card-field="remaining-countdown"] .value {
+  color: #fff;
+}
+:global(.efhc-independent-shell[data-admin-header-global-theme-id="13"]) [data-panel-card-field="remaining-countdown"] .value {
+  color: #f8fafc;
 }
 .group {
   display: grid;
