@@ -1,4 +1,7 @@
-"""One bounded export file for ordinary browser delivery or a verified private bot chat."""
+(
+    'One bounded export file for ordinary browser delivery or a '
+    'verified private bot chat.'
+)
 
 from __future__ import annotations
 
@@ -27,7 +30,10 @@ _TEXT_SUFFIXES = {".csv", ".json", ".txt"}
 
 
 class ExportTooLarge(ValueError):
-    """Reject the original document before any compression or delivery."""
+    (
+        'Reject the original document before any compression or '
+        'delivery.'
+    )
 
 
 class ExportRecipientUnavailable(RuntimeError):
@@ -52,7 +58,10 @@ class ExportFile:
 def package_export_file(
     path: Path, filename: str, media_type: str
 ) -> ExportFile:
-    """Return the source or a ZIP with exactly one unchanged, safely named member."""
+    (
+        'Return the source or a ZIP with exactly one unchanged, safely '
+        'named member.'
+    )
     size = path.stat().st_size
     if size > MAX_EXPORT_BYTES:
         raise ExportTooLarge("JOURNAL_EXPORT_TOO_LARGE")
@@ -124,7 +133,8 @@ async def verified_export_recipient(global_id: int) -> int:
 async def send_export_document(
     global_id: int, chat_id: int, file: ExportFile
 ) -> int:
-    # Never take the destination from a client or from the subject of an Admin report.
+    # Never take the destination from a client or from the subject of an
+    # Admin report.
     if await verified_export_recipient(global_id) != chat_id:
         raise ExportRecipientUnavailable(
             "JOURNAL_EXPORT_TELEGRAM_REQUIRED"

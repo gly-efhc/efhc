@@ -48,7 +48,10 @@ def _result(
 
 
 def parse_intent_payload(memo: str) -> dict[str, Any] | None:
-    """Разобрать legacy EFHC v1 или atomic EFHC2 PaymentIntent payload."""
+    (
+        'Разобрать legacy EFHC v1 или atomic EFHC2 PaymentIntent '
+        'payload.'
+    )
     memo = (memo or "").strip()
     for regex, version in (
         (_RE_V2_EXACT, 2),

@@ -1,4 +1,7 @@
-"""OWNER 0559: immutable HUB identity/order; mutable destination and visibility."""
+(
+    'OWNER 0559: immutable HUB identity/order; mutable destination and '
+    'visibility.'
+)
 
 from __future__ import annotations
 
