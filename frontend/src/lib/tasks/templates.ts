@@ -161,3 +161,9 @@ export function publicTaskTemplate(item: {
     : taskTemplateMeta(item.meta).id === template.id;
   return matches ? template : null;
 }
+
+export function taskVisibleForLanguage(item: { kind?: string | null; meta?: Record<string, unknown> | null }, language: string): boolean {
+  if (item.kind !== "join_channel") return true;
+  const audience = item.meta?.audience_language;
+  return audience == null || (audience === "ru" && language === "ru");
+}

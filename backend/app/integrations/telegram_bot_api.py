@@ -15,6 +15,10 @@ class SubscriptionCheck:
     subscribed: bool
 
 
+def _member_status(status: object) -> str:
+    return str(getattr(status, "value", status)).lower()
+
+
 class TelegramAPI:
     """Minimal Telegram API adapter for tasks checks.
 
@@ -30,6 +34,7 @@ class TelegramAPI:
     ) -> list[SubscriptionCheck]:
         try:
             from aiogram import Bot
+            from aiogram.client.session.aiohttp import AiohttpSession
         except Exception as err:
             logger.warning(
                 "TelegramAPI import unavailable recipient=<redacted>: %s",
@@ -41,23 +46,20 @@ class TelegramAPI:
         if not token:
             raise RuntimeError("BOT_TOKEN is not configured")
 
-        bot = Bot(token=token)
+        bot = Bot(token=token, session=AiohttpSession(timeout=8))
         results: list[SubscriptionCheck] = []
         try:
+            me = await bot.get_me()
             for chat in chats:
-                member = await bot.get_chat_member(
-                    chat,
-                    tg_id,
+                chat_id: int | str = int(chat) if chat.lstrip("-").isdigit() else chat
+                bot_member = await bot.get_chat_member(chat_id, me.id)
+                if _member_status(bot_member.status) not in {"creator", "administrator"}:
+                    raise RuntimeError("Telegram task bot must be chat administrator")
+                member = await bot.get_chat_member(chat_id, tg_id)
+                status = _member_status(member.status)
+                subscribed = status in {"creator", "administrator", "member"} or (
+                    status == "restricted" and getattr(member, "is_member", False) is True
                 )
-                status = str(
-                    getattr(member, "status", "") or ""
-                ).lower()
-                subscribed = status in {
-                    "creator",
-                    "administrator",
-                    "member",
-                    "restricted",
-                }
                 results.append(
                     SubscriptionCheck(
                         chat=str(chat),

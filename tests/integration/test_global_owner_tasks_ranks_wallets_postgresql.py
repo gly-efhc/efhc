@@ -3,16 +3,22 @@
 from __future__ import annotations
 
 from decimal import Decimal
+from types import SimpleNamespace
+from unittest.mock import AsyncMock
 
 import pytest
+from app.core.errors_core import NotFoundError, TasksError
 from app.services.ranks_service import (
     get_leaderboard_page,
     get_user_rank_and_top,
     rebuild_rank_snapshot,
 )
 from app.services.tasks_service import (
+    claim_task_bonus,
     complete_task,
+    list_user_tasks,
     confirm_ad_view_and_credit,
+    get_task_bonus_earned_total,
     list_available_tasks,
     list_task_bonus_log,
 )
@@ -337,3 +343,86 @@ async def test_rank_context_is_bounded_even_with_many_equal_scores(db_session):
     last = (await ranks_crud.read_owner_context(db_session,991199,2)).all()
     assert [r[0] for r in last] == [991197,991198,991199]
     await db_session.rollback()
+
+
+@pytest.mark.asyncio
+async def test_telegram_membership_is_authoritative_russian_and_one_time(
+    db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Only the external Telegram API boundary is replaced; DB and bank are real."""
+    from aiogram import Bot
+    from app.integrations import telegram_bot_api
+
+    member_gid = await _seed_owner(db_session, tg_id=916440011, total_kwh="0")
+    other_gid = await _seed_owner(db_session, tg_id=916440012, total_kwh="0")
+    unlinked_gid = await _seed_owner(db_session, tg_id=None, total_kwh="0")
+    for gid, language in ((member_gid, "ru"), (other_gid, "en"), (unlinked_gid, "ru")):
+        await db_session.execute(text(
+            "INSERT INTO efhc_core.user_notification_preferences(global_id,language) "
+            "VALUES (:gid,:language)"
+        ), {"gid": gid, "language": language})
+    task_id = int((await db_session.execute(text("""
+        INSERT INTO efhc_core.tasks(code,title,type,active,bonus_efhc,limit_per_user,performed_count,meta)
+        VALUES ('efhc_membership_ru_fixture','EFHC group','join_channel',true,0.1,1,0,
+                CAST(:meta AS jsonb))
+        RETURNING id
+    """), {"meta": '{"channels":["@EnergyForHumanity"],"audience_language":"ru"}'})).scalar_one())
+    await db_session.commit()
+
+    # Simulated official transport responses; exercise the real adapter and service.
+    monkeypatch.setattr(telegram_bot_api.settings, "BOT_TOKEN", "123456789:TEST-token", raising=False)
+    bot_id = 916440099
+    role = "administrator"
+    membership = SimpleNamespace(status="restricted", is_member=False)
+
+    async def get_chat_member(self, chat_id, user_id):
+        assert chat_id == "@EnergyForHumanity"
+        if user_id == bot_id:
+            return SimpleNamespace(status=role)
+        assert user_id == 916440011
+        return membership
+
+    bot_me = AsyncMock(return_value=SimpleNamespace(id=bot_id))
+    monkeypatch.setattr(Bot, "get_me", bot_me)
+    monkeypatch.setattr(Bot, "get_chat_member", get_chat_member)
+
+    def claim(gid):
+        return claim_task_bonus(db_session, global_id=gid, task_id=task_id,
+                                idempotency_key=f"task-claim:G{gid:010d}:{task_id}")
+
+    ru_items, _ = await list_user_tasks(db_session, global_id=member_gid, after_id=task_id-1, limit=10)
+    en_items, _ = await list_user_tasks(db_session, global_id=other_gid, after_id=task_id-1, limit=10)
+    assert any(item["task_id"] == task_id for item in ru_items)
+    assert all(item["task_id"] != task_id for item in en_items)
+    with pytest.raises(NotFoundError):
+        await claim(other_gid)
+    await db_session.rollback()
+    with pytest.raises(TasksError, match="Telegram account is required"):
+        await claim(unlinked_gid)
+    await db_session.rollback()
+    assert bot_me.await_count == 0
+    role = "member"
+    with pytest.raises(TasksError, match="Telegram verification unavailable"):
+        await claim(member_gid)
+    await db_session.rollback()
+    role = "administrator"
+    with pytest.raises(TasksError, match="Telegram membership required"):
+        await claim(member_gid)
+    await db_session.rollback()
+    membership = SimpleNamespace(status="restricted", is_member=True)
+    result = await claim(member_gid)
+    assert result.ok and result.bonus_efhc == Decimal("0.10000000")
+    assert result.user_bonus_balance == Decimal("0.10000000")
+    membership = SimpleNamespace(status="left")
+    replay = await claim(member_gid)
+    assert replay.detail == "already_paid"
+    assert replay.user_bonus_balance == result.user_bonus_balance
+    assert bot_me.await_count == 3
+    row = (await db_session.execute(text("""
+        SELECT t.performed_count,s.paid,s.bonus_amount_efhc,s.paid_tx_id
+          FROM efhc_core.tasks t JOIN efhc_core.task_submissions s ON s.task_id=t.id
+         WHERE t.id=:task_id AND s.global_id=:gid
+    """), {"task_id": task_id,"gid": member_gid})).one()
+    assert row[0:3] == (1, True, Decimal("0.10000000"))
+    assert row.paid_tx_id is not None
+    assert await get_task_bonus_earned_total(db_session, global_id=member_gid) == Decimal("0.10000000")

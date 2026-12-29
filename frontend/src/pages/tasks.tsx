@@ -18,7 +18,7 @@ import { readAdDailyLimits, reconcileAdDailyLimits, writeAdDailyLimits, utcAdDay
 import { adDailyProgress } from "../lib/ads/dailyProgress";
 import { isSystemAdPlacementCode } from "../lib/ads/systemPlacements";
 import { formatD8ToHuman } from "../lib/format";
-import { publicTaskTemplate, taskTemplateTarget } from "../lib/tasks/templates";
+import { publicTaskTemplate, taskTemplateTarget, taskVisibleForLanguage } from "../lib/tasks/templates";
 import { newIdempotencyKey } from "../lib/idempotency";
 import { publicApiErrorMessage } from "../lib/publicError";
 import {
@@ -229,9 +229,9 @@ export default function TasksPage(props: { snap: SyncSnapshot | null }) {
 
   const visibleCatalog = catalog.flatMap((item) => {
     const template = publicTaskTemplate(item);
-    if (!template || isSystemAdPlacementCode(item.code)) return [];
+    if (!template || isSystemAdPlacementCode(item.code) || !taskVisibleForLanguage(item, lang)) return [];
     const state = statesByTaskId.get(item.id);
-    if (!isAdTask(item) && !state?.can_claim && isCompletedStatus(state?.status)) return [];
+    if (!isAdTask(item) && !state?.can_claim && (isCompletedStatus(state?.status) || (item.kind === "join_channel" && state?.status === "done"))) return [];
     return [{ item, template }];
   });
 
@@ -309,12 +309,17 @@ export default function TasksPage(props: { snap: SyncSnapshot | null }) {
                   {progress.label}
                 </span>
               ) : null}
-              <div className="efhc-task-card_bottom" data-task-action-row="primary">
+              <div className="efhc-task-card_bottom" data-task-action-row="primary" data-task-membership-actions={item.kind === "join_channel" && !state?.can_claim ? "true" : undefined}>
+                {item.kind === "join_channel" && !state?.can_claim ? (
+                  <Button disabled={!enabled || busyCode === item.code} data-task-preview-ready={previewReady ? "true" : undefined} data-task-action="verify-membership" onClick={() => void claim(item)}>
+                    {busyCode === item.code ? t("common.loading") : t("tasks.claim")}
+                  </Button>
+                ) : null}
                 <Button
                   disabled={!enabled || busyCode === item.code}
                   data-task-preview-ready={previewReady ? "true" : undefined}
                   aria-label={buttonLabel(item)}
-                  data-task-action={adTask ? "watch-ad" : "claim-bonus"}
+                  data-task-action={adTask ? "watch-ad" : item.kind === "join_channel" && !state?.can_claim ? "open-telegram" : "claim-bonus"}
                   onClick={() => void executeTask(item, state)}
                 >
                   {buttonLabel(item)}
