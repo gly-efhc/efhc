@@ -302,7 +302,7 @@ export function AvatarPreferenceEditor() {
         </div>
         {urlPreview ? <CropControls value={urlCrop} disabled={save.isPending} onChange={setUrlCrop} onCommit={setUrlCrop} /> : null}
         <span role="status" className="efhc-avatar-saved-notice">{savedNotice && !message ? t("profile.avatar_saved") : null}</span>
-        <div aria-live="polite" className="text-xs" data-user-feedback-kind={message ? "neutral" : undefined}>{message}</div>
+        <div aria-live="polite" className="text-xs" data-user-feedback-kind={message ? "error" : undefined}>{message}</div>
       </div>
     </div>
   );
