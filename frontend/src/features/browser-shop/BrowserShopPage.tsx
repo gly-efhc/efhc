@@ -23,6 +23,7 @@ import {
   useBrowserShopProfile,
 } from "../../queries/useBrowserShop";
 import { recordTonConnectReceipt } from "../../lib/wallet-provider/tonConnectReceipt";
+import { OFFICIAL_WALLET_ROOT_ID } from "../../lib/wallet-provider/officialOverlay";
 import { normalizeTonConnectTx } from "./browserShopTonTx";
 import { BrowserShopPreSignChecklist } from "./BrowserShopPreSignChecklist";
 import { useShopPrepayment } from "./useShopPrepayment";
@@ -465,7 +466,8 @@ function shopCheckoutBackgroundTargets(backdrop: HTMLElement): Set<HTMLElement> 
   while (current.parentElement && current.parentElement !== document.documentElement) {
     const parent = current.parentElement;
     for (const child of Array.from(parent.children)) {
-      if (child instanceof HTMLElement && child !== current) targets.add(child);
+      // The SDK owns this separate portal; a local Shop modal cannot make it inert.
+      if (child instanceof HTMLElement && child !== current && child.id !== OFFICIAL_WALLET_ROOT_ID) targets.add(child);
     }
     if (parent === document.body) break;
     current = parent;
@@ -577,6 +579,7 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
   const walletChooserWasOpenRef = useRef(false);
   const walletChooserInertSnapshotsRef = useRef(new Map<HTMLElement, ShopCheckoutInertSnapshot>());
   const [pendingPrimaryPayment, setPendingPrimaryPayment] = useState<CheckoutSelection | null>(null);
+  const pendingPrimaryScope = useRef<{ token: string; owner: string; tab: ShopPageView; execute: boolean; primaryAddress: string } | null>(null);
   const [tonConnectProofState, setTonConnectProofState] = useState<PreparedWalletProof | null>(null);
   const [tonConnectBindingRequested, setTonConnectBindingRequested] = useState(false);
   const [pendingInitialSessionAddress, setPendingInitialSessionAddress] = useState("");
@@ -933,6 +936,11 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
 
   useEffect(() => subscribeTonConnectConnectionEnd(end => {
     if (!pendingPrimaryPayment && !tonConnectBindingRequested) return;
+    const scope = pendingPrimaryScope.current;
+    if (pendingPrimaryPayment && scope?.token === token && scope.owner === scopedShopOwner && scope.tab === activeTab && verifiedCheckoutOwner) {
+      setCheckout(pendingPrimaryPayment);
+    }
+    pendingPrimaryScope.current = null;
     setPendingPrimaryPayment(null);
     setTonConnectBindingRequested(false);
     setTonConnectProofState(null);
@@ -941,17 +949,34 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
     shopBindingAttemptRef.current = "";
     setWalletTxPhase("idle");
     if (end === "failed") setLocalError(t("wallet.connection_failed"));
-  }), [pendingPrimaryPayment, tonConnectBindingRequested, t]);
+  }), [pendingPrimaryPayment, tonConnectBindingRequested, token, scopedShopOwner, activeTab, verifiedCheckoutOwner, t]);
 
   useEffect(() => {
     if (!pendingPrimaryPayment || !primaryPaymentSessionReady) return;
+    const scope = pendingPrimaryScope.current;
+    if (!scope || scope.token !== token || scope.tab !== activeTab || (scopedShopOwner && scope.owner !== scopedShopOwner)) {
+      pendingPrimaryScope.current = null;
+      setPendingPrimaryPayment(null);
+      return;
+    }
+    if (!verifiedCheckoutOwner) return;
+    if (scope.primaryAddress && !sameTonAddress(scope.primaryAddress, selectedPaymentWallet?.wallet_address)) {
+      pendingPrimaryScope.current = null;
+      setPendingPrimaryPayment(null);
+      setCheckout(pendingPrimaryPayment);
+      setLocalError(t("wallet.primary_mismatch"));
+      return;
+    }
     const queued = pendingPrimaryPayment;
+    // Consume this explicit action once before any asynchronous payment work.
+    pendingPrimaryScope.current = null;
     setPendingPrimaryPayment(null);
     setPendingInitialSessionAddress("");
     setPendingSawDisconnect(false);
+    if (!scope.execute) { setCheckout(queued); return; } // Choosing a wallet is not payment consent.
     if (SHOP_PREPAYMENT_ENABLED) setCheckout(queued); // Wallet reconnection never dispatches Pay.
     else void executePayment(queued);
-  }, [pendingPrimaryPayment, primaryPaymentSessionReady]);
+  }, [pendingPrimaryPayment, primaryPaymentSessionReady, token, scopedShopOwner, activeTab, verifiedCheckoutOwner]);
 
   useEffect(() => {
     if ((!pendingPrimaryPayment && !tonConnectBindingRequested) || selectedPaymentWallet || !walletAddress || !nativeShopOwnerReady) return;
@@ -1006,14 +1031,26 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
 
   useEffect(() => {
     if (!pendingPrimaryPayment || primaryPaymentSessionReady) return;
+    const scope = pendingPrimaryScope.current;
+    if (!scope || scope.token !== token || scope.tab !== activeTab || (scopedShopOwner && scope.owner !== scopedShopOwner)) {
+      pendingPrimaryScope.current = null;
+      setPendingPrimaryPayment(null);
+      return;
+    }
     if (!walletAddress) {
       setPendingSawDisconnect(true);
       return;
     }
+    // The SDK can publish its connected account BEFORE the modal has closed.
+    // A matching wallet in that intermediate render is not a mismatch.
+    if (!walletTransportReady || !verifiedCheckoutOwner) return;
     if (
       selectedPaymentWallet
-      && (pendingSawDisconnect || !pendingInitialSessionAddress)
+      && !sameTonAddress(walletAddress, selectedPaymentWallet.wallet_address)
+      && (pendingSawDisconnect || !pendingInitialSessionAddress || !sameTonAddress(walletAddress, pendingInitialSessionAddress))
     ) {
+      pendingPrimaryScope.current = null;
+      setCheckout(pendingPrimaryPayment);
       setPendingPrimaryPayment(null);
       setWalletTxPhase("error");
       setLocalError(t("wallet.primary_mismatch"));
@@ -1026,7 +1063,30 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
     selectedPaymentWallet,
     t,
     walletAddress,
+    walletTransportReady,
+    verifiedCheckoutOwner,
+    token,
+    scopedShopOwner,
+    activeTab,
   ]);
+
+  useEffect(() => {
+    if (!pendingPrimaryPayment) return;
+    const scope = pendingPrimaryScope.current;
+    if (!scope) return;
+    // Bound only the unsigned wallet-connection wait; this is not an order or payment TTL.
+    const timeout = window.setTimeout(() => {
+      if (pendingPrimaryScope.current !== scope) return;
+      pendingPrimaryScope.current = null;
+      setPendingPrimaryPayment(null);
+      setTonConnectBindingRequested(false);
+      setTonConnectProofState(null);
+      setCheckout(pendingPrimaryPayment);
+      setWalletTxPhase("error");
+      setLocalError(t("wallet.connection_failed"));
+    }, 90_000);
+    return () => window.clearTimeout(timeout);
+  }, [pendingPrimaryPayment, t]);
 
   const terminalNotice = !checkout && state === "error" && noticeKey ? t(noticeKey) : "";
   const pendingTitle = noticeKey === "portal.browser_shop.intent_not_order"
@@ -1082,7 +1142,7 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
     rememberCheckout(token, selectedSku, method);
   }
   function openCheckout(selection: CheckoutSelection) {
-    if (busy || purchaseBlocked || !isCanonicalCheckout(selection) || !methodAllowed(selection.item, selection.method)) return;
+    if (busy || pendingPrimaryPayment || purchaseBlocked || !isCanonicalCheckout(selection) || !methodAllowed(selection.item, selection.method)) return;
     // The numbered VIP picker is page-local until the existing payment/handoff action.
     if (selection.vipMode !== "selected") setSelectedSku(selection.item.sku);
     setGlobalMethod(selection.method); setCheckout(selection); setLocalError(""); setLocalNotice("");
@@ -1132,7 +1192,7 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
   function openWalletChooser(selection: CheckoutSelection | null) {
     // Guest/account synchronization remains available; never infer a missing binding from unresolved scoped data.
     if (token && !verifiedCheckoutOwner) { setLocalError(t("portal.browser_shop.wallet_sync_detail")); return; }
-    if (deferredWalletAction.current) return;
+    if (deferredWalletAction.current || pendingPrimaryPayment) return;
     if (selection) setPendingWalletPayment(selection);
     setLocalError("");
     if (!linkedWalletChoices.length) {
@@ -1140,6 +1200,7 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
       if (!nativeShopOwnerReady || !verifiedCheckoutOwner) { setLocalError(t("portal.browser_shop.wallet_sync_detail")); return; }
       if (!walletTransportReady) { deferWalletAction("chooser", selection); return; }
       if (selection) {
+        pendingPrimaryScope.current = { token, owner: scopedShopOwner, tab: activeTab, execute: false, primaryAddress: "" };
         setPendingPrimaryPayment(selection);
         setPendingInitialSessionAddress(walletAddress);
         setPendingSawDisconnect(!String(walletAddress || "").trim());
@@ -1193,20 +1254,29 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
       setLocalError(t("portal.browser_shop.wallet_sync_detail")); return;
     }
     if (requireProof) setTonConnectBindingRequested(true);
-    const proof = requireProof
-      ? await prepareProof().catch(() => null)
-      : null;
-    setTonConnectProofState(proof);
-    // A new account binding must have a fresh, server-authorized challenge.
-    // Keep checkout visible so a failed challenge does not strand payment.
-    if (requireProof && !proof) {
-      setTonConnectBindingRequested(false);
-      setPendingPrimaryPayment(null);
-      setWalletTxPhase("error");
-      setLocalError(t("wallet.restore_requires_proof"));
-      return;
-    }
+    const sameScope = () => latestPrepaymentPayer.current.token === token &&
+      latestPrepaymentPayer.current.owner === scopedShopOwner &&
+      latestPrepaymentPayer.current.verifiedCheckoutOwner;
     try {
+      // Unlike the registry-matched route, this fallback has not disconnected
+      // the old transport yet. The SDK cannot connect a second account over it.
+      if (walletAddress && (requireProof || (selectedPaymentWallet &&
+          !sameTonAddress(walletAddress, selectedPaymentWallet.wallet_address)))) {
+        await disconnectWallet();
+      }
+      if (!sameScope()) return;
+      const proof = requireProof ? await prepareProof().catch(() => null) : null;
+      if (!sameScope()) return;
+      setTonConnectProofState(proof);
+      // A new account binding must have a fresh, server-authorized challenge.
+      // Keep checkout visible so a failed challenge does not strand payment.
+      if (requireProof && !proof) {
+        setTonConnectBindingRequested(false);
+        setPendingPrimaryPayment(null);
+        setWalletTxPhase("error");
+        setLocalError(t("wallet.restore_requires_proof"));
+        return;
+      }
       // Close the local checkout overlay so it cannot mark the official
       // wallet modal portal inert. Preserve pending intent for verification.
       setCheckout(null);
@@ -1470,25 +1540,44 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
     if (walletSyncRequired && linkedWalletChoices.length > 0) { setLocalError(t("portal.browser_shop.wallet_sync_detail")); return; }
     if (!walletTransportReady) return;
 
+    // The registry read can finish after the official SDK has already
+    // delivered the requested wallet. Do not reopen/disconnect that session.
+    let queuedScope: typeof pendingPrimaryScope.current = null;
+    const stillWaiting = () => Boolean(queuedScope && pendingPrimaryScope.current === queuedScope &&
+      latestPrepaymentPayer.current.owner === scopedShopOwner &&
+      latestPrepaymentPayer.current.token === token &&
+      !(queuedScope.primaryAddress && sameTonAddress(latestPrepaymentPayer.current.walletAddress, queuedScope.primaryAddress)));
     try {
       await routePrimaryWalletExecution({
         wallets: linkedWalletChoices,
         currentSessionAddress: walletSession?.address,
         listWallets,
-        connectWallet,
-        disconnectWallet,
-        markPending: () => {
+        connectWallet: async () => {
+          if (!stillWaiting()) return;
+          // The official provider portal must own focus while choosing a wallet.
+          setCheckout(null);
+          await connectWallet();
+        },
+        disconnectWallet: async () => { if (stillWaiting()) await disconnectWallet(); },
+        markPending: (primary) => {
+          queuedScope = { token, owner: scopedShopOwner, tab: activeTab, execute: true, primaryAddress: primary?.wallet_address || "" };
+          pendingPrimaryScope.current = queuedScope;
           setPendingPrimaryPayment(selection);
           setPendingInitialSessionAddress(walletAddress);
           setPendingSawDisconnect(!String(walletAddress || "").trim());
         },
-        openChooser: openTonConnectExecutionChooser,
+        openChooser: async (reason) => { if (stillWaiting()) await openTonConnectExecutionChooser(reason); },
         execute: async (primary) => {
+          pendingPrimaryScope.current = null;
           setPendingPrimaryPayment(null);
           await performExternalPayment(selection, primary);
         },
       });
     } catch (caught) {
+      if (queuedScope && pendingPrimaryScope.current !== queuedScope) return;
+      const scope = pendingPrimaryScope.current;
+      if (scope?.token === latestPrepaymentPayer.current.token && scope?.owner === latestPrepaymentPayer.current.owner && latestPrepaymentPayer.current.verifiedCheckoutOwner) setCheckout(selection);
+      pendingPrimaryScope.current = null;
       setPendingPrimaryPayment(null);
       if (isUserRejected(caught)) {
         setWalletTxPhase("rejected");
@@ -1505,7 +1594,7 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
     setWalletRestoreWaiting(true);
   }
   async function payCheckout() {
-    if (!checkout || deferredWalletAction.current || checkoutFlight.current || paymentFlight.current || readOnlyShopSession || paymentDenied || paymentRecoveryRequired || catalogLoadError || !shopReadReady || (token && !verifiedCheckoutOwner)) return;
+    if (!checkout || pendingPrimaryPayment || deferredWalletAction.current || checkoutFlight.current || paymentFlight.current || readOnlyShopSession || paymentDenied || paymentRecoveryRequired || catalogLoadError || !shopReadReady || (token && !verifiedCheckoutOwner)) return;
     if (!isCanonicalCheckout(checkout) || !methodAllowed(checkout.item, checkout.method)) return;
     checkoutFlight.current = true;
     try {
@@ -1575,7 +1664,7 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
   const canBuySelectedVip = Boolean(canChooseVipNumber && selectedVipEntry && methodAllowed(selectedVipEntry.item, globalMethod));
   const canPromptVipSelection = canChooseVipNumber && !canBuySelectedVip && vipNumberItems.some(({ item }) => methodAllowed(item, globalMethod));
   const checkoutOpen = Boolean(checkout);
-  const currencySelectionLocked = checkoutOpen || createIntent.isPending || purchaseEfhc.isPending || walletTxPhase === "signing" || state === "checking" || state === "pending" || resumeIntent || walletRestoreWaiting || prepaymentPending || prepaymentFenced || Boolean(activeIntentId && !activeStatus);
+  const currencySelectionLocked = checkoutOpen || createIntent.isPending || purchaseEfhc.isPending || walletTxPhase === "signing" || state === "checking" || state === "pending" || resumeIntent || Boolean(pendingPrimaryPayment) || walletRestoreWaiting || prepaymentPending || prepaymentFenced || Boolean(activeIntentId && !activeStatus);
 
   useEffect(() => {
     if (typeof document === "undefined") return;
