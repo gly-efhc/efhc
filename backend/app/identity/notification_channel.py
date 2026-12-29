@@ -1,4 +1,7 @@
-"""Разрешение Telegram-канала доставки из canonical account ownership."""
+(
+    'Разрешение Telegram-канала доставки из canonical account '
+    'ownership.'
+)
 
 from __future__ import annotations
 
@@ -17,7 +20,10 @@ class NotificationChannelError(RuntimeError):
 
 @dataclass(frozen=True, slots=True)
 class TelegramNotificationChannel:
-    """Проверенная Telegram-цель доставки, разрешённая из ``global_id``."""
+    (
+        'Проверенная Telegram-цель доставки, разрешённая из '
+        '``global_id``.'
+    )
 
     global_id: int
     tg_id: int
@@ -29,7 +35,10 @@ async def resolve_telegram_notification_channel(
     *,
     global_id: int,
 ) -> TelegramNotificationChannel | None:
-    """Разрешить Telegram только через активную verified provider mapping."""
+    (
+        'Разрешить Telegram только через активную verified provider '
+        'mapping.'
+    )
 
     gid = int(global_id)
     try:

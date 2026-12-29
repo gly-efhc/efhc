@@ -1,4 +1,7 @@
-"""Каноническое разрешение владельца нефинансового business-read по ``global_id``."""
+(
+    'Каноническое разрешение владельца нефинансового business-read по '
+    '``global_id``.'
+)
 
 from __future__ import annotations
 
@@ -15,12 +18,18 @@ GLOBAL_ID_MAX = 9_999_999_999
 
 
 class NonFinancialReadOwnerError(RuntimeError):
-    """Business owner не удалось разрешить из канонического ``global_id``."""
+    (
+        'Business owner не удалось разрешить из канонического '
+        '``global_id``.'
+    )
 
 
 @dataclass(frozen=True, slots=True)
 class NonFinancialReadOwner:
-    """Канонический владелец и необязательные проверенные Telegram metadata."""
+    (
+        'Канонический владелец и необязательные проверенные Telegram '
+        'metadata.'
+    )
 
     global_id: int
     provider_tg_id: int | None
@@ -38,7 +47,10 @@ async def resolve_nonfinancial_read_owner(
     *,
     global_id: int,
 ) -> NonFinancialReadOwner:
-    """Разрешить нефинансового business owner только из ``global_id``."""
+    (
+        'Разрешить нефинансового business owner только из '
+        '``global_id``.'
+    )
 
     gid = _validate_global_id(global_id)
     from app.crud.identity_owner_crud import read_active_owner_global_id

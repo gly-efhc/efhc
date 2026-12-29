@@ -1,8 +1,9 @@
-"""Ограниченный historical read-through idempotency после global_id cutover.
-
-Новые операции используют только ключи на основе canonical ``global_id``.
-Legacy key разрешён лишь для защиты replay уже записанных переводов.
-"""
+(
+    'Ограниченный historical read-through idempotency после global_id '
+    'cutover.\n\nНовые операции используют только ключи на основе '
+    'canonical ``global_id``.\nLegacy key разрешён лишь для защиты '
+    'replay уже записанных переводов.\n'
+)
 
 from __future__ import annotations
 
