@@ -60,7 +60,10 @@ class VerifiedTelegramInitData:
             f"auth_date={self.auth_date!r}, "
             f"verified_at={self.verified_at!r}, "
             "replay_key='<redacted>', "
-            f"profile_photo_url={'<present>' if self.profile_photo_url else None!r})"
+            f"profile_photo_url="
+            f"""{
+                "<present>" if self.profile_photo_url else None
+            !r})"""
         )
 
 
