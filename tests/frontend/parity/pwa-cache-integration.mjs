@@ -1530,42 +1530,78 @@ try {
       [new URL("browser-shop/orders/",base).pathname,new URL("shop/orders/",base).pathname],
     ]);
     const verifiedAliases = new Set();
+    const inspectRoute = () => page.evaluate(() => ({
+      href:location.href,
+      controlled:Boolean(navigator.serviceWorker.controller),
+      reactRoot:Boolean(document.querySelector("#__next")),
+      bodySize:document.body.innerText.length,
+      fallback:document.body.innerText.includes("EFHC is offline."),
+      shopRoute:document.querySelector("main[data-browser-shop-public-route]")?.getAttribute("data-browser-shop-public-route")||null,
+    }));
+    const assertRouteShell = (destination,view) => assert.ok(
+      view.controlled && view.reactRoot && view.bodySize>10 && !view.fallback,
+      "route shell failed: "+JSON.stringify({destination,view}));
+    const verifyAlias = async (requested,aliasTarget,mode) => {
+      // No real handoff credential: stable benign parameters exercise the
+      // redirect without authorizing an exchange or payment.
+      requested.searchParams.set("offline_alias","compatibility");
+      requested.hash = "offline_alias=compatibility";
+      const canonical = new URL(aliasTarget,origin);
+      canonical.search = requested.search;
+      canonical.hash = requested.hash;
+      const expectedRoute = "/" + canonical.pathname.slice(new URL(base).pathname.length).replace(/\/$/,"");
+      const navigationWitness = [];
+      const capture = frame => {
+        if (frame===page.mainFrame()) navigationWitness.push(frame.url());
+      };
+      page.on("framenavigated",capture);
+      try {
+        await page.goto(requested.href,{waitUntil:"domcontentloaded",timeout:25000});
+        // The canonical page normalizes checkout metadata after hydration
+        // (adds method and serializes the fragment). Wait for the actual
+        // canonical document, not a transient exact URL before normalization.
+        await page.waitForURL(url=>url.origin===canonical.origin && url.pathname===canonical.pathname,
+          {waitUntil:"domcontentloaded",timeout:25000});
+        await page.locator('main[data-browser-shop-public-route="'+expectedRoute+'"]').waitFor({state:"attached",timeout:15000});
+        const view = await inspectRoute();
+        assertRouteShell(requested.pathname,view);
+        assert.equal(view.shopRoute,expectedRoute,"real canonical Shop route must render");
+        const landed = new URL(view.href);
+        assert.equal(landed.origin,canonical.origin);
+        assert.equal(landed.pathname,canonical.pathname);
+        assert.equal(landed.searchParams.get("offline_alias"),"compatibility","redirect must preserve query data");
+        assert.equal(new URLSearchParams(landed.hash.slice(1)).get("offline_alias"),"compatibility",
+          "redirect must preserve fragment data");
+        assert.ok(navigationWitness.some(href=>{
+          const url=new URL(href);
+          return url.origin===canonical.origin && url.pathname===canonical.pathname &&
+            url.searchParams.get("offline_alias")==="compatibility" &&
+            new URLSearchParams(url.hash.slice(1)).get("offline_alias")==="compatibility";
+        }),"canonical navigation witness must preserve both fields");
+        console.log("PWA_SHOP_ALIAS_OK",JSON.stringify({mode,from:requested.pathname,to:view.href,navigationWitness,shopRoute:view.shopRoute}));
+      } catch(error) {
+        const observed=await inspectRoute().catch(e=>({inspectionError:String(e),href:page.url()}));
+        console.error("PWA_SHOP_ALIAS_DIAGNOSTIC",JSON.stringify({mode,from:requested.pathname,expected:canonical.href,navigationWitness,observed}));
+        throw error;
+      } finally {
+        page.off("framenavigated",capture);
+      }
+    };
+    // Verify the real online redirect first, independently of cached HTML.
+    const firstAlias=[...legacyShopTargets.entries()][0];
+    await verifyAlias(new URL(firstAlias[0],origin),firstAlias[1],"online");
     await context.setOffline(true);
     try {
       for (const html of htmlRoutes) {
         const destination = html.endsWith("/index.html") ? html.slice(0,-"index.html".length) : html;
         const requested = new URL(destination,origin);
         const aliasTarget = legacyShopTargets.get(requested.pathname);
-        let canonical = null;
         if (aliasTarget) {
-          // The legacy static page intentionally redirects after hydration.
-          // Prove the actual offline destination and opaque query/hash
-          // preservation without presenting any real handoff credential.
-          requested.searchParams.set("offline_alias","compatibility");
-          requested.hash = "offline-alias";
-          canonical = new URL(aliasTarget,origin);
-          canonical.search = requested.search;
-          canonical.hash = requested.hash;
-        }
-        await page.goto(requested.href,{waitUntil:"domcontentloaded",timeout:25000});
-        if (canonical) {
-          // React's location.replace destroys the previous document context.
-          // Do not evaluate the redirect document or accept an arbitrary URL.
-          await page.waitForURL(canonical.href,{waitUntil:"domcontentloaded",timeout:25000});
-        }
-        const view = await page.evaluate(() => ({
-          href:location.href,
-          controlled:Boolean(navigator.serviceWorker.controller),
-          reactRoot:Boolean(document.querySelector("#__next")),
-          bodySize:document.body.innerText.length,
-          fallback:document.body.innerText.includes("EFHC is offline."),
-        }));
-        assert.ok(view.controlled && view.reactRoot && view.bodySize>10 && !view.fallback,
-          "offline route shell failed: "+JSON.stringify({destination,view}));
-        if (canonical) {
-          assert.equal(view.href,canonical.href,"offline legacy Shop redirect must preserve the exact canonical URL");
+          await verifyAlias(requested,aliasTarget,"offline");
           verifiedAliases.add(requested.pathname);
-          console.log("PWA_OFFLINE_SHOP_ALIAS_OK "+requested.pathname+" -> "+canonical.pathname);
+        } else {
+          await page.goto(requested.href,{waitUntil:"domcontentloaded",timeout:25000});
+          assertRouteShell(destination,await inspectRoute());
         }
       }
     } finally { await context.setOffline(false); }
