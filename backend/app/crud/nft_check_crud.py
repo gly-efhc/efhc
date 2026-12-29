@@ -127,23 +127,24 @@ async def revoke_other_admin_nft(
 async def upsert_admin_nft(db: AsyncSession, params: dict[str, Any]):
     return await db.execute(
         text(
-            """
-                    INSERT INTO efhc_admin.admin_nft_whitelist (
-                        ton_wallet_id, nft_id, role, source, is_active,
-                        note, created_at, updated_at, revoked_at
-                    ) VALUES (
-                        :ton_wallet_id, :nft_id, 'admin', 'env_nft', TRUE,
-                        'обнаружено NFT-проверкой', NOW(), NOW(), NULL
-                    )
-                    ON CONFLICT (ton_wallet_id) DO UPDATE SET
-                        nft_id = EXCLUDED.nft_id,
-                        role = EXCLUDED.role,
-                        source = EXCLUDED.source,
-                        is_active = TRUE,
-                        note = EXCLUDED.note,
-                        updated_at = NOW(),
-                        revoked_at = NULL
-                    """
+            
+                '\n                    INSERT INTO '
+                'efhc_admin.admin_nft_whitelist (\n                    '
+                '    ton_wallet_id, nft_id, role, source, is_active,\n '
+                '                       note, created_at, updated_at, '
+                'revoked_at\n                    ) VALUES (\n          '
+                "              :ton_wallet_id, :nft_id, 'admin', "
+                "'env_nft', TRUE,\n                        'обнаружено "
+                "NFT-проверкой', NOW(), NOW(), NULL\n                  "
+                '  )\n                    ON CONFLICT (ton_wallet_id) '
+                'DO UPDATE SET\n                        nft_id = '
+                'EXCLUDED.nft_id,\n                        role = '
+                'EXCLUDED.role,\n                        source = '
+                'EXCLUDED.source,\n                        is_active = '
+                'TRUE,\n                        note = EXCLUDED.note,\n'
+                '                        updated_at = NOW(),\n         '
+                '               revoked_at = NULL\n                    '
+            
         ),
         params,
     )
@@ -297,14 +298,15 @@ async def read_collection_vip_assets(
     db: AsyncSession, params: dict[str, Any]
 ):
     return await db.execute(
-        text("""
-        SELECT DISTINCT n.nft_address,n.nft_index
-          FROM efhc_core.wallet_bindings w
-          JOIN efhc_core.vip_nft_owners n ON n.wallet_address=w.wallet_address
-         WHERE w.global_id=:gid AND w.is_active AND w.proof_verified
-           AND n.source='snapshot' AND n.superseded_at IS NULL
-         ORDER BY n.nft_address
-    """),
+        text(
+            '\n        SELECT DISTINCT n.nft_address,n.nft_index\n     '
+            '     FROM efhc_core.wallet_bindings w\n          JOIN '
+            'efhc_core.vip_nft_owners n ON '
+            'n.wallet_address=w.wallet_address\n         WHERE '
+            'w.global_id=:gid AND w.is_active AND w.proof_verified\n   '
+            "        AND n.source='snapshot' AND n.superseded_at IS "
+            'NULL\n         ORDER BY n.nft_address\n    '
+        ),
         params,
     )
 

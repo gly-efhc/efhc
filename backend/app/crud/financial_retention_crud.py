@@ -105,23 +105,22 @@ IDEMPOTENCY_DELETE_SQL = """
 async def read_oldest_financial_history(db: AsyncSession):
     return await db.execute(
         text(
-            """
-        SELECT MIN(oldest_at)
-        FROM (
-            SELECT MIN(created_at) AS oldest_at
-              FROM efhc_core.efhc_transfers_log
-            UNION ALL
-            SELECT MIN(created_at) FROM efhc_core.payment_intents
-            UNION ALL
-            SELECT MIN(created_at) FROM efhc_core.shop_orders
-            UNION ALL
-            SELECT MIN(created_at) FROM efhc_core.withdraw_requests
-            UNION ALL
-            SELECT MIN(created_at) FROM efhc_core.withdraw_outcome_events
-            UNION ALL
-            SELECT MIN(created_at) FROM efhc_core.ton_inbox_logs
-        ) AS retention_oldest
-        """
+            
+                '\n        SELECT MIN(oldest_at)\n        FROM (\n     '
+                '       SELECT MIN(created_at) AS oldest_at\n          '
+                '    FROM efhc_core.efhc_transfers_log\n            '
+                'UNION ALL\n            SELECT MIN(created_at) FROM '
+                'efhc_core.payment_intents\n            UNION ALL\n    '
+                '        SELECT MIN(created_at) FROM '
+                'efhc_core.shop_orders\n            UNION ALL\n        '
+                '    SELECT MIN(created_at) FROM '
+                'efhc_core.withdraw_requests\n            UNION ALL\n  '
+                '          SELECT MIN(created_at) FROM '
+                'efhc_core.withdraw_outcome_events\n            UNION '
+                'ALL\n            SELECT MIN(created_at) FROM '
+                'efhc_core.ton_inbox_logs\n        ) AS '
+                'retention_oldest\n        '
+            
         )
     )
 
@@ -184,24 +183,24 @@ async def delete_history_batch(
 ):
     if table == "withdraw_requests":
         statement = text(
-            """
-            DELETE FROM efhc_core.withdraw_requests AS parent
-             WHERE parent.id IN (
-                SELECT candidate.id
-                  FROM efhc_core.withdraw_requests AS candidate
-                 WHERE candidate.created_at <= :delete_before
-                   AND NOT EXISTS (
-                        SELECT 1
-                          FROM efhc_core.withdraw_outcome_events AS child
-                         WHERE child.withdraw_request_id = candidate.id
-                           AND child.created_at > :delete_before
-                   )
-                 ORDER BY candidate.created_at ASC, candidate.id ASC
-                 LIMIT :limit
-                 FOR UPDATE OF candidate SKIP LOCKED
-             )
-            RETURNING parent.id
-            """
+            
+                '\n            DELETE FROM efhc_core.withdraw_requests '
+                'AS parent\n             WHERE parent.id IN (\n        '
+                '        SELECT candidate.id\n                  FROM '
+                'efhc_core.withdraw_requests AS candidate\n            '
+                '     WHERE candidate.created_at <= :delete_before\n   '
+                '                AND NOT EXISTS (\n                    '
+                '    SELECT 1\n                          FROM '
+                'efhc_core.withdraw_outcome_events AS child\n          '
+                '               WHERE child.withdraw_request_id = '
+                'candidate.id\n                           AND '
+                'child.created_at > :delete_before\n                   '
+                ')\n                 ORDER BY candidate.created_at '
+                'ASC, candidate.id ASC\n                 LIMIT :limit\n'
+                '                 FOR UPDATE OF candidate SKIP LOCKED\n'
+                '             )\n            RETURNING parent.id\n     '
+                '       '
+            
         )
     else:
         sql = _HISTORY_DELETE_SQL.get(table)
@@ -224,7 +223,10 @@ async def delete_replay_batch(
 async def try_retention_advisory_lock(
     db: AsyncSession, lock_key: int
 ) -> bool:
-    """Acquire the existing bigint advisory key until caller transaction ends."""
+    (
+        'Acquire the existing bigint advisory key until caller '
+        'transaction ends.'
+    )
     result = await db.execute(
         text("SELECT pg_try_advisory_xact_lock(:lock_key)"),
         {"lock_key": lock_key},

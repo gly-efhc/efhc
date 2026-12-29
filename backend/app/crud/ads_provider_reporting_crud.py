@@ -1,4 +1,7 @@
-"""Authoritative provider-day records, separate from internal telemetry."""
+(
+    'Authoritative provider-day records, separate from internal '
+    'telemetry.'
+)
 
 from datetime import date
 
@@ -12,13 +15,19 @@ from sqlalchemy.ext.asyncio import AsyncSession
 async def claim_provider_report_day(
     db: AsyncSession, provider: str, day: date
 ) -> bool:
-    # One durable request claim per provider / current reporting day. A crash
-    # after claiming is recovered by the next seven-day report, not by replay.
+    # One durable request claim per provider / current reporting day. A
+    # crash
+    # after claiming is recovered by the next seven-day report, not by
+    # replay.
     result = await db.execute(
         text(
-            "INSERT INTO efhc_core.app_settings (key,value) VALUES (:key,:day) "
-            "ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value, updated_at=now() "
-            "WHERE efhc_core.app_settings.value < EXCLUDED.value RETURNING key"
+            
+                'INSERT INTO efhc_core.app_settings (key,value) VALUES '
+                '(:key,:day) ON CONFLICT (key) DO UPDATE SET '
+                'value=EXCLUDED.value, updated_at=now() WHERE '
+                'efhc_core.app_settings.value < EXCLUDED.value '
+                'RETURNING key'
+            
         ),
         {
             "key": f"ads.provider_report.last_attempt.{provider}",
