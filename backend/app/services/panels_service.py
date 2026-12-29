@@ -173,15 +173,15 @@ async def _lock_user_row(
     }
 
 
-
 async def _get_active_panels_count(
     db: AsyncSession, global_id: int
 ) -> int:
     """Return active panel count for canonical owner."""
     now_utc = utcnow()
-    r = await crud.count_operational_panels(db, {"global_id": int(global_id), "now_utc": now_utc})
+    r = await crud.count_operational_panels(
+        db, {"global_id": int(global_id), "now_utc": now_utc}
+    )
     return int(r.scalar() or 0)
-
 
 
 PNL_COUNTER_KEY = "panels.pnl.last_issued"
@@ -189,56 +189,84 @@ PNL_MAX_NUMBER = 99_999_999
 
 
 def _format_panel_public_id(number: int) -> str:
-    """Public PNL is an eight-digit global issuance number, not panels.id."""
+    (
+        'Public PNL is an eight-digit global issuance number, not '
+        'panels.id.'
+    )
     if not 1 <= int(number) <= PNL_MAX_NUMBER:
-        raise PanelPurchaseError("Global PNL sequence exhausted or invalid.")
+        raise PanelPurchaseError(
+            "Global PNL sequence exhausted or invalid."
+        )
     return f"PNL-{int(number):08d}"
 
 
-async def _reserve_panel_public_ids(db: AsyncSession, *, qty: int) -> list[str]:
-    """Reserve one contiguous PNL range in the same root purchase transaction.
-
-    app_settings is an existing persisted table with UNIQUE(key).
-    Its row-level FOR UPDATE lock serializes purchases; rollback restores the
-    counter together with payment, panels, and their idempotency records.
-    """
+async def _reserve_panel_public_ids(
+    db: AsyncSession, *, qty: int
+) -> list[str]:
+    (
+        'Reserve one contiguous PNL range in the same root purchase '
+        'transaction.\n'
+        '\n'
+        '    app_settings is an existing persisted table with '
+        'UNIQUE(key).\n'
+        '    Its row-level FOR UPDATE lock serializes purchases; '
+        'rollback restores the\n'
+        '    counter together with payment, panels, and their '
+        'idempotency records.\n'
+        '    '
+    )
     if qty <= 0:
         raise PanelPurchaseError("PNL quantity must be positive.")
     await crud.ensure_public_id_counter(db, {"key": PNL_COUNTER_KEY})
-    result = await crud.lock_public_id_counter(db, {"key": PNL_COUNTER_KEY})
+    result = await crud.lock_public_id_counter(
+        db, {"key": PNL_COUNTER_KEY}
+    )
     row = result.fetchone()
     if row is None:
         raise PanelPurchaseError("Global PNL counter is unavailable.")
     try:
         last_issued = int(str(row[0]))
     except (TypeError, ValueError) as exc:
-        raise PanelPurchaseError("Global PNL counter is corrupted.") from exc
+        raise PanelPurchaseError(
+            "Global PNL counter is corrupted."
+        ) from exc
     if not 0 <= last_issued <= PNL_MAX_NUMBER:
-        raise PanelPurchaseError("Global PNL counter is outside the allowed range.")
+        raise PanelPurchaseError(
+            "Global PNL counter is outside the allowed range."
+        )
 
-    # An authoritative stored PNL must agree with the locked durable counter.
-    # Use the existing UNIQUE(public_id) btree, not panels.id or BIGSERIAL.
-    last_panel = (
-        await crud.read_max_public_id(db)
-    ).scalar()
+    # An authoritative stored PNL must agree with the locked durable
+    # counter.
+    # Use the existing UNIQUE(public_id) btree, not panels.id or
+    # BIGSERIAL.
+    last_panel = (await crud.read_max_public_id(db)).scalar()
     stored_number = int(str(last_panel)[4:]) if last_panel else 0
     if stored_number != last_issued:
-        raise PanelPurchaseError("Global PNL counter and panel registry disagree.")
+        raise PanelPurchaseError(
+            "Global PNL counter and panel registry disagree."
+        )
     if last_issued == 0:
-        existing = (
-            await crud.has_any_panel(db)
-        ).scalar()
+        existing = (await crud.has_any_panel(db)).scalar()
         if existing:
             raise PanelPurchaseError(
-                "Existing panels require verified PNL numbering migration."
+                
+                    'Existing panels require verified PNL numbering '
+                    'migration.'
+                
             )
     if last_issued + qty > PNL_MAX_NUMBER:
-        raise PanelPurchaseError("Eight-digit PNL number space exhausted.")
+        raise PanelPurchaseError(
+            "Eight-digit PNL number space exhausted."
+        )
 
     next_number = last_issued + qty
-    result = await crud.advance_public_id_counter(db, {"key": PNL_COUNTER_KEY, "next_value": str(next_number)})
+    result = await crud.advance_public_id_counter(
+        db, {"key": PNL_COUNTER_KEY, "next_value": str(next_number)}
+    )
     if result.rowcount != 1:
-        raise PanelPurchaseError("Failed to reserve the global PNL range.")
+        raise PanelPurchaseError(
+            "Failed to reserve the global PNL range."
+        )
     return [
         _format_panel_public_id(number)
         for number in range(last_issued + 1, next_number + 1)
@@ -248,7 +276,10 @@ async def _reserve_panel_public_ids(db: AsyncSession, *, qty: int) -> list[str]:
 async def _panel_public_ids(
     db: AsyncSession, *, panel_ids: list[int], global_id: int
 ) -> list[str]:
-    """Read confirmed public IDs in input order; never synthesize a fallback."""
+    (
+        'Read confirmed public IDs in input order; never synthesize a '
+        'fallback.'
+    )
     if not panel_ids:
         return []
     rows = (
@@ -260,7 +291,9 @@ async def _panel_public_ids(
     }
     public_ids: list[str] = []
     for panel_id in panel_ids:
-        public_id, owner_global_id = found.get(int(panel_id), (None, None))
+        public_id, owner_global_id = found.get(
+            int(panel_id), (None, None)
+        )
         if (
             owner_global_id != int(global_id)
             or not isinstance(public_id, str)
@@ -270,7 +303,9 @@ async def _panel_public_ids(
             or not public_id[4:].isdigit()
             or public_id[4:] == "00000000"
         ):
-            raise PanelPurchaseError("Panel has no valid eight-digit PNL.")
+            raise PanelPurchaseError(
+                "Panel has no valid eight-digit PNL."
+            )
         public_ids.append(public_id)
     return public_ids
 
@@ -281,12 +316,18 @@ async def _create_panel_records_bulk(
     global_id: int,
     qty: int,
 ) -> list[int]:
-    """Insert a whole paid batch with immutable public PNLs from the locked counter.
-
-    The VALUES list contains bound parameters, not interpolated user input.
-    Match returned rows by their persisted public_id; SQL RETURNING order
-    is not a contractual order and may differ from reservation order.
-    """
+    (
+        'Insert a whole paid batch with immutable public PNLs from the '
+        'locked counter.\n'
+        '\n'
+        '    The VALUES list contains bound parameters, not '
+        'interpolated user input.\n'
+        '    Match returned rows by their persisted public_id; SQL '
+        'RETURNING order\n'
+        '    is not a contractual order and may differ from '
+        'reservation order.\n'
+        '    '
+    )
     if qty <= 0:
         return []
     public_ids = await _reserve_panel_public_ids(db, qty=qty)
@@ -303,14 +344,17 @@ async def _create_panel_records_bulk(
         "last_gen": now,
         "base_rate": str(GEN_PER_SEC_BASE_KWH),
     }
-    params.update({
-        f"public_id_{index}": public_id
-        for index, public_id in enumerate(public_ids)
-    })
-    rows = (await crud.insert_panel_batch(db, params, values=values)).fetchall()
+    params.update(
+        {
+            f"public_id_{index}": public_id
+            for index, public_id in enumerate(public_ids)
+        }
+    )
+    rows = (
+        await crud.insert_panel_batch(db, params, values=values)
+    ).fetchall()
     by_public_id = {
-        str(public_id): int(panel_id)
-        for panel_id, public_id in rows
+        str(public_id): int(panel_id) for panel_id, public_id in rows
     }
     if (
         len(rows) != qty
@@ -318,7 +362,9 @@ async def _create_panel_records_bulk(
         or set(by_public_id) != set(public_ids)
         or len(set(by_public_id.values())) != qty
     ):
-        raise PanelPurchaseError("Panel creation did not return the full PNL batch.")
+        raise PanelPurchaseError(
+            "Panel creation did not return the full PNL batch."
+        )
     return [by_public_id[public_id] for public_id in public_ids]
 
 
@@ -338,7 +384,9 @@ def _json_to_dict(value: Any) -> dict[str, Any]:
     return {}
 
 
-def _activation_ledger_keys(idempotency_key: str) -> tuple[str, str, str]:
+def _activation_ledger_keys(
+    idempotency_key: str,
+) -> tuple[str, str, str]:
     return (
         f"{idempotency_key}:main",
         f"{idempotency_key}:bonus",
@@ -403,7 +451,10 @@ async def _persist_activation_payment_splits(
     spent_main: Decimal,
     idempotency_key: str,
 ) -> None:
-    """Сохранить фактическое распределение платежа каждой Панели для аудита."""
+    (
+        'Сохранить фактическое распределение платежа каждой Панели для '
+        'аудита.'
+    )
 
     splits = allocate_panel_payment_splits(
         panel_ids=[int(value) for value in panel_ids],
@@ -413,11 +464,15 @@ async def _persist_activation_payment_splits(
     if not splits:
         return
     rows = (
-        await crud.lock_split_panels(db, panel_ids=list(splits))
-    ).scalars().all()
+        (await crud.lock_split_panels(db, panel_ids=list(splits)))
+        .scalars()
+        .all()
+    )
     by_id = {int(panel.id): panel for panel in rows}
     if set(by_id) != set(splits):
-        raise PanelPurchaseError("Строки payment split Панелей неполны.")
+        raise PanelPurchaseError(
+            "Строки payment split Панелей неполны."
+        )
     recorded_at = utcnow().isoformat()
     for panel_id in panel_ids:
         panel = by_id[int(panel_id)]
@@ -457,37 +512,35 @@ async def activate_panel(
     created_ids: list[int] = []
     created_public_ids: list[str] = []
     status = "success"
-    breakdown = SpendBreakdown(
-        bonus_part=d8("0"), main_part=d8("0")
-    )
+    breakdown = SpendBreakdown(bonus_part=d8("0"), main_part=d8("0"))
 
     try:
         async with bank._tx_context(db):
             owner = await resolve_and_lock_financial_write_owner(
                 db, global_id=int(global_id)
             )
-            user = await _lock_user_row(
-                db, global_id=owner.global_id
-            )
+            user = await _lock_user_row(db, global_id=owner.global_id)
             if not user:
                 raise PanelPurchaseError("Пользователь не найден.")
             bonus_before = d8(user["bonus_balance"])
             main_before = d8(user["main_balance"])
 
-            debit_result = await bank.spend_user_to_bank_with_energy_nocommit(
-                db,
-                global_id=owner.global_id,
-                amount=d8(total_amount),
-                reason="panel_activation",
-                idempotency_key=str(idempotency_key),
-                meta={
-                    "module": "panels_service",
-                    "owner_global_id": str(owner.global_id),
-                    "qty": int(qty),
-                    "price_per_panel": str(d8(PANEL_PRICE)),
-                    "panel_activation_atomicity": "true",
-                    "activation_source": "user",
-                },
+            debit_result = (
+                await bank.spend_user_to_bank_with_energy_nocommit(
+                    db,
+                    global_id=owner.global_id,
+                    amount=d8(total_amount),
+                    reason="panel_activation",
+                    idempotency_key=str(idempotency_key),
+                    meta={
+                        "module": "panels_service",
+                        "owner_global_id": str(owner.global_id),
+                        "qty": int(qty),
+                        "price_per_panel": str(d8(PANEL_PRICE)),
+                        "panel_activation_atomicity": "true",
+                        "activation_source": "user",
+                    },
+                )
             )
 
             current_active = await _get_active_panels_count(
@@ -503,14 +556,26 @@ async def activate_panel(
                     isinstance(ids, list)
                     and len(ids) == int(qty)
                     and len(set(ids)) == len(ids)
-                    and all(isinstance(value, int) and value > 0 for value in ids)
+                    and all(
+                        isinstance(value, int) and value > 0
+                        for value in ids
+                    )
                 ):
                     raise PanelReplayMissingDataError(
-                        "Panel replay requires the complete, unique created panel IDs."
+                        
+                            'Panel replay requires the complete, '
+                            'unique created panel IDs.'
+                        
                     )
-                if payload.get("global_id") is None or payload.get("qty") is None:
+                if (
+                    payload.get("global_id") is None
+                    or payload.get("qty") is None
+                ):
                     raise PanelReplayMissingDataError(
-                        "Panel replay requires original Global ID and quantity."
+                        
+                            'Panel replay requires original Global ID '
+                            'and quantity.'
+                        
                     )
                 payload_global_id = int(payload["global_id"])
                 payload_qty = int(payload["qty"])
@@ -524,22 +589,32 @@ async def activate_panel(
                     )
                 created_ids = [int(value) for value in ids]
                 # Replay must be complete, owned by this Global ID and
-                # consistent with immutable PNLs previously written to ledger.
+                # consistent with immutable PNLs previously written to
+                # ledger.
                 ledger_public_ids = payload.get("panels_public_ids")
                 if not (
                     isinstance(ledger_public_ids, list)
                     and len(ledger_public_ids) == int(qty)
-                    and all(isinstance(value, str) for value in ledger_public_ids)
+                    and all(
+                        isinstance(value, str)
+                        for value in ledger_public_ids
+                    )
                 ):
                     raise PanelReplayMissingDataError(
-                        "Panel replay requires the complete public PNL metadata."
+                        
+                            'Panel replay requires the complete public '
+                            'PNL metadata.'
+                        
                     )
                 created_public_ids = await _panel_public_ids(
                     db, panel_ids=created_ids, global_id=owner.global_id
                 )
                 if created_public_ids != ledger_public_ids:
                     raise PanelReplayMissingDataError(
-                        "Panel replay PNL metadata disagrees with stored panels."
+                        
+                            'Panel replay PNL metadata disagrees with '
+                            'stored panels.'
+                        
                     )
                 breakdown = SpendBreakdown(
                     bonus_part=d8(payload.get("spent_bonus") or "0"),
@@ -557,7 +632,9 @@ async def activate_panel(
                         f"Лимит активных панелей {MAX_PANELS} "
                         "будет превышен."
                     )
-                breakdown = SpendBreakdown(debit_result.bonus_part, debit_result.main_part)
+                breakdown = SpendBreakdown(
+                    debit_result.bonus_part, debit_result.main_part
+                )
 
             if not created_ids:
                 created_ids = await _create_panel_records_bulk(
@@ -578,7 +655,8 @@ async def activate_panel(
                     )
 
             if status != "replay":
-                # A replay is read-only: never rewrite original ledger provenance
+                # A replay is read-only: never rewrite original ledger
+                # provenance
                 # or per-panel payment split timestamps.
                 await _merge_activation_payload(
                     db,
@@ -594,7 +672,9 @@ async def activate_panel(
                         "total_amount": str(d8(total_amount)),
                         "spent_bonus": str(d8(breakdown.bonus_part)),
                         "spent_main": str(d8(breakdown.main_part)),
-                        "converted_kwh": str(debit_result.converted_kwh),
+                        "converted_kwh": str(
+                            debit_result.converted_kwh
+                        ),
                         "bonus_first": True,
                         "panels_created_ids": created_ids,
                         "panels_public_ids": created_public_ids,
@@ -640,7 +720,6 @@ async def activate_panel(
     )
 
 
-
 async def create_panel_for_user(
     db: AsyncSession,
     *,
@@ -657,9 +736,10 @@ async def create_panel_for_user(
     if not result.created_panel_ids:
         raise PanelReplayMissingDataError("Missing created panel id")
     pid = int(result.created_panel_ids[0])
-    public_ids = await _panel_public_ids(db, panel_ids=[pid], global_id=int(global_id))
+    public_ids = await _panel_public_ids(
+        db, panel_ids=[pid], global_id=int(global_id)
+    )
     return {"id": pid, "public_id": public_ids[0]}
-
 
 
 async def archive_panel_for_user(
@@ -672,12 +752,14 @@ async def archive_panel_for_user(
     owner = await resolve_and_lock_financial_write_owner(
         db, global_id=int(global_id)
     )
-    await crud.archive_owner_panel(db, {
+    await crud.archive_owner_panel(
+        db,
+        {
             "panel_id": int(panel_id),
             "global_id": owner.global_id,
             "now": utcnow(),
-        })
-
+        },
+    )
 
 
 # --------------------------------------------------------------------
@@ -730,14 +812,23 @@ async def list_user_panels(
             except Exception:
                 c_at = None
     rows = await crud.read_panel_page(
-        db, global_id=global_id, kind=kind, server_now_utc=server_now_utc,
-        c_at=c_at, last_id=last_id, limit=limit,
+        db,
+        global_id=global_id,
+        kind=kind,
+        server_now_utc=server_now_utc,
+        c_at=c_at,
+        last_id=last_id,
+        limit=limit,
     )
     items: list[dict[str, Any]] = []
     projected = {}
-    if rows and getattr(rows[0], 'temporal_enabled', False) is True:
-        projected = await project_panel_page(db, global_id=int(global_id),
-            panel_ids=[int(row.id) for row in rows[:int(limit)]], as_of=server_now_utc)
+    if rows and getattr(rows[0], "temporal_enabled", False) is True:
+        projected = await project_panel_page(
+            db,
+            global_id=int(global_id),
+            panel_ids=[int(row.id) for row in rows[: int(limit)]],
+            as_of=server_now_utc,
+        )
     for row in rows[: int(limit)]:
         items.append(
             {
@@ -751,7 +842,11 @@ async def list_user_panels(
                     row.expires_at, server_now_utc
                 ),
                 "base_gen_per_sec": d8(row.base_gen_per_sec),
-                "generated_kwh": d8(projected[int(row.id)] if projected else row.generated_kwh),
+                "generated_kwh": d8(
+                    projected[int(row.id)]
+                    if projected
+                    else row.generated_kwh
+                ),
                 "is_active": bool(row.expires_at > server_now_utc),
             }
         )
@@ -790,16 +885,24 @@ async def panels_summary(
     """Return the panel summary for one canonical account."""
     now_utc = utcnow()
     row = (
-        await crud.read_panel_summary(db, {"global_id": int(global_id), "now_utc": now_utc})
+        await crud.read_panel_summary(
+            db, {"global_id": int(global_id), "now_utc": now_utc}
+        )
     ).fetchone()
     if row is None:
         return PanelsSummary(0, d8(0), None)
     projected = None
-    if len(row)>3 and bool(row[3]):
-        projected = (await project_owner_generation(db, global_ids=[int(global_id)], as_of=now_utc))[int(global_id)]
+    if len(row) > 3 and bool(row[3]):
+        projected = (
+            await project_owner_generation(
+                db, global_ids=[int(global_id)], as_of=now_utc
+            )
+        )[int(global_id)]
     return PanelsSummary(
         active_count=int(row[0] or 0),
-        total_generated_by_panels=d8(projected.total_generated_kwh if projected else row[1] or 0),
+        total_generated_by_panels=d8(
+            projected.total_generated_kwh if projected else row[1] or 0
+        ),
         nearest_expire_at=row[2],
     )
 
@@ -823,7 +926,9 @@ async def archive_expired_panels(
       • считаем количество по числу возвращённых строк.
     """
     now = utcnow()
-    r = await crud.archive_expired_panels(db, {"now": now, "lim": int(limit)})
+    r = await crud.archive_expired_panels(
+        db, {"now": now, "lim": int(limit)}
+    )
     rows = r.fetchall()
     return len(rows)
 

@@ -26,7 +26,8 @@ class PanelBrief(BaseModel):
     expires_at: str | None
     archived_at: str | None = None
     # Compatibility-only API field: старая Admin DTO называла это
-    # deactivated_at, хотя такого столбца никогда нет в canonical schema.
+    # deactivated_at, хотя такого столбца никогда нет в canonical
+    # schema.
     # Значение зеркалит archived_at; новый код использует archived_at.
     deactivated_at: str | None = None
     last_generated_at: str | None
@@ -69,7 +70,8 @@ def _to_iso(value: object) -> str | None:
 
 async def _count_user_panels(db: AsyncSession, global_id: int) -> int:
     """Возвращает количество панелей пользователя (любых)."""
-    r: Result = await crud.count_owner_panels(db,
+    r: Result = await crud.count_owner_panels(
+        db,
         {"global_id": int(global_id)},
     )
     row = r.fetchone()
@@ -83,7 +85,8 @@ async def _count_user_active_panels(
     now: datetime,
 ) -> int:
     """Считать только фактически active и ещё не истёкшие панели."""
-    r: Result = await crud.count_owner_active_panels(db,
+    r: Result = await crud.count_owner_active_panels(
+        db,
         {"global_id": int(global_id), "now": now},
     )
     row = r.fetchone()
@@ -92,7 +95,8 @@ async def _count_user_active_panels(
 
 async def _ensure_user_exists(db: AsyncSession, global_id: int) -> None:
     """Проверка существования пользователя (для дружелюбной ошибки)."""
-    r: Result = await crud.read_panel_owner_exists(db,
+    r: Result = await crud.read_panel_owner_exists(
+        db,
         {"global_id": int(global_id)},
     )
     if not r.fetchone():
@@ -129,7 +133,9 @@ class AdminPanelsService:
 
         params: dict[str, Any] = {"global_id": int(global_id)}
 
-        r: Result = await crud.read_owner_panel_list(db, include_expired, params)
+        r: Result = await crud.read_owner_panel_list(
+            db, include_expired, params
+        )
 
         out: list[PanelBrief] = []
         for row in r.fetchall():
