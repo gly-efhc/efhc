@@ -1,9 +1,10 @@
-"""Bounded TEP-74 payment-body decoder; no network, financial key or settlement.
-
-Only complete ordinary generic BoC, standard internal addresses without
-anycast, and empty or UTF-8 text forward payloads are supported. Unsupported
-bodies remain unqualified; CRC is integrity, not a proof of chain inclusion.
-"""
+(
+    'Bounded TEP-74 payment-body decoder; no network, financial key or '
+    'settlement.\n\nOnly complete ordinary generic BoC, standard '
+    'internal addresses without\nanycast, and empty or UTF-8 text '
+    'forward payloads are supported. Unsupported\nbodies remain '
+    'unqualified; CRC is integrity, not a proof of chain inclusion.\n'
+)
 
 from __future__ import annotations
 
@@ -48,7 +49,10 @@ def _read_boc(
     root_count: int = 1,
     allow_proof_cells: bool = False,
 ) -> tuple[list[_Cell], tuple[int, ...]]:
-    """Read bounded generic BoC framing. Ordinary payment decoders keep their stricter limits."""
+    (
+        'Read bounded generic BoC framing. Ordinary payment decoders '
+        'keep their stricter limits.'
+    )
     if not 11 <= len(raw) <= max_bytes or raw[:4] != bytes.fromhex(
         "b5ee9c72"
     ):
@@ -285,7 +289,8 @@ def _ordinary_commitments(
             and len(cell.bits) == 264
             and cell.bits.startswith("00000010")
         ):
-            # A library reference commits to its typed hash payload, without resolving the library.
+            # A library reference commits to its typed hash payload,
+            # without resolving the library.
             payload = int(cell.bits, 2).to_bytes(33, "big")
             commitments[i] = (
                 sha256(bytes((8, 66)) + payload).digest(),
@@ -305,11 +310,13 @@ def _ordinary_commitments(
 def decode_transaction_header(
     raw_hex: str,
 ) -> tuple[bytes, str, int, bytes, int, int]:
-    """Read ordinary Transaction BoC header and compute its representation hash.
-
-    Bounded parser shared with TEP-74. Not a state or block inclusion proof.
-    Unsupported exotic/levelled cells fail closed rather than fabricating links.
-    """
+    (
+        'Read ordinary Transaction BoC header and compute its '
+        'representation hash.\n\n    Bounded parser shared with '
+        'TEP-74. Not a state or block inclusion proof.\n    '
+        'Unsupported exotic/levelled cells fail closed rather than '
+        'fabricating links.\n    '
+    )
     if (
         not isinstance(raw_hex, str)
         or len(raw_hex) > 2 * MAX_BOC_BYTES

@@ -58,11 +58,13 @@ async def lookup_exact_sdk_incoming(
     efhc_only: bool = False,
     budget: ProviderPassBudget | None = None,
 ) -> TonAPIEvent | None:
-    """Return the independently proven receiver without rewriting its stored key.
-
-    A temporary read or proof failure is not a clean miss. A verified result
-    from one SDK can survive downtime of its peer. Conflicting results stay blocked.
-    """
+    (
+        'Return the independently proven receiver without rewriting '
+        'its stored key.\n\n    A temporary read or proof failure is '
+        'not a clean miss. A verified result\n    from one SDK can '
+        'survive downtime of its peer. Conflicting results stay '
+        'blocked.\n    '
+    )
     try:
         hash_bytes(tx_hash)
     except (TypeError, ValueError):

@@ -64,11 +64,12 @@ def jetton_observation(
     provider: Literal["tonapi", "toncenter"],
     row: dict[str, Any],
 ) -> TransferObservation:
-    """Strictly normalize identity fields for read-only equivalence tests.
-
-    This does not establish trace success, wallet ownership, memo, finality
-    or historical settlement identity. Never pass it to financial services.
-    """
+    (
+        'Strictly normalize identity fields for read-only equivalence '
+        'tests.\n\n    This does not establish trace success, wallet '
+        'ownership, memo, finality\n    or historical settlement '
+        'identity. Never pass it to financial services.\n    '
+    )
     if provider == "tonapi":
         jetton = row.get("jetton")
         if not isinstance(jetton, dict):
@@ -113,7 +114,10 @@ def jetton_observation(
 
 
 def jetton_direction(obs: TransferObservation, *, owner: str) -> str:
-    """Classify the owner role without authorizing a financial disposition."""
+    (
+        'Classify the owner role without authorizing a financial '
+        'disposition.'
+    )
     expected = _address(owner)
     if obs.source == expected and obs.destination == expected:
         return "self_transfer"
@@ -140,13 +144,15 @@ class NativeObservation:
 def nondeposit_external_command(
     provider: str, row: dict[str, Any], *, account: str
 ) -> str | None:
-    """Strict external inbound zero-value classification, not durable outcome.
-
-    An external wallet command can create outbound messages but cannot itself
-    be an inbound native/Jetton deposit. Do not classify an internal, bounced,
-    unknown or missing message from the absence of a decoded comment.
-    Caller must prove exact account, finality and persistence separately.
-    """
+    (
+        'Strict external inbound zero-value classification, not '
+        'durable outcome.\n\n    An external wallet command can create '
+        'outbound messages but cannot itself\n    be an inbound '
+        'native/Jetton deposit. Do not classify an internal, bounced,\n'
+        '    unknown or missing message from the absence of a decoded '
+        'comment.\n    Caller must prove exact account, finality and '
+        'persistence separately.\n    '
+    )
     if provider not in ("tonapi", "toncenter"):
         raise ValueError("unsupported provider")
     expected = _address(account)
@@ -159,8 +165,10 @@ def nondeposit_external_command(
         if message.get("msg_type") != "ext_in_msg":
             return None
     else:
-        # The indexed API does not expose a reliable message type in all responses.
-        # Only explicit ext_in_msg is accepted, never inferred from null source.
+        # The indexed API does not expose a reliable message type in all
+        # responses.
+        # Only explicit ext_in_msg is accepted, never inferred from null
+        # source.
         if message.get("msg_type") != "ext_in_msg":
             return None
         if row.get("emulated") is True:
@@ -192,12 +200,14 @@ def external_command_outgoing_evidence(
     *,
     account: str,
 ) -> tuple[dict[str, Any], ...]:
-    """Bind outgoing native messages to the exact external-command transaction.
-
-    This is source-side evidence only; delivery, withdrawal reconciliation and
-    durable disposition are separate. Missing, ambiguous or conflicting fields
-    must not be interpreted as absence of outgoing operations.
-    """
+    (
+        'Bind outgoing native messages to the exact external-command '
+        'transaction.\n\n    This is source-side evidence only; '
+        'delivery, withdrawal reconciliation and\n    durable '
+        'disposition are separate. Missing, ambiguous or conflicting '
+        'fields\n    must not be interpreted as absence of outgoing '
+        'operations.\n    '
+    )
     if provider == "toncenter":
         rows = exact_page.get("transactions")
         if (
@@ -278,11 +288,12 @@ def native_observation(
     *,
     expected_account: str,
 ) -> NativeObservation:
-    """Extract exact inbound native message evidence for comparison only.
-
-    A non-aborted transaction is not a proof of finality or of an independent
-    native payment (e.g. Jetton forwarding gas). Do not settle from this DTO.
-    """
+    (
+        'Extract exact inbound native message evidence for comparison '
+        'only.\n\n    A non-aborted transaction is not a proof of '
+        'finality or of an independent\n    native payment (e.g. '
+        'Jetton forwarding gas). Do not settle from this DTO.\n    '
+    )
     message = row.get("in_msg")
     if not isinstance(message, dict):
         raise ValueError("missing inbound message")
@@ -339,7 +350,10 @@ def native_observation(
 def same_native_observation(
     left: NativeObservation, right: NativeObservation
 ) -> bool:
-    """Compare independent provider observations, never rewrite a stored hash."""
+    (
+        'Compare independent provider observations, never rewrite a '
+        'stored hash.'
+    )
     return left.provider != right.provider and (
         left.hash_binary,
         left.message_hash,
@@ -366,12 +380,14 @@ def native_trace_evidence(
     *,
     expected_account: str,
 ) -> tuple[str, str | None]:
-    """Require identical native history/trace fields before classifying payload.
-
-    A Jetton notification carries native forwarding value, not an independent
-    native deposit. Unknown opcodes are never classified as a text payment.
-    This is observation only, not proof of independent settlement eligibility.
-    """
+    (
+        'Require identical native history/trace fields before '
+        'classifying payload.\n\n    A Jetton notification carries '
+        'native forwarding value, not an independent\n    native '
+        'deposit. Unknown opcodes are never classified as a text '
+        'payment.\n    This is observation only, not proof of '
+        'independent settlement eligibility.\n    '
+    )
     trace = native_observation(
         provider, tx, expected_account=expected_account
     )
@@ -417,11 +433,13 @@ def decoded_native_memo(
     provider: Literal["tonapi", "toncenter"],
     message: dict[str, Any],
 ) -> str | None:
-    """Read a typed decoded comment without guessing base64 or stripping data.
-
-    Unknown/binary payloads remain unknown. A decoded comment alone is not
-    authenticated payment evidence; the message and trace must be verified.
-    """
+    (
+        'Read a typed decoded comment without guessing base64 or '
+        'stripping data.\n\n    Unknown/binary payloads remain '
+        'unknown. A decoded comment alone is not\n    authenticated '
+        'payment evidence; the message and trace must be verified.\n   '
+        ' '
+    )
     if provider == "tonapi":
         if message.get("decoded_op_name") != "text_comment":
             return None
@@ -454,11 +472,12 @@ def trace_transactions(
     *,
     max_nodes: int = 1000,
 ) -> dict[bytes, dict[str, Any]]:
-    """Find exactly one requested transaction; reject incomplete evidence.
-
-    This is membership evidence only. No finality or payment classification
-    is inferred from a successful lookup or a masterchain sequence alone.
-    """
+    (
+        'Find exactly one requested transaction; reject incomplete '
+        'evidence.\n\n    This is membership evidence only. No '
+        'finality or payment classification\n    is inferred from a '
+        'successful lookup or a masterchain sequence alone.\n    '
+    )
     if type(max_nodes) is not int or max_nodes < 1:
         raise ValueError("invalid trace budget")
     found: dict[bytes, dict[str, Any]] = {}
@@ -524,12 +543,14 @@ def trace_transactions(
 def account_predecessor(
     provider: str, row: dict[str, Any]
 ) -> tuple[bytes, int]:
-    """Use exact raw TonAPI transaction header when explicit links are absent.
-
-    Real TonAPI JSON has raw but no prev_trans_* fields. Verify its ordinary
-    cell root against tx hash and bind account, LT and time before using links.
-    If both representations exist they must agree. No raw identity rewrite.
-    """
+    (
+        'Use exact raw TonAPI transaction header when explicit links '
+        'are absent.\n\n    Real TonAPI JSON has raw but no '
+        'prev_trans_* fields. Verify its ordinary\n    cell root '
+        'against tx hash and bind account, LT and time before using '
+        'links.\n    If both representations exist they must agree. No '
+        'raw identity rewrite.\n    '
+    )
     if provider == "tonapi" and "raw" in row:
         from app.integrations.ton_jetton_body import (
             decode_transaction_header,
@@ -572,17 +593,19 @@ def account_chain_window(
     window_start: int,
     window_end: int,
 ) -> tuple[bytes, ...]:
-    """Check structural continuity of an account history against an explicit anchor.
-
-    The caller must independently prove the finalized account-state snapshot
-    and its last-transaction hash/LT, transaction inclusion, wallet ownership
-    and durable disposition of EVERY returned in-window transaction. This
-    pure check does NOT establish an authenticated anchor, indexer coverage,
-    absence of transfers or permission to advance a financial watermark.
-
-    A predecessor before the inclusive start or explicit zero genesis is
-    required; endpoint exhaustion or a missing predecessor is not enough.
-    """
+    (
+        'Check structural continuity of an account history against an '
+        'explicit anchor.\n\n    The caller must independently prove '
+        'the finalized account-state snapshot\n    and its '
+        'last-transaction hash/LT, transaction inclusion, wallet '
+        'ownership\n    and durable disposition of EVERY returned '
+        'in-window transaction. This\n    pure check does NOT '
+        'establish an authenticated anchor, indexer coverage,\n    '
+        'absence of transfers or permission to advance a financial '
+        'watermark.\n\n    A predecessor before the inclusive start or '
+        'explicit zero genesis is\n    required; endpoint exhaustion '
+        'or a missing predecessor is not enough.\n    '
+    )
     if provider not in ("tonapi", "toncenter"):
         raise ValueError("unsupported account chain provider")
     if (
@@ -665,12 +688,14 @@ def trace_transaction(
 def toncenter_finality_observation(
     page: dict[str, Any], tx_hash: str
 ) -> int:
-    """Explicit SDK finality + exact transaction binding, not settlement proof.
-
-    Pinned SDK FinalityState has pending/confirmed/finalized. Only explicit
-    finalized and a positive masterchain reference pass this observation.
-    Network/masterchain membership and payment evidence remain separate gates.
-    """
+    (
+        'Explicit SDK finality + exact transaction binding, not '
+        'settlement proof.\n\n    Pinned SDK FinalityState has '
+        'pending/confirmed/finalized. Only explicit\n    finalized and '
+        'a positive masterchain reference pass this observation.\n    '
+        'Network/masterchain membership and payment evidence remain '
+        'separate gates.\n    '
+    )
     rows = page.get("transactions")
     if (
         not isinstance(rows, list)
@@ -693,16 +718,23 @@ def toncenter_finality_observation(
 
 
 class JettonWalletNotIndexed(ValueError):
-    """An empty wallet lookup gives no evidence about historical activity."""
+    (
+        'An empty wallet lookup gives no evidence about historical '
+        'activity.'
+    )
 
 
 def jetton_wallet_observation(
     provider: str, page: dict[str, Any], *, owner: str, master: str
 ) -> str:
-    """Verify a unique owner/master lookup result; not historical wallet-state proof."""
+    (
+        'Verify a unique owner/master lookup result; not historical '
+        'wallet-state proof.'
+    )
     owner, master = _address(owner), _address(master)
     if provider == "tonapi":
-        # Scoped /accounts/{owner}/jettons/{master}; returned master must agree.
+        # Scoped /accounts/{owner}/jettons/{master}; returned master
+        # must agree.
         jetton = page.get("jetton")
         if (
             not isinstance(jetton, dict)
@@ -783,11 +815,12 @@ def _successful_jetton_tx(provider: str, tx: dict[str, Any]) -> None:
 def _message_body_agreement(
     provider: str, outgoing: dict[str, Any], incoming: dict[str, Any]
 ) -> bool:
-    """Compare two copies of raw body evidence, not a decoded TL-B proof.
-
-    An absent body is unknown. Two conflicting copies of the same message
-    cannot be used for a qualified transfer. No heuristic payload decoding.
-    """
+    (
+        'Compare two copies of raw body evidence, not a decoded TL-B '
+        'proof.\n\n    An absent body is unknown. Two conflicting '
+        'copies of the same message\n    cannot be used for a '
+        'qualified transfer. No heuristic payload decoding.\n    '
+    )
 
     def body(message: dict[str, Any]) -> object:
         if provider == "tonapi":
@@ -821,12 +854,14 @@ def jetton_notification_link(
     recipient_jetton_wallet: str,
     sender_jetton_wallet: str,
 ) -> dict[str, Any]:
-    """Prove the exact message edges of a candidate TEP-74 notified transfer.
-
-    Source hash must identify a member of the matched transfer path. Query ID,
-    amount and payload still require independently qualified message decoding.
-    Never treat the returned notification/recipient transaction as settlement ID.
-    """
+    (
+        'Prove the exact message edges of a candidate TEP-74 notified '
+        'transfer.\n\n    Source hash must identify a member of the '
+        'matched transfer path. Query ID,\n    amount and payload '
+        'still require independently qualified message decoding.\n    '
+        'Never treat the returned notification/recipient transaction '
+        'as settlement ID.\n    '
+    )
     obs = jetton_observation(provider, row)
     recipient, receiver_wallet, sender_wallet = map(
         _address,
@@ -844,8 +879,10 @@ def jetton_notification_link(
         raise ValueError("missing source transaction")
     origin_tx = found[obs.hash_binary]
     origin_lt = unsigned_int(origin_tx.get("lt"))
-    # TonAPI Jetton history may use the internal message creation LT rather
-    # than the receiving transaction LT. Qualify that alias only after the
+    # TonAPI Jetton history may use the internal message creation LT
+    # rather
+    # than the receiving transaction LT. Qualify that alias only after
+    # the
     # exact sender/receiver message edge has been established below.
     if origin_lt != obs.lt and provider != "tonapi":
         raise ValueError("Jetton history/trace LT conflict")
@@ -942,8 +979,10 @@ def jetton_notification_link(
                     or _opcode(provider, notice) != 0x7362D09C
                 ):
                     raise ValueError("inconsistent notification edge")
-                # The user's ordinary TON wallet may skip compute. Do not infer
-                # token credit from native TON notification success alone.
+                # The user's ordinary TON wallet may skip compute. Do
+                # not infer
+                # token credit from native TON notification success
+                # alone.
                 if obs.hash_binary not in (
                     parents[0][0],
                     recv_id,
@@ -968,9 +1007,12 @@ def jetton_notification_link(
                         ),
                     }
                 )
-        # A zero-forward transfer has no notification by TEP-74. Only accept
-        # the positive sender/receiver path with decoded zero forward amount,
-        # never infer the absence of a notification from an incomplete trace.
+        # A zero-forward transfer has no notification by TEP-74. Only
+        # accept
+        # the positive sender/receiver path with decoded zero forward
+        # amount,
+        # never infer the absence of a notification from an incomplete
+        # trace.
         if (
             not notification_present
             and parents[0][1]
@@ -1004,8 +1046,10 @@ def jetton_notification_link(
         raise ValueError("missing or ambiguous Jetton transfer path")
     path = matches[0]
     if origin_lt != obs.lt:
-        # The history hash must be the receiver transaction, not an arbitrary
-        # trace member. Both copies of its linked internal message must agree.
+        # The history hash must be the receiver transaction, not an
+        # arbitrary
+        # trace member. Both copies of its linked internal message must
+        # agree.
         if (
             obs.hash_binary.hex() != path["receiver_tx"]
             or obs.lt >= origin_lt
@@ -1035,7 +1079,10 @@ def jetton_payload_evidence(
     row: dict[str, Any],
     path: dict[str, Any],
 ) -> dict[str, Any]:
-    """Compare actual TL-B bodies with the transfer history, never settle."""
+    (
+        'Compare actual TL-B bodies with the transfer history, never '
+        'settle.'
+    )
     from app.integrations.ton_jetton_body import decode_jetton_body
 
     obs = jetton_observation(provider, row)
@@ -1128,8 +1175,10 @@ def _block_id_matches(
     value: object, identity: tuple[int, str, int]
 ) -> bool:
     wc, shard, seq = identity
-    # Permit only exact serializations of independently supplied typed block
-    # fields; the textual representation alone does not establish identity.
+    # Permit only exact serializations of independently supplied typed
+    # block
+    # fields; the textual representation alone does not establish
+    # identity.
     return isinstance(value, str) and value.lower() in (
         f"({wc},{shard},{seq})",
         f"({wc},{seq},{shard})",
@@ -1139,7 +1188,10 @@ def _block_id_matches(
 def tonapi_masterchain_reference(
     block: dict[str, Any], *, network: str
 ) -> int:
-    """Reference is a lower bound for lookup, never inclusion evidence."""
+    (
+        'Reference is a lower bound for lookup, never inclusion '
+        'evidence.'
+    )
     _network_block(block, network)
     ref = block.get("master_ref")
     if not isinstance(ref, str):
@@ -1177,7 +1229,10 @@ def tonapi_block_membership(
     *,
     network: str,
 ) -> bool:
-    """Positive proof only: exact tx in exact block and exact block in MC interval."""
+    (
+        'Positive proof only: exact tx in exact block and exact block '
+        'in MC interval.'
+    )
     _network_block(block, network)
     identity = _block_identity(block, provider="tonapi")
     if not _block_id_matches(tx.get("block"), identity):
@@ -1273,11 +1328,12 @@ def toncenter_block_membership(
 def historical_hash_candidates(
     source_hash: str, path: dict[str, Any] | None = None
 ) -> dict[str, str]:
-    """Map exact encoded aliases to the binary transaction they represent.
-
-    Only transaction hashes are accepted: never a message hash or trace ID.
-    No historical key is rewritten by this lookup.
-    """
+    (
+        'Map exact encoded aliases to the binary transaction they '
+        'represent.\n\n    Only transaction hashes are accepted: never '
+        'a message hash or trace ID.\n    No historical key is '
+        'rewritten by this lookup.\n    '
+    )
     from app.lib.ton_tx_hash import tx_hash_identity
 
     values = [source_hash]
