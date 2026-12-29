@@ -52,11 +52,12 @@ class ProviderPassBudget:
 def latest_due_slot(
     provider: Provider, now_epoch_sec: int
 ) -> int | None:
-    """Latest scheduled UTC epoch second; never derive from completion time.
-
-    Caller owns persistent claim/progress and coalesces missed slots.
-    This function does not claim a slot or assert that it completed.
-    """
+    (
+        'Latest scheduled UTC epoch second; never derive from '
+        'completion time.\n\n    Caller owns persistent claim/progress '
+        'and coalesces missed slots.\n    This function does not claim '
+        'a slot or assert that it completed.\n    '
+    )
     phase = PHASE_SEC[provider]
     if type(now_epoch_sec) is not int or now_epoch_sec < 0:
         raise ValueError(
@@ -91,7 +92,8 @@ class ProviderScope:
     @property
     def advisory_keys(self) -> tuple[int, int]:
         # Independent from the legacy (0xEF0C, 1) lock. Native/jetton
-        # capability shares one provider/wallet guard, not a financial lock.
+        # capability shares one provider/wallet guard, not a financial
+        # lock.
         scope = f"efhc.ton.provider:{self.network}:{self.provider}:{self.wallet}"
         digest = hashlib.sha256(scope.encode("ascii")).digest()
         return (
@@ -171,7 +173,10 @@ class ProviderProgress:
     def resume(
         self, scope: ProviderScope, *, before_lt: int
     ) -> ProviderProgress:
-        """Candidate cursor only; caller must persist all scan outcomes first."""
+        (
+            'Candidate cursor only; caller must persist all scan '
+            'outcomes first.'
+        )
         self.validate(scope)
         if self.before_lt is not None and before_lt >= self.before_lt:
             raise ValueError("continuation did not advance")
@@ -184,11 +189,13 @@ class ProviderProgress:
     def complete_isolated_window(
         self, scope: ProviderScope, *, slot: int
     ) -> ProviderProgress:
-        """Pure transition for a fully accounted isolated qualification window.
-
-        Replay the inclusive upper boundary in the next window; no gap can
-        be introduced. Caller must prove the entire window and own the CAS.
-        """
+        (
+            'Pure transition for a fully accounted isolated '
+            'qualification window.\n\n        Replay the inclusive '
+            'upper boundary in the next window; no gap can\n        be '
+            'introduced. Caller must prove the entire window and own '
+            'the CAS.\n        '
+        )
         return self.complete_window(
             scope,
             slot=slot,
@@ -198,7 +205,10 @@ class ProviderProgress:
     def complete_window(
         self, scope: ProviderScope, *, slot: int, next_window_end: int
     ) -> ProviderProgress:
-        """Advance one fully accounted window. Caller owns proof and the CAS."""
+        (
+            'Advance one fully accounted window. Caller owns proof and '
+            'the CAS.'
+        )
         self.validate(scope)
         if (
             self.before_lt is not None
@@ -228,7 +238,10 @@ class ProviderProgress:
     def replay_uncovered(
         self, scope: ProviderScope
     ) -> ProviderProgress:
-        """Reset a drained cursor to the original head, not a coverage claim."""
+        (
+            'Reset a drained cursor to the original head, not a '
+            'coverage claim.'
+        )
         self.validate(scope)
         if self.before_lt is None:
             raise ValueError("no continuation to replay")
@@ -241,7 +254,10 @@ class ProviderProgress:
     def narrow_uncovered_window(
         self, scope: ProviderScope
     ) -> ProviderProgress | None:
-        """Retry a saturated interval in smaller pieces without covering any part."""
+        (
+            'Retry a saturated interval in smaller pieces without '
+            'covering any part.'
+        )
         self.validate(scope)
         if self.window_end - self.window_start <= 1:
             return None
@@ -259,7 +275,10 @@ class ProviderProgress:
 def due_provider_slot(
     scope: ProviderScope, progress: ProviderProgress, now_epoch_sec: int
 ) -> int | None:
-    """Coalesce missed slots; a partial scan must not mark a slot completed."""
+    (
+        'Coalesce missed slots; a partial scan must not mark a slot '
+        'completed.'
+    )
     progress.validate(scope)
     slot = latest_due_slot(scope.provider, now_epoch_sec)
     if slot is None or (

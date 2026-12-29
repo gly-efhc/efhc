@@ -1,9 +1,10 @@
-"""Pure reference model for cycle 0070; not a runtime settlement entry point.
-
-Inputs are verified, coverage-bounded ownership and binding intervals.
-Unknown ownership must not be represented as a proven VIP interval.
-Caller supplies canonical rates and a qualified prospective panel boundary.
-"""
+(
+    'Pure reference model for cycle 0070; not a runtime settlement '
+    'entry point.\n\nInputs are verified, coverage-bounded ownership '
+    'and binding intervals.\nUnknown ownership must not be represented '
+    'as a proven VIP interval.\nCaller supplies canonical rates and a '
+    'qualified prospective panel boundary.\n'
+)
 
 from __future__ import annotations
 
@@ -42,7 +43,10 @@ class Interval:
 
 @dataclass(frozen=True)
 class WalletPeriod:
-    """Canonical normalized wallet address and a proven finite interval."""
+    (
+        'Canonical normalized wallet address and a proven finite '
+        'interval.'
+    )
 
     wallet: str
     interval: Interval
@@ -86,13 +90,15 @@ def verified_vip_intervals(
     ownership: Iterable[WalletPeriod],
     bindings_for_owner: Iterable[WalletPeriod],
 ) -> tuple[Interval, ...]:
-    """Account VIP-status history: OR over all eligible direct-owner wallets.
-
-    The intersection boundaries are actual verified binding/ownership
-    event times or the limits of qualified coverage. The union ensures
-    first eligible wallet opens the interval and loss of the last closes
-    it; overlap or an adjacent handoff never doubles the VIP increment.
-    """
+    (
+        'Account VIP-status history: OR over all eligible direct-owner '
+        'wallets.\n\n    The intersection boundaries are actual '
+        'verified binding/ownership\n    event times or the limits of '
+        'qualified coverage. The union ensures\n    first eligible '
+        'wallet opens the interval and loss of the last closes\n    '
+        'it; overlap or an adjacent handoff never doubles the VIP '
+        'increment.\n    '
+    )
     by_wallet: dict[str, list[Interval]] = defaultdict(list)
     for entry in bindings_for_owner:
         by_wallet[entry.wallet].append(entry.interval)
@@ -111,12 +117,14 @@ def verified_counted_vip_intervals(
     bindings_for_owner: Iterable[WalletPeriod],
     cutover_at: datetime | None,
 ) -> tuple[CountedVipPeriod, ...]:
-    """Unique NFT evidence per half-open time segment, never wallet count.
-
-    Before the prospective cutover retain the exact historical OR semantics.
-    Missing item identities prove at most one NFT; they do not add to known
-    unique item counts. The collection replay always supplies item addresses.
-    """
+    (
+        'Unique NFT evidence per half-open time segment, never wallet '
+        'count.\n\n    Before the prospective cutover retain the exact '
+        'historical OR semantics.\n    Missing item identities prove '
+        'at most one NFT; they do not add to known\n    unique item '
+        'counts. The collection replay always supplies item '
+        'addresses.\n    '
+    )
     ownership = tuple(ownership)
     bindings_for_owner = tuple(bindings_for_owner)
     union = verified_vip_intervals(ownership, bindings_for_owner)
@@ -214,12 +222,14 @@ def project_panel_delta(
     vip_rate: Decimal,
     remainder: int = 0,
 ) -> EnergyDelta:
-    """Prospective panel delta; do not pass an unqualified historical baseline.
-
-    Remainder is the fractional D8 numerator modulo one million. Carry it
-    across checkpoints instead of rounding each segment. The caller persists
-    it only at authorized financial boundaries; read projections do not write.
-    """
+    (
+        'Prospective panel delta; do not pass an unqualified '
+        'historical baseline.\n\n    Remainder is the fractional D8 '
+        'numerator modulo one million. Carry it\n    across '
+        'checkpoints instead of rounding each segment. The caller '
+        'persists\n    it only at authorized financial boundaries; '
+        'read projections do not write.\n    '
+    )
     for value in (start, expires_at, as_of):
         _require_aware(value)
     if (

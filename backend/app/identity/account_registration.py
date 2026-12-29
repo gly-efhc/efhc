@@ -85,7 +85,10 @@ def normalize_referral_start_param(value: str | None) -> str | None:
 
 
 def normalize_username(value: str | None) -> str | None:
-    """Canonical storage normalization for registration and profile edits."""
+    (
+        'Canonical storage normalization for registration and profile '
+        'edits.'
+    )
     if value is None:
         return None
     clean = str(value).strip()
@@ -97,7 +100,10 @@ def normalize_username(value: str | None) -> str | None:
 
 
 def require_registration_username(value: str | None) -> str:
-    """Require a nonempty display name before ordinary account creation."""
+    (
+        'Require a nonempty display name before ordinary account '
+        'creation.'
+    )
     clean = normalize_username(value)
     if clean is None:
         raise AccountRegistrationError("USERNAME_REQUIRED")
@@ -214,7 +220,8 @@ class AccountRegistrationService:
             if clean_referral is None:
                 raise AccountRegistrationError("invalid_code")
             # Direct registration consumers also follow the graph gate.
-            # Auth callers take this before provider resolution; a second
+            # Auth callers take this before provider resolution; a
+            # second
             # acquisition in the same transaction is harmless.
             from app.crud.referrals_crud import lock_referral_graph
 

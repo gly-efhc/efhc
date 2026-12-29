@@ -277,7 +277,8 @@ class AuthChallengeService:
         rate_limited = False
         async with self._session_factory() as session, session.begin():
             # Все выдачи данного provider/purpose сериализуются перед
-            # проверкой квот, чтобы конкурентные запросы не обходили предел.
+            # проверкой квот, чтобы конкурентные запросы не обходили
+            # предел.
             lock_key = (
                 f"auth_challenge:{provider.value}:{purpose_value}"
             )
