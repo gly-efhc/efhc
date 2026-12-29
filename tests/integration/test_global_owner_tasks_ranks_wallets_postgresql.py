@@ -546,3 +546,135 @@ async def test_telegram_membership_multiple_and_all_audiences_use_real_db_and_ba
     submissions = await list_task_submissions_admin(submissions_response, task_id=task_id, limit=50,
                                                     cursor=None, status_filter=None, db=db_session)
     assert submissions.items and submissions_response.headers.get("etag")
+
+
+@pytest.mark.asyncio
+async def test_website_redirect_attempt_is_one_time_and_not_website_view(
+    db_session: AsyncSession, integration_session_factory,
+) -> None:
+    from datetime import timedelta
+    from urllib.parse import urlencode
+
+    from app.identity.auth_runtime_services import AuthSessionService
+    from app.identity.task_visit_attempt import VISIT_AUDIENCE, create_jwt_token
+    from app.identity.types import GlobalId
+    from app.routes.tasks_routes import open_website_visit, redirect_website_visit
+    from app.services.tasks_service import moderate_submission_and_pay
+    from fastapi import Request
+
+    gid = await _seed_owner(db_session, tg_id=916443001, total_kwh="0")
+    other = await _seed_owner(db_session, tg_id=916443002, total_kwh="0")
+    await db_session.commit()
+    sessions = AuthSessionService(integration_session_factory)
+
+    async def context_for(owner):
+        identity = (await db_session.execute(text(
+            "SELECT id FROM efhc_core.user_identities WHERE global_id=:gid"
+        ), {"gid": owner})).scalar_one()
+        await db_session.rollback()
+        issued = await sessions.issue(global_id=GlobalId(owner), identity_id=int(identity), ttl=timedelta(hours=1))
+        return await sessions.authenticate(issued.token)
+
+    context = await context_for(gid)
+    foreign = await context_for(other)
+    target = "https://example.org/visit?q=1#section"
+    meta = {"template":{"id":"website_visit"}, "automatic":{"action":"visit","platform":"web","target_url":target}}
+    task = await admin_create_task(db_session, {
+        "code":"visit_fixture_redirect", "title":"Visit fixture", "kind":"visit",
+        "bonus_efhc":"0.02000000", "limit_per_user":1, "is_active":True, "meta":meta,
+    })
+    task_id = int(task["id"])
+
+    async def ticket_for(auth=context):
+        rows, _ = await list_user_tasks(db_session, global_id=auth.global_id.value,
+                                        after_id=task_id-1, limit=10, visit_context=auth)
+        row = next(r for r in rows if r["task_id"] == task_id)
+        return row["progress"]["website_visit"]["ticket"]
+
+    async def claim(ticket, owner=gid, auth=context):
+        return await claim_task_bonus(
+            db_session, global_id=owner, task_id=task_id,
+            idempotency_key=f"task-claim:G{owner:010d}:{task_id}",
+            website_ticket=ticket, visit_context=auth,
+        )
+
+    async def redirect(ticket):
+        body = urlencode({"ticket":ticket}).encode()
+        async def receive():
+            return {"type":"http.request","body":body,"more_body":False}
+        request = Request({"type":"http","method":"POST","path":"/api/tasks/visit/redirect",
+                           "headers":[(b"content-type",b"application/x-www-form-urlencoded")]}, receive)
+        return await redirect_website_visit(request, db=db_session)
+
+    async def state():
+        return (await db_session.execute(text("""
+            SELECT t.performed_count, count(s.id), coalesce(bool_or(s.paid),false)
+            FROM efhc_core.tasks t LEFT JOIN efhc_core.task_submissions s
+            ON s.task_id=t.id AND s.global_id=:gid WHERE t.id=:id GROUP BY t.performed_count
+        """), {"gid":gid,"id":task_id})).one()
+
+    first = await ticket_for()
+    assert await state() == (0,0,False)
+    landing = await open_website_visit()
+    assert landing.status_code == 200 and landing.headers["cache-control"] == "no-store"
+    assert b"location.hash" in landing.body and first.encode() not in landing.body
+    assert await state() == (0,0,False)
+    with pytest.raises(TasksError):
+        await claim(first)  # explicit claim without observed server redirect must never pay
+    await db_session.rollback()
+    with pytest.raises(TasksError):
+        await redirect("forged")
+    await db_session.rollback()
+    response = await redirect(first)
+    assert response.status_code == 303 and response.headers["location"] == target
+    assert response.headers["referrer-policy"] == "no-referrer"
+    assert await state() == (0,1,False)
+    with pytest.raises(TasksError):
+        await redirect(first)
+    await db_session.rollback()
+    with pytest.raises(TasksError):
+        await claim(first, owner=other, auth=foreign)
+    await db_session.rollback()
+
+    submission_id = (await db_session.execute(text(
+        "SELECT id FROM efhc_core.task_submissions WHERE task_id=:id AND global_id=:gid"
+    ), {"id":task_id,"gid":gid})).scalar_one()
+    with pytest.raises(ValueError, match="canonical owner claim"):
+        await moderate_submission_and_pay(db_session, submission_id=int(submission_id), approve=True,
+                                          moderator_global_id=other, idempotency_key="not-owner-claim")
+    await db_session.rollback()
+
+    second = await ticket_for()
+    assert second != first
+    assert (await redirect(second)).headers["location"] == target
+    with pytest.raises(TasksError):
+        await redirect(first)  # older consumed ticket cannot overwrite the newer evidence
+    await db_session.rollback()
+    with pytest.raises(TasksError):
+        await claim(first)
+    await db_session.rollback()
+    # Server configuration changed between the redirect and return; reissue, no credit.
+    meta2 = {**meta,"automatic":{**meta["automatic"],"target_url":"https://example.org/other"}}
+    await admin_update_task(db_session, task_id, {"meta":meta2})
+    with pytest.raises(TasksError):
+        await claim(second)
+    await db_session.rollback()
+    assert await state() == (0,1,False)
+    third = await ticket_for()
+    assert (await redirect(third)).headers["location"] == "https://example.org/other"
+    result = await claim(third)
+    assert result.ok and result.bonus_efhc == Decimal("0.02000000")
+    assert result.user_bonus_balance == Decimal("0.02000000")
+    assert (await claim(third)).detail == "already_paid"
+    assert await state() == (1,1,True)
+    assert await get_task_bonus_earned_total(db_session, global_id=gid) == Decimal("0.02000000")
+    with pytest.raises(TasksError):
+        await redirect(third)
+    await db_session.rollback()
+
+    # A signed attempt with an expired timestamp cannot redirect or credit.
+    expired = create_jwt_token("website_visit_redirect", expires_delta=timedelta(seconds=-1),
+                               extra={"aud":VISIT_AUDIENCE,"kind":"website_visit_redirect"})
+    with pytest.raises(TasksError):
+        await redirect(expired)
+    await db_session.rollback()

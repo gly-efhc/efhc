@@ -810,6 +810,8 @@ async def read_user_task_rows(
             Task.id.label("task_id"),
             Task.bonus_efhc.label("bonus_efhc"),
             Task.type.label("task_kind"),
+            Task.code.label("task_code"),
+            Task.limit_per_user.label("limit_per_user"),
             Task.meta.label("task_meta"),
             func.coalesce(AdDailyCounter.successful_views, 0).label("ad_daily_rewarded"),
             sub.id.label("id"),
@@ -880,6 +882,12 @@ async def read_user_task_rows(
         q = q.where(Task.id > int(after_id))
 
     return (await db.execute(q)).all()
+
+
+async def has_task_bonus_history(db: AsyncSession, *, global_id: int, task_code: str) -> bool:
+    return bool(await db.scalar(sa.select(sa.exists().where(
+        TaskBonusLog.global_id == int(global_id), TaskBonusLog.task_code == task_code,
+    ))))
 
 
 async def read_owner_submission_for_update(db: AsyncSession, *, task_id: int, global_id: int):

@@ -1,14 +1,20 @@
 from __future__ import annotations
 
+import base64
+import hashlib
 from typing import Any
+from urllib.parse import parse_qs
 
 from app.core.errors_core import EFHCError
 from app.core.logging_core import get_logger
 from app.deps import d8, get_db, make_etag
+from app.identity.auth_context import AuthContext
+from app.identity.auth_dependencies import require_auth_context
 from app.identity.nonfinancial_owner import NonFinancialReadOwner
 from app.identity.nonfinancial_read_dependency import (
     get_nonfinancial_read_owner,
 )
+from app.identity.task_visit_attempt import website_visit_failure
 from app.schemas.tasks_api_schemas import (
     ClaimIn,
     ClaimOut,
@@ -23,15 +29,18 @@ from app.services.tasks_service import (
     get_task_bonus_earned_total,
     list_tasks_catalog,
     list_user_tasks,
+    record_website_visit_redirect,
 )
 from app.utils.cursor_codec import decode_cursor, encode_cursor
 from fastapi import (
     APIRouter,
     Depends,
     HTTPException,
+    Request,
     Response,
     status,
 )
+from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger(__name__)
@@ -137,6 +146,7 @@ async def _build_user_tasks_page(
     cursor: str | None,
     limit: int,
     db: AsyncSession,
+    visit_context: AuthContext | None = None,
 ) -> UserTasksPage:
     limit = _clamp_limit(limit)
     after_id = _decode_after_id(cursor)
@@ -147,6 +157,7 @@ async def _build_user_tasks_page(
             global_id=owner.global_id,
             after_id=after_id,
             limit=limit,
+            visit_context=visit_context,
         )
     except Exception as exc:
         logger.warning(
@@ -216,6 +227,7 @@ async def _claim_for_user(
     payload: ClaimIn,
     db: AsyncSession,
     idempotency_key: str,
+    visit_context: AuthContext | None = None,
 ) -> ClaimOut:
     if not idempotency_key or not idempotency_key.strip():
         raise HTTPException(
@@ -232,6 +244,8 @@ async def _claim_for_user(
             global_id=owner.global_id,
             task_id=int(payload.task_id),
             idempotency_key=idempotency_key.strip(),
+            website_ticket=payload.website_ticket,
+            visit_context=visit_context,
         )
     except (EFHCError, HTTPException):
         raise
@@ -291,6 +305,7 @@ async def get_my_tasks(
     owner: NonFinancialReadOwner = Depends(
         get_nonfinancial_read_owner
     ),
+    context: AuthContext = Depends(require_auth_context),
 ) -> UserTasksPage:
     return await _build_user_tasks_page(
         response=response,
@@ -298,7 +313,64 @@ async def get_my_tasks(
         cursor=cursor,
         limit=limit,
         db=db,
+        visit_context=context,
     )
+
+
+# The capability is in the URL fragment, never in access-log paths or Referer.
+# GET alone renders a no-write landing page; only its scoped POST issues a 303.
+_VISIT_OPEN_SCRIPT = """
+(() => {
+  const ticket = location.hash.slice(1);
+  history.replaceState(null, "", location.pathname);
+  if (!/^[A-Za-z0-9_.-]{1,2048}$/.test(ticket)) return;
+  const form = document.createElement("form");
+  form.method = "post";
+  form.action = "./redirect";
+  const field = document.createElement("input");
+  field.type = "hidden";
+  field.name = "ticket";
+  field.value = ticket;
+  form.appendChild(field);
+  document.body.appendChild(form);
+  form.submit();
+})();
+""".strip()
+_VISIT_OPEN_SCRIPT_HASH = base64.b64encode(hashlib.sha256(_VISIT_OPEN_SCRIPT.encode()).digest()).decode()
+_VISIT_REDIRECT_HEADERS = {"Cache-Control": "no-store", "Referrer-Policy": "no-referrer"}
+
+
+@router.get("/visit/open", response_class=HTMLResponse)
+async def open_website_visit() -> HTMLResponse:
+    return HTMLResponse(
+        "<!doctype html><meta charset=utf-8><title>EFHC</title>"
+        "<p>EFHC</p><script>" + _VISIT_OPEN_SCRIPT + "</script>",
+        headers={
+            **_VISIT_REDIRECT_HEADERS,
+            "Content-Security-Policy": (
+                "default-src 'none'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; "
+                f"script-src 'sha256-{_VISIT_OPEN_SCRIPT_HASH}'; form-action 'self' https: http:"
+            ),
+        },
+    )
+
+
+@router.post("/visit/redirect", response_class=RedirectResponse, status_code=303)
+async def redirect_website_visit(request: Request, db: AsyncSession = Depends(get_db)) -> RedirectResponse:
+    # The browser POST has no authority over reward, owner, task or target.
+    # The short-lived signed ticket is the only input; GET/preload never pays.
+    raw = await request.body()
+    if len(raw) > 4096 or request.headers.get("content-type", "").split(";", 1)[0].strip() != "application/x-www-form-urlencoded":
+        raise website_visit_failure()
+    try:
+        fields = parse_qs(raw.decode("ascii"), strict_parsing=True, max_num_fields=1)
+        values = fields.get("ticket", [])
+        if len(values) != 1:
+            raise ValueError
+    except (UnicodeDecodeError, ValueError):
+        raise website_visit_failure() from None
+    target = await record_website_visit_redirect(db, ticket=values[0])
+    return RedirectResponse(target, status_code=303, headers=_VISIT_REDIRECT_HEADERS)
 
 
 @router.post(
@@ -310,6 +382,7 @@ async def post_claim_my_task(
     payload: ClaimIn,
     db: AsyncSession = Depends(get_db),
     owner: NonFinancialReadOwner = Depends(get_nonfinancial_read_owner),
+    context: AuthContext = Depends(require_auth_context),
 ) -> ClaimOut:
     claim_ik = (
         f"task-claim:G{int(owner.global_id):010d}:"
@@ -320,4 +393,5 @@ async def post_claim_my_task(
         payload=payload,
         db=db,
         idempotency_key=claim_ik,
+        visit_context=context,
     )
