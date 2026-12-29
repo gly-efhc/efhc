@@ -123,7 +123,7 @@ async def _zero_window(reader, admitted, *, provider: str, network: str, owner: 
                        master: str, wallet: str, master_hash: str, master_lt: int,
                        lower: _Block, upper: _Block, shard_tip: _Block, start: int,
                        end: int) -> dict[str, Any]:
-    blocks = []
+    blocks: list[dict[str, Any]] = []
     seen: set[bytes] = set()
     seqno, latest_utime = shard_tip.seqno, shard_tip.utime
     for _ in range(_MAX_SHARD_BLOCKS):

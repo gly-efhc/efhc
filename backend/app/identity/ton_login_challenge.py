@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime, timedelta
-from typing import Final, Protocol
+from typing import Final, Literal, Protocol
 from urllib.parse import urlsplit
 from uuid import UUID
 
@@ -22,7 +22,7 @@ from app.identity.auth_runtime_storage_contract import (
     AUTH_DOMAIN_MAX_LENGTH,
 )
 
-TON_LOGIN_PURPOSE: Final[str] = "ton.login"
+TON_LOGIN_PURPOSE: Final[Literal["ton.login"]] = "ton.login"
 TON_LOGIN_CHALLENGE_TTL: Final[timedelta] = timedelta(minutes=10)
 TON_LOGIN_CANONICAL_FORMAT: Final[str] = (
     "<workchain>:<64 lowercase hex account_id>"

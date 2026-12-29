@@ -103,7 +103,7 @@ async def qualified_item_periods(
 
     indexed = {event.tx_hash: event for event in events
                if a.tx_lt < event.tx_lt <= b.tx_lt}
-    chain = []
+    chain: list[Transfer] = []
     digest, lt = b.tx_hash, b.tx_lt
     previous_time = b.block_time
     while (digest, lt) != (a.tx_hash, a.tx_lt):

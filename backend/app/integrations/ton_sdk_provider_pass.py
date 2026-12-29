@@ -254,7 +254,7 @@ async def run_provider_pass(
                     hashes.extend(item["jetton_path"][key] for key in (
                         "sender_tx", "receiver_tx", "notification_tx")
                         if item["jetton_path"][key] is not None)
-                path_finality = {}
+                path_finality: dict[str, int] = {}
                 item["path_finality"] = path_finality
                 from app.integrations.ton_sdk_evidence import hash_bytes
                 head = masterchain_head_seqno(provider, result.masterchain or {}, network=network)
@@ -1024,7 +1024,8 @@ async def _collect_window_evidence(reader, result: ProviderPass, *, network: str
         comparison = dict(**args, chain_rows=rows, membership=membership,
                           scan=result.scans[cap], resumed=False)
         if cap == "native":
-            matched, unresolved = compare_native_account_window(**comparison), ()
+            matched = compare_native_account_window(**comparison)
+            unresolved: tuple[str, ...] = ()
         else:
             compared = compare_jetton_account_window(
                 **comparison, owner=wallet, master=masters[asset],

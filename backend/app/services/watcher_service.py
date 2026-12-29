@@ -1686,7 +1686,7 @@ async def _annotate_sdk_historical_identity(db: AsyncSession, observations: list
         aliases = historical_hash_candidates(obs.source_hash, item.get("jetton_path"))
         all_aliases.update(aliases)
         candidates.append((item, aliases))
-    found = []
+    found: list[tuple[str, str]] = []
     values = sorted(all_aliases)
     for offset in range(0, len(values), 256):
         rows = await crud.read_historical_ton_hashes(db, values[offset:offset+256])
@@ -1783,7 +1783,7 @@ def _sdk_row_matches_accounted(item: dict, stored: dict, *, runtime: bool = Fals
 
 async def _annotate_sdk_accounted_rows(db: AsyncSession, observations: list[dict], *, runtime: bool = False) -> None:
     """Qualification readback from the existing financial contour only."""
-    keys = set()
+    keys: set[str] = set()
     for item in observations:
         diag = item.get("historical_identity") or {}
         if diag.get("status") == "historical_key_found_requires_equivalence":
@@ -1818,7 +1818,7 @@ def _annotate_sdk_linked_protocol_rows(result) -> None:
         hash_bytes,
     )
 
-    linked = {}
+    linked: dict[str, list[dict[str, Any]]] = {}
     for item in result.observations:
         obs, path = item.get("observation"), item.get("jetton_path")
         if (item.get("capability") != "jetton" or obs is None
@@ -1966,8 +1966,8 @@ async def _annotate_sdk_paid_outgoing(db, result, *, wallet: str, master: str) -
     )
 
     wallet, master = canonicalize_ton_address(wallet), canonicalize_ton_address(master)
-    accepted = {}
-    conflicts = set()
+    accepted: dict[int, tuple[dict[str, Any], str, str]] = {}
+    conflicts: set[int] = set()
     for item in result.observations:
         if (item.get("capability") != "jetton" or item.get("transfer_direction") != "outgoing"
                 or item.get("asset") != "EFHC" or item.get("block_membership") is not True):
@@ -2049,7 +2049,7 @@ def _annotate_sdk_linked_outgoing_commands(result, *, wallet: str) -> None:
     from app.integrations.ton_sdk_pagination import unsigned_int
 
     wallet = canonicalize_ton_address(wallet)
-    linked = {}
+    linked: dict[str, tuple[str, dict[str, Any]] | None] = {}
     for item in result.observations:
         sender = _sdk_outgoing_disposition_identity(item)
         if sender is None:
@@ -2087,7 +2087,10 @@ def _annotate_sdk_linked_outgoing_commands(result, *, wallet: str) -> None:
             senders = []
             for msg in verified:
                 key = msg["message_hash"]
-                sender, inbound = linked[key]
+                link = linked.get(key)
+                if link is None:
+                    raise ValueError("missing or ambiguous outgoing command link")
+                sender, inbound = link
                 if (_address(inbound["destination"]) != msg["destination"]
                         or unsigned_int(inbound["value"]) != msg["atomic"]
                         or unsigned_int(inbound["created_lt"]) != msg["created_lt"]

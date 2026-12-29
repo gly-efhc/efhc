@@ -49,6 +49,7 @@ from app.domain.finance.efhc_amounts import (
     EFHC_DECIMALS as EFHC_DECIMALS,
 )
 from app.identity.api_contract import PydanticGlobalId
+from app.identity.types import global_id_from_database
 from app.services.transactions_service import (
     IdempotencyPayloadConflictError,
     burn_bank_efhc_nocommit,
@@ -817,7 +818,7 @@ class BankService:
             }
 
         rollback_req = BankUserTransferRequest(
-            global_id=f"{owner_global_id:010d}",
+            global_id=global_id_from_database(owner_global_id),
             amount=amount,
             direction=reverse_direction,
             balance_type=canonical_balance_type,

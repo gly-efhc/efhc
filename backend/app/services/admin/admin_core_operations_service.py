@@ -7,6 +7,7 @@ from typing import Any
 from app.core.logging_core import get_logger
 from app.crud.admin import admin_core_read_crud as crud
 from app.deps import AuthContext, d8
+from app.identity.types import global_id_from_database
 from app.schemas.admin.admin_core_api_schemas import (
     AdminEfhcDepositIn,
     AdminEfhcDepositOut,
@@ -57,7 +58,7 @@ async def transfer(db: AsyncSession, *, payload: AdminTransferIn, auth: AuthCont
     try:
         admin = RBAC.admin_from_auth_context(auth)
         req = BankUserTransferRequest(
-            global_id=f"{global_id:010d}",
+            global_id=global_id_from_database(global_id),
             amount=amount_q8,
             direction=payload.direction,
             balance_type=(

@@ -28,6 +28,7 @@ from app.deps import (
     require_admin_write,
     require_idempotency_key_header_only,
 )
+from app.identity.types import global_id_from_database
 from app.schemas.admin.admin_core_api_schemas import (
     AdminAccessOut,
     AdminEfhcDepositIn,
@@ -85,7 +86,7 @@ async def admin_access(
 
     via_nft = str(getattr(auth, "auth_source", "")) == "admin_nft_id"
     return AdminAccessOut(
-        global_id=f"{int(auth.global_id):010d}",
+        global_id=global_id_from_database(int(auth.global_id)),
         role=str(auth.role),
         access_method="admin_nft" if via_nft else "assigned_admin",
         access_method_label=(

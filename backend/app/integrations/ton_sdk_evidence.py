@@ -75,6 +75,8 @@ def jetton_observation(
     else:
         raise ValueError("unsupported provider")
     raw_hash = row.get("transaction_hash")
+    if not isinstance(raw_hash, str):
+        raise ValueError("missing transaction hash")
     identity = hash_bytes(raw_hash)
     amount, timestamp = unsigned_int(row.get("amount")), unsigned_int(utime)
     logical_time = unsigned_int(lt)
@@ -248,6 +250,8 @@ def native_observation(
     if amount == 0 or timestamp == 0 or lt == 0:
         raise ValueError("invalid native amount, time or LT")
     raw_hash = row.get("hash")
+    if not isinstance(raw_hash, str):
+        raise ValueError("missing transaction hash")
     return NativeObservation(
         provider=provider, source_hash=raw_hash, hash_binary=hash_bytes(raw_hash),
         message_hash=hash_bytes(message.get("hash")),
@@ -320,9 +324,10 @@ def decoded_native_memo(
         field = "comment"
     else:
         raise ValueError("unsupported provider")
-    if not isinstance(body, dict) or not isinstance(body.get(field), str):
+    value = body.get(field) if isinstance(body, dict) else None
+    if not isinstance(value, str):
         raise ValueError("invalid decoded text comment")
-    return body[field]
+    return value
 
 
 def trace_transactions(
@@ -433,7 +438,7 @@ def account_chain_window(
     expected_hash, expected_lt = hash_bytes(anchor_hash), anchor_lt
     seen = set()
     previous_time = snapshot_utime
-    in_window = []
+    in_window: list[bytes] = []
     for index, row in enumerate(rows):
         if not isinstance(row, dict):
             raise ValueError("invalid account chain row")
@@ -602,7 +607,7 @@ def jetton_notification_link(
         raise ValueError("Jetton history/trace LT conflict")
     if unsigned_int(origin_tx.get("utime" if provider == "tonapi" else "now")) != obs.utime:
         raise ValueError("Jetton history/trace time conflict")
-    matches = []
+    matches: list[dict[str, Any]] = []
     for recv_id, recv in found.items():
         if _address(recv.get("account")) != receiver_wallet:
             continue
