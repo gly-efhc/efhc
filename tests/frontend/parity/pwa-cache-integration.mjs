@@ -1524,12 +1524,37 @@ try {
     assert.ok(htmlRoutes.length >= 41,"all 41 approved Next routes are required, not just six smoke pages");
     assert.ok(!htmlRoutes.some(route => /\/(?:404|500)\/(?:index\.html)?$/.test(route)),
       "retired technical error routes must not reappear in the cached page set");
+    const legacyShopTargets = new Map([
+      [new URL("browser-shop/",base).pathname,new URL("shop/",base).pathname],
+      [new URL("browser-shop/profile/",base).pathname,new URL("shop/profile/",base).pathname],
+      [new URL("browser-shop/orders/",base).pathname,new URL("shop/orders/",base).pathname],
+    ]);
+    const verifiedAliases = new Set();
     await context.setOffline(true);
     try {
       for (const html of htmlRoutes) {
         const destination = html.endsWith("/index.html") ? html.slice(0,-"index.html".length) : html;
-        await page.goto(new URL(destination,origin).href,{waitUntil:"domcontentloaded",timeout:25000});
+        const requested = new URL(destination,origin);
+        const aliasTarget = legacyShopTargets.get(requested.pathname);
+        let canonical = null;
+        if (aliasTarget) {
+          // The legacy static page intentionally redirects after hydration.
+          // Prove the actual offline destination and opaque query/hash
+          // preservation without presenting any real handoff credential.
+          requested.searchParams.set("offline_alias","compatibility");
+          requested.hash = "offline-alias";
+          canonical = new URL(aliasTarget,origin);
+          canonical.search = requested.search;
+          canonical.hash = requested.hash;
+        }
+        await page.goto(requested.href,{waitUntil:"domcontentloaded",timeout:25000});
+        if (canonical) {
+          // React's location.replace destroys the previous document context.
+          // Do not evaluate the redirect document or accept an arbitrary URL.
+          await page.waitForURL(canonical.href,{waitUntil:"domcontentloaded",timeout:25000});
+        }
         const view = await page.evaluate(() => ({
+          href:location.href,
           controlled:Boolean(navigator.serviceWorker.controller),
           reactRoot:Boolean(document.querySelector("#__next")),
           bodySize:document.body.innerText.length,
@@ -1537,8 +1562,15 @@ try {
         }));
         assert.ok(view.controlled && view.reactRoot && view.bodySize>10 && !view.fallback,
           "offline route shell failed: "+JSON.stringify({destination,view}));
+        if (canonical) {
+          assert.equal(view.href,canonical.href,"offline legacy Shop redirect must preserve the exact canonical URL");
+          verifiedAliases.add(requested.pathname);
+          console.log("PWA_OFFLINE_SHOP_ALIAS_OK "+requested.pathname+" -> "+canonical.pathname);
+        }
       }
     } finally { await context.setOffline(false); }
+    assert.deepEqual([...verifiedAliases].sort(),[...legacyShopTargets.keys()].sort(),
+      "every exported temporary Shop compatibility alias must redirect to its canonical cached document");
     console.log("PWA_ALL_EXPORTED_ROUTES_OK "+htmlRoutes.length);
     results.push({name:"all_exported_routes_inventory",status:"INFO",count:htmlRoutes.length});
   });
