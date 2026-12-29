@@ -31,6 +31,7 @@ from app.standards.finance_rules import SpendBreakdown
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from .admin_logging import AdminLogger
+from .admin_panel_origin import load_admin_panel_origins, panel_lifecycle_eligible
 from .admin_notifications import AdminNotifier
 from .admin_rbac import AdminUser
 
@@ -221,14 +222,6 @@ async def _lock_user_state(db: AsyncSession, global_id: int) -> dict[str, Any]:
     }
 
 
-def _active_until(panel: Panel, now: datetime) -> bool:
-    return bool(
-        panel.is_active
-        and panel.expires_at is not None
-        and panel.expires_at > now
-    )
-
-
 async def _count_active_operational_panels(
     db: AsyncSession,
     *,
@@ -272,6 +265,8 @@ async def protectively_deactivate_panel_nocommit(
     if int(panel.global_id) != int(owner_row):
         raise PanelProtectiveError("ADMIN_PANEL_OWNER_CHANGED", status_code=422)
     meta = _meta_dict(panel.meta)
+    if int(panel.id) not in await load_admin_panel_origins(db, [panel]):
+        raise PanelProtectiveError("ADMIN_PANEL_ORIGIN_FORBIDDEN", status_code=403)
     if _event_replay(meta, op="protective_deactivate", idempotency_key=idem):
         return ProtectivePanelResult(
             panel_id=int(panel.id),
@@ -281,7 +276,7 @@ async def protectively_deactivate_panel_nocommit(
         )
     if _is_dead(meta):
         raise PanelProtectiveError("ADMIN_PANEL_ALREADY_DEAD")
-    if not _active_until(panel, now):
+    if not panel_lifecycle_eligible(panel, activate=False, now=now):
         raise PanelProtectiveError("ADMIN_PANEL_NOT_ACTIVE")
 
     user_state = await _lock_user_state(db, int(panel.global_id))
@@ -469,6 +464,8 @@ async def reactivate_dead_panel_nocommit(
     if int(panel.global_id) != int(owner_row):
         raise PanelProtectiveError("ADMIN_PANEL_OWNER_CHANGED", status_code=422)
     meta = _meta_dict(panel.meta)
+    if int(panel.id) not in await load_admin_panel_origins(db, [panel]):
+        raise PanelProtectiveError("ADMIN_PANEL_ORIGIN_FORBIDDEN", status_code=403)
     if _event_replay(meta, op="reactivate_dead", idempotency_key=idem):
         return ProtectivePanelResult(
             panel_id=int(panel.id),
@@ -478,6 +475,8 @@ async def reactivate_dead_panel_nocommit(
         )
     if not _is_dead(meta):
         raise PanelProtectiveError("ADMIN_PANEL_NOT_DEAD")
+    if not panel_lifecycle_eligible(panel, activate=True):
+        raise PanelProtectiveError("ADMIN_PANEL_REACTIVATION_NOT_ELIGIBLE", status_code=409)
 
     now = utcnow()
     active_count = await _count_active_operational_panels(

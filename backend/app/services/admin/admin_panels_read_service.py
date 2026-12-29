@@ -8,6 +8,7 @@ from app.crud.admin import admin_panels_read_crud as crud
 from app.deps import d8
 from app.lib.time import utcnow
 from app.models.panels_models import Panel
+from app.services.admin.admin_panel_origin import load_admin_panel_origins, panel_lifecycle_eligible
 from app.schemas.admin.admin_panels_api_schemas import (
     PanelItem,
     PanelsOut,
@@ -26,7 +27,7 @@ def _iso(dt: Any) -> str | None:
     return str(dt)
 
 
-def _panel_item(panel: Panel) -> PanelItem:
+def _panel_item(panel: Panel, *, admin_origin: bool) -> PanelItem:
     meta = dict(panel.meta or {})
     is_dead = meta.get("protectively_voided") is True
     now = utcnow() if panel.expires_at is not None else None
@@ -54,6 +55,8 @@ def _panel_item(panel: Panel) -> PanelItem:
         ),
         generated_kwh=format_decimal_str(d8(panel.generated_kwh or 0)),
         protectively_voided=is_dead,
+        protectively_voided_at=_iso(meta.get("protectively_voided_at")) if is_dead else None,
+        protective_lifecycle_allowed=admin_origin and panel_lifecycle_eligible(panel, activate=is_dead),
         remaining_seconds=remaining_seconds,
     )
 
@@ -65,18 +68,28 @@ async def list_panels(db: AsyncSession, *, global_id: str | None, is_active: boo
         rows = rows[:limit]
         next_cursor = encode_cursor({"id": int(rows[-1].id)})
 
+    admin_origins = await load_admin_panel_origins(db, list(rows))
     return PanelsOut(
         ok=True,
-        items=[_panel_item(panel) for panel in rows],
+        items=[
+            _panel_item(panel, admin_origin=int(panel.id) in admin_origins)
+            for panel in rows
+        ],
         next_cursor=next_cursor,
     )
 
 
 async def get_panel_by_public_id(db: AsyncSession, *, panel_id: str) -> PanelItem | None:
     panel = await crud.find_by_public_id(db, panel_id=panel_id)
-    return None if panel is None else _panel_item(panel)
+    if panel is None:
+        return None
+    admin_origins = await load_admin_panel_origins(db, [panel])
+    return _panel_item(panel, admin_origin=int(panel.id) in admin_origins)
 
 
 async def get_panel_by_internal_id(db: AsyncSession, *, panel_id: int) -> PanelItem | None:
     panel = await crud.find_by_internal_id(db, panel_id=panel_id)
-    return None if panel is None else _panel_item(panel)
+    if panel is None:
+        return None
+    admin_origins = await load_admin_panel_origins(db, [panel])
+    return _panel_item(panel, admin_origin=int(panel.id) in admin_origins)

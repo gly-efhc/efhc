@@ -1,3 +1,4 @@
+import styles from "../../styles/admin-panel-card.module.css";
 import { AdminThemedSelect } from "../../components/admin/AdminThemedSelect";
 import React, { FormEvent, useEffect, useRef, useState } from "react";
 import { AdminDecimalText } from "../../components/admin/AdminDecimalText";
@@ -41,6 +42,7 @@ type PanelItem = {
   state?: string | null;
   meta?: PanelMeta | null;
   protectively_voided?: boolean | null;
+  protective_lifecycle_allowed?: boolean;
   protectively_voided_at?: string | null;
   lifecycle_reason_supported?: boolean;
   created_at?: string | null;
@@ -109,21 +111,22 @@ function AdminPanelCard(props: {
   const publicLabel = panelPublicId(panel);
   const dead = isProtectivelyVoided(panel);
   const active = panel.is_active && !dead;
+  const lifecycleAllowed = panel.protective_lifecycle_allowed === true;
   const activatedIso = panel.activated_at ?? panel.created_at ?? null;
   const deactivatedIso = dead
     ? panel.protectively_voided_at ?? panel.archived_at ?? null
     : panel.archived_at ?? panel.expires_at ?? null;
   return (
     <article
-      className={`efhc-admin-panel-row-v188 efhc-admin-panel-search-card-v170 ${dead ? "efhc-admin-panel-dead-v183" : ""}`}
+      className={`${styles.tile} efhc-admin-panel-row-v188 efhc-admin-panel-search-card-v170 ${dead ? "efhc-admin-panel-dead-v183" : ""}`}
       data-admin-panel-search-card={String(panel.id)}
       data-panel-card={dead ? "dead" : active ? "active" : "archive"}
       data-panel-protective-deactivation="owner-contract-v1"
     >
-      <div className="efhc-admin-panel-row-v188_head" data-panel-card-field="panel-id">
+      <div className={styles.head} data-panel-card-field="panel-id">
         <div className="min-w-0">
-          <strong className="tabular-nums" data-notification={publicLabel !== panel.public_id || undefined}>{publicLabel}</strong>
-          <span>Global ID {adminGlobalIdValue(panel.global_id)}</span>
+          <strong className={`${styles.identity} tabular-nums`} data-notification={publicLabel !== panel.public_id || undefined}>{publicLabel}</strong>
+          <span className={styles.caption}>Global ID {adminGlobalIdValue(panel.global_id)}</span>
         </div>
         {dead ? (
           <span className="efhc-admin-panel-dead-status-v183" data-panel-state="dead">Мёртвая</span>
@@ -140,21 +143,23 @@ function AdminPanelCard(props: {
         )}
       </div>
 
-      <div className="efhc-admin-panel-row-v188_metrics" data-panel-card-contract="date-countdown">
-        <div className="efhc-admin-panel-row-v188_metric" data-panel-card-field="activated-at">
-          <span>Активация</span>
+      <div className={styles.group} data-panel-card-field="date-range">
+        <div className={styles.metric} data-panel-card-field="activated-at">
+          <span className={styles.caption}>Активация</span>
           <strong className="tabular-nums">{formatUtcMinute(activatedIso)}</strong>
         </div>
-        <div className="efhc-admin-panel-row-v188_metric" data-panel-card-field="deactivated-at">
-          <span>{dead ? "Защитно деактивирована" : "Деактивация / срок"}</span>
+        <div className={styles.metric} data-panel-card-field="deactivated-at">
+          <span className={styles.caption}>{dead ? "Защитно деактивирована" : "Деактивация / срок"}</span>
           <strong className="tabular-nums">{formatUtcMinute(deactivatedIso)}</strong>
         </div>
-        <div className="efhc-admin-panel-row-v188_metric" data-panel-card-field="generated-kwh">
-          <span>Сгенерировано</span>
+      </div>
+      <div className={styles.group} data-panel-card-contract="date-countdown">
+        <div className={styles.metric} data-panel-card-field="generated-kwh">
+          <span className={styles.caption}>Сгенерировано</span>
           <strong className="tabular-nums"><AdminDecimalText value={format8(panel.generated_kwh)} /> kWh</strong>
         </div>
-        <div className="efhc-admin-panel-row-v188_metric" data-panel-card-field="remaining-countdown">
-          <span>Осталось</span>
+        <div className={styles.metric} data-panel-card-field="remaining-countdown">
+          <span className={styles.caption}>Осталось</span>
           <strong className="efhc-panel-countdown-live tabular-nums">
             {active ? formatRemaining(panel.remaining_seconds) : formatRemaining(0)}
           </strong>
@@ -162,19 +167,17 @@ function AdminPanelCard(props: {
       </div>
 
 
-      <div className="efhc-admin-panel-search-card-v170_action">
+      {lifecycleAllowed && (active || dead) ? <div className="efhc-admin-panel-search-card-v170_action">
         {active ? (
           <Button variant="secondary" className="efhc-admin-panel-deactivate-v170" disabled={props.busy || publicLabel !== panel.public_id} onClick={() => props.onDeactivate(panel)}>
             {props.busy ? "Деактивация…" : "Защитно деактивировать"}
           </Button>
-        ) : dead ? (
+        ) : (
           <Button variant="secondary" className="efhc-admin-panel-reactivate-v183" disabled={props.busy || publicLabel !== panel.public_id} onClick={() => props.onReactivate(panel)}>
             {props.busy ? "Активация…" : "Повторно активировать"}
           </Button>
-        ) : (
-          <span className="text-xs efhc-text-muted2">Архивная панель</span>
         )}
-      </div>
+      </div> : null}
     </article>
   );
 }
@@ -291,7 +294,7 @@ export default function AdminPanelsPage() {
   }
 
   function openPanelDecision(panel: PanelItem, activate: boolean) {
-    if (operationLock.current || searchLoading) return;
+    if (operationLock.current || searchLoading || panel.protective_lifecycle_allowed !== true) return;
     const publicId = panelPublicId(panel);
     if (publicId !== panel.public_id || !/^PNL-\d{8}$/.test(publicId)) return;
     const path = (activate ? ADMIN_PANELS_PANEL_ID_ACTIVATE_PATH : ADMIN_PANELS_PANEL_ID_DEACTIVATE_PATH)
@@ -304,6 +307,7 @@ export default function AdminPanelsPage() {
   async function changePanelLifecycle() {
     if (!decision || operationLock.current || searchLoading) return;
     const { panel, activate } = decision;
+    if (panel.protective_lifecycle_allowed !== true) return;
     const panelId = String(panel.id);
     const actionPath = (activate ? ADMIN_PANELS_PANEL_ID_ACTIVATE_PATH : ADMIN_PANELS_PANEL_ID_DEACTIVATE_PATH)
       .replace("{panel_id}", panelId);

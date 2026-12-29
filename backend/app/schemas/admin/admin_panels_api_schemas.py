@@ -24,6 +24,8 @@ class PanelItem(PanelPublicIdMixin):
     base_gen_per_sec: str
     generated_kwh: str
     protectively_voided: bool = False
+    protectively_voided_at: str | None = None
+    protective_lifecycle_allowed: bool = False
     lifecycle_reason_supported: bool = True
     remaining_seconds: int | None = None
 

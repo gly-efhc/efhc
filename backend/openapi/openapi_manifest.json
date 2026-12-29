@@ -7,5 +7,5 @@
   "operation_count": 191,
   "schema_count": 188,
   "runtime_live_export": "not_claimed_in_this_environment",
-  "note": "Static snapshot updated additively for Shop canonical paths and the source-derived website visit routes. Live FastAPI proof is separate."
+  "note": "Static snapshot updated additively for Shop canonical paths and the source-derived website visit routes. Admin Panels read capability and protected-deactivation timestamp added from source. Live FastAPI proof is separate."
 }

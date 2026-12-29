@@ -9577,6 +9577,22 @@
             "title": "Protectively Voided",
             "default": false
           },
+          "protectively_voided_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Protectively Voided At"
+          },
+          "protective_lifecycle_allowed": {
+            "type": "boolean",
+            "title": "Protective Lifecycle Allowed",
+            "default": false
+          },
           "remaining_seconds": {
             "anyOf": [
               {

@@ -4,7 +4,7 @@ from datetime import datetime
 from typing import Any
 
 from app.models.panels_models import Panel, panel_is_operational_clause
-from sqlalchemy import func, select, text
+from sqlalchemy import bindparam, func, select, text
 from sqlalchemy.engine import Result
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -20,6 +20,14 @@ async def read_legacy_activation_metadata(db: AsyncSession, params: dict[str, An
              ORDER BY id DESC
             """
         ), params)
+
+
+async def read_initial_activation_metadata(db: AsyncSession, owner_ids: list[int]):
+    return await db.execute(text(
+        "SELECT global_id, meta FROM efhc_core.efhc_transfers_log "
+        "WHERE global_id IN :owner_ids AND reason = 'panel_activation' "
+        "AND meta IS NOT NULL"
+    ).bindparams(bindparam("owner_ids", expanding=True)), {"owner_ids": owner_ids})
 
 
 async def lock_panel(db: AsyncSession, panel_id: int) -> Result[Panel]:
