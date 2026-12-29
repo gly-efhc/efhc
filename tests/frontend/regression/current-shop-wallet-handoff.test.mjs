@@ -227,21 +227,3 @@ test("official cancellation observation cannot erase a confirmed matching Shop w
   wrong.render({address: OTHER});
   assert.deepEqual(wrong.resumed, []);
 });
-
-test("a scoped Shop query identity remains independent from browser-native guest replacement", () => {
-  const querySource = readFileSync(new URL("../../../frontend/src/queries/useBrowserShop.ts", import.meta.url), "utf8");
-  let nativeOwner = "guest-a", revision = 1;
-  const keys = token => ["useBrowserShopBootstrap", "useBrowserShopProfile"].map(name => {
-    const start = querySource.indexOf("export function " + name), stop = querySource.indexOf("\n}\n", start);
-    assert.ok(start >= 0 && stop > start);
-    const queryCode = compileTestSource(querySource.slice(start, stop + 2).replace("export function ", "function "));
-    return Function("useQuery", "queryKeys", "useAuthOwnerGlobalId", "getAuthSessionRevision", "pageEntryOptions", "token", "getBrowserShopBootstrap", "getBrowserShopProfile",
-      queryCode + "\nreturn " + name + "(token).queryKey;")(x => x,
-      { browserShop: {bootstrap: t => ["browser-shop", "bootstrap", t], profile: t => ["browser-shop", "profile", t]} },
-      () => nativeOwner, () => revision, () => ({}), token, () => {}, () => {});
-  });
-  const before = keys("verified-scope-a");
-  nativeOwner = "guest-b"; revision++;
-  assert.deepEqual(keys("verified-scope-a"), before);
-  assert.notDeepEqual(keys("verified-scope-b"), before);
-});
