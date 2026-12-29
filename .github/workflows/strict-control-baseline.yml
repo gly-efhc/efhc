@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          ref: 29c86439152bde84f2ef36d557a6746b01a869c3
+          ref: ff724ebfb48c4176d4915521dc31936d0190e583
           persist-credentials: false
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
         with:
@@ -235,6 +235,28 @@ jobs:
                   'before_sha256':hashlib.sha256(src.encode('utf-8')).hexdigest(),
                   'candidate_sha256':hashlib.sha256(result.encode('utf-8')).hexdigest(),
               })
+          
+          
+          # Safe targeted correction of redundant parentheses exposed by adjacent literals.
+          # Recompute exact AST and directive identity after Ruff's safe fix.
+          for r in records:
+              if r['status'] != 'candidate':
+                  continue
+              path = r['path']
+              target = candidate/path
+              before = (repo/path).read_text(encoding='utf-8')
+              completed = subprocess.run([
+                  'ruff', 'check', '--config', str(repo/'pyproject.toml'),
+                  '--select', 'UP034', '--fix-only', str(target)
+              ], capture_output=True, text=True)
+              if completed.returncode not in (0,1):
+                  raise RuntimeError(completed.stderr)
+              modified = target.read_text(encoding='utf-8')
+              if file_shape(before)!=file_shape(modified) or pragma_tokens(before)!=pragma_tokens(modified):
+                  r['status']='ast_or_directive_mismatch'
+                  target.unlink()
+                  continue
+              r['candidate_sha256']=hashlib.sha256(modified.encode('utf-8')).hexdigest()
           
           candidate_paths = [candidate/r['path'] for r in records if r['status']=='candidate']
           _, remaining_rows = run_ruff(candidate_paths, True) if candidate_paths else (0,[])
