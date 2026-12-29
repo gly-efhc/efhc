@@ -410,7 +410,7 @@ async def list_pending_payout_claims(db: AsyncSession, params: dict[str, Any], *
                               AND CASE WHEN pg_input_is_valid(s.value, 'jsonb')
                                 THEN s.value::jsonb ELSE jsonb_build_object() END
                                   @> jsonb_build_object('self_payout', true, 'candidate_count', 0,
-                                      'indexed_window_complete', true, 'absence_proven', false)))
+                                      'indexed_window_complete', true, 'absence_proven', false))))
                 OR EXISTS (
                 SELECT 1 FROM {SCHEMA_ADMIN}.admin_action_log a
                  WHERE a.action = 'WITHDRAWAL_PAYOUT_ATTEMPT_RESERVED'
