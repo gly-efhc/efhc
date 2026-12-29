@@ -98,8 +98,11 @@ class AdminEfhcDepositOut(BaseModel):
     release_mode: str = "release_core_eligible"
     automation_mode: str = "operator_exception_path"
     release_gate_note: str = (
-        "Основной путь депозитов автоматический. Ручная обработка "
-        "предназначена только для подтверждённых исключительных случаев."
+        
+            'Основной путь депозитов автоматический. Ручная обработка '
+            'предназначена только для подтверждённых исключительных '
+            'случаев.'
+        
     )
 
 
@@ -108,8 +111,11 @@ class AdminEfhcDepositsRuntimeOut(BaseModel):
     release_mode: str = "release_core_eligible"
     automation_mode: str = "automated_with_operator_fallback"
     release_gate_note: str = (
-        "Основной путь депозитов автоматический; администратор вмешивается "
-        "только при ошибке, спорной операции или восстановлении."
+        
+            'Основной путь депозитов автоматический; администратор '
+            'вмешивается только при ошибке, спорной операции или '
+            'восстановлении.'
+        
     )
     primary_path: str = "watcher_automation"
     fallback_path: str = "operator_exception_and_replay"

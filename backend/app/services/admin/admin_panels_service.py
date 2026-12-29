@@ -95,15 +95,15 @@ class FreePanelActivationForbidden(PanelAdminError):
 
 
 class PanelToggleRequest(BaseModel):
-    """
-    Запрос на включение/выключение панели пользователя.
-
-    Сценарии:
-      • panel_id всегда обязателен; Admin работает с точной Панелью;
-      • activate = False → защитная ручная деактивация;
-      • activate = True → повторная платная активация только dead Панели;
-      • обе операции требуют Idempotency-Key и root transaction владельца.
-    """
+    (
+        '\n    Запрос на включение/выключение панели пользователя.\n\n '
+        '   Сценарии:\n      • panel_id всегда обязателен; Admin '
+        'работает с точной Панелью;\n      • activate = False → '
+        'защитная ручная деактивация;\n      • activate = True → '
+        'повторная платная активация только dead Панели;\n      • обе '
+        'операции требуют Idempotency-Key и root transaction '
+        'владельца.\n    '
+    )
 
     global_id: int = Field(
         ...,
@@ -155,7 +155,8 @@ class PanelBrief(BaseModel):
     expires_at: str | None
     archived_at: str | None = None
     # Compatibility-only API field: старая Admin DTO называла это
-    # deactivated_at, хотя такого столбца никогда нет в canonical schema.
+    # deactivated_at, хотя такого столбца никогда нет в canonical
+    # schema.
     # Значение зеркалит archived_at; новый код использует archived_at.
     deactivated_at: str | None = None
     last_generated_at: str | None
@@ -270,11 +271,17 @@ class AdminPanelsService:
         await _ensure_user_exists(db, req.global_id)
         if not req.panel_id:
             raise PanelAdminError(
-                "Для защитной Admin-операции обязателен точный Panel ID."
+                
+                    'Для защитной Admin-операции обязателен точный '
+                    'Panel ID.'
+                
             )
         if not req.idempotency_key:
             raise PanelAdminError(
-                "Idempotency-Key обязателен для финансовой Admin Panel операции."
+                
+                    'Idempotency-Key обязателен для финансовой Admin '
+                    'Panel операции.'
+                
             )
         return await AdminPanelsService.set_panel_active(
             db,
@@ -296,12 +303,18 @@ class AdminPanelsService:
         idempotency_key: str | None = None,
         reason: str | None = None,
     ) -> Any:
-        """Выполнить каноническую финансовую Admin lifecycle-операцию Панели."""
+        (
+            'Выполнить каноническую финансовую Admin '
+            'lifecycle-операцию Панели.'
+        )
         RBAC.require_role(admin, AdminRole.MODERATOR)
         idem = str(idempotency_key or "").strip()
         if not idem:
             raise PanelAdminError(
-                "Idempotency-Key обязателен для финансовой Admin Panel операции."
+                
+                    'Idempotency-Key обязателен для финансовой Admin '
+                    'Panel операции.'
+                
             )
 
         from .admin_panel_protective_service import (
@@ -345,7 +358,10 @@ class AdminPanelsService:
                 ) from exc
             if activate and exc.code == "ADMIN_PANEL_NOT_DEAD":
                 raise FreePanelActivationForbidden(
-                    "Повторная Admin-активация разрешена только для мёртвой Панели."
+                    
+                        'Повторная Admin-активация разрешена только '
+                        'для мёртвой Панели.'
+                    
                 ) from exc
             raise
 

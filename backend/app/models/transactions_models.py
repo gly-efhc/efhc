@@ -62,9 +62,12 @@ class EfhcTransferLog(Base):
             name="ck_efhc_transfers_system_entity_enum",
         ),
         CheckConstraint(
-            "(system_entity IS NOT NULL AND system_entity = 'BANK_EFHC' "
-            "AND global_id IS NULL AND tg_id IS NULL AND balance_type = 'main') "
-            "OR (system_entity IS NULL AND global_id IS NOT NULL)",
+            (
+                '(system_entity IS NOT NULL AND system_entity = '
+                "'BANK_EFHC' AND global_id IS NULL AND tg_id IS NULL "
+                "AND balance_type = 'main') OR (system_entity IS NULL "
+                'AND global_id IS NOT NULL)'
+            ),
             name="ck_efhc_transfers_owner_shape",
         ),
         {"schema": CORE_SCHEMA},
@@ -90,8 +93,11 @@ class EfhcTransferLog(Base):
         nullable=True,
         index=True,
         comment=(
-            "Системная сторона проводки; для центрального банка "
-            "используется BANK_EFHC. У банковской строки global_id/tg_id NULL."
+            
+                'Системная сторона проводки; для центрального банка '
+                'используется BANK_EFHC. У банковской строки '
+                'global_id/tg_id NULL.'
+            
         ),
     )
     global_id: Mapped[int | None] = mapped_column(
@@ -123,7 +129,8 @@ class EfhcTransferLog(Base):
         nullable=False,
         index=True,
     )
-    # Preserve the entire domain reason plus the mandatory mirror: prefix.
+    # Preserve the entire domain reason plus the mandatory mirror:
+    # prefix.
     reason: Mapped[str] = mapped_column(
         String(64),
         nullable=False,
