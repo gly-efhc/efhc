@@ -77,7 +77,9 @@ WHERE (CAST(:global_id AS BIGINT) IS NULL OR global_id = :global_id)
 """
 
 
-async def read_activity_summary(db: AsyncSession, params: dict[str, Any]):
+async def read_activity_summary(
+    db: AsyncSession, params: dict[str, Any]
+):
     return await db.execute(text(_BONUS_SUMMARY_SQL), params)
 
 

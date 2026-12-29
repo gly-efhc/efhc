@@ -7,9 +7,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 
 async def count_nft_orders_by_status(
-    db: AsyncSession, *, global_id: int | None = None,
+    db: AsyncSession,
+    *,
+    global_id: int | None = None,
 ):
-    return await db.execute(text(
+    return await db.execute(
+        text(
             """
             SELECT status, COUNT(*) AS cnt
               FROM efhc_core.shop_orders
@@ -17,22 +20,30 @@ async def count_nft_orders_by_status(
                AND (CAST(:global_id AS BIGINT) IS NULL OR global_id = :global_id)
              GROUP BY status
             """
-        ), {"global_id": global_id})
+        ),
+        {"global_id": global_id},
+    )
 
 
 async def lock_nft_order(db: AsyncSession, params: dict[str, Any]):
-    return await db.execute(text(
-                """
+    return await db.execute(
+        text(
+            """
                 SELECT id, global_id, type, status, tx_hash, extra
                   FROM efhc_core.shop_orders
                  WHERE id = :order_id
                  FOR UPDATE
                 """
-            ), params)
+        ),
+        params,
+    )
 
 
-async def write_nft_order_decision(db: AsyncSession, params: dict[str, Any]):
-    return await db.execute(text(
+async def write_nft_order_decision(
+    db: AsyncSession, params: dict[str, Any]
+):
+    return await db.execute(
+        text(
             """
             UPDATE efhc_core.shop_orders
                SET status = CAST(:status AS VARCHAR(24)),
@@ -45,4 +56,6 @@ async def write_nft_order_decision(db: AsyncSession, params: dict[str, Any]):
                    updated_at = NOW()
              WHERE id = :order_id
             """
-        ), params)
+        ),
+        params,
+    )

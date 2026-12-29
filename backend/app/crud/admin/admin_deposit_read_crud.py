@@ -80,16 +80,35 @@ async def read_runtime(db: AsyncSession):
     unmatched_count = int(
         (await db.execute(q_unmatched)).scalar_one_or_none() or 0
     )
-    reconcile_value = (await db.execute(q_reconcile)).scalar_one_or_none()
+    reconcile_value = (
+        await db.execute(q_reconcile)
+    ).scalar_one_or_none()
     watcher_row = (await db.execute(q_watcher)).mappings().first()
 
-    return log_row, intent_row, status_rows, unmatched_count, reconcile_value, watcher_row
+    return (
+        log_row,
+        intent_row,
+        status_rows,
+        unmatched_count,
+        reconcile_value,
+        watcher_row,
+    )
 
 
-async def read_inbox(db: AsyncSession, *, status: str | None, q: str | None, gid: int | None, cursor_id: int | None, safe_limit: int):
-    rows = (await db.execute(
-        text(
-            """
+async def read_inbox(
+    db: AsyncSession,
+    *,
+    status: str | None,
+    q: str | None,
+    gid: int | None,
+    cursor_id: int | None,
+    safe_limit: int,
+):
+    rows = (
+        (
+            await db.execute(
+                text(
+                    """
             SELECT id, tx_hash, amount, memo, from_address, to_address,
                    meta ->> 'financial_asset' AS asset,
                    meta ->> 'deposit_purpose' AS purpose,
@@ -112,22 +131,37 @@ async def read_inbox(db: AsyncSession, *, status: str | None, q: str | None, gid
              ORDER BY id DESC
              LIMIT :lim
             """
-        ),
-        {
-            "status": status.strip() if status and status.strip() else None,
-            "gid": gid,
-            "cursor_id": cursor_id,
-            "q": q.strip() if q and q.strip() else None,
-            "lim": safe_limit + 1,
-        },
-    )).mappings().all()
+                ),
+                {
+                    "status": status.strip()
+                    if status and status.strip()
+                    else None,
+                    "gid": gid,
+                    "cursor_id": cursor_id,
+                    "q": q.strip() if q and q.strip() else None,
+                    "lim": safe_limit + 1,
+                },
+            )
+        )
+        .mappings()
+        .all()
+    )
     return rows
 
 
-async def read_unmatched(db: AsyncSession, *, q: str | None, gid: int | None, cursor_id: int | None, safe_limit: int):
-    rows = (await db.execute(
-        text(
-            """
+async def read_unmatched(
+    db: AsyncSession,
+    *,
+    q: str | None,
+    gid: int | None,
+    cursor_id: int | None,
+    safe_limit: int,
+):
+    rows = (
+        (
+            await db.execute(
+                text(
+                    """
             SELECT id, tx_hash, asset, amount_asset_d8, from_address,
                    to_address, memo, reason, resolved_global_id, created_at
               FROM efhc_core.unmatched_incoming
@@ -141,12 +175,16 @@ async def read_unmatched(db: AsyncSession, *, q: str | None, gid: int | None, cu
              ORDER BY id DESC
              LIMIT :lim
             """
-        ),
-        {
-            "gid": gid,
-            "cursor_id": cursor_id,
-            "q": q.strip() if q and q.strip() else None,
-            "lim": safe_limit + 1,
-        },
-    )).mappings().all()
+                ),
+                {
+                    "gid": gid,
+                    "cursor_id": cursor_id,
+                    "q": q.strip() if q and q.strip() else None,
+                    "lim": safe_limit + 1,
+                },
+            )
+        )
+        .mappings()
+        .all()
+    )
     return rows

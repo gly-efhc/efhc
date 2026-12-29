@@ -6,7 +6,13 @@ from sqlalchemy import desc, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 
-async def read_bank_export_batch(db: AsyncSession, before_id: int | None, batch_limit: int, *, global_id: int | None = None):
+async def read_bank_export_batch(
+    db: AsyncSession,
+    before_id: int | None,
+    batch_limit: int,
+    *,
+    global_id: int | None = None,
+):
     stmt = (
         select(
             EfhcTransferLog.id,
@@ -30,7 +36,13 @@ async def read_bank_export_batch(db: AsyncSession, before_id: int | None, batch_
     return await db.execute(stmt)
 
 
-async def read_panel_export_batch(db: AsyncSession, before_id: int | None, batch_limit: int, *, global_id: int | None = None):
+async def read_panel_export_batch(
+    db: AsyncSession,
+    before_id: int | None,
+    batch_limit: int,
+    *,
+    global_id: int | None = None,
+):
     stmt = (
         select(
             Panel.id,

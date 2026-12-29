@@ -46,7 +46,9 @@ async def _all_mappings(
     return [dict(row) for row in rows]
 
 
-async def read_users(db: AsyncSession, *, range_hours: int, bucket: str):
+async def read_users(
+    db: AsyncSession, *, range_hours: int, bucket: str
+):
     await _set_statement_timeout(db)
     snapshot_q = _trusted_static_sql(
         "select\n"  # nosec B608
@@ -84,7 +86,9 @@ async def read_users(db: AsyncSession, *, range_hours: int, bucket: str):
         "order by bucket_ts asc\n"
     )
     params = {"hours": int(range_hours), "bucket": bucket}
-    return await _first_mapping(db, snapshot_q, params), await _all_mappings(db, trend_q, params)
+    return await _first_mapping(
+        db, snapshot_q, params
+    ), await _all_mappings(db, trend_q, params)
 
 
 async def read_bank(db: AsyncSession, *, range_hours: int, bucket: str):
@@ -135,10 +139,14 @@ async def read_bank(db: AsyncSession, *, range_hours: int, bucket: str):
         "order by bucket_ts asc\n"
     )
     params = {"hours": int(range_hours), "bucket": bucket}
-    return await _first_mapping(db, snapshot_q, params), await _all_mappings(db, trend_q, params)
+    return await _first_mapping(
+        db, snapshot_q, params
+    ), await _all_mappings(db, trend_q, params)
 
 
-async def read_panels(db: AsyncSession, *, range_hours: int, bucket: str):
+async def read_panels(
+    db: AsyncSession, *, range_hours: int, bucket: str
+):
     await _set_statement_timeout(db)
     snapshot_q = _trusted_static_sql(
         "select\n"  # nosec B608
@@ -201,10 +209,14 @@ async def read_panels(db: AsyncSession, *, range_hours: int, bucket: str):
         "order by bucket_ts asc\n"
     )
     params = {"hours": int(range_hours), "bucket": bucket}
-    return await _first_mapping(db, snapshot_q, params), await _all_mappings(db, trend_q, params)
+    return await _first_mapping(
+        db, snapshot_q, params
+    ), await _all_mappings(db, trend_q, params)
 
 
-async def read_withdrawals(db: AsyncSession, *, range_hours: int, bucket: str):
+async def read_withdrawals(
+    db: AsyncSession, *, range_hours: int, bucket: str
+):
     await _set_statement_timeout(db)
     snapshot_q = _trusted_static_sql(
         "select\n"  # nosec B608
@@ -234,10 +246,14 @@ async def read_withdrawals(db: AsyncSession, *, range_hours: int, bucket: str):
         "order by bucket_ts asc\n"
     )
     params = {"hours": int(range_hours), "bucket": bucket}
-    return await _first_mapping(db, snapshot_q, params), await _all_mappings(db, trend_q, params)
+    return await _first_mapping(
+        db, snapshot_q, params
+    ), await _all_mappings(db, trend_q, params)
 
 
-async def read_deposits(db: AsyncSession, *, range_hours: int, bucket: str):
+async def read_deposits(
+    db: AsyncSession, *, range_hours: int, bucket: str
+):
     await _set_statement_timeout(db)
     snapshot_q = _trusted_static_sql(
         "select\n"  # nosec B608
@@ -268,7 +284,10 @@ async def read_deposits(db: AsyncSession, *, range_hours: int, bucket: str):
         "order by bucket_ts asc\n"
     )
     params = {"hours": int(range_hours), "bucket": bucket}
-    return await _first_mapping(db, snapshot_q, params), await _all_mappings(db, trend_q, params)
+    return await _first_mapping(
+        db, snapshot_q, params
+    ), await _all_mappings(db, trend_q, params)
+
 
 async def read_withdrawal_payout_analytics(
     db: AsyncSession, *, range_hours: int, bucket: str

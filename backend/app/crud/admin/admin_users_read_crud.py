@@ -68,7 +68,13 @@ async def search_rows(db: AsyncSession, *, q: str, limit: int):
     return r.fetchall()
 
 
-async def resolve_provider_rows(db: AsyncSession, *, subject: str, username: str, global_id_value: int | None) -> list[int]:
+async def resolve_provider_rows(
+    db: AsyncSession,
+    *,
+    subject: str,
+    username: str,
+    global_id_value: int | None,
+) -> list[int]:
     ton_wallet: str | None
     try:
         ton_wallet = canonicalize_ton_address(subject)
@@ -182,10 +188,11 @@ async def get_detail_row(db: AsyncSession, *, global_id: str):
     return row
 
 
-
-
-async def read_user_balance_snapshot(db: AsyncSession, params: dict[str, Any]):
-    return await db.execute(text(
+async def read_user_balance_snapshot(
+    db: AsyncSession, params: dict[str, Any]
+):
+    return await db.execute(
+        text(
             """
             SELECT global_id,
                    COALESCE(is_vip, FALSE) AS is_vip,
@@ -199,11 +206,16 @@ async def read_user_balance_snapshot(db: AsyncSession, params: dict[str, Any]):
              WHERE global_id = :global_id
              LIMIT 1
             """
-        ), params)
+        ),
+        params,
+    )
 
 
-async def read_user_panels_progress(db: AsyncSession, params: dict[str, Any]):
-    return await db.execute(text(
+async def read_user_panels_progress(
+    db: AsyncSession, params: dict[str, Any]
+):
+    return await db.execute(
+        text(
             """
             SELECT COUNT(1) AS total_panels,
                    SUM(CASE WHEN is_active THEN 1 ELSE 0 END)
@@ -216,25 +228,32 @@ async def read_user_panels_progress(db: AsyncSession, params: dict[str, Any]):
              WHERE global_id = :global_id
                AND COALESCE(meta ->> 'protectively_voided', 'false') <> 'true'
             """
-        ), params)
+        ),
+        params,
+    )
 
 
 async def count_user_referrals(db: AsyncSession, global_id: int):
-    return await db.scalar(select(func.count(ReferralLink.id)).where(
+    return await db.scalar(
+        select(func.count(ReferralLink.id)).where(
             ReferralLink.inviter_global_id == int(global_id)
-        ))
+        )
+    )
 
 
 async def count_active_user_referrals(db: AsyncSession, global_id: int):
-    return await db.scalar(select(func.count(ReferralLink.id)).where(
+    return await db.scalar(
+        select(func.count(ReferralLink.id)).where(
             ReferralLink.inviter_global_id == int(global_id),
             ReferralLink.activated_at.isnot(None),
-        ))
+        )
+    )
 
 
 async def search_user_prefix(db: AsyncSession, params: dict[str, Any]):
-    return await db.execute(text(
-                """
+    return await db.execute(
+        text(
+            """
                 SELECT global_id,
                        COALESCE(is_vip, FALSE) AS is_vip,
                        COALESCE(main_balance, 0) AS main_balance,
@@ -244,4 +263,6 @@ async def search_user_prefix(db: AsyncSession, params: dict[str, Any]):
                  ORDER BY global_id
                  LIMIT :limit
                 """
-            ), params)
+        ),
+        params,
+    )
