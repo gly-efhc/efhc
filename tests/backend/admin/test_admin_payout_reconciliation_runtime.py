@@ -535,7 +535,7 @@ async def test_legacy_rekeyed_reservation_gets_read_only_network_review(db_sessi
            SET details_json=CAST(:details AS jsonb)
          WHERE target_type='withdrawal' AND target_id=CAST(:wid AS text)
            AND action='WITHDRAWAL_PAYOUT_ATTEMPT_RESERVED'
-    """), {"wid": wid, "details": json.dumps({"details":
+    """), {"wid": str(wid), "details": json.dumps({"details":
         f"payout_ref={legacy_ref}; sender_wallet={SENDER}; recipient={RECIPIENT}; amount=10"})})
     await db_session.commit()
     before = await _state(db_session, wid)

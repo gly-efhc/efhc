@@ -18,6 +18,7 @@ test("withdrawal cancellation shows verification without claiming a refund or en
   const localeDir = new URL("frontend/public/locale/", root);
   const locales = readdirSync(localeDir).filter(name=>name.endsWith(".json"));
   assert.ok(locales.length >= 20);
+  assert.ok(JSON.parse(read("frontend/src/lib/portuguese-brazil.json"))["withdraw.cancel_verifying"]);
   for (const path of locales) {
     const dictionary = JSON.parse(readFileSync(new URL(path, localeDir), "utf8"));
     assert.ok(dictionary["withdraw.cancel_verifying"], path);
