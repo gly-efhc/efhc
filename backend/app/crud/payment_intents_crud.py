@@ -167,7 +167,10 @@ async def read_intent_inbox(db: AsyncSession, params: dict[str, Any]):
 
 
 async def expire_shop_intents(db: AsyncSession) -> int:
-    """Close a bounded batch under the same row lock as payment settlement."""
+    (
+        'Close a bounded batch under the same row lock as payment '
+        'settlement.'
+    )
     result = await db.execute(
         text(f"""
         WITH due AS (

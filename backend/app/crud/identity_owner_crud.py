@@ -1,7 +1,8 @@
-"""Persistence primitives for canonical identity owner resolution and replay.
-
-No business decisions or transaction lifecycle control belong here.
-"""
+(
+    'Persistence primitives for canonical identity owner resolution '
+    'and replay.\n\nNo business decisions or transaction lifecycle '
+    'control belong here.\n'
+)
 
 from __future__ import annotations
 

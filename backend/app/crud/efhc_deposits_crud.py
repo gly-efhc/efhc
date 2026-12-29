@@ -150,7 +150,10 @@ def mark_materialized_deposit_credited(
     credited_efhc: str,
     transport_meta: dict[str, Any],
 ) -> None:
-    """Project verified settlement to an already locked row, no financial write."""
+    (
+        'Project verified settlement to an already locked row, no '
+        'financial write.'
+    )
     if (
         inbox.resolved_global_id is not None
         and inbox.resolved_global_id != global_id

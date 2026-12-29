@@ -1,4 +1,7 @@
-"""Canonical persistence helpers for bounded notification settings and reports."""
+(
+    'Canonical persistence helpers for bounded notification settings '
+    'and reports.'
+)
 
 from __future__ import annotations
 
@@ -28,8 +31,10 @@ async def read_eligible_owner_batch(
 ) -> list[int]:
     if not 1 <= limit <= 1000:
         raise ValueError("invalid report batch limit")
-    # No fan-out to absent/unsynchronized opt-in records. Provider authority is
-    # checked again under the preference lock before an individual claim.
+    # No fan-out to absent/unsynchronized opt-in records. Provider
+    # authority is
+    # checked again under the preference lock before an individual
+    # claim.
     verified_channel = (
         select(UserIdentity.id)
         .where(
@@ -151,7 +156,10 @@ async def read_notification_language(
 async def claim_owner_preview_request(
     db: AsyncSession, *, global_id: int, request_id: str
 ) -> bool:
-    """Deduplicate this external OWNER test instruction, not the daily report period."""
+    (
+        'Deduplicate this external OWNER test instruction, not the '
+        'daily report period.'
+    )
     return (
         await db.scalar(
             insert(ProcessedExternalEvent)

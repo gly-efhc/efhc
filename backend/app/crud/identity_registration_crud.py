@@ -1,7 +1,8 @@
-"""Database primitives for account registration and locked identity lookup.
-
-Caller owns validation, provider policy, and root transaction lifecycle.
-"""
+(
+    'Database primitives for account registration and locked identity '
+    'lookup.\n\nCaller owns validation, provider policy, and root '
+    'transaction lifecycle.\n'
+)
 
 from __future__ import annotations
 
