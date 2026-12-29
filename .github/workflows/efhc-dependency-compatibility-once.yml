@@ -1,0 +1,168 @@
+name: EFHC one-shot compatibility diagnostics
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/workflows/efhc-dependency-compatibility-once.yml"
+permissions:
+  contents: read
+jobs:
+  frontend:
+    if: github.head_ref == 'work/dependency-compatibility-audit-2026-12-29'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 12
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '24'
+      - name: Locked dependency install
+        run: |
+          node --version
+          npm --version
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm ls @tonconnect/sdk @tonconnect/ui @tonconnect/ui-react @ton/crypto eventsource node-fetch
+      - name: Next type generation and native TypeScript timing
+        env:
+          NEXT_TELEMETRY_DISABLED: '1'
+          NEXT_PUBLIC_EFHC_WALLET_NETWORK: mainnet
+        run: |
+          set -o pipefail
+          /usr/bin/time -f 'NEXT_TYPEGEN_SECONDS=%e' ./node_modules/.bin/next typegen
+          /usr/bin/time -f 'TSC_SECONDS=%e' npm run typecheck
+      - name: ESM real localhost HTTP and streaming SSE
+        if: always()
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import {createServer} from 'node:http';
+          import {once} from 'node:events';
+          import fetch, {Headers} from 'node-fetch';
+          import {EventSource} from 'eventsource';
+          const server = createServer((req,res) => {
+            if(req.url === '/sse') {
+              res.writeHead(200, {'Content-Type':'text/event-stream','Cache-Control':'no-cache'});
+              res.write('data: compatibility-ok\n\n');
+            } else {
+              assert.equal(req.headers['x-efhc-probe'],'local-only');
+              res.writeHead(200, {'Content-Type':'text/plain','X-Probe':'ok'});
+              res.write('stream-'); res.end('ok');
+            }
+          });
+          server.listen(0,'127.0.0.1'); await once(server,'listening');
+          let es;
+          try {
+            const base='http://127.0.0.1:'+server.address().port;
+            const response=await fetch(base+'/fetch',{headers:new Headers({'X-EFHC-Probe':'local-only'}),signal:AbortSignal.timeout(5000)});
+            assert.equal(response.status,200); assert.equal(response.headers.get('x-probe'),'ok');
+            let body=''; for await(const chunk of response.body) body+=chunk.toString();
+            assert.equal(body,'stream-ok');
+            es=new EventSource(base+'/sse');
+            const message=await new Promise((resolve,reject)=>{
+              const timer=setTimeout(()=>reject(Error('SSE timeout')),5000);
+              es.onmessage=e=>{clearTimeout(timer);resolve(e.data)};
+              es.onerror=e=>{clearTimeout(timer);reject(Error('SSE error: '+e.message))};
+            });
+            assert.equal(message,'compatibility-ok');
+            console.log('ESM_HTTP_HEADERS_STREAM_SSE=PASS');
+          } finally {
+            es?.close(); server.closeAllConnections(); await new Promise(resolve=>server.close(resolve));
+          }
+          JS
+      - name: TON public test vector and cross-package cell / address
+        if: always()
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import {createRequire} from 'node:module';
+          import {keyPairFromSeed,sign,signVerify} from '@ton/crypto';
+          import {beginCell,Address} from '@ton/core';
+          import {WalletContractV4} from '@ton/ton';
+          const require=createRequire(import.meta.url);
+          const seed=Buffer.from('9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60','hex');
+          const pair=keyPairFromSeed(seed);
+          assert.equal(pair.publicKey.toString('hex'),'d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a');
+          const message=Buffer.alloc(0), signature=sign(message,pair.secretKey);
+          assert.equal(signature.toString('hex'),'e5564300c360ac729086e2cc806e828a84877f1eb8e5d974d873e06522490155'+'5fb8821590a33bacc61e39701cf9b46bd25bf5f0595bbe24655141438e7a100b');
+          assert.ok(signVerify(message,signature,pair.publicKey));
+          assert.ok(!signVerify(Buffer.from('different'),signature,pair.publicKey));
+          const cell=beginCell().storeUint(123,32).endCell();
+          const hash=cell.hash(); assert.ok(Buffer.isBuffer(hash));
+          assert.ok(signVerify(hash,sign(hash,pair.secretKey),pair.publicKey));
+          const wallet=WalletContractV4.create({workchain:0,publicKey:pair.publicKey});
+          assert.ok(Address.parse(wallet.address.toString()).equals(wallet.address));
+          console.log('TON_ED25519_RFC8032_CORE_CELL_WALLET_BUFFER=PASS');
+          JS
+  python:
+    if: github.head_ref == 'work/dependency-compatibility-audit-2026-12-29'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 18
+    services:
+      postgres:
+        image: postgres:19.0
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: efhc_diagnostic
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      ENV: local
+      DATABASE_URL: postgresql+asyncpg://postgres:postgres@127.0.0.1:5432/efhc_diagnostic
+      SYNC_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/efhc_diagnostic
+      PYTHONPATH: backend:.
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - name: Install exact locked runtime and approved quality tools
+        run: python -m pip install -r backend/requirements.lock -r requirements-test.txt ruff==0.17.8 mypy==2.5.0
+      - name: Clean schema migration and Alembic check
+        working-directory: backend
+        env:
+          PYTHONPATH: .
+        run: |
+          python -m alembic -c alembic.ini upgrade head
+          python -m alembic -c alembic.ini current
+          python -m alembic -c alembic.ini check
+      - name: Ruff actual configured backend scan
+        if: always()
+        run: |
+          ruff --version
+          ruff check backend/app --statistics | tee "$RUNNER_TEMP/ruff-statistics.txt"
+          ruff check backend/app --output-format=json > "$RUNNER_TEMP/ruff-findings.json"
+      - name: Mypy actual configured backend scan
+        if: always()
+        run: |
+          mypy --version
+          set -o pipefail
+          mypy --no-incremental --config-file pyproject.toml 2>&1 | tee "$RUNNER_TEMP/mypy-findings.txt"
+      - name: Exact Render base image Python and OpenSSL plus JWT
+        if: always()
+        run: |
+          docker run --rm --platform linux/amd64 -v "$PWD:/src:ro" python:3.12-slim@sha256:df5f432ededef71dda688441d1e57f631b2427541ac6cce5cf65da41745d3f76 sh -ec 'python -VV; python -c "import ssl; print(ssl.OPENSSL_VERSION)"; python -m pip install --disable-pip-version-check -q -r /src/backend/requirements.lock; python -c "import jwt, cryptography; from cryptography.hazmat.backends.openssl.backend import backend; print(\"cryptography\",cryptography.__version__,backend.openssl_version_text()); print(\"PyJWT\",jwt.__version__); key=bytes(range(32)); token=jwt.encode({\"sub\":\"diagnostic\"},key,algorithm=\"HS256\"); assert jwt.decode(token,key,algorithms=[\"HS256\"])[\"sub\"]==\"diagnostic\"; print(\"JWT_ROUND_TRIP=PASS\")"'
+      - name: Retain scanner evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: isolated-compatibility-diagnostics
+          path: |
+            ${{ runner.temp }}/ruff-statistics.txt
+            ${{ runner.temp }}/ruff-findings.json
+            ${{ runner.temp }}/mypy-findings.txt
+          retention-days: 7
