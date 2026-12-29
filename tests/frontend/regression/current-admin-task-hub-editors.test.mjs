@@ -37,9 +37,24 @@ test("only the five exact legacy tasks recover their canonical form, with safe p
   assert.doesNotMatch(patch, /patch\.(?:code|title|description|kind|is_active|limit_per_user|proof_type|proof_hint)\s*=/);
   assert.match(patch, /const meta: Record<string, unknown> = \{ \.\.\.existing \}/);
   assert.match(editor, /return "efhc-input"/);
-  assert.match(editor, /provider.enabled \|\| provider.code === form.adPrimaryProvider \|\| provider.contract_status === "PENDING_RUNTIME_INTEGRATION"/);
-  assert.match(editor, /disabled=\{provider.contract_status === "PENDING_RUNTIME_INTEGRATION"\}/);
-  assert.match(editor, /form.adPrimaryProvider && !providers.some/);
+  const providerFunction = name => {const match=editor.match(new RegExp("function "+name+"\\([\\s\\S]*?\\n}"));assert.ok(match,name);return match[0];};
+  const {taskProviderOptions}=runInNewContext(stripTypeScriptTypes([providerFunction("providerLabel"),providerFunction("taskProviderOptions")].join("\n"))+"\n({taskProviderOptions});");
+  const registry=read("backend/app/services/ads/provider_registry.py");
+  const approved=[...registry.match(/TON_PROVIDER_CODES:[\s\S]*?= \(([\s\S]*?)\)/)[1].matchAll(/"([a-z]+)"/g)].map(m=>m[1]);
+  const rows=approved.map((code,index)=>({code,title:code,enabled:index===0,is_configured:index===0,contract_status:index<3?"VERIFIED_2026_08":"PENDING_RUNTIME_INTEGRATION"}));
+  rows.push({code:"builtin_timer",title:"Timer",enabled:true,is_configured:true,contract_status:"DEV_CI_ONLY"});
+  const result=JSON.parse(JSON.stringify(taskProviderOptions(rows)));
+  assert.deepEqual(result.map(p=>p.code),approved);
+  assert.equal(result[0].label,"adsgram — подключён");
+  assert.equal(result[1].label,"monetag — не подключён");
+  assert.equal(result[2].label,"adexium — не подключён");
+  assert.deepEqual(result.map(p=>p.disabled),[false,false,false,true,true,true,true]);
+  assert.match(editor,/taskProviders.map\(\(provider\) =>/);
+  assert.match(editor,/disabled=\{provider.disabled\}/);
+  assert.match(editor,/form.adPrimaryProvider && !taskProviders.some/);
+  assert.doesNotMatch(editor,/adFallbackEnabled|Резервные рекламные сервисы/);
+  assert.match(editor,/fallback_enabled: false/);
+  assert.match(read("backend/app/services/ads/ad_manager.py"),/fallback_enabled = False/);
   assert.doesNotMatch(editor, /adStartsAt|adEndsAt|datetime-local|Начало показа|Окончание показа/);
   assert.match(editor, /delete clean.starts_at;[\s\S]*?delete clean.ends_at;/);
   assert.match(editor, /Просмотров в сутки/);
@@ -151,4 +166,17 @@ test("Admin Tasks card opens the existing editor while its separate menu retains
   assert.match(card, /task\.bonus_efhc/);
   assert.match(card, /task\.performed_count/);
   assert.match(page, /<Modal open=\{editorMode !== null\} onClose=\{closeEditor\}/);
+});
+
+test("Admin task create window is centered and only provider selection blurs its background",()=>{
+ const page=read("frontend/src/pages/admin/tasks.tsx"),editor=read("frontend/src/components/admin/AdminTasksEditorPanel.tsx");
+ const select=read("frontend/src/components/admin/AdminThemedSelect.tsx"),css=read("frontend/src/styles/admin-primitives.css");
+ assert.match(page,/data-admin-task-editor-mode=\{editorMode\}/);
+ assert.match(editor,/<AdminThemedSelect aria-label="Рекламный сервис" blurBackdrop/);
+ assert.match(select,/blurBackdrop\?: boolean/);
+ assert.match(select,/data-admin-select-blur=\{props.blurBackdrop \? "true" : undefined\}/);
+ const create=css.split('.efhc-modal-overlay:has([data-admin-task-editor-mode="create"]) {')[1]?.split("}")[0];
+ assert.ok(create);assert.match(create,/align-items:center;/);
+ const blur=css.split('.efhc-modal-overlay[data-modal-surface="admin-select"]:has([data-admin-select-blur="true"]) {')[1]?.split("}")[0];
+ assert.ok(blur);assert.match(blur,/backdrop-filter:blur\(8px\)/);
 });

@@ -7,6 +7,7 @@ type Props = {
   children: React.ReactNode;
   className?: string;
   disabled?: boolean;
+  blurBackdrop?: boolean;
   "aria-label": string;
   onChange: (event: AdminSelectChange) => void;
 };
@@ -55,7 +56,7 @@ export function AdminThemedSelect(props: Props) {
         <span aria-hidden="true" className="efhc-admin-themed-select-chevron">⌄</span>
       </button>
       <Modal open={open && !disabled} onClose={() => setOpen(false)} title={props["aria-label"]} surface="admin-select">
-        <div data-admin-primitive="modal" className="efhc-admin-themed-select-options" id={listId} role="listbox"
+        <div data-admin-primitive="modal" data-admin-select-blur={props.blurBackdrop ? "true" : undefined} className="efhc-admin-themed-select-options" id={listId} role="listbox"
           aria-label={props["aria-label"]} onKeyDown={navigate}>
           {options.map(option => (
             <button type="button" key={option.value} role="option" aria-selected={option.value === current}

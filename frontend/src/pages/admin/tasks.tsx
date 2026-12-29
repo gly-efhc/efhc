@@ -357,7 +357,7 @@ export default function AdminTasksPage() {
       </div>
 
       <Modal open={editorMode !== null} onClose={closeEditor} closeDisabled={saving} title={editorMode === "create" ? "Новое задание" : "Изменить задание"}>
-        {editorMode ? <div data-admin-primitive="modal" data-admin-task-editor-portal="true">
+        {editorMode ? <div data-admin-primitive="modal" data-admin-task-editor-portal="true" data-admin-task-editor-mode={editorMode}>
           <AdminTasksEditorPanel
             key={`${editorMode}-${String(selectedTask?.id ?? "new")}`}
             mode={editorMode}
