@@ -174,6 +174,27 @@ def main():
         module, name = args.entry.split(":")
         app = getattr(importlib.import_module(module), name)
         data = snapshot(app)
+        if args.entry == "demo_backend.asgi:app":
+            from unittest.mock import patch
+            from demo_backend.config import DemoConfig
+            from demo_backend.routes import DemoRoutes
+            from demo_backend.session_store import DemoSessionStore
+            async def fixture_db():
+                yield object()
+            with patch.object(DemoRoutes, "_dependency", return_value=fixture_db):
+                controller = DemoRoutes(DemoConfig.from_env(), DemoSessionStore())
+                bindings = [
+                    dep.call
+                    for route in controller.router.routes
+                    if getattr(route, "dependant", None) is not None
+                    for dep in route.dependant.dependencies
+                    if dep.name == "db"
+                ]
+                assert len(bindings) == 10 and all(fn is fixture_db for fn in bindings), (
+                    "Per-controller dependency factory not preserved", len(bindings)
+                )
+                data["isolated_factory_db_bindings"] = len(bindings)
+                print("INJECTED_DB_FACTORY_BINDINGS", len(bindings))
         raw = canonical(data)
         args.out.write_bytes(raw)
         print(json.dumps({"sha256":hashlib.sha256(raw).hexdigest(),

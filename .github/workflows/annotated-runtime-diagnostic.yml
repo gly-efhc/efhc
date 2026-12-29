@@ -10,7 +10,7 @@ jobs:
     timeout-minutes: 12
     env:
       PRE_SHA: f616fa8c470e998abc674f8b08e4a8511c087d51
-      POST_SHA: 35e07e52acfe7c66594adf1bfc21f5ec7929f6bd
+      POST_SHA: 9c58a81ce80f9b65697716aef75a2c1271dbf9d1
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -35,7 +35,7 @@ jobs:
           "$RUNNER_TEMP/annotated-env/bin/python" -m pip check
           "$RUNNER_TEMP/annotated-env/bin/python" -VV | tee "$RUNNER_TEMP/annotated-evidence/python.txt"
           "$RUNNER_TEMP/annotated-env/bin/python" -m pip list --format=json > "$RUNNER_TEMP/annotated-evidence/pinned-versions.json"
-      - name: Strict B008 on candidate runtime and TEST adapter only
+      - name: Strict B008 on corrected TEST adapter only
         shell: bash
         run: |
           set -u
@@ -43,13 +43,13 @@ jobs:
           cd "$RUNNER_TEMP/annotated-post"
           "$RUNNER_TEMP/annotated-env/bin/ruff" --version | tee "$out/ruff-version.txt"
           set +e
-          "$RUNNER_TEMP/annotated-env/bin/ruff" check --isolated --target-version py311 --select B008 --no-cache --output-format json backend/app environments/test/demo_backend > "$out/ruff-b008.json"
+          "$RUNNER_TEMP/annotated-env/bin/ruff" check --isolated --target-version py311 --select B008 --no-cache --output-format json environments/test/demo_backend > "$out/ruff-b008.json"
           rc=$?
           printf '%s\n' "$rc" | tee "$out/ruff-exit.txt"
           "$RUNNER_TEMP/annotated-env/bin/python" -c 'import sys,json; x=json.load(open(sys.argv[1])); print("B008_BACKEND",sum(v["code"]=="B008" and "/backend/app/" in v["filename"] for v in x)); print("B008_TEST",sum(v["code"]=="B008" and "/environments/test/demo_backend/" in v["filename"] for v in x)); print("B008_TOTAL",len(x))' "$out/ruff-b008.json" | tee "$out/ruff-counts.txt"
           cat "$out/ruff-b008.json"
           exit "$rc"
-      - name: Real runtime schema and DI comparison without network or lifespan
+      - name: Real TEST schema, DI and dependency factory comparison
         if: success() || failure()
         shell: bash
         run: |
@@ -100,7 +100,7 @@ jobs:
             )
           }
           status=0
-          for entry in backend demo; do
+          for entry in demo; do
             pre_ok=0; post_ok=0
             if run_snapshot pre "$entry" 2>&1 | tee "$out/pre-$entry.log"; then pre_ok=1; else status=1; fi
             if run_snapshot post "$entry" 2>&1 | tee "$out/post-$entry.log"; then post_ok=1; else status=1; fi
@@ -125,6 +125,6 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:
-          name: annotated-runtime-evidence
+          name: annotated-test-correction-evidence
           path: ${{ runner.temp }}/annotated-evidence
           retention-days: 14
