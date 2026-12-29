@@ -1,4 +1,7 @@
-"""Application use cases for scheduled maintenance; caller owns transactions."""
+(
+    'Application use cases for scheduled maintenance; caller owns '
+    'transactions.'
+)
 
 from __future__ import annotations
 
@@ -24,15 +27,19 @@ async def aggregate_ads_day(db: Any, day: date) -> int:
     start, end = _day_bounds(day)
     await crud.clear_ads_daily_metrics(db, day)
 
-    # Попытки mediation считаем по append-only событиям provider. Это важно
-    # для цепочки A → no-fill → B: запрос/no-fill A не должен исчезать из
+    # Попытки mediation считаем по append-only событиям provider. Это
+    # важно
+    # для цепочки A → no-fill → B: запрос/no-fill A не должен исчезать
+    # из
     # суточной статистики только потому, что финальный показ выполнил B.
     event_rows = (
         await crud.read_ads_daily_events(db, start, end)
     ).all()
 
-    # Revenue относится к фактически показавшей сети и хранится на session;
-    # event telemetry не суммируем, чтобы не задвоить одну цену на нескольких
+    # Revenue относится к фактически показавшей сети и хранится на
+    # session;
+    # event telemetry не суммируем, чтобы не задвоить одну цену на
+    # нескольких
     # lifecycle-событиях.
     revenue_rows = (
         await crud.read_ads_daily_revenue(db, start, end)
@@ -194,11 +201,12 @@ async def stage_provider_continuation(
     expected: str | None,
     progress: ProviderProgress,
 ) -> bool:
-    """CAS only scan continuation, not coverage or a completed slot.
-
-    The caller must stage this after durable accounting of all returned rows.
-    This function deliberately cannot establish coverage or finality.
-    """
+    (
+        'CAS only scan continuation, not coverage or a completed '
+        'slot.\n\n    The caller must stage this after durable '
+        'accounting of all returned rows.\n    This function '
+        'deliberately cannot establish coverage or finality.\n    '
+    )
     progress.validate(scope)
     if expected is None:
         if (
@@ -230,7 +238,10 @@ async def stage_isolated_provider_completion(
     progress: ProviderProgress,
     slot: int,
 ) -> bool:
-    """CI-only completion CAS. The Watcher owns evidence and the transaction."""
+    (
+        'CI-only completion CAS. The Watcher owns evidence and the '
+        'transaction.'
+    )
     from app.core.config_core import get_settings
 
     if get_settings().ENV != "ci":
@@ -253,7 +264,10 @@ async def stage_provider_window_completion(
     progress: ProviderProgress,
     slot: int,
 ) -> bool:
-    """Persist a runtime completion transition after Watcher proves coverage."""
+    (
+        'Persist a runtime completion transition after Watcher proves '
+        'coverage.'
+    )
     from app.domain.ton_provider_schedule import (
         PERIOD_SEC,
         PHASE_RESERVE_SEC,
@@ -275,7 +289,10 @@ async def stage_provider_window_completion(
 async def claim_provider_dispatch(
     db: AsyncSession, scope: ProviderScope, slot: int
 ) -> bool:
-    """Claim a scheduled slot across restarts and serverless invocations."""
+    (
+        'Claim a scheduled slot across restarts and serverless '
+        'invocations.'
+    )
     from app.domain.ton_provider_schedule import latest_due_slot
 
     if latest_due_slot(scope.provider, slot) != slot:
@@ -297,7 +314,10 @@ async def stage_narrow_provider_window(
     expected: str,
     progress: ProviderProgress,
 ) -> bool:
-    """CAS a narrower uncovered window without changing the coverage boundary."""
+    (
+        'CAS a narrower uncovered window without changing the coverage '
+        'boundary.'
+    )
     old = ProviderProgress.decode(scope, expected)
     if progress != old.narrow_uncovered_window(scope):
         raise ValueError("invalid narrowed provider window")
@@ -335,7 +355,10 @@ async def record_provider_pass_warning(
     elapsed: float,
     outcome: str,
 ) -> None:
-    """Separate diagnostic transaction; no financial status or coverage change."""
+    (
+        'Separate diagnostic transaction; no financial status or '
+        'coverage change.'
+    )
     import json
     import math
 
@@ -389,12 +412,13 @@ async def load_or_initialize_provider_progress(
     window_start: int,
     window_end: int,
 ) -> ProviderProgress:
-    """Persist an initial *uncovered* window before network work.
-
-    The caller holds the provider guard and owns commit/rollback. A persisted
-    window is resumed as-is; the requested window cannot replace it. CAS
-    conflict is retried by the scheduler, never resolved by overwriting.
-    """
+    (
+        'Persist an initial *uncovered* window before network work.\n\n'
+        '    The caller holds the provider guard and owns '
+        'commit/rollback. A persisted\n    window is resumed as-is; '
+        'the requested window cannot replace it. CAS\n    conflict is '
+        'retried by the scheduler, never resolved by overwriting.\n    '
+    )
     current, _ = await read_provider_progress(db, scope)
     if current is not None:
         return current

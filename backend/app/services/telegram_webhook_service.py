@@ -1,4 +1,7 @@
-"""Transaction-owning application use case; HTTP verification stays outside."""
+(
+    'Transaction-owning application use case; HTTP verification stays '
+    'outside.'
+)
 
 from __future__ import annotations
 

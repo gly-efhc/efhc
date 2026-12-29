@@ -670,16 +670,18 @@ async def onboard_user_at_first_creation_in_transaction(
     allow_registration: bool = True,
     telegram_profile: TelegramProfileFields | None = None,
 ) -> ReferralOnboardingResult:
-    """Verified bot ingress: normal entry or first immutable referral edge.
-
-    Keep the historical entry point for existing callers; neither it nor
-    the internal binding service commits the root transaction. A missing
-    display name may defer only *new* registration, not a verified existing
-    account's referral processing.
-    """
+    (
+        'Verified bot ingress: normal entry or first immutable '
+        'referral edge.\n\n    Keep the historical entry point for '
+        'existing callers; neither it nor\n    the internal binding '
+        'service commits the root transaction. A missing\n    display '
+        'name may defer only *new* registration, not a verified '
+        "existing\n    account's referral processing.\n    "
+    )
     user_tg_id = int(tg_id)
     code = normalize_referral_start_param(start_param)
-    # Every graph writer takes the graph lock before provider/owner locks.
+    # Every graph writer takes the graph lock before provider/owner
+    # locks.
     if code is not None:
         await referrals_crud.lock_referral_graph(db)
 
@@ -742,8 +744,10 @@ async def onboard_user_at_first_creation_in_transaction(
 
     try:
         async with db.begin_nested():
-            # Referral data never blocks valid account creation. Resolve the
-            # new canonical provider owner first, then use the exact same
+            # Referral data never blocks valid account creation. Resolve
+            # the
+            # new canonical provider owner first, then use the exact
+            # same
             # edge writer as an existing account inside this savepoint.
             registration = await create_new_account(
                 db,
@@ -808,7 +812,8 @@ async def onboard_user_at_first_creation_in_transaction(
         raise
     except IntegrityError:
         # A pre-existing verified provider identity is the only expected
-        # storage race. Any other integrity error still fails the root txn.
+        # storage race. Any other integrity error still fails the root
+        # txn.
         existing = await _verified_bot_owner(db, tg_id=user_tg_id)
         if existing is None:
             raise
@@ -870,20 +875,22 @@ async def bind_existing_referral_in_transaction(
     verified_owner: GlobalId,
     start_param: str | None,
 ) -> LateReferralBindingResult:
-    """Attach an immutable referral to an already authenticated owner.
-
-    This is an internal domain service, not an auth endpoint. The caller
-    supplies the GlobalId resolved from verified provider/session ownership,
-    never an ID taken from a request payload. Caller owns the root commit.
-
-    Lock the graph before owner/provider rows. Future callers which already
-    hold such rows must acquire the graph lock first at ingress, or invoke
-    this service in a separate authorised transaction. Paid first-panel
-    activation obtains the same buyer row lock. The edge and any immediate
-    financial rewards share one savepoint; errors propagate without leaving
-    a partial attachment. Do not swallow/retry transaction failures around
-    external effects.
-    """
+    (
+        'Attach an immutable referral to an already authenticated '
+        'owner.\n\n    This is an internal domain service, not an auth '
+        'endpoint. The caller\n    supplies the GlobalId resolved from '
+        'verified provider/session ownership,\n    never an ID taken '
+        'from a request payload. Caller owns the root commit.\n\n    '
+        'Lock the graph before owner/provider rows. Future callers '
+        'which already\n    hold such rows must acquire the graph lock '
+        'first at ingress, or invoke\n    this service in a separate '
+        'authorised transaction. Paid first-panel\n    activation '
+        'obtains the same buyer row lock. The edge and any immediate\n '
+        '   financial rewards share one savepoint; errors propagate '
+        'without leaving\n    a partial attachment. Do not '
+        'swallow/retry transaction failures around\n    external '
+        'effects.\n    '
+    )
     if (
         not isinstance(verified_owner, GlobalId)
         or not db.in_transaction()
@@ -927,8 +934,10 @@ async def bind_existing_referral_in_transaction(
     ):
         return LateReferralBindingResult(False, False, "already_bound")
 
-    # Read and lock only the code row first; do not take the inviter User
-    # lock yet. For an active link, the paid-panel path already holds the bank
+    # Read and lock only the code row first; do not take the inviter
+    # User
+    # lock yet. For an active link, the paid-panel path already holds
+    # the bank
     # before the reward-slot lock and then locks the inviter for credit.
     code_row = await lock_referral_code(db, code=code)
     if code_row is None:
@@ -961,8 +970,10 @@ async def bind_existing_referral_in_transaction(
     try:
         async with db.begin_nested():
             if active_history:
-                # Match the first-panel reward flow: buyer, bank, reward-slot
-                # advisory lock, then inviter owner. Reacquiring these locks
+                # Match the first-panel reward flow: buyer, bank,
+                # reward-slot
+                # advisory lock, then inviter owner. Reacquiring these
+                # locks
                 # inside the existing credit/reward functions is safe.
                 await _ensure_bank_locked(db)
                 await referrals_crud.lock_referral_reward_slot(
@@ -982,8 +993,10 @@ async def bind_existing_referral_in_transaction(
             if not attached:
                 raise _LateReferralNoAttachment("already_bound")
             if active_history:
-                # An already active user enters this referral network now,
-                # not on the historical panel date. Daily statistics use this
+                # An already active user enters this referral network
+                # now,
+                # not on the historical panel date. Daily statistics use
+                # this
                 # timestamp.
                 activation = await activate_referral(
                     db,
@@ -1003,9 +1016,12 @@ async def bind_existing_referral_in_transaction(
                     buyer_global_id=buyer_id,
                 )
     except _LateReferralNoAttachment as exc:
-        # Roll back any reward preflight as well as the edge attempt. Only
-        # expected business no-ops are translated; DB and finance failures
-        # still propagate, so the owner transaction cannot partially succeed.
+        # Roll back any reward preflight as well as the edge attempt.
+        # Only
+        # expected business no-ops are translated; DB and finance
+        # failures
+        # still propagate, so the owner transaction cannot partially
+        # succeed.
         return LateReferralBindingResult(False, False, str(exc))
     return LateReferralBindingResult(True, active_history, "attached")
 
@@ -1096,7 +1112,10 @@ async def _reserve_direct_reward_slot(
     inviter_global_id: int,
     buyer_global_id: int,
 ) -> int | None:
-    """Атомарно закрепить номерной direct-reward slot за referral link."""
+    (
+        'Атомарно закрепить номерной direct-reward slot за referral '
+        'link.'
+    )
 
     await referrals_crud.lock_referral_reward_slot(
         db,

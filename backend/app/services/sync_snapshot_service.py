@@ -55,12 +55,14 @@ def _active_panel_continuation(
     boundary_us: int,
     capacity: int,
 ) -> list[dict]:
-    """The server owns queue order; only already known expiry can promote offline.
-
-    App display never anticipates a new NFT, transfer or activation. The
-    snapshot query orders by activation/Panel ID. The Kth latest preceding
-    expiry is exactly when this panel enters the first K remaining panels.
-    """
+    (
+        'The server owns queue order; only already known expiry can '
+        'promote offline.\n\n    App display never anticipates a new '
+        'NFT, transfer or activation. The\n    snapshot query orders '
+        'by activation/Panel ID. The Kth latest preceding\n    expiry '
+        'is exactly when this panel enters the first K remaining '
+        'panels.\n    '
+    )
     expiries: list[int] = []
     result = []
     for panel in panels:

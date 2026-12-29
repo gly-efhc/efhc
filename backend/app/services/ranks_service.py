@@ -1,4 +1,7 @@
-"""Материализованный current ranking в ``users`` по canonical ``global_id``."""
+(
+    'Материализованный current ranking в ``users`` по canonical '
+    '``global_id``.'
+)
 
 from __future__ import annotations
 
@@ -37,7 +40,10 @@ class RankRow:
 
 @dataclass(frozen=True)
 class RankSnapshotMeta:
-    """Compatibility DTO: metadata current ranking calculation, не history snapshot."""
+    (
+        'Compatibility DTO: metadata current ranking calculation, не '
+        'history snapshot.'
+    )
 
     snapshot_at: datetime
     total_users: int
@@ -49,11 +55,12 @@ async def rebuild_rank_snapshot(
     force_refresh: bool = False,
     limit_users: int | None = None,
 ) -> RankSnapshotMeta:
-    """Явно пересчитать current ranking fields в ``users``.
-
-    Имя функции сохранено как internal compatibility seam. Исторические
-    snapshot/cache tables больше не являются authority и не используются.
-    """
+    (
+        'Явно пересчитать current ranking fields в ``users``.\n\n    '
+        'Имя функции сохранено как internal compatibility seam. '
+        'Исторические\n    snapshot/cache tables больше не являются '
+        'authority и не используются.\n    '
+    )
 
     _ = force_refresh
     _ = limit_users
@@ -75,7 +82,10 @@ async def run_hourly_rank_update_if_due(
     *,
     now: datetime | None = None,
 ) -> tuple[RankSnapshotMeta, bool, datetime]:
-    """At most one published ranking per UTC hour; missed hours are not replayed."""
+    (
+        'At most one published ranking per UTC hour; missed hours are '
+        'not replayed.'
+    )
 
     current_time = (now or utcnow()).astimezone(UTC)
     due_hour = _ranking_due_hour(current_time)
@@ -138,8 +148,11 @@ async def _rebuild_rank_snapshot_locked(
     )
     await db.commit()
     logger.info(
-        "ranks current state complete users=%s dense_rank=true hourly_claim=%s "
-        "changed=%s cleared=%s projection_write_ms=%.3f transaction_ms=%.3f",
+        (
+            'ranks current state complete users=%s dense_rank=true '
+            'hourly_claim=%s changed=%s cleared=%s '
+            'projection_write_ms=%.3f transaction_ms=%.3f'
+        ),
         total_users,
         hourly_claim_at.isoformat() if hourly_claim_at else "manual",
         int(changed),
@@ -249,7 +262,10 @@ async def get_user_rank_context(
     force_refresh: bool = False,
     max_age_minutes: int = 10,
 ) -> tuple[list[RankRow], RankSnapshotMeta]:
-    """Вернуть bounded context вокруг сохранённой backend позиции owner."""
+    (
+        'Вернуть bounded context вокруг сохранённой backend позиции '
+        'owner.'
+    )
 
     owner = await resolve_nonfinancial_read_owner(
         db, global_id=int(global_id)
@@ -317,11 +333,12 @@ async def _write_meta(
 async def _current_rank_rows(
     db: AsyncSession, rows, *, as_of: datetime
 ) -> list[RankRow]:
-    """All displayed current energy uses the same read-only projection.
-
-    Stored hourly positions remain fixed; current energy may change between
-    snapshots. No user-triggered ranking or financial settlement.
-    """
+    (
+        'All displayed current energy uses the same read-only '
+        'projection.\n\n    Stored hourly positions remain fixed; '
+        'current energy may change between\n    snapshots. No '
+        'user-triggered ranking or financial settlement.\n    '
+    )
     rows = list(rows)
     ids = sorted(
         {
@@ -373,7 +390,10 @@ async def _try_advisory_xact_lock(db: AsyncSession, key: int) -> bool:
 
 
 async def ensure_ranks_tables(db: AsyncSession) -> None:
-    """Compatibility seam: ranking storage is now ``users`` current fields."""
+    (
+        'Compatibility seam: ranking storage is now ``users`` current '
+        'fields.'
+    )
 
     await ensure_latest_snapshot(db)
 
@@ -384,7 +404,10 @@ async def ensure_latest_snapshot(
     force_refresh: bool = False,
     max_age_minutes: int = 10,
 ) -> RankSnapshotMeta:
-    """Compatibility seam for internal callers; user reads do not call it."""
+    (
+        'Compatibility seam for internal callers; user reads do not '
+        'call it.'
+    )
 
     _ = force_refresh
     _ = max_age_minutes
