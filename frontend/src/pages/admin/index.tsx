@@ -95,24 +95,24 @@ export default function AdminHome() {
 
   const facts = overview?.facts || {};
   const urgentQueues = [
-    { href: "/admin/withdrawals", label: "Выплатить", queue: "withdrawals", count: overview?.counters?.withdrawals_waiting ?? 0 },
-    { href: "/admin/vip-nft", label: "Выдать NFT", queue: "vip-nft", count: overview?.counters?.vip_nft_waiting ?? 0 },
-  ].filter(({ count }) => Number.isSafeInteger(count) && count > 0);
+    { href: "/admin/withdrawals", label: "Выплатить", queue: "withdrawals", count: overview?.ok === true ? overview.counters?.withdrawals_waiting : undefined },
+    { href: "/admin/vip-nft", label: "Выдать NFT", queue: "vip-nft", count: overview?.ok === true ? overview.counters?.vip_nft_waiting : undefined },
+  ].map(({ count, ...queue }) => ({ ...queue, count: typeof count === "number" && Number.isSafeInteger(count) && count >= 0 ? String(count) : "—" }));
 
   return (
     <AdminPage
       refreshBankSnapshot={false}
       title="Админ режим"
-      exitActions={urgentQueues.length ? urgentQueues.map(({ href, label, queue, count }) => (
+      exitActions={urgentQueues.map(({ href, label, queue, count }) => (
         <Button key={href} href={href} variant="secondary"
           className="efhc-admin-home-urgent-button"
           data-app-navigation="admin-queue"
           data-admin-queue={queue}
           data-admin-queue-count={String(count)}
           aria-label={`${label}: ${count}`}>
-          <span className="efhc-admin-control-label" ref={fitAdminLabel}>{label} {count}</span>
+          <span className="efhc-admin-control-label" ref={fitAdminLabel}>{label} <AdminDecimalText value={count} /></span>
         </Button>
-      )) : undefined}
+      ))}
     >
       {message ? (
         <AdminSectionCard title="Результат операции" subtitle={message}>
@@ -124,8 +124,8 @@ export default function AdminHome() {
 
       <div className="efhc-admin-home-metrics">
         <div className="admin-reference-stats grid gap-3 md:grid-cols-4" data-admin-business-summary="true" data-efhc-admin-canon-home-stats="v866">
-          <AdminStatCard label="Пользователи" value={homeWholeLabel(overview?.counters?.users_total)} tone="success" />
-          <AdminStatCard label="Активные панели" value={homeWholeLabel(overview?.facts?.panels_total_active)} tone="neutral" />
+          <AdminStatCard label="Пользователи" value={homeWholeLabel(overview?.counters?.users_total)} decimal tone="success" />
+          <AdminStatCard label="Активные панели" value={homeWholeLabel(overview?.facts?.panels_total_active)} decimal tone="neutral" />
           <AdminStatCard label="Сгенерировано kWh" value={homeWholeLabel(overview?.facts?.users_total_generated_kwh)} decimal tone="neutral" />
           <AdminStatCard label="Основной баланс EFHCm" value={homeWholeLabel(overview?.facts?.users_total__main__efhc)} decimal tone="neutral" />
         </div>
