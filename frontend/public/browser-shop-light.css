@@ -200,7 +200,7 @@ html[data-shop-theme] .efhc-shop-site[data-interface-app-mode="shop-landing"][da
 
 /* Only the native linked-wallet chooser; the official SDK portal is separate.
    Theme03's translucent role layers need an opaque backing inside a dialog. */
-html[data-shop-theme] .efhc-shop-site[data-interface-app-mode="shop-landing"][data-shop-theme] [data-shop-linked-wallet-picker] {
+html[data-shop-theme] .efhc-shop-site[data-interface-app-mode="shop-landing"][data-shop-theme] section.efhc-shop-wallet-modal[data-shop-linked-wallet-picker="true"] {
   --shop-wallet-opaque-base:#ffffff;
   background-color:var(--shop-wallet-opaque-base);
   background-image:linear-gradient(var(--shop-card),var(--shop-card));
@@ -209,7 +209,7 @@ html[data-shop-theme] .efhc-shop-site[data-interface-app-mode="shop-landing"][da
   max-inline-size:100%;
   opacity:1;
 }
-html[data-shop-theme="dark"] .efhc-shop-site[data-interface-app-mode="shop-landing"][data-shop-theme="dark"] [data-shop-linked-wallet-picker] {
+html[data-shop-theme="dark"] .efhc-shop-site[data-interface-app-mode="shop-landing"][data-shop-theme="dark"] section.efhc-shop-wallet-modal[data-shop-linked-wallet-picker="true"] {
   --shop-wallet-opaque-base:#0c0a18;
 }
 html[data-shop-theme] .efhc-shop-site[data-interface-app-mode="shop-landing"][data-shop-theme] [data-shop-linked-wallet-picker] h2 {

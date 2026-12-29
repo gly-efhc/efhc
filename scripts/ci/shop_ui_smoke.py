@@ -230,10 +230,16 @@ def run_case(browser, label, width, height, mobile=False):
        fits:e.scrollWidth<=e.clientWidth+1};
     });
     const rect=node.getBoundingClientRect();
+    const style=getComputedStyle(node);
     return {opaque:opaque(node),rows,
+      modalBackground:style.backgroundColor,
+      modalImage:style.backgroundImage,modalOpacity:style.opacity,
       modalFits:rect.left>=0 && rect.right<=innerWidth+1 &&
         node.scrollWidth<=node.clientWidth+1};
    }""")
+   page.screenshot(path=str(
+    report_dir/f'shop-wallet-picker-{label}.png'
+   ))
    assert measured['opaque'] and measured['modalFits'],measured
    for index,row in enumerate(measured['rows']):
     assert all(row[k] for k in (
@@ -246,9 +252,6 @@ def run_case(browser, label, width, height, mobile=False):
       '1'*64 if index==0 else '3'*64
     ),address
    assert 'Полный адрес скрыт' not in dialog.inner_text()
-   page.screenshot(path=str(
-    report_dir/f'shop-wallet-picker-{label}.png'
-   ))
    close=dialog.locator('.efhc-shop-modal-close')
    rows.last.focus()
    page.keyboard.press('Tab')

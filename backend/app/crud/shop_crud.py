@@ -603,13 +603,13 @@ async def count_order_payment_methods(db: AsyncSession):
 _ADMIN_PAID_PROOF = """
     CROSS JOIN LATERAL (
         SELECT i.asset AS asset,
-               CASE WHEN matched.v2 IS NOT NULL
+               CASE WHEN matched.exact_payload IS NOT NULL
                     THEN number.payload_atomic * scale.unit
                     WHEN number.inbox_atomic IS NOT NULL
                     THEN number.inbox_atomic * scale.unit
                     ELSE i.amount_asset_d8 END AS amount,
                COALESCE(o.paid_at, l.trusted_operation_at) AS paid_at,
-               CASE WHEN matched.v2 IS NOT NULL
+               CASE WHEN matched.exact_payload IS NOT NULL
                          OR number.inbox_atomic IS NOT NULL
                     THEN scale.decimals ELSE 8 END AS precision
           FROM efhc_core.payment_intents i
@@ -629,17 +629,18 @@ _ADMIN_PAID_PROOF = """
                 i.payload,
                 '^EFHC2:shop_external:([0-9]{1,20}):' ||
                 '(G[0-9]{10}|[0-9]{1,20}):(TON|USDT):([0-9]{1,38})$'
-              ) AS v2,
+              ) AS exact_payload,
               regexp_match(
                 i.payload,
                 '^EFHC:shop_external:([0-9]{1,20}):' ||
                 '(G[0-9]{10}|[0-9]{1,20})$'
-              ) AS v1,
+              ) AS legacy_payload,
               CASE WHEN pg_input_is_valid(t.meta::text,'jsonb')
                    THEN t.meta::jsonb ELSE '{}'::jsonb END AS meta
           ) matched
           CROSS JOIN LATERAL (
-              SELECT (matched.v2)[4]::numeric AS payload_atomic,
+              SELECT (matched.exact_payload)[4]::numeric
+                         AS payload_atomic,
                      CASE WHEN matched.meta->>'transport_version'='2'
                        AND matched.meta->>'financial_asset'=i.asset
                        AND matched.meta->>'token_decimals'=
@@ -667,20 +668,20 @@ _ADMIN_PAID_PROOF = """
            AND i.external_tx_hash IS NOT NULL
            AND (
                (
-                 (matched.v2)[1]=i.id::text
-                 AND ((matched.v2)[2]=
+                 (matched.exact_payload)[1]=i.id::text
+                 AND ((matched.exact_payload)[2]=
                        'G'||lpad(i.global_id::text,10,'0')
-                      OR (matched.v2)[2]=i.tg_id::text)
-                 AND (matched.v2)[3]=i.asset
+                      OR (matched.exact_payload)[2]=i.tg_id::text)
+                 AND (matched.exact_payload)[3]=i.asset
                  AND number.payload_atomic > 0
                  AND (t.tx_hash IS NULL
                       OR number.inbox_atomic=number.payload_atomic)
                )
                OR (
-                 (matched.v1)[1]=i.id::text
-                 AND ((matched.v1)[2]=
+                 (matched.legacy_payload)[1]=i.id::text
+                 AND ((matched.legacy_payload)[2]=
                        'G'||lpad(i.global_id::text,10,'0')
-                      OR (matched.v1)[2]=i.tg_id::text)
+                      OR (matched.legacy_payload)[2]=i.tg_id::text)
                  AND i.amount_asset_d8 > 0
                  AND (
                     (number.inbox_atomic > 0
