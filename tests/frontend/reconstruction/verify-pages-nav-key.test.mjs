@@ -13,13 +13,14 @@ test('Pages Panels smoke selector uses the same canonical key as Layout.NavItem'
  assert.ok(match,'Layout must declare the Panels route and key together');
  assert.equal(match[1],'nav.panels');
  assert.match(layout,/data-nav-key=\{props\.navKey\}/);
- assert.ok(yaml.includes(`a[data-nav-key="${match[1]}"]`));
- assert.ok(!yaml.includes('a[data-nav-key="panels"]'));
+ assert.ok(yaml.includes(`button[data-nav-key="${match[1]}"]`));
+ assert.ok(!yaml.includes('button[data-nav-key="panels"]'));
 });
-test('Pages browser smoke fails closed with precise missing button and href diagnostics',()=>{
+test('Pages browser smoke fails closed with precise missing button and destination diagnostics',()=>{
  assert.match(yaml,/OWNER_NAV_PANELS_BUTTON_MISSING/);
- assert.match(yaml,/OWNER_NAV_PANELS_HREF_MISMATCH/);
+ assert.match(yaml,/OWNER_NAV_PANELS_DESTINATION_MISMATCH/);
  assert.match(yaml,/OWNER_NAV_PANELS_CLICK_DISPATCH_FAILED/);
+ assert.match(yaml,/OWNER_NAV_INTERNAL_LINK_MENU_REGRESSION/);
  assert.match(yaml,/lastNavProbe, routeChecks/);
  assert.match(yaml,/clickPanels\.result\.result\.value!==true/);
  assert.match(yaml,/OWNER_NAV_PANELS_CLICK_FAILED/);

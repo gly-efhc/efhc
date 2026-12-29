@@ -549,7 +549,7 @@ try {
             const accent=getComputedStyle(probe).color;
             return variants.map(id=>{
               grid.dataset.bn=id;
-              return Array.from(grid.querySelectorAll(":scope > a[data-nav-key]"),link=>{
+              return Array.from(grid.querySelectorAll(":scope > button[data-nav-key]"),link=>{
                 const icon=link.querySelector("svg[data-app-nav-icon]");
                 const bounds=icon?.getBoundingClientRect();
                 const path=Array.from(icon?.querySelectorAll("path,rect,circle")||[]).find(element=>

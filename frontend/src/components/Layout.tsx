@@ -2,7 +2,6 @@ import { JOURNAL_EXPORT_FEEDBACK, type JournalExportFeedback } from "../lib/prep
 import { publicRecipientAddress } from "../lib/ton/publicRecipientAddress";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { getColorThemeDefinition } from "../lib/colorThemeRegistry";
-import Link from "next/link";
 import { useRouter } from "next/router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAuthOwnerGlobalId, useAuthSessionController } from "../auth/AuthSessionProvider";
@@ -183,19 +182,29 @@ function NavItem(props: {
   icon: React.ReactNode;
   onNav: () => void;
 }) {
+  const router = useRouter();
+  // The fixed app dock is always visible; preserve Next's existing route prefetch.
+  useEffect(() => {
+    void router.prefetch(props.href).catch(() => undefined);
+  }, [router, props.href]);
   const stateCls = "text-[var(--tg-text)]";
   return (
-    <Link
-      href={props.href}
+    <button
+      type="button"
+      data-nav-destination={props.href}
       aria-current={props.active ? "page" : undefined}
       aria-label={props.visualLabel}
       data-active={props.active ? "true" : "false"}
       data-nav-key={props.navKey}
       data-nav-slot={props.slot}
       title={props.visualLabel}
-      onClick={(event) => {
+      // A native WebView link menu cannot target a button with no href.
+      onContextMenu={(event) => event.preventDefault()}
+      style={{ userSelect: "none", WebkitUserSelect: "none", WebkitTouchCallout: "none" } as React.CSSProperties}
+      onClick={() => {
         props.onNav();
-        if (props.active && window.location.pathname === props.href) event.preventDefault();
+        if (props.active && window.location.pathname === props.href) return;
+        void router.push(props.href).catch(() => undefined);
       }}
       className={
         "flex flex-col items-center justify-center transition " +
@@ -206,7 +215,7 @@ function NavItem(props: {
     >
       <span className="efhc-game-nav_icon">{props.icon}</span>
       <span className="efhc-game-nav_label">{props.visualLabel}</span>
-    </Link>
+    </button>
   );
 }
 
@@ -1123,9 +1132,20 @@ export function Layout(
           paddingBottom: 0,
         }}
       >
-        <a className="efhc-skip-link" href="#efhc-main-content">
+        <button
+          type="button"
+          className="efhc-skip-link"
+          onContextMenu={(event) => event.preventDefault()}
+          style={{ userSelect: "none", WebkitUserSelect: "none", WebkitTouchCallout: "none" } as React.CSSProperties}
+          onClick={() => {
+            const main = document.getElementById("efhc-main-content");
+            if (!main) return;
+            main.focus({ preventScroll: true });
+            main.scrollIntoView({ block: "start", inline: "nearest" });
+          }}
+        >
           {t("onboarding.skip")}
-        </a>
+        </button>
         <FrontendShellFrame className="efhc-independent-shell_frame">
         <GlobalHeader
           username={username}
