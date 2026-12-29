@@ -134,7 +134,6 @@ class AdminLogger:
                 actor_global_id=actor_global_id,
             )
 
-
             params = {
                 "admin_id": None if admin_id is None else int(admin_id),
                 "actor_global_id": (
@@ -152,7 +151,9 @@ class AdminLogger:
 
             try:
                 async with db.begin_nested():
-                    await crud.insert_admin_log(db, SCHEMA_ADMIN, params)
+                    await crud.insert_admin_log(
+                        db, SCHEMA_ADMIN, params
+                    )
                 return
             except Exception as e:
                 logger.warning(
@@ -178,7 +179,9 @@ class AdminLogger:
             params2["details_json"] = details_json_val2
             try:
                 async with db.begin_nested():
-                    await crud.insert_admin_log(db, SCHEMA_ADMIN, params2)
+                    await crud.insert_admin_log(
+                        db, SCHEMA_ADMIN, params2
+                    )
                 return
             except Exception as e:
                 logger.warning(
@@ -240,8 +243,9 @@ class AdminLogger:
 
         order = "DESC" if sort_desc else "ASC"
 
-
-        r: Result = await crud.read_admin_logs(db, SCHEMA_ADMIN, where, order, params)
+        r: Result = await crud.read_admin_logs(
+            db, SCHEMA_ADMIN, where, order, params
+        )
         rows = r.fetchall()
 
         out: list[AdminLog] = []

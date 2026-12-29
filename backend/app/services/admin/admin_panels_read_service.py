@@ -58,8 +58,23 @@ def _panel_item(panel: Panel) -> PanelItem:
     )
 
 
-async def list_panels(db: AsyncSession, *, global_id: str | None, is_active: bool, limit: int, before_id: int | None, dead_only: bool = False) -> PanelsOut:
-    rows = await crud.list_panels(db, global_id=global_id, is_active=is_active, limit=limit, before_id=before_id, dead_only=dead_only)
+async def list_panels(
+    db: AsyncSession,
+    *,
+    global_id: str | None,
+    is_active: bool,
+    limit: int,
+    before_id: int | None,
+    dead_only: bool = False,
+) -> PanelsOut:
+    rows = await crud.list_panels(
+        db,
+        global_id=global_id,
+        is_active=is_active,
+        limit=limit,
+        before_id=before_id,
+        dead_only=dead_only,
+    )
     next_cursor: str | None = None
     if len(rows) > limit:
         rows = rows[:limit]
@@ -72,11 +87,15 @@ async def list_panels(db: AsyncSession, *, global_id: str | None, is_active: boo
     )
 
 
-async def get_panel_by_public_id(db: AsyncSession, *, panel_id: str) -> PanelItem | None:
+async def get_panel_by_public_id(
+    db: AsyncSession, *, panel_id: str
+) -> PanelItem | None:
     panel = await crud.find_by_public_id(db, panel_id=panel_id)
     return None if panel is None else _panel_item(panel)
 
 
-async def get_panel_by_internal_id(db: AsyncSession, *, panel_id: int) -> PanelItem | None:
+async def get_panel_by_internal_id(
+    db: AsyncSession, *, panel_id: int
+) -> PanelItem | None:
     panel = await crud.find_by_internal_id(db, panel_id=panel_id)
     return None if panel is None else _panel_item(panel)

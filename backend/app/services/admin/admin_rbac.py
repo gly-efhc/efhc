@@ -15,7 +15,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger(__name__)
 S = get_settings()
-EFHC_SUPERADMIN_GLOBAL_ID = 88  # OWNER release canon; ID is public, not a credential.
+EFHC_SUPERADMIN_GLOBAL_ID = (
+    88  # OWNER release canon; ID is public, not a credential.
+)
 
 SCHEMA_ADMIN: str = canon_schema(
     getattr(S, "DB_SCHEMA_ADMIN", "efhc_admin") or "efhc_admin",
@@ -105,7 +107,8 @@ class RBAC:
         global_id: int,
     ) -> AdminUser | None:
         try:
-            result: Result = await crud.read_admin_whitelist(db,
+            result: Result = await crud.read_admin_whitelist(
+                db,
                 {"global_id": int(global_id)},
             )
             row = result.fetchone()
@@ -171,7 +174,8 @@ class RBAC:
         }
         if not configured_nft_ids:
             return None
-        result: Result = await crud.read_admin_nft_role(db,
+        result: Result = await crud.read_admin_nft_role(
+            db,
             {
                 "global_id": int(global_id),
                 "max_age": int(
@@ -195,7 +199,10 @@ class RBAC:
 
     @staticmethod
     def require_role(admin: AdminUser, minimal: str) -> None:
-        if admin.global_id != EFHC_SUPERADMIN_GLOBAL_ID or admin.role != AdminRole.SUPERADMIN:
+        if (
+            admin.global_id != EFHC_SUPERADMIN_GLOBAL_ID
+            or admin.role != AdminRole.SUPERADMIN
+        ):
             raise AdminAuthError("EFHC_ADMIN_OWNER_ONLY")
         minimal_norm = RBAC._normalize_role(minimal)
         admin_level = RBAC._level(admin.role)
@@ -227,7 +234,10 @@ class RBAC:
             raise AdminAuthError(
                 "Некорректный проверенный Admin principal"
             ) from exc
-        if global_id != EFHC_SUPERADMIN_GLOBAL_ID or role != AdminRole.SUPERADMIN:
+        if (
+            global_id != EFHC_SUPERADMIN_GLOBAL_ID
+            or role != AdminRole.SUPERADMIN
+        ):
             raise AdminAuthError("EFHC_ADMIN_OWNER_ONLY")
         return AdminUser(
             id=admin_id,
@@ -238,13 +248,19 @@ class RBAC:
         )
 
     @staticmethod
-    def is_original_payout_actor(global_id: int, admin_id: int, *, modern: bool) -> bool:
+    def is_original_payout_actor(
+        global_id: int, admin_id: int, *, modern: bool
+    ) -> bool:
         """Validate immutable scheduler attribution; never grant session access.
 
         The release canon is unchanged. The isolated TEST adapter may supply
         its already-authorized synthetic principal from a modern audit only.
         """
-        return global_id == EFHC_SUPERADMIN_GLOBAL_ID and type(admin_id) is int and admin_id > 0
+        return (
+            global_id == EFHC_SUPERADMIN_GLOBAL_ID
+            and type(admin_id) is int
+            and admin_id > 0
+        )
 
     @staticmethod
     def is_superadmin(admin: AdminUser) -> bool:
@@ -257,7 +273,10 @@ class RBAC:
         Admin NFT access-contour. Нельзя использовать этот bool-helper для
         обхода whitelist, RBAC, session/global_id или NFT-проверки.
         """
-        return admin.global_id == EFHC_SUPERADMIN_GLOBAL_ID and admin.role == AdminRole.SUPERADMIN
+        return (
+            admin.global_id == EFHC_SUPERADMIN_GLOBAL_ID
+            and admin.role == AdminRole.SUPERADMIN
+        )
 
 
 __all__ = [

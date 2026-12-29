@@ -102,8 +102,6 @@ def d8(x: Any) -> Decimal:
 # ----------------------------------------------------------------------
 
 
-
-
 # ======================================================================
 # DTO / запросы / ответы для админки
 # ======================================================================
@@ -240,9 +238,7 @@ class BankService:
         RBAC.require_role(admin, AdminRole.SUPERADMIN)
 
         amt = d8(req.amount)
-        message = (
-            f"Минт {format_decimal_str(amt, EFHC_DECIMALS)} EFHC"
-        )
+        message = f"Минт {format_decimal_str(amt, EFHC_DECIMALS)} EFHC"
         notification_id: int | None = None
         try:
             result = await mint_bank_efhc_nocommit(
@@ -572,7 +568,9 @@ class BankService:
                 result.user_bonus_balance, EFHC_DECIMALS
             ),
             "bank__main__balance": (
-                format_decimal_str(result.bank__main__balance, EFHC_DECIMALS)
+                format_decimal_str(
+                    result.bank__main__balance, EFHC_DECIMALS
+                )
                 if result.bank__main__balance is not None
                 else None
             ),
@@ -699,7 +697,9 @@ class BankService:
         if not request_idk:
             raise ValueError("IDEMPOTENCY_REQUIRED")
 
-        result: Result = await crud.lock_transfer_for_rollback(db, {"txid": int(transfer_log_id)})
+        result: Result = await crud.lock_transfer_for_rollback(
+            db, {"txid": int(transfer_log_id)}
+        )
         row = result.fetchone()
         if not row:
             raise ValueError("ROLLBACK_ORIGINAL_NOT_FOUND")
@@ -708,7 +708,9 @@ class BankService:
             getattr(row, "system_entity", None) is not None
             or getattr(row, "global_id", None) is None
         ):
-            raise ValueError("ROLLBACK_SOURCE_MUST_BE_USER_SIDE_ADMIN_TRANSFER")
+            raise ValueError(
+                "ROLLBACK_SOURCE_MUST_BE_USER_SIDE_ADMIN_TRANSFER"
+            )
 
         original_meta: dict[str, Any] = {}
         raw_meta = getattr(row, "meta", None)
@@ -731,12 +733,15 @@ class BankService:
             original_reason not in allowed_reasons
             or str(original_meta.get("source") or "")
             != "admin_manual_bank_transfer"
-            or original_meta.get("rollback_of_transfer_log_id") is not None
+            or original_meta.get("rollback_of_transfer_log_id")
+            is not None
             or str(original_meta.get("admin_reason") or "").startswith(
                 "ROLLBACK:"
             )
         ):
-            raise ValueError("ROLLBACK_SOURCE_MUST_BE_ORIGINAL_ADMIN_TRANSFER")
+            raise ValueError(
+                "ROLLBACK_SOURCE_MUST_BE_ORIGINAL_ADMIN_TRANSFER"
+            )
 
         owner_global_id = int(row.global_id)
         direction = str(row.direction)
@@ -745,12 +750,17 @@ class BankService:
         amount = d8(row.amount)
         original_balance_type = str(row.balance_type or "").lower()
         if original_balance_type == "main":
-            canonical_balance_type: Literal["REGULAR", "BONUS"] = "REGULAR"
+            canonical_balance_type: Literal["REGULAR", "BONUS"] = (
+                "REGULAR"
+            )
         elif original_balance_type == "bonus":
             canonical_balance_type = "BONUS"
         else:
             raise ValueError("ROLLBACK_SOURCE_BALANCE_TYPE_INVALID")
-        if balance_type is not None and balance_type != canonical_balance_type:
+        if (
+            balance_type is not None
+            and balance_type != canonical_balance_type
+        ):
             raise ValueError("ROLLBACK_BALANCE_TYPE_CONFLICT")
 
         reverse_direction: Literal["credit", "debit"] = (
@@ -774,18 +784,17 @@ class BankService:
                         existing_meta = parsed
                 except Exception:
                     existing_meta = {}
-            linked = (
-                existing_meta.get("rollback_of_transfer_log_id")
-                == int(transfer_log_id)
-                or str(existing_meta.get("admin_reason") or "").startswith(
-                    f"ROLLBACK:{int(transfer_log_id)}|"
-                )
-            )
+            linked = existing_meta.get(
+                "rollback_of_transfer_log_id"
+            ) == int(transfer_log_id) or str(
+                existing_meta.get("admin_reason") or ""
+            ).startswith(f"ROLLBACK:{int(transfer_log_id)}|")
             payload_matches = (
                 linked
                 and d8(existing.amount) == amount
                 and str(existing.direction) == reverse_direction
-                and str(existing.balance_type).lower() == original_balance_type
+                and str(existing.balance_type).lower()
+                == original_balance_type
             )
             if not payload_matches:
                 raise IdempotencyPayloadConflictError(
@@ -859,7 +868,6 @@ class BankService:
         }
 
 
-
 __all__ = [
     "MintBurnRequest",
     "BankUserTransferRequest",
@@ -867,4 +875,3 @@ __all__ = [
     "BankTransferLogEntry",
     "BankService",
 ]
-
