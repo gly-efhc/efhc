@@ -1571,7 +1571,7 @@ async def claim_task_bonus(
         locked_task = (await crud.read_task_for_moderation(db, int(task_id))).scalar_one_or_none()
         if locked_task is None:
             raise NotFoundError("Task not found")
-        await db.refresh(locked_task)
+        await crud.refresh_admin_task(db, locked_task)
         if (
             not locked_task.active or locked_task.type != "join_channel"
             or locked_task.meta != expected_meta or locked_task.bonus_efhc != expected_reward
