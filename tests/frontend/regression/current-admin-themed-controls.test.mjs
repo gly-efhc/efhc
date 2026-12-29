@@ -39,12 +39,39 @@ test("All remaining Admin selectors use the shared accessible themed selection a
  const css=read("styles/admin-primitives.css");
  assert.match(css,/\.efhc-admin-themed-select-trigger[\s\S]*?border:1px solid var\(--efhc-admin-canon-border\)/);
 });
-test("Admin home urgent queue shortcuts are horizontally ordered without changing routing or counters",()=>{
+test("ADM-00 always exposes both urgent queues; known zero is distinct from unavailable",()=>{
  const page=read("pages/admin/index.tsx"),css=read("styles/admin-primitives.css");
- assert.ok(page.indexOf('label: "Выплатить"')<page.indexOf('label: "Выдать NFT"'));
+ const expression=page.match(/const urgentQueues = ([\s\S]*?);\n/);
+ assert.ok(expression);
+ const actual=overview=>JSON.parse(JSON.stringify(runInNewContext(expression[1],{overview})));
+ for(const [overview,counts] of [
+  [{ok:true,counters:{withdrawals_waiting:0,vip_nft_waiting:0}},["0","0"]],
+  [{ok:true,counters:{withdrawals_waiting:429,vip_nft_waiting:3}},["429","3"]],
+  [{ok:true,counters:{withdrawals_waiting:0}},["0","—"]],
+  [null,["—","—"]],
+  [{ok:false,counters:{withdrawals_waiting:0,vip_nft_waiting:0}},["—","—"]],
+  [{ok:true,counters:{withdrawals_waiting:-1,vip_nft_waiting:1.5}},["—","—"]],
+ ]){
+  const queues=actual(overview);
+  assert.deepEqual(queues.map(q=>[q.href,q.label,q.count]),[
+   ["/admin/withdrawals","Выплатить",counts[0]],["/admin/vip-nft","Выдать NFT",counts[1]],
+  ]);
+ }
+ assert.match(page,/exitActions=\{urgentQueues\.map\(/);
+ assert.match(page,/<Button key=\{href\} href=\{href\} variant="secondary"/);
  assert.match(page,/data-admin-queue-count=\{String\(count\)\}/);
  const rule=css.split('.efhc-admin-actions[data-admin-exit-actions="true"]:has([data-admin-queue]):not(:has([data-app-navigation="exit-admin"])) {')[1]?.split("}")[0];
  assert.match(rule??"",/flex-direction:row;/);assert.match(rule??"",/align-items:center;/);
+});
+test("ADM-00 uses existing warm whole-number typography for both simple KPIs and only queue counts",()=>{
+ const page=read("pages/admin/index.tsx"),css=read("styles/admin-primitives.css"),
+  stat=read("components/admin/AdminStatCard.tsx"),decimal=read("components/admin/AdminDecimalText.tsx");
+ assert.match(page,/<AdminStatCard label="Пользователи" value=\{homeWholeLabel\(overview\?\.counters\?\.users_total\)\} decimal tone="success"/);
+ assert.match(page,/<AdminStatCard label="Активные панели" value=\{homeWholeLabel\(overview\?\.facts\?\.panels_total_active\)\} decimal tone="neutral"/);
+ assert.match(page,/<span className="efhc-admin-control-label" ref=\{fitAdminLabel\}>\{label\} <AdminDecimalText value=\{count\} \/><\/span>/);
+ assert.match(stat,/props\.decimal && typeof props\.value === "string"[\s\S]*?renderAdminDecimal\(props\.value, true\)/);
+ assert.match(decimal,/data-admin-decimal-part="whole"/);
+ assert.match(css,/:is\(\[data-admin-route="\/admin"\],\[data-admin-route="\/admin\/bank"\]\) :is\(\[data-admin-decimal-part="whole"\][\s\S]*?\{\s*color:#fff8e8;/);
 });
 test("Ordinary Admin material uses black plus five percent without stronger borders or gradients",()=>{
  const css=read("styles/admin-active-palette.css");
