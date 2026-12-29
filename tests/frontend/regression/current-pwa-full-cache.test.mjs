@@ -237,6 +237,77 @@ test("Serwist rejects cross-generation HTML and never restores stale legacy HTML
   assert.doesNotMatch(worker,/legacyHtmlFallback/);
 });
 
+// Exercise the actual worker navigation handler without an artificial
+// cache-manager implementation. The browser parity test additionally uses
+// the real Serwist worker and its installed precache in Chromium.
+test("known public HTML query navigation recovers the current precache on a cold runtime miss",async()=>{
+  const worker=readFileSync(path.join(pagesTools,"sw-serwist.js"),"utf8");
+  const guardStart=worker.indexOf("const correctHtml = ");
+  const guardEnd=worker.indexOf("// Explicit purge",guardStart);
+  assert.ok(guardStart>=0 && guardEnd>guardStart);
+  const start=worker.indexOf('handler:async ({event,url}) => {\n        // Pages Router exports');
+  const end=worker.indexOf("\n      }},",start);
+  assert.ok(start>=0 && end>start);
+  const origin="https://efhc.example";
+  const known="/efhc/browser-shop/orders/index.html";
+  const offline="/efhc/offline.html";
+  const buildId="synthetic-current";
+  const responseFor=id=>new Response('<meta name="efhc-build-id" content="'+id+'"><div id="__next">Shop</div>');
+  const offlineResponse=()=>new Response("offline shell");
+  const runtimeRequests=[],precacheRequests=[];
+  let cached=responseFor(buildId);
+  let runtimeResponse=null;
+  const ctx=vm.createContext({
+    URL,Request,Response,Headers,CONFIG:{build_id:buildId},
+    scoped:path=>"/efhc/"+path,expected:new Set([known]),
+    publicPages:{handle:async({request})=>{
+      runtimeRequests.push(request.url);
+      if (!runtimeResponse) throw Error("cold runtime miss");
+      return runtimeResponse;
+    }},
+    sw:{matchPrecache:async(path)=>{
+      precacheRequests.push(path);
+      if(path===known)return cached;
+      if(path===offline)return offlineResponse();
+      return undefined;
+    }},
+  });
+  vm.runInContext(worker.slice(guardStart,guardEnd),ctx);
+  const handler=vm.runInContext("("+worker.slice(start+"handler:".length,end)+"\n      })",ctx);
+  const navigate=path=>handler({event:{},url:new URL(path,origin)});
+  let result=await navigate("/efhc/browser-shop/orders/?ordinary=compatibility#opaque");
+  assert.match(await result.text(),/synthetic-current/);
+  assert.deepEqual(runtimeRequests,[origin+known],"query/fragment must not become cache request keys");
+  assert.deepEqual(precacheRequests,[known],"must recover the exact known native precache document");
+  runtimeRequests.length=0;precacheRequests.length=0;
+  cached=responseFor("synthetic-stale");
+  result=await navigate("/efhc/browser-shop/orders/?ordinary=compatibility");
+  assert.equal(await result.text(),"offline shell","stale-generation HTML must not render");
+  assert.deepEqual(precacheRequests,[known,offline]);
+  runtimeRequests.length=0;precacheRequests.length=0;
+  cached=responseFor(buildId);
+  Object.defineProperties(cached,{redirected:{value:true},url:{value:"https://foreign.example/browser-shop/orders/"}});
+  result=await navigate("/efhc/browser-shop/orders/?ordinary=compatibility");
+  assert.equal(await result.text(),"offline shell","foreign redirect must not render");
+  assert.deepEqual(precacheRequests,[known,offline]);
+  runtimeRequests.length=0;precacheRequests.length=0;
+  cached=responseFor(buildId);
+  Object.defineProperties(cached,{redirected:{value:true},url:{value:origin+"/efhc/browser-shop/orders/"}});
+  result=await navigate("/efhc/browser-shop/orders/?ordinary=compatibility");
+  assert.match(await result.text(),/synthetic-current/,"same-origin index canonicalization is safe");
+  assert.deepEqual(precacheRequests,[known]);
+  runtimeRequests.length=0;precacheRequests.length=0;
+  result=await navigate("/efhc/not-approved/?ordinary=compatibility");
+  assert.equal(await result.text(),"offline shell");
+  assert.deepEqual(runtimeRequests,[],"unknown public path must not enter runtime cache");
+  assert.deepEqual(precacheRequests,[offline],"unknown path must not enter precache fallback");
+  runtimeRequests.length=0;precacheRequests.length=0;
+  runtimeResponse=responseFor(buildId);
+  result=await navigate("/efhc/browser-shop/orders/?ordinary=compatibility");
+  assert.match(await result.text(),/synthetic-current/);
+  assert.deepEqual(precacheRequests,[],"successful runtime response unchanged");
+});
+
 test("Serwist owns public cache expiry without manual legacy GC or personal storage changes",()=>{
   const worker=readFileSync(path.join(pagesTools,"sw-serwist.js"),"utf8");
   assert.match(worker,/new ExpirationPlugin\(/);

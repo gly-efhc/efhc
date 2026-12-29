@@ -159,8 +159,7 @@ const sw = new Serwist({
         const request = new Request(new URL(pathname,url.origin), {
           credentials:"same-origin",cache:"no-store",
         });
-        try {
-          const response=await publicPages.handle({event,request});
+        const navigationDocument = response => {
           if (!response.redirected) return response;
           // Sites canonicalizes /index.html to /. Navigation uses manual
           // redirects, so returning a previously followed redirect is a
@@ -174,8 +173,19 @@ const sw = new Serwist({
           headers.delete("content-length");
           headers.delete("content-encoding");
           return new Response(response.body,{status:response.status,statusText:response.statusText,headers});
+        };
+        try {return navigationDocument(await publicPages.handle({event,request}));}
+        catch {
+          // A public HTML navigation with nontracking query parameters can
+          // miss Serwist's initial precache URL match and the runtime bucket.
+          // Recover only the already-admitted, query-free export pathname
+          // through Serwist's own current-generation precache lookup.
+          try {
+            const precached=await sw.matchPrecache(pathname);
+            if (await correctHtml(precached)) return navigationDocument(precached);
+          } catch {/* Missing, stale or unsafe document: use the offline shell. */}
+          return (await sw.matchPrecache(scoped("offline.html"))) || Response.error();
         }
-        catch {return (await sw.matchPrecache(scoped("offline.html"))) || Response.error();}
       }},
     {matcher:({request,url,sameOrigin}) => sameOrigin &&
       request.method==="GET" && inScope(url) && expected.has(url.pathname) &&

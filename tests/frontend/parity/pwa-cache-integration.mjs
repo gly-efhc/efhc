@@ -1587,6 +1587,37 @@ try {
         page.off("framenavigated",capture);
       }
     };
+    const proveColdAlias = async (legacyPath,canonicalPath) => {
+      // This disposable browser context deliberately has no runtime HTML
+      // entry for either document. Keep native precache bytes untouched.
+      const documents=[legacyPath,canonicalPath].map(path=>path+"index.html");
+      const evidence=await page.evaluate(async documents=>{
+        const cacheNames=await caches.keys();
+        const installed=new Set();
+        for(const name of cacheNames.filter(name=>name.includes("precache"))){
+          for(const req of await (await caches.open(name)).keys()){
+            const pathname=new URL(req.url).pathname;
+            if(documents.includes(pathname))installed.add(pathname);
+          }
+        }
+        const removed=[],remaining=[];
+        if(cacheNames.includes("efhc-serwist-pages")){
+          const runtime=await caches.open("efhc-serwist-pages");
+          for(const req of await runtime.keys()){
+            const pathname=new URL(req.url).pathname;
+            if(documents.includes(pathname) && await runtime.delete(req))removed.push(pathname);
+          }
+          for(const req of await runtime.keys()){
+            const pathname=new URL(req.url).pathname;
+            if(documents.includes(pathname))remaining.push(pathname);
+          }
+        }
+        return {installed:[...installed].sort(),removed,remaining};
+      },documents);
+      assert.deepEqual(evidence.installed,[...documents].sort(),"both real HTML documents must be in native precache");
+      assert.deepEqual(evidence.remaining,[],"cold alias must not use a warmed runtime HTML entry");
+      console.log("PWA_SHOP_COLD_ALIAS_PRECACHE",JSON.stringify({legacyPath,canonicalPath,...evidence}));
+    };
     // Verify the real online redirect first, independently of cached HTML.
     const firstAlias=[...legacyShopTargets.entries()][0];
     await verifyAlias(new URL(firstAlias[0],origin),firstAlias[1],"online");
@@ -1597,6 +1628,7 @@ try {
         const requested = new URL(destination,origin);
         const aliasTarget = legacyShopTargets.get(requested.pathname);
         if (aliasTarget) {
+          await proveColdAlias(requested.pathname,aliasTarget);
           await verifyAlias(requested,aliasTarget,"offline");
           verifiedAliases.add(requested.pathname);
         } else {
