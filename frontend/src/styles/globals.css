@@ -1,5 +1,5 @@
 /* Square frame geometry owns only radius when explicitly selected. */
-@layer efhc-user-square-corners;
+@layer efhc-user-square-corners, reset, theme, tokens, base, components, contexts, utilities;
 @import "tailwindcss";
 
 /* USER decorative palette only: one neutral foundation, one hue owner.
@@ -48,58 +48,80 @@
   }
 }
 
-@theme {
-  --color-efhc-bg: #0a0a0f;
-  --color-efhc-surface: rgba(24, 24, 28, 0.72);
-  --color-efhc-surface-strong: rgba(18, 18, 22, 0.92);
-  --color-efhc-card: rgba(22, 22, 28, 0.70);
-  --color-efhc-gold: #f4d27a;
-  --color-efhc-gold-strong: #e8c15f;
-  --color-efhc-energy: #ff8a1f;
+/* Fixed starting values: independent of the owner CT palette and mode.
+   Keep the legacy Tailwind utility values during the measured migration.
+   Context-specific semantic roles below remain authoritative for their own UI. */
+@layer tokens {
+  :root {
+    --efhc-base-bg: #0a0a0f;
+    --efhc-base-surface: rgba(24, 24, 28, 0.72);
+    --efhc-base-surface-strong: rgba(18, 18, 22, 0.92);
+    --efhc-base-card: rgba(22, 22, 28, 0.70);
+    --efhc-base-gold: #f4d27a;
+    --efhc-base-gold-strong: #e8c15f;
+    --efhc-base-energy: #ff8a1f;
+    --efhc-base-dashboard-bg: #07080d;
+    --efhc-base-dashboard-surface: rgba(15, 18, 28, 0.88);
+    --efhc-base-dashboard-panel: rgba(22, 26, 39, 0.86);
+    --efhc-base-dashboard-border: rgba(255, 255, 255, 0.10);
+    --efhc-base-dashboard-accent: #f4d27a;
+    --efhc-base-dashboard-success: #43d17a;
+    --efhc-base-dashboard-warning: #ffbd4a;
+    --efhc-base-dashboard-danger: #ff6370;
+    --efhc-base-dashboard-info: #72a7ff;
+  }
+}
 
-  /* Dashboard visual tokens: EFHC-owned, Grafana-inspired. */
-  --color-efhc-dashboard-bg: #07080d;
-  --color-efhc-dashboard-surface: rgba(15, 18, 28, 0.88);
-  --color-efhc-dashboard-panel: rgba(22, 26, 39, 0.86);
-  --color-efhc-dashboard-border: rgba(255, 255, 255, 0.10);
-  --color-efhc-dashboard-accent: #f4d27a;
-  --color-efhc-dashboard-success: #43d17a;
-  --color-efhc-dashboard-warning: #ffbd4a;
-  --color-efhc-dashboard-danger: #ff6370;
-  --color-efhc-dashboard-info: #72a7ff;
+@theme inline static {
+  --color-efhc-bg: var(--efhc-base-bg);
+  --color-efhc-surface: var(--efhc-base-surface);
+  --color-efhc-surface-strong: var(--efhc-base-surface-strong);
+  --color-efhc-card: var(--efhc-base-card);
+  --color-efhc-gold: var(--efhc-base-gold);
+  --color-efhc-gold-strong: var(--efhc-base-gold-strong);
+  --color-efhc-energy: var(--efhc-base-energy);
+  --color-efhc-dashboard-bg: var(--efhc-base-dashboard-bg);
+  --color-efhc-dashboard-surface: var(--efhc-base-dashboard-surface);
+  --color-efhc-dashboard-panel: var(--efhc-base-dashboard-panel);
+  --color-efhc-dashboard-border: var(--efhc-base-dashboard-border);
+  --color-efhc-dashboard-accent: var(--efhc-base-dashboard-accent);
+  --color-efhc-dashboard-success: var(--efhc-base-dashboard-success);
+  --color-efhc-dashboard-warning: var(--efhc-base-dashboard-warning);
+  --color-efhc-dashboard-danger: var(--efhc-base-dashboard-danger);
+  --color-efhc-dashboard-info: var(--efhc-base-dashboard-info);
 }
 
 :root{
-  --bg: #0a0a0f;
-  --surface: rgba(24,24,28,0.72);
-  --surface-2: rgba(18,18,22,0.92);
-  --card: rgba(22,22,28,0.70);
+  --bg: var(--efhc-base-bg);
+  --surface: var(--efhc-base-surface);
+  --surface-2: var(--efhc-base-surface-strong);
+  --card: var(--efhc-base-card);
   --border: rgba(255,255,255,0.08);
   --text: #ffffff;
   --muted: rgba(255,255,255,0.68);
   --muted2: rgba(255,255,255,0.52);
-  --gold: #f4d27a;
-  --gold-2: #e8c15f;
-  --energy: #ff8a1f;
+  --gold: var(--efhc-base-gold);
+  --gold-2: var(--efhc-base-gold-strong);
+  --energy: var(--efhc-base-energy);
 
   /* Dashboard Design Tokens Foundation.
      EFHC-owned CSS variables for all future dashboard panels.
      They are UI-only and must never change economy or backend truth. */
-  --efhc-dash-bg: #07080d;
-  --efhc-dash-surface: rgba(15,18,28,0.88);
-  --efhc-dash-panel: rgba(22,26,39,0.86);
+  --efhc-dash-bg: var(--efhc-base-dashboard-bg);
+  --efhc-dash-surface: var(--efhc-base-dashboard-surface);
+  --efhc-dash-panel: var(--efhc-base-dashboard-panel);
   --efhc-dash-panel-strong: rgba(12,15,23,0.94);
-  --efhc-dash-border: rgba(255,255,255,0.10);
+  --efhc-dash-border: var(--efhc-base-dashboard-border);
   --efhc-dash-border-strong: rgba(244,210,122,0.24);
   --efhc-dash-text: var(--text);
   --efhc-dash-muted: var(--muted);
   --efhc-dash-muted-2: var(--muted2);
   --efhc-dash-accent: var(--gold);
   --efhc-dash-accent-strong: var(--gold-2);
-  --efhc-dash-success: #43d17a;
-  --efhc-dash-warning: #ffbd4a;
-  --efhc-dash-danger: #ff6370;
-  --efhc-dash-info: #72a7ff;
+  --efhc-dash-success: var(--efhc-base-dashboard-success);
+  --efhc-dash-warning: var(--efhc-base-dashboard-warning);
+  --efhc-dash-danger: var(--efhc-base-dashboard-danger);
+  --efhc-dash-info: var(--efhc-base-dashboard-info);
   --efhc-dash-radius-sm: 0.75rem;
   --efhc-dash-radius-md: 1rem;
   --efhc-dash-radius-lg: 1.25rem;
@@ -490,20 +512,29 @@ html[data-theme="light"]{
     }
   }
   .efhc-btn-primary{
-    background: var(--tg-button);
-    color: var(--tg-button-text);
-    border: 1px solid var(--tg-hint);
+    --_efhc-button-fill: var(--tg-button);
+    --_efhc-button-ink: var(--tg-button-text);
+    --_efhc-button-rim: var(--tg-hint);
+    background: var(--_efhc-button-fill);
+    color: var(--_efhc-button-ink);
+    border: 1px solid var(--_efhc-button-rim);
     box-shadow: none;
   }
   .efhc-btn-secondary{
-    background: var(--tg-secondary-bg);
-    color: var(--tg-text);
-    border: 1px solid var(--tg-hint);
+    --_efhc-button-fill: var(--tg-secondary-bg);
+    --_efhc-button-ink: var(--tg-text);
+    --_efhc-button-rim: var(--tg-hint);
+    background: var(--_efhc-button-fill);
+    color: var(--_efhc-button-ink);
+    border: 1px solid var(--_efhc-button-rim);
   }
   .efhc-btn-ghost{
-    background: transparent;
-    color: var(--tg-text);
-    border: 1px solid transparent;
+    --_efhc-button-fill: transparent;
+    --_efhc-button-ink: var(--tg-text);
+    --_efhc-button-rim: transparent;
+    background: var(--_efhc-button-fill);
+    color: var(--_efhc-button-ink);
+    border: 1px solid var(--_efhc-button-rim);
   }
 
   /* Telegram-native header tokens:
