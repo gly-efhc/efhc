@@ -12,33 +12,52 @@ from sqlalchemy.ext.asyncio import AsyncSession
 _PI_SEQUENCE_EXPR = "pg_get_serial_sequence(:pi_table, 'id')"
 
 
-async def count_pending_intents(db: AsyncSession, params: dict[str, Any]):
-    return await db.execute(text(
-            "SELECT count(*) FROM efhc_core.payment_intents "
-            "WHERE global_id = :global_id AND purpose = :purpose "
-            "AND status = 'PENDING' AND (CASE WHEN purpose = 'shop_external' "
-            f"THEN created_at + {CONFIRMATION_INTERVAL_SQL} ELSE expires_at END) > NOW()"
-        ), params)
+async def count_pending_intents(
+    db: AsyncSession, params: dict[str, Any]
+):
+    return await db.execute(
+        text(
+            
+                'SELECT count(*) FROM efhc_core.payment_intents WHERE '
+                'global_id = :global_id AND purpose = :purpose AND '
+                "status = 'PENDING' AND (CASE WHEN purpose = "
+                "'shop_external' THEN created_at + "
+                f"""{CONFIRMATION_INTERVAL_SQL}"""
+                ' ELSE expires_at END) > NOW()'
+            
+        ),
+        params,
+    )
 
 
-async def find_intent_by_idempotency(db: AsyncSession, params: dict[str, Any]):
-    return await db.execute(text(
-                """
+async def find_intent_by_idempotency(
+    db: AsyncSession, params: dict[str, Any]
+):
+    return await db.execute(
+        text(
+            """
                 SELECT * FROM efhc_core.payment_intents
                  WHERE global_id = :global_id
                    AND purpose = :purpose
                    AND idempotency_key = :idempotency_key
                  LIMIT 1
                 """
-            ), params)
+        ),
+        params,
+    )
 
 
 async def allocate_intent_id(db: AsyncSession, params: dict[str, Any]):
-    return await db.execute(text("SELECT nextval(" + _PI_SEQUENCE_EXPR + ")"), params)
+    return await db.execute(
+        text("SELECT nextval(" + _PI_SEQUENCE_EXPR + ")"), params
+    )
 
 
-async def insert_payment_intent(db: AsyncSession, params: dict[str, Any]):
-    return await db.execute(text(
+async def insert_payment_intent(
+    db: AsyncSession, params: dict[str, Any]
+):
+    return await db.execute(
+        text(
             """
             INSERT INTO efhc_core.payment_intents (
                 id, tg_id, global_id, purpose, package_id, asset,
@@ -56,51 +75,68 @@ async def insert_payment_intent(db: AsyncSession, params: dict[str, Any]):
             DO NOTHING
             RETURNING *
             """
-        ), params)
+        ),
+        params,
+    )
 
 
-async def find_active_deposit_package(db: AsyncSession, package_id: int):
-    return await db.execute(select(ShopItem)
-            .where(ShopItem.id == int(package_id))
-            .where(ShopItem.is_active.is_(True))
-            .where(ShopItem.quantity_efhc.is_not(None))
-            .limit(1))
+async def find_active_deposit_package(
+    db: AsyncSession, package_id: int
+):
+    return await db.execute(
+        select(ShopItem)
+        .where(ShopItem.id == int(package_id))
+        .where(ShopItem.is_active.is_(True))
+        .where(ShopItem.quantity_efhc.is_not(None))
+        .limit(1)
+    )
 
 
-async def list_recent_intent_ids(db: AsyncSession, params: dict[str, Any]):
-    return await db.execute(text(
-        "\n".join(
-            [
-                "SELECT id",
-                "  FROM efhc_core.payment_intents",
-                " WHERE global_id = :global_id",
-                " ORDER BY id DESC",
-                " LIMIT :lim",
-            ]
-        )
-    ), params)
+async def list_recent_intent_ids(
+    db: AsyncSession, params: dict[str, Any]
+):
+    return await db.execute(
+        text(
+            "\n".join(
+                [
+                    "SELECT id",
+                    "  FROM efhc_core.payment_intents",
+                    " WHERE global_id = :global_id",
+                    " ORDER BY id DESC",
+                    " LIMIT :lim",
+                ]
+            )
+        ),
+        params,
+    )
 
 
 async def read_intent_status(db: AsyncSession, params: dict[str, Any]):
-    return await db.execute(text(
-        "\n".join(
-            [
-                "SELECT id, global_id, purpose, asset,",
-                "       amount_asset_d8::numeric,",
-                "       efhc_amount_d8::numeric,",
-                "       status, payload, to_address,",
-                "       external_tx_hash,",
-                "       created_at, expires_at",
-                "  FROM efhc_core.payment_intents",
-                " WHERE id = :iid AND global_id = :global_id",
-                " LIMIT 1",
-            ]
-        )
-    ), params)
+    return await db.execute(
+        text(
+            "\n".join(
+                [
+                    "SELECT id, global_id, purpose, asset,",
+                    "       amount_asset_d8::numeric,",
+                    "       efhc_amount_d8::numeric,",
+                    "       status, payload, to_address,",
+                    "       external_tx_hash,",
+                    "       created_at, expires_at",
+                    "  FROM efhc_core.payment_intents",
+                    " WHERE id = :iid AND global_id = :global_id",
+                    " LIMIT 1",
+                ]
+            )
+        ),
+        params,
+    )
 
 
-async def read_linked_shop_order(db: AsyncSession, params: dict[str, Any]):
-    return await db.execute(text(
+async def read_linked_shop_order(
+    db: AsyncSession, params: dict[str, Any]
+):
+    return await db.execute(
+        text(
             "\n".join(
                 [
                     "SELECT id, status, payment_error_log",
@@ -111,27 +147,36 @@ async def read_linked_shop_order(db: AsyncSession, params: dict[str, Any]):
                     " LIMIT 1",
                 ]
             )
-        ), params)
+        ),
+        params,
+    )
 
 
 async def read_intent_inbox(db: AsyncSession, params: dict[str, Any]):
-    return await db.execute(text(
-        "\n".join(
-            [
-                "SELECT tx_hash, status, last_error",
-                "  FROM efhc_core.ton_inbox_logs",
-                " WHERE memo = :memo",
-                "    OR tx_hash = :tx_hash",
-                " ORDER BY created_at DESC, id DESC",
-                " LIMIT 1",
-            ]
-        )
-    ), params)
+    return await db.execute(
+        text(
+            "\n".join(
+                [
+                    "SELECT tx_hash, status, last_error",
+                    "  FROM efhc_core.ton_inbox_logs",
+                    " WHERE memo = :memo",
+                    "    OR tx_hash = :tx_hash",
+                    " ORDER BY created_at DESC, id DESC",
+                    " LIMIT 1",
+                ]
+            )
+        ),
+        params,
+    )
 
 
 async def expire_shop_intents(db: AsyncSession) -> int:
-    """Close a bounded batch under the same row lock as payment settlement."""
-    result = await db.execute(text(f"""
+    (
+        'Close a bounded batch under the same row lock as payment '
+        'settlement.'
+    )
+    result = await db.execute(
+        text(f"""
         WITH due AS (
             SELECT id FROM efhc_core.payment_intents
             WHERE purpose = 'shop_external' AND status = 'PENDING'
@@ -142,5 +187,6 @@ async def expire_shop_intents(db: AsyncSession) -> int:
         SET status = 'EXPIRED', updated_at = NOW()
         FROM due WHERE i.id = due.id
         RETURNING i.id
-    """))
+    """)
+    )
     return len(result.fetchall())

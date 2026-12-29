@@ -36,12 +36,13 @@ from .base import SCHEMA, Base
 
 
 class UserIdentity(Base):
-    """Проверенная provider identity одного global account.
-
-    Модель не выполняет verification, account creation, session issue,
-    merge или runtime resolution. ``global_id`` ссылается на окончательную физическую колонку
-    ``users.global_id`` в единой release migration ``0001``.
-    """
+    (
+        'Проверенная provider identity одного global account.\n\n    '
+        'Модель не выполняет verification, account creation, session '
+        'issue,\n    merge или runtime resolution. ``global_id`` '
+        'ссылается на окончательную физическую колонку\n    '
+        '``users.global_id`` в единой release migration ``0001``.\n    '
+    )
 
     __tablename__ = "user_identities"
     __table_args__ = (

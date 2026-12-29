@@ -1,20 +1,18 @@
-"""backend/app/models/user_models.py
-
-ORM-модель домена «Пользователи» EFHC Bot.
-
-Канон/инварианты:
-- системный владелец — только global_id; Telegram provider subject хранится
-  в user_identities и не владеет domain records.
-- Физическая и ORM owner-колонка называется global_id.
-- Legacy ORM aliases удалены: внутренний runtime использует только
-  global_id.
-- Денежные/энергетические поля: Numeric(30, 8), округление вниз делают
-  сервисы.
-- main_balance, bonus_balance, total_generated_kwh, exchanged_kwh_total >= 0.
-  OWNER: после доказанной коррекции VIP разница генерации и обмена может
-  быть отрицательной; новая генерация погашает разницу естественным образом.
-  available_kwh = GREATEST(total_generated_kwh - exchanged_kwh_total, 0).
-"""
+(
+    'backend/app/models/user_models.py\n\nORM-модель домена '
+    '«Пользователи» EFHC Bot.\n\nКанон/инварианты:\n- системный '
+    'владелец — только global_id; Telegram provider subject хранится\n '
+    ' в user_identities и не владеет domain records.\n- Физическая и '
+    'ORM owner-колонка называется global_id.\n- Legacy ORM aliases '
+    'удалены: внутренний runtime использует только\n  global_id.\n- '
+    'Денежные/энергетические поля: Numeric(30, 8), округление вниз '
+    'делают\n  сервисы.\n- main_balance, bonus_balance, '
+    'total_generated_kwh, exchanged_kwh_total >= 0.\n  OWNER: после '
+    'доказанной коррекции VIP разница генерации и обмена может\n  быть '
+    'отрицательной; новая генерация погашает разницу естественным '
+    'образом.\n  available_kwh = GREATEST(total_generated_kwh - '
+    'exchanged_kwh_total, 0).\n'
+)
 
 from __future__ import annotations
 
@@ -54,12 +52,13 @@ GLOBAL_ID_SEQUENCE = Sequence(
 
 
 class User(Base):
-    """Единый аккаунт EFHC с каноническим владельцем ``global_id``.
-
-    ``global_id`` является одновременно business identity и физическим PK.
-    Provider subjects хранятся только в ``user_identities``; TON wallets —
-    только в ``wallet_bindings``.
-    """
+    (
+        'Единый аккаунт EFHC с каноническим владельцем ``global_id``.\n'
+        '\n    ``global_id`` является одновременно business identity и '
+        'физическим PK.\n    Provider subjects хранятся только в '
+        '``user_identities``; TON wallets —\n    только в '
+        '``wallet_bindings``.\n    '
+    )
 
     __tablename__ = "users"
     __table_args__ = (

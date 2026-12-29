@@ -1,4 +1,8 @@
-"""Browser Shop capability: one-time HUB exchange, not a native login."""
+(
+    'Browser Shop capability: one-time HUB exchange, not a native '
+    'login.'
+)
+
 from __future__ import annotations
 
 import hashlib
@@ -29,7 +33,11 @@ SHOP_HANDOFF_PURPOSE = "shop_handoff_exchange"
 
 
 class ShopSessionError(Exception):
-    def __init__(self, status_code: int = 401, detail: str = "SHOP_SESSION_INVALID") -> None:
+    def __init__(
+        self,
+        status_code: int = 401,
+        detail: str = "SHOP_SESSION_INVALID",
+    ) -> None:
         super().__init__(detail)
         self.status_code = status_code
         self.detail = detail
@@ -55,13 +63,19 @@ def _origin(value: str) -> str:
         protocol = p.scheme.lower()
         if protocol != "https":
             settings = get_settings()
-            if protocol != "http" or settings.env_normalized not in {"local", "ci"} or p.hostname not in {"localhost", "127.0.0.1", "::1"}:
+            if (
+                protocol != "http"
+                or settings.env_normalized not in {"local", "ci"}
+                or p.hostname not in {"localhost", "127.0.0.1", "::1"}
+            ):
                 return ""
         host = p.hostname.lower()
         if ":" in host:
             host = f"[{host}]"
         port = p.port
-        if port is not None and port != (443 if protocol == "https" else 80):
+        if port is not None and port != (
+            443 if protocol == "https" else 80
+        ):
             host = f"{host}:{port}"
         return f"{protocol}://{host}"
     except (TypeError, ValueError):
@@ -76,17 +90,20 @@ def _canonical_shop_url(configured: str) -> str:
     if parsed.fragment or parsed.query:
         return ""
     base_path = parsed.path.rstrip("/")
-    # Respect the trusted deployment prefix; only normalize the old Shop route.
+    # Respect the trusted deployment prefix; only normalize the old Shop
+    # route.
     for suffix in ("/browser-shop", "/shop"):
         if base_path.endswith(suffix):
-            base_path = base_path[:-len(suffix)]
+            base_path = base_path[: -len(suffix)]
             break
     return origin + base_path + "/shop/"
 
 
 def trusted_shop_url() -> str:
     settings = get_settings()
-    explicit = str(getattr(settings, "HUB_EFHC_BUY_URL", "") or "").strip()
+    explicit = str(
+        getattr(settings, "HUB_EFHC_BUY_URL", "") or ""
+    ).strip()
     if explicit:
         return _canonical_shop_url(explicit)
     for key in ("FRONTEND_URL", "APP_URL"):
@@ -97,13 +114,17 @@ def trusted_shop_url() -> str:
     return ""
 
 
-def _scope_origin(claims: dict, supplied: str | None, *, require_origin: bool) -> None:
+def _scope_origin(
+    claims: dict, supplied: str | None, *, require_origin: bool
+) -> None:
     expected = str(claims.get("shop_origin") or "")
     configured = _origin(trusted_shop_url())
     if not expected or expected != configured:
         raise _denied()
-    # Same-origin GET need not carry Origin. Every browser write must carry
-    # the exact configured Shop origin; a non-origin string is never accepted.
+    # Same-origin GET need not carry Origin. Every browser write must
+    # carry
+    # the exact configured Shop origin; a non-origin string is never
+    # accepted.
     if supplied:
         if supplied != expected:
             raise _denied()
@@ -112,7 +133,10 @@ def _scope_origin(claims: dict, supplied: str | None, *, require_origin: bool) -
 
 
 def is_shop_session_claims(claims: dict) -> bool:
-    return claims.get("kind") == "shop_session" and claims.get("aud") == SHOP_SESSION_AUDIENCE
+    return (
+        claims.get("kind") == "shop_session"
+        and claims.get("aud") == SHOP_SESSION_AUDIENCE
+    )
 
 
 def _source_claims(claims: dict) -> tuple[int, uuid.UUID, AuthProvider]:
@@ -127,11 +151,16 @@ def _source_claims(claims: dict) -> tuple[int, uuid.UUID, AuthProvider]:
         raise _denied() from exc
 
 
-async def require_active_shop_source(db: AsyncSession, claims: dict) -> datetime:
+async def require_active_shop_source(
+    db: AsyncSession, claims: dict
+) -> datetime:
     global_id, source, provider = _source_claims(claims)
     expiry = await read_active_shop_source(
-        db, global_id=global_id, session_id=source,
-        provider=provider.value, now=utcnow(),
+        db,
+        global_id=global_id,
+        session_id=source,
+        provider=provider.value,
+        now=utcnow(),
     )
     if expiry is None:
         raise _denied()
@@ -140,9 +169,14 @@ async def require_active_shop_source(db: AsyncSession, claims: dict) -> datetime
 
 def decode_handoff_exchange(token: str, origin: str | None) -> dict:
     claims = _decode(token, SHOP_HANDOFF_AUDIENCE)
-    if claims.get("kind") != "hub_efhc_handoff" or claims.get("aud") != SHOP_HANDOFF_AUDIENCE:
+    if (
+        claims.get("kind") != "hub_efhc_handoff"
+        or claims.get("aud") != SHOP_HANDOFF_AUDIENCE
+    ):
         raise _denied()
-    if not claims.get("exchange_challenge") or not claims.get("exchange_challenge_id"):
+    if not claims.get("exchange_challenge") or not claims.get(
+        "exchange_challenge_id"
+    ):
         raise _denied()
     _scope_origin(claims, origin, require_origin=True)
     _source_claims(claims)
@@ -150,7 +184,10 @@ def decode_handoff_exchange(token: str, origin: str | None) -> dict:
 
 
 def decode_shop_credential(
-    token: str, *, origin: str | None = None, allow_scope: bool = False,
+    token: str,
+    *,
+    origin: str | None = None,
+    allow_scope: bool = False,
     require_origin: bool = False,
 ) -> dict:
     if allow_scope:
@@ -164,21 +201,38 @@ def decode_shop_credential(
             _scope_origin(claims, origin, require_origin=require_origin)
             _source_claims(claims)
             return claims
-    # Old already issued signed keys retain their original, short lifetime.
-    # A newly issued scoped exchange grant cannot directly execute operations.
+    # Old already issued signed keys retain their original, short
+    # lifetime.
+    # A newly issued scoped exchange grant cannot directly execute
+    # operations.
     claims = _decode(token, SHOP_HANDOFF_AUDIENCE)
-    if claims.get("kind") != "hub_efhc_handoff" or claims.get("aud") != SHOP_HANDOFF_AUDIENCE:
+    if (
+        claims.get("kind") != "hub_efhc_handoff"
+        or claims.get("aud") != SHOP_HANDOFF_AUDIENCE
+    ):
         raise _denied()
-    if claims.get("exchange_challenge") or claims.get("exchange_challenge_id"):
+    if claims.get("exchange_challenge") or claims.get(
+        "exchange_challenge_id"
+    ):
         raise _denied()
     return claims
 
 
 async def issue_shop_handoff(
-    context: AuthContext, *, owner: str, destination: str, ttl: timedelta,
+    context: AuthContext,
+    *,
+    owner: str,
+    destination: str,
+    ttl: timedelta,
 ) -> str:
-    if not isinstance(context, AuthContext) or context.provider is AuthProvider.MOCK or not context.session_id:
-        raise ShopSessionError(403, "SHOP_VERIFIED_NATIVE_SESSION_REQUIRED")
+    if (
+        not isinstance(context, AuthContext)
+        or context.provider is AuthProvider.MOCK
+        or not context.session_id
+    ):
+        raise ShopSessionError(
+            403, "SHOP_VERIFIED_NATIVE_SESSION_REQUIRED"
+        )
     if str(context.global_id) != owner:
         raise _denied()
     origin = _origin(destination)
@@ -192,21 +246,33 @@ async def issue_shop_handoff(
     }
     async with new_session() as db:
         await require_active_shop_source(db, source)
-    # Existing challenge table stores only the opaque challenge hash. Reuse
-    # its bounded cleanup and single-consume transaction; no new auth tables.
-    fingerprint = hashlib.sha256(("shop:" + context.session_id).encode()).hexdigest()
-    challenges = AuthChallengeService(get_session_factory(), issuance_fingerprint=fingerprint)
+    # Existing challenge table stores only the opaque challenge hash.
+    # Reuse
+    # its bounded cleanup and single-consume transaction; no new auth
+    # tables.
+    fingerprint = hashlib.sha256(
+        ("shop:" + context.session_id).encode()
+    ).hexdigest()
+    challenges = AuthChallengeService(
+        get_session_factory(), issuance_fingerprint=fingerprint
+    )
     try:
         challenge = await challenges.issue(
-            provider=context.provider, purpose=SHOP_HANDOFF_PURPOSE,
-            domain=origin, ttl=ttl,
+            provider=context.provider,
+            purpose=SHOP_HANDOFF_PURPOSE,
+            domain=origin,
+            ttl=ttl,
         )
     except AuthChallengeRateLimited as exc:
-        raise ShopSessionError(429, "SHOP_HANDOFF_RATE_LIMITED") from exc
+        raise ShopSessionError(
+            429, "SHOP_HANDOFF_RATE_LIMITED"
+        ) from exc
     return create_jwt_token(
-        "hub_efhc_handoff", expires_delta=ttl,
+        "hub_efhc_handoff",
+        expires_delta=ttl,
         extra={
-            "kind": "hub_efhc_handoff", "aud": SHOP_HANDOFF_AUDIENCE,
+            "kind": "hub_efhc_handoff",
+            "aud": SHOP_HANDOFF_AUDIENCE,
             **source,
             "exchange_challenge": challenge.token,
             "exchange_challenge_id": str(challenge.challenge_id),
@@ -222,45 +288,73 @@ async def exchange_shop_handoff(token: str, origin: str | None) -> dict:
     challenges = AuthChallengeService(get_session_factory())
     try:
         await challenges.consume(
-            claims["exchange_challenge"], provider=provider,
-            purpose=SHOP_HANDOFF_PURPOSE, domain=str(claims["shop_origin"]),
-            expected_challenge_id=uuid.UUID(str(claims["exchange_challenge_id"])),
+            claims["exchange_challenge"],
+            provider=provider,
+            purpose=SHOP_HANDOFF_PURPOSE,
+            domain=str(claims["shop_origin"]),
+            expected_challenge_id=uuid.UUID(
+                str(claims["exchange_challenge_id"])
+            ),
         )
-    except (ValueError, AuthChallengeNotConsumable, InvalidAuthRuntimeInput) as exc:
+    except (
+        ValueError,
+        AuthChallengeNotConsumable,
+        InvalidAuthRuntimeInput,
+    ) as exc:
         raise _denied() from exc
     now = utcnow()
     ttl = min(timedelta(minutes=15), source_expiry - now)
     if ttl <= timedelta(0):
         raise _denied()
     scoped = create_jwt_token(
-        "shop_session", expires_delta=ttl,
+        "shop_session",
+        expires_delta=ttl,
         extra={
-            "kind": "shop_session", "aud": SHOP_SESSION_AUDIENCE,
+            "kind": "shop_session",
+            "aud": SHOP_SESSION_AUDIENCE,
             "global_id": str(parse_global_id(claims["global_id"])),
             "source_session_id": str(source),
             "source_provider": provider.value,
             "shop_origin": claims["shop_origin"],
         },
     )
-    return {"token": scoped, "global_id": str(parse_global_id(claims["global_id"])), "expires_at": now + ttl}
+    return {
+        "token": scoped,
+        "global_id": str(parse_global_id(claims["global_id"])),
+        "expires_at": now + ttl,
+    }
 
 
-def shop_scope_gateway_allowed(method: str, path: str, token: str, origin: str | None) -> bool:
-    """TEST gateway can only forward explicitly scoped, signed Shop requests.
-
-    Route handlers still revalidate the active native source session and
-    exact owner before any read or operation. This is not native auth.
-    """
+def shop_scope_gateway_allowed(
+    method: str, path: str, token: str, origin: str | None
+) -> bool:
+    (
+        'TEST gateway can only forward explicitly scoped, signed Shop '
+        'requests.\n'
+        '\n'
+        '    Route handlers still revalidate the active native source '
+        'session and\n'
+        '    exact owner before any read or operation. This is not '
+        'native auth.\n'
+        '    '
+    )
     if not token:
         return False
     try:
-        if (method, path) == ("POST", "/api/shopfront/session/exchange"):
+        if (method, path) == (
+            "POST",
+            "/api/shopfront/session/exchange",
+        ):
             decode_handoff_exchange(token, origin)
             return True
         allowed = {
-            ("GET", "/api/shopfront/bootstrap"), ("GET", "/api/shopfront/profile"),
-            ("GET", "/api/shopfront/catalog"), ("GET", "/api/shopfront/intent-status"),
-            ("POST", "/api/shopfront/create-intent"), ("POST", "/api/shopfront/primary-wallet"), ("POST", "/api/shopfront/purchase-efhc"),
+            ("GET", "/api/shopfront/bootstrap"),
+            ("GET", "/api/shopfront/profile"),
+            ("GET", "/api/shopfront/catalog"),
+            ("GET", "/api/shopfront/intent-status"),
+            ("POST", "/api/shopfront/create-intent"),
+            ("POST", "/api/shopfront/primary-wallet"),
+            ("POST", "/api/shopfront/purchase-efhc"),
         }
         if (method, path) not in allowed:
             return False

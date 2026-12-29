@@ -5,7 +5,9 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 
-async def set_active(db: AsyncSession, *, global_id: str, is_active: bool) -> bool:
+async def set_active(
+    db: AsyncSession, *, global_id: str, is_active: bool
+) -> bool:
     sql = text("""
         UPDATE efhc_core.users
         SET
@@ -37,12 +39,18 @@ async def revoke_sessions(db: AsyncSession, *, global_id: str) -> None:
     )
 
 
-async def read_existing_global_id(db: AsyncSession, *, global_id_text: str):
+async def read_existing_global_id(
+    db: AsyncSession, *, global_id_text: str
+):
     stored_global_id = await db.scalar(
         text(
             "SELECT global_id FROM efhc_core.users "
             "WHERE global_id = :global_id LIMIT 1"
         ),
-        {"global_id": global_id_to_database(parse_global_id(global_id_text))},
+        {
+            "global_id": global_id_to_database(
+                parse_global_id(global_id_text)
+            )
+        },
     )
     return stored_global_id

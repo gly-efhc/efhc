@@ -33,8 +33,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 load_env_files()
 
 _LEGACY_CRON_DIGEST_SHA256 = (
-    "a9599cb24e303890e7a46fabbe766f702ac648705d4708c7"
-    "a571d34b9f8fddce"
+    "a9599cb24e303890e7a46fabbe766f702ac648705d4708c7a571d34b9f8fddce"
 )
 _SECRET_PLACEHOLDERS = {
     "",
@@ -75,8 +74,22 @@ class Settings(BaseSettings):
     # Runtime
     # -----------------------------------------------------------------
     ENV: str = Field(default="local", description="local / prod / ci")
-    TEMPORAL_ENROLL_GLOBAL_IDS: str = Field(default="", description="Explicit staged temporal cutover owner IDs; empty disables enrollment")
-    TEMPORAL_BASE_ENROLL_BATCH_SIZE: int = Field(default=0, ge=0, le=1000, description="Explicit base cohort cutover batch; zero disables enrollment")
+    TEMPORAL_ENROLL_GLOBAL_IDS: str = Field(
+        default="",
+        description=(
+            'Explicit staged temporal cutover owner IDs; empty '
+            'disables enrollment'
+        ),
+    )
+    TEMPORAL_BASE_ENROLL_BATCH_SIZE: int = Field(
+        default=0,
+        ge=0,
+        le=1000,
+        description=(
+            'Explicit base cohort cutover batch; zero disables '
+            'enrollment'
+        ),
+    )
     LOG_LEVEL: str = Field(
         default="INFO",
         description="Уровень логирования",
@@ -178,13 +191,14 @@ class Settings(BaseSettings):
     )
     ADS_TEST_MODE: bool = Field(
         default=False,
-        description=(
-            "Dev/test-only bypass for ad callback signatures"
-        ),
+        description=("Dev/test-only bypass for ad callback signatures"),
     )
     ADS_TEST_SDK_REWARD_ENABLED: bool = Field(
         default=False,
-        description="Only isolated Genesis TEST accepts AdsGram SDK reward completion.",
+        description=(
+            'Only isolated Genesis TEST accepts AdsGram SDK reward '
+            'completion.'
+        ),
     )
     ADS_ENABLED: bool = Field(
         default=True,
@@ -196,11 +210,16 @@ class Settings(BaseSettings):
     )
     ADS_DEFAULT_PROVIDER_ORDER: str = Field(
         default="monetag,adsgram,richads,admaven,adexium",
-        description="Глобальная fallback-очередь коммерческих провайдеров.",
+        description=(
+            'Глобальная fallback-очередь коммерческих провайдеров.'
+        ),
     )
     ADS_SECRETS_ENCRYPTION_KEY: str = Field(
         default="",
-        description="Fernet-ключ шифрования ADS credentials; хранится только в ENV.",
+        description=(
+            'Fernet-ключ шифрования ADS credentials; хранится только в '
+            'ENV.'
+        ),
     )
     ADS_SESSION_RATE_LIMIT_PER_MIN: int = Field(default=20, ge=1)
     ADS_SESSION_TTL_SEC: int = Field(default=900, ge=60, le=86400)
@@ -284,15 +303,15 @@ class Settings(BaseSettings):
         default=5000,
         ge=1,
         le=1_000_000,
-        description=(
-            "Глобальный предел активных TON auth challenge"
-        ),
+        description=("Глобальный предел активных TON auth challenge"),
     )
     TON_AUTH_CHALLENGE_CLEANUP_BATCH: int = Field(
         default=256,
         ge=1,
         le=10_000,
-        description="Bounded cleanup terminal/expired auth challenge за выдачу",
+        description=(
+            'Bounded cleanup terminal/expired auth challenge за выдачу'
+        ),
     )
     DB_POOL_SIZE: int = Field(
         default=5,
@@ -423,9 +442,7 @@ class Settings(BaseSettings):
             "CRON_SECRET",
             "SCHED_CRON_SECRET",
         ),
-        description=(
-            "В prod/stage обязателен для X-Cron-Secret"
-        ),
+        description=("В prod/stage обязателен для X-Cron-Secret"),
     )
 
     # -----------------------------------------------------------------
@@ -513,14 +530,24 @@ class Settings(BaseSettings):
     )
     BOT_USERNAME: str = Field(
         default="",
-        description="Public Telegram bot username used in referral links",
+        description=(
+            'Public Telegram bot username used in referral links'
+        ),
     )
 
     @field_validator("BOT_USERNAME", mode="before")
     @classmethod
     def normalize_bot_username(cls, value: object) -> str:
-        username = value.strip().removeprefix("@") if isinstance(value, str) else ""
-        return username if re.fullmatch(r"[A-Za-z][A-Za-z0-9_]{4,31}", username) else ""
+        username = (
+            value.strip().removeprefix("@")
+            if isinstance(value, str)
+            else ""
+        )
+        return (
+            username
+            if re.fullmatch(r"[A-Za-z][A-Za-z0-9_]{4,31}", username)
+            else ""
+        )
 
     ADMIN_TG_ID: int = Field(
         default=0,
@@ -603,7 +630,12 @@ class Settings(BaseSettings):
         if raw.endswith("/v2"):
             raw = raw[:-3].rstrip("/")
         parsed = urlsplit(raw)
-        if parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password:
+        if (
+            parsed.scheme != "https"
+            or not parsed.hostname
+            or parsed.username
+            or parsed.password
+        ):
             raise ValueError("TON_API_BASE_URL must use HTTPS")
         if "testnet" in (parsed.hostname + parsed.path).lower():
             raise ValueError("TON_API_BASE_URL requires Mainnet")
@@ -640,7 +672,9 @@ class Settings(BaseSettings):
             self.TON_WALLET_ADDRESS = self.TON_MAIN_WALLET
         if self.env_normalized == "prod":
             if self.TON_NETWORK != ton_assets.TON_MAINNET:
-                raise ValueError("Production assets require TON mainnet")
+                raise ValueError(
+                    "Production assets require TON mainnet"
+                )
             required = {
                 "TON_API_KEY": self.TON_API_KEY,
                 "TON_MAIN_WALLET": self.TON_MAIN_WALLET,
@@ -668,15 +702,19 @@ class Settings(BaseSettings):
         Telegram webhook, HS256 и cron.
         """
         env = self.env_normalized
-        if env in {"prod", "stage"} and not str(
-            self.TELEGRAM_WEBHOOK_SECRET or ""
-        ).strip():
+        if (
+            env in {"prod", "stage"}
+            and not str(self.TELEGRAM_WEBHOOK_SECRET or "").strip()
+        ):
             raise ValueError(
                 "TELEGRAM_WEBHOOK_SECRET обязателен в production/stage."
             )
         if env in {"prod", "stage"}:
             secret_key = str(self.SECRET_KEY or "").strip()
-            if _is_placeholder_secret(secret_key) or len(secret_key) < 32:
+            if (
+                _is_placeholder_secret(secret_key)
+                or len(secret_key) < 32
+            ):
                 raise ValueError(
                     "SECRET_KEY должен содержать не менее 32 символов "
                     "и не быть placeholder в production/stage."
@@ -752,8 +790,11 @@ class Settings(BaseSettings):
         description="TonAPI key",
     )
     TONCENTER_API_KEY: str = Field(
-        default="", repr=False,
-        description="Independent TON Center credential; never reuse TonAPI key",
+        default="",
+        repr=False,
+        description=(
+            'Independent TON Center credential; never reuse TonAPI key'
+        ),
     )
     TON_MAIN_WALLET: str = Field(
         default="",
@@ -764,9 +805,13 @@ class Settings(BaseSettings):
         ),
         description="Main TON wallet for deposits and settlement",
     )
+
     @property
     def TON_NFT_COLLECTION(self) -> str:
-        """Read-only compatibility projection of the canonical collection."""
+        (
+            'Read-only compatibility projection of the canonical '
+            'collection.'
+        )
         return ton_assets.EFHC_VIP_NFT_COLLECTION_ADDRESS
 
     TON_ADMIN_NFT_IDS: list[str] = Field(
@@ -813,6 +858,7 @@ class Settings(BaseSettings):
             "the canonical production value."
         ),
     )
+
     @property
     def EFHC_JETTON_MASTER_ADDRESS(self) -> str:
         return ton_assets.EFHC_JETTON_MASTER_ADDRESS
@@ -839,7 +885,6 @@ class Settings(BaseSettings):
         default="mainnet",
         description="mainnet only",
     )
-
 
 
 @lru_cache(maxsize=1)

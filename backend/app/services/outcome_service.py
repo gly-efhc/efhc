@@ -63,18 +63,30 @@ _WITHDRAW_COMMENT_DEFAULTS: dict[str, dict[str, str]] = {
             "EFHC Anda sedang diproses."
         ),
         "sw": "Utoaji umethibitishwa. Malipo yako ya EFHC yako njiani.",
-        "pt": "Levantamento confirmado. O seu pagamento EFHC está a caminho.",
+        "pt": (
+            'Levantamento confirmado. O seu pagamento EFHC está a '
+            'caminho.'
+        ),
         "ko": "출금이 확인되었습니다. EFHC 지급이 진행 중입니다.",
         "ja": "出金が確認されました。EFHCの支払いを処理しています。",
         "vi": (
-            "Yêu cầu rút tiền đã được xác nhận. Khoản thanh toán EFHC của "
-            "bạn đang được chuyển."
+            
+                'Yêu cầu rút tiền đã được xác nhận. Khoản thanh toán '
+                'EFHC của bạn đang được chuyển.'
+            
         ),
-        "ms": "Pengeluaran disahkan. Bayaran EFHC anda sedang dihantar.",
+        "ms": (
+            'Pengeluaran disahkan. Bayaran EFHC anda sedang dihantar.'
+        ),
         "th": "ยืนยันการถอนเงินแล้ว กำลังส่งการจ่าย EFHC ให้คุณ",
-        "fil": "Nakumpirma ang pag-withdraw. Ipinapadala na ang iyong EFHC.",
+        "fil": (
+            'Nakumpirma ang pag-withdraw. Ipinapadala na ang iyong '
+            'EFHC.'
+        ),
         "nl": "Opname bevestigd. Je EFHC-uitbetaling is onderweg.",
-        "pt-BR": "Saque confirmado. Seu pagamento em EFHC está a caminho.",
+        "pt-BR": (
+            'Saque confirmado. Seu pagamento em EFHC está a caminho.'
+        ),
     },
     "withdraw_reject_comment": {
         "en": "The withdrawal request was not approved.",
@@ -160,10 +172,7 @@ _WITHDRAW_PROMO_DEFAULTS: dict[str, dict[str, str]] = {
             "Vend tilbage til profilen og fortsæt "
             "din vej med ren energi."
         ),
-        "hi": (
-            "प्रोफ़ाइल पर लौटें और "
-            "अपनी स्वच्छ ऊर्जा यात्रा जारी रखें।"
-        ),
+        "hi": ("प्रोफ़ाइल पर लौटें और अपनी स्वच्छ ऊर्जा यात्रा जारी रखें।"),
         "id": (
             "Kembali ke profil dan lanjutkan "
             "perjalanan energi bersih Anda."
@@ -177,19 +186,30 @@ _WITHDRAW_PROMO_DEFAULTS: dict[str, dict[str, str]] = {
             "o seu percurso de energia limpa."
         ),
         "ko": "프로필로 돌아가 청정 에너지 여정을 계속하세요.",
-        "ja": "プロフィールに戻り、クリーンエネルギーの歩みを続けましょう。",
+        "ja": (
+            'プロフィールに戻り、クリーンエネルギーの歩みを続けましょう。'
+        ),
         "vi": "Quay lại hồ sơ và tiếp tục hành trình năng lượng sạch.",
-        "ms": "Kembali ke profil dan teruskan perjalanan tenaga bersih anda.",
+        "ms": (
+            'Kembali ke profil dan teruskan perjalanan tenaga bersih '
+            'anda.'
+        ),
         "th": "กลับไปที่โปรไฟล์และเดินหน้าบนเส้นทางพลังงานสะอาดต่อไป",
         "fil": (
-            "Bumalik sa profile at ipagpatuloy ang iyong paglalakbay tungo "
-            "sa malinis na enerhiya."
+            
+                'Bumalik sa profile at ipagpatuloy ang iyong '
+                'paglalakbay tungo sa malinis na enerhiya.'
+            
         ),
         "nl": (
-            "Ga terug naar je profiel en zet je reis naar schone energie "
-            "voort."
+            
+                'Ga terug naar je profiel en zet je reis naar schone '
+                'energie voort.'
+            
         ),
-        "pt-BR": "Volte ao perfil e continue sua jornada pela energia limpa.",
+        "pt-BR": (
+            'Volte ao perfil e continue sua jornada pela energia limpa.'
+        ),
     },
     "cta_label": {
         "en": "Open profile",
@@ -318,47 +338,167 @@ def create_withdraw_outcome_web_profile_url(
 
 
 _PAYOUT_TELEGRAM_COPY = {
-    "en": ("Payout #{id} completed", "Amount", "Open app", "Transaction in TON"),
-    "ru": ("Выплата №{id} выполнена", "Сумма", "Открыть приложение", "Транзакция в TON"),
-    "uk": ("Виплату №{id} виконано", "Сума", "Відкрити застосунок", "Транзакція в TON"),
-    "de": ("Auszahlung Nr. {id} abgeschlossen", "Betrag", "App öffnen", "Transaktion in TON"),
-    "fr": ("Versement n° {id} effectué", "Montant", "Ouvrir l’application", "Transaction sur TON"),
-    "es": ("Pago n.º {id} completado", "Importe", "Abrir aplicación", "Transacción en TON"),
-    "it": ("Pagamento n. {id} completato", "Importo", "Apri l’app", "Transazione su TON"),
-    "tr": ("{id} numaralı ödeme tamamlandı", "Tutar", "Uygulamayı aç", "TON işlemi"),
-    "pl": ("Wypłata nr {id} zrealizowana", "Kwota", "Otwórz aplikację", "Transakcja w TON"),
-    "da": ("Udbetaling nr. {id} gennemført", "Beløb", "Åbn appen", "Transaktion i TON"),
+    "en": (
+        "Payout #{id} completed",
+        "Amount",
+        "Open app",
+        "Transaction in TON",
+    ),
+    "ru": (
+        "Выплата №{id} выполнена",
+        "Сумма",
+        "Открыть приложение",
+        "Транзакция в TON",
+    ),
+    "uk": (
+        "Виплату №{id} виконано",
+        "Сума",
+        "Відкрити застосунок",
+        "Транзакція в TON",
+    ),
+    "de": (
+        "Auszahlung Nr. {id} abgeschlossen",
+        "Betrag",
+        "App öffnen",
+        "Transaktion in TON",
+    ),
+    "fr": (
+        "Versement n° {id} effectué",
+        "Montant",
+        "Ouvrir l’application",
+        "Transaction sur TON",
+    ),
+    "es": (
+        "Pago n.º {id} completado",
+        "Importe",
+        "Abrir aplicación",
+        "Transacción en TON",
+    ),
+    "it": (
+        "Pagamento n. {id} completato",
+        "Importo",
+        "Apri l’app",
+        "Transazione su TON",
+    ),
+    "tr": (
+        "{id} numaralı ödeme tamamlandı",
+        "Tutar",
+        "Uygulamayı aç",
+        "TON işlemi",
+    ),
+    "pl": (
+        "Wypłata nr {id} zrealizowana",
+        "Kwota",
+        "Otwórz aplikację",
+        "Transakcja w TON",
+    ),
+    "da": (
+        "Udbetaling nr. {id} gennemført",
+        "Beløb",
+        "Åbn appen",
+        "Transaktion i TON",
+    ),
     "hi": ("भुगतान #{id} पूरा हुआ", "राशि", "ऐप खोलें", "TON में लेनदेन"),
-    "id": ("Pembayaran #{id} selesai", "Jumlah", "Buka aplikasi", "Transaksi di TON"),
-    "sw": ("Malipo #{id} yamekamilika", "Kiasi", "Fungua programu", "Muamala kwenye TON"),
-    "pt": ("Pagamento n.º {id} concluído", "Montante", "Abrir aplicação", "Transação na TON"),
+    "id": (
+        "Pembayaran #{id} selesai",
+        "Jumlah",
+        "Buka aplikasi",
+        "Transaksi di TON",
+    ),
+    "sw": (
+        "Malipo #{id} yamekamilika",
+        "Kiasi",
+        "Fungua programu",
+        "Muamala kwenye TON",
+    ),
+    "pt": (
+        "Pagamento n.º {id} concluído",
+        "Montante",
+        "Abrir aplicação",
+        "Transação na TON",
+    ),
     "ko": ("지급 #{id} 완료", "금액", "앱 열기", "TON 거래"),
     "ja": ("支払い #{id} 完了", "金額", "アプリを開く", "TONの取引"),
-    "vi": ("Khoản thanh toán #{id} đã hoàn tất", "Số tiền", "Mở ứng dụng", "Giao dịch trên TON"),
-    "ms": ("Pembayaran #{id} selesai", "Jumlah", "Buka aplikasi", "Transaksi di TON"),
-    "th": ("การจ่ายเงิน #{id} สำเร็จ", "จำนวนเงิน", "เปิดแอป", "ธุรกรรมบน TON"),
-    "fil": ("Nakumpleto ang pagbabayad #{id}", "Halaga", "Buksan ang app", "Transaksyon sa TON"),
-    "nl": ("Uitbetaling #{id} voltooid", "Bedrag", "App openen", "Transactie in TON"),
-    "pt-BR": ("Pagamento nº {id} concluído", "Valor", "Abrir aplicativo", "Transação na TON"),
+    "vi": (
+        "Khoản thanh toán #{id} đã hoàn tất",
+        "Số tiền",
+        "Mở ứng dụng",
+        "Giao dịch trên TON",
+    ),
+    "ms": (
+        "Pembayaran #{id} selesai",
+        "Jumlah",
+        "Buka aplikasi",
+        "Transaksi di TON",
+    ),
+    "th": (
+        "การจ่ายเงิน #{id} สำเร็จ",
+        "จำนวนเงิน",
+        "เปิดแอป",
+        "ธุรกรรมบน TON",
+    ),
+    "fil": (
+        "Nakumpleto ang pagbabayad #{id}",
+        "Halaga",
+        "Buksan ang app",
+        "Transaksyon sa TON",
+    ),
+    "nl": (
+        "Uitbetaling #{id} voltooid",
+        "Bedrag",
+        "App openen",
+        "Transactie in TON",
+    ),
+    "pt-BR": (
+        "Pagamento nº {id} concluído",
+        "Valor",
+        "Abrir aplicativo",
+        "Transação na TON",
+    ),
 }
 
 
-def build_withdraw_outcome_telegram_message(*, bundle: WithdrawOutcomeBundle) -> str:
-    title, amount_label, _, _ = _PAYOUT_TELEGRAM_COPY[normalize_outcome_lang(bundle.locale)]
+def build_withdraw_outcome_telegram_message(
+    *, bundle: WithdrawOutcomeBundle
+) -> str:
+    title, amount_label, _, _ = _PAYOUT_TELEGRAM_COPY[
+        normalize_outcome_lang(bundle.locale)
+    ]
     amount = Decimal(str(bundle.metadata["amount"]))
-    return f"✅ {title.format(id=bundle.request_id)}\n{amount_label}: {amount:.8f} EFHC"
+    return (
+        '✅ '
+        f"""{title.format(id=bundle.request_id)}"""
+        '\n'
+        f"""{amount_label}"""
+        ': '
+        f"""{amount:.8f}"""
+        ' EFHC'
+    )
 
 
 def _withdraw_outcome_ton_url(bundle: WithdrawOutcomeBundle) -> str:
-    # Both links open the operation in the explorer. A normalized external
+    # Both links open the operation in the explorer. A normalized
+    # external
     # message identifier is not the receiving transaction hash.
-    _, _, tx_hash = tx_hash_identity(str(bundle.metadata.get("tx_hash") or ""))
-    if tx_hash is None and bundle.metadata.get("confirmation_source") == "tonconnect_response":
-        _, _, tx_hash = tx_hash_identity(str(bundle.metadata.get("external_message_hash") or ""))
+    _, _, tx_hash = tx_hash_identity(
+        str(bundle.metadata.get("tx_hash") or "")
+    )
+    if (
+        tx_hash is None
+        and bundle.metadata.get("confirmation_source")
+        == "tonconnect_response"
+    ):
+        _, _, tx_hash = tx_hash_identity(
+            str(bundle.metadata.get("external_message_hash") or "")
+        )
     if tx_hash is None:
         raise ValueError("Missing exact payout explorer identity")
     viewer = "tonviewer.com"
-    identifier = urlsafe_b64encode(bytes.fromhex(tx_hash)).decode("ascii").rstrip("=")
+    identifier = (
+        urlsafe_b64encode(bytes.fromhex(tx_hash))
+        .decode("ascii")
+        .rstrip("=")
+    )
     return f"https://{viewer}/transaction/{identifier}"
 
 
@@ -369,7 +509,8 @@ async def mark_withdraw_outcome_delivery(
     channel: str,
     status: str,
 ) -> None:
-    await crud.write_delivery_status(db,
+    await crud.write_delivery_status(
+        db,
         {
             "request_id": int(request_id),
             "status": str(status),
@@ -383,11 +524,16 @@ async def send_withdraw_outcome_telegram_notification(
     *,
     bundle: WithdrawOutcomeBundle,
 ) -> bool:
-    if (bundle.outcome_kind != "success" or bundle.metadata.get("status") != "PAID"
-            or bundle.tg_id is None):
+    if (
+        bundle.outcome_kind != "success"
+        or bundle.metadata.get("status") != "PAID"
+        or bundle.tg_id is None
+    ):
         await mark_withdraw_outcome_delivery(
-            db, request_id=int(bundle.request_id),
-            channel="telegram_delivery", status="not_applicable",
+            db,
+            request_id=int(bundle.request_id),
+            channel="telegram_delivery",
+            status="not_applicable",
         )
         return False
     try:
@@ -401,19 +547,39 @@ async def send_withdraw_outcome_telegram_notification(
         from app.bot.daily_report import DAILY_REPORT_ANIMATION
         from app.bot.keyboards import _webapp_url
 
-        _, _, app_label, tx_label = _PAYOUT_TELEGRAM_COPY[normalize_outcome_lang(bundle.locale)]
+        _, _, app_label, tx_label = _PAYOUT_TELEGRAM_COPY[
+            normalize_outcome_lang(bundle.locale)
+        ]
         app_url = _webapp_url("/")
         parts = urlsplit(app_url)
-        if parts.scheme != "https" or not parts.hostname or parts.username or parts.password:
+        if (
+            parts.scheme != "https"
+            or not parts.hostname
+            or parts.username
+            or parts.password
+        ):
             raise ValueError("Missing configured Mini App URL")
-        markup = InlineKeyboardMarkup(inline_keyboard=[
-            [InlineKeyboardButton(text=app_label, web_app=WebAppInfo(url=app_url))],
-            [InlineKeyboardButton(text=tx_label, url=_withdraw_outcome_ton_url(bundle))],
-        ])
+        markup = InlineKeyboardMarkup(
+            inline_keyboard=[
+                [
+                    InlineKeyboardButton(
+                        text=app_label, web_app=WebAppInfo(url=app_url)
+                    )
+                ],
+                [
+                    InlineKeyboardButton(
+                        text=tx_label,
+                        url=_withdraw_outcome_ton_url(bundle),
+                    )
+                ],
+            ]
+        )
         await get_bot().send_animation(
             chat_id=int(bundle.tg_id),
             animation=FSInputFile(DAILY_REPORT_ANIMATION),
-            caption=build_withdraw_outcome_telegram_message(bundle=bundle),
+            caption=build_withdraw_outcome_telegram_message(
+                bundle=bundle
+            ),
             reply_markup=markup,
             parse_mode=None,
         )
@@ -467,7 +633,8 @@ async def get_user_outcome_lang(
     global_id: int,
 ) -> str:
     row = (
-        await crud.read_user_language_meta(db,
+        await crud.read_user_language_meta(
+            db,
             {"global_id": int(global_id)},
         )
     ).first()
@@ -504,7 +671,8 @@ async def get_system_template(
     search_keys.append(str(key))
     for lookup in search_keys:
         row = (
-            await crud.read_outcome_template(db,
+            await crud.read_outcome_template(
+                db,
                 {"key": lookup},
             )
         ).first()
@@ -537,7 +705,8 @@ async def resolve_withdraw_comment(
         if locale
         else (await get_user_outcome_lang(db, global_id=int(global_id)))
     )
-    # Legacy manual arguments remain accepted for compatibility. They are
+    # Legacy manual arguments remain accepted for compatibility. They
+    # are
     # administrative audit data, not localized customer-facing comments.
     template_key = (
         "withdraw_success_comment"
@@ -566,7 +735,8 @@ async def resolve_withdraw_promo(
         return None
     lang = normalize_outcome_lang(locale)
     row = (
-        await crud.read_withdraw_fallback_promo(db,
+        await crud.read_withdraw_fallback_promo(
+            db,
             {"locale": lang, "context": context},
         )
     ).first()
@@ -597,11 +767,14 @@ async def save_withdraw_outcome_event(
     bundle: WithdrawOutcomeBundle,
 ) -> None:
     promo = bundle.promo
-    await crud.upsert_withdraw_outcome(db,
+    await crud.upsert_withdraw_outcome(
+        db,
         {
             "withdraw_request_id": int(bundle.request_id),
             "global_id": int(bundle.global_id),
-            "tg_id": int(bundle.tg_id) if bundle.tg_id is not None else None,
+            "tg_id": int(bundle.tg_id)
+            if bundle.tg_id is not None
+            else None,
             "outcome_kind": bundle.outcome_kind,
             "locale": bundle.locale,
             "comment_template_key": bundle.comment.template_key,
@@ -705,8 +878,10 @@ async def get_withdraw_outcome_bundle(
             cta_url=row[14],
             source=row[15],
         )
-    # Keep historical event/audit data untouched. Render the prepared comment
-    # in the current authenticated user language instead of exposing raw notes.
+    # Keep historical event/audit data untouched. Render the prepared
+    # comment
+    # in the current authenticated user language instead of exposing raw
+    # notes.
     comment = await resolve_withdraw_comment(
         db,
         global_id=int(row[18]),
@@ -732,7 +907,8 @@ async def get_admin_withdraw_outcome_preview(
     mode: str = "auto",
 ) -> AdminWithdrawOutcomePreview:
     row = (
-        await crud.read_admin_withdraw_preview(db,
+        await crud.read_admin_withdraw_preview(
+            db,
             {"request_id": int(request_id)},
         )
     ).first()

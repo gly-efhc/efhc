@@ -125,7 +125,8 @@ async def lifespan(app: FastAPI):
     """Владеть startup/shutdown lifecycle canonical ``app.main:app``."""
     del app
 
-    # Ошибки программирования и конфигурации не маскируются как необязательный импорт.
+    # Ошибки программирования и конфигурации не маскируются как
+    # необязательный импорт.
     assert_system_locks()
     logger.info("system_locks: стартовые проверки канона пройдены")
     if settings.env_normalized in {"prod", "stage"}:
@@ -256,7 +257,9 @@ async def health_db() -> Any:
             await db.execute(text("SELECT 1"))
         return {"status": "ok"}
     except Exception:
-        logger.exception("health_db: database availability check failed")
+        logger.exception(
+            "health_db: database availability check failed"
+        )
         return JSONResponse(
             status_code=503,
             content={"status": "error"},

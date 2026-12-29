@@ -25,7 +25,8 @@ def _upgrade_head() -> None:
 
 
 def main() -> int:
-    initial_bank_balance()  # Reject invalid configuration before migration.
+    # Reject invalid configuration before migration.
+    initial_bank_balance()
     print("EFHC database bootstrap: migration start")
     _upgrade_head()
     print(validate_database())

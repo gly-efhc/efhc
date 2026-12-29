@@ -32,7 +32,10 @@ def d8(x: Decimal | str) -> Decimal:
 
 
 def quantize_external_efhc_d2(x: Decimal | str) -> Decimal:
-    """Внешний EFHC deposit/withdraw: D2, ROUND_DOWN; internal storage остаётся D8."""
+    (
+        'Внешний EFHC deposit/withdraw: D2, ROUND_DOWN; internal '
+        'storage остаётся D8.'
+    )
     return Decimal(str(x)).quantize(
         EFHC_EXTERNAL_QUANTUM,
         rounding=ROUND_DOWN,

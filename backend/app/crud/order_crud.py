@@ -113,8 +113,6 @@ async def get_order_by_tx_hash(
     return res.scalar_one_or_none()
 
 
-
-
 # ----------------------------------------------------------------------
 # Создание заказов (без бизнес-логики денег)
 # ----------------------------------------------------------------------
@@ -224,10 +222,6 @@ async def attach_tx_hash_if_absent(
     return order
 
 
-
-
-
-
 # ----------------------------------------------------------------------
 # Курсорные списки (без OFFSET)
 # ----------------------------------------------------------------------
@@ -250,9 +244,7 @@ async def list_orders_admin(
     if statuses:
         stmt = stmt.where(ShopOrder.status.in_(list(statuses)))
     if global_id is not None:
-        stmt = stmt.where(
-            ShopOrder.global_id == int(global_id)
-        )
+        stmt = stmt.where(ShopOrder.global_id == int(global_id))
     if after_id:
         stmt = stmt.where(ShopOrder.id > int(after_id))
     stmt = stmt.order_by(ShopOrder.id.asc()).limit(int(limit))
@@ -349,12 +341,18 @@ async def delete_cancelled_older_than(
 # ======================================================================
 
 
-async def read_order_primary_key(db: AsyncSession, order_id: int) -> ShopOrder | None:
+async def read_order_primary_key(
+    db: AsyncSession, order_id: int
+) -> ShopOrder | None:
     return await db.get(ShopOrder, int(order_id))
 
 
-async def read_user_orders_desc(db: AsyncSession, global_id: int, limit: int):
-    return await db.execute(select(ShopOrder)
+async def read_user_orders_desc(
+    db: AsyncSession, global_id: int, limit: int
+):
+    return await db.execute(
+        select(ShopOrder)
         .where(ShopOrder.global_id == int(global_id))
         .order_by(ShopOrder.id.desc())
-        .limit(int(limit)))
+        .limit(int(limit))
+    )

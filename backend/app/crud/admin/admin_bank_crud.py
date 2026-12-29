@@ -21,8 +21,15 @@ async def read_bank_user_transfers(
     offset: int,
     sort_desc: bool,
 ):
-    params: dict[str, Any] = {"bank_entity": bank_entity, "limit": limit, "offset": offset}
-    where = "ledger.global_id IS NOT NULL OR ledger.system_entity = :bank_entity"
+    params: dict[str, Any] = {
+        "bank_entity": bank_entity,
+        "limit": limit,
+        "offset": offset,
+    }
+    where = (
+        'ledger.global_id IS NOT NULL OR ledger.system_entity = '
+        ':bank_entity'
+    )
     if global_id is not None:
         where = f"""
             ledger.global_id = :global_id
@@ -39,50 +46,79 @@ async def read_bank_user_transfers(
             global_id_external=f"{global_id:010d}",
         )
     order = "DESC" if sort_desc else "ASC"
-    query = text(f"""
-        SELECT id, tg_id, global_id, system_entity, amount, direction, reason,
-               created_at, meta
-          FROM {schema}.efhc_transfers_log AS ledger
-         WHERE {where}
-         ORDER BY id {order}
-         LIMIT :limit OFFSET :offset
-    """)
+    query = text(
+        '\n'
+        '        SELECT id, tg_id, global_id, system_entity, amount, '
+        'direction, reason,\n'
+        '               created_at, meta\n'
+        '          FROM '
+        f"""{schema}"""
+        '.efhc_transfers_log AS ledger\n'
+        '         WHERE '
+        f"""{where}"""
+        '\n'
+        '         ORDER BY id '
+        f"""{order}"""
+        '\n'
+        '         LIMIT :limit OFFSET :offset\n'
+        '    '
+    )
     return await db.execute(query, params)
 
 
-async def lock_transfer_for_rollback(db: AsyncSession, params: dict[str, Any]):
-    return await db.execute(text(
-                """
+async def lock_transfer_for_rollback(
+    db: AsyncSession, params: dict[str, Any]
+):
+    return await db.execute(
+        text(
+            """
                 SELECT id, global_id, system_entity, amount, direction,
                        balance_type, reason, idempotency_key, meta
                   FROM efhc_core.efhc_transfers_log
                  WHERE id = :txid
                  FOR UPDATE
                 """
-            ), params)
+        ),
+        params,
+    )
 
 
 async def read_rollback_transfer(
-    db: AsyncSession, *, global_id: int, transfer_log_id: int, compensation_idk: str
+    db: AsyncSession,
+    *,
+    global_id: int,
+    transfer_log_id: int,
+    compensation_idk: str,
 ):
-    query = text(f"""
-        SELECT id, amount, direction, balance_type, idempotency_key, meta
-          FROM efhc_core.efhc_transfers_log AS ledger
-         CROSS JOIN LATERAL (SELECT {_LEDGER_META_JSON} AS metadata) AS parsed
-         WHERE global_id = :global_id
-           AND system_entity IS NULL
-           AND (
-               idempotency_key = :compensation_idk
-               OR parsed.metadata->'rollback_of_transfer_log_id'
-                   = to_jsonb(CAST(:transfer_log_id AS bigint))
-               OR starts_with(parsed.metadata->>'admin_reason', :legacy_prefix)
-           )
-         ORDER BY id ASC
-         LIMIT 1
-    """)
-    return await db.execute(query, {
-        "global_id": global_id,
-        "transfer_log_id": transfer_log_id,
-        "compensation_idk": compensation_idk,
-        "legacy_prefix": f"ROLLBACK:{transfer_log_id}|",
-    })
+    query = text(
+        '\n'
+        '        SELECT id, amount, direction, balance_type, '
+        'idempotency_key, meta\n'
+        '          FROM efhc_core.efhc_transfers_log AS ledger\n'
+        '         CROSS JOIN LATERAL (SELECT '
+        f"""{_LEDGER_META_JSON}"""
+        ' AS metadata) AS parsed\n'
+        '         WHERE global_id = :global_id\n'
+        '           AND system_entity IS NULL\n'
+        '           AND (\n'
+        '               idempotency_key = :compensation_idk\n'
+        "               OR parsed.metadata->'rollback_of_transfer_log_i"
+        "d'\n"
+        '                   = to_jsonb(CAST(:transfer_log_id AS '
+        'bigint))\n'
+        "               OR starts_with(parsed.metadata->>'admin_reason'"
+        ', :legacy_prefix)\n'
+        '           )\n'
+        '         ORDER BY id ASC\n'
+        '         LIMIT 1\n'
+        '    '
+    )
+    return await db.execute(
+        query,
+        {
+            "global_id": global_id,
+            "transfer_log_id": transfer_log_id,
+            "compensation_idk": compensation_idk,
+            "legacy_prefix": f"ROLLBACK:{transfer_log_id}|",
+        },
+    )

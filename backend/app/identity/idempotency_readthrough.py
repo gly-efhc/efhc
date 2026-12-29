@@ -1,8 +1,9 @@
-"""Ограниченный historical read-through idempotency после global_id cutover.
-
-Новые операции используют только ключи на основе canonical ``global_id``.
-Legacy key разрешён лишь для защиты replay уже записанных переводов.
-"""
+(
+    'Ограниченный historical read-through idempotency после global_id '
+    'cutover.\n\nНовые операции используют только ключи на основе '
+    'canonical ``global_id``.\nLegacy key разрешён лишь для защиты '
+    'replay уже записанных переводов.\n'
+)
 
 from __future__ import annotations
 
@@ -47,7 +48,9 @@ async def choose_idempotency_key_with_history(
         read_historical_idempotency_row,
     )
 
-    row = await read_historical_idempotency_row(db, canonical=canonical, legacy=legacy)
+    row = await read_historical_idempotency_row(
+        db, canonical=canonical, legacy=legacy
+    )
     if row is not None:
         selected = str(row.idempotency_key)
         return HistoricalIdempotencyKey(

@@ -1,9 +1,11 @@
-"""Pure reference model for cycle 0070; not a runtime settlement entry point.
+(
+    'Pure reference model for cycle 0070; not a runtime settlement '
+    'entry point.\n\nInputs are verified, coverage-bounded ownership '
+    'and binding intervals.\nUnknown ownership must not be represented '
+    'as a proven VIP interval.\nCaller supplies canonical rates and a '
+    'qualified prospective panel boundary.\n'
+)
 
-Inputs are verified, coverage-bounded ownership and binding intervals.
-Unknown ownership must not be represented as a proven VIP interval.
-Caller supplies canonical rates and a qualified prospective panel boundary.
-"""
 from __future__ import annotations
 
 from collections import defaultdict
@@ -22,8 +24,9 @@ def _require_aware(value: datetime) -> None:
 
 
 def _micros(delta: timedelta) -> int:
-    return ((delta.days * 86400 + delta.seconds) * _MICROS_PER_SECOND
-            + delta.microseconds)
+    return (
+        delta.days * 86400 + delta.seconds
+    ) * _MICROS_PER_SECOND + delta.microseconds
 
 
 @dataclass(frozen=True)
@@ -40,7 +43,10 @@ class Interval:
 
 @dataclass(frozen=True)
 class WalletPeriod:
-    """Canonical normalized wallet address and a proven finite interval."""
+    (
+        'Canonical normalized wallet address and a proven finite '
+        'interval.'
+    )
 
     wallet: str
     interval: Interval
@@ -64,13 +70,17 @@ def vip_panel_capacity(nft_count: int) -> int:
     return VIP_PANELS_PER_NFT * min(MAX_VIP_LEVEL, nft_count)
 
 
-def merge_intervals(intervals: Iterable[Interval]) -> tuple[Interval, ...]:
+def merge_intervals(
+    intervals: Iterable[Interval],
+) -> tuple[Interval, ...]:
     """Union overlapping and adjacent half-open intervals."""
     result: list[Interval] = []
     for current in sorted(intervals, key=lambda x: (x.start, x.end)):
         if result and current.start <= result[-1].end:
             last = result.pop()
-            result.append(Interval(last.start, max(last.end, current.end)))
+            result.append(
+                Interval(last.start, max(last.end, current.end))
+            )
         else:
             result.append(current)
     return tuple(result)
@@ -80,13 +90,15 @@ def verified_vip_intervals(
     ownership: Iterable[WalletPeriod],
     bindings_for_owner: Iterable[WalletPeriod],
 ) -> tuple[Interval, ...]:
-    """Account VIP-status history: OR over all eligible direct-owner wallets.
-
-    The intersection boundaries are actual verified binding/ownership
-    event times or the limits of qualified coverage. The union ensures
-    first eligible wallet opens the interval and loss of the last closes
-    it; overlap or an adjacent handoff never doubles the VIP increment.
-    """
+    (
+        'Account VIP-status history: OR over all eligible direct-owner '
+        'wallets.\n\n    The intersection boundaries are actual '
+        'verified binding/ownership\n    event times or the limits of '
+        'qualified coverage. The union ensures\n    first eligible '
+        'wallet opens the interval and loss of the last closes\n    '
+        'it; overlap or an adjacent handoff never doubles the VIP '
+        'increment.\n    '
+    )
     by_wallet: dict[str, list[Interval]] = defaultdict(list)
     for entry in bindings_for_owner:
         by_wallet[entry.wallet].append(entry.interval)
@@ -101,15 +113,18 @@ def verified_vip_intervals(
 
 
 def verified_counted_vip_intervals(
-    ownership: Iterable[WalletPeriod], bindings_for_owner: Iterable[WalletPeriod],
+    ownership: Iterable[WalletPeriod],
+    bindings_for_owner: Iterable[WalletPeriod],
     cutover_at: datetime | None,
 ) -> tuple[CountedVipPeriod, ...]:
-    """Unique NFT evidence per half-open time segment, never wallet count.
-
-    Before the prospective cutover retain the exact historical OR semantics.
-    Missing item identities prove at most one NFT; they do not add to known
-    unique item counts. The collection replay always supplies item addresses.
-    """
+    (
+        'Unique NFT evidence per half-open time segment, never wallet '
+        'count.\n\n    Before the prospective cutover retain the exact '
+        'historical OR semantics.\n    Missing item identities prove '
+        'at most one NFT; they do not add to known\n    unique item '
+        'counts. The collection replay always supplies item '
+        'addresses.\n    '
+    )
     ownership = tuple(ownership)
     bindings_for_owner = tuple(bindings_for_owner)
     union = verified_vip_intervals(ownership, bindings_for_owner)
@@ -119,9 +134,12 @@ def verified_counted_vip_intervals(
     result = []
     for period in union:
         if period.start < cutover_at:
-            result.append(CountedVipPeriod(
-                Interval(period.start, min(period.end, cutover_at)), None,
-            ))
+            result.append(
+                CountedVipPeriod(
+                    Interval(period.start, min(period.end, cutover_at)),
+                    None,
+                )
+            )
 
     by_wallet: dict[str, list[Interval]] = defaultdict(list)
     for binding in bindings_for_owner:
@@ -132,8 +150,12 @@ def verified_counted_vip_intervals(
             left = max(cutover_at, owned.interval.start, bound.start)
             right = min(owned.interval.end, bound.end)
             if left < right:
-                per_item[owned.nft_address].append(Interval(left, right))
-    events: dict[datetime, list[tuple[str | None, int]]] = defaultdict(list)
+                per_item[owned.nft_address].append(
+                    Interval(left, right)
+                )
+    events: dict[datetime, list[tuple[str | None, int]]] = defaultdict(
+        list
+    )
     for item, intervals in per_item.items():
         for period in merge_intervals(intervals):
             events[period.start].append((item, 1))
@@ -143,12 +165,21 @@ def verified_counted_vip_intervals(
     for point, changes in sorted(events.items()):
         count = max(len(active - {None}), int(None in active))
         if previous is not None and previous < point and count:
-            if (result and result[-1].nft_count == count
-                    and result[-1].interval.end == previous):
+            if (
+                result
+                and result[-1].nft_count == count
+                and result[-1].interval.end == previous
+            ):
                 prior = result.pop()
-                result.append(CountedVipPeriod(Interval(prior.interval.start, point), count))
+                result.append(
+                    CountedVipPeriod(
+                        Interval(prior.interval.start, point), count
+                    )
+                )
             else:
-                result.append(CountedVipPeriod(Interval(previous, point), count))
+                result.append(
+                    CountedVipPeriod(Interval(previous, point), count)
+                )
         for item, delta in changes:
             if delta < 0:
                 active.remove(item)
@@ -159,7 +190,11 @@ def verified_counted_vip_intervals(
 
 
 def _rate_units(rate: Decimal) -> int:
-    if not isinstance(rate, Decimal) or not rate.is_finite() or rate < 0:
+    if (
+        not isinstance(rate, Decimal)
+        or not rate.is_finite()
+        or rate < 0
+    ):
         raise ValueError("finite nonnegative Decimal rate required")
     scaled = rate * _D8_SCALE
     if scaled != scaled.to_integral_value():
@@ -187,15 +222,20 @@ def project_panel_delta(
     vip_rate: Decimal,
     remainder: int = 0,
 ) -> EnergyDelta:
-    """Prospective panel delta; do not pass an unqualified historical baseline.
-
-    Remainder is the fractional D8 numerator modulo one million. Carry it
-    across checkpoints instead of rounding each segment. The caller persists
-    it only at authorized financial boundaries; read projections do not write.
-    """
+    (
+        'Prospective panel delta; do not pass an unqualified '
+        'historical baseline.\n\n    Remainder is the fractional D8 '
+        'numerator modulo one million. Carry it\n    across '
+        'checkpoints instead of rounding each segment. The caller '
+        'persists\n    it only at authorized financial boundaries; '
+        'read projections do not write.\n    '
+    )
     for value in (start, expires_at, as_of):
         _require_aware(value)
-    if not isinstance(remainder, int) or not 0 <= remainder < _MICROS_PER_SECOND:
+    if (
+        not isinstance(remainder, int)
+        or not 0 <= remainder < _MICROS_PER_SECOND
+    ):
         raise ValueError("invalid fractional remainder")
     base = _rate_units(base_rate)
     vip = _rate_units(vip_rate)

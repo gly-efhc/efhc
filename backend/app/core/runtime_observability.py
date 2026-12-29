@@ -18,10 +18,19 @@ _UNKNOWN_ROUTE = "<unknown>"
 _UNKNOWN_ROUTE_KEY = f"UNKNOWN {_UNKNOWN_ROUTE}"
 _OVERFLOW_ROUTE_KEY = "OTHER <overflow>"
 _MAX_ROUTE_KEYS = 1024
-_HTTP_METHODS = frozenset({
-    "GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS",
-    "TRACE", "CONNECT",
-})
+_HTTP_METHODS = frozenset(
+    {
+        "GET",
+        "HEAD",
+        "POST",
+        "PUT",
+        "PATCH",
+        "DELETE",
+        "OPTIONS",
+        "TRACE",
+        "CONNECT",
+    }
+)
 
 
 @dataclass(frozen=True)
@@ -85,7 +94,8 @@ class RuntimeObservabilityRegistry:
         )
         status_class = (
             f"{observation.status_code // 100}xx"
-            if 100 <= observation.status_code < 600 else "other"
+            if 100 <= observation.status_code < 600
+            else "other"
         )
         route_key = f"{observation.method} {observation.route}"
         with self._lock:
@@ -116,9 +126,7 @@ class RuntimeObservabilityRegistry:
             1 for item in samples if 400 <= item.status_code < 500
         )
         sample_count = len(samples)
-        error_ratio = (
-            recent_5xx / sample_count if sample_count else 0.0
-        )
+        error_ratio = recent_5xx / sample_count if sample_count else 0.0
         p95 = _percentile(durations, 0.95)
         alerts = []
         if sample_count >= 20 and error_ratio >= 0.05:
@@ -143,7 +151,9 @@ class RuntimeObservabilityRegistry:
                 item["severity"] == "critical" for item in alerts
             ),
             "generated_at_epoch": round(now.timestamp(), 3),
-            "uptime_sec": round((now - self._started_at).total_seconds(), 2),
+            "uptime_sec": round(
+                (now - self._started_at).total_seconds(), 2
+            ),
             "total_requests": total_requests,
             "sample_count": sample_count,
             "status_counts": status_counts,

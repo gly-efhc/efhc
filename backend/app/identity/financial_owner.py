@@ -1,4 +1,7 @@
-"""Разрешение canonical владельца финансового чтения по ``global_id``."""
+(
+    'Разрешение canonical владельца финансового чтения по '
+    '``global_id``.'
+)
 
 from __future__ import annotations
 
@@ -20,7 +23,10 @@ class FinancialReadOwnerError(RuntimeError):
 
 @dataclass(frozen=True, slots=True)
 class FinancialReadOwner:
-    """Canonical owner и необязательная проверенная Telegram metadata."""
+    (
+        'Canonical owner и необязательная проверенная Telegram '
+        'metadata.'
+    )
 
     global_id: int
     provider_tg_id: int | None

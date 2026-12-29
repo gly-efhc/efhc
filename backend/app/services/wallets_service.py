@@ -50,8 +50,10 @@ def _global_id_db(global_id: str) -> int:
 
 
 # ПОСТОЯННЫЙ ФАСАД СОВМЕСТИМОСТИ — НЕ ИСПОЛЬЗОВАТЬ В НОВОМ КОДЕ.
-# Денежная логика остаётся в transactions_service; фасад сохранён, потому что
-# удаление этого import seam уже вызывало регрессии. Business owner — только
+# Денежная логика остаётся в transactions_service; фасад сохранён,
+# потому что
+# удаление этого import seam уже вызывало регрессии. Business owner —
+# только
 # canonical десятизначный global_id.
 async def credit_user_from_bank(
     db: AsyncSession,
@@ -75,7 +77,8 @@ async def credit_user_from_bank(
 
 
 # ПОСТОЯННЫЕ АЛИАСЫ СОВМЕСТИМОСТИ — НЕ ИСПОЛЬЗОВАТЬ В НОВОМ КОДЕ.
-# Исторические импорты сохранены для совместимости; новые callers используют
+# Исторические импорты сохранены для совместимости; новые callers
+# используют
 # статусы canonical watcher/reconciliation service.
 STATUS_CREDITED = "credited"
 STATUS_ERROR_SYS = "error_retry"
@@ -136,23 +139,30 @@ async def list_wallets(
 ) -> list[WalletBindingOut]:
     """Вернуть bindings по canonical ``global_id``."""
     rows = (
-        await crud.list_owner_wallets(db, {"global_id": _global_id_db(global_id)})
-    ).mappings().all()
-    project_allowed = await _project_test_lease(db, global_id, project_lease_hash)
+        (
+            await crud.list_owner_wallets(
+                db, {"global_id": _global_id_db(global_id)}
+            )
+        )
+        .mappings()
+        .all()
+    )
+    project_allowed = await _project_test_lease(
+        db, global_id, project_lease_hash
+    )
     return [
         WalletBindingOut(
             id=int(row["id"]),
             wallet_address=str(row["wallet_address"]),
             wallet_app=(
-                str(row["wallet_app"])
-                if row["wallet_app"]
-                else None
+                str(row["wallet_app"]) if row["wallet_app"] else None
             ),
             is_primary=bool(row["is_primary"]),
             is_active=bool(row["is_active"]),
             proof_verified=bool(row["proof_verified"]),
             created_at=str(row["created_at"]),
-            is_project_test=project_allowed and _is_project_test_row(row, _global_id_db(global_id)),
+            is_project_test=project_allowed
+            and _is_project_test_row(row, _global_id_db(global_id)),
         )
         for row in rows
     ]
@@ -170,18 +180,34 @@ def _is_project_test_row(row, gid: int) -> bool:
     )
 
 
-async def _project_test_lease(db: AsyncSession, global_id: str, lease_hash: str | None) -> bool:
+async def _project_test_lease(
+    db: AsyncSession, global_id: str, lease_hash: str | None
+) -> bool:
     if not lease_hash or not 3001 <= _global_id_db(global_id) <= 4000:
         return False
     target = (await crud.check_project_test_target(db)).scalar_one()
     if not target:
         return False
-    return bool((await crud.check_project_test_lease(db, {"gid":_global_id_db(global_id),"lease_hash":lease_hash})).scalar_one())
+    return bool(
+        (
+            await crud.check_project_test_lease(
+                db,
+                {
+                    "gid": _global_id_db(global_id),
+                    "lease_hash": lease_hash,
+                },
+            )
+        ).scalar_one()
+    )
 
 
 async def manage_project_test_wallet(
-    db: AsyncSession, *, global_id: str, wallet_id: int,
-    lease_hash: str | None, remove: bool,
+    db: AsyncSession,
+    *,
+    global_id: str,
+    wallet_id: int,
+    lease_hash: str | None,
+    remove: bool,
 ) -> bool:
     if not lease_hash:
         return False
@@ -189,30 +215,53 @@ async def manage_project_test_wallet(
     if not await _project_test_lease(db, global_id, lease_hash):
         raise WalletConflict("GENESIS_PROJECT_WALLET_LEASE_INVALID")
     gid = _global_id_db(global_id)
-    rows = (await crud.lock_owner_test_wallets(db, {"gid":gid})).mappings().all()
-    selected = next((r for r in rows if r["id"] == int(wallet_id)), None)
+    rows = (
+        (await crud.lock_owner_test_wallets(db, {"gid": gid}))
+        .mappings()
+        .all()
+    )
+    selected = next(
+        (r for r in rows if r["id"] == int(wallet_id)), None
+    )
     if selected is None:
         raise WalletConflict("WALLET_OWNER_MISMATCH")
     if not _is_project_test_row(selected, gid):
         return False
     if not selected["is_active"]:
         raise WalletConflict("GENESIS_PROJECT_WALLET_INACTIVE")
-    active_verified = any(r["is_active"] and r["proof_verified"] for r in rows)
+    active_verified = any(
+        r["is_active"] and r["proof_verified"] for r in rows
+    )
     if remove:
-        await crud.delete_project_wallet(db, {"gid":gid,"wid":int(wallet_id)})
+        await crud.delete_project_wallet(
+            db, {"gid": gid, "wid": int(wallet_id)}
+        )
         if selected["is_primary"]:
-            remaining = [r for r in rows if r["id"] != int(wallet_id) and r["is_active"]
-                         and (r["proof_verified"] or _is_project_test_row(r,gid))]
-            next_primary = next((r for r in remaining if r["proof_verified"]), None)
+            remaining = [
+                r
+                for r in rows
+                if r["id"] != int(wallet_id)
+                and r["is_active"]
+                and (
+                    r["proof_verified"] or _is_project_test_row(r, gid)
+                )
+            ]
+            next_primary = next(
+                (r for r in remaining if r["proof_verified"]), None
+            )
             if next_primary is None and not active_verified:
                 next_primary = next(iter(remaining), None)
             if next_primary is not None:
-                await crud.clear_project_primary(db, {"gid":gid})
-                await crud.set_project_primary(db, {"gid":gid,"wid":next_primary["id"]})
+                await crud.clear_project_primary(db, {"gid": gid})
+                await crud.set_project_primary(
+                    db, {"gid": gid, "wid": next_primary["id"]}
+                )
     else:
         if active_verified:
             raise WalletConflict("VERIFIED_WALLET_PRIMARY_REQUIRED")
-        await crud.select_project_primary(db, {"gid":gid,"wid":int(wallet_id)})
+        await crud.select_project_primary(
+            db, {"gid": gid, "wid": int(wallet_id)}
+        )
     await db.commit()
     return True
 
@@ -223,19 +272,31 @@ async def get_verified_active_wallet(
     global_id: str,
     wallet_id: int,
 ) -> WalletBindingOut | None:
-    """Разрешить выбранный wallet только внутри canonical owner boundary."""
+    (
+        'Разрешить выбранный wallet только внутри canonical owner '
+        'boundary.'
+    )
     row = (
-        await crud.read_verified_active_wallet(db, {
-                "wallet_id": int(wallet_id),
-                "global_id": _global_id_db(global_id),
-            })
-    ).mappings().first()
+        (
+            await crud.read_verified_active_wallet(
+                db,
+                {
+                    "wallet_id": int(wallet_id),
+                    "global_id": _global_id_db(global_id),
+                },
+            )
+        )
+        .mappings()
+        .first()
+    )
     if row is None:
         return None
     return WalletBindingOut(
         id=int(row["id"]),
         wallet_address=str(row["wallet_address"]),
-        wallet_app=(str(row["wallet_app"]) if row["wallet_app"] else None),
+        wallet_app=(
+            str(row["wallet_app"]) if row["wallet_app"] else None
+        ),
         is_primary=bool(row["is_primary"]),
         is_active=bool(row["is_active"]),
         proof_verified=bool(row["proof_verified"]),
@@ -249,7 +310,9 @@ async def has_active_wallet(
     global_id: str,
 ) -> bool:
     """Проверить verified active binding canonical owner."""
-    result = await crud.has_active_wallet(db, {"global_id": _global_id_db(global_id)})
+    result = await crud.has_active_wallet(
+        db, {"global_id": _global_id_db(global_id)}
+    )
     return bool(result.first())
 
 
@@ -265,12 +328,19 @@ async def _ensure_verified_proof_not_used(
     *,
     proof_payload_hash: str,
 ) -> None:
-    """Запретить replay в 24h security window и освободить stale marker."""
+    (
+        'Запретить replay в 24h security window и освободить stale '
+        'marker.'
+    )
 
     cutoff = utcnow() - WALLET_PROOF_REPLAY_TTL
-    await crud.purge_expired_proof_use(db, {"proof_hash": proof_payload_hash, "cutoff": cutoff})
+    await crud.purge_expired_proof_use(
+        db, {"proof_hash": proof_payload_hash, "cutoff": cutoff}
+    )
     row = (
-        await crud.read_proof_use(db, {"proof_hash": proof_payload_hash, "cutoff": cutoff})
+        await crud.read_proof_use(
+            db, {"proof_hash": proof_payload_hash, "cutoff": cutoff}
+        )
     ).first()
     if row:
         raise WalletProofReplay("TONCONNECT_PROOF_REPLAY")
@@ -285,14 +355,17 @@ async def _mark_verified_proof_single_use(
     proof_payload_hash: str,
     idempotency_key: str,
 ) -> None:
-    res = await crud.insert_proof_use(db, {
+    res = await crud.insert_proof_use(
+        db,
+        {
             "global_id": _global_id_db(global_id),
             "tg_id": int(provider_tg_id),
             "addr": wallet_address,
             "proof_hash": proof_payload_hash,
             "ik": idempotency_key,
             "now": utcnow(),
-        })
+        },
+    )
     if res.first() is None:
         raise WalletProofReplay("TONCONNECT_PROOF_REPLAY")
 
@@ -326,18 +399,28 @@ async def connect_wallet(
         raise WalletProofRequired("TONCONNECT_PROOF_REQUIRED")
 
     idk_cutoff = utcnow() - WALLET_CONNECT_IDEMPOTENCY_TTL
-    await crud.purge_expired_connect_key(db, {
+    await crud.purge_expired_connect_key(
+        db,
+        {
             "global_id": _global_id_db(global_id),
             "ik": idempotency_key,
             "cutoff": idk_cutoff,
-        })
+        },
+    )
     idk_row = (
-        await crud.read_connect_replay(db, {
-                "global_id": _global_id_db(global_id),
-                "ik": idempotency_key,
-                "cutoff": idk_cutoff,
-            })
-    ).mappings().first()
+        (
+            await crud.read_connect_replay(
+                db,
+                {
+                    "global_id": _global_id_db(global_id),
+                    "ik": idempotency_key,
+                    "cutoff": idk_cutoff,
+                },
+            )
+        )
+        .mappings()
+        .first()
+    )
     if idk_row:
         return {
             "wallet_id": int(idk_row["wallet_id"]),
@@ -349,19 +432,26 @@ async def connect_wallet(
     await _ensure_verified_proof_not_used(
         db, proof_payload_hash=proof_hash
     )
-    owner = (
-        await crud.read_address_owner(db, {"addr": addr})
-    ).first()
+    owner = (await crud.read_address_owner(db, {"addr": addr})).first()
     if owner and str(global_id_from_database(owner[0])) != global_id:
         raise WalletConflict("WALLET_CONFLICT")
 
     row = (
-        await crud.read_owner_binding(db, {"addr": addr, "global_id": _global_id_db(global_id)})
-    ).mappings().first()
+        (
+            await crud.read_owner_binding(
+                db,
+                {"addr": addr, "global_id": _global_id_db(global_id)},
+            )
+        )
+        .mappings()
+        .first()
+    )
     now = utcnow()
     if row:
         wallet_id = int(row["id"])
-        await crud.reactivate_verified_binding(db, {
+        await crud.reactivate_verified_binding(
+            db,
+            {
                 "id": wallet_id,
                 "global_id": _global_id_db(global_id),
                 "tg_id": int(provider_tg_id),
@@ -369,11 +459,14 @@ async def connect_wallet(
                 "proof_hash": proof_hash,
                 "proof_source": proof_source,
                 "now": now,
-            })
+            },
+        )
     else:
         wallet_id = int(
             (
-                await crud.insert_verified_binding(db, {
+                await crud.insert_verified_binding(
+                    db,
+                    {
                         "global_id": _global_id_db(global_id),
                         "tg_id": int(provider_tg_id),
                         "addr": addr,
@@ -381,7 +474,8 @@ async def connect_wallet(
                         "proof_hash": proof_hash,
                         "proof_source": proof_source,
                         "now": now,
-                    })
+                    },
+                )
             ).scalar_one()
         )
 
@@ -394,7 +488,9 @@ async def connect_wallet(
         idempotency_key=idempotency_key,
     )
     has_primary = (
-        await crud.read_verified_primary(db, {"global_id": _global_id_db(global_id)})
+        await crud.read_verified_primary(
+            db, {"global_id": _global_id_db(global_id)}
+        )
     ).first()
     if not has_primary:
         await _make_primary_tx(
@@ -409,9 +505,13 @@ async def connect_wallet(
         wallet_address=addr,
     )
     await vip_history.capture_verified_binding(
-        db, global_id=_global_id_db(global_id), wallet_id=wallet_id,
+        db,
+        global_id=_global_id_db(global_id),
+        wallet_id=wallet_id,
     )
-    await vip_history.reconcile_registry_vip_status(db, global_id=_global_id_db(global_id))
+    await vip_history.reconcile_registry_vip_status(
+        db, global_id=_global_id_db(global_id)
+    )
     await db.commit()
     return {
         "wallet_id": wallet_id,
@@ -429,14 +529,17 @@ async def _save_connect_idempotency(
     wallet_id: int,
     wallet_address: str,
 ) -> None:
-    await crud.save_connect_key(db, {
+    await crud.save_connect_key(
+        db,
+        {
             "global_id": _global_id_db(global_id),
             "tg_id": int(provider_tg_id),
             "ik": idempotency_key,
             "wallet_id": wallet_id,
             "addr": wallet_address,
             "now": utcnow(),
-        })
+        },
+    )
 
 
 async def make_primary(
@@ -445,9 +548,7 @@ async def make_primary(
     global_id: str,
     wallet_id: int,
 ) -> None:
-    await _make_primary_tx(
-        db, global_id=global_id, wallet_id=wallet_id
-    )
+    await _make_primary_tx(db, global_id=global_id, wallet_id=wallet_id)
     await db.commit()
 
 
@@ -456,10 +557,16 @@ async def _clear_vip_if_no_wallet_source(
     *,
     global_id: str,
 ) -> bool:
-    """Reconcile all remaining verified wallets against the cached VIP list."""
-    return bool(await vip_history.reconcile_registry_vip_status(
-        db, global_id=_global_id_db(global_id),
-    ))
+    (
+        'Reconcile all remaining verified wallets against the cached '
+        'VIP list.'
+    )
+    return bool(
+        await vip_history.reconcile_registry_vip_status(
+            db,
+            global_id=_global_id_db(global_id),
+        )
+    )
 
 
 async def admin_reset_wallet_bindings(
@@ -468,7 +575,9 @@ async def admin_reset_wallet_bindings(
     global_id: str,
 ) -> int:
     gid = _global_id_db(global_id)
-    result = await crud.reset_owner_bindings(db, {"global_id": gid, "now": utcnow()})
+    result = await crud.reset_owner_bindings(
+        db, {"global_id": gid, "now": utcnow()}
+    )
     await vip_history.close_ineligible_bindings(db, global_id=gid)
     await _clear_vip_if_no_wallet_source(db, global_id=global_id)
     return int(getattr(result, "rowcount", 0) or 0)
@@ -480,29 +589,45 @@ async def deactivate_wallet(
     global_id: str,
     wallet_id: int,
 ) -> None:
-    """Compatibility name: explicit detach физически освобождает binding."""
+    (
+        'Compatibility name: explicit detach физически освобождает '
+        'binding.'
+    )
 
     gid = _global_id_db(global_id)
     now = utcnow()
     deleted = (
-        await crud.delete_owner_binding(db, {"id": int(wallet_id), "global_id": gid})
-    ).mappings().first()
+        (
+            await crud.delete_owner_binding(
+                db, {"id": int(wallet_id), "global_id": gid}
+            )
+        )
+        .mappings()
+        .first()
+    )
     if deleted is None:
         await db.commit()
         return
 
     wallet_address = str(deleted["wallet_address"])
     await vip_history.close_ineligible_bindings(
-        db, global_id=gid, wallet_address=wallet_address,
+        db,
+        global_id=gid,
+        wallet_address=wallet_address,
     )
-    await crud.delete_binding_connect_keys(db, {
+    await crud.delete_binding_connect_keys(
+        db,
+        {
             "global_id": gid,
             "wallet_id": int(wallet_id),
             "wallet_address": wallet_address,
-        })
+        },
+    )
 
     if bool(deleted["is_primary"]):
-        await crud.promote_verified_primary(db, {"global_id": gid, "now": now})
+        await crud.promote_verified_primary(
+            db, {"global_id": gid, "now": now}
+        )
 
     await _clear_vip_if_no_wallet_source(db, global_id=global_id)
     await db.commit()
@@ -515,22 +640,32 @@ async def _make_primary_tx(
     wallet_id: int,
 ) -> None:
     now = utcnow()
-    await crud.clear_owner_primary(db, {"global_id": _global_id_db(global_id), "now": now})
-    result = await crud.set_verified_primary(db, {
+    await crud.clear_owner_primary(
+        db, {"global_id": _global_id_db(global_id), "now": now}
+    )
+    result = await crud.set_verified_primary(
+        db,
+        {
             "id": wallet_id,
             "global_id": _global_id_db(global_id),
             "now": now,
-        })
+        },
+    )
     if int(getattr(result, "rowcount", 0) or 0) != 1:
-        raise ValueError("Подтверждённый wallet binding владельца не найден")
+        raise ValueError(
+            "Подтверждённый wallet binding владельца не найден"
+        )
     await vip_history.capture_verified_binding(
-        db, global_id=_global_id_db(global_id), wallet_id=wallet_id,
+        db,
+        global_id=_global_id_db(global_id),
+        wallet_id=wallet_id,
     )
 
 
 # -------------------------------------------------------------------
 # ПОСТОЯННЫЙ ФАСАД СОВМЕСТИМОСТИ — НЕ ИСПОЛЬЗОВАТЬ В НОВОМ КОДЕ.
-# Истина подтверждения — payment_reconciliation_service.confirm_payment_intent;
+# Истина подтверждения —
+# payment_reconciliation_service.confirm_payment_intent;
 # этот вход сохранён как совместимый seam после cleanup-регрессий.
 # -------------------------------------------------------------------
 
@@ -576,8 +711,20 @@ async def _confirm_payment_intent(
     return str(result)
 
 
-async def list_balance_history(db: AsyncSession, *, global_id: str, limit: int, next_cursor: str | None):
-    """Read the canonical transfer ledger without changing its cursor contract."""
+async def list_balance_history(
+    db: AsyncSession,
+    *,
+    global_id: str,
+    limit: int,
+    next_cursor: str | None,
+):
+    (
+        'Read the canonical transfer ledger without changing its '
+        'cursor contract.'
+    )
     return await list_user_transfers_desc_cursor(
-        db, global_id=_global_id_db(global_id), limit=limit, next_cursor=next_cursor,
+        db,
+        global_id=_global_id_db(global_id),
+        limit=limit,
+        next_cursor=next_cursor,
     )

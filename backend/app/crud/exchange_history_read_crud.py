@@ -7,7 +7,14 @@ from sqlalchemy import and_, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 
-async def read_exchange_history(db: AsyncSession, *, global_id: int, limit: int, ts_lt: int | None, id_lt: int | None):
+async def read_exchange_history(
+    db: AsyncSession,
+    *,
+    global_id: int,
+    limit: int,
+    ts_lt: int | None,
+    id_lt: int | None,
+):
     stmt = (
         select(
             EfhcTransferLog.id,

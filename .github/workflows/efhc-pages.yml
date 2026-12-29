@@ -55,6 +55,7 @@ jobs:
     permissions:
       contents: read
       pages: read
+      actions: read
     outputs:
       build_commit: ${{ steps.bundle.outputs.build_commit }}
       build_attempt: ${{ steps.bundle.outputs.build_attempt }}
@@ -68,6 +69,7 @@ jobs:
       browser_outcome: ${{ steps.browser_smoke.outcome }}
       quality_prebuild: ${{ steps.quality_prebuild.outcome }}
       quality_postbuild: ${{ steps.quality_postbuild.outcome }}
+      full_review_gate: ${{ steps.strict_review_gate.outcome }}
     steps:
       - name: Checkout exact React source
         uses: actions/checkout@v7
@@ -192,10 +194,12 @@ jobs:
           node --test ../tests/frontend/regression/current-panel-balance-after-purchase.test.mjs
           node --test ../tests/frontend/regression/current-header-account-truth.test.mjs
 
-      # OWNER C0035: extensive source/parity tests are release-only,
-      # not blockers for iterative Pages preview publication.
-      - name: Review v866 contract and shared-shell integrity (full review only)
+      # The explicit full review runs all controls before its final gate;
+      # ordinary development remains governed by the existing targeted lanes.
+      - name: Review current React contracts and shared-shell integrity (full review only)
         if: ${{ inputs.full_review == true }}
+        id: full_source_review
+        continue-on-error: true
         shell: bash
         run: |
           set -euo pipefail
@@ -215,7 +219,7 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: Install optional quality scanners (non-blocking)
+      - name: Install required full-review quality scanners
         if: ${{ inputs.full_review == true }}
         id: scanner_tools
         continue-on-error: true
@@ -224,11 +228,24 @@ jobs:
         run: |
           set -euo pipefail
           python3 -m pip install --disable-pip-version-check \
-            'bandit>=1.7.9,<2.0.0' 'flake8>=7,<8' 'ruff>=0.5.7,<1' \
-            'mypy>=2.5.0' 'pip-audit==2.10.1' 2>&1 \
+            -r backend/requirements.lock -r requirements-dev.txt \
+            'flake8>=7,<8' 'pip-audit==2.10.1' 2>&1 \
             | tee "$RUNNER_TEMP/efhc-pages-diagnostics/quality-tools-install.log"
 
-      - name: Collect security, lint, type and dependency findings (non-blocking)
+      - name: Require exact-source native full Core CI evidence
+        if: ${{ inputs.full_review == true }}
+        id: native_backend
+        continue-on-error: true
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 scripts/ci/verify_native_full_evidence.py \
+            "$RUNNER_TEMP/efhc-pages-diagnostics/native-full-evidence.json" 2>&1 \
+            | tee "$RUNNER_TEMP/efhc-pages-diagnostics/native-full-evidence.log"
+
+      - name: Collect security, lint, type and dependency findings
         if: ${{ inputs.full_review == true }}
         id: quality_prebuild
         continue-on-error: true
@@ -240,9 +257,10 @@ jobs:
             --phase prebuild \
             --frontend "$RUNNER_TEMP/efhc-demo-build" \
             --repo "$GITHUB_WORKSPACE" \
-            --logs "$RUNNER_TEMP/efhc-pages-diagnostics"
+            --logs "$RUNNER_TEMP/efhc-pages-diagnostics" \
+            --native-evidence "$RUNNER_TEMP/efhc-pages-diagnostics/native-full-evidence.json"
 
-      - name: Collect frontend regression test failures (non-blocking)
+      - name: Collect frontend regression test failures
         if: ${{ inputs.full_review == true }}
         id: regressions
         continue-on-error: true
@@ -375,7 +393,7 @@ jobs:
           path: ${{ runner.temp }}/efhc-persistence-artifacts/
           if-no-files-found: warn
 
-      - name: Collect post-build quality findings (non-blocking)
+      - name: Collect post-build quality findings
         if: ${{ inputs.full_review == true }}
         id: quality_postbuild
         continue-on-error: true
@@ -389,7 +407,7 @@ jobs:
             --repo "$GITHUB_WORKSPACE" \
             --logs "$RUNNER_TEMP/efhc-pages-diagnostics"
 
-      - name: Collect Chrome route and UI failures before Pages (non-blocking)
+      - name: Collect Chrome route and UI failures before Pages
         if: ${{ inputs.full_review == true }}
         id: browser_smoke
         continue-on-error: true
@@ -418,6 +436,77 @@ jobs:
           node "$RUNNER_TEMP/efhc-pages-tools/browser-smoke.mjs" \
             "http://127.0.0.1:19240/${GITHUB_REPOSITORY#*/}/" 2>&1 | tee "$LOG_DIR/browser-smoke.log"
 
+      - name: Require rendered USER recovery checks before publication
+        if: ${{ inputs.full_review == true || steps.visual_scope.outputs.tutorial == 'true' }}
+        id: rendered_review
+        shell: bash
+        env:
+          EFHC_FULL_REVIEW: ${{ inputs.full_review }}
+          EFHC_BROWSER_TOOLS: ${{ runner.temp }}/efhc-browser-tools/package.json
+          EFHC_PARITY_ARTIFACTS: ${{ runner.temp }}/efhc-parity-artifacts
+        run: |
+          set -euo pipefail
+          if [ ! -f "$RUNNER_TEMP/efhc-browser-tools/node_modules/playwright-core/package.json" ]; then
+            npm install --prefix "$RUNNER_TEMP/efhc-browser-tools" playwright-core@latest --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
+          fi
+          npm --prefix "$RUNNER_TEMP/efhc-browser-tools" list playwright-core --depth=0
+          mkdir -p "$RUNNER_TEMP/efhc-parity-http"
+          ln -sfn "$RUNNER_TEMP/efhc-demo-build/out" "$RUNNER_TEMP/efhc-parity-http/${GITHUB_REPOSITORY#*/}"
+          python3 -m http.server 19243 --bind 127.0.0.1 --directory "$RUNNER_TEMP/efhc-parity-http" > "$RUNNER_TEMP/efhc-parity-http.log" 2>&1 &
+          server=$!
+          trap 'kill "$server"' EXIT
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:19243/${GITHUB_REPOSITORY#*/}/ -o /dev/null && break || sleep 1; done
+          export CHROME_BIN="$(command -v google-chrome || command -v chromium)"
+          export EFHC_REACT_URL=http://127.0.0.1:19243/${GITHUB_REPOSITORY#*/}/
+          failures=0
+          suites=(tutorial-browser)
+          if [[ "$EFHC_FULL_REVIEW" == true ]]; then
+            suites+=(panels-colors browser interactions templates routes)
+          fi
+          for suite in "${suites[@]}"; do
+            if node "tests/frontend/parity/$suite.mjs"; then
+              printf 'EFHC_RENDERED_SUITE=%s PASS\n' "$suite"
+            else
+              printf 'EFHC_RENDERED_SUITE=%s FAIL\n' "$suite"
+              failures=$((failures+1))
+            fi
+          done
+          test "$failures" -eq 0
+
+      - name: Retain USER recovery review artifacts
+        if: ${{ always() && (inputs.full_review == true || steps.visual_scope.outputs.tutorial == 'true') }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: efhc-parity-${{ github.sha }}
+          path: ${{ runner.temp }}/efhc-parity-artifacts/
+          if-no-files-found: warn
+
+      - name: Gate explicit full review on every required control
+        id: strict_review_gate
+        if: ${{ always() && inputs.full_review == true }}
+        shell: bash
+        env:
+          EFHC_SOURCE_REVIEW: ${{ steps.full_source_review.outcome }}
+          EFHC_SCANNER_TOOLS: ${{ steps.scanner_tools.outcome }}
+          EFHC_NATIVE_BACKEND: ${{ steps.native_backend.outcome }}
+          EFHC_PREBUILD: ${{ steps.quality_prebuild.outcome }}
+          EFHC_REGRESSIONS: ${{ steps.regressions.outcome }}
+          EFHC_POSTBUILD: ${{ steps.quality_postbuild.outcome }}
+          EFHC_BROWSER: ${{ steps.browser_smoke.outcome }}
+          EFHC_RENDERED: ${{ steps.rendered_review.outcome }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY' | tee "$RUNNER_TEMP/efhc-pages-diagnostics/strict-full-review.log"
+          import json, os
+          names = ('SOURCE_REVIEW','SCANNER_TOOLS','NATIVE_BACKEND','PREBUILD',
+                   'REGRESSIONS','POSTBUILD','BROWSER','RENDERED')
+          outcomes = {name: os.environ.get('EFHC_'+name, '') for name in names}
+          failures = [name for name, outcome in outcomes.items() if outcome != 'success']
+          print(json.dumps({'outcomes': outcomes, 'failures': failures}, indent=2))
+          if failures:
+              raise SystemExit('Explicit full review failed: ' + ', '.join(failures))
+          PY
+
       - name: Summarize pre-deploy diagnostics, including failures
         if: always()
         continue-on-error: true
@@ -430,6 +519,10 @@ jobs:
           EFHC_SCANNER_TOOLS_OUTCOME: ${{ steps.scanner_tools.outcome }}
           EFHC_QUALITY_PREBUILD_OUTCOME: ${{ steps.quality_prebuild.outcome }}
           EFHC_QUALITY_POSTBUILD_OUTCOME: ${{ steps.quality_postbuild.outcome }}
+          EFHC_NATIVE_BACKEND_OUTCOME: ${{ steps.native_backend.outcome }}
+          EFHC_FULL_SOURCE_OUTCOME: ${{ steps.full_source_review.outcome }}
+          EFHC_RENDERED_REVIEW_OUTCOME: ${{ steps.rendered_review.outcome }}
+          EFHC_STRICT_GATE_OUTCOME: ${{ steps.strict_review_gate.outcome }}
           EFHC_COMMIT: ${{ github.sha }}
           EFHC_FULL_REVIEW: ${{ inputs.full_review }}
           EFHC_FAST_VISUAL: ${{ steps.visual_scope.outputs.fast }}
@@ -502,50 +595,6 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
-      - name: Require rendered USER recovery checks before publication
-        if: ${{ inputs.full_review == true || steps.visual_scope.outputs.tutorial == 'true' }}
-        shell: bash
-        env:
-          EFHC_FULL_REVIEW: ${{ inputs.full_review }}
-          EFHC_BROWSER_TOOLS: ${{ runner.temp }}/efhc-browser-tools/package.json
-          EFHC_PARITY_ARTIFACTS: ${{ runner.temp }}/efhc-parity-artifacts
-        run: |
-          set -euo pipefail
-          if [ ! -f "$RUNNER_TEMP/efhc-browser-tools/node_modules/playwright-core/package.json" ]; then
-            npm install --prefix "$RUNNER_TEMP/efhc-browser-tools" playwright-core@latest --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
-          fi
-          npm --prefix "$RUNNER_TEMP/efhc-browser-tools" list playwright-core --depth=0
-          mkdir -p "$RUNNER_TEMP/efhc-parity-http"
-          ln -sfn "$RUNNER_TEMP/efhc-demo-build/out" "$RUNNER_TEMP/efhc-parity-http/${GITHUB_REPOSITORY#*/}"
-          python3 -m http.server 19243 --bind 127.0.0.1 --directory "$RUNNER_TEMP/efhc-parity-http" > "$RUNNER_TEMP/efhc-parity-http.log" 2>&1 &
-          server=$!
-          trap 'kill "$server"' EXIT
-          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:19243/${GITHUB_REPOSITORY#*/}/ -o /dev/null && break || sleep 1; done
-          export CHROME_BIN="$(command -v google-chrome || command -v chromium)"
-          export EFHC_REACT_URL=http://127.0.0.1:19243/${GITHUB_REPOSITORY#*/}/
-          failures=0
-          suites=(tutorial-browser)
-          if [[ "$EFHC_FULL_REVIEW" == true ]]; then
-            suites+=(panels-colors browser interactions templates routes)
-          fi
-          for suite in "${suites[@]}"; do
-            if node "tests/frontend/parity/$suite.mjs"; then
-              printf 'EFHC_RENDERED_SUITE=%s PASS\n' "$suite"
-            else
-              printf 'EFHC_RENDERED_SUITE=%s FAIL\n' "$suite"
-              failures=$((failures+1))
-            fi
-          done
-          test "$failures" -eq 0
-
-      - name: Retain USER recovery review artifacts
-        if: ${{ always() && (inputs.full_review == true || steps.visual_scope.outputs.tutorial == 'true') }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: efhc-parity-${{ github.sha }}
-          path: ${{ runner.temp }}/efhc-parity-artifacts/
-          if-no-files-found: warn
-
       - name: Record the build identity for deploy-only reruns
         id: bundle
         shell: bash
@@ -577,7 +626,7 @@ jobs:
           retention-days: 3
 
   publish:
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && (inputs.full_review != true || needs.build.outputs.full_review_gate == 'success')
     needs: build
     name: Publish the verified package to Pages
     runs-on: ubuntu-latest
@@ -674,10 +723,6 @@ jobs:
             elif [ "$EFHC_FULL_REVIEW" != true ]; then
               echo 'EFHC_PAGES_FAST_DEVELOPMENT=YES FULL_RENDERED_REVIEW=NOT_RUN OWNER_VISUAL_REVIEW=MANUAL'
               printf '### Fast development publication\n\nFull browser and optional quality checks: `NOT_RUN` by OWNER-approved development policy. Required source, contracts, DEMO tests, build and export checks remain blocking.\n' >> "$GITHUB_STEP_SUMMARY"
-            elif [ "$EFHC_FRONTEND_OUTCOME" != success ] || [ "$EFHC_BROWSER_OUTCOME" != success ] || [ "$EFHC_QUALITY_PREBUILD" != success ] || [ "$EFHC_QUALITY_POSTBUILD" != success ]; then
-              echo '::warning title=EFHC deployed with test failures::See efhc-pages-diagnostics artifact and predeploy-summary.json'
-              printf '### Published with outstanding test failures\n\nFrontend: `%s`; Chrome: `%s`; Quality prebuild: `%s`; Quality postbuild: `%s`.\n' \
-                "$EFHC_FRONTEND_OUTCOME" "$EFHC_BROWSER_OUTCOME" "$EFHC_QUALITY_PREBUILD" "$EFHC_QUALITY_POSTBUILD" >> "$GITHUB_STEP_SUMMARY"
             else
               echo 'EFHC_PAGES_DEPLOYED_WITH_TESTS_PASS'
             fi

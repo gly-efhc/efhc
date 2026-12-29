@@ -195,7 +195,10 @@ class StatsHealthSnapshot(BaseModel):
 
 
 def _required_active_from_metadata(raw: str | None) -> int | None:
-    """Read the recorded payout threshold; never infer missing metadata."""
+    (
+        'Read the recorded payout threshold; never infer missing '
+        'metadata.'
+    )
     if raw is None:
         return None
     try:
@@ -418,8 +421,11 @@ class AdminStatsService:
             )
             if unclassified:
                 logger.warning(
-                    "AdminStatsService.get_referrals_stats: "
-                    "%s level payments lack valid required_active metadata",
+                    (
+                        'AdminStatsService.get_referrals_stats: %s '
+                        'level payments lack valid required_active '
+                        'metadata'
+                    ),
                     unclassified,
                 )
         except Exception as e:

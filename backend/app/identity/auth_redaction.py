@@ -15,7 +15,10 @@ from app.identity.identity_registry import (
 )
 from app.identity.types import GlobalId, format_global_id
 from app.identity.verified_identity import VerifiedIdentity
-from app.lib.log_privacy import redact_sensitive_text, sensitive_assignment_pattern
+from app.lib.log_privacy import (
+    redact_sensitive_text,
+    sensitive_assignment_pattern,
+)
 
 AUTH_REDACTION_MASK: Final[str] = "<redacted>"
 AUTH_PROVIDER_SUBJECT_FIELDS: Final[frozenset[str]] = frozenset(
@@ -56,13 +59,17 @@ AUTH_SENSITIVE_FIELDS: Final[frozenset[str]] = frozenset(
 )
 _MAX_DIAGNOSTIC_DEPTH: Final[int] = 8
 _MAX_DIAGNOSTIC_ITEMS: Final[int] = 64
-_SENSITIVE_ASSIGNMENT_RE = sensitive_assignment_pattern(AUTH_SENSITIVE_FIELDS)
+_SENSITIVE_ASSIGNMENT_RE = sensitive_assignment_pattern(
+    AUTH_SENSITIVE_FIELDS
+)
 
 
 def _redact_text(value: str) -> str:
     """Удалить credential patterns из диагностического текста."""
     return redact_sensitive_text(
-        value, pattern=_SENSITIVE_ASSIGNMENT_RE, mask=AUTH_REDACTION_MASK,
+        value,
+        pattern=_SENSITIVE_ASSIGNMENT_RE,
+        mask=AUTH_REDACTION_MASK,
     )
 
 

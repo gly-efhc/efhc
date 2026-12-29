@@ -191,7 +191,9 @@ def build_identity_registry() -> dict[str, object]:
         "разрешённые_guard_файлы": [
             {
                 "путь": policy.path,
-                "максимум_упоминаний": policy.max_identifier_occurrences,
+                (
+                    'максимум_упоминаний'
+                ): policy.max_identifier_occurrences,
                 "семантика": policy.semantic,
                 "причина": policy.reason,
             }

@@ -15,9 +15,14 @@ class ProfileHistoryItemOut(BaseModel):
     occurred_at: str
     executed_at: str | None = Field(
         default=None,
-        description="UTC execution time recorded by the underlying operation, when executed.",
+        description=(
+            'UTC execution time recorded by the underlying operation, '
+            'when executed.'
+        ),
     )
-    panel_public_id: str | None = Field(default=None, pattern=r"^PNL-[0-9]{8}$")
+    panel_public_id: str | None = Field(
+        default=None, pattern=r"^PNL-[0-9]{8}$"
+    )
     status: str | None = None
     direction: str | None = None
     balance_type: str | None = None
@@ -28,7 +33,10 @@ class ProfileHistoryItemOut(BaseModel):
 
 
 class ProfileHistoryPageOut(BaseModel):
-    """Одна глобально упорядоченная keyset-страница, максимум 50 операций."""
+    (
+        'Одна глобально упорядоченная keyset-страница, максимум 50 '
+        'операций.'
+    )
 
     items: list[ProfileHistoryItemOut]
     next_cursor: str | None = None

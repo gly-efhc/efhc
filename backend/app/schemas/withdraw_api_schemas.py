@@ -12,7 +12,10 @@ class WithdrawCreateIn(BaseModel):
     wallet_id: ApiLifetimeId = Field(
         ...,
         gt=0,
-        description="ID выбранной verified active wallet binding текущего global_id",
+        description=(
+            'ID выбранной verified active wallet binding текущего '
+            'global_id'
+        ),
     )
 
 

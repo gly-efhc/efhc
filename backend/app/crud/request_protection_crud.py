@@ -1,7 +1,9 @@
-"""Storage primitives for monetary request protection and external-event dedupe.
+(
+    'Storage primitives for monetary request protection and '
+    'external-event dedupe.\n\nTransaction ownership and limit '
+    'decisions stay with the existing callers.\n'
+)
 
-Transaction ownership and limit decisions stay with the existing callers.
-"""
 from __future__ import annotations
 
 from datetime import datetime
@@ -13,8 +15,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 
 async def claim_http_ttl_lock(
-    db: AsyncSession, *, key: str, scope: str, fingerprint: str,
-    global_id: int, now: datetime, expires_at: datetime,
+    db: AsyncSession,
+    *,
+    key: str,
+    scope: str,
+    fingerprint: str,
+    global_id: int,
+    now: datetime,
+    expires_at: datetime,
 ):
     stmt = (
         pg_insert(IdempotencyKey)
@@ -53,7 +61,11 @@ async def lock_rate_limit_scope(db: AsyncSession, *, lock_key: str):
 
 
 async def count_active_rate_limit_slots(
-    db: AsyncSession, *, scope: str, fingerprint: str, now: datetime,
+    db: AsyncSession,
+    *,
+    scope: str,
+    fingerprint: str,
+    now: datetime,
 ) -> int:
     count_stmt = (
         select(func.count())
@@ -67,8 +79,13 @@ async def count_active_rate_limit_slots(
 
 
 def add_rate_limit_slot(
-    db: AsyncSession, *, nonce: str, scope: str, fingerprint: str,
-    global_id: int, expires_at: datetime,
+    db: AsyncSession,
+    *,
+    nonce: str,
+    scope: str,
+    fingerprint: str,
+    global_id: int,
+    expires_at: datetime,
 ):
     db.add(
         IdempotencyKey(
@@ -82,7 +99,9 @@ def add_rate_limit_slot(
     )
 
 
-async def claim_external_event(db: AsyncSession, *, provider: str, event_id: str) -> bool:
+async def claim_external_event(
+    db: AsyncSession, *, provider: str, event_id: str
+) -> bool:
     q = text(
         """
     INSERT INTO efhc_core.processed_external_events

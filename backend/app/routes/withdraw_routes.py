@@ -77,14 +77,6 @@ def _build_etag(payload: dict[str, Any]) -> str:
     return hashlib.sha256(raw).hexdigest()
 
 
-
-
-
-
-
-
-
-
 def _parse_amount(amount: str) -> Decimal:
     try:
         return exact_efhc_d8(amount)
@@ -307,7 +299,9 @@ async def get_withdraw_detail(
         Depends(get_financial_read_owner),
     ],
 ) -> WithdrawDetailOut:
-    row = await get_withdraw_detail_row(db, request_id=int(request_id), global_id=int(owner.global_id))
+    row = await get_withdraw_detail_row(
+        db, request_id=int(request_id), global_id=int(owner.global_id)
+    )
     if not row:
         raise HTTPException(
             status_code=404,
@@ -326,7 +320,10 @@ async def get_withdraw_detail(
         created_at=row[7].astimezone(UTC).isoformat(),
         updated_at=row[8].astimezone(UTC).isoformat(),
         global_id=int(row[9]),
-        cancel_requested=(str(row[2]) == "PENDING" and getattr(row, "cancel_requested_at", None) is not None),
+        cancel_requested=(
+            str(row[2]) == "PENDING"
+            and getattr(row, "cancel_requested_at", None) is not None
+        ),
     )
 
     out = _as_detail(dto)

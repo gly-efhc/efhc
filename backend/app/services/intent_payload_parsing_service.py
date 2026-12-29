@@ -23,7 +23,9 @@ _RE_INTENT_SUBSTR = re.compile(
 )
 
 
-def _result(match: re.Match[str], payload: str, *, version: int) -> dict[str, Any]:
+def _result(
+    match: re.Match[str], payload: str, *, version: int
+) -> dict[str, Any]:
     owner = str(match.group("owner"))
     result: dict[str, Any] = {
         "purpose": str(match.group("purpose")),
@@ -46,7 +48,10 @@ def _result(match: re.Match[str], payload: str, *, version: int) -> dict[str, An
 
 
 def parse_intent_payload(memo: str) -> dict[str, Any] | None:
-    """Разобрать legacy EFHC v1 или atomic EFHC2 PaymentIntent payload."""
+    (
+        'Разобрать legacy EFHC v1 или atomic EFHC2 PaymentIntent '
+        'payload.'
+    )
     memo = (memo or "").strip()
     for regex, version in (
         (_RE_V2_EXACT, 2),

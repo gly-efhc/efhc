@@ -11,7 +11,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 def _normalize_selected_global_id(value: str | int) -> int:
     raw = str(value).strip()
-    if len(raw) != 10 or not raw.isascii() or not raw.isdigit() or raw == "0000000000":
+    if (
+        len(raw) != 10
+        or not raw.isascii()
+        or not raw.isdigit()
+        or raw == "0000000000"
+    ):
         raise HTTPException(
             status_code=400,
             detail="Global ID должен содержать ровно 10 цифр",
@@ -24,7 +29,10 @@ async def selected_referral_summary(
     *,
     global_id: str | int,
 ) -> dict[str, Any]:
-    """Return zero or one exact-owner summary row without all-user fallback."""
+    (
+        'Return zero or one exact-owner summary row without all-user '
+        'fallback.'
+    )
 
     owner = _normalize_selected_global_id(global_id)
     row = await crud.read_summary_stats(db, owner=owner)
@@ -55,7 +63,10 @@ async def selected_referral_logs(
     limit: int = 50,
     cursor: str | None = None,
 ) -> dict[str, Any]:
-    """Return detailed referral rows belonging only to one selected inviter."""
+    (
+        'Return detailed referral rows belonging only to one selected '
+        'inviter.'
+    )
 
     owner = _normalize_selected_global_id(global_id)
     row_limit = max(1, min(200, int(limit)))
@@ -76,7 +87,9 @@ async def selected_referral_logs(
                 detail="cursor payload invalid after_id",
             ) from exc
 
-    rows = await crud.read_logs(db, owner=owner, after_id=after_id, row_limit=row_limit)
+    rows = await crud.read_logs(
+        db, owner=owner, after_id=after_id, row_limit=row_limit
+    )
 
     has_more = len(rows) > row_limit
     selected = rows[:row_limit]
@@ -91,9 +104,12 @@ async def selected_referral_logs(
         items.append(
             {
                 "inviter_global_id": f"{owner:010d}",
-                "invitee_global_id": f"{int(row.invitee_global_id):010d}",
+                "invitee_global_id":
+                    f"{int(row.invitee_global_id):010d}",
                 "status": (
-                    "active" if row.activated_at is not None else "inactive"
+                    "active"
+                    if row.activated_at is not None
+                    else "inactive"
                 ),
                 "invited_at": row.created_at.isoformat(),
                 "activated_at": (

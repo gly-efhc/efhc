@@ -82,16 +82,6 @@ router = APIRouter(prefix="/sync", tags=["sync"])
 # ----------------------------------------------------------------------
 
 
-
-
-
-
-
-
-
-
-
-
 # ----------------------------------------------------------------------
 # Вспомогательные функции
 # ----------------------------------------------------------------------
@@ -108,9 +98,13 @@ async def _build_sync_snapshot(
     """Собрать provider-neutral snapshot canonical account owner."""
 
     try:
-        output = await build_snapshot(db, global_id=global_id, fresh=fresh)
+        output = await build_snapshot(
+            db, global_id=global_id, fresh=fresh
+        )
     except SyncSnapshotError as exc:
-        raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
+        raise HTTPException(
+            status_code=exc.status_code, detail=exc.detail
+        ) from exc
 
     try:
         payload = jsonable_encoder(output)
@@ -138,7 +132,7 @@ async def sync_current_owner_snapshot(
     fresh: Annotated[
         bool,
         Query(
-            description='Попытаться догнать генерацию перед snapshot',
+            description="Попытаться догнать генерацию перед snapshot",
         ),
     ] = True,
     *,
@@ -157,11 +151,20 @@ async def sync_current_owner_snapshot(
         fresh=fresh,
         db=db,
     )
-    # Only an ingress header explicitly configured as trusted is accepted.
-    # This coarse hint is not used for authorization, telemetry or pricing.
+    # Only an ingress header explicitly configured as trusted is
+    # accepted.
+    # This coarse hint is not used for authorization, telemetry or
+    # pricing.
     trusted_header = get_settings().ADS_TRUSTED_COUNTRY_HEADER.strip()
     if trusted_header and not isinstance(output, Response):
-        country = request.headers.get(trusted_header, "").strip().upper()
-        if len(country) == 2 and country.isascii() and country.isalpha() and country != "XX":
+        country = (
+            request.headers.get(trusted_header, "").strip().upper()
+        )
+        if (
+            len(country) == 2
+            and country.isascii()
+            and country.isalpha()
+            and country != "XX"
+        ):
             response.headers["X-EFHC-Country-Hint"] = country
     return output

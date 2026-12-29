@@ -538,7 +538,9 @@ class AdminWithdrawModerateIn(IdempotencyContract):
     • REJECT — отклонить (балансы не трогаем).
     """
 
-    request_id: ApiLifetimeId = Field(..., description="ID заявки на вывод")
+    request_id: ApiLifetimeId = Field(
+        ..., description="ID заявки на вывод"
+    )
     action: ModerationAction
     admin_note: str | None = Field(
         None,
@@ -578,7 +580,9 @@ class AdminNftRequestModerateIn(IdempotencyContract):
       политика — на стороне админа).
     """
 
-    request_id: ApiLifetimeId = Field(..., description="ID заявки на NFT")
+    request_id: ApiLifetimeId = Field(
+        ..., description="ID заявки на NFT"
+    )
     action: ModerationAction
     admin_note: str | None = Field(
         None,

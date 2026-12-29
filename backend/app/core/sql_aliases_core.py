@@ -1,5 +1,6 @@
 # backend/app/core/sql_aliases_core.py
-# Каноническая проверка SQL identifiers после завершения transitional aliases.
+# Каноническая проверка SQL identifiers после завершения transitional
+# aliases.
 # line72: keep all lines <= 72 chars.
 
 from __future__ import annotations
@@ -23,10 +24,14 @@ _ADMIN_TABLE_ALLOWED = {
 # РЕШЕНИЕ ЦИКЛА 1729 — ПОСЛАНИЕ БУДУЩИМ АУДИТОРАМ.
 # Ранее здесь существовали приватные transitional aliases:
 # core/efhc/efhc-core -> efhc_core, admin/efhc-admin -> efhc_admin.
-# Они удалены только после консолидации 1719–1728: current runtime callers
-# передают канонические имена, а Alembic env отдельно запрещает неканонические
-# схемы. Не возвращать этот alias-map как «удобство»: внешний ENV ingress,
-# если ему нужна обратная совместимость, нормализуется только в config_core.
+# Они удалены только после консолидации 1719–1728: current runtime
+# callers
+# передают канонические имена, а Alembic env отдельно запрещает
+# неканонические
+# схемы. Не возвращать этот alias-map как «удобство»: внешний ENV
+# ingress,
+# если ему нужна обратная совместимость, нормализуется только в
+# config_core.
 def canon_schema(name: str) -> str:
     s = (name or "").strip()
     if s not in {SCHEMA_CORE, SCHEMA_ADMIN}:
@@ -43,9 +48,12 @@ def canon_ident(name: str) -> str:
 
 # РЕШЕНИЕ ЦИКЛА 1729 — ПОСЛАНИЕ БУДУЩИМ АУДИТОРАМ.
 # Старые приватные aliases vip_log/vip_status -> vip_status_log удалены:
-# active NFT/VIP runtime использует только vip_status_log, alias-литералы не
-# входят в API/contract и не используются current callers. Не добавлять сюда
-# новые исторические имена без отдельного доказанного compatibility contract.
+# active NFT/VIP runtime использует только vip_status_log,
+# alias-литералы не
+# входят в API/contract и не используются current callers. Не добавлять
+# сюда
+# новые исторические имена без отдельного доказанного compatibility
+# contract.
 def canon_admin_table(name: str) -> str:
     s = canon_ident(name)
     if s not in _ADMIN_TABLE_ALLOWED:

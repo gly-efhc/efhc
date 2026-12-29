@@ -1,4 +1,7 @@
-"""Safe text redaction shared by technical and authentication diagnostics."""
+(
+    'Safe text redaction shared by technical and authentication '
+    'diagnostics.'
+)
 
 from __future__ import annotations
 
@@ -12,9 +15,12 @@ _HEADER_RE = re.compile(
 )
 
 
-def sensitive_assignment_pattern(fields: Iterable[str]) -> re.Pattern[str]:
+def sensitive_assignment_pattern(
+    fields: Iterable[str],
+) -> re.Pattern[str]:
     aliases = "|".join(
-        re.escape(key) for key in sorted(set(fields), key=len, reverse=True)
+        re.escape(key)
+        for key in sorted(set(fields), key=len, reverse=True)
     )
     return re.compile(
         rf"(?i)(?<![\w-])([\"']?(?:{aliases})[\"']?\s*[=:]\s*)"
@@ -22,9 +28,18 @@ def sensitive_assignment_pattern(fields: Iterable[str]) -> re.Pattern[str]:
     )
 
 
-def redact_sensitive_text(value: str, *, pattern: re.Pattern[str], mask: str) -> str:
-    """Mask complete headers, bearer credentials, and quoted/unquoted assignments."""
-    value = _URL_QUERY_RE.sub(lambda match: f"{match.group(1)}?{mask}", value)
-    value = _HEADER_RE.sub(lambda match: f"{match.group(1)}: {mask}", value)
+def redact_sensitive_text(
+    value: str, *, pattern: re.Pattern[str], mask: str
+) -> str:
+    (
+        'Mask complete headers, bearer credentials, and '
+        'quoted/unquoted assignments.'
+    )
+    value = _URL_QUERY_RE.sub(
+        lambda match: f"{match.group(1)}?{mask}", value
+    )
+    value = _HEADER_RE.sub(
+        lambda match: f"{match.group(1)}: {mask}", value
+    )
     value = _BEARER_RE.sub(f"Bearer {mask}", value)
     return pattern.sub(lambda match: f"{match.group(1)}{mask}", value)

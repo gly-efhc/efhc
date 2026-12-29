@@ -47,7 +47,6 @@ async def skins_switcher(
     return await skins_service.get_switcher(db, owner=owner)
 
 
-
 @router.post("/buy/{skin_id}")
 async def skins_buy(
     skin_id: int,
@@ -58,7 +57,10 @@ async def skins_buy(
     ],
     db: Annotated[Any, Depends(get_db)],
 ):
-    """Compatibility route: skin commerce остаётся запрещённым каноном."""
+    (
+        'Compatibility route: skin commerce остаётся запрещённым '
+        'каноном.'
+    )
 
     _ = (db, owner, skin_id, idempotency_key)
     raise HTTPException(

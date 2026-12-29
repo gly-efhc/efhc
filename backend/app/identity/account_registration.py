@@ -85,7 +85,10 @@ def normalize_referral_start_param(value: str | None) -> str | None:
 
 
 def normalize_username(value: str | None) -> str | None:
-    """Canonical storage normalization for registration and profile edits."""
+    (
+        'Canonical storage normalization for registration and profile '
+        'edits.'
+    )
     if value is None:
         return None
     clean = str(value).strip()
@@ -97,7 +100,10 @@ def normalize_username(value: str | None) -> str | None:
 
 
 def require_registration_username(value: str | None) -> str:
-    """Require a nonempty display name before ordinary account creation."""
+    (
+        'Require a nonempty display name before ordinary account '
+        'creation.'
+    )
     clean = normalize_username(value)
     if clean is None:
         raise AccountRegistrationError("USERNAME_REQUIRED")
@@ -147,7 +153,9 @@ async def _lock_referral_owner(
         raise AccountRegistrationError(
             "REFERRAL_OWNER_GLOBAL_ID_INVALID"
         ) from exc
-    inviter = await lock_referral_user(session, global_id=inviter_global_id.value)
+    inviter = await lock_referral_user(
+        session, global_id=inviter_global_id.value
+    )
     if inviter is None or inviter.is_active is not True:
         raise AccountRegistrationError("REFERRAL_OWNER_NOT_AVAILABLE")
     return inviter_global_id
@@ -212,7 +220,8 @@ class AccountRegistrationService:
             if clean_referral is None:
                 raise AccountRegistrationError("invalid_code")
             # Direct registration consumers also follow the graph gate.
-            # Auth callers take this before provider resolution; a second
+            # Auth callers take this before provider resolution; a
+            # second
             # acquisition in the same transaction is harmless.
             from app.crud.referrals_crud import lock_referral_graph
 
@@ -242,9 +251,7 @@ class AccountRegistrationService:
                 subject=str(parsed_tg_id.value),
             )
             if existing is not None:
-                raise AccountRegistrationError(
-                    "ACCOUNT_ALREADY_EXISTS"
-                )
+                raise AccountRegistrationError("ACCOUNT_ALREADY_EXISTS")
 
         if raw_referral and referral_owner is None:
             raise AccountRegistrationError("code_not_found")

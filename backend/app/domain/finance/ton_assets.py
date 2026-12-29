@@ -1,4 +1,7 @@
-"""Canonical public asset identities on TON mainnet. Never read from ENV."""
+(
+    'Canonical public asset identities on TON mainnet. Never read from '
+    'ENV.'
+)
 
 from typing import Final
 
