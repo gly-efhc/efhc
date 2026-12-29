@@ -20,7 +20,8 @@ ADMIN_SCHEMA = canon_schema(
 
 def _trusted_static_sql(query: str) -> TextClause:
     # Вызывающий код передаёт только статический SQL из canon_schema()
-    # и локальных констант. Пользовательские значения остаются bind-параметрами.
+    # и локальных констант. Пользовательские значения остаются
+    # bind-параметрами.
     return text(query)
 
 
@@ -292,7 +293,8 @@ async def read_deposits(
 async def read_withdrawal_payout_analytics(
     db: AsyncSession, *, range_hours: int, bucket: str
 ) -> Mapping[str, Any] | None:
-    # Reuse the existing bounded report transaction and statement timeout.
+    # Reuse the existing bounded report transaction and statement
+    # timeout.
     query = _trusted_static_sql(
         "with period as (select now() as period_end),\n"  # nosec B608
         "paid as materialized (\n"

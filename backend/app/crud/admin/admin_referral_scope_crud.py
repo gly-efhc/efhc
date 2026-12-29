@@ -19,7 +19,10 @@ def _selected_summary_stats_statement(global_id: int):
 
 
 def _selected_bonus_statement(global_id: int):
-    """Preserve admin_summary bonus semantics, but scope to one owner in SQL."""
+    (
+        'Preserve admin_summary bonus semantics, but scope to one '
+        'owner in SQL.'
+    )
 
     return select(
         func.coalesce(func.sum(EfhcTransferLog.amount), 0)

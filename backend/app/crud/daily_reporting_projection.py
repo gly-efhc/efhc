@@ -29,10 +29,14 @@ _D8_SCALE = 100_000_000
 
 
 class GenerationProofStatus(StrEnum):
-    # A historical owner projection rejects checkpoints later than its as_of.
-    # VIP evidence can correct earlier amounts and a protective restoration
-    # removes the void timestamp. A current cumulative value is consequently
-    # not evidence of the historical closing balance or period generation.
+    # A historical owner projection rejects checkpoints later than its
+    # as_of.
+    # VIP evidence can correct earlier amounts and a protective
+    # restoration
+    # removes the void timestamp. A current cumulative value is
+    # consequently
+    # not evidence of the historical closing balance or period
+    # generation.
     HISTORICAL_INTERVAL_UNQUALIFIED = "historical_interval_unqualified"
     CURRENT_BOUNDARY_CANDIDATE_ONLY = "current_boundary_candidate_only"
     CURRENT_BASELINE_UNAVAILABLE = "current_baseline_unavailable"
@@ -40,7 +44,10 @@ class GenerationProofStatus(StrEnum):
 
 @dataclass(frozen=True)
 class DailyReportMetrics:
-    """Six daily report metrics. None means unavailable, never numeric zero."""
+    (
+        'Six daily report metrics. None means unavailable, never '
+        'numeric zero.'
+    )
 
     global_id: int
     period_start: datetime
@@ -56,11 +63,12 @@ class DailyReportMetrics:
 
 @dataclass(frozen=True)
 class GenerationBoundaryCandidate:
-    """Prospective D8 cumulative read, not an authorized report checkpoint.
-
-    The caller may use it to investigate a future qualified checkpoint; do
-    not store baseline_proof or derive a period delta from this candidate.
-    """
+    (
+        'Prospective D8 cumulative read, not an authorized report '
+        'checkpoint.\n\n    The caller may use it to investigate a '
+        'future qualified checkpoint; do\n    not store baseline_proof '
+        'or derive a period delta from this candidate.\n    '
+    )
 
     global_id: int
     as_of: datetime
@@ -84,12 +92,16 @@ def _aware(value: datetime) -> None:
         raise ValueError("aware daily statistics boundary required")
 
 
-# Use only surviving confirmed immutable referral edges. An edge entering
+# Use only surviving confirmed immutable referral edges. An edge
+# entering
 # the network before end is active once activated_at is before end.
-# max(created_at, activated_at) recognizes already-active late attachments
+# max(created_at, activated_at) recognizes already-active late
+# attachments
 # and prevents counting activation before the network edge existed.
-# The inviter index and the existing inviter/created composite bound reads.
-# No current panel state, VIP status, or current-time account flag is used.
+# The inviter index and the existing inviter/created composite bound
+# reads.
+# No current panel state, VIP status, or current-time account flag is
+# used.
 _REFERRAL_PERIOD_SQL = text("""
 SELECT u.global_id,
        count(r.id) AS referrals_total,
@@ -117,15 +129,17 @@ async def read_daily_report_metrics(
     period_start: datetime,
     period_end: datetime,
 ) -> dict[int, DailyReportMetrics]:
-    """Read confirmed referrals at the exclusive end of a supplied period.
-
-    A deleted edge cannot be reconstructed from the surviving table;
-    the result is the confirmed edge history available in this snapshot.
-    An owner absent at the boundary is omitted, not given synthetic zeros.
-    Energy remains unavailable until a justified historical/forward
-    qualification exists. Q41 requires retaining earlier verified values
-    with original provenance. Nothing is sent or persisted here.
-    """
+    (
+        'Read confirmed referrals at the exclusive end of a supplied '
+        'period.\n\n    A deleted edge cannot be reconstructed from '
+        'the surviving table;\n    the result is the confirmed edge '
+        'history available in this snapshot.\n    An owner absent at '
+        'the boundary is omitted, not given synthetic zeros.\n    '
+        'Energy remains unavailable until a justified '
+        'historical/forward\n    qualification exists. Q41 requires '
+        'retaining earlier verified values\n    with original '
+        'provenance. Nothing is sent or persisted here.\n    '
+    )
     _daily_period(period_start, period_end)
     ids = _owner_batch(global_ids)
     if not ids:
@@ -174,14 +188,16 @@ async def read_generation_boundary_candidates(
     global_ids: list[int],
     as_of: datetime,
 ) -> dict[int, GenerationBoundaryCandidate]:
-    """One existing owner projection, for prospective checkpoint preparation.
-
-    The currently qualified finance projection uses immutable per-panel
-    anchors and exact D8 arithmetic. It refuses as_of earlier than stored
-    panel checkpoints. Its valid result is a candidate only: source
-    history could later be corrected. A failed batch remains unavailable,
-    rather than producing an invented value or issuing N fallback reads.
-    """
+    (
+        'One existing owner projection, for prospective checkpoint '
+        'preparation.\n\n    The currently qualified finance '
+        'projection uses immutable per-panel\n    anchors and exact D8 '
+        'arithmetic. It refuses as_of earlier than stored\n    panel '
+        'checkpoints. Its valid result is a candidate only: source\n   '
+        ' history could later be corrected. A failed batch remains '
+        'unavailable,\n    rather than producing an invented value or '
+        'issuing N fallback reads.\n    '
+    )
     _aware(as_of)
     ids = _owner_batch(global_ids)
     if not ids:
@@ -265,7 +281,8 @@ def _kwh_from_d8(value: Decimal) -> Decimal:
         or value != value.to_integral_value()
     ):
         raise ValueError("invalid persisted daily report D8 amount")
-    # String construction keeps the full numeric precision independently of
+    # String construction keeps the full numeric precision independently
+    # of
     # the Decimal context (the DB field has thirty integer digits).
     return Decimal(f"{int(value)}e-8")
 
@@ -278,7 +295,10 @@ class ReportFreshness(StrEnum):
 
 @dataclass(frozen=True)
 class VerifiedPeriodGeneration:
-    """Only produced by a qualified interval proof, not lifetime subtraction."""
+    (
+        'Only produced by a qualified interval proof, not lifetime '
+        'subtraction.'
+    )
 
     global_id: int
     source_start: datetime
@@ -296,7 +316,10 @@ class VerifiedPeriodGeneration:
 
 @dataclass(frozen=True)
 class VerifiedTotalGeneration:
-    """An exact cumulative observation with its actual database timestamp."""
+    (
+        'An exact cumulative observation with its actual database '
+        'timestamp.'
+    )
 
     global_id: int
     as_of: datetime
@@ -313,7 +336,10 @@ class VerifiedTotalGeneration:
 
 @dataclass(frozen=True)
 class VerifiedReferralGroup:
-    """The four referral counts are one indivisible report observation."""
+    (
+        'The four referral counts are one indivisible report '
+        'observation.'
+    )
 
     global_id: int
     source_start: datetime
@@ -342,7 +368,10 @@ class VerifiedReferralGroup:
 
 @dataclass(frozen=True)
 class VerifiedDailySources:
-    """Server-owned previously verified fields, not presentation defaults."""
+    (
+        'Server-owned previously verified fields, not presentation '
+        'defaults.'
+    )
 
     generation_period: VerifiedPeriodGeneration | None = None
     generation_total: VerifiedTotalGeneration | None = None
@@ -362,12 +391,14 @@ class PreparedDailyReport:
     def state_values(
         self,
     ) -> dict[str, datetime | Decimal | int | str | None]:
-        """Values for the existing bounded report row; no write is performed.
-
-        Source timestamps do not change when a stale field is carried. An
-        unavailable field stays null and the renderer must show an em dash.
-        Claim and delivery state are intentionally not changed here.
-        """
+        (
+            'Values for the existing bounded report row; no write is '
+            'performed.\n\n        Source timestamps do not change '
+            'when a stale field is carried. An\n        unavailable '
+            'field stays null and the renderer must show an em dash.\n '
+            '       Claim and delivery state are intentionally not '
+            'changed here.\n        '
+        )
         period = self.sources.generation_period
         total = self.sources.generation_total
         refs = self.sources.referrals
@@ -408,7 +439,10 @@ async def read_verified_interval_generation(
     period_start: datetime,
     period_end: datetime,
 ) -> dict[int, VerifiedPeriodGeneration]:
-    """Direct qualified historical generation, independent of a report checkpoint."""
+    (
+        'Direct qualified historical generation, independent of a '
+        'report checkpoint.'
+    )
     _daily_period(period_start, period_end)
     evidence = await read_reporting_interval_evidence(
         db,
@@ -433,11 +467,12 @@ async def read_verified_current_totals(
     *,
     global_ids: list[int],
 ) -> dict[int, VerifiedTotalGeneration]:
-    """Current cumulative D8 totals, observed in one database statement.
-
-    Invalid owners are omitted. A qualified later observation is labeled
-    with its actual time, never rewritten to the 13:00 reporting boundary.
-    """
+    (
+        'Current cumulative D8 totals, observed in one database '
+        'statement.\n\n    Invalid owners are omitted. A qualified '
+        'later observation is labeled\n    with its actual time, never '
+        'rewritten to the 13:00 reporting boundary.\n    '
+    )
     ids = _owner_batch(global_ids)
     observations: dict[
         int, ObservedOwnerGeneration
@@ -474,13 +509,15 @@ def prepare_daily_report(
     current: VerifiedDailySources,
     prior: VerifiedDailySources = VerifiedDailySources(),
 ) -> PreparedDailyReport:
-    """Pure Q41 merge of independently verified source groups.
-
-    A missing observation does not suppress the report; it carries only the
-    last verified source (stale), or None if no source exists. A currently
-    observed lifetime total may use its actual timestamp beyond 13:00; it is
-    not represented as the historical total at the period boundary.
-    """
+    (
+        'Pure Q41 merge of independently verified source groups.\n\n   '
+        ' A missing observation does not suppress the report; it '
+        'carries only the\n    last verified source (stale), or None '
+        'if no source exists. A currently\n    observed lifetime total '
+        'may use its actual timestamp beyond 13:00; it is\n    not '
+        'represented as the historical total at the period boundary.\n '
+        '   '
+    )
     _owner_batch([global_id])
     _daily_period(period_start, period_end)
     _aware(prepared_at)
@@ -522,7 +559,8 @@ def prepare_daily_report(
 
     period = current.generation_period or prior.generation_period
     refs = current.referrals or prior.referrals
-    # Prefer the newest verified cumulative observation, independently of
+    # Prefer the newest verified cumulative observation, independently
+    # of
     # whether it arrived through this preparation or the previous row.
     totals = [
         item
@@ -557,10 +595,11 @@ def prepare_daily_report(
 def read_prior_verified_sources(
     state: UserDailyReportState,
 ) -> VerifiedDailySources:
-    """Restore only fully proven server-side groups from the bounded row.
-
-    No older value without source provenance can be promoted to verified.
-    """
+    (
+        'Restore only fully proven server-side groups from the bounded '
+        'row.\n\n    No older value without source provenance can be '
+        'promoted to verified.\n    '
+    )
     gid = state.global_id
     period = None
     if (
@@ -634,14 +673,16 @@ def qualify_forward_boundary(
     period_start: datetime,
     period_end: datetime,
 ) -> ForwardBoundaryResult:
-    """Capture a verified end boundary; only subtract an unchanged prior proof.
-
-    This never subtracts two unrelated cumulative observations. Both exact
-    13:00 totals use the existing financial projection. Reconstructing the
-    previous prefix must reproduce its stored proof, including protected
-    panel lifecycle, immutable anchors, rate and VIP evidence. A protected
-    operation on a newly created panel also makes its interval ambiguous.
-    """
+    (
+        'Capture a verified end boundary; only subtract an unchanged '
+        'prior proof.\n\n    This never subtracts two unrelated '
+        'cumulative observations. Both exact\n    13:00 totals use the '
+        'existing financial projection. Reconstructing the\n    '
+        'previous prefix must reproduce its stored proof, including '
+        'protected\n    panel lifecycle, immutable anchors, rate and '
+        'VIP evidence. A protected\n    operation on a newly created '
+        'panel also makes its interval ambiguous.\n    '
+    )
     _daily_period(period_start, period_end)
     if (
         evidence.global_id != global_id
@@ -664,7 +705,8 @@ def qualify_forward_boundary(
         and state.baseline_proof == evidence.previous_prefix_proof
         and not evidence.new_panel_protection
     ):
-        # The storage field is an exact integer in NUMERIC(30,0), not kWh.
+        # The storage field is an exact integer in NUMERIC(30,0), not
+        # kWh.
         prior = state.baseline_total_kwh_d8
         _kwh_from_d8(
             prior

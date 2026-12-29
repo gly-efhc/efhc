@@ -1,4 +1,7 @@
-"""Auth storage primitives; root transaction and security policy remain in Identity."""
+(
+    'Auth storage primitives; root transaction and security policy '
+    'remain in Identity.'
+)
 
 from __future__ import annotations
 
@@ -289,7 +292,10 @@ async def read_active_shop_source(
     provider: str,
     now: datetime,
 ) -> datetime | None:
-    """A Shop capability cannot outlive its verified native source session."""
+    (
+        'A Shop capability cannot outlive its verified native source '
+        'session.'
+    )
     return (
         await session.execute(
             select(AuthSession.expires_at)
@@ -339,7 +345,10 @@ async def revoke_session(
 async def record_user_app_visit(
     session: AsyncSession, *, global_id: int, now: datetime
 ):
-    """Monotonic server timestamp, scoped to the already authenticated account."""
+    (
+        'Monotonic server timestamp, scoped to the already '
+        'authenticated account.'
+    )
     await session.execute(
         update(User)
         .where(User.global_id == global_id, User.is_active.is_(True))
