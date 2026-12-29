@@ -1,0 +1,130 @@
+name: Annotated runtime diagnostic
+on:
+  push:
+    branches: [diagnostic/annotated-runtime-20261229]
+permissions:
+  contents: read
+jobs:
+  parity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      PRE_SHA: f616fa8c470e998abc674f8b08e4a8511c087d51
+      POST_SHA: 35e07e52acfe7c66594adf1bfc21f5ec7929f6bd
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12.16'
+      - name: Install exact locked runtime once
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/annotated-evidence"
+          git worktree add --detach "$RUNNER_TEMP/annotated-pre" "$PRE_SHA"
+          git worktree add --detach "$RUNNER_TEMP/annotated-post" "$POST_SHA"
+          test "$(git -C "$RUNNER_TEMP/annotated-pre" rev-parse HEAD)" = "$PRE_SHA"
+          test "$(git -C "$RUNNER_TEMP/annotated-post" rev-parse HEAD)" = "$POST_SHA"
+          cmp "$RUNNER_TEMP/annotated-pre/backend/requirements.lock" "$RUNNER_TEMP/annotated-post/backend/requirements.lock"
+          sha256sum "$RUNNER_TEMP/annotated-pre/backend/requirements.lock" | tee "$RUNNER_TEMP/annotated-evidence/runtime-lock.sha256"
+          python -m venv "$RUNNER_TEMP/annotated-env"
+          "$RUNNER_TEMP/annotated-env/bin/python" -m pip install --disable-pip-version-check --no-deps -r "$RUNNER_TEMP/annotated-pre/backend/requirements.lock" ruff==0.17.8
+          "$RUNNER_TEMP/annotated-env/bin/python" -m pip check
+          "$RUNNER_TEMP/annotated-env/bin/python" -VV | tee "$RUNNER_TEMP/annotated-evidence/python.txt"
+          "$RUNNER_TEMP/annotated-env/bin/python" -m pip list --format=json > "$RUNNER_TEMP/annotated-evidence/pinned-versions.json"
+      - name: Strict B008 on candidate runtime and TEST adapter only
+        shell: bash
+        run: |
+          set -u
+          out="$RUNNER_TEMP/annotated-evidence"
+          cd "$RUNNER_TEMP/annotated-post"
+          "$RUNNER_TEMP/annotated-env/bin/ruff" --version | tee "$out/ruff-version.txt"
+          set +e
+          "$RUNNER_TEMP/annotated-env/bin/ruff" check --isolated --target-version py311 --select B008 --no-cache --output-format json backend/app environments/test/demo_backend > "$out/ruff-b008.json"
+          rc=$?
+          printf '%s\n' "$rc" | tee "$out/ruff-exit.txt"
+          "$RUNNER_TEMP/annotated-env/bin/python" -c 'import sys,json; x=json.load(open(sys.argv[1])); print("B008_BACKEND",sum(v["code"]=="B008" and "/backend/app/" in v["filename"] for v in x)); print("B008_TEST",sum(v["code"]=="B008" and "/environments/test/demo_backend/" in v["filename"] for v in x)); print("B008_TOTAL",len(x))' "$out/ruff-b008.json" | tee "$out/ruff-counts.txt"
+          cat "$out/ruff-b008.json"
+          exit "$rc"
+      - name: Real runtime schema and DI comparison without network or lifespan
+        if: success() || failure()
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/annotated-evidence"
+          python="$RUNNER_TEMP/annotated-env/bin/python"
+          script="$GITHUB_WORKSPACE/scripts/diagnostics/annotated_runtime.py"
+          if [ ! -x "$python" ]; then echo "Dependency installation did not complete"; exit 1; fi
+          runner_uid="$(id -u)"
+          runner_gid="$(id -g)"
+          parent_net="$(readlink /proc/self/ns/net)"
+          # Every app import is inside its own empty Linux network namespace,
+          # with the runner identity restored and no inherited credentials/env.
+          run_snapshot() {
+            local side="$1" entry="$2" tree="$RUNNER_TEMP/annotated-$1"
+            local file="$out/$side-$entry.json"
+            local -a extra=()
+            if [ "$entry" = backend ]; then
+              target="app.main:app"
+              extra+=("DATABASE_URL=postgresql+asyncpg://synthetic:synthetic@127.0.0.1:9/diagnostic")
+            else
+              target="demo_backend.asgi:app"
+              # Synthetic Genesis config using the same public pinned host
+              # validation. Network namespace has no route to Neon.
+              test ! -e "$tree/backend/.env.admin-global-ids" || return 1
+              printf 'EFHC_TEST_ADMIN_GLOBAL_IDS=0000003101\n' > "$tree/backend/.env.admin-global-ids"
+              extra+=(
+                "EFHC_DEMO_ENABLED=1"
+                "DEMO_DATASET=genesis"
+                "DEMO_DATABASE_URL=postgresql+asyncpg://synthetic:synthetic@ep-proud-queen-bjqoiox6.c-3.eu-west-2.aws.neon.tech/neondb?sslmode=require"
+                "DEMO_NEON_HOST=ep-proud-queen-bjqoiox6.c-3.eu-west-2.aws.neon.tech"
+                "DEMO_OPERATOR_PASSWORD=synthetic-diagnostic-password"
+                "DEMO_INITIAL_GLOBAL_ID=0000001000"
+                "DEMO_PUBLIC_GLOBAL_ID=0000001000"
+                "DEMO_ENERGY_SCHEDULER=0"
+              )
+            fi
+            (
+              cd "$tree"
+              sudo unshare --net --setgid "$runner_gid" --setuid "$runner_uid" -- env -i \
+                PATH="/usr/bin:/bin" HOME="$RUNNER_TEMP" \
+                ENV=local ALLOW_REAL_FUNDS=false RUN_EMBEDDED_TON_AGENT=false \
+                ALLOW_INSECURE_USER_HEADERS=false TON_NETWORK=mainnet SERVERLESS=true \
+                PYTHON_DOTENV_DISABLED=1 PYTHONDONTWRITEBYTECODE=1 \
+                SECRET_KEY=synthetic-only-diagnostic-key-no-production-credentials-20261229 \
+                "${extra[@]}" \
+                /bin/bash -ceu 'test "$(readlink /proc/self/ns/net)" != "$1"; echo NETWORK_NAMESPACE_ISOLATED; exec "$2" "$3" snapshot --root "$4" --entry "$5" --out "$6"' -- "$parent_net" "$python" "$script" "$tree" "$target" "$file"
+            )
+          }
+          status=0
+          for entry in backend demo; do
+            pre_ok=0; post_ok=0
+            if run_snapshot pre "$entry" 2>&1 | tee "$out/pre-$entry.log"; then pre_ok=1; else status=1; fi
+            if run_snapshot post "$entry" 2>&1 | tee "$out/post-$entry.log"; then post_ok=1; else status=1; fi
+            if [ "$pre_ok" = 1 ] && [ "$post_ok" = 1 ]; then
+              if "$python" "$script" compare "$out/pre-$entry.json" "$out/post-$entry.json" | tee "$out/compare-$entry.json"; then :; else status=1; fi
+            else
+              printf '{"status":"NOT_RUN","pre_snapshot":%s,"post_snapshot":%s}\n' "$pre_ok" "$post_ok" | tee "$out/compare-$entry.json"
+            fi
+          done
+          printf '%s\n' "$status" > "$out/runtime-exit.txt"
+          exit "$status"
+      - name: Bind evidence checksums to exact source commits
+        if: always()
+        shell: bash
+        run: |
+          out="$RUNNER_TEMP/annotated-evidence"
+          mkdir -p "$out"
+          printf 'PRE_SHA=%s\nPOST_SHA=%s\n' "$PRE_SHA" "$POST_SHA" > "$out/commits.txt"
+          cd "$out"
+          find . -maxdepth 1 -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS
+          cat SHA256SUMS
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: annotated-runtime-evidence
+          path: ${{ runner.temp }}/annotated-evidence
+          retention-days: 14
