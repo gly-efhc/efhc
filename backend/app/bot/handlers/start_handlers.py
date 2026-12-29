@@ -80,12 +80,16 @@ async def cmd_start(
         getattr(chat, "type", None) == "private"
         and getattr(chat, "id", None) == tg_id
     )
-    payload = _extract_start_payload(message) if private_sender_chat else None
-    telegram_profile = TelegramProfileFields.from_verified({
-        "username": sender.username,
-        "first_name": getattr(sender, "first_name", None),
-        "last_name": getattr(sender, "last_name", None),
-    })
+    payload = (
+        _extract_start_payload(message) if private_sender_chat else None
+    )
+    telegram_profile = TelegramProfileFields.from_verified(
+        {
+            "username": sender.username,
+            "first_name": getattr(sender, "first_name", None),
+            "last_name": getattr(sender, "last_name", None),
+        }
+    )
     username = telegram_profile.display_name
     # Missing social name defers only genuinely new account creation; an
     # existing verified owner can still attach. Forward only the valid
@@ -101,9 +105,14 @@ async def cmd_start(
                 telegram_profile=telegram_profile,
             )
         else:
-            result = await onboard_user_at_first_creation_in_transaction(
-                db, tg_id=tg_id, start_param=payload, allow_registration=False,
-                telegram_profile=telegram_profile,
+            result = (
+                await onboard_user_at_first_creation_in_transaction(
+                    db,
+                    tg_id=tg_id,
+                    start_param=payload,
+                    allow_registration=False,
+                    telegram_profile=telegram_profile,
+                )
             )
             if result.reason == "registration_deferred_with_referral":
                 deferred_referral = payload
@@ -135,11 +144,17 @@ async def cmd_faq(message: Message) -> None:
 async def cmd_referral_invite(query: CallbackQuery) -> None:
     """Generate a forwardable card only upon the account owner's request."""
     message = query.message
-    if not isinstance(message, Message) or message.chat.type != "private" or message.chat.id != query.from_user.id:
+    if (
+        not isinstance(message, Message)
+        or message.chat.type != "private"
+        or message.chat.id != query.from_user.id
+    ):
         await query.answer()
         return
     await query.answer()
-    link, locale = await owner_invite_details(query.from_user.id, query.from_user.language_code)
+    link, locale = await owner_invite_details(
+        query.from_user.id, query.from_user.language_code
+    )
     if link is None:
         await message.answer(account_required_text(locale))
         return
@@ -148,13 +163,19 @@ async def cmd_referral_invite(query: CallbackQuery) -> None:
     allow_share = False
     if query.bot is not None:
         try:
-            allow_share = bool((await query.bot.get_me()).supports_inline_queries)
+            allow_share = bool(
+                (await query.bot.get_me()).supports_inline_queries
+            )
         except Exception:
-            logger.warning("Telegram inline capability unavailable; use forwarding")
+            logger.warning(
+                "Telegram inline capability unavailable; use forwarding"
+            )
     await message.answer_animation(
         animation=FSInputFile(DAILY_REPORT_ANIMATION),
         caption=invite_caption(locale, link),
-        reply_markup=invite_keyboard(locale, link, allow_share=allow_share),
+        reply_markup=invite_keyboard(
+            locale, link, allow_share=allow_share
+        ),
         parse_mode=None,
         protect_content=False,
     )
@@ -163,7 +184,9 @@ async def cmd_referral_invite(query: CallbackQuery) -> None:
 @router.inline_query(F.query.in_({INVITE_QUERY, ""}))
 async def cmd_inline_invite(query: InlineQuery) -> None:
     """Return only the requesting Telegram subject's card, never a shared cache."""
-    link, locale = await owner_invite_details(query.from_user.id, query.from_user.language_code)
+    link, locale = await owner_invite_details(
+        query.from_user.id, query.from_user.language_code
+    )
     results: list[InlineQueryResultUnion] = []
     if link is not None:
         with contextlib.suppress(ReferralInviteUnavailable):

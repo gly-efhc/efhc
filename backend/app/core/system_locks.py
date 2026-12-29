@@ -23,11 +23,15 @@ settings = get_settings()
 # --------------------------------------------------------------------
 # Внутренние неизменяемые константы канона
 # --------------------------------------------------------------------
-GEN_PER_SEC_BASE_KWH_CANON: Final[Decimal] = Decimal("0.00000692").quantize(
+GEN_PER_SEC_BASE_KWH_CANON: Final[Decimal] = Decimal(
+    "0.00000692"
+).quantize(
     Q8,
     rounding=ROUND_DOWN,
 )
-GEN_PER_SEC_VIP_KWH_CANON: Final[Decimal] = Decimal("0.00000741").quantize(
+GEN_PER_SEC_VIP_KWH_CANON: Final[Decimal] = Decimal(
+    "0.00000741"
+).quantize(
     Q8,
     rounding=ROUND_DOWN,
 )
@@ -312,8 +316,13 @@ async def _acquire_idempotency_ttl_lock(
     async with session_factory() as db:
         try:
             res = await persistence.claim_http_ttl_lock(
-                db, key=key, scope=scope, fingerprint=fingerprint,
-                global_id=int(global_id), now=now, expires_at=expires_at,
+                db,
+                key=key,
+                scope=scope,
+                fingerprint=fingerprint,
+                global_id=int(global_id),
+                now=now,
+                expires_at=expires_at,
             )
             await db.commit()
         except Exception:  # noqa: BLE001
@@ -412,7 +421,9 @@ async def _resolve_monetary_global_id(request: Request) -> int | None:
     provider_tg_id: int | None = None
     state_tg_id = getattr(request.state, "tg_id", None)
     try:
-        parsed_state_tg = int(state_tg_id) if state_tg_id is not None else 0
+        parsed_state_tg = (
+            int(state_tg_id) if state_tg_id is not None else 0
+        )
     except Exception:  # noqa: BLE001
         parsed_state_tg = 0
     if parsed_state_tg > 0:
@@ -453,7 +464,7 @@ def _strip_api_prefix(path: str) -> str:
     if path == api_prefix:
         return "/"
     if path.startswith(f"{api_prefix}/"):
-        return path[len(api_prefix):]
+        return path[len(api_prefix) :]
     return path
 
 
@@ -493,15 +504,22 @@ async def _acquire_monetary_rate_limit_slot(
     async with session_factory() as db:
         await persistence.lock_rate_limit_scope(db, lock_key=lock_key)
         current = await persistence.count_active_rate_limit_slots(
-            db, scope=scope, fingerprint=fingerprint, now=now,
+            db,
+            scope=scope,
+            fingerprint=fingerprint,
+            now=now,
         )
         if current >= int(max_requests):
             await db.rollback()
             return False
 
         persistence.add_rate_limit_slot(
-            db, nonce=nonce, scope=scope, fingerprint=fingerprint,
-            global_id=int(global_id), expires_at=expires_at,
+            db,
+            nonce=nonce,
+            scope=scope,
+            fingerprint=fingerprint,
+            global_id=int(global_id),
+            expires_at=expires_at,
         )
         await db.commit()
     return True

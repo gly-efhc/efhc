@@ -74,12 +74,20 @@ def _normalise_asyncpg_connect(
         clean_pairs.append((key, value))
 
     if channel_binding not in {None, "require", "prefer", "disable"}:
-        raise ValueError("Unsupported channel_binding option in PostgreSQL DSN")
-    if channel_binding in {"require", "prefer"} and sslmode == "disable":
+        raise ValueError(
+            "Unsupported channel_binding option in PostgreSQL DSN"
+        )
+    if (
+        channel_binding in {"require", "prefer"}
+        and sslmode == "disable"
+    ):
         raise ValueError("TLS is required for channel-binding Neon DSN")
     # TEST compatibility is not a claim of SCRAM-SHA-256-PLUS support.
     # Do not silently weaken an explicit production binding requirement.
-    if channel_binding == "require" and settings.env_normalized == "prod":
+    if (
+        channel_binding == "require"
+        and settings.env_normalized == "prod"
+    ):
         raise ValueError(
             "Production channel_binding=require needs a driver enforcing "
             "SCRAM-SHA-256-PLUS; asyncpg cannot enforce this DSN option"
