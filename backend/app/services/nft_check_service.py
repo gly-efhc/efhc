@@ -245,7 +245,10 @@ class NftCheckService:
         db: AsyncSession,
         global_id: int,
     ) -> list[str]:
-        """Разрешить active verified TON wallet bindings пользователя."""
+        (
+            'Разрешить active verified TON wallet bindings '
+            'пользователя.'
+        )
 
         binding_result: Result = (
             await crud.read_verified_wallet_address(
@@ -268,7 +271,10 @@ class NftCheckService:
         db: AsyncSession,
         global_id: int,
     ) -> str | None:
-        """Совместимый resolver: вернуть первый канонический wallet source."""
+        (
+            'Совместимый resolver: вернуть первый канонический wallet '
+            'source.'
+        )
 
         wallets = await NftCheckService.get_wallets_for_user(
             db, global_id
@@ -280,7 +286,10 @@ class NftCheckService:
         db: AsyncSession,
         global_id: int,
     ) -> str | None:
-        """Совместимый фасад канонического wallet resolver для ``global_id``."""
+        (
+            'Совместимый фасад канонического wallet resolver для '
+            '``global_id``.'
+        )
 
         gid = int(global_id)
         if gid < 1 or gid > 9_999_999_999:
@@ -291,7 +300,10 @@ class NftCheckService:
     async def read_owned_vip_numbers(
         db: AsyncSession, global_id: int
     ) -> list[str]:
-        """Resolve current numbered VIP items across this owner's verified wallets."""
+        (
+            "Resolve current numbered VIP items across this owner's "
+            'verified wallets.'
+        )
         try:
             wallets = {
                 parse_ton_address(wallet).raw
@@ -359,13 +371,17 @@ class NftCheckService:
         global_id: int,
         force_refresh: bool = False,
     ) -> NftCheckResult | None:
-        """Current USER VIP from the central registry, without provider I/O."""
+        (
+            'Current USER VIP from the central registry, without '
+            'provider I/O.'
+        )
         wallets = await NftCheckService.get_wallets_for_user(
             db, global_id
         )
         if not wallets:
             return None
-        # Compatibility force_refresh is intentionally local, never a TON call.
+        # Compatibility force_refresh is intentionally local, never a
+        # TON call.
         _ = force_refresh
         snapshot = await crud.read_collection_vip_assets(
             db, {"gid": int(global_id)}
@@ -430,7 +446,10 @@ class NftCheckService:
                             for asset in cached
                         ):
                             raise ValueError(
-                                "legacy cache не содержит NFT verification state"
+                                
+                                    'legacy cache не содержит NFT '
+                                    'verification state'
+                                
                             )
                         all_assets = [
                             NftAsset(**asset) for asset in cached
@@ -570,7 +589,10 @@ class NftCheckService:
                             )
                         except NftCheckError:
                             logger.warning(
-                                "Complete VIP number scan unavailable for global_id=%s",
+                                (
+                                    'Complete VIP number scan '
+                                    'unavailable for global_id=%s'
+                                ),
                                 global_id,
                             )
                 changed = (
@@ -653,7 +675,10 @@ def _read_owned_vip_number(
 
 
 def _observed_owned_vip_numbers(result: NftCheckResult) -> set[str]:
-    """Reuse this pass's wallet evidence without inferring ownership from NFT labels alone."""
+    (
+        "Reuse this pass's wallet evidence without inferring ownership "
+        'from NFT labels alone.'
+    )
     numbers: set[str] = set()
     try:
         collection = parse_ton_address(TON_NFT_COLLECTION).raw
@@ -802,14 +827,15 @@ async def _sync_admin_nft_wallet_state(
     ton_wallet_id: str,
     admin_assets: list[NftAsset],
 ) -> None:
-    """Синхронизировать вычисленный Admin NFT-доступ для кошелька.
-
-    ENV-список точных NFT-item address из TON_ADMIN_NFT_IDS является
-    источником полномочия. Таблица
-    ``admin_nft_whitelist`` хранит только материализованный результат
-    последней штатной NFT-проверки и не используется для ручной выдачи
-    права доступа. Ошибка этого вспомогательного кэша не должна ломать VIP.
-    """
+    (
+        'Синхронизировать вычисленный Admin NFT-доступ для кошелька.\n'
+        '\n    ENV-список точных NFT-item address из TON_ADMIN_NFT_IDS '
+        'является\n    источником полномочия. Таблица\n    '
+        '``admin_nft_whitelist`` хранит только материализованный '
+        'результат\n    последней штатной NFT-проверки и не '
+        'используется для ручной выдачи\n    права доступа. Ошибка '
+        'этого вспомогательного кэша не должна ломать VIP.\n    '
+    )
 
     wallet = str(ton_wallet_id or "").strip()
     if not wallet:
@@ -881,11 +907,12 @@ async def _write_users_is_vip(
     global_id: int,
     flag: bool,
 ) -> bool:
-    """Compatibility seam: the wallet scan cannot authorize account VIP.
-
-    Its flag remains a compatibility argument, not an entitlement source.
-    Only the indexed local collection registry decides current account VIP.
-    """
+    (
+        'Compatibility seam: the wallet scan cannot authorize account '
+        'VIP.\n\n    Its flag remains a compatibility argument, not an '
+        'entitlement source.\n    Only the indexed local collection '
+        'registry decides current account VIP.\n    '
+    )
     return bool(
         await vip_registry_crud.reconcile_registry_vip_status(
             db,
@@ -919,7 +946,10 @@ async def _try_write_vip_log(
 async def _clear_stale_vip_without_wallet_sources(
     db: AsyncSession,
 ) -> list[int]:
-    """Снять stale VIP через тот же checkpoint boundary для каждого owner."""
+    (
+        'Снять stale VIP через тот же checkpoint boundary для каждого '
+        'owner.'
+    )
 
     result: Result = await crud.read_stale_vip_owners(db)
     global_ids = [int(row.global_id) for row in result.fetchall()]
@@ -941,7 +971,10 @@ async def _fetch_wallet_candidates_batch(
     offset: int,
     limit: int,
 ) -> list[NftWalletCandidate]:
-    """Вернуть canonical active verified wallet candidates без дублей."""
+    (
+        'Вернуть canonical active verified wallet candidates без '
+        'дублей.'
+    )
     r: Result = await crud.read_wallet_candidates(
         db, {"off": int(offset), "lim": int(limit)}
     )
@@ -1052,7 +1085,10 @@ async def check_user_vip_once(
 async def refresh_admin_credential(
     db: AsyncSession, *, force: bool = False
 ) -> NftCheckResult | None:
-    """Only the existing authorized Admin owner has an external credential check."""
+    (
+        'Only the existing authorized Admin owner has an external '
+        'credential check.'
+    )
     from app.services.admin.admin_rbac import EFHC_SUPERADMIN_GLOBAL_ID
 
     result = await NftCheckService.check_admin_credential(
@@ -1076,7 +1112,10 @@ async def refresh_collection_number_inventory(
     snapshots: tuple[SnapshotItem, ...],
     observation: str,
 ) -> int:
-    """Publish stock from the same complete collection observation, without new I/O."""
+    (
+        'Publish stock from the same complete collection observation, '
+        'without new I/O.'
+    )
 
     async def read_candidates() -> dict[str, tuple[str, int, bool]]:
         return {
@@ -1156,7 +1195,8 @@ async def refresh_collection_number_inventory(
         else:
             occupied.add(number)
     # Release the read transaction before taking the collection lock and
-    # recheck the exact observation, ownership facts, and configured Admin set.
+    # recheck the exact observation, ownership facts, and configured
+    # Admin set.
     await db.rollback()
     if not await vip_registry_crud.try_collection_lock(db):
         raise NftCheckError("Collection number observation busy")
@@ -1213,7 +1253,10 @@ async def check__all__users_once(
     batch_size: int = VIP_CHECK_BATCH_SIZE,
     force_refresh: bool = False,
 ) -> dict[str, Any]:
-    """Local reconciliation of current VIP flags; never scans user wallets."""
+    (
+        'Local reconciliation of current VIP flags; never scans user '
+        'wallets.'
+    )
     _ = force_refresh
     if not 1 <= int(batch_size) <= 1000:
         raise ValueError("invalid registry VIP batch size")

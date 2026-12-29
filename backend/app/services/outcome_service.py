@@ -63,16 +63,24 @@ _WITHDRAW_COMMENT_DEFAULTS: dict[str, dict[str, str]] = {
             "EFHC Anda sedang diproses."
         ),
         "sw": "Utoaji umethibitishwa. Malipo yako ya EFHC yako njiani.",
-        "pt": "Levantamento confirmado. O seu pagamento EFHC está a caminho.",
+        "pt": (
+            'Levantamento confirmado. O seu pagamento EFHC está a '
+            'caminho.'
+        ),
         "ko": "출금이 확인되었습니다. EFHC 지급이 진행 중입니다.",
         "ja": "出金が確認されました。EFHCの支払いを処理しています。",
         "vi": (
-            "Yêu cầu rút tiền đã được xác nhận. Khoản thanh toán EFHC của "
-            "bạn đang được chuyển."
+            
+                'Yêu cầu rút tiền đã được xác nhận. Khoản thanh toán '
+                'EFHC của bạn đang được chuyển.'
+            
         ),
         "ms": "Pengeluaran disahkan. Bayaran EFHC anda sedang dihantar.",
         "th": "ยืนยันการถอนเงินแล้ว กำลังส่งการจ่าย EFHC ให้คุณ",
-        "fil": "Nakumpirma ang pag-withdraw. Ipinapadala na ang iyong EFHC.",
+        "fil": (
+            'Nakumpirma ang pag-withdraw. Ipinapadala na ang iyong '
+            'EFHC.'
+        ),
         "nl": "Opname bevestigd. Je EFHC-uitbetaling is onderweg.",
         "pt-BR": "Saque confirmado. Seu pagamento em EFHC está a caminho.",
     },
@@ -176,15 +184,22 @@ _WITHDRAW_PROMO_DEFAULTS: dict[str, dict[str, str]] = {
         "ko": "프로필로 돌아가 청정 에너지 여정을 계속하세요.",
         "ja": "プロフィールに戻り、クリーンエネルギーの歩みを続けましょう。",
         "vi": "Quay lại hồ sơ và tiếp tục hành trình năng lượng sạch.",
-        "ms": "Kembali ke profil dan teruskan perjalanan tenaga bersih anda.",
+        "ms": (
+            'Kembali ke profil dan teruskan perjalanan tenaga bersih '
+            'anda.'
+        ),
         "th": "กลับไปที่โปรไฟล์และเดินหน้าบนเส้นทางพลังงานสะอาดต่อไป",
         "fil": (
-            "Bumalik sa profile at ipagpatuloy ang iyong paglalakbay tungo "
-            "sa malinis na enerhiya."
+            
+                'Bumalik sa profile at ipagpatuloy ang iyong '
+                'paglalakbay tungo sa malinis na enerhiya.'
+            
         ),
         "nl": (
-            "Ga terug naar je profiel en zet je reis naar schone energie "
-            "voort."
+            
+                'Ga terug naar je profiel en zet je reis naar schone '
+                'energie voort.'
+            
         ),
         "pt-BR": "Volte ao perfil e continue sua jornada pela energia limpa.",
     },
@@ -446,7 +461,8 @@ def build_withdraw_outcome_telegram_message(
 
 
 def _withdraw_outcome_ton_url(bundle: WithdrawOutcomeBundle) -> str:
-    # Both links open the operation in the explorer. A normalized external
+    # Both links open the operation in the explorer. A normalized
+    # external
     # message identifier is not the receiving transaction hash.
     _, _, tx_hash = tx_hash_identity(
         str(bundle.metadata.get("tx_hash") or "")
@@ -673,7 +689,8 @@ async def resolve_withdraw_comment(
         if locale
         else (await get_user_outcome_lang(db, global_id=int(global_id)))
     )
-    # Legacy manual arguments remain accepted for compatibility. They are
+    # Legacy manual arguments remain accepted for compatibility. They
+    # are
     # administrative audit data, not localized customer-facing comments.
     template_key = (
         "withdraw_success_comment"
@@ -845,8 +862,10 @@ async def get_withdraw_outcome_bundle(
             cta_url=row[14],
             source=row[15],
         )
-    # Keep historical event/audit data untouched. Render the prepared comment
-    # in the current authenticated user language instead of exposing raw notes.
+    # Keep historical event/audit data untouched. Render the prepared
+    # comment
+    # in the current authenticated user language instead of exposing raw
+    # notes.
     comment = await resolve_withdraw_comment(
         db,
         global_id=int(row[18]),

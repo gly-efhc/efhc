@@ -189,7 +189,10 @@ PNL_MAX_NUMBER = 99_999_999
 
 
 def _format_panel_public_id(number: int) -> str:
-    """Public PNL is an eight-digit global issuance number, not panels.id."""
+    (
+        'Public PNL is an eight-digit global issuance number, not '
+        'panels.id.'
+    )
     if not 1 <= int(number) <= PNL_MAX_NUMBER:
         raise PanelPurchaseError(
             "Global PNL sequence exhausted or invalid."
@@ -200,12 +203,14 @@ def _format_panel_public_id(number: int) -> str:
 async def _reserve_panel_public_ids(
     db: AsyncSession, *, qty: int
 ) -> list[str]:
-    """Reserve one contiguous PNL range in the same root purchase transaction.
-
-    app_settings is an existing persisted table with UNIQUE(key).
-    Its row-level FOR UPDATE lock serializes purchases; rollback restores the
-    counter together with payment, panels, and their idempotency records.
-    """
+    (
+        'Reserve one contiguous PNL range in the same root purchase '
+        'transaction.\n\n    app_settings is an existing persisted '
+        'table with UNIQUE(key).\n    Its row-level FOR UPDATE lock '
+        'serializes purchases; rollback restores the\n    counter '
+        'together with payment, panels, and their idempotency '
+        'records.\n    '
+    )
     if qty <= 0:
         raise PanelPurchaseError("PNL quantity must be positive.")
     await crud.ensure_public_id_counter(db, {"key": PNL_COUNTER_KEY})
@@ -226,8 +231,10 @@ async def _reserve_panel_public_ids(
             "Global PNL counter is outside the allowed range."
         )
 
-    # An authoritative stored PNL must agree with the locked durable counter.
-    # Use the existing UNIQUE(public_id) btree, not panels.id or BIGSERIAL.
+    # An authoritative stored PNL must agree with the locked durable
+    # counter.
+    # Use the existing UNIQUE(public_id) btree, not panels.id or
+    # BIGSERIAL.
     last_panel = (await crud.read_max_public_id(db)).scalar()
     stored_number = int(str(last_panel)[4:]) if last_panel else 0
     if stored_number != last_issued:
@@ -238,7 +245,10 @@ async def _reserve_panel_public_ids(
         existing = (await crud.has_any_panel(db)).scalar()
         if existing:
             raise PanelPurchaseError(
-                "Existing panels require verified PNL numbering migration."
+                
+                    'Existing panels require verified PNL numbering '
+                    'migration.'
+                
             )
     if last_issued + qty > PNL_MAX_NUMBER:
         raise PanelPurchaseError(
@@ -262,7 +272,10 @@ async def _reserve_panel_public_ids(
 async def _panel_public_ids(
     db: AsyncSession, *, panel_ids: list[int], global_id: int
 ) -> list[str]:
-    """Read confirmed public IDs in input order; never synthesize a fallback."""
+    (
+        'Read confirmed public IDs in input order; never synthesize a '
+        'fallback.'
+    )
     if not panel_ids:
         return []
     rows = (
@@ -299,12 +312,14 @@ async def _create_panel_records_bulk(
     global_id: int,
     qty: int,
 ) -> list[int]:
-    """Insert a whole paid batch with immutable public PNLs from the locked counter.
-
-    The VALUES list contains bound parameters, not interpolated user input.
-    Match returned rows by their persisted public_id; SQL RETURNING order
-    is not a contractual order and may differ from reservation order.
-    """
+    (
+        'Insert a whole paid batch with immutable public PNLs from the '
+        'locked counter.\n\n    The VALUES list contains bound '
+        'parameters, not interpolated user input.\n    Match returned '
+        'rows by their persisted public_id; SQL RETURNING order\n    '
+        'is not a contractual order and may differ from reservation '
+        'order.\n    '
+    )
     if qty <= 0:
         return []
     public_ids = await _reserve_panel_public_ids(db, qty=qty)
@@ -428,7 +443,10 @@ async def _persist_activation_payment_splits(
     spent_main: Decimal,
     idempotency_key: str,
 ) -> None:
-    """Сохранить фактическое распределение платежа каждой Панели для аудита."""
+    (
+        'Сохранить фактическое распределение платежа каждой Панели для '
+        'аудита.'
+    )
 
     splits = allocate_panel_payment_splits(
         panel_ids=[int(value) for value in panel_ids],
@@ -544,14 +562,20 @@ async def activate_panel(
                     )
                 ):
                     raise PanelReplayMissingDataError(
-                        "Panel replay requires the complete, unique created panel IDs."
+                        
+                            'Panel replay requires the complete, '
+                            'unique created panel IDs.'
+                        
                     )
                 if (
                     payload.get("global_id") is None
                     or payload.get("qty") is None
                 ):
                     raise PanelReplayMissingDataError(
-                        "Panel replay requires original Global ID and quantity."
+                        
+                            'Panel replay requires original Global ID '
+                            'and quantity.'
+                        
                     )
                 payload_global_id = int(payload["global_id"])
                 payload_qty = int(payload["qty"])
@@ -565,7 +589,8 @@ async def activate_panel(
                     )
                 created_ids = [int(value) for value in ids]
                 # Replay must be complete, owned by this Global ID and
-                # consistent with immutable PNLs previously written to ledger.
+                # consistent with immutable PNLs previously written to
+                # ledger.
                 ledger_public_ids = payload.get("panels_public_ids")
                 if not (
                     isinstance(ledger_public_ids, list)
@@ -576,14 +601,20 @@ async def activate_panel(
                     )
                 ):
                     raise PanelReplayMissingDataError(
-                        "Panel replay requires the complete public PNL metadata."
+                        
+                            'Panel replay requires the complete public '
+                            'PNL metadata.'
+                        
                     )
                 created_public_ids = await _panel_public_ids(
                     db, panel_ids=created_ids, global_id=owner.global_id
                 )
                 if created_public_ids != ledger_public_ids:
                     raise PanelReplayMissingDataError(
-                        "Panel replay PNL metadata disagrees with stored panels."
+                        
+                            'Panel replay PNL metadata disagrees with '
+                            'stored panels.'
+                        
                     )
                 breakdown = SpendBreakdown(
                     bonus_part=d8(payload.get("spent_bonus") or "0"),
@@ -624,7 +655,8 @@ async def activate_panel(
                     )
 
             if status != "replay":
-                # A replay is read-only: never rewrite original ledger provenance
+                # A replay is read-only: never rewrite original ledger
+                # provenance
                 # or per-panel payment split timestamps.
                 await _merge_activation_payload(
                     db,

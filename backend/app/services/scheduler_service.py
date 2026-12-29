@@ -241,7 +241,8 @@ class SchedulerService:
         # Ежедневная: reports_daily (через DailyGate).
         # Остальное — каждый тик.
         # Cycle 0070: temporal generation is a read-time projection.
-        # Historical compatibility settlement is explicit/on-demand only;
+        # Historical compatibility settlement is explicit/on-demand
+        # only;
         # never schedule a global energy write pass.
         self._add_job(
             "check_ton_inbox",
@@ -334,8 +335,10 @@ class SchedulerService:
 
         from app.core.scheduler_config import daily_delivery_enabled
 
-        # The existing normal tick processes only the latest completed 13:00
-        # interval; durable claims coalesce restarts without a new schedule.
+        # The existing normal tick processes only the latest completed
+        # 13:00
+        # interval; durable claims coalesce restarts without a new
+        # schedule.
         # This delivery gate remains off until OWNER's separate rollout.
         if daily_delivery_enabled():
             from app.services.daily_report_delivery import (
@@ -388,7 +391,10 @@ class SchedulerService:
         tonapi: Callable[[int, ProviderPassBudget], Awaitable[Any]],
         toncenter: Callable[[int, ProviderPassBudget], Awaitable[Any]],
     ) -> None:
-        """Attach two independent TON provider callbacks to this Scheduler."""
+        (
+            'Attach two independent TON provider callbacks to this '
+            'Scheduler.'
+        )
         if self._main_task is not None or self._ton_candidate_jobs:
             raise RuntimeError(
                 "TON candidate registration already fixed"
@@ -411,13 +417,15 @@ class SchedulerService:
         account_state_snapshot_seqno: int | None = None,
         qualify_attested_window: bool = False,
     ) -> None:
-        """Bind both SDK callbacks to the existing Watcher.
-
-        Explicit historical qualification entry point for isolated CI.
-        Financial qualification requires independently captured references and
-        the isolated CI environment enforced by the Watcher.
-        An exact historical snapshot can be shared by both qualification callbacks.
-        """
+        (
+            'Bind both SDK callbacks to the existing Watcher.\n\n      '
+            '  Explicit historical qualification entry point for '
+            'isolated CI.\n        Financial qualification requires '
+            'independently captured references and\n        the '
+            'isolated CI environment enforced by the Watcher.\n        '
+            'An exact historical snapshot can be shared by both '
+            'qualification callbacks.\n        '
+        )
         from app.services.watcher_service import run_sdk_candidate_pass
 
         if not 0 <= window_start < window_end:
@@ -451,7 +459,10 @@ class SchedulerService:
     async def _run_ton_candidate_slot(
         self, provider: Provider, slot: int
     ) -> None:
-        """Cooperative request cutoff; never cancel an in-flight operation on phase."""
+        (
+            'Cooperative request cutoff; never cancel an in-flight '
+            'operation on phase.'
+        )
         if provider in self._ton_candidate_running:
             return
         self._ton_candidate_running.add(provider)
@@ -505,7 +516,10 @@ class SchedulerService:
                         )
                     except Exception:
                         logger.error(
-                            "TON pass warning persistence failed: provider=%s slot=%s",
+                            (
+                                'TON pass warning persistence failed: '
+                                'provider=%s slot=%s'
+                            ),
                             provider,
                             slot,
                         )
@@ -513,11 +527,13 @@ class SchedulerService:
                 self._ton_candidate_running.discard(provider)
 
     async def _ton_candidate_loop(self, provider: Provider) -> None:
-        """Absolute UTC phase; coalesce missed slots and never overlap self.
-
-        In-memory slot dispatch only. A callback must use persistent progress
-        and provider-specific database guard before runtime qualification.
-        """
+        (
+            'Absolute UTC phase; coalesce missed slots and never '
+            'overlap self.\n\n        In-memory slot dispatch only. A '
+            'callback must use persistent progress\n        and '
+            'provider-specific database guard before runtime '
+            'qualification.\n        '
+        )
         last_dispatched: int | None = None
         while not self._stop.is_set():
             now = int(_utcnow().timestamp())
@@ -542,8 +558,10 @@ class SchedulerService:
                 )
 
     async def _run_lifecycle(self) -> None:
-        # Both provider loops are children of the existing scheduler lifecycle.
-        # They are not blocked by the common maintenance tick or its semaphore.
+        # Both provider loops are children of the existing scheduler
+        # lifecycle.
+        # They are not blocked by the common maintenance tick or its
+        # semaphore.
         async with asyncio.TaskGroup() as group:
             group.create_task(self._loop())
             for provider in self._ton_candidate_jobs:
@@ -609,7 +627,8 @@ class SchedulerService:
             task.cancel()
             await asyncio.gather(task, return_exceptions=True)
         finally:
-            # A cancelled waiter leaves the shielded task alive. An older
+            # A cancelled waiter leaves the shielded task alive. An
+            # older
             # waiter must also preserve a newer start's task reference.
             if self._main_task is task and task.done():
                 self._main_task = None
@@ -618,7 +637,10 @@ class SchedulerService:
         """Один проход тика (для Serverless /cron/tick)."""
         if self._ton_candidate_jobs and not self._ton_runtime:
             raise RuntimeError(
-                "TON candidate pair requires long-running qualification lifecycle"
+                
+                    'TON candidate pair requires long-running '
+                    'qualification lifecycle'
+                
             )
         if self._ton_runtime:
             now = int(_utcnow().timestamp())
@@ -753,8 +775,10 @@ class SchedulerService:
                 timeout=float(self.s.TASK_TIMEOUT_SEC),
             )
 
-            # Classify the actual outcome before resetting retry state or
-            # marking the daily gate. A returned error is not a successful run.
+            # Classify the actual outcome before resetting retry state
+            # or
+            # marking the daily gate. A returned error is not a
+            # successful run.
             job.last_result = res
             status = "ok"
             detail = None

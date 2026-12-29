@@ -194,7 +194,10 @@ async def _store_deposit_idempotency_response(
     response: dict[str, Any],
     response_code: int = 200,
 ) -> None:
-    """Сохраняет первый ответ депозита без владения transaction boundary."""
+    (
+        'Сохраняет первый ответ депозита без владения transaction '
+        'boundary.'
+    )
     payload = json.loads(
         json.dumps(
             response,
@@ -226,7 +229,10 @@ class DepositError(Exception):
 def _external_efhc_from_transport_meta(
     raw_meta: dict[str, Any] | None,
 ) -> tuple[Decimal, Decimal, Decimal]:
-    """Восстановить exact EFHC jetton amount из transport-v2 evidence."""
+    (
+        'Восстановить exact EFHC jetton amount из transport-v2 '
+        'evidence.'
+    )
     meta = raw_meta or {}
     if int(meta.get("transport_version") or 0) < 2:
         raise DepositError("EFHC_DEPOSIT_TRANSPORT_V2_REQUIRED")
@@ -263,7 +269,10 @@ async def _refetch_legacy_efhc_transport_meta(
     *,
     tx_hash: str,
 ) -> dict[str, Any] | None:
-    """Best-effort authoritative refetch для legacy row без transport-v2 meta."""
+    (
+        'Best-effort authoritative refetch для legacy row без '
+        'transport-v2 meta.'
+    )
     settings = get_settings()
     wallet = str(getattr(settings, "TON_MAIN_WALLET", "") or "").strip()
     if not wallet:
@@ -429,17 +438,17 @@ async def process_efhc_deposit(
     *,
     tx_hash: str,
 ) -> dict[str, Any]:
-    """Аварийно обработать уже материализованную on-chain операцию.
-
-    Admin-клиент не является источником суммы, MEMO, адресов или owner.
-    Все факты читаются только из ``efhc_core.ton_inbox_logs`` под
-    ``FOR UPDATE``. Если watcher не материализовал транзакцию, ручное
-    начисление под видом депозита запрещено.
-
-    Денежный write выполняется через ``*_nocommit``: корневая transaction
-    принадлежит Admin route, который обязан записать audit и только затем
-    выполнить единый commit.
-    """
+    (
+        'Аварийно обработать уже материализованную on-chain операцию.\n'
+        '\n    Admin-клиент не является источником суммы, MEMO, '
+        'адресов или owner.\n    Все факты читаются только из '
+        '``efhc_core.ton_inbox_logs`` под\n    ``FOR UPDATE``. Если '
+        'watcher не материализовал транзакцию, ручное\n    начисление '
+        'под видом депозита запрещено.\n\n    Денежный write '
+        'выполняется через ``*_nocommit``: корневая transaction\n    '
+        'принадлежит Admin route, который обязан записать audit и '
+        'только затем\n    выполнить единый commit.\n    '
+    )
     tx_hash = str(tx_hash or "").strip()
     if not tx_hash:
         raise DepositError("tx_hash обязателен для идемпотентности")
@@ -580,8 +589,11 @@ async def process_efhc_deposit(
             "ok": False,
             "error": "settlement_already_claimed",
             "detail": (
-                "Эта blockchain-транзакция уже заявлена другим "
-                "settlement-контуром и не может быть начислена повторно."
+                
+                    'Эта blockchain-транзакция уже заявлена другим '
+                    'settlement-контуром и не может быть начислена '
+                    'повторно.'
+                
             ),
             "tx_hash": tx_hash,
             "amount": str(dec_amount),
@@ -636,7 +648,8 @@ async def process_efhc_deposit(
             f"Не удалось зачислить EFHC: {type(exc).__name__}: {exc}"
         ) from exc
 
-    # Already locked inbox; record the successful settlement in the same root transaction.
+    # Already locked inbox; record the successful settlement in the same
+    # root transaction.
     crud.mark_materialized_deposit_credited(
         inbox,
         global_id=global_id_to_database(parse_global_id(global_id)),
