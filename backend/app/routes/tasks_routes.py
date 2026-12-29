@@ -214,6 +214,7 @@ async def _build_user_tasks_page(
         }
     )
     response.headers["ETag"] = etag
+    response.headers["Cache-Control"] = "no-store"
 
     return UserTasksPage(
         items=items,
