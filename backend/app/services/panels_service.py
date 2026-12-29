@@ -711,7 +711,10 @@ async def activate_panel(
                             '; ik='
                             f"""{idempotency_key}"""
                             '; comment='
-                            f"""{admin_reason or 'Admin активация панели'}"""
+                            f"""{
+                                admin_reason
+                                or 'Admin активация панели'
+                            }"""
                         
                     ),
                     meta={
