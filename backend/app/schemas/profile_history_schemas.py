@@ -17,7 +17,9 @@ class ProfileHistoryItemOut(BaseModel):
         default=None,
         description="UTC execution time recorded by the underlying operation, when executed.",
     )
-    panel_public_id: str | None = Field(default=None, pattern=r"^PNL-[0-9]{8}$")
+    panel_public_id: str | None = Field(
+        default=None, pattern=r"^PNL-[0-9]{8}$"
+    )
     status: str | None = None
     direction: str | None = None
     balance_type: str | None = None

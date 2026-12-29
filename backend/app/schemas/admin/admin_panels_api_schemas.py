@@ -9,7 +9,12 @@ from pydantic import BaseModel, Field, StringConstraints
 
 
 class AdminPanelLifecycleIn(BaseModel):
-    reason: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
+    reason: Annotated[
+        str,
+        StringConstraints(
+            strip_whitespace=True, min_length=1, max_length=500
+        ),
+    ]
 
 
 class PanelItem(PanelPublicIdMixin):

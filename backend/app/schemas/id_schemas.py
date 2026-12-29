@@ -44,7 +44,9 @@ def _parse_positive_bigint(value: object) -> int:
         parsed = value
     elif isinstance(value, str):
         if not value or not value.isascii() or not value.isdigit():
-            raise ValueError("Lifetime ID должен быть десятичной строкой")
+            raise ValueError(
+                "Lifetime ID должен быть десятичной строкой"
+            )
         parsed = int(value, 10)
     else:
         raise ValueError("Lifetime ID должен быть integer или строкой")

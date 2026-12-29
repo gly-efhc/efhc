@@ -186,5 +186,7 @@ class AdminUnmatchedIncomingItem(BaseModel):
 
 class AdminUnmatchedIncomingOut(BaseModel):
     ok: bool
-    items: list[AdminUnmatchedIncomingItem] = Field(default_factory=list)
+    items: list[AdminUnmatchedIncomingItem] = Field(
+        default_factory=list
+    )
     next_cursor_id: ApiLifetimeId | None = None
