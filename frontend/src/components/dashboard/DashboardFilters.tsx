@@ -2,8 +2,6 @@ import React from "react";
 
 import type { DashboardPanelMode } from "../../lib/dashboard/componentContract";
 
-export type DashboardFilterMode = DashboardPanelMode;
-
 export const dashboardAdminFilterKinds = [
   "status",
   "route",
@@ -55,17 +53,15 @@ export type DashboardFilterGroupDefinition = {
 };
 
 export type DashboardFilterBarProps = React.PropsWithChildren<{
-  mode: DashboardFilterMode;
+  mode: DashboardPanelMode;
   groups: DashboardFilterGroupDefinition[];
   resetLabel?: React.ReactNode;
   onReset?: () => void;
   className?: string;
 }>;
 
-export type DashboardVariableBarProps = DashboardFilterBarProps;
-
 export type DashboardFilterChipProps = {
-  mode?: DashboardFilterMode;
+  mode?: DashboardPanelMode;
   label: React.ReactNode;
   selected?: boolean;
   disabled?: boolean;
@@ -93,7 +89,7 @@ export function isSafeDashboardFilterQueryKey(queryKey: string): boolean {
   );
 }
 
-function modeClass(mode: DashboardFilterMode | undefined): string {
+function modeClass(mode: DashboardPanelMode | undefined): string {
   if (mode === "simulation") return "efhc-dashboard-filters--simulation";
   return "efhc-dashboard-filters--admin";
 }
@@ -143,7 +139,7 @@ export function DashboardFilterChip(props: DashboardFilterChipProps) {
 
 export function DashboardFilterResetButton(props: {
   label: React.ReactNode;
-  mode?: DashboardFilterMode;
+  mode?: DashboardPanelMode;
   onReset: () => void;
   disabled?: boolean;
 }) {
@@ -162,7 +158,7 @@ export function DashboardFilterResetButton(props: {
 
 export function DashboardFilterGroup(props: {
   group: DashboardFilterGroupDefinition;
-  mode?: DashboardFilterMode;
+  mode?: DashboardPanelMode;
 }) {
   const group = props.group;
   const safeQuery = group.queryKey
@@ -236,7 +232,7 @@ export function DashboardFilterBar(props: DashboardFilterBarProps) {
   );
 }
 
-export function DashboardVariableBar(props: DashboardVariableBarProps) {
+export function DashboardVariableBar(props: DashboardFilterBarProps) {
   return (
     <DashboardFilterBar
       {...props}

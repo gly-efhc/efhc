@@ -29,7 +29,6 @@ function migrateLegacyStep(step:TutorialStep):RussianTutorialStep|null{
   return RUSSIAN_TUTORIAL_STEPS.includes(step as RussianTutorialStep)?step as RussianTutorialStep:null;
 }
 type Bounds = {left:number;top:number;width:number;height:number;radius?:string};
-type Viewport = Bounds;
 type Props = {owner:string|null; authStatus:string; ready:boolean; disabled:boolean; demo:boolean; guest:boolean; lang:Lang; locale:PortugueseLocale|null; accent:string; onVisualPreview:(preview:TutorialVisualPreview)=>void; onThemePreview:(preview:boolean)=>void; onNamePreview:(preview:boolean)=>void; onPortfolioPreview:(tab:"active"|"archive"|null)=>void; t:(key:string)=>string; selectLanguage:(lang:Lang, portuguese?:PortugueseLocale)=>void};
 const usePresentationEffect=typeof window==="undefined"?useEffect:useLayoutEffect;
 function targetFor(step: GuideStep,guidedMode:boolean): HTMLElement|null {
@@ -91,7 +90,7 @@ export function TutorialHost(props: Props) {
   const [bounds,setBounds]=useState<Bounds|null>(null);
   const [highlights,setHighlights]=useState<Bounds[]>([]);
   const [bubbleHeight,setBubbleHeight]=useState(220);
-  const [viewport,setViewport]=useState<Viewport>({left:0,top:0,width:0,height:0});
+  const [viewport,setViewport]=useState<Bounds>({left:0,top:0,width:0,height:0});
   const [navigating,setNavigating]=useState(false);
   const [failedStep,setFailedStep]=useState<GuideStep|null>(null);
   const [legacyResume,setLegacyResume]=useState<RussianTutorialStep|null>(null);

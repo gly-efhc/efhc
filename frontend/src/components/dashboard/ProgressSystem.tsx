@@ -5,8 +5,6 @@ import type {
   DashboardPanelTone,
 } from "../../lib/dashboard/componentContract";
 
-export type DashboardProgressTone = DashboardPanelTone;
-
 export type DashboardProgressKind =
   | "linear"
   | "segmented"
@@ -19,7 +17,7 @@ export type DashboardProgressSegment = {
   label: React.ReactNode;
   value: number;
   max?: number;
-  tone?: DashboardProgressTone;
+  tone?: DashboardPanelTone;
 };
 
 export type DashboardMilestone = {
@@ -33,7 +31,7 @@ export type DashboardProgressBaseProps = {
   label?: React.ReactNode;
   value: number;
   max?: number;
-  tone?: DashboardProgressTone;
+  tone?: DashboardPanelTone;
   showValue?: boolean;
   source?: React.ReactNode;
   dataKind?: DashboardDataKind;
@@ -71,7 +69,7 @@ export type DashboardCountdownProgressProps = {
   completeLabel?: React.ReactNode;
   elapsedLabel?: React.ReactNode;
   durationLabels?: DashboardDurationLabels;
-  tone?: DashboardProgressTone;
+  tone?: DashboardPanelTone;
   source?: React.ReactNode;
   dataKind?: DashboardDataKind;
   synthetic?: boolean;
@@ -85,7 +83,7 @@ export type DashboardMilestoneProgressProps = {
   synthetic?: boolean;
 };
 
-const toneToClass: Record<DashboardProgressTone, string> = {
+const toneToClass: Record<DashboardPanelTone, string> = {
   neutral: "efhc-dashboard-progress-tone-neutral",
   info: "efhc-dashboard-progress-tone-info",
   success: "efhc-dashboard-progress-tone-success",

@@ -49,9 +49,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 logger = get_logger(__name__)
 router = Router()
 
-# Use the same OWNER-approved daily banner; invitations keep their original image.
-_ENTRY_BANNER_PATH = DAILY_REPORT_ANIMATION
-
 
 def _extract_start_payload(message: Message) -> str | None:
     text = getattr(message, "text", None)
@@ -118,8 +115,9 @@ async def cmd_start(
     if entry.inline_keyboard and private_sender_chat:
         locale = invite_locale(getattr(sender, "language_code", None))
         entry.inline_keyboard.append([referral_entry_button(locale)])
+    # Entry uses the OWNER-approved daily banner; invite media stays unchanged.
     await message.answer_animation(
-        animation=FSInputFile(_ENTRY_BANNER_PATH),
+        animation=FSInputFile(DAILY_REPORT_ANIMATION),
         reply_markup=entry,
     )
 

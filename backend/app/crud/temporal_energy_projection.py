@@ -729,7 +729,6 @@ async def settle_temporal_owner_nocommit(
 # Mass ranking uses the same D8 expression, with a narrower intermediate
 # row, a materialized duration and a single set of owners with proven history.
 # Individual and financial queries retain their bounded indexed lookup.
-_RANK_PROJECTION_CTES = _OWNER_READ_PROJECTION_CTES
 
 # Hourly ranking evaluates every active owner at the same boundary.
 # Historical stored checkpoints stay protected. Unproven VIP history
@@ -744,7 +743,7 @@ _RANK_TEMPORAL_CTES = _TEMPORAL_SETTLEMENT_CTES.replace(
     "p.archived_at,p.last_generated_at,p.generated_kwh,p.meta,u.temporal_enabled,",
 )
 _RANK_SCORE_CTES = f"""
-{_RANK_TEMPORAL_CTES}, {_RANK_PROJECTION_CTES}, projected_tail AS (
+{_RANK_TEMPORAL_CTES}, {_OWNER_READ_PROJECTION_CTES}, projected_tail AS (
     SELECT global_id,sum(kwh-stored_kwh) AS additional_kwh,
            bool_and(kwh>=stored_kwh AND vip_us>=0 AND vip_us<=elapsed_us
                     AND remainder>=0 AND remainder<1000000) AS valid

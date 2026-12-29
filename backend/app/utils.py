@@ -58,16 +58,9 @@ from .core.utils_core import (
 from .core.utils_core import (
     utcnow as _utcnow,
 )
-from .domain.finance.efhc_amounts import EFHC_DECIMALS, EFHC_QUANTUM
+from .domain.finance.efhc_amounts import EFHC_DECIMALS
 
 NumberLike = str | int | float | Decimal
-
-# ----------------------------------------------------------------------
-# Константы слоя utils (не меняют глобальные настройки Decimal)
-# ----------------------------------------------------------------------
-_DECIMALS_DEFAULT = EFHC_DECIMALS
-# Единый стандарт проекта для fixed-point значений.
-_DECIMAL_STEP_8 = EFHC_QUANTUM
 
 
 # ----------------------------------------------------------------------
@@ -103,7 +96,7 @@ def _settings_kwh_display_decimals() -> int:
     try:
         return int(get_settings().KWH_DISPLAY_DECIMALS)
     except Exception:
-        return _DECIMALS_DEFAULT
+        return EFHC_DECIMALS
 
 
 # ----------------------------------------------------------------------
@@ -158,7 +151,7 @@ def quantize_eight(
     """
     return _quantize_decimal(
         value,
-        decimals=_DECIMALS_DEFAULT,
+        decimals=EFHC_DECIMALS,
         rounding=rounding or _settings_rounding_mode(),
     )
 

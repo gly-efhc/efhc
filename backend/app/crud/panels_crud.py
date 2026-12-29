@@ -56,9 +56,6 @@ def _canon_rate_vip_d8() -> Decimal:
     return cast(Decimal, get_rate_vip_d8())
 
 
-# Срок жизни панели по умолчанию (дней)
-DEFAULT_PANEL_LIFETIME_DAYS: int = PANEL_LIFETIME_DAYS
-
 # Максимум активных панелей у пользователя (канон)
 MAX_PANELS: int = int(getattr(settings, "MAX_PANELS", 1000) or 1000)
 
@@ -88,7 +85,7 @@ async def create_panel(
     *,
     global_id: int,
     base_gen_per_sec: Decimal | None = None,
-    lifetime_days: int = DEFAULT_PANEL_LIFETIME_DAYS,
+    lifetime_days: int = PANEL_LIFETIME_DAYS,
     now: datetime | None = None,
 ) -> Panel:
     """Reject direct creation: it bypasses paid atomic PNL issuance.
