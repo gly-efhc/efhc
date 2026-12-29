@@ -1,4 +1,7 @@
-"""One blockchain transaction identity across hex/base64 provider encodings."""
+(
+    'One blockchain transaction identity across hex/base64 provider '
+    'encodings.'
+)
 
 from __future__ import annotations
 
@@ -21,7 +24,8 @@ def tx_hash_identity(value: str) -> tuple[str, list[str], str | None]:
                 validate=True,
             )
     if decoded is None or len(decoded) != 32:
-        # Preserve opaque historical/internal IDs; provider intake is strict.
+        # Preserve opaque historical/internal IDs; provider intake is
+        # strict.
         return raw, [raw], None
     canonical = decoded.hex()
     encoded = base64.b64encode(decoded).decode()

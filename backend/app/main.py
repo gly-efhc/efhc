@@ -125,7 +125,8 @@ async def lifespan(app: FastAPI):
     """Владеть startup/shutdown lifecycle canonical ``app.main:app``."""
     del app
 
-    # Ошибки программирования и конфигурации не маскируются как необязательный импорт.
+    # Ошибки программирования и конфигурации не маскируются как
+    # необязательный импорт.
     assert_system_locks()
     logger.info("system_locks: стартовые проверки канона пройдены")
     if settings.env_normalized in {"prod", "stage"}:

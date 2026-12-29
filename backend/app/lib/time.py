@@ -1,15 +1,15 @@
 # backend/app/lib/time.py
 
-"""SSOT времени приложения EFHC.
-
-Business/runtime код, которому важно именно прошедшее игровое время, должен
-использовать tz-aware UTC через :func:`utcnow`.
-
-ApplicationClock привязывает UTC-эпоху процесса к ``time.monotonic_ns()``.
-Поэтому ручной/NTP скачок системных wall-clock часов во время жизни процесса
-не добавляет и не отнимает генерацию, lifetime панели или scheduler interval.
-После штатного рестарта новая эпоха снова берётся из UTC ОС.
-"""
+(
+    'SSOT времени приложения EFHC.\n\nBusiness/runtime код, которому '
+    'важно именно прошедшее игровое время, должен\nиспользовать '
+    'tz-aware UTC через :func:`utcnow`.\n\nApplicationClock '
+    'привязывает UTC-эпоху процесса к ``time.monotonic_ns()``.\n'
+    'Поэтому ручной/NTP скачок системных wall-clock часов во время '
+    'жизни процесса\nне добавляет и не отнимает генерацию, lifetime '
+    'панели или scheduler interval.\nПосле штатного рестарта новая '
+    'эпоха снова берётся из UTC ОС.\n'
+)
 
 from __future__ import annotations
 
@@ -28,7 +28,10 @@ class ApplicationClock:
         self._last_utc = self._anchor_utc
 
     def now_utc(self) -> datetime:
-        """Вернуть UTC, растущий только вместе с monotonic clock процесса."""
+        (
+            'Вернуть UTC, растущий только вместе с monotonic clock '
+            'процесса.'
+        )
 
         elapsed_ns = max(
             0, time.monotonic_ns() - self._anchor_monotonic_ns
