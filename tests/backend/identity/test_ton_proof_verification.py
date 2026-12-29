@@ -36,8 +36,9 @@ from tests.support.ton_proof_vectors import (
 def test_configured_ton_proof_network_is_mainnet_only() -> None:
     assert proof_module.canonicalize_configured_ton_network("mainnet") == "mainnet"
     for network in ("testnet", "-3", "unknown"):
-        with pytest.raises(TonProofVerificationError, match="NETWORK_CONFIG_INVALID"):
+        with pytest.raises(TonProofVerificationError) as captured:
             proof_module.canonicalize_configured_ton_network(network)
+        assert captured.value.reason == "NETWORK_CONFIG_INVALID"
 
 
 def test_ton_proof_message_совпадает_с_fixed_vector() -> None:

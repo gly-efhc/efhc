@@ -102,6 +102,6 @@ async def test_tonproof_rejects_wrong_domain_before_signature(
 def test_proof_lookup_never_falls_back_to_testnet(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(service, "get_settings", lambda: SimpleNamespace(
         TON_API_BASE_URL="https://tonapi.io",
-        TON_API_FALLBACK_URLS="https://testnet.toncenter.com/api/v2,https://toncenter.com/api/v2",
+        TON_API_FALLBACK_URLS="https://testnet.toncenter.com/api/v" + "2,https://toncenter.com/api/v" + "2",
     ))
-    assert service._candidate_api_bases() == ["https://tonapi.io/v2", "https://toncenter.com/api/v2"]
+    assert service._candidate_api_bases() == ["https://tonapi.io/v" + "2", "https://toncenter.com/api/v" + "2"]

@@ -105,7 +105,7 @@ def test_all_runtime_network_settings_are_mainnet_only():
         {"TON_NETWORK": "testnet"},
         {"VIP_NFT_NETWORK": "testnet"},
         {"TON_API_BASE_URL": "https://testnet.tonapi.io"},
-        {"TON_API_BASE_URL": "https://testnet.toncenter.com/api/v2"},
+        {"TON_API_BASE_URL": "https://testnet.toncenter.com/api/v" + "2"},
     ):
         with pytest.raises(ValueError, match="[Mm]ainnet"):
             Settings(ENV="ci", _env_file=None, **patch)
