@@ -1,4 +1,7 @@
-"""Collection evidence persistence. Callers own transaction boundaries."""
+(
+    'Collection evidence persistence. Callers own transaction '
+    'boundaries.'
+)
 
 from __future__ import annotations
 
@@ -26,17 +29,26 @@ from sqlalchemy.ext.asyncio import AsyncSession
 async def try_collection_lock(db: AsyncSession) -> bool:
     result = await db.execute(
         text(
-            "SELECT pg_try_advisory_xact_lock(hashtextextended('efhc.vip.collection', 0))"
+            
+                "SELECT pg_try_advisory_xact_lock(hashtextextended('efh"
+                "c.vip.collection', 0))"
+            
         )
     )
     return bool(result.scalar_one())
 
 
 async def lock_binding_history_write(db: AsyncSession) -> None:
-    """Shared transaction gate: history events may commit concurrently."""
+    (
+        'Shared transaction gate: history events may commit '
+        'concurrently.'
+    )
     await db.execute(
         text(
-            "SELECT pg_advisory_xact_lock_shared(hashtextextended('efhc.vip.binding.history', 0))"
+            
+                "SELECT pg_advisory_xact_lock_shared(hashtextextended('"
+                "efhc.vip.binding.history', 0))"
+            
         )
     )
 
@@ -44,10 +56,16 @@ async def lock_binding_history_write(db: AsyncSession) -> None:
 async def try_binding_history_finalization_lock(
     db: AsyncSession,
 ) -> bool:
-    """Do not advance a financial cursor past an in-flight binding event."""
+    (
+        'Do not advance a financial cursor past an in-flight binding '
+        'event.'
+    )
     result = await db.execute(
         text(
-            "SELECT pg_try_advisory_xact_lock(hashtextextended('efhc.vip.binding.history', 0))"
+            
+                "SELECT pg_try_advisory_xact_lock(hashtextextended('efh"
+                "c.vip.binding.history', 0))"
+            
         )
     )
     return bool(result.scalar_one())
@@ -98,7 +116,8 @@ async def stage_evidence(
     db: AsyncSession, rows: list[dict[str, Any]]
 ) -> None:
     if rows:
-        # Do not ignore uniqueness conflicts: a divergent replay must roll
+        # Do not ignore uniqueness conflicts: a divergent replay must
+        # roll
         # back rather than advance observation progress.
         await db.execute(
             insert(cast(Table, VipNftOwner.__table__)), rows
@@ -123,11 +142,12 @@ async def wallet_in_current_vip_registry(
 
 
 async def current_direct_vip_global_ids(db: AsyncSession) -> set[int]:
-    """Current observed candidates only; not proof of temporal coverage.
-
-    OWNER: marketplace custody ends eligibility. Never join reported
-    beneficial ownership or use a sale label as a substitute for owner_address.
-    """
+    (
+        'Current observed candidates only; not proof of temporal '
+        'coverage.\n\n    OWNER: marketplace custody ends eligibility. '
+        'Never join reported\n    beneficial ownership or use a sale '
+        'label as a substitute for owner_address.\n    '
+    )
     result = await db.execute(
         select(WalletBinding.global_id)
         .select_from(VipNftOwner)
@@ -152,12 +172,14 @@ async def capture_verified_binding(
     global_id: int,
     wallet_id: int,
 ) -> bool:
-    """Record a prospective verified binding in its existing transaction.
-
-    Never infer an earlier interval from proof_verified_at or created_at.
-    A repeated proof or primary change preserves an existing open interval.
-    The binding row lock serializes capture with detach/reactivation.
-    """
+    (
+        'Record a prospective verified binding in its existing '
+        'transaction.\n\n    Never infer an earlier interval from '
+        'proof_verified_at or created_at.\n    A repeated proof or '
+        'primary change preserves an existing open interval.\n    The '
+        'binding row lock serializes capture with '
+        'detach/reactivation.\n    '
+    )
     wallet = (
         await db.execute(
             select(WalletBinding.wallet_address)
@@ -207,13 +229,15 @@ async def close_ineligible_bindings(
     global_id: int,
     wallet_address: str | None = None,
 ) -> None:
-    """Close only open intervals whose verified active binding no longer exists.
-
-    Called after a binding mutation, inside the same transaction. A remaining
-    verified wallet is not closed; a concurrent new active binding is not
-    mistaken for a removed one. The database statement clock gives one
-    prospective boundary. No NFT/energy/ledger mutation occurs here.
-    """
+    (
+        'Close only open intervals whose verified active binding no '
+        'longer exists.\n\n    Called after a binding mutation, inside '
+        'the same transaction. A remaining\n    verified wallet is not '
+        'closed; a concurrent new active binding is not\n    mistaken '
+        'for a removed one. The database statement clock gives one\n   '
+        ' prospective boundary. No NFT/energy/ledger mutation occurs '
+        'here.\n    '
+    )
     history = VipWalletBindingHistory
     still_verified = (
         select(WalletBinding.id)
@@ -240,33 +264,33 @@ async def close_ineligible_bindings(
 
 
 async def bootstrap_verified_bindings(db: AsyncSession) -> int:
-    """One-time prospective capture; caller owns marker and transaction.
-
-    Lock active verified bindings before capture. A conflicting open interval
-    for a different owner is an integrity error, not something to ignore.
-    Never backdate to a historical proof or wallet creation timestamp.
-    """
+    (
+        'One-time prospective capture; caller owns marker and '
+        'transaction.\n\n    Lock active verified bindings before '
+        'capture. A conflicting open interval\n    for a different '
+        'owner is an integrity error, not something to ignore.\n    '
+        'Never backdate to a historical proof or wallet creation '
+        'timestamp.\n    '
+    )
     result = await db.execute(
-        text("""
-        WITH locked AS MATERIALIZED (
-            SELECT w.global_id, w.wallet_address
-              FROM efhc_core.wallet_bindings AS w
-             WHERE w.is_active IS TRUE AND w.proof_verified IS TRUE
-             ORDER BY w.id FOR UPDATE
-        ), added AS (
-            INSERT INTO efhc_core.vip_wallet_binding_history
-                (global_id, wallet_address, eligible_from)
-            SELECT l.global_id, l.wallet_address, clock_timestamp()
-              FROM locked AS l
-             WHERE NOT EXISTS (
-                SELECT 1 FROM efhc_core.vip_wallet_binding_history AS h
-                 WHERE h.wallet_address=l.wallet_address
-                   AND h.global_id=l.global_id AND h.eligible_until IS NULL
-             )
-            RETURNING id
+        text(
+            '\n        WITH locked AS MATERIALIZED (\n            '
+            'SELECT w.global_id, w.wallet_address\n              FROM '
+            'efhc_core.wallet_bindings AS w\n             WHERE '
+            'w.is_active IS TRUE AND w.proof_verified IS TRUE\n        '
+            '     ORDER BY w.id FOR UPDATE\n        ), added AS (\n    '
+            '        INSERT INTO efhc_core.vip_wallet_binding_history\n'
+            '                (global_id, wallet_address, '
+            'eligible_from)\n            SELECT l.global_id, '
+            'l.wallet_address, clock_timestamp()\n              FROM '
+            'locked AS l\n             WHERE NOT EXISTS (\n            '
+            '    SELECT 1 FROM efhc_core.vip_wallet_binding_history AS '
+            'h\n                 WHERE h.wallet_address=l.wallet_addres'
+            's\n                   AND h.global_id=l.global_id AND '
+            'h.eligible_until IS NULL\n             )\n            '
+            'RETURNING id\n        )\n        SELECT count(*) FROM '
+            'added\n    '
         )
-        SELECT count(*) FROM added
-    """)
     )
     return int(result.scalar_one())
 
@@ -274,11 +298,17 @@ async def bootstrap_verified_bindings(db: AsyncSession) -> int:
 async def read_vip_capacity_cutover(
     db: AsyncSession,
 ) -> datetime | None:
-    """Immutable prospective marker; absence means historical OR only."""
+    (
+        'Immutable prospective marker; absence means historical OR '
+        'only.'
+    )
     value = (
         await db.execute(
             text(
-                "SELECT CAST(value AS timestamptz) FROM efhc_core.app_settings WHERE key=:key"
+                
+                    'SELECT CAST(value AS timestamptz) FROM '
+                    'efhc_core.app_settings WHERE key=:key'
+                
             ),
             {"key": VIP_CAPACITY_CUTOVER_KEY},
         )
@@ -296,23 +326,27 @@ async def persist_verified_vip_window(
     window: Interval,
     ownership: tuple[WalletPeriod, ...],
 ) -> int:
-    """Materialize confirmed Global ID VIP-status history, not a second status resolver.
-
-    The union of ownership/binding intersections is the account status
-    timeline. A finite vip_until is the confirmed-through boundary of an
-    ongoing interval until an actual detach/transfer proves its end.
-    Adjacent evidence extends the same row only for the same count;
-    overlapping evidence for one NFT never creates another allowance. A scheduler observation timestamp is
-    not an event boundary and must not be substituted for one.
-
-    This is NOT a provider verifier. The caller must establish a consistent complete collection event window
-    using the central feed and stored snapshot anchors; isolated snapshots
-    without event continuity must not call this function. Each
-    interval is intersected with actual recorded verified wallet bindings.
-    Owner locking serializes writes; append/adjacent extension and exact
-    replay are permitted, but late divergent history requires reconciliation.
-    No change to account VIP flag, energy, balances or ledger.
-    """
+    (
+        'Materialize confirmed Global ID VIP-status history, not a '
+        'second status resolver.\n\n    The union of ownership/binding '
+        'intersections is the account status\n    timeline. A finite '
+        'vip_until is the confirmed-through boundary of an\n    '
+        'ongoing interval until an actual detach/transfer proves its '
+        'end.\n    Adjacent evidence extends the same row only for the '
+        'same count;\n    overlapping evidence for one NFT never '
+        'creates another allowance. A scheduler observation timestamp '
+        'is\n    not an event boundary and must not be substituted for '
+        'one.\n\n    This is NOT a provider verifier. The caller must '
+        'establish a consistent complete collection event window\n    '
+        'using the central feed and stored snapshot anchors; isolated '
+        'snapshots\n    without event continuity must not call this '
+        'function. Each\n    interval is intersected with actual '
+        'recorded verified wallet bindings.\n    Owner locking '
+        'serializes writes; append/adjacent extension and exact\n    '
+        'replay are permitted, but late divergent history requires '
+        'reconciliation.\n    No change to account VIP flag, energy, '
+        'balances or ledger.\n    '
+    )
     if not ownership:
         return 0
     if any(
@@ -374,8 +408,10 @@ async def persist_verified_vip_window(
         for counted in periods:
             period = counted.interval
             if latest is not None and period.start < latest.vip_until:
-                # Exact/contained replay is a no-op; never silently rewrite
-                # earlier financial history or bridge an unknown interval.
+                # Exact/contained replay is a no-op; never silently
+                # rewrite
+                # earlier financial history or bridge an unknown
+                # interval.
                 existing = (
                     await db.execute(
                         select(VipPeriod)
@@ -394,7 +430,10 @@ async def persist_verified_vip_window(
                 ):
                     continue
                 raise ValueError(
-                    "late or overlapping verified VIP period requires reconciliation"
+                    
+                        'late or overlapping verified VIP period '
+                        'requires reconciliation'
+                    
                 )
             if (
                 latest is not None
@@ -431,36 +470,40 @@ async def relevant_nft_window(
     start: datetime,
     end: datetime,
 ) -> tuple[list[tuple], list[tuple]]:
-    """Select collection items touching recorded eligible wallets, not users.
-
-    Include current and superseded snapshot owners and both sides of observed
-    transfers. Fetch all recorded transfers for selected items up to the
-    upper boundary so the exact predecessor chain can verify continuity.
-    """
+    (
+        'Select collection items touching recorded eligible wallets, '
+        'not users.\n\n    Include current and superseded snapshot '
+        'owners and both sides of observed\n    transfers. Fetch all '
+        'recorded transfers for selected items up to the\n    upper '
+        'boundary so the exact predecessor chain can verify '
+        'continuity.\n    '
+    )
     rows = (
         await db.execute(
-            text("""
-        WITH eligible AS MATERIALIZED (
-            SELECT DISTINCT wallet_address
-              FROM efhc_core.vip_wallet_binding_history
-             WHERE eligible_from < :end
-               AND (eligible_until IS NULL OR eligible_until > :start)
-        ), touched AS (
-            SELECT DISTINCT n.nft_address
-              FROM efhc_core.vip_nft_owners n
-              JOIN eligible e ON e.wallet_address=n.wallet_address
-                                 OR e.wallet_address=n.old_wallet_address
-             WHERE (n.source='snapshot'
-                    AND (n.superseded_at IS NULL OR n.superseded_at >= :start))
-                OR (n.source='transfer' AND n.effective_at >= :start
-                    AND n.effective_at <= :end)
-        )
-        SELECT n.nft_address,n.nft_index,n.wallet_address,n.reported_real_owner,
-               n.on_sale,n.tx_lt
-          FROM efhc_core.vip_nft_owners n JOIN touched t USING(nft_address)
-         WHERE n.source='snapshot' AND n.superseded_at IS NULL
-         ORDER BY n.nft_address
-    """),
+            text(
+                '\n        WITH eligible AS MATERIALIZED (\n           '
+                ' SELECT DISTINCT wallet_address\n              FROM '
+                'efhc_core.vip_wallet_binding_history\n             '
+                'WHERE eligible_from < :end\n               AND '
+                '(eligible_until IS NULL OR eligible_until > :start)\n '
+                '       ), touched AS (\n            SELECT DISTINCT '
+                'n.nft_address\n              FROM '
+                'efhc_core.vip_nft_owners n\n              JOIN '
+                'eligible e ON e.wallet_address=n.wallet_address\n     '
+                '                            OR '
+                'e.wallet_address=n.old_wallet_address\n             '
+                "WHERE (n.source='snapshot'\n                    AND "
+                '(n.superseded_at IS NULL OR n.superseded_at >= '
+                ":start))\n                OR (n.source='transfer' AND "
+                'n.effective_at >= :start\n                    AND '
+                'n.effective_at <= :end)\n        )\n        SELECT '
+                'n.nft_address,n.nft_index,n.wallet_address,n.reported_'
+                'real_owner,\n               n.on_sale,n.tx_lt\n       '
+                '   FROM efhc_core.vip_nft_owners n JOIN touched t '
+                'USING(nft_address)\n         WHERE '
+                "n.source='snapshot' AND n.superseded_at IS NULL\n     "
+                '    ORDER BY n.nft_address\n    '
+            ),
             {"start": start, "end": end},
         )
     ).all()
@@ -472,13 +515,15 @@ async def relevant_nft_window(
         return [], []
     events = (
         await db.execute(
-            text("""
-        SELECT nft_address,old_wallet_address,wallet_address,tx_lt,tx_hash,effective_at
-          FROM efhc_core.vip_nft_owners
-         WHERE source='transfer' AND nft_address=ANY(CAST(:items AS text[]))
-           AND effective_at >= :lower AND effective_at <= :end
-         ORDER BY tx_lt,nft_address
-    """),
+            text(
+                '\n        SELECT nft_address,old_wallet_address,wallet'
+                '_address,tx_lt,tx_hash,effective_at\n          FROM '
+                'efhc_core.vip_nft_owners\n         WHERE '
+                "source='transfer' AND nft_address=ANY(CAST(:items AS "
+                'text[]))\n           AND effective_at >= :lower AND '
+                'effective_at <= :end\n         ORDER BY '
+                'tx_lt,nft_address\n    '
+            ),
             {
                 "items": [r[0] for r in items],
                 "lower": start - timedelta(seconds=60),
@@ -498,43 +543,46 @@ async def read_collection_event_window(
     end: datetime,
     observed_through: datetime,
 ) -> tuple[int, tuple[WalletPeriod, ...]]:
-    """Replay stored transfers against snapshot anchors, with no provider calls.
-
-    The collection feed is provider-attested, not independent consensus proof.
-    A first-seen snapshot supplies no pre-observation ownership by itself;
-    a consistent recorded acquisition can establish an earlier boundary.
-    All persisted transfers after the selected anchor are replayed, including
-    those after end, to check the current owner before clipping the window.
-    """
+    (
+        'Replay stored transfers against snapshot anchors, with no '
+        'provider calls.\n\n    The collection feed is '
+        'provider-attested, not independent consensus proof.\n    A '
+        'first-seen snapshot supplies no pre-observation ownership by '
+        'itself;\n    a consistent recorded acquisition can establish '
+        'an earlier boundary.\n    All persisted transfers after the '
+        'selected anchor are replayed, including\n    those after end, '
+        'to check the current owner before clipping the window.\n    '
+    )
     rows = (
         await db.execute(
-            text("""
-        SELECT n.nft_address,n.wallet_address,n.tx_lt,
-               a.wallet_address,a.tx_lt,a.observed_at
-          FROM efhc_core.vip_nft_owners n
-          JOIN LATERAL (
-            SELECT h.wallet_address,h.tx_lt,h.observed_at
-              FROM efhc_core.vip_nft_owners h
-             WHERE h.nft_address=n.nft_address AND h.source='snapshot'
-             ORDER BY (h.observed_at<=:start) DESC,
-                      CASE WHEN h.observed_at<=:start THEN h.observed_at END DESC,
-                      h.observed_at ASC,h.tx_lt DESC
-             LIMIT 1
-          ) a ON true
-         WHERE n.source='snapshot' AND n.superseded_at IS NULL
-         ORDER BY n.nft_address
-    """),
+            text(
+                '\n        SELECT n.nft_address,n.wallet_address,n.tx_l'
+                't,\n               a.wallet_address,a.tx_lt,a.observed'
+                '_at\n          FROM efhc_core.vip_nft_owners n\n      '
+                '    JOIN LATERAL (\n            SELECT '
+                'h.wallet_address,h.tx_lt,h.observed_at\n              '
+                'FROM efhc_core.vip_nft_owners h\n             WHERE '
+                "h.nft_address=n.nft_address AND h.source='snapshot'\n "
+                '            ORDER BY (h.observed_at<=:start) DESC,\n  '
+                '                    CASE WHEN h.observed_at<=:start '
+                'THEN h.observed_at END DESC,\n                      '
+                'h.observed_at ASC,h.tx_lt DESC\n             LIMIT 1\n'
+                '          ) a ON true\n         WHERE '
+                "n.source='snapshot' AND n.superseded_at IS NULL\n     "
+                '    ORDER BY n.nft_address\n    '
+            ),
             {"start": start},
         )
     ).all()
     events = (
         await db.execute(
-            text("""
-        SELECT nft_address,old_wallet_address,wallet_address,tx_lt,effective_at
-          FROM efhc_core.vip_nft_owners
-         WHERE source='transfer' AND effective_at<=:observed
-         ORDER BY nft_address,tx_lt
-    """),
+            text(
+                '\n        SELECT nft_address,old_wallet_address,wallet'
+                '_address,tx_lt,effective_at\n          FROM '
+                'efhc_core.vip_nft_owners\n         WHERE '
+                "source='transfer' AND effective_at<=:observed\n       "
+                '  ORDER BY nft_address,tx_lt\n    '
+            ),
             {"observed": observed_through},
         )
     ).all()
@@ -547,10 +595,13 @@ async def read_collection_event_window(
         left = max(start, anchor_at)
         prior_time = None
         if anchor_at > start:
-            # A new item can first appear in a snapshot after a recovered
+            # A new item can first appear in a snapshot after a
+            # recovered
             # transfer. Use the earliest recorded acquisition, not the
-            # observation time, after checking its chain reaches the anchor.
-            # Never infer the old owner's time before that first transfer.
+            # observation time, after checking its chain reaches the
+            # anchor.
+            # Never infer the old owner's time before that first
+            # transfer.
             before_anchor = [
                 event for event in item_events if event[3] <= anchor_lt
             ]
@@ -569,12 +620,18 @@ async def read_collection_event_window(
                         or when > anchor_at
                     ):
                         raise ValueError(
-                            "incomplete collection ownership event chain"
+                            
+                                'incomplete collection ownership event '
+                                'chain'
+                            
                         )
                     chain_owner, chain_time = new, when
                 if chain_owner != owner:
                     raise ValueError(
-                        "collection event chain does not reach snapshot anchor"
+                        
+                            'collection event chain does not reach '
+                            'snapshot anchor'
+                        
                     )
                 owner, anchor_lt = first[2], first[3]
                 left = max(start, first[4])
@@ -616,13 +673,14 @@ async def enroll_qualified_temporal_owners(
     window: Interval,
     ownership: tuple[WalletPeriod, ...],
 ) -> int:
-    """Explicitly authorized, evidence-gated prospective cutover.
-
-    Caller owns the collection transaction. No provider calls, no energy
-    writes, and no historical recalculation. Preserve existing settled
-    amounts and flag pre-anchor proven periods for separate reconciliation.
-    An empty allowlist never changes an account.
-    """
+    (
+        'Explicitly authorized, evidence-gated prospective cutover.\n\n'
+        '    Caller owns the collection transaction. No provider '
+        'calls, no energy\n    writes, and no historical '
+        'recalculation. Preserve existing settled\n    amounts and '
+        'flag pre-anchor proven periods for separate reconciliation.\n '
+        '   An empty allowlist never changes an account.\n    '
+    )
     from datetime import UTC
 
     from app.crud.temporal_energy_projection import (
@@ -639,26 +697,33 @@ async def enroll_qualified_temporal_owners(
     candidates = (
         (
             await db.execute(
-                text("""
-        SELECT u.global_id
-          FROM efhc_core.users u
-         WHERE u.global_id=ANY(CAST(:ids AS bigint[]))
-           AND u.is_active AND NOT u.is_vip
-           AND COALESCE(u.meta->>'temporal_energy_enabled','false')<>'true'
-           AND EXISTS (
-                SELECT 1 FROM efhc_core.wallet_bindings w
-                JOIN efhc_core.vip_wallet_binding_history h
-                  ON h.global_id=w.global_id AND h.wallet_address=w.wallet_address
-                JOIN efhc_core.vip_nft_owners n ON n.wallet_address=w.wallet_address
-                JOIN efhc_core.vip_periods v ON v.global_id=w.global_id
-                WHERE w.global_id=u.global_id AND w.is_active AND w.proof_verified
-                  AND w.wallet_address=ANY(CAST(:wallets AS text[]))
-                  AND h.eligible_until IS NULL AND h.eligible_from<:boundary
-                  AND n.source='snapshot' AND n.superseded_at IS NULL
-                  AND v.vip_from<:boundary AND v.vip_until>=:boundary
-           )
-         ORDER BY u.global_id FOR UPDATE OF u SKIP LOCKED
-    """),
+                text((
+                    '\n        SELECT u.global_id\n          FROM '
+                    'efhc_core.users u\n         WHERE '
+                    'u.global_id=ANY(CAST(:ids AS bigint[]))\n         '
+                    '  AND u.is_active AND NOT u.is_vip\n           '
+                    "AND COALESCE(u.meta->>'temporal_energy_enabled','f"
+                    "alse')<>'true'\n           AND EXISTS (\n         "
+                    '       SELECT 1 FROM efhc_core.wallet_bindings w\n'
+                    '                JOIN efhc_core.vip_wallet_binding_'
+                    'history h\n                  ON '
+                    'h.global_id=w.global_id AND '
+                    'h.wallet_address=w.wallet_address\n               '
+                    ' JOIN efhc_core.vip_nft_owners n ON '
+                    'n.wallet_address=w.wallet_address\n               '
+                    ' JOIN efhc_core.vip_periods v ON '
+                    'v.global_id=w.global_id\n                WHERE '
+                    'w.global_id=u.global_id AND w.is_active AND '
+                    'w.proof_verified\n                  AND '
+                    'w.wallet_address=ANY(CAST(:wallets AS text[]))\n  '
+                    '                AND h.eligible_until IS NULL AND '
+                    'h.eligible_from<:boundary\n                  AND '
+                    "n.source='snapshot' AND n.superseded_at IS NULL\n "
+                    '                 AND v.vip_from<:boundary AND '
+                    'v.vip_until>=:boundary\n           )\n         '
+                    'ORDER BY u.global_id FOR UPDATE OF u SKIP LOCKED\n'
+                    '    '
+                )),
                 {
                     "ids": sorted(allowed_ids),
                     "wallets": ending,
@@ -675,30 +740,37 @@ async def enroll_qualified_temporal_owners(
         await project_owner_generation(
             db, global_ids=[int(gid)], as_of=boundary
         )
-        # Lock the immutable prospective baseline by retaining the existing
-        # checkpoint and amount. The first financial settlement materializes
-        # these into a per-panel anchor. The legacy paths are fenced off by
+        # Lock the immutable prospective baseline by retaining the
+        # existing
+        # checkpoint and amount. The first financial settlement
+        # materializes
+        # these into a per-panel anchor. The legacy paths are fenced off
+        # by
         # the owner marker in this same transaction.
         result = await db.execute(
-            text("""
-            UPDATE efhc_core.users u
-               SET meta=COALESCE(u.meta,'{}'::jsonb) ||
-                    jsonb_build_object('temporal_energy_enabled',true,
-                        'temporal_cutover_at',CAST(:at AS timestamptz),
-                        'temporal_pre_anchor_vip_pending',EXISTS (
-                            SELECT 1 FROM efhc_core.panels p
-                            JOIN efhc_core.vip_periods v USING(global_id)
-                            WHERE p.global_id=u.global_id
-                              AND COALESCE(p.meta->>'protectively_voided','false')<>'true'
-                              AND (p.is_active OR p.is_archived)
-                              AND v.vip_from<LEAST(p.last_generated_at,p.expires_at)
-                              AND v.vip_until>p.activated_at
-                        )),
-                   updated_at=now()
-             WHERE u.global_id=:gid
-               AND COALESCE(u.meta->>'temporal_energy_enabled','false')<>'true'
-            RETURNING global_id
-        """),
+            text(
+                '\n            UPDATE efhc_core.users u\n              '
+                " SET meta=COALESCE(u.meta,'{}'::jsonb) ||\n           "
+                "         jsonb_build_object('temporal_energy_enabled',"
+                'true,\n                        '
+                "'temporal_cutover_at',CAST(:at AS timestamptz),\n     "
+                "                   'temporal_pre_anchor_vip_pending',E"
+                'XISTS (\n                            SELECT 1 FROM '
+                'efhc_core.panels p\n                            JOIN '
+                'efhc_core.vip_periods v USING(global_id)\n            '
+                '                WHERE p.global_id=u.global_id\n       '
+                '                       AND '
+                "COALESCE(p.meta->>'protectively_voided','false')<>'tru"
+                "e'\n                              AND (p.is_active OR "
+                'p.is_archived)\n                              AND '
+                'v.vip_from<LEAST(p.last_generated_at,p.expires_at)\n  '
+                '                            AND '
+                'v.vip_until>p.activated_at\n                        '
+                ')),\n                   updated_at=now()\n            '
+                ' WHERE u.global_id=:gid\n               AND '
+                "COALESCE(u.meta->>'temporal_energy_enabled','false')<>"
+                "'true'\n            RETURNING global_id\n        "
+            ),
             {"gid": int(gid), "at": boundary},
         )
         if result.scalar_one_or_none() is not None:
@@ -709,14 +781,16 @@ async def enroll_qualified_temporal_owners(
 async def enroll_base_temporal_batch(
     db: AsyncSession, *, batch_size: int
 ) -> int:
-    """One explicitly enabled, owner-locked prospective base cohort batch.
-
-    Only after a qualified collection pass, under its collection lock.
-    Legacy VIP without any active verified binding is not currently eligible.
-    Revoke that flag atomically with prospective BASE cutover; keep legacy VIP
-    with verified bindings, proven periods and direct NFT candidates excluded.
-    No inference about historic ownership; balances/checkpoints stay unchanged.
-    """
+    (
+        'One explicitly enabled, owner-locked prospective base cohort '
+        'batch.\n\n    Only after a qualified collection pass, under '
+        'its collection lock.\n    Legacy VIP without any active '
+        'verified binding is not currently eligible.\n    Revoke that '
+        'flag atomically with prospective BASE cutover; keep legacy '
+        'VIP\n    with verified bindings, proven periods and direct '
+        'NFT candidates excluded.\n    No inference about historic '
+        'ownership; balances/checkpoints stay unchanged.\n    '
+    )
     from datetime import UTC
 
     from app.crud.temporal_energy_projection import (
@@ -731,25 +805,28 @@ async def enroll_base_temporal_batch(
         int(gid)
         for gid in (
             await db.execute(
-                text("""
-        SELECT u.global_id FROM efhc_core.users u
-        WHERE u.is_active
-          AND (NOT u.is_vip OR NOT EXISTS (
-              SELECT 1 FROM efhc_core.wallet_bindings w
-              WHERE w.global_id=u.global_id AND w.is_active AND w.proof_verified
-          ))
-          AND COALESCE(u.meta->>'temporal_energy_enabled','false')<>'true'
-          AND NOT EXISTS (
-              SELECT 1 FROM efhc_core.vip_periods v WHERE v.global_id=u.global_id
-          )
-          AND NOT EXISTS (
-              SELECT 1 FROM efhc_core.wallet_bindings w
-              JOIN efhc_core.vip_nft_owners n ON n.wallet_address=w.wallet_address
-              WHERE w.global_id=u.global_id AND w.is_active AND w.proof_verified
-                AND n.source='snapshot' AND n.superseded_at IS NULL
-          )
-        ORDER BY u.is_vip DESC, u.global_id LIMIT :lim FOR UPDATE OF u SKIP LOCKED
-    """),
+                text(
+                    '\n        SELECT u.global_id FROM efhc_core.users '
+                    'u\n        WHERE u.is_active\n          AND (NOT '
+                    'u.is_vip OR NOT EXISTS (\n              SELECT 1 '
+                    'FROM efhc_core.wallet_bindings w\n              '
+                    'WHERE w.global_id=u.global_id AND w.is_active AND '
+                    'w.proof_verified\n          ))\n          AND '
+                    "COALESCE(u.meta->>'temporal_energy_enabled','false"
+                    "')<>'true'\n          AND NOT EXISTS (\n          "
+                    '    SELECT 1 FROM efhc_core.vip_periods v WHERE '
+                    'v.global_id=u.global_id\n          )\n          '
+                    'AND NOT EXISTS (\n              SELECT 1 FROM '
+                    'efhc_core.wallet_bindings w\n              JOIN '
+                    'efhc_core.vip_nft_owners n ON '
+                    'n.wallet_address=w.wallet_address\n              '
+                    'WHERE w.global_id=u.global_id AND w.is_active AND '
+                    'w.proof_verified\n                AND '
+                    "n.source='snapshot' AND n.superseded_at IS NULL\n "
+                    '         )\n        ORDER BY u.is_vip DESC, '
+                    'u.global_id LIMIT :lim FOR UPDATE OF u SKIP '
+                    'LOCKED\n    '
+                ),
                 {"lim": batch_size},
             )
         )
@@ -759,28 +836,32 @@ async def enroll_base_temporal_batch(
     if not ids:
         return 0
     boundary = datetime.now(UTC)
-    # All owners in the batch must pass the same exact balance/panel guard.
-    # A failed validation rolls the transaction back, never guesses a baseline.
+    # All owners in the batch must pass the same exact balance/panel
+    # guard.
+    # A failed validation rolls the transaction back, never guesses a
+    # baseline.
     await project_owner_generation(db, global_ids=ids, as_of=boundary)
     result = await db.execute(
-        text("""
-        UPDATE efhc_core.users u
-           SET meta=COALESCE(u.meta,'{}'::jsonb) ||
-               jsonb_build_object('temporal_energy_enabled',true,
-                   'temporal_cutover_at',CAST(:at AS timestamptz),
-                   'temporal_pre_anchor_vip_pending',true),
-               is_vip=false,
-               vip_since=CASE WHEN u.is_vip THEN NULL ELSE u.vip_since END,
-               vip_checked_at=CASE WHEN u.is_vip THEN CAST(:at AS timestamptz) ELSE u.vip_checked_at END,
-               updated_at=now()
-         WHERE u.global_id=ANY(CAST(:ids AS bigint[]))
-           AND (NOT u.is_vip OR NOT EXISTS (
-               SELECT 1 FROM efhc_core.wallet_bindings w
-               WHERE w.global_id=u.global_id AND w.is_active AND w.proof_verified
-           ))
-           AND COALESCE(u.meta->>'temporal_energy_enabled','false')<>'true'
-        RETURNING u.global_id
-    """),
+        text(
+            '\n        UPDATE efhc_core.users u\n           SET '
+            "meta=COALESCE(u.meta,'{}'::jsonb) ||\n               "
+            "jsonb_build_object('temporal_energy_enabled',true,\n      "
+            "             'temporal_cutover_at',CAST(:at AS "
+            'timestamptz),\n                   '
+            "'temporal_pre_anchor_vip_pending',true),\n               "
+            'is_vip=false,\n               vip_since=CASE WHEN '
+            'u.is_vip THEN NULL ELSE u.vip_since END,\n               '
+            'vip_checked_at=CASE WHEN u.is_vip THEN CAST(:at AS '
+            'timestamptz) ELSE u.vip_checked_at END,\n               '
+            'updated_at=now()\n         WHERE '
+            'u.global_id=ANY(CAST(:ids AS bigint[]))\n           AND '
+            '(NOT u.is_vip OR NOT EXISTS (\n               SELECT 1 '
+            'FROM efhc_core.wallet_bindings w\n               WHERE '
+            'w.global_id=u.global_id AND w.is_active AND '
+            'w.proof_verified\n           ))\n           AND '
+            "COALESCE(u.meta->>'temporal_energy_enabled','false')<>'tru"
+            "e'\n        RETURNING u.global_id\n    "
+        ),
         {"ids": ids, "at": boundary},
     )
     changed = len(result.fetchall())
@@ -794,12 +875,14 @@ async def enroll_base_temporal_batch(
 async def reconcile_unbound_vip_batch(
     db: AsyncSession, *, batch_size: int = 1000
 ) -> int:
-    """Current VIP requires at least one active verified wallet, independently of TON.
-
-    Local absence is definitive for current eligibility, not historic NFT
-    ownership. Legacy owners switch atomically to the protected temporal
-    projection; settled amounts and existing intervals are preserved.
-    """
+    (
+        'Current VIP requires at least one active verified wallet, '
+        'independently of TON.\n\n    Local absence is definitive for '
+        'current eligibility, not historic NFT\n    ownership. Legacy '
+        'owners switch atomically to the protected temporal\n    '
+        'projection; settled amounts and existing intervals are '
+        'preserved.\n    '
+    )
     from datetime import UTC
 
     from app.crud.temporal_energy_projection import (
@@ -810,17 +893,18 @@ async def reconcile_unbound_vip_batch(
         raise ValueError("invalid unbound VIP batch")
     rows = (
         await db.execute(
-            text("""
-        SELECT u.global_id,
-               COALESCE(u.meta->>'temporal_energy_enabled','false')='true' AS temporal
-        FROM efhc_core.users u
-        WHERE u.is_active AND u.is_vip
-          AND NOT EXISTS (
-              SELECT 1 FROM efhc_core.wallet_bindings w
-              WHERE w.global_id=u.global_id AND w.is_active AND w.proof_verified
-          )
-        ORDER BY u.global_id LIMIT :lim FOR UPDATE OF u SKIP LOCKED
-    """),
+            text(
+                '\n        SELECT u.global_id,\n               '
+                "COALESCE(u.meta->>'temporal_energy_enabled','false')='"
+                "true' AS temporal\n        FROM efhc_core.users u\n   "
+                '     WHERE u.is_active AND u.is_vip\n          AND '
+                'NOT EXISTS (\n              SELECT 1 FROM '
+                'efhc_core.wallet_bindings w\n              WHERE '
+                'w.global_id=u.global_id AND w.is_active AND '
+                'w.proof_verified\n          )\n        ORDER BY '
+                'u.global_id LIMIT :lim FOR UPDATE OF u SKIP LOCKED\n  '
+                '  '
+            ),
             {"lim": batch_size},
         )
     ).all()
@@ -834,23 +918,25 @@ async def reconcile_unbound_vip_batch(
             db, global_ids=legacy, as_of=boundary
         )
     result = await db.execute(
-        text("""
-        UPDATE efhc_core.users u
-           SET is_vip=false, vip_since=NULL, vip_checked_at=:at,
-               meta=CASE WHEN COALESCE(u.meta->>'temporal_energy_enabled','false')='true'
-                         THEN u.meta
-                         ELSE COALESCE(u.meta,'{}'::jsonb) ||
-                              jsonb_build_object('temporal_energy_enabled',true,
-                                  'temporal_cutover_at',CAST(:at AS timestamptz),
-                                  'temporal_pre_anchor_vip_pending',true) END,
-               updated_at=now()
-         WHERE u.global_id=ANY(CAST(:ids AS bigint[])) AND u.is_active AND u.is_vip
-           AND NOT EXISTS (
-               SELECT 1 FROM efhc_core.wallet_bindings w
-               WHERE w.global_id=u.global_id AND w.is_active AND w.proof_verified
-           )
-        RETURNING u.global_id
-    """),
+        text(
+            '\n        UPDATE efhc_core.users u\n           SET '
+            'is_vip=false, vip_since=NULL, vip_checked_at=:at,\n       '
+            "        meta=CASE WHEN COALESCE(u.meta->>'temporal_energy_"
+            "enabled','false')='true'\n                         THEN "
+            'u.meta\n                         ELSE '
+            "COALESCE(u.meta,'{}'::jsonb) ||\n                         "
+            "     jsonb_build_object('temporal_energy_enabled',true,\n "
+            '                                 '
+            "'temporal_cutover_at',CAST(:at AS timestamptz),\n         "
+            "                         'temporal_pre_anchor_vip_pending'"
+            ',true) END,\n               updated_at=now()\n         '
+            'WHERE u.global_id=ANY(CAST(:ids AS bigint[])) AND '
+            'u.is_active AND u.is_vip\n           AND NOT EXISTS (\n   '
+            '            SELECT 1 FROM efhc_core.wallet_bindings w\n   '
+            '            WHERE w.global_id=u.global_id AND w.is_active '
+            'AND w.proof_verified\n           )\n        RETURNING '
+            'u.global_id\n    '
+        ),
         {"ids": ids, "at": boundary},
     )
     return len(result.fetchall())
@@ -862,14 +948,16 @@ async def reconcile_registry_vip_status(
     global_id: int | None = None,
     batch_size: int = 1000,
 ) -> int:
-    """Current status from the local collection registry, not financial proof.
-
-    One or more active verified direct-owner wallets is sufficient. A complete
-    cached observation is required to infer non-membership for bound owners;
-    no eligible binding independently implies false. No provider calls and
-    no historical interval or balance writes. Legacy owners changing status
-    enter protected temporal accounting in the same transaction.
-    """
+    (
+        'Current status from the local collection registry, not '
+        'financial proof.\n\n    One or more active verified '
+        'direct-owner wallets is sufficient. A complete\n    cached '
+        'observation is required to infer non-membership for bound '
+        'owners;\n    no eligible binding independently implies false. '
+        'No provider calls and\n    no historical interval or balance '
+        'writes. Legacy owners changing status\n    enter protected '
+        'temporal accounting in the same transaction.\n    '
+    )
     from datetime import UTC
 
     from app.crud.temporal_energy_projection import (
@@ -881,45 +969,48 @@ async def reconcile_registry_vip_status(
     if global_id is not None:
         await db.execute(
             text(
-                "SELECT global_id FROM efhc_core.users WHERE global_id=:gid FOR UPDATE"
+                
+                    'SELECT global_id FROM efhc_core.users WHERE '
+                    'global_id=:gid FOR UPDATE'
+                
             ),
             {"gid": global_id},
         )
     rows = (
         await db.execute(
-            text("""
-        WITH direct AS MATERIALIZED (
-            SELECT DISTINCT w.global_id
-            FROM efhc_core.wallet_bindings w
-            JOIN efhc_core.vip_nft_owners n ON n.wallet_address=w.wallet_address
-            WHERE w.is_active AND w.proof_verified
-              AND n.source='snapshot' AND n.superseded_at IS NULL
-              AND (CAST(:gid AS bigint) IS NULL OR w.global_id=:gid)
-        ), ready AS (
-            SELECT EXISTS (
-                SELECT 1 FROM efhc_core.app_settings
-                WHERE key='scheduler.vip_collection.observation'
-            ) AS available
-        )
-        SELECT u.global_id, d.global_id IS NOT NULL AS target,
-               COALESCE(u.meta->>'temporal_energy_enabled','false')='true' AS temporal
-        FROM efhc_core.users u
-        LEFT JOIN direct d USING(global_id)
-        CROSS JOIN ready r
-        WHERE u.is_active
-          AND (CAST(:gid AS bigint) IS NULL OR u.global_id=:gid)
-          AND (
-              (d.global_id IS NOT NULL AND (NOT u.is_vip OR
-                  COALESCE(u.meta->>'temporal_energy_enabled','false')<>'true'))
-              OR (u.is_vip AND d.global_id IS NULL AND (
-                  r.available OR NOT EXISTS (
-                      SELECT 1 FROM efhc_core.wallet_bindings w
-                      WHERE w.global_id=u.global_id AND w.is_active AND w.proof_verified
-                  )
-              ))
-          )
-        ORDER BY u.global_id LIMIT :lim FOR UPDATE OF u SKIP LOCKED
-    """),
+            text(
+                '\n        WITH direct AS MATERIALIZED (\n            '
+                'SELECT DISTINCT w.global_id\n            FROM '
+                'efhc_core.wallet_bindings w\n            JOIN '
+                'efhc_core.vip_nft_owners n ON '
+                'n.wallet_address=w.wallet_address\n            WHERE '
+                'w.is_active AND w.proof_verified\n              AND '
+                "n.source='snapshot' AND n.superseded_at IS NULL\n     "
+                '         AND (CAST(:gid AS bigint) IS NULL OR '
+                'w.global_id=:gid)\n        ), ready AS (\n            '
+                'SELECT EXISTS (\n                SELECT 1 FROM '
+                'efhc_core.app_settings\n                WHERE '
+                "key='scheduler.vip_collection.observation'\n          "
+                '  ) AS available\n        )\n        SELECT '
+                'u.global_id, d.global_id IS NOT NULL AS target,\n     '
+                "          COALESCE(u.meta->>'temporal_energy_enabled',"
+                "'false')='true' AS temporal\n        FROM "
+                'efhc_core.users u\n        LEFT JOIN direct d '
+                'USING(global_id)\n        CROSS JOIN ready r\n        '
+                'WHERE u.is_active\n          AND (CAST(:gid AS '
+                'bigint) IS NULL OR u.global_id=:gid)\n          AND '
+                '(\n              (d.global_id IS NOT NULL AND (NOT '
+                'u.is_vip OR\n                  '
+                "COALESCE(u.meta->>'temporal_energy_enabled','false')<>"
+                "'true'))\n              OR (u.is_vip AND d.global_id "
+                'IS NULL AND (\n                  r.available OR NOT '
+                'EXISTS (\n                      SELECT 1 FROM '
+                'efhc_core.wallet_bindings w\n                      '
+                'WHERE w.global_id=u.global_id AND w.is_active AND '
+                'w.proof_verified\n                  )\n              '
+                '))\n          )\n        ORDER BY u.global_id LIMIT '
+                ':lim FOR UPDATE OF u SKIP LOCKED\n    '
+            ),
             {"gid": global_id, "lim": batch_size},
         )
     ).all()
@@ -934,23 +1025,25 @@ async def reconcile_registry_vip_status(
             db, global_ids=legacy, as_of=boundary
         )
     result = await db.execute(
-        text("""
-        UPDATE efhc_core.users u
-           SET is_vip=c.target,
-               vip_since=CASE WHEN c.target THEN COALESCE(u.vip_since,:at) ELSE NULL END,
-               vip_checked_at=:at,
-               meta=CASE WHEN COALESCE(u.meta->>'temporal_energy_enabled','false')='true'
-                         THEN u.meta
-                         ELSE COALESCE(u.meta,'{}'::jsonb) ||
-                              jsonb_build_object('temporal_energy_enabled',true,
-                                  'temporal_cutover_at',CAST(:at AS timestamptz),
-                                  'temporal_pre_anchor_vip_pending',true) END,
-               updated_at=now()
-          FROM unnest(CAST(:ids AS bigint[]),CAST(:targets AS boolean[]))
-              AS c(global_id,target)
-         WHERE u.global_id=c.global_id
-        RETURNING u.global_id
-    """),
+        text(
+            '\n        UPDATE efhc_core.users u\n           SET '
+            'is_vip=c.target,\n               vip_since=CASE WHEN '
+            'c.target THEN COALESCE(u.vip_since,:at) ELSE NULL END,\n  '
+            '             vip_checked_at=:at,\n               '
+            "meta=CASE WHEN COALESCE(u.meta->>'temporal_energy_enabled'"
+            ",'false')='true'\n                         THEN u.meta\n  "
+            "                       ELSE COALESCE(u.meta,'{}'::jsonb) "
+            '||\n                              '
+            "jsonb_build_object('temporal_energy_enabled',true,\n      "
+            "                            'temporal_cutover_at',CAST(:at"
+            ' AS timestamptz),\n                                  '
+            "'temporal_pre_anchor_vip_pending',true) END,\n            "
+            '   updated_at=now()\n          FROM unnest(CAST(:ids AS '
+            'bigint[]),CAST(:targets AS boolean[]))\n              AS '
+            'c(global_id,target)\n         WHERE '
+            'u.global_id=c.global_id\n        RETURNING u.global_id\n  '
+            '  '
+        ),
         {"ids": ids, "targets": targets, "at": boundary},
     )
     return len(result.fetchall())
@@ -964,26 +1057,33 @@ async def reconcile_late_positive_history(
     observed_through: datetime,
     late_events: list[dict[str, Any]],
 ) -> dict[str, Any]:
-    """Replay prospective evidence under collection and binding-history locks.
-
-    Correct only proven prospective generation, preserving immutable panel
-    anchors and existing exchanged totals. A negative energy residual is
-    allowed; future generation covers it. No EFHC balance/ledger rewrite.
-    """
+    (
+        'Replay prospective evidence under collection and '
+        'binding-history locks.\n\n    Correct only proven prospective '
+        'generation, preserving immutable panel\n    anchors and '
+        'existing exchanged totals. A negative energy residual is\n    '
+        'allowed; future generation covers it. No EFHC balance/ledger '
+        'rewrite.\n    '
+    )
     if not late_events or end <= start:
         raise ValueError("invalid late VIP reconciliation window")
     for event in late_events:
         if not start <= event["effective_at"] < end:
             raise ValueError(
-                "late collection event requires historical reconciliation"
+                
+                    'late collection event requires historical '
+                    'reconciliation'
+                
             )
         anchor = (
             await db.execute(
-                text("""
-            SELECT tx_lt FROM efhc_core.vip_nft_owners
-            WHERE nft_address=:item AND source='snapshot' AND observed_at<=:start
-            ORDER BY observed_at DESC,tx_lt DESC LIMIT 1
-        """),
+                text(
+                    '\n            SELECT tx_lt FROM '
+                    'efhc_core.vip_nft_owners\n            WHERE '
+                    "nft_address=:item AND source='snapshot' AND "
+                    'observed_at<=:start\n            ORDER BY '
+                    'observed_at DESC,tx_lt DESC LIMIT 1\n        '
+                ),
                 {"item": event["nft_address"], "start": start},
             )
         ).scalar_one_or_none()
@@ -1104,7 +1204,8 @@ async def reconcile_late_positive_history(
             }
         )
     # Collection lock serializes interval writers; owner lock serializes
-    # settlement; exclusive binding gate freezes eligibility until commit.
+    # settlement; exclusive binding gate freezes eligibility until
+    # commit.
     from app.crud.temporal_energy_projection import (
         reconcile_temporal_checkpoint_nocommit,
     )
@@ -1113,15 +1214,18 @@ async def reconcile_late_positive_history(
     for gid, new in changes.items():
         temporal_enabled = (
             await db.execute(
-                text("""
-            SELECT COALESCE(meta->>'temporal_energy_enabled','false')='true'
-            FROM efhc_core.users WHERE global_id=:gid FOR UPDATE NOWAIT
-        """),
+                text(
+                    "\n            SELECT COALESCE(meta->>'temporal_ene"
+                    "rgy_enabled','false')='true'\n            FROM "
+                    'efhc_core.users WHERE global_id=:gid FOR UPDATE '
+                    'NOWAIT\n        '
+                ),
                 {"gid": gid},
             )
         ).scalar_one()
         # Added VIP time can also affect an already-settled checkpoint.
-        # Legacy owners still record new periods without rewriting their baseline.
+        # Legacy owners still record new periods without rewriting their
+        # baseline.
         if temporal_enabled or gid in decreasing:
             correction_owners.append(gid)
         await db.execute(

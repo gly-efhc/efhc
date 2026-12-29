@@ -32,19 +32,18 @@ async def get_wallet_binding(
 async def list_owner_wallets(db: AsyncSession, params: dict[str, Any]):
     return await db.execute(
         text(
-            """
-                SELECT id,
-                       wallet_address,
-                       wallet_app,
-                       is_primary,
-                       is_active,
-                       proof_verified,
-                       proof_source, proof_verified_at, proof_payload_hash, tg_id,
-                       created_at
-                  FROM efhc_core.wallet_bindings
-                 WHERE global_id = :global_id
-                 ORDER BY is_primary DESC, id DESC
-                """
+            
+                '\n                SELECT id,\n                       '
+                'wallet_address,\n                       wallet_app,\n '
+                '                      is_primary,\n                   '
+                '    is_active,\n                       '
+                'proof_verified,\n                       proof_source, '
+                'proof_verified_at, proof_payload_hash, tg_id,\n       '
+                '                created_at\n                  FROM '
+                'efhc_core.wallet_bindings\n                 WHERE '
+                'global_id = :global_id\n                 ORDER BY '
+                'is_primary DESC, id DESC\n                '
+            
         ),
         params,
     )
@@ -52,11 +51,12 @@ async def list_owner_wallets(db: AsyncSession, params: dict[str, Any]):
 
 async def check_project_test_target(db: AsyncSession):
     return await db.execute(
-        text("""
-        SELECT current_setting('neon.project_id',TRUE)='noisy-lake-52210282'
-           AND current_setting('neon.branch_id',TRUE)='br-dawn-hill-bj0y46s0'
-           AND current_database()='neondb'
-    """)
+        text(
+            "\n        SELECT current_setting('neon.project_id',TRUE)='"
+            "noisy-lake-52210282'\n           AND "
+            "current_setting('neon.branch_id',TRUE)='br-dawn-hill-bj0y4"
+            "6s0'\n           AND current_database()='neondb'\n    "
+        )
     )
 
 
@@ -64,19 +64,25 @@ async def check_project_test_lease(
     db: AsyncSession, params: dict[str, Any]
 ):
     return await db.execute(
-        text("""
-        SELECT EXISTS(
-          SELECT 1 FROM efhc_core.users u
-          JOIN efhc_test.guest_leases l ON l.global_id=u.global_id
-          WHERE u.global_id=:gid AND u.is_active
-            AND u.meta->>'genesis'='true' AND u.meta->>'test_only'='true'
-            AND l.token_hash=:lease_hash AND l.expires_at>now()
-            AND NOT EXISTS(SELECT 1 FROM efhc_test.guest_slot_quarantine q WHERE q.global_id=u.global_id)
-            AND NOT EXISTS(SELECT 1 FROM efhc_core.user_identities i WHERE i.global_id=u.global_id)
-            AND NOT EXISTS(SELECT 1 FROM efhc_admin.admin_whitelist a WHERE a.global_id=u.global_id)
-            AND EXISTS(SELECT 1 FROM efhc_core.app_settings WHERE key='genesis.seed.status' AND value='COMPLETE')
-        )
-    """),
+        text(
+            '\n        SELECT EXISTS(\n          SELECT 1 FROM '
+            'efhc_core.users u\n          JOIN efhc_test.guest_leases '
+            'l ON l.global_id=u.global_id\n          WHERE '
+            'u.global_id=:gid AND u.is_active\n            AND '
+            "u.meta->>'genesis'='true' AND "
+            "u.meta->>'test_only'='true'\n            AND "
+            'l.token_hash=:lease_hash AND l.expires_at>now()\n         '
+            '   AND NOT EXISTS(SELECT 1 FROM '
+            'efhc_test.guest_slot_quarantine q WHERE '
+            'q.global_id=u.global_id)\n            AND NOT '
+            'EXISTS(SELECT 1 FROM efhc_core.user_identities i WHERE '
+            'i.global_id=u.global_id)\n            AND NOT '
+            'EXISTS(SELECT 1 FROM efhc_admin.admin_whitelist a WHERE '
+            'a.global_id=u.global_id)\n            AND EXISTS(SELECT 1 '
+            'FROM efhc_core.app_settings WHERE '
+            "key='genesis.seed.status' AND value='COMPLETE')\n        "
+            ')\n    '
+        ),
         params,
     )
 
@@ -91,11 +97,13 @@ async def lock_owner_test_wallets(
     db: AsyncSession, params: dict[str, Any]
 ):
     return await db.execute(
-        text("""
-        SELECT id,wallet_address,is_active,is_primary,proof_source,proof_verified,
-               proof_verified_at,proof_payload_hash,tg_id
-        FROM efhc_core.wallet_bindings WHERE global_id=:gid ORDER BY id FOR UPDATE
-    """),
+        text(
+            '\n        SELECT id,wallet_address,is_active,is_primary,pr'
+            'oof_source,proof_verified,\n               '
+            'proof_verified_at,proof_payload_hash,tg_id\n        FROM '
+            'efhc_core.wallet_bindings WHERE global_id=:gid ORDER BY '
+            'id FOR UPDATE\n    '
+        ),
         params,
     )
 
@@ -104,9 +112,10 @@ async def delete_project_wallet(
     db: AsyncSession, params: dict[str, Any]
 ):
     return await db.execute(
-        text("""
-            DELETE FROM efhc_core.wallet_bindings WHERE global_id=:gid AND id=:wid
-        """),
+        text(
+            '\n            DELETE FROM efhc_core.wallet_bindings WHERE '
+            'global_id=:gid AND id=:wid\n        '
+        ),
         params,
     )
 
@@ -115,20 +124,22 @@ async def clear_project_primary(
     db: AsyncSession, params: dict[str, Any]
 ):
     return await db.execute(
-        text("""
-                    UPDATE efhc_core.wallet_bindings SET is_primary=FALSE,updated_at=now()
-                    WHERE global_id=:gid AND is_primary
-                """),
+        text(
+            '\n                    UPDATE efhc_core.wallet_bindings '
+            'SET is_primary=FALSE,updated_at=now()\n                   '
+            ' WHERE global_id=:gid AND is_primary\n                '
+        ),
         params,
     )
 
 
 async def set_project_primary(db: AsyncSession, params: dict[str, Any]):
     return await db.execute(
-        text("""
-                    UPDATE efhc_core.wallet_bindings SET is_primary=TRUE,updated_at=now()
-                    WHERE global_id=:gid AND id=:wid
-                """),
+        text(
+            '\n                    UPDATE efhc_core.wallet_bindings '
+            'SET is_primary=TRUE,updated_at=now()\n                    '
+            'WHERE global_id=:gid AND id=:wid\n                '
+        ),
         params,
     )
 
@@ -137,10 +148,11 @@ async def select_project_primary(
     db: AsyncSession, params: dict[str, Any]
 ):
     return await db.execute(
-        text("""
-            UPDATE efhc_core.wallet_bindings SET is_primary=(id=:wid),updated_at=now()
-            WHERE global_id=:gid
-        """),
+        text(
+            '\n            UPDATE efhc_core.wallet_bindings SET '
+            'is_primary=(id=:wid),updated_at=now()\n            WHERE '
+            'global_id=:gid\n        '
+        ),
         params,
     )
 
@@ -421,11 +433,12 @@ async def delete_binding_connect_keys(
     db: AsyncSession, params: dict[str, Any]
 ):
     return await db.execute(
-        text("""
-            DELETE FROM efhc_core.wallet_connect_idempotency
-             WHERE global_id = :global_id
-               AND (wallet_id = :wallet_id OR wallet_address = :wallet_address)
-            """),
+        text(
+            '\n            DELETE FROM efhc_core.wallet_connect_idempot'
+            'ency\n             WHERE global_id = :global_id\n         '
+            '      AND (wallet_id = :wallet_id OR wallet_address = '
+            ':wallet_address)\n            '
+        ),
         params,
     )
 

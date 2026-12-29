@@ -1,4 +1,7 @@
-"""Derived custody stock for VIP sale; ownership truth stays in the collection registry."""
+(
+    'Derived custody stock for VIP sale; ownership truth stays in the '
+    'collection registry.'
+)
 
 from __future__ import annotations
 
@@ -25,7 +28,8 @@ CUSTODY_WALLET = (
     "0:4795616959ff5c3eac1dae7db7cc56ee55eec34c3ac90ba52f8086a40d79a0e0"
 )
 # OWNER Q1417: canonical Admin NFT #0113 is protected stock, even when
-# NFT-based Admin authentication is disabled. This never grants Admin access.
+# NFT-based Admin authentication is disabled. This never grants Admin
+# access.
 RESERVED_ADMIN_NFT_ITEM = (
     "EQDvvZCMEs5WIOrdO4r-F9NmsyEU5HyVN0uo1yfAqLG3qyLj"
 )
@@ -40,7 +44,10 @@ class VipNumberStock:
 
 
 def admin_nft_addresses() -> set[str]:
-    """Sale-only protected NFT item identities; never an RBAC authorization."""
+    (
+        'Sale-only protected NFT item identities; never an RBAC '
+        'authorization.'
+    )
     configured = {
         parse_ton_address(str(value).strip()).raw
         for value in (
@@ -95,18 +102,24 @@ def _bitset_digest(available: str, occupied: str) -> str:
 
 
 async def read_stock(db: AsyncSession) -> VipNumberStock:
-    """One read, fail closed if the exact observation or Admin set changed."""
+    (
+        'One read, fail closed if the exact observation or Admin set '
+        'changed.'
+    )
     result = await db.execute(
-        text("""
-        SELECT stock.value AS stock_value, observation.value AS observation_value,
-               available.value AS available_value, occupied.value AS occupied_value,
-               extract(epoch FROM (now() - observation.updated_at)) AS age_seconds
-          FROM efhc_core.app_settings stock
-          JOIN efhc_core.app_settings observation ON observation.key = :observation_key
-          JOIN efhc_core.app_settings available ON available.key = :available_key
-          JOIN efhc_core.app_settings occupied ON occupied.key = :occupied_key
-         WHERE stock.key = :stock_key
-    """),
+        text(
+            '\n        SELECT stock.value AS stock_value, '
+            'observation.value AS observation_value,\n               '
+            'available.value AS available_value, occupied.value AS '
+            'occupied_value,\n               extract(epoch FROM (now() '
+            '- observation.updated_at)) AS age_seconds\n          FROM '
+            'efhc_core.app_settings stock\n          JOIN '
+            'efhc_core.app_settings observation ON observation.key = '
+            ':observation_key\n          JOIN efhc_core.app_settings '
+            'available ON available.key = :available_key\n          '
+            'JOIN efhc_core.app_settings occupied ON occupied.key = '
+            ':occupied_key\n         WHERE stock.key = :stock_key\n    '
+        ),
         {
             "stock_key": STOCK_KEY,
             "observation_key": OBSERVATION_KEY,
@@ -149,7 +162,10 @@ async def read_stock(db: AsyncSession) -> VipNumberStock:
 
 
 async def read_occupied(db: AsyncSession) -> set[str]:
-    """Externally owned or protected minted numbers, not unminted numbers."""
+    (
+        'Externally owned or protected minted numbers, not unminted '
+        'numbers.'
+    )
     return (await read_stock(db)).occupied
 
 
@@ -160,12 +176,14 @@ async def publish_stock(
     stock: dict[str, str],
     occupied: set[str],
 ) -> int:
-    """Materialize new verified custody rows without changing existing rows.
-
-    Caller holds the collection observation lock, so the complete metadata
-    evidence and its observation cursor cannot diverge during publication.
-    The number advisory locks serialize first insertion with manual writes.
-    """
+    (
+        'Materialize new verified custody rows without changing '
+        'existing rows.\n\n    Caller holds the collection observation '
+        'lock, so the complete metadata\n    evidence and its '
+        'observation cursor cannot diverge during publication.\n    '
+        'The number advisory locks serialize first insertion with '
+        'manual writes.\n    '
+    )
     if (
         any(
             _NUMBER.fullmatch(number) is None
@@ -178,15 +196,16 @@ async def publish_stock(
     new_rows = 0
     if numbers:
         missing = await db.execute(
-            text("""
-            SELECT number FROM unnest(CAST(:numbers AS text[])) AS n(number)
-             WHERE NOT EXISTS (
-                SELECT 1 FROM efhc_core.shop_items item
-                 WHERE item.sku IN ('EFHC_VIP_NFT_ANY_NUMBER_' || n.number,
-                                    'EFHC_VIP_NFT_NUMBER_' || n.number)
-             )
-             ORDER BY number
-        """),
+            text(
+                '\n            SELECT number FROM unnest(CAST(:numbers '
+                'AS text[])) AS n(number)\n             WHERE NOT '
+                'EXISTS (\n                SELECT 1 FROM '
+                'efhc_core.shop_items item\n                 WHERE '
+                "item.sku IN ('EFHC_VIP_NFT_ANY_NUMBER_' || n.number,\n"
+                '                                    '
+                "'EFHC_VIP_NFT_NUMBER_' || n.number)\n             )\n "
+                '            ORDER BY number\n        '
+            ),
             {"numbers": numbers},
         )
         missing_numbers = list(missing.scalars())
@@ -194,34 +213,41 @@ async def publish_stock(
             await lock_number(db, number)
         if missing_numbers:
             inserted = await db.execute(
-                text("""
-                WITH parent AS (
-                    SELECT sku FROM efhc_core.shop_items
-                     WHERE sku IN ('EFHC_VIP_NFT_ANY', 'EFHC_VIP_NFT')
-                       AND extra->>'item_type' = 'NFT_VIP'
-                     ORDER BY (sku = 'EFHC_VIP_NFT_ANY') DESC
-                     LIMIT 1
-                )
-                INSERT INTO efhc_core.shop_items
-                    (sku, title, description, quantity_efhc, is_active, extra,
-                     created_at, updated_at)
-                SELECT parent.sku || '_NUMBER_' || n.number,
-                       'EFHC VIP NFT #' || n.number,
-                       'Четырёхзначный номер EFHC VIP NFT.', NULL, TRUE,
-                       jsonb_build_object('item_type', 'NFT_VIP_NUMBER',
-                           'status', 'live', 'category', 'vip_number',
-                           'badge', n.number, 'action_mode', 'checkout',
-                           'delivery_mode', 'manual', 'pay_currencies', '[]'::jsonb,
-                           'sort_order', 2100 + CAST(n.number AS integer)),
-                       now(), now()
-                  FROM parent CROSS JOIN unnest(CAST(:numbers AS text[])) AS n(number)
-                 WHERE NOT EXISTS (
-                    SELECT 1 FROM efhc_core.shop_items item
-                     WHERE item.sku IN ('EFHC_VIP_NFT_ANY_NUMBER_' || n.number,
-                                        'EFHC_VIP_NFT_NUMBER_' || n.number)
-                 )
-                ON CONFLICT (sku) DO NOTHING RETURNING sku
-            """),
+                text(
+                    '\n                WITH parent AS (\n              '
+                    '      SELECT sku FROM efhc_core.shop_items\n      '
+                    "               WHERE sku IN ('EFHC_VIP_NFT_ANY', "
+                    "'EFHC_VIP_NFT')\n                       AND "
+                    "extra->>'item_type' = 'NFT_VIP'\n                 "
+                    "    ORDER BY (sku = 'EFHC_VIP_NFT_ANY') DESC\n    "
+                    '                 LIMIT 1\n                )\n     '
+                    '           INSERT INTO efhc_core.shop_items\n     '
+                    '               (sku, title, description, '
+                    'quantity_efhc, is_active, extra,\n                '
+                    '     created_at, updated_at)\n                '
+                    "SELECT parent.sku || '_NUMBER_' || n.number,\n    "
+                    "                   'EFHC VIP NFT #' || n.number,\n"
+                    "                       'Четырёхзначный номер EFHC "
+                    "VIP NFT.', NULL, TRUE,\n                       "
+                    "jsonb_build_object('item_type', "
+                    "'NFT_VIP_NUMBER',\n                           "
+                    "'status', 'live', 'category', 'vip_number',\n     "
+                    "                      'badge', n.number, "
+                    "'action_mode', 'checkout',\n                      "
+                    "     'delivery_mode', 'manual', 'pay_currencies', "
+                    "'[]'::jsonb,\n                           "
+                    "'sort_order', 2100 + CAST(n.number AS integer)),\n"
+                    '                       now(), now()\n             '
+                    '     FROM parent CROSS JOIN unnest(CAST(:numbers '
+                    'AS text[])) AS n(number)\n                 WHERE '
+                    'NOT EXISTS (\n                    SELECT 1 FROM '
+                    'efhc_core.shop_items item\n                     '
+                    "WHERE item.sku IN ('EFHC_VIP_NFT_ANY_NUMBER_' || "
+                    'n.number,\n                                       '
+                    " 'EFHC_VIP_NFT_NUMBER_' || n.number)\n            "
+                    '     )\n                ON CONFLICT (sku) DO '
+                    'NOTHING RETURNING sku\n            '
+                ),
                 {"numbers": missing_numbers},
             )
             new_rows = len(inserted.fetchall())
@@ -236,12 +262,14 @@ async def publish_stock(
     available_bits = _encode_numbers(set(stock))
     occupied_bits = _encode_numbers(occupied)
     await db.execute(
-        text("""
-        INSERT INTO efhc_core.app_settings (key, value)
-        VALUES (:available_key, :available_value), (:occupied_key, :occupied_value)
-        ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()
-          WHERE app_settings.value IS DISTINCT FROM EXCLUDED.value
-    """),
+        text(
+            '\n        INSERT INTO efhc_core.app_settings (key, '
+            'value)\n        VALUES (:available_key, '
+            ':available_value), (:occupied_key, :occupied_value)\n     '
+            '   ON CONFLICT (key) DO UPDATE SET value = '
+            'EXCLUDED.value, updated_at = now()\n          WHERE '
+            'app_settings.value IS DISTINCT FROM EXCLUDED.value\n    '
+        ),
         {
             "available_key": AVAILABLE_KEY,
             "available_value": available_bits,
@@ -250,11 +278,12 @@ async def publish_stock(
         },
     )
     await db.execute(
-        text("""
-        INSERT INTO efhc_core.app_settings (key, value)
-        VALUES (:key, :value)
-        ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()
-    """),
+        text(
+            '\n        INSERT INTO efhc_core.app_settings (key, '
+            'value)\n        VALUES (:key, :value)\n        ON '
+            'CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, '
+            'updated_at = now()\n    '
+        ),
         {
             "key": STOCK_KEY,
             "value": json.dumps(
