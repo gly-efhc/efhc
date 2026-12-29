@@ -30,8 +30,12 @@ class ApplicationClock:
     def now_utc(self) -> datetime:
         """Вернуть UTC, растущий только вместе с monotonic clock процесса."""
 
-        elapsed_ns = max(0, time.monotonic_ns() - self._anchor_monotonic_ns)
-        candidate = self._anchor_utc + timedelta(microseconds=elapsed_ns // 1_000)
+        elapsed_ns = max(
+            0, time.monotonic_ns() - self._anchor_monotonic_ns
+        )
+        candidate = self._anchor_utc + timedelta(
+            microseconds=elapsed_ns // 1_000
+        )
         with self._lock:
             if candidate < self._last_utc:
                 return self._last_utc
