@@ -1021,7 +1021,7 @@ try {
     assert.equal(info.registered,true);
     assert.equal(info.scope,base);
     assert.deepEqual(info.missing,[],"all application pages and non-on-demand resources must be available offline");
-    for (const route of ["/panels/portfolio/index.html","/admin/index.html","/browser-shop/index.html"]) {
+    for (const route of ["/panels/portfolio/index.html","/admin/index.html","/shop/index.html"]) {
       assert.ok(info.cachedPaths.some(path=>path.endsWith(route)),"Offline page missing: "+route);
     }
     assert.ok(info.cachedPaths.some(path=>path.includes("/_next/static/")));
@@ -1500,7 +1500,7 @@ try {
     await page.reload({waitUntil:"domcontentloaded",timeout:30000});
     await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller),null,{timeout:15000});
     await context.setOffline(true);
-    for(const route of ["","panels/portfolio/","faq/","hub/","admin/","browser-shop/"]){
+    for(const route of ["","panels/portfolio/","faq/","hub/","admin/","shop/"]){
       await page.goto(base+route,{waitUntil:"domcontentloaded",timeout:25000});
       const rendered = await page.evaluate(() => ({
         title:document.title,
@@ -2455,12 +2455,12 @@ try {
       await isolated.route("**/*", route => new URL(route.request().url()).origin === origin
         ? route.continue() : route.abort());
       const page=await isolated.newPage();
-      await page.goto(base+"browser-shop/?method=EFHC",{waitUntil:"domcontentloaded"});
+      await page.goto(base+"shop/?method=EFHC",{waitUntil:"domcontentloaded"});
       const language=page.locator(".efhc-shop-site_language-picker button[aria-haspopup='listbox']");
       await language.click();
       await page.getByRole("option",{name:"Русский",exact:true}).click();
       await page.getByRole("tab",{name:"Профиль",exact:true}).waitFor({state:"visible"});
-      assert.equal(await page.locator(".efhc-shop-site_header a:is([href$='/browser-shop/profile/'],[href$='/browser-shop/profile'])").count(),0);
+      assert.equal(await page.locator(".efhc-shop-site_header a:is([href$='/shop/profile/'],[href$='/shop/profile'])").count(),0);
       const currency=page.getByRole("combobox",{name:"Валюта магазина",exact:true});
       const waitCurrency=async(expected,stage)=>{
         try {
@@ -2511,7 +2511,7 @@ try {
       }
       assert.equal(await page.locator("#top.efhc-shop-site").count(),1);
       await page.getByRole("tab",{name:"Профиль",exact:true}).click();
-      await page.waitForURL(url => /\/browser-shop\/profile\/?$/.test(url.pathname));
+      await page.waitForURL(url => /\/shop\/profile\/?$/.test(url.pathname));
       await page.locator("#profileTitle").waitFor({state:"visible"});
       await page.locator("#ordersTitle").waitFor({state:"visible"});
       assert.equal(await page.getByRole("tab",{name:"Мои заказы",exact:true}).count(),0,"Orders are inline, not another navigation tab");
@@ -2521,23 +2521,23 @@ try {
       await waitCurrency("USDT","Profile navigation");
       assert.equal(await currency.inputValue(),"USDT","Explicit choice survives opening Profile");
       await page.getByRole("tab",{name:"Магазин",exact:true}).click();
-      await page.waitForURL(url => /\/browser-shop\/?$/.test(url.pathname));
+      await page.waitForURL(url => /\/shop\/?$/.test(url.pathname));
       await waitCurrency("USDT","return to Shop");
       await page.reload({waitUntil:"domcontentloaded"});
       await waitCurrency("USDT","reload");
       await page.getByRole("tab",{name:"Профиль",exact:true}).click();
-      await page.waitForURL(url => /\/browser-shop\/profile\/?$/.test(url.pathname));
+      await page.waitForURL(url => /\/shop\/profile\/?$/.test(url.pathname));
       await page.locator("#profileTitle").waitFor({state:"visible"});
       await page.locator("#ordersTitle").waitFor({state:"visible"});
       // Checkout metadata may be restored asynchronously after navigation.
       // Prove both the canonical route and the preserved Next history entry.
       await page.waitForFunction(() => new URLSearchParams(location.search).has("method"));
-      assert.match(new URL(page.url()).pathname,/\/browser-shop\/profile\/?$/);
+      assert.match(new URL(page.url()).pathname,/\/shop\/profile\/?$/);
       assert.equal(await page.evaluate(() => history.state?.__N), true,
         "Checkout URL cleanup must preserve Next router history metadata");
       assert.equal(new URL(page.url()).searchParams.has("token"),false);
       assert.equal(await page.getByRole("tab",{name:"Профиль",exact:true}).getAttribute("aria-selected"),"true");
-      await page.goto(base+"browser-shop/orders/",{waitUntil:"domcontentloaded"});
+      await page.goto(base+"shop/orders/",{waitUntil:"domcontentloaded"});
       await page.locator("#profileTitle").waitFor({state:"visible"});
       await page.locator("#ordersTitle").waitFor({state:"visible"});
       assert.equal(await page.getByRole("tab",{name:"Мои заказы",exact:true}).count(),0,"Legacy Orders bookmark renders the same unified profile");
@@ -2656,7 +2656,7 @@ try {
         return u.origin===origin ? route.continue() : route.abort();
       });
       const page=await isolated.newPage();
-      await page.goto(base+"browser-shop/#token="+handoff,{waitUntil:"domcontentloaded"});
+      await page.goto(base+"shop/#token="+handoff,{waitUntil:"domcontentloaded"});
       const product=page.locator('button[data-browser-shop-package-slot="10"]');
       const modal=page.locator(".efhc-shop-checkout-modal");
       const anyVip=page.locator('[data-shop-vip-buy="any"]');

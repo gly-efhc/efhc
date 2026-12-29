@@ -30,6 +30,9 @@
     "/ranks",
     "/referrals/my",
     "/referrals",
+    "/shop/orders",
+    "/shop/profile",
+    "/shop",
     "/tasks",
     "/web-profile",
     "/withdraw"

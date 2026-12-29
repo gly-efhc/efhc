@@ -3,7 +3,7 @@ import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 const languages=["ru","en","uk","de","fr","es","it","tr","pl","da","hi","id","sw","pt","ko","ja","vi","ms","th","fil","nl"];
-const routes=["","ads/","browser-shop/","browser-shop/orders/","browser-shop/profile/","exchange/","faq/","hub/","panels/","panels/portfolio/","ranks/","referrals/","referrals/active/","referrals/inactive/","referrals/my/","support/","tasks/","web-profile/","withdraw/"];
+const routes=["","ads/","shop/","shop/orders/","shop/profile/","exchange/","faq/","hub/","panels/","panels/portfolio/","ranks/","referrals/","referrals/active/","referrals/inactive/","referrals/my/","support/","tasks/","web-profile/","withdraw/"];
 const normalize=value=>String(value).replace(/\s+/gu," ").trim();
 
 async function measure({known,viewport,progressPrefix}) {
@@ -68,7 +68,7 @@ export async function runLocalizedLabelAudit({browser,base,root,artifactDir}) {
   // Optional broad inventory. The mandatory regression touches only the
   // surfaces this change protects, and never a remote browser or account.
   const full=process.env.EFHC_LOCALIZED_LABEL_AUDIT==="1";
-  const targetRoutes=full ? routes : ["","browser-shop/","ranks/","referrals/","web-profile/"];
+  const targetRoutes=full ? routes : ["","shop/","ranks/","referrals/","web-profile/"];
   const localeDictionaries=Object.fromEntries(await Promise.all(languages.map(async l=>
     [l,JSON.parse(await readFile(path.join(root,"locale",l+".json"),"utf8"))])));
   const baseOrigin=new URL(base).origin;
@@ -144,7 +144,7 @@ export async function runLocalizedLabelAudit({browser,base,root,artifactDir}) {
        (route===""&&walletLangs.has(lang)&&keys.includes("wallet.title")) ||
        (route===""&&unitLangs.has(lang)&&keys.includes("energy.kwh_suffix_spaced")) ||
        (route===""&&["vi","th","fr"].includes(lang)&&keys.includes("energy.panels_owned")) ||
-       (route==="browser-shop/"&&lang==="id"&&keys.includes("profile.lang.id")) ||
+       (route==="shop/"&&lang==="id"&&keys.includes("profile.lang.id")) ||
        (route==="web-profile/"&&lang==="th"&&keys.includes("profile.page_title"));
   });
   assert.deepEqual(remaining,[],"Previously clipped translation still loses visible text");

@@ -280,7 +280,7 @@ test('OWNER square preset is optional on all palettes and CT02 restores the inde
  assert.equal(registry.squarePageGroup('/referrals/inactive'),'RI');
  assert.equal(registry.squarePageGroup('/support'),'SU');
  assert.equal(registry.squarePageGroup('/admin'),undefined);
- assert.equal(registry.squarePageGroup('/browser-shop'),undefined);
+ assert.equal(registry.squarePageGroup('/shop'),undefined);
 });
 
 

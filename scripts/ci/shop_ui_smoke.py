@@ -28,7 +28,7 @@ def run_case(browser, label, width, height, mobile=False):
  native_owner_change=mobile
  native_owner="8000007353"
  guest_token="synthetic-native-guest-token-"+("a"*32)
- report={'viewport':f'{width}x{height}','route':'/efhc/browser-shop/','synthetic':True}
+ report={'viewport':f'{width}x{height}','route':'/efhc/shop/','synthetic':True}
  context=browser.new_context(viewport={'width':width,'height':height},is_mobile=mobile,has_touch=mobile,service_workers='block')
  try:
   if native_owner_change:
@@ -92,7 +92,7 @@ def run_case(browser, label, width, height, mobile=False):
    return r.abort()
   context.route('**/*',route)
   page=context.new_page();page.on('pageerror',lambda e:errors.append(str(e)))
-  response=page.goto(origin+'/efhc/browser-shop/#token='+handoff,wait_until='domcontentloaded')
+  response=page.goto(origin+'/efhc/shop/#token='+handoff,wait_until='domcontentloaded')
   assert response.status==200
   report['final_url']=page.url
   anyvip=page.locator('[data-shop-vip-buy="any"]');anyvip.wait_for(state='visible',timeout=25000)

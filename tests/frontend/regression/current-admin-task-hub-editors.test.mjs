@@ -66,6 +66,9 @@ test("Hub link cards keep position and visibility while their shared modal is op
   const page = read("frontend/src/features/admin/AdminHubPage.tsx");
   const colors = read("frontend/src/styles/admin-active-palette.css");
   const geometry = read("frontend/src/styles/admin-primitives.css");
+  assert.match(page, /<AdminPage title="Центр ссылок HUB"/);
+  assert.match(page, /title="Центр ссылок HUB"/);
+  assert.match(page, /efhc_buy: "Shop"/);
   assert.match(page, /data-admin-hub-link-card="true"/);
   assert.match(page, /moveToPosition\(item, Number\(event.target.value\)\)/);
   assert.match(page, /void toggleVisibility\(item\)/);

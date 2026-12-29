@@ -461,7 +461,7 @@ export function InterfaceCustomizationProvider(
   // Mirror the active USER state, then restore the previous document state on
   // route changes/unmount so Shop and frozen Admin do not inherit USER chroma.
   useEffect(() => {
-    if (router.pathname.startsWith("/admin") || router.pathname.startsWith("/browser-shop")) return;
+    if (router.pathname.startsWith("/admin") || router.pathname === "/shop" || router.pathname.startsWith("/shop/") || router.pathname.startsWith("/browser-shop")) return;
     const root = document.documentElement;
     const group = squarePageGroup(router.pathname);
     const attributes: Record<string, string> = {

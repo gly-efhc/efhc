@@ -26,7 +26,7 @@ type HubMutationMode = "create" | "edit" | null;
 
 const EMPTY_FORM: HubForm = { title: "", url: "" };
 const FIXED_HUB_TITLES: Record<string, string> = {
-  efhc_buy: "Магазин", vip_getgems: "EFHC VIP NFT",
+  efhc_buy: "Shop", vip_getgems: "EFHC VIP NFT",
   efhc_ceo: "CEO EFHC", efhc_admin: "Админ",
 };
 const isFixedHub = (item: AdminHubLink) => Object.prototype.hasOwnProperty.call(FIXED_HUB_TITLES, item.code);
@@ -226,7 +226,7 @@ export default function AdminHubPage() {
   }
 
   return (
-    <AdminPage title={t("admin.hub")} compactNavigation backHref="/admin" onRefresh={() => load()} refreshBusy={loading || busy}>
+    <AdminPage title="Центр ссылок HUB" compactNavigation backHref="/admin" onRefresh={() => load()} refreshBusy={loading || busy}>
       <div
         className="space-y-4"
         data-admin-hub-surface="shop-style-list-modal-v252"
@@ -235,7 +235,7 @@ export default function AdminHubPage() {
         data-admin-hub-empty-slots="forbidden"
       >
         <AdminSectionCard
-          title="Центр ссылок"
+          title="Центр ссылок HUB"
           actions={(
             <Button onClick={openCreate} disabled={busy || loading}>
               + Добавить ссылку

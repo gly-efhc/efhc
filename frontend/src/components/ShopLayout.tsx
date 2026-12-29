@@ -82,12 +82,12 @@ export function ShopLayout(
   const { avatar } = useAvatarPreference();
   const avatarUrl = avatar.kind === "image" ? avatar.src : null;
   const mainBalance = props.snapshot?.profile?.main_balance || "0";
-  const canonicalPath = ["/browser-shop", "/browser-shop/orders", "/browser-shop/profile"].includes(router.pathname)
+  const canonicalPath = ["/shop", "/shop/orders", "/shop/profile"].includes(router.pathname)
     ? router.pathname
-    : "/browser-shop";
-  const canonicalTitle = router.pathname === "/browser-shop/orders"
+    : "/shop";
+  const canonicalTitle = router.pathname === "/shop/orders"
     ? t("portal.browser_shop.nav_orders")
-    : router.pathname === "/browser-shop/profile"
+    : router.pathname === "/shop/profile"
       ? t("portal.browser_shop.nav_profile")
       : t("portal.browser_shop.storefront_title");
 
@@ -144,7 +144,7 @@ export function ShopLayout(
           <link rel="stylesheet" href={`${router.basePath}/browser-shop-light.css`} />
           <title>{canonicalTitle}</title>
           <meta name="description" content={t("portal.browser_shop.subtitle")} />
-          <link rel="canonical" href={`https://efhc.app${canonicalPath}`} />
+          <link rel="canonical" href={`${router.basePath}${canonicalPath}/`} />
         </Head>
 
         <header className="efhc-shop-site_header">
@@ -153,8 +153,8 @@ export function ShopLayout(
               <img src="/assets/efhc/efhc_coin_64.png" alt="" />
               <span><strong>EFHC</strong><small>Energy For Humanity</small></span>
             </Link>
-            <nav className="efhc-shop-site_nav" aria-label={t("portal.browser_shop.storefront_title")} data-shop-quick-nav={canonicalPath === "/browser-shop" ? "visible" : "hidden"}>
-              {canonicalPath === "/browser-shop" ? <>
+            <nav className="efhc-shop-site_nav" aria-label={t("portal.browser_shop.storefront_title")} data-shop-quick-nav={canonicalPath === "/shop" ? "visible" : "hidden"}>
+              {canonicalPath === "/shop" ? <>
                 <a href="#packages">{t("portal.browser_shop.ready_packages_title")}</a>
                 <a href="#vip">VIP NFT</a>
               </> : null}

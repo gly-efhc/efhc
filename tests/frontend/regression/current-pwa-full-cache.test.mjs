@@ -74,7 +74,7 @@ test("Complete compiled export is precached, stable on repeated builds and verif
   put("index.html", '<html><script id="__NEXT_DATA__"></script><script src="/efhc/_next/static/main.js"></script></html>');
   put("panels/index.html", "<html>panels shell</html>");
   put("admin/users/index.html", "<html>admin shell without user data</html>");
-  put("browser-shop/index.html", "<html>shop shell</html>");
+  put("shop/index.html", "<html>shop shell</html>");
   put("_next/static/main.js", "globalThis.__EFHC_TEST_SHELL__=true;");
   put("_next/static/main.css", "body { color: white; }");
   put("public-runtime-config.js", "window.__EFHC_PUBLIC_CONFIG__={};");
@@ -89,7 +89,7 @@ test("Complete compiled export is precached, stable on repeated builds and verif
   assert.ok(config.precache_critical.includes("/efhc/_next/static/main.js"));
   assert.ok(config.precache_critical.includes("/efhc/panels/index.html"));
   assert.ok(config.precache_critical.includes("/efhc/admin/users/index.html"));
-  assert.ok(config.precache_critical.includes("/efhc/browser-shop/index.html"));
+  assert.ok(config.precache_critical.includes("/efhc/shop/index.html"));
   assert.deepEqual(config.precache.filter(url => /\.(?:html|js|css)$/.test(url)
     && !config.precache_critical.includes(url)), [],
     "Every route HTML/JS/CSS must be atomic, not deferred after activation");
@@ -99,7 +99,7 @@ test("Complete compiled export is precached, stable on repeated builds and verif
   assert.deepEqual([...critical, ...deferred].sort(), [...config.precache].sort());
   assert.ok([...critical].every(value => !deferred.has(value)));
   assert.match(readFileSync(path.join(root,"index.html"),"utf8"), new RegExp(`efhc-build-id" content="${config.build_id}"`));
-  for (const route of ["index.html", "panels/index.html", "admin/users/index.html", "browser-shop/index.html"]) {
+  for (const route of ["index.html", "panels/index.html", "admin/users/index.html", "shop/index.html"]) {
     assert.ok(config.precache.includes("/efhc/" + route), "Missing cached page: " + route);
   }
   assert.ok(config.precache.includes("/efhc/_next/static/main.js"));

@@ -1,3 +1,4 @@
+import { publicRecipientAddress } from "../lib/ton/publicRecipientAddress";
 import { fitMetricLabel } from "../components/ui/fitMetricLabel";
 import { fitPortfolioText } from "../components/ui/fitPortfolioText";
 import { LoadingIndicator } from "../components/ui/LoadingIndicator";
@@ -35,11 +36,6 @@ function formatDate(value: string, locale: string): string {
   const parsed = new Date(value);
   if (Number.isNaN(parsed.getTime())) return value;
   return parsed.toLocaleString(locale);
-}
-
-function maskWallet(addr: string): string {
-  if (addr.length < 14) return addr;
-  return `${addr.slice(0, 6)}…${addr.slice(-6)}`;
 }
 
 function isValidD8(raw: string): boolean {
@@ -330,8 +326,8 @@ export default function WithdrawPage(props: {
           </div>
           <div className="efhc-withdraw-summary-row">
             <span ref={fitMetricLabel} className="efhc-withdraw-summary-label">{t("wallet.primary_wallet")}</span>
-            <strong className="efhc-withdraw-summary-value">
-              {primaryWallet ? maskWallet(primaryWallet.wallet_address) : !globalId || walletBindingReady ? t("withdraw.not_connected") : t(walletsMe.isError ? "wallet.error_body" : "wallet.loading_wallets_body")}
+            <strong className="efhc-withdraw-summary-value" style={{ whiteSpace: "normal", overflowWrap: "anywhere" }}>
+              {primaryWallet ? publicRecipientAddress(primaryWallet.wallet_address) || "—" : !globalId || walletBindingReady ? t("withdraw.not_connected") : t(walletsMe.isError ? "wallet.error_body" : "wallet.loading_wallets_body")}
             </strong>
           </div>
         </div>

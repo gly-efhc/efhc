@@ -82,7 +82,7 @@ test("legacy progress and route compatibility remain read-only",()=>{
   before("withdraw","history");
   before("ranks","faqHelp");
   const path=read("frontend/src/features/tutorial/tutorial-route.ts");
-  assert.match(path,/shop:\{path:"\/browser-shop"/);
+  assert.match(path,/shop:\{path:"\/shop"/);
   assert.match(path,/wallet:\{path:"\/web-profile",section:"wallet"/);
   assert.match(path,/deposit:\{selector:'\[data-action="Deposit"\]'/);
   assert.doesNotMatch(path,/https?:\/\//);

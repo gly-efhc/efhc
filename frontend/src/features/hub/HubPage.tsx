@@ -19,7 +19,7 @@ function directShopUrl(link: HubPublicLink): string | null {
   try {
     const url = new URL(link.url);
     return url.protocol === "https:" && !url.username && !url.password && !url.search && !url.hash
-      && /^(?:\/efhc)?\/browser-shop\/?$/.test(url.pathname) ? url.href : null;
+      && /^(?:\/efhc)?\/(?:shop|browser-shop)\/?$/.test(url.pathname) ? url.href : null;
   } catch {
     return null;
   }

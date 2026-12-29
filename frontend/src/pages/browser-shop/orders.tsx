@@ -1,5 +1,2 @@
-import BrowserShopPage from "../../features/browser-shop/BrowserShopPage";
-
-export default function BrowserShopOrdersPage() {
-  return <BrowserShopPage view="orders" />;
-}
+import LegacyShopRedirect from "../../features/browser-shop/LegacyShopRedirect";
+export default function LegacyShopOrdersPage() { return <LegacyShopRedirect destination="/shop/orders" />; }

@@ -862,7 +862,7 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
     if (orderId !== null && orderId !== undefined) {
       setConfirmedOrderId(String(orderId));
       // Confirmed purchases open the Profile with its inline order journal.
-      if (router.pathname !== "/browser-shop/profile" && router.pathname !== "/browser-shop/orders") void router.push("/browser-shop/profile");
+      if (router.pathname !== "/shop/profile" && router.pathname !== "/shop/orders") void router.push("/shop/profile");
     }
   }, [activeStatus?.flow_truth?.order_id, router, state]);
   useEffect(() => {
@@ -1153,7 +1153,7 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
   function openWebProfile() {
     rememberCheckout(token, selectedSku, globalMethod);
     rememberCurrencyReturn(globalMethod);
-    const returnTo = typeof window === "undefined" ? "/browser-shop" : window.location.pathname + window.location.search;
+    const returnTo = typeof window === "undefined" ? "/shop" : window.location.pathname + window.location.search;
     void router.push(`/web-profile?return_to=${encodeURIComponent(returnTo)}`);
   }
   async function linkWebAccount(selection?: CheckoutSelection) {
@@ -1183,7 +1183,7 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
     catch { setLocalError(t("portal.browser_shop.order_id_copy_failed")); }
   }
   function navigateShopPage(page: "shop" | "profile") {
-    const path = page === "profile" ? "/browser-shop/profile" : "/browser-shop";
+    const path = page === "profile" ? "/shop/profile" : "/shop";
     rememberCheckout(token, selectedSku, globalMethod);
     void router.push(path);
   }
@@ -1553,7 +1553,7 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
         if (selection.vipNumber && (!attempt || selection.item.sku === attempt.sku)) setReservedVipNumber(selection.vipNumber);
         setCheckout(null);
         // Show the confirmed order in the unified Profile journal.
-        void router.push("/browser-shop/profile");
+        void router.push("/shop/profile");
         return true;
       };
       const recover = async (attempt: InternalPurchaseAttempt) => {
@@ -2025,7 +2025,7 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
       data-browser-shop-ttl={ttl || "none"} data-wallet-transaction={walletTxPhase} data-tonconnect-transaction={walletTxPhase}
       data-browser-shop-no-bottom-menu="true" data-browser-shop-readiness={readinessState || "unknown"}
       data-browser-shop-resume-intent={resumeIntent ? "true" : "false"} data-browser-shop-canonical-center={canonicalCenter}
-      data-browser-shop-public-route={view === "orders" ? "/browser-shop/orders" : activeTab === "profile" ? "/browser-shop/profile" : "/browser-shop"} data-browser-shop-renderer="canonical-production-external"
+      data-browser-shop-public-route={view === "orders" ? "/shop/orders" : activeTab === "profile" ? "/shop/profile" : "/shop"} data-browser-shop-renderer="canonical-production-external"
       data-browser-shop-vps-surface="separate-document-same-host" data-browser-shop-fixed-packages="10-50-100-150-200-250-300-350-500-750-1000-1500-2000-2500-3000" data-browser-shop-package-model="15-fixed-plus-exchange-plus-vip-17-total"
       data-browser-shop-vip-number-model="four-digit-sku-0001-9999-0000-display-only"
       data-browser-shop-vip-price-model="six-admin-prices-two-sku-tiers"

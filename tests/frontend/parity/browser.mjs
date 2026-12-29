@@ -85,10 +85,10 @@ try{
   assert.match(actual.text,/^\d+\.\d{8}$/);
   assert.ok(actual.left>=actual.boxLeft-1&&actual.right<=actual.boxRight+1,JSON.stringify(actual));
  });
- for(const route of ['panels','exchange','tasks','referrals','ranks','hub','faq','web-profile','browser-shop','admin'])await check(`route ${route}`,async()=>{
+ for(const route of ['panels','exchange','tasks','referrals','ranks','hub','faq','web-profile','shop','admin'])await check(`route ${route}`,async()=>{
   await page.goto(base+route+'/');
   await page.waitForFunction(()=>!!document.querySelector('.efhc-independent-shell,.efhc-browser-shop-landing'));
-  if(route==='admin'||route==='browser-shop'){
+  if(route==='admin'||route==='shop'){
    await page.waitForTimeout(150);
    assert.equal(await page.evaluate(()=>document.documentElement.dataset.colorThemeId),undefined,'USER token owner leaked into independent renderer');
   }else{
