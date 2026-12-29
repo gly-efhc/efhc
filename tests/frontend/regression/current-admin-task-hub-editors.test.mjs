@@ -4,13 +4,13 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { execFileSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
-import { stripTypeScriptTypes } from "node:module";
+import { compileTestSnippet } from "../helpers/test-compiler.mjs";
 import { runInNewContext } from "node:vm";
 import { test } from "node:test";
 const read = path => readFileSync(new URL("../../../" + path, import.meta.url), "utf8");
 const templates = read("frontend/src/lib/tasks/templates.ts");
 const { adminTaskTemplateForRecord, publicTaskTemplate } = runInNewContext(
-  stripTypeScriptTypes(templates.replace(/^export /gm, "")) + "\n({ adminTaskTemplateForRecord, publicTaskTemplate });",
+  compileTestSnippet(templates.replace(/^export /gm, "")) + "\n({ adminTaskTemplateForRecord, publicTaskTemplate });",
 );
 test("only the five exact legacy tasks recover their canonical form, with safe partial editing in the shared modal", () => {
   const canonical = [
@@ -38,7 +38,7 @@ test("only the five exact legacy tasks recover their canonical form, with safe p
   assert.match(patch, /const meta: Record<string, unknown> = \{ \.\.\.existing \}/);
   assert.match(editor, /return "efhc-input"/);
   const providerFunction = name => {const match=editor.match(new RegExp("function "+name+"\\([\\s\\S]*?\\n}"));assert.ok(match,name);return match[0];};
-  const {taskProviderOptions}=runInNewContext(stripTypeScriptTypes([providerFunction("providerLabel"),providerFunction("taskProviderOptions")].join("\n"))+"\n({taskProviderOptions});");
+  const {taskProviderOptions}=runInNewContext(compileTestSnippet([providerFunction("providerLabel"),providerFunction("taskProviderOptions")].join("\n"))+"\n({taskProviderOptions});");
   const registry=read("backend/app/services/ads/provider_registry.py");
   const approved=[...registry.match(/TON_PROVIDER_CODES:[\s\S]*?= \(([\s\S]*?)\)/)[1].matchAll(/"([a-z]+)"/g)].map(m=>m[1]);
   const rows=approved.map((code,index)=>({code,title:code,enabled:index===0,is_configured:index===0,contract_status:index<3?"VERIFIED_2026_08":"PENDING_RUNTIME_INTEGRATION"}));
@@ -101,7 +101,7 @@ test("Admin Tasks mobile geometry uses the active React stylesheet and preserves
     const frozenCss = read("frontend/src/pages/_app.tsx").match(/href=\{`[^`]*\/([^/`]+\.css)`\}\s+data-efhc-visual-authority=/)?.[1];
     assert.ok(frozenCss,"Active reference stylesheet is not declared");
     const sheets = [`frontend/public/${frozenCss}`,"frontend/src/styles/admin-active-palette.css","frontend/src/styles/admin-primitives.css","frontend/public/react-runtime-layout.css","frontend/public/frame-thickness-contract.css"].map(path=>`<style>${read(path).replace(/<\/style/gi,"<\\/style")}</style>`).join("");
-    const dismissalScript = stripTypeScriptTypes(read("frontend/src/lib/tasks/adminTaskMenu.ts").replace(/^export /gm, ""));
+    const dismissalScript = compileTestSnippet(read("frontend/src/lib/tasks/adminTaskMenu.ts").replace(/^export /gm, ""));
     // Render the exact Admin class/element relationship in a local fixture, not a live user session.
     const fixture = `<!doctype html><html data-admin-active-color-theme-id="CT-03"><head><meta charset="utf-8"><style>body{margin:8px;font-family:Arial,sans-serif}.efhc-independent-shell{width:100%}</style>${sheets}</head><body><div class="efhc-independent-shell" data-interface-app-mode="admin"><main data-admin-module-root="true"><div class="efhc-admin-shell" data-admin-page-marker="ADM-06" data-admin-theme-surface="true"><div data-admin-tasks-surface><section class="efhc-admin-task-minimal-section" data-admin-task-minimal-section><div class="efhc-admin-task-minimal-list" data-admin-task-catalog>${cards}</div></section></div></div></main></div><script>${dismissalScript}
 window.addEventListener('load',()=>{
@@ -192,7 +192,7 @@ test("Centered modal layouts never start a drag while bottom sheets keep their e
  const modal=read("frontend/src/components/ui/Modal.tsx");
  const source=modal.match(/function modalOverlayIsCentered\([\s\S]*?\n}/)[0];
  for (const [style,expected] of [[{display:"flex",flexDirection:"row",alignItems:"center",justifyContent:"center"},true],[{display:"flex",flexDirection:"row",alignItems:"flex-end",justifyContent:"center"},false],[{display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"safe center"},true],[{display:"grid",flexDirection:"row",alignItems:"center",justifyContent:"normal"},true]]) {
-   const centered=runInNewContext(stripTypeScriptTypes(source)+"\nmodalOverlayIsCentered;",{window:{getComputedStyle:()=>style}});
+   const centered=runInNewContext(compileTestSnippet(source)+"\nmodalOverlayIsCentered;",{window:{getComputedStyle:()=>style}});
    assert.equal(centered({}),expected);
    assert.equal(centered(null),false);
  }

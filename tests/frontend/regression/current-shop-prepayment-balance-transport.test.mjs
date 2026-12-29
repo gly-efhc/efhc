@@ -1,14 +1,14 @@
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {stripTypeScriptTypes} from "node:module";
+import { compileTestSnippet } from "../helpers/test-compiler.mjs";
 import test from "node:test";
 const source=new URL("../../../frontend/src/services/browserShopPrepayment.service.ts",import.meta.url);
 const review=new URL("../features/browser-shop/shopCheckoutReview.ts",source);
 function codeToUrl(src) {
   return "data:text/javascript;base64," + Buffer.from(src).toString("base64");
 }
-let sourceCode=stripTypeScriptTypes(readFileSync(source,"utf8"))
-  .replace('"../features/browser-shop/shopCheckoutReview"',JSON.stringify(review.href))
+let sourceCode=compileTestSnippet(readFileSync(source,"utf8"))
+  .replace('"../features/browser-shop/shopCheckoutReview"',JSON.stringify(codeToUrl(compileTestSnippet(readFileSync(review,"utf8")))))
   .replace('"../lib/api"',JSON.stringify(codeToUrl("export const apiRequest=(...args)=>globalThis.syntheticShopBalanceTransport.call(...args)")))
   .replace('"../lib/auth-session"',JSON.stringify(codeToUrl("export const getAuthAuthorizationHeader=()=>globalThis.syntheticShopBalanceTransport.authorization")))
   .replace('"../lib/api/generated/economicUserSeamValidators"',JSON.stringify(codeToUrl("export const parseBrowserShopCreateIntentResponse=(r)=>r")))

@@ -18,8 +18,8 @@ from datetime import UTC, datetime
 from typing import Any, Final
 
 from app.core.database_core import db_session
+from app.crud import financial_retention_crud as crud
 from app.lib.time import utcnow
-
 from app.services.financial_retention_foundation_service import (
     SIMPLE_FINANCIAL_HISTORY_DELETE_ORDER,
     build_simple_financial_retention_plan,
@@ -27,7 +27,6 @@ from app.services.financial_retention_foundation_service import (
     tx_hash_cleanup_cutoff,
 )
 from app.services.withdraw_service import cancel_withdraw
-from app.crud import financial_retention_crud as crud
 from sqlalchemy.ext.asyncio import AsyncSession
 
 _RETENTION_ADVISORY_LOCK: Final[int] = 1_774_1_779_370_400
@@ -305,19 +304,18 @@ async def run_serialized_financial_retention() -> dict[str, Any]:
     rollback or cancellation; no session lock can leak into the pool.
     The bigint key is unchanged from the historical session-level lock.
     """
-    async with db_session() as lock_db:
-        async with lock_db.begin():
-            if not await crud.try_retention_advisory_lock(lock_db, _RETENTION_ADVISORY_LOCK):
-                return {"skipped": True, "reason": "retention_lock_busy"}
-            async with db_session() as db:
-                stats = await run_simple_financial_retention(db, now=utcnow())
-                return {
-                    "cleanup_triggered": stats.cleanup_triggered,
-                    "expired_withdrawals": stats.expired_withdrawals,
-                    "history_deleted": stats.history_deleted,
-                    "tx_hash_locks_deleted": stats.tx_hash_locks_deleted,
-                    "idempotency_keys_deleted": stats.idempotency_keys_deleted,
-                }
+    async with db_session() as lock_db, lock_db.begin():
+        if not await crud.try_retention_advisory_lock(lock_db, _RETENTION_ADVISORY_LOCK):
+            return {"skipped": True, "reason": "retention_lock_busy"}
+        async with db_session() as db:
+            stats = await run_simple_financial_retention(db, now=utcnow())
+            return {
+                "cleanup_triggered": stats.cleanup_triggered,
+                "expired_withdrawals": stats.expired_withdrawals,
+                "history_deleted": stats.history_deleted,
+                "tx_hash_locks_deleted": stats.tx_hash_locks_deleted,
+                "idempotency_keys_deleted": stats.idempotency_keys_deleted,
+            }
 
 
 __all__ = [

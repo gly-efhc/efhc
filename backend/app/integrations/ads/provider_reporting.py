@@ -1,14 +1,13 @@
 """Read-only daily earnings reports; never used as proof of an EFHC reward."""
 from __future__ import annotations
 
+import re
 from datetime import date
 from decimal import Decimal, InvalidOperation
-import re
 from typing import Any
 
 import httpx
 from app.contracts.ads_provider_contract import ProviderReportDay
-
 
 REPORTING_PROVIDERS = ("admaven", "adexium", "richads")
 

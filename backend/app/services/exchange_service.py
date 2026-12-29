@@ -50,17 +50,19 @@ from decimal import Decimal
 from typing import Any, cast
 
 from app.core.config_core import get_settings
-from app.domain.finance.efhc_amounts import EFHC_DECIMALS as EFHC_DECIMALS
 from app.core.logging_core import get_logger
+from app.crud import exchange_crud as crud
+from app.crud.temporal_energy_projection import project_owner_generation
 from app.deps import d8
+from app.domain.finance.efhc_amounts import (
+    EFHC_DECIMALS as EFHC_DECIMALS,
+)
+from app.lib.time import utcnow
 from app.services.transactions_service import (
     append_transfer_meta,
     exchange__all__available_kwh_to_main,
     exchange_partial_available_kwh_to_main,
 )
-from app.crud import exchange_crud as crud
-from app.crud.temporal_energy_projection import project_owner_generation
-from app.lib.time import utcnow
 from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger(__name__)

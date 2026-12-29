@@ -42,9 +42,12 @@ from datetime import UTC, datetime, timedelta
 from decimal import ROUND_DOWN, Decimal
 from typing import Any, cast
 
+from app.contracts.ton_watcher_contract import IncomingTx, TonAPIEvent
 from app.core.config_core import get_settings
 from app.core.logging_core import get_logger
+from app.crud import watcher_crud as crud
 from app.deps import d8
+from app.domain.finance.efhc_amounts import efhc_from_jetton_atomic
 from app.domain.finance.external_amounts import (
     external_amount_from_atomic,
     external_amount_from_display,
@@ -54,9 +57,8 @@ from app.identity.types import (
     global_id_to_database,
     parse_global_id,
 )
-from app.contracts.ton_watcher_contract import IncomingTx, TonAPIEvent
-from app.integrations.ton_sdk_incoming import lookup_exact_sdk_incoming
 from app.integrations.ton_memo import parse_memo_for_watcher
+from app.integrations.ton_sdk_incoming import lookup_exact_sdk_incoming
 from app.lib.time import utcnow
 from app.lib.ton_address import (
     TonAddressError,
@@ -86,9 +88,9 @@ from app.services.shop_service import (
     ITEM_TYPE_EFHC_PACKAGE,
     ITEM_TYPE_NFT_VIP,
 )
-from app.services.transactions_service import credit_user_from_bank_nocommit
-from app.domain.finance.efhc_amounts import efhc_from_jetton_atomic
-from app.crud import watcher_crud as crud
+from app.services.transactions_service import (
+    credit_user_from_bank_nocommit,
+)
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -613,7 +615,9 @@ async def _create_nft_manual_request(
 
 async def _dispatch_shop_notifications_after_settlement(db: AsyncSession) -> None:
     """Best-effort delivery/marks in a separate post-financial transaction."""
-    from app.services.shop_order_notifications_service import dispatch_shop_order_notifications
+    from app.services.shop_order_notifications_service import (
+        dispatch_shop_order_notifications,
+    )
 
     try:
         await dispatch_shop_order_notifications(db, limit=25)
@@ -1214,16 +1218,28 @@ async def process_incoming_payments(
 ) -> dict[str, int]:
     """Bounded reconcile or single-provider submission pass through existing SDKs."""
     from app.core.database_core import db_session
-    from app.domain.ton_provider_schedule import ProviderPassBudget, ProviderProgress
-    from app.integrations.ton_sdk_incoming import configured_jetton_masters, open_provider_reader
+    from app.domain.ton_provider_schedule import (
+        Provider,
+        ProviderPassBudget,
+        ProviderProgress,
+    )
+    from app.integrations.ton_sdk_incoming import (
+        configured_jetton_masters,
+        open_provider_reader,
+    )
     from app.integrations.ton_sdk_provider_pass import (
-        collect_account_state_candidates, collect_provider_attested_windows,
-        resolve_settlement_references, run_provider_pass,
+        collect_account_state_candidates,
+        collect_provider_attested_windows,
+        resolve_settlement_references,
+        run_provider_pass,
     )
 
     if not TON_MAIN_WALLET:
         return {"error_network": 1}
-    from app.domain.ton_provider_schedule import PERIOD_SEC, PHASE_RESERVE_SEC
+    from app.domain.ton_provider_schedule import (
+        PERIOD_SEC,
+        PHASE_RESERVE_SEC,
+    )
 
     wallet = canonicalize_ton_address(TON_MAIN_WALLET)
     network = get_settings().TON_NETWORK
@@ -1239,7 +1255,8 @@ async def process_incoming_payments(
     budget = ProviderPassBudget.start()
     scopes = {cap: ProviderProgress(window_start, window_end) for cap in ("native", "jetton")}
     selected = None
-    for provider in ((provider_only,) if provider_only else ("tonapi", "toncenter")):
+    providers: tuple[Provider, ...] = (("tonapi",) if provider_only == "tonapi" else ("toncenter",) if provider_only == "toncenter" else ("tonapi", "toncenter"))
+    for provider in providers:
         try:
             async with open_provider_reader(provider, budget=budget) as reader:
                 result = await run_provider_pass(
@@ -1458,14 +1475,27 @@ async def run_sdk_candidate_pass(
     Runtime scheduling uses this same path with live provider evidence.
     """
     from app.core.database_core import db_session
-    from app.integrations.ton_sdk_provider_pass import (
-        attested_settlement_observations, run_provider_pass, resolve_settlement_references,
-        collect_isolated_window_evidence,
-        collect_account_state_candidates, collect_provider_attested_windows,
+    from app.domain.ton_provider_schedule import (
+        ProviderPassBudget,
+        ProviderProgress,
+        ProviderScope,
+        latest_due_slot,
     )
-    from app.integrations.ton_sdk_transport import open_tonapi_reader, open_toncenter_reader
-    from app.domain.ton_provider_schedule import ProviderPassBudget, ProviderProgress, ProviderScope, latest_due_slot
-    from app.services import scheduler_maintenance_service as maintenance
+    from app.integrations.ton_sdk_provider_pass import (
+        attested_settlement_observations,
+        collect_account_state_candidates,
+        collect_isolated_window_evidence,
+        collect_provider_attested_windows,
+        resolve_settlement_references,
+        run_provider_pass,
+    )
+    from app.integrations.ton_sdk_transport import (
+        open_tonapi_reader,
+        open_toncenter_reader,
+    )
+    from app.services import (
+        scheduler_maintenance_service as maintenance,
+    )
 
     if latest_due_slot(provider, slot) != slot:
         raise ValueError("invalid provider slot")
@@ -1619,7 +1649,10 @@ async def run_sdk_candidate_pass(
 
 async def run_scheduled_sdk_pass(provider, slot: int, budget):
     """Run one of the two ordinary Scheduler phases with durable provider coverage."""
-    from app.domain.ton_provider_schedule import PERIOD_SEC, PHASE_RESERVE_SEC
+    from app.domain.ton_provider_schedule import (
+        PERIOD_SEC,
+        PHASE_RESERVE_SEC,
+    )
 
     cfg = get_settings()
     if not cfg.TON_MAIN_WALLET:
@@ -1641,7 +1674,10 @@ async def _annotate_sdk_historical_identity(db: AsyncSession, observations: list
     A path can contain distinct transactions. Never use its notification hash
     as a replacement financial identity just because it exists in history.
     """
-    from app.integrations.ton_sdk_evidence import historical_hash_candidates, historical_hash_diagnostic
+    from app.integrations.ton_sdk_evidence import (
+        historical_hash_candidates,
+        historical_hash_diagnostic,
+    )
 
     candidates = []
     all_aliases: set[str] = set()
@@ -1652,7 +1688,7 @@ async def _annotate_sdk_historical_identity(db: AsyncSession, observations: list
         aliases = historical_hash_candidates(obs.source_hash, item.get("jetton_path"))
         all_aliases.update(aliases)
         candidates.append((item, aliases))
-    found = []
+    found: list[tuple[str, str]] = []
     values = sorted(all_aliases)
     for offset in range(0, len(values), 256):
         rows = await crud.read_historical_ton_hashes(db, values[offset:offset+256])
@@ -1749,7 +1785,7 @@ def _sdk_row_matches_accounted(item: dict, stored: dict, *, runtime: bool = Fals
 
 async def _annotate_sdk_accounted_rows(db: AsyncSession, observations: list[dict], *, runtime: bool = False) -> None:
     """Qualification readback from the existing financial contour only."""
-    keys = set()
+    keys: set[str] = set()
     for item in observations:
         diag = item.get("historical_identity") or {}
         if diag.get("status") == "historical_key_found_requires_equivalence":
@@ -1778,9 +1814,13 @@ def _annotate_sdk_linked_protocol_rows(result) -> None:
     is the durable reference; no new claim, ledger operation or coverage is made.
     Require a unique complete incoming path and exact native-message agreement.
     """
-    from app.integrations.ton_sdk_evidence import _address, _message_body_agreement, hash_bytes
+    from app.integrations.ton_sdk_evidence import (
+        _address,
+        _message_body_agreement,
+        hash_bytes,
+    )
 
-    linked = {}
+    linked: dict[str, list[dict[str, Any]]] = {}
     for item in result.observations:
         obs, path = item.get("observation"), item.get("jetton_path")
         if (item.get("capability") != "jetton" or obs is None
@@ -1854,7 +1894,10 @@ def _annotate_sdk_empty_external_commands(result, *, wallet: str) -> None:
     An outgoing operation, ambiguous evidence or missing list stays unresolved.
     This is not a payment, withdrawal settlement or complete coverage claim.
     """
-    from app.integrations.ton_sdk_evidence import external_command_outgoing_evidence, hash_bytes
+    from app.integrations.ton_sdk_evidence import (
+        external_command_outgoing_evidence,
+        hash_bytes,
+    )
 
     for item in result.observations:
         if (item.get("capability") != "native"
@@ -1918,12 +1961,15 @@ def _sdk_native_disposition_identity(item: dict) -> str | None:
 async def _annotate_sdk_paid_outgoing(db, result, *, wallet: str, master: str) -> None:
     """Recognize only an already committed EFHC withdrawal with exact receiver identity."""
     from app.integrations.ton_sdk_evidence import (
-        hash_bytes, historical_hash_candidates, jetton_observation, jetton_payload_evidence,
+        hash_bytes,
+        historical_hash_candidates,
+        jetton_observation,
+        jetton_payload_evidence,
     )
 
     wallet, master = canonicalize_ton_address(wallet), canonicalize_ton_address(master)
-    accepted = {}
-    conflicts = set()
+    accepted: dict[int, tuple[dict[str, Any], str, str]] = {}
+    conflicts: set[int] = set()
     for item in result.observations:
         if (item.get("capability") != "jetton" or item.get("transfer_direction") != "outgoing"
                 or item.get("asset") != "EFHC" or item.get("block_membership") is not True):
@@ -1995,13 +2041,17 @@ def _sdk_outgoing_disposition_identity(item: dict) -> str | None:
 def _annotate_sdk_linked_outgoing_commands(result, *, wallet: str) -> None:
     """Account native command gas only when every output links to a paid EFHC sender."""
     from app.integrations.ton_sdk_evidence import (
-        _address, _message_body_agreement, _opcode, _successful_jetton_tx,
-        external_command_outgoing_evidence, hash_bytes,
+        _address,
+        _message_body_agreement,
+        _opcode,
+        _successful_jetton_tx,
+        external_command_outgoing_evidence,
+        hash_bytes,
     )
     from app.integrations.ton_sdk_pagination import unsigned_int
 
     wallet = canonicalize_ton_address(wallet)
-    linked = {}
+    linked: dict[str, tuple[str, dict[str, Any]] | None] = {}
     for item in result.observations:
         sender = _sdk_outgoing_disposition_identity(item)
         if sender is None:
@@ -2039,7 +2089,10 @@ def _annotate_sdk_linked_outgoing_commands(result, *, wallet: str) -> None:
             senders = []
             for msg in verified:
                 key = msg["message_hash"]
-                sender, inbound = linked[key]
+                link = linked.get(key)
+                if link is None:
+                    raise ValueError("missing or ambiguous outgoing command link")
+                sender, inbound = link
                 if (_address(inbound["destination"]) != msg["destination"]
                         or unsigned_int(inbound["value"]) != msg["atomic"]
                         or unsigned_int(inbound["created_lt"]) != msg["created_lt"]
@@ -2176,7 +2229,7 @@ def _sdk_accounted_continuation(result, scope, progress, *, runtime: bool = Fals
     items = [i for i in result.observations if i.get("capability") == scope.capability]
     if len(items) != len(scan.records) or any(
             i.get("raw") != row or not _sdk_row_has_durable_disposition(i)
-            for i, row in zip(items, scan.records)):
+            for i, row in zip(items, scan.records, strict=False)):
         return None
     if replaying:
         return progress.replay_uncovered(scope)
@@ -2191,9 +2244,16 @@ async def _stage_isolated_window_completion(db, result, scopes, progress, *, slo
     All native and both Jetton wallet rows must be accounted, including the
     entire owner history. A provider-verified zero proves the empty USDT scope.
     """
-    from app.integrations.ton_sdk_provider_pass import _provider_attested_usdt_zero
-    from app.domain.ton_provider_schedule import PERIOD_SEC, PHASE_RESERVE_SEC
-    from app.services import scheduler_maintenance_service as maintenance
+    from app.domain.ton_provider_schedule import (
+        PERIOD_SEC,
+        PHASE_RESERVE_SEC,
+    )
+    from app.integrations.ton_sdk_provider_pass import (
+        _provider_attested_usdt_zero,
+    )
+    from app.services import (
+        scheduler_maintenance_service as maintenance,
+    )
 
     if runtime and attested_masters is None:
         raise ValueError("runtime coverage requires provider-attested windows")
@@ -2210,21 +2270,21 @@ async def _stage_isolated_window_completion(db, result, scopes, progress, *, slo
         return False
     zero = None
     if not result.complete_scan:
-        if not attested:
+        if attested_masters is None:
             return False
         zero = _provider_attested_usdt_zero(
             result, network=native.network, wallet=native.wallet, masters=attested_masters, progress=progress,
         )
         if zero is None or windows["USDT"].get("zero_operation_evidence") != zero:
             return False
-    for cap, scope in scopes.items():
+    for cap in scopes:
         state = progress[cap]
         scan = result.scans[cap]
         items = [i for i in result.observations if i.get("capability") == cap]
         if (state.before_lt is not None or scan.reason != "end_of_history"
                 or scan.next_before_lt is not None or len(items) != len(scan.records)
                 or any(i.get("raw") != row or not _sdk_row_has_durable_disposition(i)
-                       for i, row in zip(items, scan.records))):
+                       for i, row in zip(items, scan.records, strict=False))):
             return False
     for asset, evidence in windows.items():
         cap = "native" if asset == "native" else "jetton"
@@ -2288,7 +2348,9 @@ async def _stage_sdk_qualification_progress(db: AsyncSession, result, scopes, pr
     back both progress and diagnostics; no new settlement is performed.
     """
     if runtime and any(scan.reason in {"page_budget", "boundary_saturated"} for scan in result.scans.values()):
-        from app.services import scheduler_maintenance_service as maintenance
+        from app.services import (
+            scheduler_maintenance_service as maintenance,
+        )
         narrower = {cap: progress[cap].narrow_uncovered_window(scope) for cap, scope in scopes.items()}
         if all(candidate is not None for candidate in narrower.values()):
             for cap, scope in scopes.items():
@@ -2319,7 +2381,9 @@ async def _stage_sdk_qualification_progress(db: AsyncSession, result, scopes, pr
 
 async def _stage_sdk_accounted_continuation(db: AsyncSession, result, scope, progress, *, runtime: bool = False) -> bool:
     """Qualification CAS; caller owns commit/rollback, no money mutation."""
-    from app.services import scheduler_maintenance_service as maintenance
+    from app.services import (
+        scheduler_maintenance_service as maintenance,
+    )
     candidate = _sdk_accounted_continuation(result, scope, progress, runtime=runtime)
     if candidate is None:
         return False
@@ -2333,7 +2397,9 @@ def _sdk_verified_incoming(item: dict, *, legacy_reference: TonAPIEvent) -> Inco
     identities, even within one trace, remain blocked.
     """
     from app.integrations.ton_sdk_evidence import (
-        NativeObservation, TransferObservation, hash_bytes,
+        NativeObservation,
+        TransferObservation,
+        hash_bytes,
     )
 
     obs = item.get("observation")
@@ -2416,7 +2482,11 @@ async def _process_sdk_qualification_tx(db: AsyncSession, item: dict, *, legacy_
     rolls back on failure; a successful commit is re-read independently.
     """
     from hashlib import sha256
-    from app.integrations.ton_sdk_evidence import hash_bytes, historical_hash_candidates
+
+    from app.integrations.ton_sdk_evidence import (
+        hash_bytes,
+        historical_hash_candidates,
+    )
 
     tx = _sdk_verified_incoming(item, legacy_reference=legacy_reference)
     # The serialized identity is the proven receiver transaction for Jetton,

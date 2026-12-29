@@ -17,7 +17,9 @@ from typing import Any, cast
 from app.core.config_core import get_settings
 from app.core.logging_core import get_logger
 from app.core.sql_aliases_core import canon_schema
+from app.crud import withdraw_crud as crud
 from app.deps import d8
+from app.domain.finance.efhc_amounts import exact_efhc_d8
 from app.identity.financial_write_owner import (
     resolve_and_lock_financial_write_owner,
 )
@@ -35,9 +37,7 @@ from app.services.transactions_service import (
     credit_user_from_bank_nocommit,
     debit_user_to_bank_nocommit,
 )
-from app.domain.finance.efhc_amounts import exact_efhc_d8
 from app.utils.cursor_codec import decode_cursor, encode_cursor
-from app.crud import withdraw_crud as crud
 from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger(__name__)

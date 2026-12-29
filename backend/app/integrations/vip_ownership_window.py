@@ -12,14 +12,23 @@ from typing import Any
 
 from app.domain.temporal_energy import Interval, WalletPeriod
 from app.integrations.ton_sdk_evidence import (
-    account_predecessor, hash_bytes, masterchain_head_seqno,
-    toncenter_block_membership, toncenter_finality_observation,
+    account_predecessor,
+    hash_bytes,
+    masterchain_head_seqno,
+    toncenter_block_membership,
+    toncenter_finality_observation,
 )
 from app.integrations.ton_sdk_pagination import unsigned_int
 from app.integrations.ton_sdk_transport import open_toncenter_reader
-from app.integrations.vip_collection_api import SnapshotItem, Transfer, paced_collection_read
+from app.integrations.vip_collection_api import (
+    SnapshotItem,
+    Transfer,
+    paced_collection_read,
+)
 from app.integrations.vip_ownership_evidence import (
-    HistoricalNftState, historical_nft_state, unchanged_owner_candidate,
+    HistoricalNftState,
+    historical_nft_state,
+    unchanged_owner_candidate,
     verify_finalized_transfer,
 )
 from app.lib.ton_address import canonicalize_ton_address
@@ -94,7 +103,7 @@ async def qualified_item_periods(
 
     indexed = {event.tx_hash: event for event in events
                if a.tx_lt < event.tx_lt <= b.tx_lt}
-    chain = []
+    chain: list[Transfer] = []
     digest, lt = b.tx_hash, b.tx_lt
     previous_time = b.block_time
     while (digest, lt) != (a.tx_hash, a.tx_lt):

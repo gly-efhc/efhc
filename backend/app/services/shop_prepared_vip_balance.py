@@ -4,8 +4,9 @@ from collections.abc import Callable
 from decimal import Decimal, InvalidOperation
 
 from app.crud import shop_prepayment_crud as crud
-
-from app.identity.financial_write_owner import resolve_and_lock_financial_write_owner
+from app.identity.financial_write_owner import (
+    resolve_and_lock_financial_write_owner,
+)
 from app.services import shop_service as shop
 from app.services.shop_prepayment import ShopRequest, ShopRequestError
 from app.services.shop_prepayment_store import (
@@ -17,7 +18,7 @@ from app.services.shop_prepayment_store import (
 async def pay_prepared_vip_balance(
     db, *, verified_global_id: int, request: ShopRequest,
     review_id: str, require_review: Callable[[dict, str], None],
-):
+) -> dict:
     """Call only after native auth, in a caller-owned transaction. Do not commit here."""
     if not db.in_transaction():
         raise RuntimeError("prepared VIP Pay needs an active transaction")

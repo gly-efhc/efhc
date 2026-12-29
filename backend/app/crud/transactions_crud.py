@@ -204,11 +204,11 @@ async def aggregates_for_user(
     base = EfhcTransferLog.global_id == int(global_id)
 
     q_credit = select(
-        func.coalesce(func.sum(EfhcTransferLog.amount_efhc), 0)
+        func.coalesce(func.sum(EfhcTransferLog.amount), 0)
     ).where(and_(base, EfhcTransferLog.direction == "credit"))
 
     q_debit = select(
-        func.coalesce(func.sum(EfhcTransferLog.amount_efhc), 0)
+        func.coalesce(func.sum(EfhcTransferLog.amount), 0)
     ).where(and_(base, EfhcTransferLog.direction == "debit"))
 
     credit_val = (await db.execute(q_credit)).scalar_one() or 0
@@ -235,7 +235,7 @@ async def upsert_ton_inbox_readthrough(
     amount: Decimal,
     memo: str | None,
     initial_status: str = "received",
-) -> TonInboxLog:
+) -> TonInboxLog | None:
     """Read-through insert по tx_hash (UNIQUE)."""
 
     now = utcnow()

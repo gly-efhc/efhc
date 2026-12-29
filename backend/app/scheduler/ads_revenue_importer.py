@@ -9,16 +9,20 @@ from app.core.config_core import get_settings
 from app.core.database_core import db_session
 from app.core.logging_core import get_logger
 from app.lib.time import utcnow
-from app.services.ads.provider_reporting_service import import_provider_reports
+from app.services.ads.provider_reporting_service import (
+    import_provider_reports,
+)
 from app.services.ads.revenue_optimizer import (
     apply_revenue_recommendation,
+)
+from app.services.scheduler_maintenance_service import (
+    aggregate_ads_day as _aggregate_day,
 )
 
 logger = get_logger("efhc.scheduler.ads_revenue_importer")
 settings = get_settings()
 
 
-from app.services.scheduler_maintenance_service import aggregate_ads_day as _aggregate_day
 
 
 async def run_once() -> dict[str, Any]:

@@ -11,12 +11,14 @@ from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal
 
+from app.core.system_locks import get_rate_base_d8, get_rate_vip_d8
+from app.domain.temporal_energy import (
+    MAX_VIP_LEVEL,
+    VIP_CAPACITY_CUTOVER_KEY,
+    VIP_PANELS_PER_NFT,
+)
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
-
-from app.core.system_locks import get_rate_base_d8, get_rate_vip_d8
-from app.domain.temporal_energy import MAX_VIP_LEVEL, VIP_CAPACITY_CUTOVER_KEY, VIP_PANELS_PER_NFT
-
 
 # Both single-panel and owner-batch reads use this exact D8 SQL expression.
 # Counted coverage subtracts only the post-cutover portion for which at

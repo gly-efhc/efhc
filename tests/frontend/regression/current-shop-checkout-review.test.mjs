@@ -1,6 +1,7 @@
+import { loadTestModule } from "../helpers/test-compiler.mjs";
 import assert from "node:assert/strict";
 import test from "node:test";
-import {matchesExternalShopReview as matches,readShopReview as review} from "../../../frontend/src/features/browser-shop/shopCheckoutReview.ts";
+const {matchesExternalShopReview: matches,readShopReview: review} = loadTestModule(new URL("../../../frontend/src/features/browser-shop/shopCheckoutReview.ts", import.meta.url));
 const id = "f".repeat(64);
 const snapshot = (asset,amount) => review({review_id:id,quote:{asset,amount}});
 const payment = (pay_method,amount,external_amount_atomic,external_decimals) => ({pay_method,amount,external_amount_atomic,external_decimals});

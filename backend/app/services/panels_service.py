@@ -49,8 +49,6 @@
 # SSOT: p.expires_at <= :server_now_utc
 from __future__ import annotations
 
-from app.crud.temporal_energy_projection import project_owner_generation, project_panel_page
-
 import json
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
@@ -63,6 +61,11 @@ from app.core.system_locks import (
     get_rate_base_d8,
     get_rate_vip_d8,
 )
+from app.crud import panels_crud as crud
+from app.crud.temporal_energy_projection import (
+    project_owner_generation,
+    project_panel_page,
+)
 from app.deps import (
     d8,
     decode_cursor,
@@ -70,6 +73,8 @@ from app.deps import (
 )
 from app.domain.panels_rules import (
     PANEL_LIFETIME_DAYS as PANEL_LIFETIME_DAYS,
+)
+from app.domain.panels_rules import (
     PANEL_PRICE_D8,
     allocate_panel_payment_splits,
 )
@@ -77,11 +82,9 @@ from app.identity.financial_write_owner import (
     resolve_and_lock_financial_write_owner,
 )
 from app.lib.time import utcnow
-from app.models.panels_models import Panel, panel_is_operational_clause
 from app.services import referral_service
 from app.services import transactions_service as bank
 from app.standards.finance_rules import SpendBreakdown
-from app.crud import panels_crud as crud
 from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger(__name__)

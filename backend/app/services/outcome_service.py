@@ -10,8 +10,8 @@ from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 from app.core.config_core import get_settings
 from app.core.logging_core import get_logger
 from app.core.security_core import create_jwt_token
-from app.lib.ton_tx_hash import tx_hash_identity
 from app.crud import outcome_crud as crud
+from app.lib.ton_tx_hash import tx_hash_identity
 from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger(__name__)
@@ -391,7 +391,12 @@ async def send_withdraw_outcome_telegram_notification(
         )
         return False
     try:
-        from aiogram.types import FSInputFile, InlineKeyboardButton, InlineKeyboardMarkup, WebAppInfo
+        from aiogram.types import (
+            FSInputFile,
+            InlineKeyboardButton,
+            InlineKeyboardMarkup,
+            WebAppInfo,
+        )
         from app.bot.bot import get_bot
         from app.bot.daily_report import DAILY_REPORT_ANIMATION
         from app.bot.keyboards import _webapp_url

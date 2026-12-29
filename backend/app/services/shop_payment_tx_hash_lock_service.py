@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime
 
+from app.crud import shop_payment_tx_hash_lock_crud as crud
 from app.identity.types import (
     global_id_from_database,
     global_id_to_database,
@@ -12,7 +13,6 @@ from app.lib.time import utcnow
 from app.services.financial_execution_window import (
     require_external_financial_execution,
 )
-from app.crud import shop_payment_tx_hash_lock_crud as crud
 from sqlalchemy.ext.asyncio import AsyncSession
 
 

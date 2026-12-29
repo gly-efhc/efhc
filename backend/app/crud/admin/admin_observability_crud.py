@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+
 from app.core.config_core import get_settings
 from app.core.sql_aliases_core import canon_schema
 from sqlalchemy import text

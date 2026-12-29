@@ -1,6 +1,8 @@
 from __future__ import annotations
 
-from app.identity.user_identities_storage_contract import UserIdentityStatus
+from app.identity.user_identities_storage_contract import (
+    UserIdentityStatus,
+)
 from app.models.identity_models import UserIdentity
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession

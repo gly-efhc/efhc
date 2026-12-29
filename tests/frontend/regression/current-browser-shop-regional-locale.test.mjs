@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { stripTypeScriptTypes } from "node:module";
+import { compileTestSnippet } from "../helpers/test-compiler.mjs";
 import { test } from "node:test";
 import { runInNewContext } from "node:vm";
 
 const root = new URL("../../../frontend/src/", import.meta.url);
 const localeSource = readFileSync(new URL("lib/portal/shopPresentationLocale.ts", root), "utf8");
 const { appendShopPresentationLocale, parsePortugueseShopLocale } = runInNewContext(
-  stripTypeScriptTypes(localeSource.replace(/^export /gm, "")) +
+  compileTestSnippet(localeSource.replace(/^export /gm, "")) +
   "\n({ appendShopPresentationLocale, parsePortugueseShopLocale });", { URL },
 );
 

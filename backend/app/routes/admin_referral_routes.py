@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from collections.abc import Awaitable, Callable
 from typing import Any
 
 from app.core.logging_core import get_logger
@@ -18,16 +18,16 @@ from app.deps import (
     require_admin,
 )
 from app.identity.api_contract import ApiExternalGlobalId
+from app.schemas.admin.admin_referral_read_schemas import (
+    SummaryItem,
+    SummaryResponse,
+)
 from fastapi import (
     APIRouter,
     Depends,
     HTTPException,
     Response,
     status,
-)
-from app.schemas.admin.admin_referral_read_schemas import (
-    SummaryItem,
-    SummaryResponse,
 )
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -38,8 +38,12 @@ router = APIRouter(
 )
 
 # Soft import: роутер не должен падать, если сервис ещё не готов.
+admin_summary: Callable[..., Awaitable[dict[str, Any]]] | None
 try:
-    from app.services.referral_service import admin_summary
+    from app.services.referral_service import (
+        admin_summary as _admin_summary,
+    )
+    admin_summary = _admin_summary
 
     _REF_SVC_AVAILABLE = True
 except Exception:

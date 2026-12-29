@@ -113,29 +113,6 @@ async def get_order_by_tx_hash(
     return res.scalar_one_or_none()
 
 
-async def find_pending_by_expected_memo(
-    session: AsyncSession,
-    *,
-    expected_memo: str,
-    allowed_statuses: Sequence[str] | None = None,
-) -> ShopOrder | None:
-    """
-    Что делает: Находит «ожидающий оплаты» заказ.
-    По детерминированному expected_memo.
-    Идемпотентность: верхний слой может повторно вызывать создание.
-    Но сначала
-    стоит проверить наличие такой «заявки» по expected_memo.
-    Чтобы не дублировать.
-    """
-    stmt = select(ShopOrder).where(
-        ShopOrder.expected_memo == expected_memo
-    )
-    if allowed_statuses:
-        stmt = stmt.where(ShopOrder.status.in_(list(allowed_statuses)))
-    res = await session.execute(
-        stmt.order_by(ShopOrder.id.desc()).limit(1)
-    )
-    return res.scalar_one_or_none()
 
 
 # ----------------------------------------------------------------------
@@ -159,7 +136,7 @@ async def create_order_pending_payment(
     Вход: детерминированный expected_memo.
     Для будущего маппинга на входящий платеж.
     Идемпотентность: контролируется верхним уровнем.
-    Сначала find_pending_by_expected_memo.
+    Проверку идентичности выполняет вызывающий сервис.
     Побочные эффекты: только INSERT в таблицу заказов.
     """
     order = ShopOrder(
@@ -247,66 +224,8 @@ async def attach_tx_hash_if_absent(
     return order
 
 
-async def mark_paid_by_external(
-    session: AsyncSession,
-    *,
-    order_id: int,
-    tx_hash: str,
-    actual_amount: Decimal,
-    actual_currency: str,
-    actual_memo: str | None,
-    expected_prev_status: str = "PENDING_PAYMENT",
-    next_status: str = "PAID",
-) -> ShopOrder:
-    """
-    Что делает: Обновляет заказ как «оплаченный» внешним платежом.
-    Guarded-логика: статус меняется только из ожидаемого.
-    Уменьшаем гонки.
-    Побочный эффект: фиксируем сумму/валюту/мемо входящего платежа.
-    """
-    order = await get_order_by_id(session, order_id)
-    if not order:
-        raise ValueError("Заказ не найден")
-
-    if order.status != expected_prev_status:
-        # Уже обработан кем-то ещё — возвращаем актуальное состояние.
-        return order
-
-    order.tx_hash = order.tx_hash or tx_hash
-    order.actual_amount = d8(actual_amount)
-    order.actual_currency = actual_currency
-    order.actual_memo = actual_memo
-    order.status = next_status
-    await session.flush()
-    return order
 
 
-async def set_status_guarded(
-    session: AsyncSession,
-    *,
-    order_id: int,
-    new_status: str,
-    expected_prev: Sequence[str] | None = None,
-    admin_comment: str | None = None,
-) -> ShopOrder:
-    """
-    Что делает: Универсальный guarded-апдейт статуса.
-    Правило: меняем статус, только если текущий входит в expected_prev.
-    Если задан.
-    Это снижает риск «перепрыгивания» этапов при параллельной обработке.
-    """
-    order = await get_order_by_id(session, order_id)
-    if not order:
-        raise ValueError("Заказ не найден")
-
-    if expected_prev and order.status not in expected_prev:
-        return order
-
-    order.status = new_status
-    if admin_comment is not None:
-        order.admin_comment = admin_comment
-    await session.flush()
-    return order
 
 
 # ----------------------------------------------------------------------
@@ -430,7 +349,7 @@ async def delete_cancelled_older_than(
 # ======================================================================
 
 
-async def read_order_primary_key(db: AsyncSession, order_id: int):
+async def read_order_primary_key(db: AsyncSession, order_id: int) -> ShopOrder | None:
     return await db.get(ShopOrder, int(order_id))
 
 

@@ -19,22 +19,23 @@ import re
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta
-from typing import Any
+from typing import Any, cast
 
 from app.core.config_core import get_settings
 from app.core.database_core import get_session_factory
 from app.core.logging_core import get_logger
 from app.core.sql_aliases_core import canon_admin_table, canon_schema
-from app.domain.finance.ton_assets import EFHC_VIP_NFT_COLLECTION_ADDRESS
+from app.crud import nft_check_crud as crud
+from app.crud import scheduler_maintenance_crud as progress_crud
+from app.crud import vip_number_inventory_crud, vip_registry_crud
+from app.domain.finance.ton_assets import (
+    EFHC_VIP_NFT_COLLECTION_ADDRESS,
+)
 from app.integrations.ton_api_urls import ton_api_v2
 from app.integrations.vip_collection_api import SnapshotItem
 from app.lib.time import utcnow
 from app.lib.ton_address import TonAddressError, parse_ton_address
-from app.crud import vip_registry_crud
-from app.crud import scheduler_maintenance_crud as progress_crud
 from pydantic import BaseModel, Field
-from app.crud import nft_check_crud as crud
-from app.crud import vip_number_inventory_crud
 from sqlalchemy.engine import Result
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -347,7 +348,9 @@ class NftCheckService:
         force_refresh: bool = False,
     ) -> NftCheckResult | None:
         """Independent Admin NFT credential verification, owner only."""
-        from app.services.admin.admin_rbac import EFHC_SUPERADMIN_GLOBAL_ID
+        from app.services.admin.admin_rbac import (
+            EFHC_SUPERADMIN_GLOBAL_ID,
+        )
 
         if int(global_id) != EFHC_SUPERADMIN_GLOBAL_ID or not TON_ADMIN_NFT_IDS:
             return None
@@ -953,9 +956,9 @@ async def refresh_collection_number_inventory(
         }
 
     async def read_observation() -> str | None:
-        return (await progress_crud.read_ton_provider_progress(
+        return cast(str | None, (await progress_crud.read_ton_provider_progress(
             db, vip_number_inventory_crud.OBSERVATION_KEY,
-        )).scalar_one_or_none()
+        )).scalar_one_or_none())
 
     try:
         proof = json.loads(observation)

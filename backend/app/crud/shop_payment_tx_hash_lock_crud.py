@@ -5,6 +5,7 @@ from typing import Any
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+
 async def insert_settlement_claim(db: AsyncSession, params: dict[str, Any]):
     return await db.execute(text(
         """

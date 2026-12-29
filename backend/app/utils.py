@@ -20,7 +20,6 @@ from decimal import Decimal
 
 # Конфигурация приложения (BaseSettings)
 from .core.config_core import get_settings
-from .domain.finance.efhc_amounts import EFHC_DECIMALS, EFHC_QUANTUM
 
 # Низкоуровневые утилиты (без зависимостей от фреймворков)
 from .core.utils_core import (
@@ -59,6 +58,7 @@ from .core.utils_core import (
 from .core.utils_core import (
     utcnow as _utcnow,
 )
+from .domain.finance.efhc_amounts import EFHC_DECIMALS, EFHC_QUANTUM
 
 NumberLike = str | int | float | Decimal
 

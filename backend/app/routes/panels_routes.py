@@ -18,10 +18,15 @@ from app.identity.nonfinancial_read_dependency import (
     get_nonfinancial_read_owner,
 )
 from app.lib.time import utcnow
-from app.services.panels_purchase_read_service import get_created_panel
-from app.schemas.id_schemas import ApiLifetimeId
+from app.schemas.panels_api_schemas import (
+    BuyPanelOut,
+    PanelItemOut,
+    PanelOut,
+    PanelsListOut,
+)
 from app.services import panels_service as svc
 from app.services.energy_service import generate_energy_for_user
+from app.services.panels_purchase_read_service import get_created_panel
 from fastapi import (
     APIRouter,
     Depends,
@@ -29,14 +34,6 @@ from fastapi import (
     Response,
     status,
 )
-from app.schemas.panels_api_schemas import (
-    PanelItemOut,
-    PanelsListOut,
-    PanelsSummaryOut,
-    PanelOut,
-    BuyPanelOut,
-)
-from app.schemas.panel_public_id import PanelPublicIdMixin
 from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger(__name__)

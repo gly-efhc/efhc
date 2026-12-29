@@ -128,7 +128,7 @@ class ExchangeKwhToEfhsIn(IdempotencyContract):
 class TransactionResultOut(EfhcBaseModel):
     """Результат денежной операции (эмиссия/списание/обмен)."""
 
-    meta: OkMeta = Field(default_factory=OkMeta)
+    meta: OkMeta = Field(default_factory=lambda: OkMeta(ok=True))
     log_id: ApiLifetimeId = Field(
         ...,
         description="ID записи в efhc_transfers_log.",
@@ -212,7 +212,7 @@ class TransfersQueryIn(EfhcBaseModel):
 class TransactionsSyncOut(EfhcBaseModel):
     """Результат служебной синхронизации (догон/диагностика)."""
 
-    meta: OkMeta = Field(default_factory=OkMeta)
+    meta: OkMeta = Field(default_factory=lambda: OkMeta(ok=True))
     refreshed: int = Field(..., ge=0, description="Сколько освежено.")
     errors: int = Field(..., ge=0, description="Сколько ошибок.")
     note: str | None = Field(

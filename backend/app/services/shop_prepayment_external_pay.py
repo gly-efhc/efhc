@@ -3,11 +3,17 @@
 from __future__ import annotations
 
 from decimal import Decimal
-from typing import Any
+from typing import Any, Protocol
 
 from app.crud import shop_prepayment_crud as crud
 
-from .shop_prepayment import Outcome, ShopRequest, ShopRequestError, freeze_review, verify_review
+from .shop_prepayment import (
+    Outcome,
+    ShopRequest,
+    ShopRequestError,
+    freeze_review,
+    verify_review,
+)
 from .shop_prepayment_external_row import (
     ExternalPromotionRefused,
     link_new_external_intent,
@@ -16,62 +22,69 @@ from .shop_prepayment_external_row import (
 from .shop_prepayment_store import PREPARATION_KEY, _Unit
 
 
+class _ExternalPayOperations(Protocol):
+    async def lock_item(self, db: Any, owner_id: int, req: ShopRequest) -> Any: ...
+    async def issue(self, db: Any, sql: Any, item: Any, owner_wire: str, oid: int, req: ShopRequest, prepared: dict) -> dict: ...
+
+
 async def pay_external(
-    owner_wire: str, request: ShopRequest, review_id: str, *, store: Any, ops: Any,
+    owner_wire: str, request: ShopRequest, review_id: str, *, store: Any, ops: _ExternalPayOperations,
 ) -> dict:
     if request.method not in {"TON", "USDT"}:
         raise ShopRequestError("SHOP_REQUEST_METHOD_UNAVAILABLE")
     owner_id = int(owner_wire)
-    async with store.session_factory() as db:
-        async with db.begin():
-            unit = _Unit(db, owner_id, store.sql, store.resolve_type)
-            # Preliminary read only decides whether to take an item lock.
-            # Replay/status does not depend on the current catalog.
-            seen = await unit.find(request.key)
-            if seen is not None and seen.request != request:
-                raise ShopRequestError("SHOP_REQUEST_PAYLOAD_MISMATCH")
-            item = None
-            lock_failure = None
-            if seen is not None and seen.outcome is Outcome.PREPARED:
-                try:
-                    # Preserve legacy VIP item -> owner lock ordering.
-                    item = await ops.lock_item(db, owner_id, request)
-                except ShopRequestError as exc:
-                    lock_failure = exc
-            owner = await store.owner_lock(db, global_id=owner_id)
-            if owner.global_id != owner_id:
-                raise ShopRequestError("SHOP_REQUEST_TRANSITION_REFUSED")
-            prior = await unit.find(request.key)
-            if prior is not None and prior.request != request:
-                raise ShopRequestError("SHOP_REQUEST_PAYLOAD_MISMATCH")
-            if prior is None or prior.outcome is Outcome.CANCELED:
-                raise ShopRequestError("SHOP_REQUEST_NOT_PREPARED")
-            row = await unit._row(request.key)
-            prepared = row["extra"][PREPARATION_KEY]
-            verify_review(freeze_review(owner_id, request, prepared), review_id)
-            if prior.outcome is not Outcome.PREPARED:
-                output = {"state": prior.outcome.value}
-                if prior.references is not None:
-                    output.update(order_id=prior.references.order_id, intent_id=prior.references.intent_id)
-                return output
-            if lock_failure is not None:
-                raise lock_failure
-            if item is None:
-                raise ShopRequestError("SHOP_REQUEST_TRANSITION_REFUSED")
-            if await unit.lane_busy(except_key=request.key):
-                raise ShopRequestError("SHOP_REQUEST_ACTIVE")
-            oid = int(row["id"])
+    async with store.session_factory() as db, db.begin():
+        unit = _Unit(db, owner_id, store.sql, store.resolve_type)
+        # Preliminary read only decides whether to take an item lock.
+        # Replay/status does not depend on the current catalog.
+        seen = await unit.find(request.key)
+        if seen is not None and seen.request != request:
+            raise ShopRequestError("SHOP_REQUEST_PAYLOAD_MISMATCH")
+        item = None
+        lock_failure = None
+        if seen is not None and seen.outcome is Outcome.PREPARED:
             try:
-                output = await ops.issue(db, store.sql, item, owner_wire, oid, request, prepared)
-            except ExternalPromotionRefused as exc:
-                raise ShopRequestError(str(exc)) from exc
+                # Preserve legacy VIP item -> owner lock ordering.
+                item = await ops.lock_item(db, owner_id, request)
+            except ShopRequestError as exc:
+                lock_failure = exc
+        owner = await store.owner_lock(db, global_id=owner_id)
+        if owner.global_id != owner_id:
+            raise ShopRequestError("SHOP_REQUEST_TRANSITION_REFUSED")
+        prior = await unit.find(request.key)
+        if prior is not None and prior.request != request:
+            raise ShopRequestError("SHOP_REQUEST_PAYLOAD_MISMATCH")
+        if prior is None or prior.outcome is Outcome.CANCELED:
+            raise ShopRequestError("SHOP_REQUEST_NOT_PREPARED")
+        row = await unit._row(request.key)
+        prepared = row["extra"][PREPARATION_KEY]
+        verify_review(freeze_review(owner_id, request, prepared), review_id)
+        if prior.outcome is not Outcome.PREPARED:
+            output: dict[str, Any] = {"state": prior.outcome.value}
+            if prior.references is not None:
+                output.update(order_id=prior.references.order_id, intent_id=prior.references.intent_id)
+            return output
+        if lock_failure is not None:
+            raise lock_failure
+        if item is None:
+            raise ShopRequestError("SHOP_REQUEST_TRANSITION_REFUSED")
+        if await unit.lane_busy(except_key=request.key):
+            raise ShopRequestError("SHOP_REQUEST_ACTIVE")
+        oid = int(row["id"])
+        try:
+            output = await ops.issue(db, store.sql, item, owner_wire, oid, request, prepared)
+        except ExternalPromotionRefused as exc:
+            raise ShopRequestError(str(exc)) from exc
     # An exception or ambiguous commit cannot release wallet instructions.
     return output
 
 
 class CanonicalExternalPay:
     async def lock_item(self, db, owner_id, req):
-        from app.services.shop_service import _get_item_by_code, _lock_selected_vip_number_for_checkout
+        from app.services.shop_service import (
+            _get_item_by_code,
+            _lock_selected_vip_number_for_checkout,
+        )
 
         try:
             item = await _get_item_by_code(db, req.sku)
@@ -82,10 +95,12 @@ class CanonicalExternalPay:
         except ValueError as exc:
             raise ShopRequestError("SHOP_REQUEST_ITEM_UNAVAILABLE") from exc
 
-    async def issue(self, db, sql, item, owner_wire, oid, req, prepared):
+    async def issue(self, db, sql, item, owner_wire, oid, req, prepared) -> dict:
         from app.schemas.hub_schemas import BrowserShopCreateIntentOut
         from app.services import wallets_service
-        from app.services.payment_intents_service import create_intent_shop_external_in_transaction
+        from app.services.payment_intents_service import (
+            create_intent_shop_external_in_transaction,
+        )
         from app.services.shop_service import (
             ShopFacade,
             _build_memo_for_external,
@@ -95,7 +110,9 @@ class CanonicalExternalPay:
             bind_vip_number_reservation_in_transaction,
             settings,
         )
-        from app.services.transactions_service import IdempotencyPayloadConflictError
+        from app.services.transactions_service import (
+            IdempotencyPayloadConflictError,
+        )
 
         owner = int(owner_wire)
         quote = prepared.get("quote")

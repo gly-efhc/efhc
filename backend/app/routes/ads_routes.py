@@ -21,6 +21,15 @@ from app.integrations.ads.common import correlation_session_id
 from app.integrations.ads_providers import (
     get_verified_event,
 )
+from app.schemas.ads_schemas import (
+    AdCallbackResultOut,
+    AdClientEventIn,
+    AdFallbackIn,
+    AdSessionCreateIn,
+    AdSessionOut,
+    AdSlotOut,
+    AdTelemetryIn,
+)
 from app.services.ads.ad_manager import (
     AdContext,
     AdManagerError,
@@ -31,15 +40,6 @@ from app.services.ads.ad_manager import (
     mark_shown,
     provider_postback,
     record_client_telemetry,
-)
-from app.schemas.ads_schemas import (
-    AdSessionCreateIn,
-    AdFallbackIn,
-    AdClientEventIn,
-    AdTelemetryIn,
-    AdSessionOut,
-    AdSlotOut,
-    AdCallbackResultOut,
 )
 from app.services.ads.config_service import load_provider_config
 from app.services.ads.http_use_cases import (

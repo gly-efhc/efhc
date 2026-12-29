@@ -75,6 +75,8 @@ def jetton_observation(
     else:
         raise ValueError("unsupported provider")
     raw_hash = row.get("transaction_hash")
+    if not isinstance(raw_hash, str):
+        raise ValueError("missing transaction hash")
     identity = hash_bytes(raw_hash)
     amount, timestamp = unsigned_int(row.get("amount")), unsigned_int(utime)
     logical_time = unsigned_int(lt)
@@ -248,6 +250,8 @@ def native_observation(
     if amount == 0 or timestamp == 0 or lt == 0:
         raise ValueError("invalid native amount, time or LT")
     raw_hash = row.get("hash")
+    if not isinstance(raw_hash, str):
+        raise ValueError("missing transaction hash")
     return NativeObservation(
         provider=provider, source_hash=raw_hash, hash_binary=hash_bytes(raw_hash),
         message_hash=hash_bytes(message.get("hash")),
@@ -320,9 +324,10 @@ def decoded_native_memo(
         field = "comment"
     else:
         raise ValueError("unsupported provider")
-    if not isinstance(body, dict) or not isinstance(body.get(field), str):
+    value = body.get(field) if isinstance(body, dict) else None
+    if not isinstance(value, str):
         raise ValueError("invalid decoded text comment")
-    return body[field]
+    return value
 
 
 def trace_transactions(
@@ -388,7 +393,9 @@ def account_predecessor(provider: str, row: dict[str, Any]) -> tuple[bytes, int]
     If both representations exist they must agree. No raw identity rewrite.
     """
     if provider == "tonapi" and "raw" in row:
-        from app.integrations.ton_jetton_body import decode_transaction_header
+        from app.integrations.ton_jetton_body import (
+            decode_transaction_header,
+        )
 
         identity, account, lt, prev_hash, prev_lt, now = decode_transaction_header(row["raw"])
         if (identity != hash_bytes(row.get("hash"))
@@ -431,7 +438,7 @@ def account_chain_window(
     expected_hash, expected_lt = hash_bytes(anchor_hash), anchor_lt
     seen = set()
     previous_time = snapshot_utime
-    in_window = []
+    in_window: list[bytes] = []
     for index, row in enumerate(rows):
         if not isinstance(row, dict):
             raise ValueError("invalid account chain row")
@@ -583,9 +590,11 @@ def jetton_notification_link(
         _address, (recipient, recipient_jetton_wallet, sender_jetton_wallet))
     if obs.destination != recipient or sender_wallet == receiver_wallet:
         raise ValueError("unexpected Jetton recipient or self-transfer")
-    if provider == "toncenter":
-        if row.get("transaction_aborted") is not False or _address(row.get("source_wallet")) != sender_wallet:
-            raise ValueError("unqualified TON Center transfer")
+    if provider == "toncenter" and (
+        row.get("transaction_aborted") is not False
+        or _address(row.get("source_wallet")) != sender_wallet
+    ):
+        raise ValueError("unqualified TON Center transfer")
     found = trace_transactions(provider, trace)
     if obs.hash_binary not in found:
         raise ValueError("missing source transaction")
@@ -598,7 +607,7 @@ def jetton_notification_link(
         raise ValueError("Jetton history/trace LT conflict")
     if unsigned_int(origin_tx.get("utime" if provider == "tonapi" else "now")) != obs.utime:
         raise ValueError("Jetton history/trace time conflict")
-    matches = []
+    matches: list[dict[str, Any]] = []
     for recv_id, recv in found.items():
         if _address(recv.get("account")) != receiver_wallet:
             continue
@@ -675,7 +684,9 @@ def jetton_notification_link(
         # never infer the absence of a notification from an incomplete trace.
         if (not notification_present and parents[0][1]
                 and obs.hash_binary in (parents[0][0], recv_id)):
-            from app.integrations.ton_jetton_body import decode_jetton_body
+            from app.integrations.ton_jetton_body import (
+                decode_jetton_body,
+            )
             body = decode_jetton_body(provider, incoming, opcode=0x178d4519)
             if body.forward_ton_atomic == 0:
                 matches.append({
@@ -727,10 +738,11 @@ def jetton_payload_evidence(
         raise ValueError("missing required Jetton notification")
     if internal.atomic != obs.atomic or internal.sender != obs.source:
         raise ValueError("Jetton body/history conflict")
-    if provider == "toncenter":
-        if (unsigned_int(row.get("query_id")) != internal.query_id
-                or unsigned_int(row.get("forward_ton_amount")) != internal.forward_ton_atomic):
-            raise ValueError("TON Center history query/forward amount conflict")
+    if provider == "toncenter" and (
+        unsigned_int(row.get("query_id")) != internal.query_id
+        or unsigned_int(row.get("forward_ton_amount")) != internal.forward_ton_atomic
+    ):
+        raise ValueError("TON Center history query/forward amount conflict")
     return {"query_id": internal.query_id, "atomic": internal.atomic, "sender": internal.sender,
             "forward_ton_atomic": internal.forward_ton_atomic,
             "payload_kind": internal.payload_kind, "memo": internal.memo, "notified": notified}

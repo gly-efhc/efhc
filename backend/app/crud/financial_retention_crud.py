@@ -1,11 +1,10 @@
 from __future__ import annotations
 
-from typing import Any
+from datetime import datetime
+from typing import Any, Final
+
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
-
-from datetime import datetime
-from typing import Final
 
 _HISTORY_DELETE_SQL: Final[dict[str, str]] = {
     "efhc_transfers_log": """

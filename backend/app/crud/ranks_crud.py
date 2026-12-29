@@ -1,11 +1,13 @@
 from __future__ import annotations
 
-from app.crud.temporal_energy_projection import read_projected_live_rank, write_projected_daily_ranks
+from app.crud.temporal_energy_projection import (
+    read_projected_live_rank,
+    write_projected_daily_ranks,
+)
 from app.lib.time import utcnow
-
-from sqlalchemy import and_, select, text
-from app.models.user_models import User
 from app.models.identity_models import UserIdentity
+from app.models.user_models import User
+from sqlalchemy import and_, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 _SQL_TOP = text(

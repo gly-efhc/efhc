@@ -33,8 +33,8 @@ async def user_totals(db: AsyncSession):
 
 async def bank_balance(db: AsyncSession):
     return await db.execute(
-                select(BankBalance.efhc_balance).where(
-                    BankBalance.balance_key == KEY_MAIN,
+                select(BankBalance.balance).where(
+                    BankBalance.key == KEY_MAIN,
                 ),
             )
 

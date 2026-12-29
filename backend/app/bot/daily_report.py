@@ -17,7 +17,10 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from aiogram.types import (
-    InlineKeyboardButton, InlineKeyboardMarkup, InputFile, WebAppInfo,
+    InlineKeyboardButton,
+    InlineKeyboardMarkup,
+    InputFile,
+    WebAppInfo,
 )
 
 # OWNER-approved daily artwork; invitations remain a separate static image.
@@ -240,17 +243,16 @@ def _coherent_referrals(facts: DailyReportFacts) -> None:
     if (
         active.value is not None and inactive.value is not None
         and total.value is not None
+        and active.source_end == inactive.source_end == total.source_end
+        and active.value + inactive.value != total.value
     ):
-        if active.source_end == inactive.source_end == total.source_end:
-            if active.value + inactive.value != total.value:
-                raise ValueError("Confirmed referral counts contradict their total")
+        raise ValueError("Confirmed referral counts contradict their total")
     new = facts.referrals_new_active_period
     if (
         new.value is not None and active.value is not None
         and new.source_end == active.source_end
-    ):
-        if new.value > active.value:
-            raise ValueError("Newly active referrals exceed total active")
+    ) and new.value > active.value:
+        raise ValueError("Newly active referrals exceed total active")
 
 
 def render_daily_caption(

@@ -6,6 +6,7 @@ from app.models.user_models import User
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+
 async def read_energy_snapshot(db: AsyncSession, params: dict[str, Any]):
     return await db.execute(text(
         """

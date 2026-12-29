@@ -52,18 +52,20 @@ from typing import Any
 
 from app.core.config_core import get_settings
 from app.core.logging_core import get_logger
+from app.crud import efhc_deposits_crud as crud
 from app.deps import d8  # Decimal с 8 знаками, округление вниз
+from app.domain.finance.efhc_amounts import efhc_from_jetton_atomic
 from app.identity.types import (
     global_id_from_database,
     global_id_to_database,
     parse_global_id,
 )
-from app.integrations.ton_sdk_incoming import lookup_exact_sdk_incoming
 from app.integrations.ton_memo import (
     MemoDepositEFHC,
     MemoDepositEFHCGlobal,
     parse_memo,
 )
+from app.integrations.ton_sdk_incoming import lookup_exact_sdk_incoming
 from app.lib.ton_address import (
     TonAddressError,
     canonicalize_ton_address,
@@ -78,10 +80,7 @@ from app.services.jetton_parsing_service import (
 from app.services.shop_payment_tx_hash_lock_service import (
     claim_tx_hash_settlement,
 )
-from app.domain.finance.efhc_amounts import efhc_from_jetton_atomic
 from sqlalchemy.ext.asyncio import AsyncSession
-
-from app.crud import efhc_deposits_crud as crud
 
 logger = get_logger(__name__)
 DEPOSIT_IDEMPOTENCY_SCOPE = "deposit:efhc"

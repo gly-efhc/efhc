@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 from app.schemas.id_schemas import ApiLifetimeId
-from app.schemas.notification_preferences_schemas import NotificationPreferences
+from app.schemas.notification_preferences_schemas import (
+    NotificationPreferences,
+)
 from pydantic import BaseModel, Field
 
 

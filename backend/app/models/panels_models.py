@@ -37,6 +37,7 @@
 from __future__ import annotations
 
 from datetime import datetime
+from decimal import Decimal
 from typing import Any
 
 from sqlalchemy import (
@@ -190,7 +191,7 @@ class Panel(Base):
         default="0",
         server_default="0",
     )
-    generated_kwh: Mapped[str] = mapped_column(
+    generated_kwh: Mapped[Decimal] = mapped_column(
         Numeric(30, 8),
         nullable=False,
         default="0",

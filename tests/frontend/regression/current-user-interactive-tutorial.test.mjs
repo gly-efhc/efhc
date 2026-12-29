@@ -1,9 +1,10 @@
+import { loadTestModule } from "../helpers/test-compiler.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import {createHash} from "node:crypto";
-import { noteTutorialRegistration, noteTutorialFirstEntry, readTutorialProgress, writeTutorialProgress, hasGuestTutorialCompletion, markGuestTutorialCompletion, TUTORIAL_STEPS } from "../../../frontend/src/features/tutorial/tutorial-state.ts";
-import { tutorialCopy } from "../../../frontend/src/features/tutorial/tutorial-copy.ts";
+const { noteTutorialRegistration, noteTutorialFirstEntry, readTutorialProgress, writeTutorialProgress, hasGuestTutorialCompletion, markGuestTutorialCompletion, TUTORIAL_STEPS } = loadTestModule(new URL("../../../frontend/src/features/tutorial/tutorial-state.ts", import.meta.url));
+const { tutorialCopy } = loadTestModule(new URL("../../../frontend/src/features/tutorial/tutorial-copy.ts", import.meta.url));
 const read=(path)=>fs.readFileSync(new URL("../../../"+path,import.meta.url),"utf8");
 test("only a server registration creates an opening tutorial; progress is isolated",()=>{
   const backing=new Map();

@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 import httpx
+from app.contracts.ads_provider_contract import ProviderRuntimeConfig
 from app.core.config_core import get_settings
 from app.integrations.ads.base import (
     AdContext,
@@ -15,7 +16,6 @@ from app.integrations.ads.common import (
     basic_eligibility,
     normalized_provider_error,
 )
-from app.contracts.ads_provider_contract import ProviderRuntimeConfig
 
 
 class AdexiumAdapter:

@@ -4,11 +4,10 @@ from __future__ import annotations
 from datetime import datetime
 from decimal import Decimal
 
+from app.models.journal_export_models import UserJournalExportCheckpoint
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
-
-from app.models.journal_export_models import UserJournalExportCheckpoint
 
 _CHECKPOINT = UserJournalExportCheckpoint
 _ACTIVE = ("pending", "sending", "uncertain")

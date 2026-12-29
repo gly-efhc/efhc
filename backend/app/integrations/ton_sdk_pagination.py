@@ -154,7 +154,7 @@ async def scan_toncenter(
             if not rows:
                 return ProviderScan(tuple(records), True, "end_of_history")
             last_lt = None
-            page_boundary = {}
+            page_boundary: dict[tuple[str, int], dict[str, Any]] = {}
             for row in rows:
                 try:
                     ident = identity(row)

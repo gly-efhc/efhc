@@ -1,10 +1,11 @@
 from __future__ import annotations
 
-from typing import Any
-from sqlalchemy.ext.asyncio import AsyncSession
 from datetime import datetime
+from typing import Any
+
 from app.models.ads_models import AdEvent, AdSession
 from sqlalchemy import and_, case, distinct, func, select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 
 async def read_overall_ads(db: AsyncSession, start: datetime, end: datetime):

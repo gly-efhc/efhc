@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { stripTypeScriptTypes } from "node:module";
+import { compileTestSnippet } from "../helpers/test-compiler.mjs";
 import { test } from "node:test";
 import { runInNewContext } from "node:vm";
 
@@ -22,7 +22,7 @@ test("Shop scoped entry, wallet selection and intent writes carry idempotency ke
     SHOPFRONT_CREATE_INTENT_PATH: "/shopfront/create-intent",
   };
   const { exchangeBrowserShopSession, selectBrowserShopPrimaryWallet, createBrowserShopIntent } = runInNewContext(
-    stripTypeScriptTypes(source.replace(/^import[\s\S]*?from "[^"]+";\s*/gm, "").replace(/^export /gm, "")) +
+    compileTestSnippet(source.replace(/^import[\s\S]*?from "[^"]+";\s*/gm, "").replace(/^export /gm, "")) +
     "\n({ exchangeBrowserShopSession, selectBrowserShopPrimaryWallet, createBrowserShopIntent });", context,
   );
   const first = exchangeBrowserShopSession("one-time-grant");

@@ -1,8 +1,7 @@
 from __future__ import annotations
 
-from typing import Any
-
 from datetime import UTC, datetime
+from typing import Any
 
 from app.models.admin_models import AdminWhitelist, IdempotencyKey
 from sqlalchemy import select, text
@@ -447,7 +446,7 @@ async def ensure_idempotency(db: AsyncSession, *, schema: str, k: str, sc: str |
     )
 
 
-async def lock_idempotency(db: AsyncSession, k: str):
+async def lock_idempotency(db: AsyncSession, k: str) -> IdempotencyKey | None:
     stmt = (
         select(IdempotencyKey)
         .where(IdempotencyKey.key == k)

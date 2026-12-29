@@ -1,15 +1,15 @@
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
-import { stripTypeScriptTypes } from "node:module";
+import { compileTestSnippet } from "../helpers/test-compiler.mjs";
 import { test } from "node:test";
 import { runInNewContext } from "node:vm";
 
 const root = new URL("../../../frontend/", import.meta.url);
 const source = path => readFileSync(new URL(path, root), "utf8");
-const moduleSource = stripTypeScriptTypes(source("src/lib/publicError.ts")
+const moduleSource = compileTestSnippet(source("src/lib/publicError.ts")
   .replace(/^import .*$/gm, "").replace(/^export /gm, ""));
 const preparedSource = source("src/lib/preparedFileDownload.ts");
-const journalErrorSource = stripTypeScriptTypes(preparedSource.slice(preparedSource.indexOf("export const JOURNAL_EXPORT_ERROR_KEYS"), preparedSource.indexOf("\n}", preparedSource.indexOf("export function journalExportErrorCode")) + 2).replace(/^export /gm, ""));
+const journalErrorSource = compileTestSnippet(preparedSource.slice(preparedSource.indexOf("export const JOURNAL_EXPORT_ERROR_KEYS"), preparedSource.indexOf("\n}", preparedSource.indexOf("export function journalExportErrorCode")) + 2).replace(/^export /gm, ""));
 class ApiError extends Error {
   constructor(status) {
     super("Request failed");

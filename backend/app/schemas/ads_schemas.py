@@ -5,10 +5,10 @@
 
 from __future__ import annotations
 
-from app.schemas.common_schemas import EfhcBaseModel
-from app.schemas.id_schemas import ApiLifetimeId
 from typing import Any
 
+from app.schemas.common_schemas import EfhcBaseModel
+from app.schemas.id_schemas import ApiLifetimeId
 from pydantic import BaseModel, Field
 
 

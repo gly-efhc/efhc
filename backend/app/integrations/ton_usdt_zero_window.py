@@ -5,13 +5,27 @@ import base64
 from dataclasses import dataclass
 from typing import Any
 
-from app.domain.ton_provider_schedule import ProviderPassBudget, ProviderProgress
-from app.integrations.ton_account_state import _toncenter_account_boc, tonapi_pinned_usdt_wallet
+from app.domain.ton_provider_schedule import (
+    ProviderPassBudget,
+    ProviderProgress,
+)
+from app.integrations.ton_account_state import (
+    _toncenter_account_boc,
+    tonapi_pinned_usdt_wallet,
+)
 from app.integrations.ton_jetton_body import _Slice
 from app.integrations.ton_sdk_evidence import (
-    _address, _block_id_matches, _block_identity, _network_block, hash_bytes,
+    _address,
+    _block_id_matches,
+    _block_identity,
+    _network_block,
+    hash_bytes,
 )
-from app.integrations.ton_sdk_pagination import ProviderScan, _rows, unsigned_int
+from app.integrations.ton_sdk_pagination import (
+    ProviderScan,
+    _rows,
+    unsigned_int,
+)
 
 _FULL_SHARD_IDS = {"8000000000000000", "-9223372036854775808", "9223372036854775808"}
 _MASTERCHAIN_LOOKAHEAD = 8
@@ -109,7 +123,7 @@ async def _zero_window(reader, admitted, *, provider: str, network: str, owner: 
                        master: str, wallet: str, master_hash: str, master_lt: int,
                        lower: _Block, upper: _Block, shard_tip: _Block, start: int,
                        end: int) -> dict[str, Any]:
-    blocks = []
+    blocks: list[dict[str, Any]] = []
     seen: set[bytes] = set()
     seqno, latest_utime = shard_tip.seqno, shard_tip.utime
     for _ in range(_MAX_SHARD_BLOCKS):
@@ -248,7 +262,7 @@ def _tonapi_masterchain_candidates(page: dict, *, min_utime: int, max_utime: int
         if min_utime <= timestamp <= max_utime:
             candidates.append((seqno, timestamp))
     candidates.sort()
-    if any(s >= t or u > v for (s, u), (t, v) in zip(candidates, candidates[1:])):
+    if any(s >= t or u > v for (s, u), (t, v) in zip(candidates, candidates[1:], strict=False)):
         raise ValueError("conflicting TonAPI historical block order")
     return candidates
 

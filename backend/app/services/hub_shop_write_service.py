@@ -1,21 +1,42 @@
 from __future__ import annotations
 
-from typing import cast, Literal
-from sqlalchemy.ext.asyncio import AsyncSession
+from typing import Literal, cast
+
 from app.core.database_core import new_session
 from app.crud import hub_shop_write_crud as shop_write_crud
 from app.crud.hub_shop_write_crud import bind_order_intent_snapshot
-from app.identity.types import global_id_from_database, global_id_to_database, parse_global_id
-from app.identity.shopfront_session import ShopSessionError, is_shop_session_claims, require_active_shop_source
+from app.identity.shopfront_session import (
+    ShopSessionError,
+    is_shop_session_claims,
+    require_active_shop_source,
+)
+from app.identity.types import (
+    global_id_from_database,
+    global_id_to_database,
+    parse_global_id,
+)
 from app.lib.time import utcnow
 from app.schemas.hub_schemas import BrowserShopCreateIntentOut
 from app.schemas.shop_schemas import ShopOrderExternalIn
 from app.services import wallets_service
-from app.services.hub_shop_read_service import get_active_intent_truth, is_active_handoff_owner
-from app.services.payment_intents_service import create_intent_shop_external_in_transaction
-from app.services.shop_prepayment_store import ShopPreparationActiveError
-from app.services.shop_service import ShopFacade, bind_vip_number_reservation_in_transaction
-from app.services.transactions_service import IdempotencyPayloadConflictError
+from app.services.hub_shop_read_service import (
+    get_active_intent_truth,
+    is_active_handoff_owner,
+)
+from app.services.payment_intents_service import (
+    create_intent_shop_external_in_transaction,
+)
+from app.services.shop_prepayment_store import (
+    ShopPreparationActiveError,
+)
+from app.services.shop_service import (
+    ShopFacade,
+    bind_vip_number_reservation_in_transaction,
+)
+from app.services.transactions_service import (
+    IdempotencyPayloadConflictError,
+)
+from sqlalchemy.ext.asyncio import AsyncSession
 
 
 class HubShopUseCaseError(Exception):
@@ -153,8 +174,8 @@ async def create_browser_shop_order(
                 detail=detail,
             ) from exc
 
-        pay = getattr(out, "pay", None) or out.get("pay")
-        order = getattr(out, "order", None) or out.get("order")
+        pay = getattr(out, "pay", None) or (out.get("pay") if isinstance(out, dict) else None)
+        order = getattr(out, "order", None) or (out.get("order") if isinstance(out, dict) else None)
         if not pay or not order:
             raise HubShopUseCaseError(
                 status_code=500,

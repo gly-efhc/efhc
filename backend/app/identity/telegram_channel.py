@@ -40,7 +40,9 @@ async def resolve_verified_telegram_subject(
     if gid < 1 or gid > 9_999_999_999:
         raise TelegramChannelResolutionError("global_id вне диапазона")
 
-    from app.crud.identity_owner_crud import read_verified_telegram_subject_rows
+    from app.crud.identity_owner_crud import (
+        read_verified_telegram_subject_rows,
+    )
 
     rows = await read_verified_telegram_subject_rows(db, gid=gid, provider=AuthProvider.TELEGRAM.value)
 

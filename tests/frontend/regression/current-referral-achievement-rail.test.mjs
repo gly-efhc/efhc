@@ -1,7 +1,8 @@
+import { loadTestModule } from "../helpers/test-compiler.mjs";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readFileSync } from "node:fs";
-import { referralAchievementFill } from "../../../frontend/src/lib/referral-achievement-rail.ts";
+const { referralAchievementFill } = loadTestModule(new URL("../../../frontend/src/lib/referral-achievement-rail.ts", import.meta.url));
 
 test("full-width referral rail reaches each attained circle without shifting its threshold", () => {
   for (let level = 1; level < 5; level++) {

@@ -4,8 +4,13 @@ from __future__ import annotations
 import uuid
 from datetime import datetime
 
-from app.identity.auth_runtime_storage_contract import AuthSessionStatus, UserRoleStatus
-from app.identity.user_identities_storage_contract import UserIdentityStatus
+from app.identity.auth_runtime_storage_contract import (
+    AuthSessionStatus,
+    UserRoleStatus,
+)
+from app.identity.user_identities_storage_contract import (
+    UserIdentityStatus,
+)
 from app.models.auth_models import AuthChallenge, AuthSession, UserRole
 from app.models.identity_models import UserIdentity
 from app.models.user_models import User
@@ -144,7 +149,7 @@ async def grant_role(session: AsyncSession, *, global_id: int, role_value: str, 
     await session.execute(statement)
 
 
-async def revoke_role(session: AsyncSession, *, global_id: int, role_value: str, now: datetime):
+async def revoke_role(session: AsyncSession, *, global_id: int, role_value: str, now: datetime) -> bool:
     statement = (
         update(UserRole)
         .where(
@@ -256,7 +261,7 @@ async def read_active_shop_source(
     ).scalar_one_or_none()
 
 
-async def revoke_session(session: AsyncSession, *, token_hash: str, now: datetime):
+async def revoke_session(session: AsyncSession, *, token_hash: str, now: datetime) -> bool:
     statement = (
         update(AuthSession)
         .where(

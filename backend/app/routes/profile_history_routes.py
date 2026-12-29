@@ -22,22 +22,44 @@ from app.schemas.profile_history_schemas import (
     ProfileHistoryItemOut,
     ProfileHistoryPageOut,
 )
+from app.services.journal_export_delivery import (
+    MAX_EXPORT_BYTES,
+    ExportDeliveryRejected,
+    ExportDeliveryUncertain,
+    ExportFile,
+    ExportRecipientUnavailable,
+    ExportTooLarge,
+    prepare_delivery_file,
+    send_export_document,
+    verified_export_recipient,
+)
+from app.services.journal_export_quota import (
+    ExportBusy,
+    ExportClaim,
+    ExportFundsUnavailable,
+    ExportPaymentRequired,
+    claim_user_export,
+    read_export_policy,
+    transition_export_claim,
+)
+from app.services.profile_history_download import (
+    ProfileExportDownloadStore,
+)
 from app.services.profile_history_service import (
     PROFILE_HISTORY_EXPORT_BATCH_SIZE,
     PROFILE_HISTORY_PAGE_SIZE,
     ProfileHistoryRecord,
     list_profile_history_page,
 )
-from app.services.profile_history_download import ProfileExportDownloadStore
-from app.services.journal_export_delivery import (
-    ExportDeliveryRejected, ExportDeliveryUncertain, ExportFile, ExportRecipientUnavailable,
-    ExportTooLarge, MAX_EXPORT_BYTES, prepare_delivery_file, send_export_document, verified_export_recipient,
+from fastapi import (
+    APIRouter,
+    Depends,
+    Header,
+    HTTPException,
+    Query,
+    Request,
+    status,
 )
-from app.services.journal_export_quota import (
-    ExportClaim, ExportBusy, ExportPaymentRequired, ExportFundsUnavailable,
-    claim_user_export, read_export_policy, transition_export_claim,
-)
-from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, status
 from fastapi.responses import JSONResponse, Response, StreamingResponse
 
 router = APIRouter(prefix="/profile", tags=["profile-history"])
@@ -292,18 +314,18 @@ _XLSX_MEDIA_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.
 
 
 async def _prepare_profile_file(global_id: int, category: HistoryCategory,
-                                format: Literal["csv", "xlsx"], *, paid_confirmed: bool = False,
+                                export_format: Literal["csv", "xlsx"], *, paid_confirmed: bool = False,
                                 request_key: str | None = None) -> tuple[ExportFile, ExportClaim]:
     if _USER_PREPARE_GATE.locked():
         raise HTTPException(status_code=429, detail="JOURNAL_EXPORT_BUSY")
     async with _USER_PREPARE_GATE:
         return await _prepare_claimed_profile_file(
-            global_id, category, format, paid_confirmed=paid_confirmed, request_key=request_key,
+            global_id, category, export_format, paid_confirmed=paid_confirmed, request_key=request_key,
         )
 
 
 async def _prepare_claimed_profile_file(global_id: int, category: HistoryCategory,
-                                format: Literal["csv", "xlsx"], *, paid_confirmed: bool = False,
+                                export_format: Literal["csv", "xlsx"], *, paid_confirmed: bool = False,
                                 request_key: str | None = None) -> tuple[ExportFile, ExportClaim]:
     try:
         claim = await claim_user_export(global_id, paid_confirmed=paid_confirmed, request_key=request_key)
@@ -319,10 +341,10 @@ async def _prepare_claimed_profile_file(global_id: int, category: HistoryCategor
     path: Path | None = None
     try:
         path = await (_build_csv_export(global_id, category)
-                      if format == "csv" else _build_xlsx_export(global_id, category))
+                      if export_format == "csv" else _build_xlsx_export(global_id, category))
         day = datetime.now(UTC).date().isoformat()
-        filename = f"EFHC_{category}_{day}.{format}"
-        media_type = "text/csv; charset=utf-8" if format == "csv" else _XLSX_MEDIA_TYPE
+        filename = f"EFHC_{category}_{day}.{export_format}"
+        media_type = "text/csv; charset=utf-8" if export_format == "csv" else _XLSX_MEDIA_TYPE
         file = await prepare_delivery_file(path, filename, media_type)
         return file, claim
     except BaseException as exc:
@@ -392,7 +414,7 @@ async def profile_history_export_policy(
 
 @router.post("/history/export-ticket", summary="Prepare one private profile history download")
 async def profile_history_export_ticket(
-    format: Literal["csv", "xlsx"] = Query(...),
+    export_format: Literal["csv", "xlsx"] = Query(..., alias="format"),
     category: HistoryCategory = Query("all"),
     delivery: Literal["browser", "telegram"] | None = Query(None),
     pay: bool = Query(False),
@@ -411,7 +433,7 @@ async def profile_history_export_ticket(
             raise HTTPException(status_code=409, detail="JOURNAL_EXPORT_TELEGRAM_REQUIRED") from exc
     key = normalize_idempotency_key(idempotency_key) if pay else None
     file, claim = await _prepare_profile_file(
-        owner.global_id, category, format, paid_confirmed=pay, request_key=key,
+        owner.global_id, category, export_format, paid_confirmed=pay, request_key=key,
     )
     headers = {"Cache-Control": "private, no-store", "Referrer-Policy": "no-referrer"}
     if delivery == "telegram":

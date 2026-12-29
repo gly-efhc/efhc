@@ -9,13 +9,15 @@ import json
 from datetime import UTC, datetime
 from typing import Any
 
-from sqlalchemy.ext.asyncio import AsyncSession
-
 from app.core.config_core import get_settings
 from app.crud import scheduler_maintenance_crud as progress_crud
 from app.crud import vip_registry_crud as crud
 from app.domain.finance.ton_assets import TON_MAINNET
-from app.integrations.vip_collection_api import SnapshotItem, read_collection
+from app.integrations.vip_collection_api import (
+    SnapshotItem,
+    read_collection,
+)
+from sqlalchemy.ext.asyncio import AsyncSession
 
 PROGRESS_KEY = "scheduler.vip_collection.observation"
 BINDING_BOOTSTRAP_KEY = "scheduler.vip_binding_history.bootstrap"
@@ -125,9 +127,10 @@ async def observe_collection(
     event_count = 0
     late_events: list[dict[str, Any]] = []
     for event in events:
-        item = by_item.get(event.nft_address)
-        if item is None:
+        matched_item = by_item.get(event.nft_address)
+        if matched_item is None:
             raise ValueError("transfer item is missing from collection snapshot")
+        item = matched_item
         if event.tx_lt > item.tx_lt:
             raise ValueError("snapshot predates transfer observation")
         old = old_transfers.get((event.nft_address, event.tx_lt))
@@ -164,6 +167,8 @@ async def observe_collection(
     await crud.stage_evidence(db, new_rows)
     late_result = None
     if late_events:
+        if financial_until is None:
+            raise ValueError("late event without financial boundary")
         late_result = await crud.reconcile_late_positive_history(
             db, start=datetime.fromisoformat(marker["completed_at"]),
             end=financial_until, observed_through=datetime.fromtimestamp(end, UTC),
@@ -271,7 +276,9 @@ async def run_once() -> dict[str, Any]:
             if result.get("status") == "observed":
                 # Separate transaction: qualification failure must not erase
                 # successful observation or binding bootstrap.
-                from app.services.vip_positive_periods_service import run_once as qualify_once
+                from app.services.vip_positive_periods_service import (
+                    run_once as qualify_once,
+                )
 
                 try:
                     result["positive_periods"] = await qualify_once()
@@ -282,7 +289,9 @@ async def run_once() -> dict[str, Any]:
             if result.get("status") == "observed":
                 # This common path serves both TEST and RELEASE. A metadata
                 # failure cannot undo ownership or financial qualification.
-                from app.services.nft_check_service import refresh_collection_number_inventory
+                from app.services.nft_check_service import (
+                    refresh_collection_number_inventory,
+                )
 
                 try:
                     snapshots, observation = inventory_evidence[0]

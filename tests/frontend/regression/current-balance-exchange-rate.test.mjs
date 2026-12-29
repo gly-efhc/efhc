@@ -1,13 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { stripTypeScriptTypes } from "node:module";
+import { compileTestSnippet } from "../helpers/test-compiler.mjs";
 import { runInNewContext } from "node:vm";
 
 const source = readFileSync(new URL("../../../frontend/src/components/profile/ProfileHistorySection.tsx", import.meta.url), "utf8");
 const formatter = source.slice(source.indexOf("function categoryForItem("), source.indexOf("export function ProfileHistorySection("));
 const { categoryForItem, presentHistoryOperation } = runInNewContext(
-  stripTypeScriptTypes(formatter, { mode: "strip" }) + "\n({ categoryForItem, presentHistoryOperation })",
+  compileTestSnippet(formatter) + "\n({ categoryForItem, presentHistoryOperation })",
   {
     balanceTypeLabel: (value) => value,
     historyOperationKindLabel: (value) => value,

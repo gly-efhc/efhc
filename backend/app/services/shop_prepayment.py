@@ -2,14 +2,13 @@
 
 from __future__ import annotations
 
-from hashlib import sha256
-from hmac import compare_digest
 import json
-
 from contextlib import AbstractAsyncContextManager
 from dataclasses import dataclass, replace
 from decimal import Decimal, InvalidOperation
-from enum import Enum
+from enum import StrEnum
+from hashlib import sha256
+from hmac import compare_digest
 from typing import Protocol
 
 
@@ -17,12 +16,18 @@ class ShopRequestError(ValueError):
     pass
 
 
-class Outcome(str, Enum):
+class Outcome(StrEnum):
     PREPARED = "prepared"
     CANCELED = "canceled"
     ISSUED = "issued"
     PAID = "paid"
     TERMINAL_UNPAID = "terminal_unpaid"
+
+    def __str__(self) -> str:
+        return f"{type(self).__name__}.{self.name}"
+
+    def __format__(self, format_spec: str) -> str:
+        return format(str(self), format_spec)
 
 
 @dataclass(frozen=True)

@@ -6,8 +6,8 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Final
 
-from app.utils.cursor_codec import decode_cursor, encode_cursor
 from app.crud import profile_history_crud as crud
+from app.utils.cursor_codec import decode_cursor, encode_cursor
 from sqlalchemy.ext.asyncio import AsyncSession
 
 PROFILE_HISTORY_PAGE_SIZE: Final[int] = 50

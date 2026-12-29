@@ -80,7 +80,7 @@ MyOrdersPage = CursorPage[OrderRow]
 class OrderDetailsOut(EfhcBaseModel):
     """Карточка заказа для экрана деталей."""
 
-    meta: OkMeta = Field(default_factory=OkMeta)
+    meta: OkMeta = Field(default_factory=lambda: OkMeta(ok=True))
     order_id: ApiLifetimeId
     global_id: str
     order_type: OrderType
@@ -129,7 +129,7 @@ class TonInvoiceCreateIn(IdempotencyContract):
 class TonInvoiceCreateOut(EfhcBaseModel):
     """Результат создания TON-инвойса."""
 
-    meta: OkMeta = Field(default_factory=OkMeta)
+    meta: OkMeta = Field(default_factory=lambda: OkMeta(ok=True))
     order_id: ApiLifetimeId = Field(..., description="ID заказа")
     order_status: OrderStatus = Field(
         ...,
@@ -163,7 +163,7 @@ class EfhcOrderPurchaseIn(IdempotencyContract):
 class EfhcOrderPurchaseOut(EfhcBaseModel):
     """Результат покупки за EFHC."""
 
-    meta: OkMeta = Field(default_factory=OkMeta)
+    meta: OkMeta = Field(default_factory=lambda: OkMeta(ok=True))
     order_id: ApiLifetimeId = Field(..., description="ID заказа")
     order_status: OrderStatus = Field(
         ...,
@@ -209,7 +209,7 @@ class MyOrdersQueryIn(EfhcBaseModel):
 class OrdersSyncOut(EfhcBaseModel):
     """Результат принудительной синхронизации витрины/заказов."""
 
-    meta: OkMeta = Field(default_factory=OkMeta)
+    meta: OkMeta = Field(default_factory=lambda: OkMeta(ok=True))
     refreshed: int = Field(
         ...,
         ge=0,

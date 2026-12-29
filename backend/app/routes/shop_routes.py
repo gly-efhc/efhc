@@ -50,10 +50,7 @@ from app.identity.nonfinancial_read_dependency import (
 )
 from app.identity.types import (
     global_id_from_database,
-    global_id_to_database,
-    parse_global_id,
 )
-from app.lib.time import utcnow
 from app.schemas.shop_schemas import (
     ShopCatalogOut,
     ShopOrderExternalIn,
@@ -62,15 +59,17 @@ from app.schemas.shop_schemas import (
     ShopPurchaseByEFHCIn,
     ShopPurchaseByEFHCOut,
 )
-from app.services import wallets_service
-from app.services.payment_intents_service import (
-    create_intent_shop_external_in_transaction,
+from app.services.shop_external_order_service import (
+    ShopExternalError,
+    create_external_order,
+    get_user_balances,
+)
+from app.services.shop_prepayment_store import (
+    ShopPreparationActiveError,
 )
 from app.services.shop_service import (
-    bind_vip_number_reservation_in_transaction,
     get_shop_service,
 )
-from app.services.shop_prepayment_store import ShopPreparationActiveError
 from app.services.transactions_service import (
     IdempotencyPayloadConflictError,
 )
@@ -81,7 +80,6 @@ from fastapi import (
     Request,
     status,
 )
-from app.services.shop_external_order_service import ShopExternalError, create_external_order, get_user_balances
 from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger(__name__)
@@ -222,14 +220,14 @@ async def get_shop_catalog(
         item_dict["methods"] = methods
         enriched_items.append(item_dict)
 
-    body = ShopCatalogOut(
-        items=enriched_items,
-        user_info={
+    body = ShopCatalogOut.model_validate({
+        "items": enriched_items,
+        "user_info": {
             "main_balance": str(d8(main_balance)),
             "bonus_balance": str(d8(bonus_balance)),
             "user_negative": bool(user_negative),
         },
-    )
+    })
 
     # ETag: по длине и контрольной сумме сериализованных ключей (через
     # make_etag)

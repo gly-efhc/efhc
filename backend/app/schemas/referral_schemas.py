@@ -79,7 +79,7 @@ InactiveReferralsPage = CursorPage[ReferralRow]
 class MyReferralInfoOut(EfhcBaseModel):
     """Шапка раздела: код/ссылка + агрегаты."""
 
-    meta: OkMeta = Field(default_factory=OkMeta)
+    meta: OkMeta = Field(default_factory=lambda: OkMeta(ok=True))
     my_global_id: str = Field(
         ...,
         description="global_id текущего пользователя как строка.",
@@ -137,7 +137,7 @@ class ReferralsQueryIn(EfhcBaseModel):
 class ReferralsSyncOut(EfhcBaseModel):
     """Служебная синхронизация при открытии раздела."""
 
-    meta: OkMeta = Field(default_factory=OkMeta)
+    meta: OkMeta = Field(default_factory=lambda: OkMeta(ok=True))
     refreshed: int = Field(..., ge=0, description="Сколько освежено.")
     errors: int = Field(..., ge=0, description="Сколько ошибок.")
     note: str | None = Field(
@@ -158,7 +158,7 @@ class ReferralClaimIn(IdempotencyContract):
 
 
 class ReferralClaimOut(EfhcBaseModel):
-    meta: OkMeta = Field(default_factory=OkMeta)
+    meta: OkMeta = Field(default_factory=lambda: OkMeta(ok=True))
     claimed: bool = Field(
         ...,
         description="True, если клейм состоялся.",

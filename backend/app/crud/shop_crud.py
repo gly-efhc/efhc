@@ -8,9 +8,9 @@
 from __future__ import annotations
 
 from datetime import datetime
-from app.models.shop_models import ShopItem
 from typing import Any
 
+from app.models.shop_models import ShopItem
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -20,7 +20,7 @@ async def get_item_by_code(
     code: str,
 ) -> ShopItem | None:
     """Вернуть актив или None по коду товара."""
-    stmt = select(ShopItem).where(ShopItem.code == code)
+    stmt = select(ShopItem).where(ShopItem.sku == code)
     res = await db.execute(stmt)
     return res.scalar_one_or_none()
 

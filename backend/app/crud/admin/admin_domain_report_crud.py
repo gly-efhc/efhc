@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from typing import Any
+
 from app.core.config_core import get_settings
 from app.core.sql_aliases_core import canon_schema
 from sqlalchemy import text

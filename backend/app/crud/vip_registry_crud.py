@@ -2,18 +2,24 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
-from typing import Any
-
-from sqlalchemy import delete, func, or_, select, text, update
-from sqlalchemy.dialects.postgresql import insert
-from sqlalchemy.ext.asyncio import AsyncSession
+from typing import Any, cast
 
 from app.domain.temporal_energy import (
-    CountedVipPeriod, Interval, VIP_CAPACITY_CUTOVER_KEY, WalletPeriod,
+    VIP_CAPACITY_CUTOVER_KEY,
+    CountedVipPeriod,
+    Interval,
+    WalletPeriod,
     verified_counted_vip_intervals,
 )
-from app.models.vip_registry_models import VipNftOwner, VipPeriod, VipWalletBindingHistory
+from app.models.vip_registry_models import (
+    VipNftOwner,
+    VipPeriod,
+    VipWalletBindingHistory,
+)
 from app.models.wallets_models import WalletBinding
+from sqlalchemy import Table, delete, func, or_, select, text, update
+from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.ext.asyncio import AsyncSession
 
 
 async def try_collection_lock(db: AsyncSession) -> bool:
@@ -65,7 +71,7 @@ async def stage_evidence(db: AsyncSession, rows: list[dict[str, Any]]) -> None:
     if rows:
         # Do not ignore uniqueness conflicts: a divergent replay must roll
         # back rather than advance observation progress.
-        await db.execute(insert(VipNftOwner.__table__), rows)
+        await db.execute(insert(cast(Table, VipNftOwner.__table__)), rows)
 
 
 async def wallet_in_current_vip_registry(db: AsyncSession, *, wallet_address: str) -> bool:
@@ -133,7 +139,7 @@ async def capture_verified_binding(
             raise ValueError("open verified wallet history owner conflict")
         return False
     await lock_binding_history_write(db)
-    await db.execute(insert(VipWalletBindingHistory.__table__).values(
+    await db.execute(insert(cast(Table, VipWalletBindingHistory.__table__)).values(
         global_id=global_id,
         wallet_address=wallet,
         eligible_from=func.clock_timestamp(),
@@ -431,7 +437,10 @@ async def enroll_qualified_temporal_owners(
     An empty allowlist never changes an account.
     """
     from datetime import UTC
-    from app.crud.temporal_energy_projection import project_owner_generation
+
+    from app.crud.temporal_energy_projection import (
+        project_owner_generation,
+    )
 
     if not allowed_ids:
         return 0
@@ -500,7 +509,10 @@ async def enroll_base_temporal_batch(db: AsyncSession, *, batch_size: int) -> in
     No inference about historic ownership; balances/checkpoints stay unchanged.
     """
     from datetime import UTC
-    from app.crud.temporal_energy_projection import project_owner_generation
+
+    from app.crud.temporal_energy_projection import (
+        project_owner_generation,
+    )
 
     if batch_size == 0:
         return 0
@@ -563,7 +575,10 @@ async def reconcile_unbound_vip_batch(db: AsyncSession, *, batch_size: int = 100
     projection; settled amounts and existing intervals are preserved.
     """
     from datetime import UTC
-    from app.crud.temporal_energy_projection import project_owner_generation
+
+    from app.crud.temporal_energy_projection import (
+        project_owner_generation,
+    )
 
     if not 1 <= batch_size <= 1000:
         raise ValueError("invalid unbound VIP batch")
@@ -617,7 +632,10 @@ async def reconcile_registry_vip_status(
     enter protected temporal accounting in the same transaction.
     """
     from datetime import UTC
-    from app.crud.temporal_energy_projection import project_owner_generation
+
+    from app.crud.temporal_energy_projection import (
+        project_owner_generation,
+    )
 
     if not 1 <= batch_size <= 1000:
         raise ValueError("invalid registry VIP batch")
@@ -733,15 +751,15 @@ async def reconcile_late_positive_history(
     rows = (await db.execute(select(VipPeriod).order_by(
         VipPeriod.global_id, VipPeriod.vip_from,
     ))).scalars().all()
-    for row in rows:
-        gid = int(row.global_id)
-        period = Interval(row.vip_from, row.vip_until)
+    for period_row in rows:
+        gid = int(period_row.global_id)
+        period = Interval(period_row.vip_from, period_row.vip_until)
         prior = existing.setdefault(gid, [])
         if (period.start < start or period.end > end
                 or (prior and prior[-1].interval.end > period.start)
-                or int(row.prefix_us) != prefixes.get(gid, 0)):
+                or int(period_row.prefix_us) != prefixes.get(gid, 0)):
             raise ValueError("invalid existing VIP prefix history for reconciliation")
-        prior.append(CountedVipPeriod(period, row.nft_count))
+        prior.append(CountedVipPeriod(period, period_row.nft_count))
         prefixes[gid] = prefixes.get(gid, 0) + (
             (period.end - period.start) // timedelta(microseconds=1)
         )
@@ -768,7 +786,9 @@ async def reconcile_late_positive_history(
         })
     # Collection lock serializes interval writers; owner lock serializes
     # settlement; exclusive binding gate freezes eligibility until commit.
-    from app.crud.temporal_energy_projection import reconcile_temporal_checkpoint_nocommit
+    from app.crud.temporal_energy_projection import (
+        reconcile_temporal_checkpoint_nocommit,
+    )
 
     correction_owners: list[int] = []
     for gid, new in changes.items():
@@ -790,7 +810,7 @@ async def reconcile_late_positive_history(
                            "nft_count": counted.nft_count})
             prefix += (period.end - period.start) // timedelta(microseconds=1)
         if values:
-            await db.execute(insert(VipPeriod.__table__), values)
+            await db.execute(insert(cast(Table, VipPeriod.__table__)), values)
     corrections = []
     for gid in correction_owners:
         result = await reconcile_temporal_checkpoint_nocommit(

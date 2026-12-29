@@ -3,6 +3,7 @@ from __future__ import annotations
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+
 async def fetch_profile_history_rows(
     db: AsyncSession, *, global_id: int, include_panel_purchases: bool,
     category: str, cursor_ts, cursor_rank, cursor_id, limit: int,

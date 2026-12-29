@@ -3,9 +3,10 @@ from __future__ import annotations
 
 from datetime import datetime
 from decimal import Decimal
+
 from app.core.system_locks import get_rate_base_d8, get_rate_vip_d8
+from app.crud import telegram_update_crud, user_crud
 from app.deps import d8
-from app.crud import user_crud, telegram_update_crud
 from app.models.user_models import User
 from sqlalchemy.ext.asyncio import AsyncSession
 

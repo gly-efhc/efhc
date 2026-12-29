@@ -17,19 +17,19 @@ from app.identity.nonfinancial_owner import NonFinancialReadOwner
 from app.identity.nonfinancial_read_dependency import (
     get_nonfinancial_read_owner,
 )
-from app.services.user_profile_service import read_user_profile
+from app.schemas.user_profile_api_schemas import (
+    PanelsSummaryOut,
+    UserProfileOut,
+)
 from app.services.panels_service import (
     panels_summary as svc_panels_summary,
 )
+from app.services.user_profile_service import read_user_profile
 from fastapi import (
     APIRouter,
     Depends,
     HTTPException,
     status,
-)
-from app.schemas.user_profile_api_schemas import (
-    UserProfileOut,
-    PanelsSummaryOut,
 )
 from sqlalchemy.ext.asyncio import AsyncSession
 

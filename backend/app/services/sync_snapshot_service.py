@@ -1,22 +1,40 @@
 from __future__ import annotations
 
 from bisect import insort
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from decimal import ROUND_DOWN, Decimal
 from typing import Any
-from app.domain.finance.efhc_amounts import EFHC_DECIMALS as EFHC_DECIMALS
-from app.domain.finance.efhc_amounts import EFHC_QUANTUM as Q8
+
 from app.core.logging_core import get_logger
 from app.core.system_locks import get_rate_base_d8, get_rate_vip_d8
 from app.crud import sync_snapshot_crud as crud
 from app.crud.temporal_energy_projection import project_owner_generation
+from app.domain.finance.efhc_amounts import (
+    EFHC_DECIMALS as EFHC_DECIMALS,
+)
+from app.domain.finance.efhc_amounts import EFHC_QUANTUM as Q8
 from app.domain.temporal_energy import vip_panel_capacity
 from app.lib.time import utcnow
-from app.schemas.sync_api_schemas import ProfilePart, PanelsPart, ExchangePart, SyncMeta, SyncSnapshotOut, GenerationContinuation
-from app.schemas.notification_preferences_schemas import NotificationPreferences
-from app.services.energy_service import generate_energy_for_user as svc_generate_for_user
-from app.services.exchange_service import preview_exchange as svc_preview_exchange
-from app.services.panels_service import panels_summary as svc_panels_summary
+from app.schemas.notification_preferences_schemas import (
+    NotificationPreferences,
+)
+from app.schemas.sync_api_schemas import (
+    ExchangePart,
+    GenerationContinuation,
+    PanelsPart,
+    ProfilePart,
+    SyncMeta,
+    SyncSnapshotOut,
+)
+from app.services.energy_service import (
+    generate_energy_for_user as svc_generate_for_user,
+)
+from app.services.exchange_service import (
+    preview_exchange as svc_preview_exchange,
+)
+from app.services.panels_service import (
+    panels_summary as svc_panels_summary,
+)
 from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger(__name__)
@@ -165,7 +183,7 @@ async def build_snapshot(db: AsyncSession, *, global_id: int, fresh: bool) -> Sy
     if projection is not None:
         active_count = len(projection.active_panel_projection)
         expiry_us = min((int(p["expires_at_us"]) for p in projection.active_panel_projection), default=None)
-        nearest = (datetime(1970, 1, 1, tzinfo=timezone.utc) + timedelta(microseconds=expiry_us)
+        nearest = (datetime(1970, 1, 1, tzinfo=UTC) + timedelta(microseconds=expiry_us)
                    if expiry_us is not None else None)
     else:
         panel_summary = await svc_panels_summary(db, global_id=int(global_id))
@@ -222,15 +240,15 @@ async def build_snapshot(db: AsyncSession, *, global_id: int, fresh: bool) -> Sy
     )
     continuation = None
     if projection is not None:
-        elapsed = boundary - datetime(1970, 1, 1, tzinfo=timezone.utc)
+        elapsed = boundary - datetime(1970, 1, 1, tzinfo=UTC)
         boundary_us = (elapsed.days * 86400 + elapsed.seconds) * 1000000 + elapsed.microseconds
-        continuation = GenerationContinuation(
-            as_of_us=str(boundary_us),
-            exchanged_kwh_total=str(d8(projection.exchanged_kwh_total)),
-            active_panels=_active_panel_continuation(
+        continuation = GenerationContinuation.model_validate({
+            "as_of_us": str(boundary_us),
+            "exchanged_kwh_total": str(d8(projection.exchanged_kwh_total)),
+            "active_panels": _active_panel_continuation(
                 projection.active_panel_projection, boundary_us, capacity,
             ),
-        )
+        })
     output = SyncSnapshotOut(
         profile=profile,
         panels=panels,

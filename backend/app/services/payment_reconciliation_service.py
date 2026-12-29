@@ -7,11 +7,14 @@ from datetime import datetime
 from decimal import Decimal
 from typing import Any
 
+from app.crud import payment_reconciliation_crud as crud
 from app.deps import d8
 from app.domain.finance.external_amounts import (
     external_amount_from_atomic,
 )
-from app.domain.finance.shop_payment_window import shop_payment_window_error
+from app.domain.finance.shop_payment_window import (
+    shop_payment_window_error,
+)
 from app.identity.types import global_id_to_database, parse_global_id
 from app.services.financial_execution_window import (
     validate_external_financial_execution,
@@ -19,10 +22,10 @@ from app.services.financial_execution_window import (
 from app.services.intent_payload_parsing_service import (
     parse_intent_payload,
 )
-from app.services.transactions_service import credit_user_from_bank_nocommit
+from app.services.transactions_service import (
+    credit_user_from_bank_nocommit,
+)
 from sqlalchemy.ext.asyncio import AsyncSession
-
-from app.crud import payment_reconciliation_crud as crud
 
 from .confirm__path__guards_service import (
     guard_amount_exact_d8,

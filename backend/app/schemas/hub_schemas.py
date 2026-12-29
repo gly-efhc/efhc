@@ -3,9 +3,9 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Literal
 
+from app.identity.api_contract import ApiExternalGlobalId
 from app.schemas.common_schemas import EfhcBaseModel
 from app.schemas.id_schemas import ApiLifetimeId
-from app.identity.api_contract import ApiExternalGlobalId
 from app.schemas.outcome_schemas import (
     WithdrawOutcomeBundleSchema,
 )

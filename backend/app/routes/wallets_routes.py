@@ -164,6 +164,7 @@ async def balance_history(
     return WalletBalanceHistoryOut(
         items=rows,
         next_cursor=next_cursor,
+        etag=None,
     )
 
 

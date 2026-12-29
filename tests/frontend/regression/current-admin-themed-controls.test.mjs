@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { stripTypeScriptTypes } from "node:module";
+import { compileTestSnippet } from "../helpers/test-compiler.mjs";
 import { runInNewContext } from "node:vm";
 const read = path => readFileSync(new URL("../../../frontend/src/" + path, import.meta.url), "utf8");
 const locations = {
@@ -26,7 +26,7 @@ test("All remaining Admin selectors use the shared accessible themed selection a
  assert.match(read("pages/admin/tasks.tsx"),/closeAdminTaskMenu\(event\.currentTarget\); void toggleTask\(task\)/);
  assert.match(read("lib/tasks/adminTaskMenu.ts"),/target\.closest\("details\.efhc-admin-task-more"\)\?\.removeAttribute\("open"\)/);
  const helper=read("components/admin/adminSelectChoice.ts").replace(/^export /gm,"");
- const {commitAdminSelectChoice}=runInNewContext(stripTypeScriptTypes(helper)+"\n({commitAdminSelectChoice});");
+ const {commitAdminSelectChoice}=runInNewContext(compileTestSnippet(helper)+"\n({commitAdminSelectChoice});");
  const options=[{value:"0",disabled:false},{value:"adsgram",disabled:false},{value:"reserved",disabled:true}];
  const result=[]; const onChange=e=>result.push(e.target.value);
  assert.equal(commitAdminSelectChoice(options,"0","adsgram",false,onChange),true);
@@ -100,7 +100,7 @@ test("bonus analytics displays the five existing task kinds inside the tasks tot
 
 test("Admin display checkbox preferences restore booleans by authenticated Global ID and page", () => {
  const code=read("lib/adminDisplayCheckboxes.ts").replace(/^export /gm,"");
- const {adminDisplayCheckboxKey,readAdminDisplayCheckboxes,writeAdminDisplayCheckboxes}=runInNewContext(stripTypeScriptTypes(code)+"\n({adminDisplayCheckboxKey,readAdminDisplayCheckboxes,writeAdminDisplayCheckboxes});");
+ const {adminDisplayCheckboxKey,readAdminDisplayCheckboxes,writeAdminDisplayCheckboxes}=runInNewContext(compileTestSnippet(code)+"\n({adminDisplayCheckboxKey,readAdminDisplayCheckboxes,writeAdminDisplayCheckboxes});");
  const records=new Map();
  const storage={getItem:key=>records.get(key)??null,setItem:(key,value)=>records.set(key,value)};
  const defaults={total:true,tasks:true,referrals:true,manual:true};
@@ -158,7 +158,7 @@ test("ADM-00 truncates only displayed amounts but preserves exact percentages",(
  const page=read("pages/admin/index.tsx"),format=read("lib/format.ts");
  const fn=(source,name)=>{const match=source.match(new RegExp("function "+name+"\\([\\s\\S]*?\\n}"));assert.ok(match,name);return match[0];};
  const actual=[fn(format,"normalizeDecimalStr"),fn(format,"formatFixedDown"),fn(page,"homeWholeLabel"),fn(page,"bankPercentLabel")].join("\n");
- const {homeWholeLabel,bankPercentLabel}=runInNewContext(stripTypeScriptTypes(actual)+"\n({homeWholeLabel,bankPercentLabel});");
+ const {homeWholeLabel,bankPercentLabel}=runInNewContext(compileTestSnippet(actual)+"\n({homeWholeLabel,bankPercentLabel});");
  for(const [input,expected] of [["6015456.48543504","6015456"],["3984543.51456496","3984543"],["1635046.99999999","1635046"],["0.99999999","0"],["900719925474099299.99999999","900719925474099299"],["0","0"],[null,"—"],["bad","—"]])assert.equal(homeWholeLabel(input),expected);
  assert.equal(bankPercentLabel("60.15999999"),"60.15%");
  assert.equal(bankPercentLabel("39.84999999"),"39.84%");

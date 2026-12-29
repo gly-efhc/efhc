@@ -2,11 +2,11 @@ from __future__ import annotations
 
 from typing import Any
 
-from app.lib.time import utcnow
 from app.identity.auth_provider import AuthProvider
 from app.identity.user_identities_storage_contract import (
     USER_IDENTITY_DEFAULT_TENANT,
 )
+from app.lib.time import utcnow
 from app.models.admin_models import IdempotencyKey
 from app.models.identity_models import UserIdentity
 from app.models.ton_logs_models import TonInboxLog
@@ -18,7 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 
 async def read_deposit_idempotency(db: AsyncSession, *, key: str, scope: str):
-    return await db.execute((
+    return await db.execute(
         select(
             IdempotencyKey.used,
             IdempotencyKey.request_fingerprint,
@@ -28,11 +28,11 @@ async def read_deposit_idempotency(db: AsyncSession, *, key: str, scope: str):
         .where(IdempotencyKey.key == str(key))
         .where(IdempotencyKey.scope == scope)
         .limit(1)
-    ))
+    )
 
 
 async def reserve_deposit_idempotency(db: AsyncSession, *, key: str, fingerprint: str, scope: str, expires_at: Any):
-    return await db.execute((
+    return await db.execute(
         pg_insert(IdempotencyKey)
         .values(
             key=str(key),
@@ -42,11 +42,11 @@ async def reserve_deposit_idempotency(db: AsyncSession, *, key: str, fingerprint
             expires_at=expires_at,
         )
         .on_conflict_do_nothing(index_elements=[IdempotencyKey.key])
-    ))
+    )
 
 
 async def store_deposit_response(db: AsyncSession, *, key: str, fingerprint: str, payload: dict[str, Any], response_code: int, scope: str, expires_at: Any):
-    return await db.execute((
+    return await db.execute(
         update(IdempotencyKey)
         .where(IdempotencyKey.key == str(key))
         .values(
@@ -57,7 +57,7 @@ async def store_deposit_response(db: AsyncSession, *, key: str, fingerprint: str
             response_payload_json=payload,
             expires_at=expires_at,
         )
-    ))
+    )
 
 
 async def read_verified_telegram_subject(db: AsyncSession, global_id: int):

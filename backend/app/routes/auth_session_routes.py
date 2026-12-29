@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from typing import Annotated
-from urllib.parse import urlsplit
 
 from app.deps import get_db
 from app.identity.auth_context import AuthContext, AuthContextResponse
@@ -14,15 +13,13 @@ from app.identity.auth_dependencies import (
 )
 from app.identity.auth_runtime_services import AuthSessionService
 from app.identity.types import global_id_to_database
-from app.identity.user_identities_storage_contract import (
-    UserIdentityStatus,
-)
-from app.services.profile_photo_sources_service import get_photo_sources, _safe_avatar_url
-from fastapi import APIRouter, Depends, HTTPException, Response, status
 from app.schemas.auth_session_api_schemas import (
-    ProfilePhotoSourceResponse,
     ProfilePhotoSourcesResponse,
 )
+from app.services.profile_photo_sources_service import (
+    get_photo_sources,
+)
+from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 router = APIRouter(prefix="/auth", tags=["auth"])

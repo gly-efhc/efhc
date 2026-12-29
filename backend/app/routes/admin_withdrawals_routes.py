@@ -19,6 +19,10 @@ from app.deps import (
     require_payout_reservation_key,
 )
 from app.identity.api_contract import ApiExternalGlobalId
+from app.schemas.admin.admin_withdrawal_api_schemas import (
+    RejectIn,
+    WithdrawRepairOut,
+)
 from app.schemas.id_schemas import ApiLifetimeId
 from app.schemas.outcome_schemas import (
     OutcomeCommentSchema,
@@ -26,11 +30,11 @@ from app.schemas.outcome_schemas import (
     WithdrawOutcomeBundleSchema,
     WithdrawOutcomePreviewSchema,
 )
-from app.services.admin import admin_withdraw_operations_service as withdraw_operations
-from app.services.admin.admin_withdraw_operations_service import _withdraw_paid_request
+from app.services.admin import (
+    admin_withdraw_operations_service as withdraw_operations,
+)
 from app.services.admin.admin_rbac import AdminUser
 from app.services.admin.admin_withdrawals_service import (
-    WithdrawalApproveRequest,
     WithdrawalFilters,
     WithdrawalPayoutReserveRequest,
     WithdrawalRecord,
@@ -42,10 +46,6 @@ from app.services.outcome_service import (
 )
 from app.services.withdraw_service import ensure_consistency
 from fastapi import APIRouter, Depends, HTTPException, Query
-from app.schemas.admin.admin_withdrawal_api_schemas import (
-    RejectIn,
-    WithdrawRepairOut,
-)
 from sqlalchemy.ext.asyncio import AsyncSession
 
 router = APIRouter(
@@ -112,14 +112,11 @@ async def admin_list_withdrawals(
 ) -> list[WithdrawalRecord]:
     if request_id is not None and global_id is None:
         raise HTTPException(status_code=422, detail="GLOBAL_ID_REQUIRED_FOR_REQUEST")
-    filters = WithdrawalFilters(
-        global_id=global_id,
-        request_id=request_id,
-        status=(status_filter or None),
-        vip_only=bool(vip_only),
-        limit=int(limit),
-        offset=int(offset),
-    )
+    filters = WithdrawalFilters.model_validate({
+        "global_id": global_id, "request_id": request_id,
+        "status": status_filter or None, "vip_only": bool(vip_only),
+        "limit": int(limit), "offset": int(offset),
+    })
     try:
         rows = await WithdrawalsService.list_withdrawals(
             db,

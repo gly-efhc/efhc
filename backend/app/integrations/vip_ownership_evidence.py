@@ -12,11 +12,22 @@ from datetime import UTC, datetime
 from typing import Any
 
 from app.integrations.ton_jetton_body import (
-    MAX_BOC_BYTES, _Slice, _body_bytes, _cells, _ordinary_commitments,
+    MAX_BOC_BYTES,
+    _body_bytes,
+    _cells,
+    _ordinary_commitments,
+    _Slice,
 )
-from app.integrations.ton_sdk_evidence import hash_bytes, toncenter_block_membership
+from app.integrations.ton_sdk_evidence import (
+    hash_bytes,
+    toncenter_block_membership,
+)
 from app.integrations.ton_sdk_pagination import unsigned_int
-from app.integrations.vip_collection_api import COLLECTION, SnapshotItem, Transfer
+from app.integrations.vip_collection_api import (
+    COLLECTION,
+    SnapshotItem,
+    Transfer,
+)
 from app.lib.ton_address import canonicalize_ton_address
 
 

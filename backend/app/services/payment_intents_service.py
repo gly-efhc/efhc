@@ -25,15 +25,22 @@ from datetime import datetime, timedelta
 from decimal import ROUND_DOWN, Decimal
 from typing import Any, cast
 
-from app.domain.finance.shop_payment_window import PAYMENT_SECONDS, confirmation_deadline
 from app.core.config_core import get_settings
 from app.core.logging_core import get_logger
+from app.crud import payment_intents_crud as crud
 from app.deps import d8
 from app.domain.finance.external_amounts import (
     external_amount_from_atomic,
     external_amount_from_display,
 )
-from app.domain.finance.ton_assets import TON_MAINNET, TON_MAINNET_CHAIN_ID
+from app.domain.finance.shop_payment_window import (
+    PAYMENT_SECONDS,
+    confirmation_deadline,
+)
+from app.domain.finance.ton_assets import (
+    TON_MAINNET,
+    TON_MAINNET_CHAIN_ID,
+)
 from app.identity.financial_write_owner import (
     FinancialWriteOwner,
     resolve_and_lock_financial_write_owner,
@@ -47,13 +54,13 @@ from app.lib.time import utcnow
 from app.services.intent_payload_parsing_service import (
     parse_intent_payload,
 )
-from app.services.shop_prepayment_store import require_no_active_shop_preparation
+from app.services.shop_prepayment_store import (
+    require_no_active_shop_preparation,
+)
 from app.services.transactions_service import (
     IdempotencyPayloadConflictError,
 )
 from sqlalchemy.ext.asyncio import AsyncSession
-
-from app.crud import payment_intents_crud as crud
 
 logger = get_logger(__name__)
 S = get_settings()
@@ -914,14 +921,15 @@ async def create_intent_deposit_by_package(
     if not obj:
         raise ValueError("PACKAGE_NOT_FOUND")
     extra = obj.extra or {}
-    if extra.get("price_asset_d8") is None:
+    price_asset = extra.get("price_asset_d8")
+    if price_asset is None:
         raise ValueError("PACKAGE_PRICE_NOT_SET")
     asset = str(extra.get("asset") or "TON").upper()
     if asset not in {"TON", "USDT"}:
         raise ValueError("ASSET_NOT_SUPPORTED")
     to_address = _payments_receiver_address()
     amount_asset = external_amount_from_display(
-        asset, extra.get("price_asset_d8"), require_positive=True
+        asset, price_asset, require_positive=True
     )
     efhc_amount = d8(obj.quantity_efhc)
     row = await _create_intent_row(

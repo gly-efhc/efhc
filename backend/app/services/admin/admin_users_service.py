@@ -12,13 +12,16 @@ from decimal import Decimal
 from typing import Any, Literal
 
 from app.core.config_core import get_settings
-from app.domain.finance.efhc_amounts import EFHC_DECIMALS as EFHC_DECIMALS
 from app.core.logging_core import get_logger
 from app.core.sql_aliases_core import canon_schema
 from app.core.utils_core import format_decimal_str, quantize_decimal
-from app.identity.api_contract import PydanticGlobalId
-from pydantic import BaseModel, Field, field_validator
 from app.crud.admin import admin_users_read_crud as crud
+from app.domain.finance.efhc_amounts import (
+    EFHC_DECIMALS as EFHC_DECIMALS,
+)
+from app.identity.api_contract import PydanticGlobalId
+from app.identity.types import global_id_from_database
+from pydantic import BaseModel, Field, field_validator
 from sqlalchemy.engine import Result
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -223,7 +226,7 @@ class AdminUsersService:
         await BankService.manual_bank_user_transfer(
             db,
             req=BankUserTransferRequest(
-                global_id=f"{global_id:010d}",
+                global_id=global_id_from_database(global_id),
                 amount=amount,
                 direction=req.direction,
                 balance_type=(
@@ -268,7 +271,7 @@ class AdminUsersService:
         return await AdminUsersService.adjust_user_balance_via_bank(
             db,
             AdjustUserBalanceRequest(
-                global_id=f"{int(global_id):010d}",
+                global_id=global_id_from_database(global_id),
                 direction="credit",
                 balance_type="BONUS",
                 amount=amount,
@@ -292,7 +295,7 @@ class AdminUsersService:
         return await AdminUsersService.adjust_user_balance_via_bank(
             db,
             AdjustUserBalanceRequest(
-                global_id=f"{int(global_id):010d}",
+                global_id=global_id_from_database(global_id),
                 direction="credit",
                 balance_type="MAIN",
                 amount=amount,

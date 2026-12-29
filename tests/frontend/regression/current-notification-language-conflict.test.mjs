@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { stripTypeScriptTypes } from "node:module";
+import { compileTestSnippet } from "../helpers/test-compiler.mjs";
 import { runInNewContext } from "node:vm";
 import test from "node:test";
 
@@ -8,7 +8,7 @@ const source = readFileSync(new URL("../../../frontend/src/hooks/useNotification
 const start = source.indexOf("    } catch (error) {");
 const end = source.indexOf("    } finally {", start);
 assert.ok(start >= 0 && end > start);
-const recovery = stripTypeScriptTypes("async function recover(error) {\n" + source.slice(start + "    } catch (error) {".length, end) + "\n}\nrecover");
+const recovery = compileTestSnippet("async function recover(error) {\n" + source.slice(start + "    } catch (error) {".length, end) + "\n}\nrecover");
 class ApiError extends Error {
   constructor(status, payload) { super("fixture transport response"); this.status = status; this.payload = payload; }
 }

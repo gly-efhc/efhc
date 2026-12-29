@@ -89,12 +89,37 @@ def test_clean_release_0001_создаёт_финальную_global_id_schema()
     admin_url, sqlalchemy_url, psycopg_url = _urls(base, database)
     _create_database(admin_url, database)
     try:
-        command.upgrade(_config(sqlalchemy_url), "head")
+        # Plain PostgreSQL URL is the portable install contract; SQLAlchemy
+        # 2.1 otherwise defaults to an uninstalled psycopg3 runtime driver.
+        command.upgrade(_config(_to_psycopg(sqlalchemy_url)), "head")
         with psycopg.connect(psycopg_url) as connection:
             revision = connection.execute(
                 "SELECT version_num FROM efhc_core.alembic_version"
             ).fetchone()[0]
             assert revision == "0001"
+            # The release canon deliberately has no Alembic autogenerate.
+            # Compare the real migrated schema to every registered ORM table,
+            # excluding Alembic's own bookkeeping and non-ORM operational objects.
+            load_all_models()
+            expected_columns = {
+                (table.schema, table.name, column.name)
+                for table in Base.metadata.tables.values()
+                for column in table.columns
+            }
+            model_tables = {(schema, table) for schema, table, _ in expected_columns}
+            migrated_columns = {
+                (schema, table, column)
+                for schema, table, column in connection.execute(
+                    "SELECT table_schema, table_name, column_name "
+                    "FROM information_schema.columns "
+                    "WHERE table_schema IN ('efhc_core', 'efhc_admin')"
+                ).fetchall()
+                if (schema, table) in model_tables
+            }
+            assert migrated_columns == expected_columns, (
+                sorted(expected_columns - migrated_columns),
+                sorted(migrated_columns - expected_columns),
+            )
             columns = {
                 row[0]
                 for row in connection.execute(

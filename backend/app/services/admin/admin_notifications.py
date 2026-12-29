@@ -11,9 +11,9 @@ from typing import Any
 from app.core.config_core import get_settings
 from app.core.logging_core import get_logger
 from app.core.sql_aliases_core import canon_schema
+from app.crud.admin import admin_notifications_crud as crud
 from app.identity.types import parse_global_id
 from pydantic import BaseModel, Field, field_validator
-from app.crud.admin import admin_notifications_crud as crud
 from sqlalchemy.engine import Result
 from sqlalchemy.ext.asyncio import AsyncSession
 

@@ -38,15 +38,17 @@ from typing import Any, cast
 
 from app.core.config_core import get_settings
 from app.core.logging_core import get_logger
+from app.crud import transactions_crud as crud
+from app.crud.temporal_energy_projection import (
+    settle_temporal_owner_nocommit,
+)
 from app.deps import d8
 from app.identity.financial_write_owner import (
     FinancialWriteOwner,
     resolve_and_lock_financial_write_owner,
 )
-from app.standards.finance_rules import split_bonus_then_main
-from app.crud import transactions_crud as crud
-from app.crud.temporal_energy_projection import settle_temporal_owner_nocommit
 from app.lib.time import utcnow
+from app.standards.finance_rules import split_bonus_then_main
 from sqlalchemy.ext.asyncio import AsyncSession
 
 # IDEMPOTENCY_KEY_REUSED_FOR_DIFFERENT_BANK_OPERATION
@@ -200,7 +202,7 @@ class TxResult:
     detail: str = "ok"
     processed_with_deficit: bool = False
     meta: dict[str, object] | None = None
-    bank_deficit_after: Decimal | None = None
+    bank_deficit_after: bool | None = None
     global_id: int | None = None
 
 

@@ -53,13 +53,13 @@ test("Translated HTTP and action errors retain priority over last-resort copy", 
 });
 
 test("A failed release check retains reset failure and releases the maintenance hold", async () => {
-  const { stripTypeScriptTypes } = await import("node:module");
+  const { compileTestSnippet } = await import("../helpers/test-compiler.mjs");
   const { runInNewContext } = await import("node:vm");
   const source = readFileSync(new URL("../../src/components/profile/ProfileSettingsDialog.tsx", locales), "utf8");
   const start = source.indexOf("async function clearPublicCache()");
   const end = source.indexOf("\n  return (", start);
   assert.ok(start > 0 && end > start);
-  const code = stripTypeScriptTypes(source.slice(start, end));
+  const code = compileTestSnippet(source.slice(start, end));
   for (const [reason, expected] of [
     ["RELEASE_CHECK", null], ["BUSY", "pwa.clear_public_busy"],
     ["INSTALLING", "pwa.clear_public_updating"], ["TIMEOUT", "pwa.clear_public_restart"],

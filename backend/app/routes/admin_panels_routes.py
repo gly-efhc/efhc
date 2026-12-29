@@ -18,28 +18,33 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Any
 
-from app.core.utils_core import format_decimal_str
 from app.deps import (
-    d8,
     decode_cursor_or_400,
     get_db,
     require_admin,
     require_admin_write,
 )
 from app.identity.api_contract import ApiExternalGlobalId
-from app.lib.time import utcnow
-from app.schemas.id_schemas import ApiLifetimeId
-from app.services.admin.admin_panels_write_service import PanelWriteError, activate_panel, deactivate_panel
-from app.services.admin.admin_panel_protective_service import (
-    PanelProtectiveError,
+from app.schemas.admin.admin_panels_api_schemas import (
+    AdminPanelLifecycleIn,
+    PanelItem,
+    PanelsOut,
 )
-from app.services.admin.admin_panels_service import (
-    AdminPanelsService,
-    FreePanelActivationForbidden,
-    PanelNotFound,
+from app.schemas.id_schemas import ApiLifetimeId
+from app.schemas.panel_public_id import (
+    is_valid_panel_public_id,
+)
+from app.services.admin.admin_panels_read_service import (
+    get_panel_by_internal_id,
+    get_panel_by_public_id,
+    list_panels,
+)
+from app.services.admin.admin_panels_write_service import (
+    PanelWriteError,
+    activate_panel,
+    deactivate_panel,
 )
 from app.services.admin.admin_rbac import RBAC
-from app.utils.cursor_codec import encode_cursor
 from fastapi import (
     APIRouter,
     Depends,
@@ -47,12 +52,6 @@ from fastapi import (
     HTTPException,
     Query,
     status,
-)
-from app.schemas.admin.admin_panels_api_schemas import AdminPanelLifecycleIn, PanelItem, PanelsOut
-from app.services.admin.admin_panels_read_service import list_panels, get_panel_by_public_id, get_panel_by_internal_id
-from app.schemas.panel_public_id import (
-    PanelPublicIdMixin,
-    is_valid_panel_public_id,
 )
 from sqlalchemy.ext.asyncio import AsyncSession
 

@@ -4,11 +4,21 @@ from collections.abc import Mapping
 from datetime import UTC, datetime
 from decimal import Decimal
 from typing import Any, cast
+
 from app.core.config_core import get_settings
 from app.core.runtime_observability import runtime_observability
 from app.core.utils_core import format_decimal_str
 from app.crud.admin import admin_observability_crud as crud
-from app.schemas.admin.admin_observability_schemas import (AdminObservabilitySeriesPoint, AdminObservabilityTimeseriesOut, AdminObservabilitySummaryMetric, AdminObservabilitySummaryOut, AdminObservabilityEvent, AdminObservabilityEventsOut, AdminObservabilityHealthOut, Bucket, MetricName, Severity)
+from app.schemas.admin.admin_observability_schemas import (
+    AdminObservabilityHealthOut,
+    AdminObservabilitySeriesPoint,
+    AdminObservabilitySummaryMetric,
+    AdminObservabilitySummaryOut,
+    AdminObservabilityTimeseriesOut,
+    Bucket,
+    MetricName,
+    Severity,
+)
 from sqlalchemy.ext.asyncio import AsyncSession
 
 _settings = get_settings()

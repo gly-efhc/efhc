@@ -3,7 +3,13 @@ from __future__ import annotations
 
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, StrictBool, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    StrictBool,
+    model_validator,
+)
 
 NotificationLanguage = Literal[
     "ru", "en", "uk", "de", "fr", "es", "it", "tr", "pl", "da", "hi",
@@ -27,7 +33,7 @@ class NotificationPreferenceUpdate(BaseModel):
     language: NotificationLanguage | None = None
 
     @model_validator(mode="after")
-    def explicit_fields(self) -> "NotificationPreferenceUpdate":
+    def explicit_fields(self) -> NotificationPreferenceUpdate:
         fields = self.model_fields_set & {"enabled", "language"}
         if not fields or any(getattr(self, key) is None for key in fields):
             raise ValueError("Explicit notification settings required")

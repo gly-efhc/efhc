@@ -12,19 +12,35 @@
 
 from __future__ import annotations
 
+import contextlib
+
 from aiogram import F, Router
 from aiogram.filters import Command, CommandStart
-from aiogram.types import CallbackQuery, FSInputFile, InlineQuery, Message
-from app.bot.daily_report import DAILY_REPORT_ANIMATION
-from app.bot.keyboards import kb_start_entry, kb_faq_entry
-from app.bot.referral_invites import (
-    INVITE_CALLBACK, INVITE_QUERY, account_required_text,
-    inline_invitation, invite_caption, invite_keyboard, invite_locale,
-    owner_invite_details, referral_entry_button,
+from aiogram.types import (
+    CallbackQuery,
+    FSInputFile,
+    InlineQuery,
+    InlineQueryResultUnion,
+    Message,
 )
-from app.identity.telegram_referral_invite import ReferralInviteUnavailable
+from app.bot.daily_report import DAILY_REPORT_ANIMATION
+from app.bot.keyboards import kb_faq_entry, kb_start_entry
+from app.bot.referral_invites import (
+    INVITE_CALLBACK,
+    INVITE_QUERY,
+    account_required_text,
+    inline_invitation,
+    invite_caption,
+    invite_keyboard,
+    invite_locale,
+    owner_invite_details,
+    referral_entry_button,
+)
 from app.core.logging_core import get_logger
 from app.identity.telegram_profile import TelegramProfileFields
+from app.identity.telegram_referral_invite import (
+    ReferralInviteUnavailable,
+)
 from app.services.referral_service import (
     onboard_user_at_first_creation_in_transaction,
 )
@@ -150,10 +166,8 @@ async def cmd_referral_invite(query: CallbackQuery) -> None:
 async def cmd_inline_invite(query: InlineQuery) -> None:
     """Return only the requesting Telegram subject's card, never a shared cache."""
     link, locale = await owner_invite_details(query.from_user.id, query.from_user.language_code)
-    results = []
+    results: list[InlineQueryResultUnion] = []
     if link is not None:
-        try:
+        with contextlib.suppress(ReferralInviteUnavailable):
             results.append(inline_invitation(locale, link))
-        except ReferralInviteUnavailable:
-            pass
     await query.answer(results=results, cache_time=0, is_personal=True)

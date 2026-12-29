@@ -8,11 +8,10 @@ import json
 import re
 from dataclasses import dataclass
 
-from sqlalchemy import text
-from sqlalchemy.ext.asyncio import AsyncSession
-
 from app.core.config_core import get_settings
 from app.lib.ton_address import parse_ton_address
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncSession
 
 PREFIX = "shop.vip_nft.occupied."  # Preserve the existing per-number lock namespace.
 STOCK_KEY = "shop.vip_nft.custody_stock"

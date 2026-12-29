@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {stripTypeScriptTypes} from "node:module";
+import { compileTestSnippet } from "../helpers/test-compiler.mjs";
 import {runInNewContext} from "node:vm";
 import test from "node:test";
 const read=p=>readFileSync(new URL("../../../"+p,import.meta.url),"utf8");
 test("Panel content selects one-tariff or mixed by actual active tier membership",()=>{
  const source=read("frontend/src/lib/energyProjection.ts").replace(/^export /gm,"");
  assert.match(source,/function panelGenerationViewD8\(/);
- const {panelGenerationViewD8}=runInNewContext(stripTypeScriptTypes(source)+"\n({panelGenerationViewD8});");
+ const {panelGenerationViewD8}=runInNewContext(compileTestSnippet(source)+"\n({panelGenerationViewD8});");
  const b=692n,v=741n, snapshot=(count,vip)=>({as_of_us:"100",exchanged_kwh_total:"0.00000000",active_panels:Array.from({length:count},(_,i)=>({panel_id:String(i+1),generated_kwh:"0.00000000",remainder:0,expires_at_us:"1000000",vip_from_us:i<vip?"100":null}))});
  const copy=x=>JSON.parse(JSON.stringify(x,(_,n)=>typeof n==="bigint"?n.toString():n));
  const base=copy(panelGenerationViewD8(12,false,b,v,snapshot(12,0)));

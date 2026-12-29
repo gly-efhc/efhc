@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readFileSync, readdirSync } from "node:fs";
 import { spawnSync } from "node:child_process";
-import { stripTypeScriptTypes } from "node:module";
+import { compileTestSnippet } from "../helpers/test-compiler.mjs";
 import { runInNewContext } from "node:vm";
 
 const root = new URL("../../../frontend/", import.meta.url);
@@ -29,7 +29,7 @@ function telegramFaqLanguageResolver() {
   const start = source.indexOf("export type Lang =");
   const end = source.indexOf("export type Dict =");
   assert.ok(start >= 0 && end > start);
-  return runInNewContext(stripTypeScriptTypes(source.slice(start, end)
+  return runInNewContext(compileTestSnippet(source.slice(start, end)
     .replace(/^export /gm, "")) + "\n({ resolveTelegramFaqLang, normalizeLang })");
 }
 
@@ -79,7 +79,7 @@ function telegramFaqEntryHarness(initialPath, initialTelegram) {
   assert.ok(start >= 0 && end > start);
   let telegram = initialTelegram, state = null, ref, dependency, cleanup;
   const listeners = new Set();
-  const hook = runInNewContext(stripTypeScriptTypes(source.slice(start, end)) + "\nuseTelegramFaqEntryLang", {
+  const hook = runInNewContext(compileTestSnippet(source.slice(start, end)) + "\nuseTelegramFaqEntryLang", {
     useRef: initial => ref ??= { current: initial },
     useState: () => [state, next => { state = next; }],
     useBeforePaintEffect: (effect, [path]) => {
@@ -175,7 +175,7 @@ test("User panel identifiers and energy units stay canonical in all locales", ()
 
 test("Portuguese UI region follows explicit country before the first IP hint", () => {
   const source = readFileSync(new URL("src/lib/preferredCountry.ts", root), "utf8");
-  const resolve = runInNewContext(stripTypeScriptTypes(source.replace(/^import .*\n/m, "")
+  const resolve = runInNewContext(compileTestSnippet(source.replace(/^import .*\n/m, "")
     .replace(/^export /gm, "")) + "\nresolvePortugueseUiLocale");
   for (const [lang, saved, manual, hint, expected] of [
     ["pt", null, false, "BR", "pt-BR"],

@@ -1,40 +1,31 @@
 from __future__ import annotations
 
-import os
-from datetime import timedelta
-from typing import cast
-from urllib.parse import (
-    parse_qsl,
-    urlencode,
-    urlsplit,
-    urlunsplit,
-)
-from uuid import uuid4
-
-from app.core.config_core import get_settings
 from app.core.database_core import new_session
-from app.core.security_core import create_jwt_token, decode_jwt_token
 from app.deps import get_db
-from app.identity.financial_owner import FinancialReadOwner
 from app.identity.auth_context import AuthContext
 from app.identity.auth_dependencies import require_auth_context
+from app.identity.financial_owner import FinancialReadOwner
 from app.identity.financial_read_dependency import (
     get_financial_read_owner,
 )
-from app.identity.types import (
-    global_id_from_database,
-    global_id_to_database,
-    parse_global_id,
+from app.routes.hub_shop_http_boundary import (
+    _bot_open_url,
+    _browser_shop_bootstrap,
+    _browser_shop_catalog,
+    _browser_shop_create_intent,
+    _browser_shop_intent_status,
+    _build_flow_truth,
+    _handoff_base_url,
+    _owner_global_id,
+    _telegram_sync_url,
+    _wallet_sync_url,
+    create_efhc_handoff_dependency,
 )
-from app.lib.time import utcnow
 from app.schemas.hub_schemas import (
-    BrowserShopActiveIntentOut,
     BrowserShopBootstrapOut,
-    BrowserShopCatalogItemOut,
     BrowserShopCatalogOut,
     BrowserShopCreateIntentIn,
     BrowserShopCreateIntentOut,
-    BrowserShopFlowTruthOut,
     HubEfhcHandoffOut,
     HubLinkOut,
     HubShopTruthOut,
@@ -42,45 +33,19 @@ from app.schemas.hub_schemas import (
 )
 from app.schemas.id_schemas import ApiLifetimeId
 from app.schemas.payment_intents_schemas import PaymentIntentStatusOut
-from app.schemas.shop_schemas import ShopOrderExternalIn
-from app.schemas.wallet_schemas import WalletItemOut
 from app.services import wallets_service
-from app.services.admin.admin_hub_links_service import admin_list_hub_links
+from app.services.admin.admin_hub_links_service import (
+    admin_list_hub_links,
+)
+from app.services.hub_shop_read_service import (
+    get_active_intent_truth as _get_active_intent_truth,
+)
 from app.services.hub_support_service import list_active_support_links
-from app.services.hub_shop_read_service import get_active_intent_truth as _get_active_intent_truth
-from app.services.hub_shop_write_service import HubShopUseCaseError, create_browser_shop_order, resolve_handoff_owner
-from app.services.payment_intents_service import (
-    _wallet_readiness_payload,
-    get_intent_status_for_user,
-    get_usdt_checkout_mode,
-)
-from app.services.shop_service import (
-    ShopFacade,
-)
 from fastapi import (
     APIRouter,
     Depends,
-    HTTPException,
-    status,
 )
 from sqlalchemy.ext.asyncio import AsyncSession
-
-from app.routes.hub_shop_http_boundary import (
-    _global_id_db,
-    _owner_global_id,
-    _handoff_base_url,
-    _resolve_handoff_owner,
-    _build_flow_truth,
-    _append_token,
-    _bot_open_url,
-    _telegram_sync_url,
-    _wallet_sync_url,
-    _browser_shop_bootstrap,
-    _browser_shop_catalog,
-    _browser_shop_create_intent,
-    _browser_shop_intent_status,
-    create_efhc_handoff_dependency,
-)
 
 router = APIRouter(prefix="/hub", tags=["hub"])
 

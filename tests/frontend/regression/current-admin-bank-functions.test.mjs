@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { stripTypeScriptTypes, createRequire } from "node:module";
+import { createRequire } from "node:module";
+import { compileTestSnippet } from "../helpers/test-compiler.mjs";
 import { runInNewContext } from "node:vm";
 import { existsSync, readFileSync } from "node:fs";
 const read = path => readFileSync(new URL("../../../frontend/src/" + path, import.meta.url), "utf8");
@@ -39,12 +40,12 @@ test("One Bank modal preserves confirmation, session and actual Mint/Burn reques
       setMode:()=>{}, setReason:v=>{defaultReason=v;}, setConfirm:v=>{confirmReset=v==="";},
       setIdempotencyKey:()=>{}, newIdempotencyKey:()=>"new-key", setMessage:()=>{}, setError:()=>{},
     };
-    runInNewContext(stripTypeScriptTypes(declarations.join("\n")+"\n"+openSource)+"\nopen(mode);",setup);
+    runInNewContext(compileTestSnippet(declarations.join("\n")+"\n"+openSource)+"\nopen(mode);",setup);
     assert.equal(defaultReason,mode==="mint"?"Плановая эмиссия EFHC":"Аварийная корректировка запаса Банка EFHC");
     assert.equal(confirmReset,true);
     for (const phrase of ["",otherPhrase,ownPhrase]) {
       const ctx={mode,bank:{},current:()=>true,projected:"1.00000000",amount:"1",reason:defaultReason,confirm:phrase,idempotencyKey:"fixture"};
-      assert.equal(runInNewContext(stripTypeScriptTypes(declarations.join("\n")+"\n"+readySource)+"\nready;",ctx),phrase===ownPhrase);
+      assert.equal(runInNewContext(compileTestSnippet(declarations.join("\n")+"\n"+readySource)+"\nready;",ctx),phrase===ownPhrase);
     }
   }
   assert.ok(source.includes("Mint — плановая эмиссия"));
@@ -54,9 +55,9 @@ test("One Bank modal preserves confirmation, session and actual Mint/Burn reques
   const schemaText = validators.match(/export const AdminBankMutationRequestSchema = z\.object\(\{[\s\S]*?\}\);/)[0];
   const validateText = validators.match(/export function ensureAdminBankMutationRequest\(value: unknown\) \{[\s\S]*?\n\}/)[0];
   const require = createRequire(process.env.EFHC_FRONTEND_DEPENDENCIES || new URL("../../../frontend/package.json", import.meta.url));
-  const validate = runInNewContext(stripTypeScriptTypes((schemaText+"\n"+validateText).replace(/^export /gm, "")) + "\nensureAdminBankMutationRequest", {z:require("zod").z});
+  const validate = runInNewContext(compileTestSnippet((schemaText+"\n"+validateText).replace(/^export /gm, "")) + "\nensureAdminBankMutationRequest", {z:require("zod").z});
   const handler = source.slice(source.indexOf("  async function execute()"), source.indexOf("\n  return (", source.indexOf("  async function execute()")));
-  const code = stripTypeScriptTypes(handler) + "\nexecute()";
+  const code = compileTestSnippet(handler) + "\nexecute()";
   const openapi = JSON.parse(readFileSync(new URL("../../../backend/openapi/openapi.json", import.meta.url),"utf8"));
   const required = openapi.components.schemas.MintBurnRequest.required;
   const calls = [];

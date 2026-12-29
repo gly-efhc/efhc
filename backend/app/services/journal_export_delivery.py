@@ -8,12 +8,17 @@ from dataclasses import dataclass
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile
 
-from aiogram.exceptions import TelegramBadRequest, TelegramForbiddenError
+from aiogram.exceptions import (
+    TelegramBadRequest,
+    TelegramForbiddenError,
+)
 from aiogram.types import FSInputFile
-
 from app.bot.bot import get_bot
 from app.core.database_core import db_session
-from app.identity.notification_channel import NotificationChannelError, resolve_telegram_notification_channel
+from app.identity.notification_channel import (
+    NotificationChannelError,
+    resolve_telegram_notification_channel,
+)
 
 MAX_EXPORT_BYTES = 50_000_000
 ZIP_TEXT_BYTES = 1_000_000

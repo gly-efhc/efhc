@@ -1,8 +1,10 @@
 from __future__ import annotations
 
 from typing import Any
+
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
+
 
 async def read_inbox_retry_count(db: AsyncSession, params: dict[str, Any]):
     return await db.execute(text("""
@@ -117,10 +119,10 @@ async def read_database_time(db: AsyncSession):
 
 
 async def read_ton_final_status(db: AsyncSession, params: dict[str, Any]):
-    return await db.execute(text((
+    return await db.execute(text(
         "SELECT status FROM efhc_core.ton_inbox_logs "
         "WHERE tx_hash = :h LIMIT 1"
-    )), params)
+    ), params)
 
 
 async def read_verified_wallet_owner(db: AsyncSession, params: dict[str, Any]):

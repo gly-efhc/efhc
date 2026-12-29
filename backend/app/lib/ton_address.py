@@ -126,7 +126,7 @@ def parse_ton_address(value: object) -> ParsedAddress:
     return _parse_friendly_address(address)
 
 
-def canonicalize_ton_address(address: str) -> str:
+def canonicalize_ton_address(address: object) -> str:
     """Вернуть единственный внутренний формат TON-адреса EFHC."""
 
     return parse_ton_address(address).raw

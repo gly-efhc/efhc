@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { stripTypeScriptTypes } from "node:module";
+import { compileTestSnippet } from "../helpers/test-compiler.mjs";
 import { runInNewContext } from "node:vm";
 import test from "node:test";
 import { sourceRuntime } from "../helpers/source-runtime.mjs";
@@ -67,7 +67,7 @@ test("Skipping an ad never opens a modal and releases busy state", async () => {
   const fn = source.slice(source.indexOf("const watchAd ="), source.indexOf("const closeAdResult"));
   const noop = () => {};
   const calls = [];
-  await runInNewContext(stripTypeScriptTypes(fn + '\nwatchAd({ code: "ad" });'), {
+  await runInNewContext(compileTestSnippet(fn + '\nwatchAd({ code: "ad" });'), {
     globalId: "test", customization: {}, lang: "ru",
     hapticMedium: noop,
     setBusyCode: value => calls.push(value), setAdOpen: value => calls.push(value),
@@ -118,7 +118,7 @@ test("Store copy never bypasses the handoff owner guard or initiates a payment",
       prepayment: { run: unexpectedPayment }, purchaseEfhc: { mutateAsync: unexpectedPayment },
       routePrimaryWalletExecution: unexpectedPayment,
     };
-    const pay = runInNewContext(stripTypeScriptTypes(canonical + "\nasync function invoke(selection: CheckoutSelection) {\n" +
+    const pay = runInNewContext(compileTestSnippet(canonical + "\nasync function invoke(selection: CheckoutSelection) {\n" +
       owners + "\n" + fn + "\nreturn executePayment(selection);\n}\ninvoke"), context);
     await pay({ item: vip, method: "EFHC" });
     assert.deepEqual(errors, [ru["error.fallback_auth"]], "mismatched scoped bootstrap and profile owners must fail closed");
@@ -144,7 +144,7 @@ test("Only the confirmed cancellation response closes checkout with the new requ
   const fn = source.slice(source.indexOf("async function cancelPreparedCheckout"), source.indexOf("const busy = createIntent"));
   for (const state of ["canceled", "prepared", "issued", "unknown"]) {
     const calls = [];
-    await runInNewContext(stripTypeScriptTypes(fn + "\ncancelPreparedCheckout()"), {
+    await runInNewContext(compileTestSnippet(fn + "\ncancelPreparedCheckout()"), {
       SHOP_PREPAYMENT_ENABLED: true, checkout: {}, prepared: true,
       prepaymentPending: false, prepaymentFenced: false, prepareSelection: () => ({}),
       prepayment: { run: async () => ({ state }) }, t: key => key,

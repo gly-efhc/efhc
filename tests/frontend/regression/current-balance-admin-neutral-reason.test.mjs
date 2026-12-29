@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { stripTypeScriptTypes } from "node:module";
+import { compileTestSnippet } from "../helpers/test-compiler.mjs";
 import test from "node:test";
 import vm from "node:vm";
 
@@ -9,7 +9,7 @@ test("seven administrative ledger reasons use only the two neutral user labels",
   const start = source.indexOf("  const reasonLabel = ");
   const end = source.indexOf("  const [avatarEditorOpen", start);
   assert.ok(start >= 0 && end > start);
-  const label = vm.runInNewContext(stripTypeScriptTypes(source.slice(start, end)) + ";reasonLabel", { t: key => key });
+  const label = vm.runInNewContext(compileTestSnippet(source.slice(start, end)) + ";reasonLabel", { t: key => key });
   for (const code of ["admin_manual_regular_credit", "admin_manual_bonus_credit", "admin_force_fulfill_shop_order"]) {
     assert.equal(label(code), "history.reason.efhc_credit");
   }

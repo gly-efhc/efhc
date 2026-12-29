@@ -327,7 +327,7 @@ async def efhc_error_handler(
 
 async def lock_violation_handler(
     request: Request,
-    exc: LockViolation,
+    exc: Exception,
 ) -> JSONResponse:
     """
     Обработчик LockViolation (нарушение канона).

@@ -41,9 +41,9 @@ from typing import Any, cast
 
 from app.core.config_core import get_settings
 from app.core.logging_core import get_logger
+from app.crud.admin import admin_panels_read_crud as crud
 from app.lib.time import utcnow
 from pydantic import BaseModel, Field, field_validator
-from app.crud.admin import admin_panels_read_crud as crud
 from sqlalchemy.engine import Result
 from sqlalchemy.ext.asyncio import AsyncSession
 

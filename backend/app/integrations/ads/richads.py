@@ -6,6 +6,7 @@ from contextlib import suppress
 from typing import Any
 
 import httpx
+from app.contracts.ads_provider_contract import ProviderRuntimeConfig
 from app.core.config_core import get_settings
 from app.integrations.ads.base import (
     AdContext,
@@ -17,7 +18,6 @@ from app.integrations.ads.common import (
     decimal_or_none,
     normalized_provider_error,
 )
-from app.contracts.ads_provider_contract import ProviderRuntimeConfig
 
 
 class RichAdsAdapter:

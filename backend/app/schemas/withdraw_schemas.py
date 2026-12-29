@@ -85,7 +85,7 @@ class WithdrawCreateIn(StrictIn):
 class WithdrawPublicOut(EfhcBaseModel):
     """Публичная витрина заявки на вывод."""
 
-    meta: OkMeta = Field(default_factory=OkMeta)
+    meta: OkMeta = Field(default_factory=lambda: OkMeta(ok=True))
     id: ApiLifetimeId
     global_id: ApiExternalGlobalId
     status: str

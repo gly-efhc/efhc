@@ -107,7 +107,9 @@ def require_registration_username(value: str | None) -> str:
 async def _allocate_regular_global_id(session: AsyncSession) -> int:
     """Получить следующий ``global_id``, пропуская reserved values."""
 
-    from app.crud.identity_registration_crud import next_regular_global_id
+    from app.crud.identity_registration_crud import (
+        next_regular_global_id,
+    )
 
     while True:
         value = await next_regular_global_id(session)

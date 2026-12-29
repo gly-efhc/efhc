@@ -3,7 +3,9 @@ from __future__ import annotations
 
 from app.crud.identity_owner_crud import read_active_owner_global_id
 from app.crud.notification_crud import (
-    locked_preference, insert_notification_preference_if_absent, read_notification_language,
+    insert_notification_preference_if_absent,
+    locked_preference,
+    read_notification_language,
 )
 from app.models.notification_models import UserNotificationPreference
 from app.schemas.notification_preferences_schemas import (
@@ -26,9 +28,9 @@ class NotificationOwnerUnavailable(Exception):
 def _projection(row: UserNotificationPreference | None) -> NotificationPreferences:
     if row is None:
         return NotificationPreferences()
-    return NotificationPreferences(
-        enabled=row.enabled, language=row.language, revision=row.revision,
-    )
+    return NotificationPreferences.model_validate({
+        "enabled": row.enabled, "language": row.language, "revision": row.revision,
+    })
 
 
 async def update_notification_preferences(

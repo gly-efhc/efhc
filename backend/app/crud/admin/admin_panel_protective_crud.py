@@ -1,12 +1,12 @@
 from __future__ import annotations
 
-from typing import Any
-from sqlalchemy import text
-from sqlalchemy.ext.asyncio import AsyncSession
-
 from datetime import datetime
+from typing import Any
+
 from app.models.panels_models import Panel, panel_is_operational_clause
-from sqlalchemy import func, select
+from sqlalchemy import func, select, text
+from sqlalchemy.engine import Result
+from sqlalchemy.ext.asyncio import AsyncSession
 
 
 async def read_legacy_activation_metadata(db: AsyncSession, params: dict[str, Any]):
@@ -22,7 +22,7 @@ async def read_legacy_activation_metadata(db: AsyncSession, params: dict[str, An
         ), params)
 
 
-async def lock_panel(db: AsyncSession, panel_id: int):
+async def lock_panel(db: AsyncSession, panel_id: int) -> Result[Panel]:
     return await db.execute(select(Panel).where(Panel.id == int(panel_id)).with_for_update())
 
 

@@ -21,20 +21,26 @@ from app.identity.financial_read_dependency import (
 )
 from app.identity.types import global_id_from_database
 from app.integrations.ton_memo import build_deposit_global_memo
-from app.lib.ton_address import TonAddressError, canonicalize_ton_address
+from app.lib.ton_address import (
+    TonAddressError,
+    canonicalize_ton_address,
+)
 from app.schemas.deposit_schemas import (
     DepositEFHCIn,
     DepositEFHCOut,
     DepositPackagesOut,
     DirectDepositOpenOut,
 )
+from app.services.deposit_package_read_service import list_package_items
 from app.services.payment_intents_service import (
     create_intent_deposit_by_package,
+)
+from app.services.ton_inbox_service import (
+    run_once as run_ton_watcher_once,
 )
 from app.services.transactions_service import (
     IdempotencyPayloadConflictError,
 )
-from app.services.ton_inbox_service import run_once as run_ton_watcher_once
 from fastapi import (
     APIRouter,
     Body,
@@ -43,7 +49,6 @@ from fastapi import (
     Request,
     status,
 )
-from app.services.deposit_package_read_service import list_package_items
 from sqlalchemy.ext.asyncio import AsyncSession
 
 router = APIRouter(prefix="/deposit", tags=["deposit"])
@@ -172,7 +177,7 @@ async def list_deposit_packages(
 ) -> DepositPackagesOut:
     # Канон: пакеты депозита берём из ORM-таблицы efhc_core.shop_items.
     # Важно: это устраняет зависимость от не-ORM таблиц (efhc_admin.*).
-    return DepositPackagesOut(items=await list_package_items(db))
+    return DepositPackagesOut.model_validate({"items": await list_package_items(db)})
 
 
 @router.post(

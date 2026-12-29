@@ -1,8 +1,8 @@
 from __future__ import annotations
 
-from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.ads_models import AdProviderConfig
 from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 
 async def read_provider_config(db: AsyncSession, code: str):

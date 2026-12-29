@@ -69,10 +69,12 @@ from app.core.system_locks import (
     get_rate_base_d8,
     get_rate_vip_d8,
 )
+from app.crud import energy_crud as crud
+from app.crud.temporal_energy_projection import (
+    settle_temporal_owner_nocommit,
+)
 from app.deps import d8
 from app.lib.time import utcnow
-from app.crud import energy_crud as crud
-from app.crud.temporal_energy_projection import settle_temporal_owner_nocommit
 from sqlalchemy.ext.asyncio import AsyncSession
 
 

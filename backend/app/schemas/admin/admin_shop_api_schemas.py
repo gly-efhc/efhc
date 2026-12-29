@@ -2,10 +2,14 @@ from __future__ import annotations
 
 from decimal import Decimal
 from typing import Annotated, Any, Literal
-from app.domain.finance.shop_prices import normalize_shop_external_price_d2
+
+from app.domain.finance.shop_prices import (
+    normalize_shop_external_price_d2,
+)
 from app.identity.api_contract import ApiExternalGlobalId
 from app.schemas.id_schemas import ApiLifetimeId
 from pydantic import BaseModel, Field, field_validator
+
 
 class AdminOrderOut(BaseModel):
     order_id: ApiLifetimeId

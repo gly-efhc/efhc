@@ -8,7 +8,6 @@ import os
 import re
 import shutil
 import tempfile
-from app.services.journal_export_delivery import ExportTooLarge, MAX_EXPORT_BYTES
 from collections.abc import AsyncIterator
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -16,15 +15,25 @@ from typing import Any, Literal
 
 from app.core.database_core import db_session
 from app.identity.api_contract import ApiExternalGlobalId
+from app.lib.ton_address import canonicalize_ton_address
 from app.services.admin.admin_log_export_service import (
     ADMIN_LOG_EXPORT_BATCH_SIZE,
     export_headers,
     iter_admin_log_export,
 )
-from app.services.admin.admin_native_export_adapters import NativeAdapter, prepare_other_adapter
-from app.lib.ton_address import canonicalize_ton_address
+from app.services.admin.admin_native_export_adapters import (
+    NativeAdapter,
+    prepare_other_adapter,
+)
 from app.services.admin.admin_transfer_log_service import list_transfers
-from app.services.profile_history_download import ProfileExportDownloadStore
+from app.services.journal_export_delivery import (
+    MAX_EXPORT_BYTES,
+    ExportTooLarge,
+)
+from app.services.journal_export_quota import ExportClaim
+from app.services.profile_history_download import (
+    ProfileExportDownloadStore,
+)
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 ExportScope = Literal["bank", "panels", "reports", "bonuses", "referrals", "withdrawals",
@@ -97,9 +106,9 @@ _BUILD_GATE = asyncio.Semaphore(1)
 _BUILD_TIMEOUT = 900
 _DOWNLOAD_TTL = 120
 class _AdminDownloadStore(ProfileExportDownloadStore):
-    def issue(self, path: Path, filename: str, media_type: str) -> str:
+    def issue(self, path: Path, filename: str, media_type: str, *, claim: ExportClaim | None = None) -> str:
         try:
-            return super().issue(path, filename, media_type)
+            return super().issue(path, filename, media_type, claim=claim)
         except ValueError as exc:
             raise ExportCapacityError("ADMIN_LOG_EXPORT_CAPACITY") from exc
 
@@ -330,7 +339,7 @@ async def _write_text(path: Path, request: AdminNativeExportRequest, headers: li
             handle.write(metadata[:-1] + ', "items": [')
             first = True
             async for row in rows:
-                value = json.dumps(dict(zip(headers, row)), ensure_ascii=False)
+                value = json.dumps(dict(zip(headers, row, strict=False)), ensure_ascii=False)
                 budget.consume(len(value.encode("utf-8")) + 2)
                 handle.write(("" if first else ",\n") + value)
                 first = False

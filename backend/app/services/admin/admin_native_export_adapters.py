@@ -5,24 +5,38 @@ arbitrary SQL, extra public fields, or writes are accepted.
 """
 from __future__ import annotations
 
+import re
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
 from datetime import datetime
-import re
 from typing import TYPE_CHECKING, Any
 
 from app.core.database_core import db_session
-from app.lib.ton_address import TonAddressError, canonicalize_ton_address
+from app.lib.ton_address import (
+    TonAddressError,
+    canonicalize_ton_address,
+)
 from app.services.admin.admin_bonus_service import AdminBonusesService
 from app.services.admin.admin_deposit_read_service import list_inbox
-from app.services.admin.admin_referral_scope_service import selected_referral_logs, selected_referral_summary
-from app.services.admin.admin_withdrawals_service import WithdrawalFilters, WithdrawalsService
+from app.services.admin.admin_referral_scope_service import (
+    selected_referral_logs,
+    selected_referral_summary,
+)
+from app.services.admin.admin_withdrawals_service import (
+    WithdrawalFilters,
+    WithdrawalsService,
+)
 from app.services.nft_check_service import NftCheckService
 from app.services.referral_service import get_referral_level_steps
-from app.services.shop_service import admin_list_orders, admin_verified_vip_map_stock
+from app.services.shop_service import (
+    admin_list_orders,
+    admin_verified_vip_map_stock,
+)
 
 if TYPE_CHECKING:
-    from app.services.admin.admin_native_log_export import AdminNativeExportRequest
+    from app.services.admin.admin_native_log_export import (
+        AdminNativeExportRequest,
+    )
 
 @dataclass
 class NativeAdapter:
@@ -331,12 +345,12 @@ async def _vip_map_rows(request: AdminNativeExportRequest) -> AsyncIterator[list
             by_number[number] = item
     for index in range(1, 10_000):
         number = f"{index:04d}"
-        item = by_number.get(number)
-        status = str((item or {}).get("status") or "")
+        selected_item = by_number.get(number)
+        status = str((selected_item or {}).get("status") or "")
         state = (
             "occupied" if number in stock.occupied or status in {"sold", "owned", "issued", "occupied"}
             else "unavailable" if number in collisions
-            else "not-listed" if item is None or status == "not-listed"
+            else "not-listed" if selected_item is None or status == "not-listed"
             else "available" if number in stock.available and status == "live"
             else "unavailable"
         )

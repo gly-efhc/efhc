@@ -6,6 +6,7 @@ import uuid
 from datetime import UTC, datetime
 from typing import Any, cast
 
+from app.crud.admin import admin_ads_crud as crud
 from app.identity.types import (
     global_id_from_database,
     global_id_to_database,
@@ -20,13 +21,12 @@ from app.services.ads.config_service import (
     public_admin_view,
 )
 from app.services.ads.provider_registry import (
-    PROVIDER_DESCRIPTORS,
     PENDING_PROVIDER_DESCRIPTORS,
+    PROVIDER_DESCRIPTORS,
     TON_PROVIDER_CODES,
     get_descriptor,
     is_pending_integration,
 )
-from app.crud.admin import admin_ads_crud as crud
 from sqlalchemy.ext.asyncio import AsyncSession
 
 ACTIVE_LANGUAGES = frozenset({"en", "ru", "uk", "de", "fr", "es", "it", "tr", "pl", "da", "hi", "id", "sw", "pt", "ko", "ja"})

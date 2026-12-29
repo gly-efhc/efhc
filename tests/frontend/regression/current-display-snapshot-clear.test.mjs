@@ -1,8 +1,9 @@
+import { loadTestModule } from "../helpers/test-compiler.mjs";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import test from "node:test";
 import {sourceRuntime} from "../helpers/source-runtime.mjs";
-import {clearPublicCatalogSnapshots, startPublicCatalogPersistence} from "../../../frontend/src/lib/publicCatalogPersistence.ts";
+const {clearPublicCatalogSnapshots, startPublicCatalogPersistence} = loadTestModule(new URL("../../../frontend/src/lib/publicCatalogPersistence.ts", import.meta.url));
 
 function storageKeyFromOwner(file, constant) {
   const source = readFileSync(new URL("../../../frontend/src/lib/" + file, import.meta.url), "utf8");

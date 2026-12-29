@@ -6,8 +6,6 @@ import asyncio
 from collections.abc import Callable
 from contextlib import AbstractAsyncContextManager
 
-from sqlalchemy.ext.asyncio import AsyncSession
-
 from app.core.logging_core import get_logger
 from app.services.ton_inbox_service import (
     ACTIVITY_COOLDOWN_SEC,
@@ -26,6 +24,7 @@ from app.services.ton_inbox_service import (
     run_scheduled_maintenance,
     run_tick,
 )
+from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger(__name__)
 

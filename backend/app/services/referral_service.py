@@ -16,9 +16,11 @@ from typing import Any
 from app.core.config_core import get_settings
 from app.core.logging_core import get_logger
 from app.crud import referrals_crud
+from app.crud.referrals_crud import (
+    SQL_LIST_REFERRALS_GLOBAL,
+    activate_referral,
+)
 from app.crud.temporal_energy_projection import project_owner_generation
-from app.lib.time import utcnow
-from app.crud.referrals_crud import SQL_LIST_REFERRALS_GLOBAL, activate_referral
 from app.deps import d8
 from app.identity.account_registration import (
     AccountRegistrationError,
@@ -28,15 +30,19 @@ from app.identity.account_registration import (
     resolve_referral_code,
 )
 from app.identity.auth_provider import AuthProvider
-from app.identity.telegram_profile import TelegramProfileFields, apply_telegram_display
-from app.identity.types import GlobalId, InvalidGlobalId
 from app.identity.telegram_channel import (
     resolve_verified_telegram_subject,
 )
+from app.identity.telegram_profile import (
+    TelegramProfileFields,
+    apply_telegram_display,
+)
+from app.identity.types import GlobalId, InvalidGlobalId
 from app.identity.user_identities_storage_contract import (
     USER_IDENTITY_DEFAULT_TENANT,
     UserIdentityStatus,
 )
+from app.lib.time import utcnow
 from app.services.transactions_service import (
     _ensure_bank_locked,
     credit_user_bonus_from_bank_nocommit,
@@ -635,7 +641,9 @@ async def onboard_user_at_first_creation_in_transaction(
     # Use the same provider-identity lock as signed Mini App resolution,
     # preserving the previous bot-subject lock for existing callers.
     from app.crud.identity_registration_crud import lock_identity_key
-    from app.identity.identity_resolver import _identity_advisory_lock_key
+    from app.identity.identity_resolver import (
+        _identity_advisory_lock_key,
+    )
 
     await lock_identity_key(db, lock_key=_identity_advisory_lock_key(
         provider=AuthProvider.TELEGRAM,
@@ -695,7 +703,9 @@ async def onboard_user_at_first_creation_in_transaction(
                 telegram_profile=telegram_profile,
             )
             if telegram_profile is not None:
-                from app.crud import provider_identity_crud as persistence
+                from app.crud import (
+                    provider_identity_crud as persistence,
+                )
                 user = await persistence.lock_account_user(db, global_id=registration.global_id.value)
                 if user is None:
                     raise RuntimeError("new_verified_bot_user_missing")

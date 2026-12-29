@@ -3,17 +3,31 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from app.bot.daily_report import DailyCallbackRef, DailyReportAction, DailyReportFacts, DailyReportView
+from app.bot.daily_report import (
+    DailyCallbackRef,
+    DailyReportAction,
+    DailyReportFacts,
+    DailyReportView,
+)
 from app.core.database_core import get_session_factory
-from app.crud.daily_reporting_projection import read_prior_verified_sources
+from app.crud.daily_reporting_projection import (
+    read_prior_verified_sources,
+)
 from app.crud.notification_crud import locked_preference, locked_report
 from app.identity.notification_channel import (
-    NotificationChannelError, resolve_telegram_notification_channel,
+    NotificationChannelError,
+    resolve_telegram_notification_channel,
 )
-from app.schemas.notification_preferences_schemas import NotificationPreferenceUpdate
-from app.services.bot_account_service import get_user_by_telegram_subject
+from app.schemas.notification_preferences_schemas import (
+    NotificationPreferenceUpdate,
+)
+from app.services.bot_account_service import (
+    get_user_by_telegram_subject,
+)
 from app.services.daily_report_delivery import report_facts
-from app.services.notification_preferences_service import update_notification_preferences
+from app.services.notification_preferences_service import (
+    update_notification_preferences,
+)
 
 
 @dataclass(frozen=True)

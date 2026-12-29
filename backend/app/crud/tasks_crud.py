@@ -51,12 +51,16 @@ from app.deps import (
 # единые курсоры (id, tie)
 from app.models.ads_models import AdDailyCounter
 from app.models.tasks_models import (
-    Task, TaskBonusLog, TaskCompleteLock, TaskSubmission, UserTaskStatus,
+    Task,
+    TaskBonusLog,
+    TaskCompleteLock,
+    TaskSubmission,
+    UserTaskStatus,
 )
 from sqlalchemy import Select, and_, delete, func, select, text, update
-from sqlalchemy.orm import aliased
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import aliased
 
 logger = get_logger(__name__)
 
@@ -700,7 +704,7 @@ async def get_task_runtime(db: AsyncSession, params: dict[str, Any]):
     return await db.execute(_SQL_GET_TASK, params)
 
 
-async def read_task_history_blockers(db: AsyncSession, *, task_id: int, task_code: str):
+async def read_task_history_blockers(db: AsyncSession, *, task_id: int, task_code: str) -> dict[str, int]:
     checks = {
         "submissions": select(func.count(TaskSubmission.id)).where(
             TaskSubmission.task_id == int(task_id)

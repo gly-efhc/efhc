@@ -1,8 +1,14 @@
 from __future__ import annotations
 
-from app.services.shopfront_profile_service import get_latest_withdraw, read_shop_profile_account
+import re
+
 from app.core.database_core import new_session
-from app.identity.shopfront_session import ShopSessionError, exchange_shop_handoff, is_shop_session_claims
+from app.deps import require_idempotency_key
+from app.identity.shopfront_session import (
+    ShopSessionError,
+    exchange_shop_handoff,
+    is_shop_session_claims,
+)
 from app.identity.types import (
     global_id_from_database,
     global_id_to_database,
@@ -23,33 +29,35 @@ from app.routes.hub_shop_http_boundary import (
     _wallet_sync_url,
     create_efhc_handoff_dependency,
 )
-from app.services.hub_shop_write_service import recover_unpaid_shop_intent
 from app.schemas.hub_schemas import (
-    ShopfrontIntentAbortIn,
-    ShopfrontIntentAbortOut,
     BrowserShopBootstrapOut,
     BrowserShopCatalogOut,
     BrowserShopCreateIntentIn,
     BrowserShopCreateIntentOut,
     BrowserShopProfileOut,
     HubEfhcHandoffOut,
-    ShopfrontSessionOut,
+    ShopfrontIntentAbortIn,
+    ShopfrontIntentAbortOut,
     ShopfrontPrimaryWalletIn,
+    ShopfrontSessionOut,
 )
 from app.schemas.id_schemas import ApiLifetimeId
-from app.schemas.payment_intents_schemas import PaymentIntentStatusOut
-from app.schemas.shop_schemas import ShopOrderViewOut, ShopPurchaseByEFHCIn, ShopPurchaseByEFHCOut
-from app.deps import require_idempotency_key
-from app.services.shop_prepayment_store import ShopPreparationActiveError
-from app.services.transactions_service import IdempotencyPayloadConflictError
-import re
-from app.schemas.wallet_schemas import WalletItemOut
 from app.schemas.outcome_schemas import (
     OutcomeCommentSchema,
     OutcomePromoSchema,
     WithdrawOutcomeBundleSchema,
 )
+from app.schemas.payment_intents_schemas import PaymentIntentStatusOut
+from app.schemas.shop_schemas import (
+    ShopOrderViewOut,
+    ShopPurchaseByEFHCIn,
+    ShopPurchaseByEFHCOut,
+)
+from app.schemas.wallet_schemas import WalletItemOut
 from app.services import wallets_service
+from app.services.hub_shop_write_service import (
+    recover_unpaid_shop_intent,
+)
 from app.services.outcome_service import (
     get_withdraw_outcome_bundle,
 )
@@ -57,7 +65,17 @@ from app.services.payment_intents_service import (
     get_intent_status_for_user,
     list_recent_intents_for_user,
 )
-from app.services.shop_service import list_orders_for_owner, ShopFacade
+from app.services.shop_prepayment_store import (
+    ShopPreparationActiveError,
+)
+from app.services.shop_service import ShopFacade, list_orders_for_owner
+from app.services.shopfront_profile_service import (
+    get_latest_withdraw,
+    read_shop_profile_account,
+)
+from app.services.transactions_service import (
+    IdempotencyPayloadConflictError,
+)
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 
 router = APIRouter(prefix="/shopfront", tags=["shopfront"])
@@ -163,7 +181,7 @@ async def shopfront_profile(
         PaymentIntentStatusOut(**row) for row in intent_history_rows
     ]
     order_items = [
-        ShopOrderViewOut(
+        ShopOrderViewOut.model_validate(dict(
             id=int(o.id),
             type=str(o.order_type or "EFHC_PACKAGE"),
             sku=str(o.sku or "UNKNOWN"),
@@ -179,7 +197,7 @@ async def shopfront_profile(
             idempotency_key=o.idempotency_key,
             created_at=o.created_at,
             updated_at=o.updated_at or o.created_at,
-        )
+        ))
         for o in orders
     ]
     wallet_linked = any(

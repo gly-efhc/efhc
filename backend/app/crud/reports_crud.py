@@ -1,9 +1,10 @@
 from __future__ import annotations
 
 from typing import Any
-from sqlalchemy.ext.asyncio import AsyncSession
+
 from app.models.panels_models import Panel, panel_is_operational_clause
 from sqlalchemy import func, select, text
+from sqlalchemy.ext.asyncio import AsyncSession
 
 
 async def count_users(db: AsyncSession):

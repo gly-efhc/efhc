@@ -1,10 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {stripTypeScriptTypes} from "node:module";
+import { compileTestSnippet } from "../helpers/test-compiler.mjs";
 import {runInNewContext} from "node:vm";
 const read=p=>readFileSync(new URL("../../../"+p,import.meta.url),"utf8");
-const js=p=>stripTypeScriptTypes(read(p).replace(/^import[\s\S]*?;\s*$/gm,"").replace(/^export /gm,""));
+const js=p=>compileTestSnippet(read(p).replace(/^import[\s\S]*?;\s*$/gm,"").replace(/^export /gm,""));
 function fakeSdk(){
   let now=0,seq=0, timers=new Map(), calls=[], controllerResolve, controllerReject, destroyed=0; const listeners=new Map();
   const flush=async()=>{for(let i=0;i<40;i++)await Promise.resolve()};

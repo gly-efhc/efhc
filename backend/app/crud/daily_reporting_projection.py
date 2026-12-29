@@ -12,9 +12,6 @@ from decimal import Decimal
 from enum import StrEnum
 from hashlib import sha256
 
-from sqlalchemy import text
-from sqlalchemy.ext.asyncio import AsyncSession
-
 from app.crud.temporal_energy_projection import (
     ObservedOwnerGeneration,
     ReportingBoundaryEvidence,
@@ -23,7 +20,8 @@ from app.crud.temporal_energy_projection import (
     read_reporting_interval_evidence,
 )
 from app.models.notification_models import UserDailyReportState
-
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncSession
 
 _MAX_OWNERS = 1000
 _D8_SCALE = 100_000_000

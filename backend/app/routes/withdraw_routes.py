@@ -29,7 +29,16 @@ from app.identity.financial_read_dependency import (
 )
 from app.identity.types import global_id_from_database
 from app.schemas.id_schemas import ApiLifetimeId
+from app.schemas.withdraw_api_schemas import (
+    WithdrawCreateIn,
+    WithdrawDetailOut,
+    WithdrawOut,
+    WithdrawPageOut,
+)
 from app.services import wallets_service
+from app.services.withdraw_detail_read_service import (
+    get_withdraw_detail_row,
+)
 from app.services.withdraw_service import (
     MIN_WITHDRAW_EFHC,
     WithdrawPageDTO,
@@ -47,13 +56,6 @@ from fastapi import (
     Response,
     status,
 )
-from app.schemas.withdraw_api_schemas import (
-    WithdrawCreateIn,
-    WithdrawOut,
-    WithdrawDetailOut,
-    WithdrawPageOut,
-)
-from app.services.withdraw_detail_read_service import get_withdraw_detail_row
 from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger(__name__)

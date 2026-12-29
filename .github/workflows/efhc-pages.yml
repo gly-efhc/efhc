@@ -465,7 +465,10 @@ jobs:
           report['quality_counts']={status:sum(q.get('status')==status for q in quality) for status in ('PASS','FAIL','TOOL_ERROR','NOT_AVAILABLE')}
           report['backend_coverage_gap']=not any(q.get('check')=='backend-bandit' and q.get('status')!='NOT_AVAILABLE' for q in quality)
           if report['backend_coverage_gap']:
-              print('::warning title=Backend CI coverage gap::Bandit/flake8/Ruff/mypy/pytest backend checks require the private FULL backend; public Pages import contains React only')
+              if os.environ.get('EFHC_FULL_REVIEW')=='true':
+                  print('::warning title=Requested Pages backend scan incomplete::This job has no backend scan result; verify the separate backend CI and scanner evidence.')
+              else:
+                  print('::notice title=Pages verification scope::Backend scanners are not part of the ordinary frontend publication job; backend qualification is tracked separately.')
           (directory/'predeploy-summary.json').write_text(json.dumps(report,indent=2)+'\n',encoding='utf-8')
           print('EFHC_PREDEPLOY_DIAGNOSTICS='+json.dumps(report,sort_keys=True))
           with open(os.environ['GITHUB_STEP_SUMMARY'],'a',encoding='utf-8') as out:

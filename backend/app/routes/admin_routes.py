@@ -18,39 +18,43 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
-from datetime import UTC, datetime
-from decimal import Decimal
 from typing import Any, cast
 
 from app.core.logging_core import get_logger
 from app.deps import (
     AuthContext,
-    d8,
     get_db,
     require_admin,
     require_admin_write,
     require_idempotency_key_header_only,
 )
-from app.identity.api_contract import PydanticGlobalId
-from app.services.admin import admin_core_operations_service as core_operations
+from app.identity.types import global_id_from_database
+from app.schemas.admin.admin_core_api_schemas import (
+    AdminAccessOut,
+    AdminEfhcDepositIn,
+    AdminEfhcDepositOut,
+    AdminEfhcDepositReplayOut,
+    AdminEfhcDepositsRuntimeOut,
+    AdminTonInboxOut,
+    AdminTransferIn,
+    AdminTransferOut,
+    AdminUnmatchedIncomingOut,
+    ReportsOverviewOut,
+    TonReconcileIn,
+    TonReconcileOut,
+)
 from app.schemas.id_schemas import ApiLifetimeId
+from app.services.admin import (
+    admin_core_operations_service as core_operations,
+)
+from app.services.admin import (
+    admin_deposit_read_service as deposit_read_service,
+)
 from app.services.admin.admin_bank_service import (
     BankService,
-    BankUserTransferRequest,
     MintBurnRequest,
 )
-from app.services.admin.admin_logging import AdminLogger
-from app.services.admin import admin_deposit_read_service as deposit_read_service
 from app.services.admin.admin_rbac import RBAC
-from app.services.bank_metrics_snapshot_service import (
-    refresh_bank_metrics_snapshot,
-    snapshot_to_facts,
-)
-from app.services.efhc_deposits_service import (
-    DepositError,
-    process_efhc_deposit,
-)
 from app.services.reconcile_diagnostics_service import (
     summarize_reconcile_diagnostics,
 )
@@ -64,22 +68,6 @@ from app.services.watcher_service import (
     watcher_retry_error,
 )
 from fastapi import APIRouter, Depends, HTTPException
-from app.schemas.admin.admin_core_api_schemas import (
-    AdminTransferIn,
-    AdminAccessOut,
-    AdminTransferOut,
-    TonReconcileIn,
-    TonReconcileOut,
-    ReportsOverviewOut,
-    AdminEfhcDepositIn,
-    AdminEfhcDepositOut,
-    AdminEfhcDepositsRuntimeOut,
-    AdminEfhcDepositReplayOut,
-    AdminTonInboxItem,
-    AdminTonInboxOut,
-    AdminUnmatchedIncomingItem,
-    AdminUnmatchedIncomingOut,
-)
 from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger(__name__)
@@ -98,7 +86,7 @@ async def admin_access(
 
     via_nft = str(getattr(auth, "auth_source", "")) == "admin_nft_id"
     return AdminAccessOut(
-        global_id=f"{int(auth.global_id):010d}",
+        global_id=global_id_from_database(int(auth.global_id)),
         role=str(auth.role),
         access_method="admin_nft" if via_nft else "assigned_admin",
         access_method_label=(

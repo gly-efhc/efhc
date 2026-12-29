@@ -28,6 +28,7 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import json
 import os
 from collections.abc import Awaitable, Callable
@@ -38,11 +39,16 @@ from typing import Any, cast
 
 from app.core.async_tasks import create_logged_task
 from app.core.logging_core import get_logger
-from app.lib.time import utcnow
 from app.core.scheduler_config import SchedulerSettings
 from app.domain.ton_provider_schedule import (
-    PHASE_SEC, PERIOD_SEC, PASS_WARNING_SEC, Provider, ProviderPassBudget, latest_due_slot,
+    PASS_WARNING_SEC,
+    PERIOD_SEC,
+    PHASE_SEC,
+    Provider,
+    ProviderPassBudget,
+    latest_due_slot,
 )
+from app.lib.time import utcnow
 
 logger = get_logger("efhc.scheduler")
 
@@ -305,7 +311,9 @@ class SchedulerService:
             ),
             daily=True,
         )
-        from app.services.journal_export_quota import recover_expired_export_reserves
+        from app.services.journal_export_quota import (
+            recover_expired_export_reserves,
+        )
 
         self._add_job("journal_export_reserve_recovery", lambda: recover_expired_export_reserves)
         self._add_job(
@@ -323,7 +331,9 @@ class SchedulerService:
         # interval; durable claims coalesce restarts without a new schedule.
         # This delivery gate remains off until OWNER's separate rollout.
         if daily_delivery_enabled():
-            from app.services.daily_report_delivery import run_daily_reports_once
+            from app.services.daily_report_delivery import (
+                run_daily_reports_once,
+            )
 
             self._add_job(
                 "bot_daily_report",
@@ -429,7 +439,9 @@ class SchedulerService:
             self._ton_candidate_results[provider] = outcome
             try:
                 if elapsed > PASS_WARNING_SEC:
-                    from app.services.scheduler_maintenance_service import record_provider_pass_warning
+                    from app.services.scheduler_maintenance_service import (
+                        record_provider_pass_warning,
+                    )
                     try:
                         await record_provider_pass_warning(
                             provider=provider, slot=slot, elapsed=elapsed, outcome=outcome,
@@ -454,10 +466,8 @@ class SchedulerService:
                 await self._run_ton_candidate_slot(provider, slot)
                 continue
             next_slot = PHASE_SEC[provider] if slot is None else slot + PERIOD_SEC
-            try:
+            with contextlib.suppress(TimeoutError):
                 await asyncio.wait_for(self._stop.wait(), timeout=max(0.01, next_slot - _utcnow().timestamp()))
-            except TimeoutError:
-                pass
 
     async def _run_lifecycle(self) -> None:
         # Both provider loops are children of the existing scheduler lifecycle.
@@ -541,8 +551,9 @@ class SchedulerService:
             provider: Provider = "toncenter" if now % PERIOD_SEC >= PHASE_SEC["toncenter"] else "tonapi"
             slot = latest_due_slot(provider, now)
             if slot is not None:
-                tick, _ = await asyncio.gather(self._run_tick(), self._run_ton_candidate_slot(provider, slot))
-                return tick
+                tick_task = asyncio.create_task(self._run_tick())
+                await asyncio.gather(tick_task, self._run_ton_candidate_slot(provider, slot))
+                return tick_task.result()
         return await self._run_tick()
 
     # ------------------------------ Цикл -----------------------------

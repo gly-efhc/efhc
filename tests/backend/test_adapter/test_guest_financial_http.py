@@ -33,7 +33,7 @@ class FakeDb:
         self.rollbacks+=1
 
 
-def test_config() -> DemoConfig:
+def _guest_test_config() -> DemoConfig:
     return DemoConfig(
         database_url="postgresql://test:pass@localhost/neondb?sslmode=require",
         neon_host="localhost",password="test-operator-password-only",
@@ -59,7 +59,7 @@ class GuestTopupHttpTests(unittest.IsolatedAsyncioTestCase):
             yield self.db
         app=FastAPI()
         with patch.object(DemoRoutes,"_dependency",return_value=db_dependency):
-            app.include_router(DemoRoutes(test_config(),self.store).router)
+            app.include_router(DemoRoutes(_guest_test_config(),self.store).router)
         self.app=app
 
     def _headers(self,session=None,csrf=True,idk=True):

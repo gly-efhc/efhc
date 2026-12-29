@@ -1,17 +1,29 @@
 from __future__ import annotations
 
 from decimal import Decimal
+
 from app.contracts.shop_contract import ShopContract
-from app.crud.shop_balance_read_crud import read_balances
 from app.crud.hub_shop_write_crud import bind_order_intent_snapshot
+from app.crud.shop_balance_read_crud import read_balances
 from app.identity.types import global_id_to_database, parse_global_id
 from app.lib.time import utcnow
-from app.schemas.shop_schemas import ShopOrderExternalIn, ShopOrderExternalOut
+from app.schemas.shop_schemas import (
+    ShopOrderExternalIn,
+    ShopOrderExternalOut,
+)
 from app.services import wallets_service
-from app.services.payment_intents_service import create_intent_shop_external_in_transaction
-from app.services.shop_service import bind_vip_number_reservation_in_transaction
-from app.services.shop_prepayment_store import ShopPreparationActiveError
-from app.services.transactions_service import IdempotencyPayloadConflictError
+from app.services.payment_intents_service import (
+    create_intent_shop_external_in_transaction,
+)
+from app.services.shop_prepayment_store import (
+    ShopPreparationActiveError,
+)
+from app.services.shop_service import (
+    bind_vip_number_reservation_in_transaction,
+)
+from app.services.transactions_service import (
+    IdempotencyPayloadConflictError,
+)
 from sqlalchemy.ext.asyncio import AsyncSession
 
 
@@ -59,8 +71,8 @@ async def create_external_order(db: AsyncSession, *, owner_global_id: str, paylo
             ) from exc
 
         # Канон A+B: создаём PaymentIntent и возвращаем tx для TonConnect.
-        pay = getattr(out, "pay", None) or out.get("pay")
-        order = getattr(out, "order", None) or out.get("order")
+        pay = getattr(out, "pay", None) or (out.get("pay") if isinstance(out, dict) else None)
+        order = getattr(out, "order", None) or (out.get("order") if isinstance(out, dict) else None)
         if not pay or not order:
             raise ShopExternalError(
                 status_code=500,

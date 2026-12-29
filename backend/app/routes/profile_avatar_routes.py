@@ -5,37 +5,33 @@ JSONB column. This keeps the frozen 0001 PostgreSQL schema unchanged.
 """
 from __future__ import annotations
 
-from datetime import UTC, datetime
-from typing import Annotated, Literal
-from urllib.parse import urlsplit
+from typing import Annotated
 
 from app.deps import get_db
 from app.identity.auth_context import AuthContext
 from app.identity.auth_dependencies import require_auth_context
 from app.identity.types import global_id_to_database
-from fastapi import APIRouter, Depends, HTTPException, Response
 from app.schemas.profile_avatar_api_schemas import (
-    StrictModel,
-    ProfileUsernameUpdate,
-    ProfileUsernameOut,
-    ProviderChoice,
-    UrlChoice,
-    IconChoice,
-    SystemChoice,
-    AvatarPreference,
-    AvatarUpdate,
     AvatarEnvelope,
-    AvatarSource,
     AvatarSources,
-    AvatarIcon,
-    Selection,
-    validate_https_avatar_url,
+    AvatarUpdate,
+    ProfileUsernameOut,
+    ProfileUsernameUpdate,
 )
-from app.services.profile_avatar_service import AvatarUseCaseError, read_avatar, read_avatar_sources, update_avatar, META_KEY
+from app.services.profile_avatar_service import (
+    AvatarUseCaseError,
+    read_avatar,
+    read_avatar_sources,
+    update_avatar,
+)
 from app.services.user_profile_service import (
-    ProfileUsernameError, read_profile_username, update_profile_username,
-    read_profile_name_details, update_profile_name_parts,
+    ProfileUsernameError,
+    read_profile_name_details,
+    read_profile_username,
+    update_profile_name_parts,
+    update_profile_username,
 )
+from fastapi import APIRouter, Depends, HTTPException, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
 router = APIRouter(prefix="/profile/avatar", tags=["profile-avatar"])

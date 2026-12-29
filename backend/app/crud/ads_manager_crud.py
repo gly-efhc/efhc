@@ -1,11 +1,19 @@
 from __future__ import annotations
 
-from sqlalchemy.ext.asyncio import AsyncSession
 from datetime import date, datetime
-from app.models.ads_models import AdDailyCounter, AdEvent, AdProviderClaim, AdProviderConfig, AdSession
+
+from app.models.ads_models import (
+    AdDailyCounter,
+    AdEvent,
+    AdProviderClaim,
+    AdProviderConfig,
+    AdSession,
+)
 from app.models.tasks_models import Task
 from sqlalchemy import func, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
+from sqlalchemy.engine import Result
+from sqlalchemy.ext.asyncio import AsyncSession
 
 
 async def read_task_policy(db: AsyncSession, task_code: str):
@@ -61,7 +69,7 @@ async def ensure_daily_counter(db: AsyncSession, gid_db: int, task_code: str, ut
     ))
 
 
-async def lock_daily_counter(db: AsyncSession, gid_db: int, task_code: str, utc_day: date):
+async def lock_daily_counter(db: AsyncSession, gid_db: int, task_code: str, utc_day: date) -> Result[AdDailyCounter]:
     return await db.execute(select(AdDailyCounter)
             .where(
                 AdDailyCounter.global_id == gid_db,
@@ -106,7 +114,7 @@ def add_session(db: AsyncSession, row: AdSession) -> None:
     db.add(row)
 
 
-async def lock_session(db: AsyncSession, session_id: str):
+async def lock_session(db: AsyncSession, session_id: str) -> Result[AdSession]:
     return await db.execute(select(AdSession).where(AdSession.session_id == str(session_id)).with_for_update())
 
 

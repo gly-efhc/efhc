@@ -1,11 +1,16 @@
 """Display-only rank avatar projection, batched per returned page."""
 from __future__ import annotations
 
-from sqlalchemy.ext.asyncio import AsyncSession
-from app.models.identity_models import UserIdentity
 from app.crud import ranks_crud as crud
+from app.models.identity_models import UserIdentity
 from app.schemas.ranks_schemas import RankAvatarOut
-from app.services.profile_avatar_service import META_KEY, _read_saved, _identity_image, AVAILABLE_SYSTEM_AVATARS
+from app.services.profile_avatar_service import (
+    AVAILABLE_SYSTEM_AVATARS,
+    META_KEY,
+    _identity_image,
+    _read_saved,
+)
+from sqlalchemy.ext.asyncio import AsyncSession
 
 
 def display_rank_avatar(meta: dict | None, identities: list[UserIdentity]) -> RankAvatarOut:
@@ -14,7 +19,7 @@ def display_rank_avatar(meta: dict | None, identities: list[UserIdentity]) -> Ra
         return RankAvatarOut()
     selected = saved.preference.selection
     if selected.kind == "system" and selected.systemId in AVAILABLE_SYSTEM_AVATARS:
-        return RankAvatarOut(system_id=selected.systemId)
+        return RankAvatarOut.model_validate({"system_id": selected.systemId})
     if selected.kind == "url":
         return RankAvatarOut(kind="photo", src=selected.url, crop=selected.crop)
     if selected.kind == "provider":
