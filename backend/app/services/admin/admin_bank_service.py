@@ -262,10 +262,14 @@ class BankService:
                 entity="bank",
                 entity_id=None,
                 details=(
-                    f"amount = {format_decimal_str(amt, EFHC_DECIMALS)}; "
-                    f"ik = {req.idempotency_key}; "
-                    f"ledger = efhc_transfers_log; "
-                    f"reused = {result.detail == 'idempotent'}"
+                    
+                        'amount = '
+                        f"""{format_decimal_str(amt, EFHC_DECIMALS)}"""
+                        '; ik = '
+                        f"""{req.idempotency_key}"""
+                        '; ledger = efhc_transfers_log; reused = '
+                        f"""{result.detail == 'idempotent'}"""
+                    
                 ),
                 required=True,
             )
@@ -350,10 +354,14 @@ class BankService:
                 entity="bank",
                 entity_id=None,
                 details=(
-                    f"amount = {format_decimal_str(amt, EFHC_DECIMALS)}; "
-                    f"ik = {req.idempotency_key}; "
-                    f"ledger = efhc_transfers_log; "
-                    f"reused = {result.detail == 'idempotent'}"
+                    
+                        'amount = '
+                        f"""{format_decimal_str(amt, EFHC_DECIMALS)}"""
+                        '; ik = '
+                        f"""{req.idempotency_key}"""
+                        '; ledger = efhc_transfers_log; reused = '
+                        f"""{result.detail == 'idempotent'}"""
+                    
                 ),
                 required=True,
             )
@@ -501,22 +509,38 @@ class BankService:
                 entity="bank_user_tx",
                 entity_id=global_id,
                 details=(
-                    f"amount = {format_decimal_str(amt, EFHC_DECIMALS)}; "
-                    f"ik = {req.idempotency_key}; "
-                    f"balance_type = {req.balance_type}; "
-                    f"reused = {reused}{details_suffix}"
+                    
+                        'amount = '
+                        f"""{format_decimal_str(amt, EFHC_DECIMALS)}"""
+                        '; ik = '
+                        f"""{req.idempotency_key}"""
+                        '; balance_type = '
+                        f"""{req.balance_type}"""
+                        '; reused = '
+                        f"""{reused}"""
+                        f"""{details_suffix}"""
+                    
                 ),
                 required=True,
             )
 
             if not reused:
                 payload_json = (
-                    f'{{"global_id":"{req.global_id}",'
-                    f'"amount":"{format_decimal_str(amt, EFHC_DECIMALS)}",'
-                    f'"direction":"{req.direction}",'
-                    f'"balance_type":"{req.balance_type}",'
-                    f'"admin_id":{admin.id},'
-                    f'"ik":"{req.idempotency_key}"}}'
+                    
+                        '{"global_id":"'
+                        f"""{req.global_id}"""
+                        '","amount":"'
+                        f"""{format_decimal_str(amt, EFHC_DECIMALS)}"""
+                        '","direction":"'
+                        f"""{req.direction}"""
+                        '","balance_type":"'
+                        f"""{req.balance_type}"""
+                        '","admin_id":'
+                        f"""{admin.id}"""
+                        ',"ik":"'
+                        f"""{req.idempotency_key}"""
+                        '"}'
+                    
                 )
                 notification_id = await AdminNotifier.notify_generic(
                     db,
@@ -541,7 +565,12 @@ class BankService:
                 exc,
             )
             raise ValueError(
-                f"Не удалось выполнить операцию: {type(exc).__name__}: {exc}"
+                
+                    'Не удалось выполнить операцию: '
+                    f"""{type(exc).__name__}"""
+                    ': '
+                    f"""{exc}"""
+                
             ) from exc
 
         if notification_id is not None:
@@ -811,8 +840,13 @@ class BankService:
                 entity="bank_user_tx",
                 entity_id=owner_global_id,
                 details=(
-                    f"rollback_transfer_log_id = {int(transfer_log_id)}; "
-                    f"request_ik = {request_idk}; reused = True"
+                    
+                        'rollback_transfer_log_id = '
+                        f"""{int(transfer_log_id)}"""
+                        '; request_ik = '
+                        f"""{request_idk}"""
+                        '; reused = True'
+                    
                 ),
                 required=True,
             )

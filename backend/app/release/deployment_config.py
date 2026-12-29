@@ -11,7 +11,8 @@ from urllib.parse import unquote, urlsplit
 def validate_deployment_environment(values: Mapping[str, str]) -> None:
     mode = values.get("EFHC_DEPLOYMENT_MODE", "production")
     if mode == "production":
-        return  # Existing production preflight/config contracts remain owners.
+        # Existing production preflight/config contracts remain owners.
+        return
     if mode not in {"local", "stage"}:
         raise ValueError("DEPLOYMENT_MODE_INVALID")
     if (

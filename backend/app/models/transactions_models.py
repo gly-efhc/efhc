@@ -163,10 +163,21 @@ class EfhcTransferLog(Base):
 
     def __repr__(self) -> str:
         return (
-            f"<EfhcTransferLog id={self.id} "
-            f"global_id={self.global_id} system_entity={self.system_entity} "
-            f"{self.direction} "
-            f"{self.amount} {self.balance_type}>"
+            
+                '<EfhcTransferLog id='
+                f"""{self.id}"""
+                ' global_id='
+                f"""{self.global_id}"""
+                ' system_entity='
+                f"""{self.system_entity}"""
+                ' '
+                f"""{self.direction}"""
+                ' '
+                f"""{self.amount}"""
+                ' '
+                f"""{self.balance_type}"""
+                '>'
+            
         )
 
 
