@@ -557,6 +557,33 @@ async def test_retired_admin_order_fulfill_and_automatic_package(
                 assert rejected.status_code in (404, 405)
             assert await snapshot() == before
 
+            # Same memo, amount and destination do not prove the payer.
+            wrong = watcher_service.IncomingTx(
+                tx_hash=hashlib.sha256(
+                    (key + "-wrong-payer").encode()
+                ).hexdigest(),
+                from_address="0:" + "33" * 32, to_address=recipient,
+                amount=Decimal("1"), memo=memo, utime=int(time.time()),
+                asset="TON", jetton_master="",
+                amount_asset=Decimal("0"),
+            )
+            wrong_result = await watcher_service.process_incoming_tx(
+                db, wrong
+            )
+            assert wrong_result == watcher_service.STATUS_PENDING_MANUAL
+            await db.commit()
+            assert await snapshot() == before
+            assert (await db.execute(text(
+                "SELECT count(*) FROM efhc_core.tx_hash_locks "
+                "WHERE tx_hash=:hash"
+            ), {"hash": wrong.tx_hash})).scalar_one() == 0
+            assert (await db.execute(text(
+                "SELECT last_error FROM efhc_core.ton_inbox_logs "
+                "WHERE tx_hash=:hash"
+            ), {"hash": wrong.tx_hash})).scalar_one() == (
+                "SHOP_PAYER_MISMATCH"
+            )
+
             incoming = watcher_service.IncomingTx(
                 tx_hash=hashlib.sha256(key.encode()).hexdigest(),
                 from_address=sender, to_address=recipient,

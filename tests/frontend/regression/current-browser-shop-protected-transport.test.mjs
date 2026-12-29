@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { compileTestSnippet } from "../helpers/test-compiler.mjs";
+import { sourceRuntime } from "../helpers/source-runtime.mjs";
 import { test } from "node:test";
 import { runInNewContext } from "node:vm";
 
@@ -21,16 +22,16 @@ test("Shop scoped entry, wallet selection and intent writes carry idempotency ke
     parseBrowserShopCreateIntentResponse: body => body,
     SHOPFRONT_CREATE_INTENT_PATH: "/shopfront/create-intent",
   };
-  const { exchangeBrowserShopSession, selectBrowserShopPrimaryWallet, createBrowserShopIntent } = runInNewContext(
+  const { exchangeBrowserShopSession, selectBrowserShopPrimaryWallet, createBrowserShopIntent, purchaseBrowserShopWithEfhc } = runInNewContext(
     compileTestSnippet(source.replace(/^import[\s\S]*?from "[^"]+";\s*/gm, "").replace(/^export /gm, "")) +
-    "\n({ exchangeBrowserShopSession, selectBrowserShopPrimaryWallet, createBrowserShopIntent });", context,
+    "\n({ exchangeBrowserShopSession, selectBrowserShopPrimaryWallet, createBrowserShopIntent, purchaseBrowserShopWithEfhc });", context,
   );
   const first = exchangeBrowserShopSession("one-time-grant");
   const second = exchangeBrowserShopSession("one-time-grant");
   assert.equal(first, second);
   assert.equal((await first).global_id, "0000000001");
   await selectBrowserShopPrimaryWallet("scoped", "1");
-  await createBrowserShopIntent({ token: "scoped", sku: "EFHC_PACKAGE_10", quantity: 1, pay_method: "TON", client_nonce: "checkout-1" });
+  await createBrowserShopIntent({ token: "scoped", sku: "EFHC_PACKAGE_10", quantity: 1, pay_method: "TON", payer_wallet: "0:" + "2".repeat(64), client_nonce: "checkout-1" });
   assert.equal(calls.length, 3);
   assert.equal(calls[0].path, "/shopfront/session/exchange");
   assert.equal(calls[1].path, "/shopfront/primary-wallet");
@@ -46,4 +47,32 @@ test("Shop scoped entry, wallet selection and intent writes carry idempotency ke
   assert.equal(calls[1].options.headers["X-EFHC-Handoff"], "scoped");
   assert.equal(calls[2].options.headers["X-EFHC-Handoff"], "scoped");
   assert.equal(calls[2].options.idempotencyKey, "checkout-1");
+  assert.equal(calls[2].options.body.payer_wallet, "0:" + "2".repeat(64));
+  const delivery="0:"+"4".repeat(64);
+  await purchaseBrowserShopWithEfhc({sku:"EFHC_VIP_NFT_ANY",quantity:1,idempotencyKey:"internal-test",delivery_wallet:delivery},"scoped");
+  assert.equal(calls[3].path,"/shopfront/purchase-efhc");
+  assert.equal(calls[3].options.body.delivery_wallet,delivery);
+  assert.equal(calls[3].options.headers["X-EFHC-Handoff"],"scoped");
+  await purchaseBrowserShopWithEfhc({sku:"EFHC_VIP_NFT_ANY",quantity:1,idempotencyKey:"native-test",delivery_wallet:delivery});
+  assert.equal(calls[4].path,"/shop/purchase-efhc");
+  assert.equal(calls[4].options.body.delivery_wallet,undefined);
+});
+
+test("active Shop wire requires payer_wallet and preserves the server echo independently of recipient", () => {
+  const {BrowserShopCreateIntentRequestSchema, BrowserShopCreateIntentResponseSchema} =
+    sourceRuntime().load("lib/api/generated/economicUserSeamValidators.ts");
+  const payer="0:"+"2".repeat(64), merchant="0:"+"3".repeat(64);
+  const request={token:"scoped",sku:"EFHC_PACKAGE_10",quantity:1,pay_method:"TON"};
+  assert.equal(BrowserShopCreateIntentRequestSchema.safeParse(request).success,false);
+  assert.equal(BrowserShopCreateIntentRequestSchema.parse({...request,payer_wallet:payer}).payer_wallet,payer);
+  const delivery="0:"+"4".repeat(64);
+  assert.equal(BrowserShopCreateIntentRequestSchema.parse({...request,sku:"EFHC_VIP_NFT_ANY",payer_wallet:payer,delivery_wallet:delivery}).delivery_wallet,delivery);
+  const response=BrowserShopCreateIntentResponseSchema.parse({
+    global_id:"0000000001",intent_id:"1",order_id:"2",item_type:"EFHC_PACKAGE",pay_method:"TON",
+    amount:"1.00",external_amount_atomic:"1000000000",external_decimals:9,external_amount_display:"1.00",
+    memo:"fixture",to_wallet:merchant,payer_wallet:payer,delivery_wallet:delivery,expires_at:"2099-01-01T00:00:00Z",
+  });
+  assert.equal(response.payer_wallet,payer);
+  assert.equal(response.to_wallet,merchant);
+  assert.equal(response.delivery_wallet,delivery);
 });

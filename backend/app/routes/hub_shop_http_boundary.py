@@ -461,6 +461,8 @@ async def _browser_shop_create_intent(
             pay_method=pay_method,
             client_nonce=client_nonce,
             order_payload=order_payload,
+            payer_wallet=payload.payer_wallet,
+            expected_delivery_wallet=payload.delivery_wallet,
         )
     except HubShopUseCaseError as exc:
         raise HTTPException(

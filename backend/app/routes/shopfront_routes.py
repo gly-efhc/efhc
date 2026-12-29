@@ -396,6 +396,15 @@ async def shopfront_purchase_efhc(
                 status_code=409,
                 detail="IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_PAYLOAD",
             ) from exc
+        except ValueError as exc:
+            if str(exc) in {
+                "SHOP_VERIFIED_WALLET_NOT_FOUND",
+                "DELIVERY_WALLET_NOT_APPLICABLE",
+            }:
+                raise HTTPException(
+                    status_code=409, detail=str(exc)
+                ) from exc
+            raise
     return ShopPurchaseByEFHCOut(**out.model_dump())
 
 

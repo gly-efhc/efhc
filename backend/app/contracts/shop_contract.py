@@ -22,6 +22,9 @@ class ShopContract(Protocol):
         global_id: int,
         payload: ShopOrderExternalIn,
         client_nonce: str | None,
+        *,
+        payer_wallet_address: str | None = None,
+        delivery_wallet_address: str | None = None,
     ) -> ShopOrderExternalOut:
         """Создать внешний заказ без root commit/rollback."""
 

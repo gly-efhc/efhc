@@ -134,6 +134,7 @@ export type BrowserShopEfhcPurchaseRequest = {
   sku: string;
   quantity: 1;
   idempotencyKey: string;
+  delivery_wallet?: string | null;
 };
 
 export type BrowserShopEfhcPurchaseResponse = {
@@ -141,6 +142,7 @@ export type BrowserShopEfhcPurchaseResponse = {
   order_id?: DbId | null;
   sku?: string;
   idempotency_key?: string;
+  delivery_wallet?: string | null;
 };
 
 export async function purchaseBrowserShopWithEfhc(
@@ -156,6 +158,7 @@ export async function purchaseBrowserShopWithEfhc(
       body: {
         sku: request.sku,
         quantity: request.quantity,
+        ...(token ? { delivery_wallet: request.delivery_wallet ?? null } : {}),
       },
     },
   );

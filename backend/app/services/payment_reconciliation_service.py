@@ -16,6 +16,7 @@ from app.domain.finance.shop_payment_window import (
     shop_payment_window_error,
 )
 from app.identity.types import global_id_to_database, parse_global_id
+from app.lib.ton_address import canonicalize_ton_address
 from app.services.financial_execution_window import (
     validate_external_financial_execution,
 )
@@ -67,6 +68,7 @@ async def confirm_payment_intent(
     external_amount_atomic: int | str | None = None,
     external_decimals: int | None = None,
     to_address: str,
+    observed_payer_wallet: str | None = None,
     trusted_operation_at: datetime | None,
     server_first_seen_at: datetime | None,
     status_credited: str,
@@ -387,6 +389,25 @@ async def confirm_payment_intent(
 
         extra_json = o.get("extra_json") or {}
         legacy_order_shape = not bool(extra_json)
+
+        # Sender comes only from the watcher-confirmed chain event.
+        # Old orders without payer snapshots retain compatibility.
+        # New storefront orders bind the explicit payer before commit.
+        if "payer_wallet_address" in extra_json:
+            try:
+                recorded_payer = canonicalize_ton_address(
+                    extra_json["payer_wallet_address"]
+                )
+                observed_payer = canonicalize_ton_address(
+                    observed_payer_wallet
+                )
+                payer_matches = recorded_payer == observed_payer
+            except ValueError:
+                payer_matches = False
+            if not payer_matches:
+                return ConfirmPaymentResult(
+                    status_pending_manual, "SHOP_PAYER_MISMATCH"
+                )
 
         async def _set_order_error(msg: str) -> None:
             await crud.set_shop_order_error(

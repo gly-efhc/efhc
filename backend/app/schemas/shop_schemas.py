@@ -11,6 +11,10 @@ from decimal import Decimal
 from typing import Any, Literal, cast
 
 from app.deps import d8
+from app.lib.ton_address import (
+    canonicalize_ton_address,
+    to_friendly_ton_address,
+)
 from app.schemas.common_schemas import CursorPage, EfhcBaseModel
 from app.schemas.id_schemas import ApiLifetimeId
 from pydantic import (
@@ -148,6 +152,20 @@ class ShopPurchaseByEFHCIn(EfhcBaseModel):
         description="Опциональный client nonce (1..128).",
     )
 
+    delivery_wallet: str | None = Field(
+        default=None, min_length=1, max_length=80,
+        description="Selected verified owner-linked NFT recipient.",
+    )
+
+    @field_validator("delivery_wallet")
+    @classmethod
+    def _delivery_wallet(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        canonical = canonicalize_ton_address(value)
+        to_friendly_ton_address(canonical, bounceable=False)
+        return canonical
+
 
 class ShopPurchaseByEFHCOut(EfhcBaseModel):
     """Результат покупки за EFHC (через банковский сервис)."""
@@ -166,6 +184,9 @@ class ShopPurchaseByEFHCOut(EfhcBaseModel):
     idempotency_key: str
     message: str = ""
     processed_at: datetime
+    delivery_wallet: str | None = Field(
+        default=None, description="Recorded NFT recipient.",
+    )
 
     @field_validator(
         "debited_bonus_efhc",

@@ -214,6 +214,8 @@ export const BrowserShopCreateIntentRequestSchema = z.object({
   sku: z.string().min(1),
   quantity: z.number().int().min(1),
   pay_method: z.string().min(1),
+  payer_wallet: z.string().min(1),
+  delivery_wallet: z.string().min(1).nullable().optional(),
   custom_efhc_amount_d8: z.string().min(1).nullable().optional(),
   client_nonce: z.string().min(1).nullable().optional(),
 });
@@ -230,6 +232,8 @@ export const BrowserShopCreateIntentResponseSchema = z.object({
   external_amount_display: z.string(),
   memo: z.string(),
   to_wallet: z.string(),
+  payer_wallet: z.string().nullable().optional(),
+  delivery_wallet: z.string().nullable().optional(),
   tonconnect_tx: z.record(z.string(), z.unknown()).nullable().optional(),
   tonconnect_transport_kind: z.string().nullable().optional(),
   jetton_master_address: z.string().nullable().optional(),

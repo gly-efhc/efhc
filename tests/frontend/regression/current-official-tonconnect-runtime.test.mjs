@@ -237,25 +237,27 @@ test("live challenge preflight rejects wrong domain, stale payloads and expiry",
   assert.match(get("src/lib/tonconnect.ts"), /assertFreshTonProofChallenge\(out, window\.location\.hostname\)/);
 });
 
-test("Browser Shop does not open a wallet modal when a new binding lacks a proof", () => {
+test("Browser Shop payment uses only the settled official TonConnect session, without binding or automatic primary selection", () => {
   const src = get("src/features/browser-shop/BrowserShopPage.tsx");
   assert.match(src, /const walletTransportReady = restoreSettled && !walletModalOpened/);
-  assert.match(src, /walletTransportReady && walletSession && selectedPaymentWallet[\s\S]*?sameTonAddress\(walletSession\.address, selectedPaymentWallet\.wallet_address\)/);
-  const chooser = src.split("function openWalletChooser")[1].split("async function chooseLinkedWallet")[0];
-  assert.match(chooser, /if \(token && !verifiedCheckoutOwner\)[\s\S]*?wallet_sync_detail/);
+  assert.match(src, /walletSession\?\.adapterId === "tonconnect" \? walletSession\.address/);
+  assert.match(src, /const paymentSessionReady = Boolean\(walletTransportReady && paymentWalletAddress\)/);
+  const chooser = src.split("async function openWalletChooser")[1].split("async function performExternalPayment")[0];
+  assert.match(chooser, /if \(!verifiedCheckoutOwner \|\| !token\)[\s\S]*?wallet_sync_detail/);
   assert.match(chooser, /if \(!walletTransportReady\) \{ deferWalletAction\("chooser", selection\); return; \}/);
+  assert.match(chooser, /await beginPaymentConnection\(\(\) => stillWalletScope\(scope\)\)/);
+  assert.doesNotMatch(chooser, /prepareProof|selectBrowserShopPrimaryWallet|routePrimaryWalletExecution/);
   assert.match(src, /deferWalletAction\("pay", checkout\)/);
   assert.match(src, /pending\.token !== token \|\| pending\.owner !== scopedShopOwner \|\| pending\.tab !== activeTab/);
   assert.match(src, /pending\.selection && pending\.selection !== checkout/);
   assert.match(src, /if \(walletTransportReady && verifiedCheckoutOwner\) \{[\s\S]*?if \(pending\.kind === "pay"\) void payCheckout\(\)/);
-  assert.match(src, /if \(!walletTransportReady\) return;[\s\S]*?routePrimaryWalletExecution\(\{[\s\S]*?currentSessionAddress: walletSession\?\.address/);
-  const from = src.indexOf('if (requireProof && !proof) {');
-  const until = src.indexOf('await connectWallet();', from);
-  assert.ok(from >= 0 && until > from);
-  const gate = src.slice(from, until);
-  assert.match(gate, /setTonConnectBindingRequested\(false\)/);
-  assert.match(gate, /setPendingPrimaryPayment\(null\)/);
-  assert.match(gate, /return;/);
+  assert.match(src, /if \(paymentSessionReady\) \{[\s\S]*?performExternalPayment\(selection, paymentWalletAddress, deliveryWalletAddress\)/);
+  assert.match(src, /payer_wallet: expectedAddress/);
+  assert.match(src, /delivery_wallet: vip \? expectedDeliveryWallet : null/);
+  assert.match(src, /sameTonAddress\(parsed\.delivery_wallet, expectedDeliveryWallet\)/);
+  assert.match(src, /sameTonAddress\(parsed\.payer_wallet, expectedAddress\)/);
+  assert.match(src, /sendTransaction\(\{ \.\.\.tx, from: expectedAddress, network: "-239" \}\)/);
+  assert.match(src, /requireGenesisWalletNetwork\(latestPrepaymentPayer\.current\.walletChain\)/);
   assert.match(src, /publicRuntimeValue\("NEXT_PUBLIC_TON_RPC_ENDPOINT"\)\s*\|\|\s*GENESIS_JSON_RPC_ENDPOINT/);
   assert.match(src, /requireGenesisJsonRpcEndpoint\(usdtEndpoint\)/);
   assert.doesNotMatch(src, /isGenesisTestRuntime\(/);

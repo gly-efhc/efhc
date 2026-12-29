@@ -294,6 +294,9 @@ class CanonicalExternalPay:
             "amount": intent["external_amount_display"],
             "memo": intent["payload"],
             "to_wallet": receiver,
+            "payer_wallet": payer_wallet,
+            "delivery_wallet": payer_wallet
+            if item.item_type.startswith("NFT_VIP") else None,
         }
         for field in (
             "external_amount_atomic",

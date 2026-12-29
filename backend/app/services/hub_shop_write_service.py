@@ -16,9 +16,12 @@ from app.identity.types import (
     parse_global_id,
 )
 from app.lib.time import utcnow
+from app.lib.ton_address import (
+    canonicalize_ton_address,
+    to_friendly_ton_address,
+)
 from app.schemas.hub_schemas import BrowserShopCreateIntentOut
 from app.schemas.shop_schemas import ShopOrderExternalIn
-from app.services import wallets_service
 from app.services.hub_shop_read_service import (
     get_active_intent_truth,
     is_active_handoff_owner,
@@ -32,6 +35,7 @@ from app.services.shop_prepayment_store import (
 from app.services.shop_service import (
     ShopFacade,
     bind_vip_number_reservation_in_transaction,
+    verified_vip_delivery_wallet,
 )
 from app.services.transactions_service import (
     IdempotencyPayloadConflictError,
@@ -104,6 +108,8 @@ async def create_browser_shop_order(
     pay_method: str,
     client_nonce: str,
     order_payload: ShopOrderExternalIn,
+    payer_wallet: str,
+    expected_delivery_wallet: str | None = None,
 ) -> BrowserShopCreateIntentOut:
     async with new_session() as db:
         global_id = await resolve_handoff_owner(db, claims)
@@ -147,34 +153,54 @@ async def create_browser_shop_order(
                 detail="Selected pay method is not enabled for item",
             )
 
-        wallets = await wallets_service.list_wallets(
-            db, global_id=global_id
-        )
-        primary_wallet = next(
-            (
-                wallet
-                for wallet in wallets
-                if wallet.is_primary
-                and wallet.is_active
-                and wallet.proof_verified
-            ),
-            None,
-        )
-        if primary_wallet is None:
-            raise HubShopUseCaseError(
-                status_code=409,
-                detail=(
-                    'Verified primary wallet is required before intent '
-                    'creation'
-                ),
+        try:
+            payer_wallet_address = canonicalize_ton_address(
+                payer_wallet
             )
-        payer_wallet_address = str(primary_wallet.wallet_address)
+            public_payer_wallet = to_friendly_ton_address(
+                payer_wallet_address, bounceable=False
+            )
+        except ValueError as exc:
+            raise HubShopUseCaseError(
+                status_code=400, detail="INVALID_PAYER_WALLET"
+            ) from exc
+
+        # NFT delivery is the owner's established recipient wallet, not
+        # the external payer. EFHC packages credit the owner ID.
+        item_type = str(getattr(item, "type", "UNKNOWN"))
+        delivery_wallet_address = None
+        public_delivery_wallet = None
+        if item_type.startswith("NFT_VIP"):
+            if expected_delivery_wallet is None:
+                raise HubShopUseCaseError(
+                    status_code=409, detail="DELIVERY_WALLET_MISMATCH"
+                )
+            try:
+                delivery_wallet_address = (
+                    await verified_vip_delivery_wallet(
+                        db, global_id=_global_id_db(global_id),
+                        selected_wallet=expected_delivery_wallet,
+                    )
+                )
+                public_delivery_wallet = to_friendly_ton_address(
+                    delivery_wallet_address, bounceable=False
+                )
+            except ValueError as exc:
+                raise HubShopUseCaseError(
+                    status_code=409, detail="DELIVERY_WALLET_MISMATCH"
+                ) from exc
+        elif expected_delivery_wallet is not None:
+            raise HubShopUseCaseError(
+                status_code=400, detail="DELIVERY_WALLET_NOT_APPLICABLE"
+            )
 
         try:
             out = await svc.create_external_order_in_transaction(
                 _global_id_db(global_id),
                 order_payload,
                 client_nonce,
+                payer_wallet_address=payer_wallet_address,
+                delivery_wallet_address=delivery_wallet_address,
             )
         except IdempotencyPayloadConflictError as exc:
             raise HubShopUseCaseError(
@@ -215,7 +241,6 @@ async def create_browser_shop_order(
                 detail="External atomic payment snapshot is missing",
             )
         to_addr = str(pay.get("to_wallet") or "").strip()
-        item_type = str(getattr(item, "type", "UNKNOWN"))
         efhc_amount_d8 = (
             str(order.get("quantity_efhc") or "0")
             if item_type == "EFHC_PACKAGE"
@@ -266,11 +291,6 @@ async def create_browser_shop_order(
             intent_id=int(intent["intent_id"]),
             expires_at=intent["confirmation_expires_at"],
         )
-        delivery_wallet_address = (
-            payer_wallet_address
-            if item_type.startswith("NFT_VIP")
-            else None
-        )
         await bind_order_intent_snapshot(
             db,
             params={
@@ -300,6 +320,8 @@ async def create_browser_shop_order(
         external_amount_display=str(intent["external_amount_display"]),
         memo=str(intent["payload"]),
         to_wallet=to_addr,
+        payer_wallet=public_payer_wallet,
+        delivery_wallet=public_delivery_wallet,
         tonconnect_tx=intent.get("tonconnect_tx"),
         tonconnect_transport_kind=intent.get(
             "tonconnect_transport_kind"

@@ -118,7 +118,6 @@ type AdminOrderCounters = {
     gram_legacy_count?: number;
     usdt_revenue: string;
     internal_efhc: string;
-    refund_evidence_available?: boolean;
   };
 };
 
@@ -275,6 +274,30 @@ function isExactGlobalId(value: string): boolean {
   return /^\d{10}$/.test(value.trim());
 }
 
+type AdminOrdersExportTarget =
+  | { scope: "orders"; rows: AdminLogExportRows }
+  | { scope: "user_orders"; rows: "all"; global_id: string };
+
+function resolveOrderExportTarget(state: {
+  restored: boolean; loading: boolean; selectedGlobalId: string; searchedGlobalId: string;
+  input: string; applied: string; searchState: string; hasSearchedOrder: boolean;
+  hasOwnerRows: boolean; rows: AdminLogExportRows;
+}): AdminOrdersExportTarget | null {
+  if (!state.restored || state.loading) return null;
+  const input = state.input.trim();
+  const selected = state.selectedGlobalId.trim();
+  const searched = state.searchedGlobalId.trim();
+  // The existing user_orders API exports the full, exact resolved owner only.
+  // Never substitute the global export for a pending, changed or unsupported search.
+  if (!state.hasSearchedOrder && state.searchState === "found" && state.hasOwnerRows &&
+      isExactGlobalId(selected) && searched === selected && input && input === state.applied) {
+    return { scope: "user_orders", rows: "all", global_id: selected };
+  }
+  if (!input && !selected && !searched && !state.applied && !state.hasSearchedOrder &&
+      !state.hasOwnerRows && state.searchState === "idle") return { scope: "orders", rows: state.rows };
+  return null;
+}
+
 export default function AdminShopPage() {
   const router = useRouter();
   const adminApiRequest = useAdminLinkedTransport();
@@ -301,7 +324,6 @@ export default function AdminShopPage() {
   const restoredOrderSearch = useRef(false);
   const [searchedGlobalId, setSearchedGlobalId] = useState("");
   const [userSearchState, setUserSearchState] = useState<"idle" | "invalid" | "loading" | "found" | "empty" | "error">("idle");
-  const [userOrdersExporting, setUserOrdersExporting] = useState<AdminLogExportFormat | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -360,22 +382,27 @@ export default function AdminShopPage() {
     return [...previous, ...incoming.filter(row => !known.has(String(row.order_id)))];
   }
 
+  const orderExportTarget = resolveOrderExportTarget({
+    restored, loading, selectedGlobalId: String(selectedGlobalId || ""), searchedGlobalId,
+    input: orderSearchInput, applied: appliedOrderSearch, searchState: userSearchState,
+    hasSearchedOrder: Boolean(searchedOrder), hasOwnerRows: selectedUserOrders.length > 0,
+    rows: ordersExportRows,
+  });
   async function exportPaidOrders(format: AdminLogExportFormat) {
-    if (ordersExporting || orderSearchInput.trim() || selectedGlobalId || searchedGlobalId) return;
+    if (ordersExporting || !orderExportTarget) return;
     setOrdersExporting(format);
     setMessage(null);
     try {
       const outcome = await downloadNativeAdminLog({
-        scope: "orders", format, rows: ordersExportRows,
+        ...orderExportTarget, format,
       });
       if (outcome === "requested") setMessage("Файл журнала подготовлен. Запрос на скачивание передан.");
-    } catch (e: any) {
-      setMessage(adminUiErrorMessage(e, t));
+    } catch (error: unknown) {
+      setMessage(adminUiErrorMessage(error, t));
     } finally {
       setOrdersExporting(null);
     }
   }
-
 
   async function loadOrderCounters(mode: "page" | "display-refresh" = "display-refresh") {
     try {
@@ -568,23 +595,6 @@ export default function AdminShopPage() {
     setSearchedGlobalId("");
     setUserSearchState("idle");
     setMessage(null);
-  }
-
-  async function exportSelectedUserOrders(format: AdminLogExportFormat) {
-    const globalId = String(selectedGlobalId || "").trim();
-    if (!isExactGlobalId(globalId) || searchedGlobalId.trim() !== globalId || orderSearchInput.trim() !== appliedOrderSearch || userOrdersExporting || loading) return;
-    setUserOrdersExporting(format);
-    setMessage(null);
-    try {
-      const outcome = await downloadNativeAdminLog({
-        scope: "user_orders", format, rows: "all", global_id: globalId,
-      });
-      if (outcome === "requested") setMessage("Файл журнала подготовлен. Запрос на скачивание передан.");
-    } catch (e: unknown) {
-      setMessage(adminUiErrorMessage(e, t));
-    } finally {
-      setUserOrdersExporting(null);
-    }
   }
 
   async function saveCatalogPrice(code: string, field: PriceField, value: string): Promise<boolean> {
@@ -947,7 +957,6 @@ export default function AdminShopPage() {
                   <strong className="min-w-0"><AdminDecimalText value={orderCounters?.analytics?.[key] ?? "—"} /></strong>
                 </div>)}
                 {Boolean(orderCounters?.analytics?.gram_legacy_count) ? <small className="efhc-text-muted2">Часть исторических GRAM подтверждена с точностью D8.</small> : null}
-                <small className="efhc-text-muted2">Подтверждённые возвраты: нет подтверждённых данных</small>
               </div>
             </AdminSectionCard>
           </section>
@@ -969,7 +978,7 @@ export default function AdminShopPage() {
                 data-admin-orders-search-mode="universal"
                 data-admin-search-geometry="v425-v430"
                 data-admin-global-id-search-canon="v435"
-                style={{ gridTemplateColumns: "repeat(2,minmax(0,1fr))", gap: ".45rem" }}
+                style={{ gridTemplateColumns: "repeat(2,minmax(0,1fr))", gap: ".45rem", border: 0, padding: 0, background: "transparent", boxShadow: "none" }}
               >
                 <input
                   className="efhc-input col-span-2 w-full"
@@ -1062,50 +1071,18 @@ export default function AdminShopPage() {
                   />
                 </>
               ) : null}
-                  <div className="flex flex-wrap gap-2" data-admin-orders-selected-global-export={searchedGlobalId}>
-                    <Button
-                      variant="secondary"
-                      disabled={Boolean(userOrdersExporting) || !selectedUserOrders.length || !isExactGlobalId(searchedGlobalId) || searchedGlobalId !== String(selectedGlobalId || "") || orderSearchInput.trim() !== appliedOrderSearch || loading}
-                      onClick={() => void exportSelectedUserOrders("json")}
-                      data-admin-orders-export-filter="global-id-json"
-                    >
-                      {userOrdersExporting === "json" ? "Скачивание…" : "Скачать JSON по Global ID"}
-                    </Button>
-                    <Button
-                      variant="secondary"
-                      disabled={Boolean(userOrdersExporting) || !selectedUserOrders.length || !isExactGlobalId(searchedGlobalId) || searchedGlobalId !== String(selectedGlobalId || "") || orderSearchInput.trim() !== appliedOrderSearch || loading}
-                      onClick={() => void exportSelectedUserOrders("csv")}
-                      data-admin-orders-export-filter="global-id-csv"
-                    >
-                      {userOrdersExporting === "csv" ? "Скачивание…" : "Скачать CSV по Global ID"}
-                    </Button>
-                    <Button
-                      variant="secondary"
-                      disabled={Boolean(userOrdersExporting) || !selectedUserOrders.length || !isExactGlobalId(searchedGlobalId) || searchedGlobalId !== String(selectedGlobalId || "") || orderSearchInput.trim() !== appliedOrderSearch || loading}
-                      onClick={() => void exportSelectedUserOrders("xlsx")}
-                      data-admin-orders-export-filter="global-id-xlsx"
-                    >
-                      {userOrdersExporting === "xlsx" ? "Скачивание…" : "Скачать XLSX по Global ID"}
-                    </Button>
-                  </div>
-              {!searchedOrder && userSearchState === "idle" ? (
-                <TelegramEmptyState
-                  title="Поиск заказа"
-                  detail="Введите Global ID, номер заказа или TON-кошелёк."
-                />
-              ) : null}
             </div>
           </AdminSectionCard>
 
           <AdminSectionCard
             title="Логи заказов"
           >
-            <div className="efhc-admin-export-controls-v445 efhc-admin-orders-log-export-v443" data-admin-shop-orders-log-export="json-csv-xlsx-paid-only-v445">
-              <AdminThemedSelect className="efhc-admin-export-rows-v445" value={ordersExportRows} onChange={(event) => setOrdersExportRows(event.target.value as AdminLogExportRows)} disabled={Boolean(ordersExporting || orderSearchInput.trim() || selectedGlobalId || searchedGlobalId)} aria-label="Строк экспорта"><option value="100">100</option><option value="1000">1 000</option><option value="100000">100 000</option><option value="1000000">1 000 000</option><option value="all">Все</option></AdminThemedSelect>
+            <div className="efhc-admin-export-controls-v445 efhc-admin-orders-log-export-v443" data-admin-shop-orders-log-export="json-csv-xlsx-paid-only-v445" data-admin-orders-export-scope={orderExportTarget?.scope || "unavailable"}>
+              <AdminThemedSelect className="efhc-admin-export-rows-v445" value={orderExportTarget?.scope === "user_orders" ? "all" : ordersExportRows} onChange={(event) => setOrdersExportRows(event.target.value as AdminLogExportRows)} disabled={Boolean(ordersExporting) || !orderExportTarget || orderExportTarget.scope === "user_orders"} aria-label="Строк экспорта"><option value="100">100</option><option value="1000">1 000</option><option value="100000">100 000</option><option value="1000000">1 000 000</option><option value="all">Все</option></AdminThemedSelect>
               <div className="efhc-admin-log-export-strip efhc-admin-orders-export-strip-v443">
-                <Button variant="secondary" disabled={Boolean(ordersExporting)} onClick={() => void exportPaidOrders("json")} aria-busy={ordersExporting === "json"}>JSON</Button>
-                <Button variant="secondary" disabled={Boolean(ordersExporting)} onClick={() => void exportPaidOrders("csv")} aria-busy={ordersExporting === "csv"}>CSV</Button>
-                <Button variant="secondary" disabled={Boolean(ordersExporting)} onClick={() => void exportPaidOrders("xlsx")} aria-busy={ordersExporting === "xlsx"}>XLSX</Button>
+                <Button variant="secondary" disabled={Boolean(ordersExporting) || !orderExportTarget} onClick={() => void exportPaidOrders("json")} aria-busy={ordersExporting === "json"}>JSON</Button>
+                <Button variant="secondary" disabled={Boolean(ordersExporting) || !orderExportTarget} onClick={() => void exportPaidOrders("csv")} aria-busy={ordersExporting === "csv"}>CSV</Button>
+                <Button variant="secondary" disabled={Boolean(ordersExporting) || !orderExportTarget} onClick={() => void exportPaidOrders("xlsx")} aria-busy={ordersExporting === "xlsx"}>XLSX</Button>
               </div>
             </div>
           </AdminSectionCard>

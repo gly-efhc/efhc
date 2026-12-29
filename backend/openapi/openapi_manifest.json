@@ -7,5 +7,5 @@
   "operation_count": 189,
   "schema_count": 191,
   "runtime_live_export": "not_claimed_in_this_environment",
-  "note": "Static source-derived snapshot: Shop canonical paths, Admin HUB display, website visit and signed partner task routes; retired three ADMIN manual panel operations and legacy PanelItem status field. Retired ADMIN manual order fulfillment. Live FastAPI export remains separate."
+  "note": "Static source-derived snapshot: Shop canonical paths, Admin HUB display, website visit and signed partner task routes; retired three ADMIN manual panel operations and legacy PanelItem status field. Retired ADMIN manual order fulfillment. Shopfront external intent includes explicit payer; NFT checkout selects a verified owner-linked recipient for external or internal payment. Live FastAPI export remains separate."
 }

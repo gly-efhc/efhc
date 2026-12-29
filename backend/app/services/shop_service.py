@@ -58,8 +58,8 @@ from app.domain.finance.shop_prices import (
 from app.identity.financial_owner import resolve_financial_read_owner
 from app.lib.time import utcnow
 from app.lib.ton_address import (
-    TonAddressError,
     canonicalize_ton_address,
+    to_friendly_ton_address,
 )
 from app.schemas.shop_schemas import (
     ShopCatalogItemOut,
@@ -1213,6 +1213,8 @@ def _assert_shop_order_fingerprint(
     to_address: str | None = None,
     external_amount_atomic: int | None = None,
     custom_efhc_amount_d8: Decimal | None = None,
+    payer_wallet_address: str | None = None,
+    delivery_wallet_address: str | None = None,
 ) -> None:
     """Проверить owner-scoped immutable fingerprint ShopOrder."""
     extra = _shop_order_extra_from_row(row)
@@ -1278,6 +1280,17 @@ def _assert_shop_order_fingerprint(
         fingerprint_ok = fingerprint_ok and (
             str(extra.get("to_address") or "").strip()
             == str(to_address).strip()
+        )
+    if payer_wallet_address is not None:
+        fingerprint_ok = fingerprint_ok and (
+            extra.get("payer_wallet_address") == payer_wallet_address
+            and extra.get("delivery_wallet_address")
+            == delivery_wallet_address
+        )
+    elif delivery_wallet_address is not None:
+        fingerprint_ok = fingerprint_ok and (
+            extra.get("delivery_wallet_address")
+            == delivery_wallet_address
         )
     if not fingerprint_ok:
         _raise_shop_idempotency_payload_conflict()
@@ -2006,8 +2019,18 @@ async def create_order_external_in_transaction(
     client_order_id: str,
     quantity: int = 1,
     custom_efhc_amount_d8: str | Decimal | None = None,
+    payer_wallet_address: str | None = None,
+    delivery_wallet_address: str | None = None,
 ) -> dict[str, Any]:
     """Создать owner-scoped PENDING-заказ для внешней оплаты."""
+    if payer_wallet_address is not None:
+        payer_wallet_address = canonicalize_ton_address(
+            payer_wallet_address
+        )
+        if delivery_wallet_address is not None:
+            delivery_wallet_address = canonicalize_ton_address(
+                delivery_wallet_address
+            )
     if not client_order_id or not client_order_id.strip():
         raise ValueError(
             
@@ -2063,6 +2086,10 @@ async def create_order_external_in_transaction(
         custom_efhc_amount_d8=custom_amount,
     )
 
+    if payer_wallet_address is not None:
+        order_extra["payer_wallet_address"] = payer_wallet_address
+        order_extra["delivery_wallet_address"] = delivery_wallet_address
+
     existing = await _find_shop_order_by_idempotency(
         db,
         global_id=int(global_id),
@@ -2079,6 +2106,9 @@ async def create_order_external_in_transaction(
             to_address=to_address,
             external_amount_atomic=external_amount.atomic,
             custom_efhc_amount_d8=custom_amount,
+
+            payer_wallet_address=payer_wallet_address,
+            delivery_wallet_address=delivery_wallet_address,
         )
         row = existing
     else:
@@ -2128,6 +2158,9 @@ async def create_order_external_in_transaction(
                 to_address=to_address,
                 external_amount_atomic=external_amount.atomic,
                 custom_efhc_amount_d8=custom_amount,
+
+                payer_wallet_address=payer_wallet_address,
+                delivery_wallet_address=delivery_wallet_address,
             )
             row = existing
         else:
@@ -2226,27 +2259,39 @@ async def create_order_external(
 
 
 async def verified_vip_delivery_wallet(
-    db: AsyncSession, *, global_id: int
+    db: AsyncSession,
+    *,
+    global_id: int,
+    selected_wallet: str | None = None,
 ) -> str:
-    (
-        'Freeze the verified active primary recipient at a new VIP '
-        'payment.'
-    )
+    """Resolve active verified recipient; primary is legacy default."""
     bindings = await wallets_service.list_wallets(
         db, global_id=f"{int(global_id):010d}"
     )
-    primary = [
-        wallet
-        for wallet in bindings
-        if wallet.is_primary
-        and wallet.is_active
-        and wallet.proof_verified
+    candidates = [
+        wallet for wallet in bindings
+        if wallet.is_active and wallet.proof_verified
+        and (selected_wallet is not None or wallet.is_primary)
     ]
-    if len(primary) != 1:
-        raise ValueError("SHOP_VERIFIED_WALLET_NOT_FOUND")
     try:
-        return canonicalize_ton_address(str(primary[0].wallet_address))
-    except TonAddressError as exc:
+        if selected_wallet is not None:
+            selected = canonicalize_ton_address(selected_wallet)
+            matches = [
+                canonicalize_ton_address(str(wallet.wallet_address))
+                for wallet in candidates
+                if canonicalize_ton_address(str(wallet.wallet_address))
+                == selected
+            ]
+        else:
+            matches = [
+                canonicalize_ton_address(str(wallet.wallet_address))
+                for wallet in candidates
+            ]
+        if len(matches) != 1:
+            raise ValueError("SHOP_VERIFIED_WALLET_NOT_FOUND")
+        to_friendly_ton_address(matches[0], bounceable=False)
+        return matches[0]
+    except ValueError as exc:
         raise ValueError("SHOP_VERIFIED_WALLET_NOT_FOUND") from exc
 
 
@@ -2257,6 +2302,7 @@ async def purchase_with_efhc(
     item_code: str,
     qty: int = 1,
     idempotency_key: str,
+    delivery_wallet: str | None = None,
 ) -> dict[str, Any]:
     """Купить Shop item за EFHC одной root DB transaction."""
     if not idempotency_key or not idempotency_key.strip():
@@ -2310,6 +2356,15 @@ async def purchase_with_efhc(
             global_id=owner.global_id,
             idempotency_key=str(idempotency_key),
         )
+        selected_recipient = None
+        if delivery_wallet is not None:
+            if not _is_vip_item(item):
+                raise ValueError("DELIVERY_WALLET_NOT_APPLICABLE")
+            selected_recipient = await verified_vip_delivery_wallet(
+                db, global_id=owner.global_id,
+                selected_wallet=delivery_wallet,
+            )
+            order_extra["delivery_wallet_address"] = selected_recipient
         if existing is not None:
             _assert_shop_order_fingerprint(
                 existing,
@@ -2318,6 +2373,7 @@ async def purchase_with_efhc(
                 payment_method=PAY_EFHC,
                 request_quantity=int(qty),
                 expected_amount=need,
+                delivery_wallet_address=selected_recipient,
             )
 
         async def guard_new_shop_balance_spend() -> None:
@@ -2333,6 +2389,7 @@ async def purchase_with_efhc(
                 ] = await verified_vip_delivery_wallet(
                     db,
                     global_id=owner.global_id,
+                    selected_wallet=selected_recipient,
                 )
 
         tx_result = (
@@ -2409,6 +2466,10 @@ async def purchase_with_efhc(
                     payment_method=PAY_EFHC,
                     request_quantity=int(qty),
                     expected_amount=need,
+                    delivery_wallet_address=(
+                        selected_recipient
+                        or order_extra.get("delivery_wallet_address")
+                    ),
                 )
                 row = concurrent
             else:
@@ -2420,6 +2481,15 @@ async def purchase_with_efhc(
             global_id=owner.global_id,
             idempotency_key=str(idempotency_key),
             order_id=int(row["id"]),
+        )
+        recorded_recipient = _shop_order_extra_from_row(row).get(
+            "delivery_wallet_address"
+        )
+        public_recipient = (
+            to_friendly_ton_address(
+                recorded_recipient, bounceable=False
+            )
+            if recorded_recipient else None
         )
         await db.commit()
     except Exception:
@@ -2445,6 +2515,7 @@ async def purchase_with_efhc(
             f"""{row['status']}"""
         ),
         "processed_at": row["created_at"],
+        "delivery_wallet": public_recipient,
     }
 
 
@@ -4217,6 +4288,9 @@ class ShopFacade(ShopContract):
         global_id: int,
         payload: ShopOrderExternalIn,
         client_nonce: str | None,
+        *,
+        payer_wallet_address: str | None = None,
+        delivery_wallet_address: str | None = None,
     ) -> ShopOrderExternalOut:
         data = await create_order_external_in_transaction(
             self._db,
@@ -4226,6 +4300,8 @@ class ShopFacade(ShopContract):
             client_order_id=str(client_nonce or ""),
             quantity=int(payload.quantity),
             custom_efhc_amount_d8=payload.custom_efhc_amount_d8,
+            payer_wallet_address=payer_wallet_address,
+            delivery_wallet_address=delivery_wallet_address,
         )
         return ShopOrderExternalOut(**data)
 
@@ -4255,6 +4331,7 @@ class ShopFacade(ShopContract):
             item_code=payload.sku,
             qty=int(payload.quantity),
             idempotency_key=idempotency_key,
+            delivery_wallet=payload.delivery_wallet,
         )
         return ShopPurchaseByEFHCOut(**data)
 

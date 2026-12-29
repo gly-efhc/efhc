@@ -16,7 +16,7 @@ test("feature gate keeps existing Pay available and prepayment reuses signed own
 test("fence is persisted before transport and reconnect never pays in new lane", () => {
   assert.ok(hook.indexOf("write(ownerSlot.key,JSON.stringify") < hook.indexOf("await callShopPrepayment(action,token"));
   assert.match(hook,/if \(marker\.finalAction && action !== "status"\) return null/);
-  assert.match(page,/if \(SHOP_PREPAYMENT_ENABLED\) setCheckout\(queued\);[^\n]*\n\s*else void executePayment\(queued\)/);
+  assert.match(page,/if \(scope\.execute && scope\.selection && !SHOP_PREPAYMENT_ENABLED\) \{[\s\S]*?performExternalPayment\(scope\.selection, paymentWalletAddress, scope\.deliveryWalletAddress\);[\s\S]*?else setCheckout\(scope\.selection\)/);
   assert.match(page,/if \(SHOP_PREPAYMENT_ENABLED && !issue\?\.payment\) \{/);
   assert.match(service,/String\(payment\.order_id\) !== order_id/);
   assert.match(service,/String\(payment\.intent_id\) !== intent_id/);
@@ -27,7 +27,8 @@ test("Cancel is separate from presentation and unknown state is status-only", ()
   assert.match(page,/!checkout \|\| !prepared \|\| prepaymentPending \|\| prepaymentFenced\) return/);
   assert.match(page,/\(!prepared \|\| prepaymentFenced\) && !prepaymentFinished/);
   const dismiss = page.split("function cancelPendingWalletConnection(")[1].split("function openCheckout(")[0];
-  assert.match(dismiss,/pendingPrimaryScope\.current = null/);
+  assert.match(dismiss,/clearWalletScope\(scope\)/);
+  assert.match(page,/function clearWalletScope[\s\S]*?pendingWalletScope\.current = null/);
   assert.doesNotMatch(dismiss,/prepayment\.run|createIntent|purchaseEfhc|abortBrowserShopIntent|sendTransaction/);
   assert.match(page,/onMouseDown=\{\(event\) => \{ if \(event.target === event.currentTarget && !busy\) cancelPendingWalletConnection\(false\)/);
 });
