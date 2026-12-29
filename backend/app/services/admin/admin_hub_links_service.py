@@ -5,12 +5,14 @@ from urllib.parse import urlsplit
 
 from app.crud.admin.admin_hub_links_crud import (
     add_hub_link,
+    delete_hub_link,
     get_hub_link_by_code,
     get_hub_link_by_id,
     list_hub_links,
     save_hub_link,
 )
 from app.models.hub_links_models import HubLink
+from app.services.hub_reserved_links import is_reserved
 from sqlalchemy.ext.asyncio import AsyncSession
 
 SUPPORT_LINK_CODE_PREFIX = "support_"
@@ -328,3 +330,14 @@ async def admin_reorder_support_links(
         await save_hub_link(db, link=link)
     return await admin_list_support_links(db, active_only=False)
 
+
+
+async def admin_delete_hub_link(db: AsyncSession, *, link_id: int) -> None:
+    """Remove only a non-system Hub link. A missing link is already absent."""
+    link = await get_hub_link_by_id(db, link_id=link_id, for_update=True)
+    if link is None:
+        return
+    _reject_reserved_support_link(link)
+    if is_reserved(link.code):
+        raise HubLinkAdminError("protected hub link cannot be deleted")
+    await delete_hub_link(db, link=link)

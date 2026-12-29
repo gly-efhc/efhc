@@ -108,6 +108,7 @@
       "POST"
     ],
     "/admin/hub/links/{link_id}": [
+      "DELETE",
       "PUT"
     ],
     "/admin/hub/links/{link_id}/toggle": [
