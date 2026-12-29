@@ -1,7 +1,7 @@
+import { compileTestSource } from "../helpers/test-compiler.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import ts from "typescript";
 import { createWithdrawQueueReadGate } from "../../../frontend/src/lib/withdrawQueueReadGate.ts";
 
 const read = p => readFileSync(new URL("../../../frontend/src/" + p, import.meta.url), "utf8");
@@ -20,9 +20,7 @@ function loadIntent() {
     "./constants": { EFHC_JETTON_DECIMALS: 8, EFHC_JETTON_MASTER_ADDRESS: "master" },
     "./units": { parseEfhcJettonD8: value => BigInt(value.replace(".", "")) },
   };
-  const source = ts.transpileModule(read("lib/ton/efhc-withdraw-transfer.ts"), {
-    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
-  }).outputText;
+  const source = compileTestSource(read("lib/ton/efhc-withdraw-transfer.ts"));
   const mod = { exports: {} };
   new Function("module", "exports", "require", source)(mod, mod.exports, name => deps[name]);
   return { bind: mod.exports.bindEfhcWithdrawPayoutIntent, seen };

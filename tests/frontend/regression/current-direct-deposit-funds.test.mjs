@@ -1,11 +1,11 @@
+import { compileTestSource } from "../helpers/test-compiler.mjs";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import test from "node:test";
-import ts from "typescript";
 import { Address, Cell, beginCell, toNano } from "@ton/core";
 const file = (p) => readFileSync(new URL("../../../frontend/src/" + p, import.meta.url), "utf8");
 function load(p, dependencies) {
-  const js = ts.transpileModule(file(p), { compilerOptions: { module:ts.ModuleKind.CommonJS, target:ts.ScriptTarget.ES2022 } }).outputText;
+  const js = compileTestSource(file(p));
   const mod = {exports:{}};
   new Function("module","exports","require",js)(mod,mod.exports,n=>{ if(!Object.hasOwn(dependencies,n)) throw Error(n); return dependencies[n]; });
   return mod.exports;

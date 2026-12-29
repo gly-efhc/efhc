@@ -1,3 +1,4 @@
+import { compileTestSource } from "../helpers/test-compiler.mjs";
 import { fileURLToPath as sourcePathFromUrl } from 'node:url';
 const sourceUrl = new URL('../../../frontend/src/reconstruction/', import.meta.url);
 const sourceDir = sourcePathFromUrl(new URL('.', sourceUrl));
@@ -10,15 +11,6 @@ import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 
 const require = createRequire(import.meta.url);
-// Use workspace TypeScript in CI; fall back to the installed global compiler locally.
-const ts = (() => {
-  try { return require('typescript'); }
-  catch {
-    const { execFileSync } = require('node:child_process');
-    const globalRoot = execFileSync('npm', ['root', '-g'], { encoding: 'utf8' }).trim();
-    return require(join(globalRoot, 'typescript'));
-  }
-})();
 const frontend = resolve(sourceDir, '../..');
 const src = (name) => readFileSync(resolve(frontend, name), 'utf8');
 
@@ -34,9 +26,7 @@ try {
     ['src/lib/browserFallback.ts', 'lib/browserFallback.js'],
     ['src/types/identity.ts', 'types/identity.js'],
   ]) {
-    const code = ts.transpileModule(src(source), {
-      compilerOptions: { target: ts.ScriptTarget.ES2020, module: ts.ModuleKind.CommonJS },
-    }).outputText;
+    const code = compileTestSource(src(source), { target: "es2020" });
     writeFileSync(join(temp, target), code);
   }
   const fmt = require(join(temp, 'format.js'));

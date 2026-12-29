@@ -1,10 +1,11 @@
+import { compileTestSource, runTestCommonJs } from "../helpers/test-compiler.mjs";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import vm from "node:vm";
 const require = createRequire(process.env.EFHC_FRONTEND_DEPENDENCIES || new URL("../../../frontend/package.json", import.meta.url));
-const ts = require("typescript");
+
 const source = readFileSync(new URL("../../../frontend/src/lib/telegram.ts", import.meta.url), "utf8");
 
 function harness() {
@@ -18,8 +19,8 @@ function harness() {
     requestAnimationFrame:fn=>{pending.set(++id,fn);return id;},cancelAnimationFrame:k=>pending.delete(k),
     setTimeout:fn=>{pending.set(++id,fn);return id;},clearTimeout:k=>pending.delete(k)};
   const mod={exports:{}};
-  const compiled=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
-  vm.runInNewContext(compiled,{exports:mod.exports,require:()=>({}),window,document,console});
+  const compiled=compileTestSource(source);
+  mod.exports=runTestCommonJs(compiled,{require:()=>({}),window,document,console});
   const flush=()=>{for(const [k,fn] of [...pending]){pending.delete(k);fn();}};
   return {api:mod.exports,tg,window,document,styles,listeners,windowEvents,visualEvents,documentEvents,pending,flush};
 }

@@ -1,3 +1,4 @@
+import { compileTestSource, runTestCommonJs } from "../helpers/test-compiler.mjs";
 import { fileURLToPath as sourcePathFromUrl } from 'node:url';
 const sourceUrl = new URL('../../../frontend/src/reconstruction/', import.meta.url);
 const sourceDir = sourcePathFromUrl(new URL('.', sourceUrl));
@@ -8,14 +9,14 @@ import path from 'node:path';
 import vm from 'node:vm';
 import {createRequire} from 'node:module';
 const require=createRequire(import.meta.url);
-const ts=require('typescript');
+
 const folder=sourceDir;
 const load=()=>{
   const source=fs.readFileSync(path.join(folder,'panelPaginationGate.ts'),'utf8');
-  const {outputText,diagnostics}=ts.transpileModule(source,{fileName:'panelPaginationGate.ts',reportDiagnostics:true,compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}});
-  assert.equal((diagnostics||[]).filter(d=>d.category===ts.DiagnosticCategory.Error).length,0);
+  let outputText;
+  assert.doesNotThrow(()=>{ outputText=compileTestSource(source, { fileName: 'panelPaginationGate.ts' }); });
   const globals={exports:{}};
-  vm.runInNewContext(outputText,globals);
+  runTestCommonJs(outputText,globals);
   return globals.exports.shouldRequestNextPanelPage;
 };
 const params={tab:'active',direction:'oldest',itemCount:20,scrollTop:2294,scrollHeight:2742,clientHeight:448,lastTrigger:null,inFlight:false,loading:false,canLoadMore:true};

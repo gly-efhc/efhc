@@ -1,17 +1,12 @@
+import { compileTestSource } from "../helpers/test-compiler.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import ts from "typescript";
 
 const source = readFileSync(
   new URL("../../../frontend/src/lib/ton/jetton-transfer-builder.ts", import.meta.url), "utf8",
 );
-const compiled = ts.transpileModule(source, {
-  compilerOptions: {
-    module: ts.ModuleKind.CommonJS,
-    target: ts.ScriptTarget.ES2022,
-  },
-}).outputText;
+const compiled = compileTestSource(source);
 
 function load(overrides = {}) {
   const calls = [];

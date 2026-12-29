@@ -1,16 +1,15 @@
+import { compileTestSource } from "../helpers/test-compiler.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {createRequire} from "node:module";
 import vm from "node:vm";
 const require = createRequire(import.meta.url);
-const ts = require("typescript");
+
 const root = new URL("../../../frontend/", import.meta.url);
 function load(file, deps = {}, globals = {}) {
   const source = readFileSync(new URL(file, root), "utf8");
-  const code = ts.transpileModule(source, {compilerOptions: {
-    module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React
-  }}).outputText;
+  const code = compileTestSource(source, { fileName: file });
   const module = {exports: {}};
   vm.runInNewContext(code, {
     exports: module.exports, module,
@@ -233,7 +232,7 @@ test("FAQ price answer displays a named DYOR link in all languages", () => {
   const react = {Fragment: Symbol("fragment"), createElement(type, props, ...children) {
     return {type, props, children};
   }};
-  const {FaqAnswerText} = load("src/components/faq/FaqAnswerText.tsx", {react:{default:react}});
+  const {FaqAnswerText} = load("src/components/faq/FaqAnswerText.tsx", {react:{__esModule:true,default:react}});
   const links = node => Array.isArray(node) ? node.flatMap(links)
     : !node || typeof node !== "object" ? []
     : node.type === "a" ? [node] : links(node.children);

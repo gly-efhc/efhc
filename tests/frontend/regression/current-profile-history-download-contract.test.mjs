@@ -1,3 +1,4 @@
+import { compileTestSource, runTestCommonJs } from "../helpers/test-compiler.mjs";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readFileSync } from "node:fs";
@@ -5,10 +6,10 @@ import { createRequire } from "node:module";
 import vm from "node:vm";
 
 const require=createRequire(process.env.EFHC_FRONTEND_DEPENDENCIES || new URL("../../../frontend/package.json",import.meta.url));
-const ts=require("typescript");
+
 const {z}=require("zod");
 const read=p=>readFileSync(new URL("../../../frontend/src/"+p,import.meta.url),"utf8");
-const compile=p=>ts.transpileModule(read(p),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText;
+const compile=p=>compileTestSource(read(p));
 
 test("USER export validates scoped grants and sends Telegram documents, or downloads in one browser click", async()=>{
   let actor="Bearer fixture-A",revision=1,requests=0,anchorClicks=0;
@@ -25,7 +26,7 @@ test("USER export validates scoped grants and sends Telegram documents, or downl
     if(path==="../demo/config")return {demoApiOrigin:()=>"https://api.example"};
     throw new Error("Unexpected module "+path);
   }};
-  vm.runInNewContext(compile("lib/preparedFileDownload.ts"),helper);
+  runTestCommonJs(compile("lib/preparedFileDownload.ts"),helper);
   const service={...globals,exports:{},require(path){
     if(path==="zod")return {z};
     if(path==="../lib/api/db-id")return {dbIdSchema:z.string()};
@@ -61,7 +62,7 @@ test("USER export validates scoped grants and sends Telegram documents, or downl
     }};
     throw new Error("Unexpected module "+path);
   }};
-  vm.runInNewContext(compile("services/profile.service.ts"),service);
+  runTestCommonJs(compile("services/profile.service.ts"),service);
   const download=service.exports.downloadProfileHistoryExport;
   assert.equal(await download("csv","all"),"telegram_sent");
   assert.equal(await download("xlsx","bonuses"),"telegram_sent");

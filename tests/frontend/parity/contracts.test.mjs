@@ -1,3 +1,4 @@
+import { compileTestSource } from "../helpers/test-compiler.mjs";
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -9,13 +10,13 @@ import {fileURLToPath, pathToFileURL} from 'node:url';
 import {expectedSelectionOrder} from './progress-order.mjs';
 const root=fileURLToPath(process.env.EFHC_FRONTEND_TEST_ROOT ? pathToFileURL(process.env.EFHC_FRONTEND_TEST_ROOT.replace(/\/$/, '') + '/') : new URL('../../../frontend/',import.meta.url));
 const require=createRequire(process.env.EFHC_FRONTEND_DEPENDENCIES || new URL('../../../frontend/package.json',import.meta.url));
-const ts=require('typescript');
+
 const cache=new Map();
 function load(relative){
  const filename=path.resolve(root,relative);
  if(cache.has(filename))return cache.get(filename).exports;
  const module={exports:{}};cache.set(filename,module);
- const code=ts.transpileModule(fs.readFileSync(filename,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
+ const code=compileTestSource(fs.readFileSync(filename,'utf8'));
  const localRequire=name=>name.startsWith('.')?load(path.relative(root,path.resolve(path.dirname(filename),name+'.ts'))):require(name);
  vm.runInThisContext(`(function(require,module,exports){${code}\n})`,{filename})(localRequire,module,module.exports);
  return module.exports;

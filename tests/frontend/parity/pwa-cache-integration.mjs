@@ -186,7 +186,16 @@ try {
       await tab.locator('[data-interface-variant-group="RT"]').press("ArrowRight");await tab.locator('[data-referrals-tab-template="RT-05"]').waitFor({state:"visible"});await edit.click();
       await tab.goto(base+"panels/portfolio/",{waitUntil:"domcontentloaded"});await tab.locator('.efhc-panels-tabs[data-pt="PT-10"]').waitFor({state:"visible"});
       await tab.goto(base+"withdraw/",{waitUntil:"domcontentloaded"});await tab.waitForFunction(()=>document.documentElement.dataset.userSquarePage==="true");
-      await square("input[data-withdraw-amount-input]");
+      // OWNER 29.12: only the Withdraw amount and create controls follow CSV
+      // corners in every palette, including CT02. Other square frames stay square.
+      const corners = async selector => tab.locator(selector).evaluate(n => {
+        const c = getComputedStyle(n);
+        return [c.borderTopLeftRadius, c.borderTopRightRadius, c.borderBottomRightRadius, c.borderBottomLeftRadius];
+      });
+      const csvCorners = await corners('[data-history-export="csv-server-side"]');
+      assert.ok(csvCorners.every(r => parseFloat(r) > 0), "CSV remains rounded");
+      assert.deepEqual(await corners("input[data-withdraw-amount-input]"), csvCorners, "Withdraw amount follows CSV corners");
+      assert.deepEqual(await corners('[data-withdraw-action="create"]'), csvCorners, "Withdraw create follows CSV corners");
       assert.ok(parseFloat(await tab.locator(".efhc-withdraw-max-cta").evaluate(n=>getComputedStyle(n).borderTopLeftRadius))>0,"MAX remains rounded");
       for(const selector of [".efhc-withdraw-hero",".efhc-withdraw-create-card",".efhc-withdraw-requests-history",".efhc-withdraw-export-card"]){const loc=tab.locator(selector);await loc.waitFor({state:"visible"});const frame=await loc.evaluate(n=>{const s=getComputedStyle(n);return [s.borderTopLeftRadius,s.borderTopWidth,s.borderRightWidth,s.borderBottomWidth,s.borderLeftWidth,s.borderLeftColor,s.borderRightColor]});assert.deepEqual(frame.slice(0,5),["0px","1px","1px","1px","1px"],selector);assert.ok(frame.slice(5).every(c=>c!=="rgba(0, 0, 0, 0)"),selector+" complete square frame");}
       await tab.goto(base+"hub/",{waitUntil:"domcontentloaded"});await tab.waitForFunction(()=>document.documentElement.dataset.userSquarePage==="true");

@@ -1,16 +1,13 @@
+import { compileTestSource, runTestCommonJs } from "../helpers/test-compiler.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
-import ts from "typescript";
 import vm from "node:vm";
 
 const root = new URL("../../../frontend/", import.meta.url);
 const source = readFileSync(new URL("src/lib/tasks/templates.ts", root), "utf8");
-const { outputText } = ts.transpileModule(source, {compilerOptions: {
-  module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022,
-}});
-const api = {};
-vm.runInNewContext(outputText, { exports: api });
+const outputText = compileTestSource(source);
+const api = runTestCommonJs(outputText, {});
 const base = [
   ["demo_join_telegram", "join_channel", "telegram_join"],
   ["demo_watch_builtin", "watch_ad", "rewarded_ad"],
