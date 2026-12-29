@@ -3,6 +3,7 @@ import { AdminThemedSelect } from "./AdminThemedSelect";
 import React, { useEffect, useMemo, useState } from "react";
 
 import { useT } from "../../hooks/useT";
+import { languageFlag } from "../../lib/languagePresentation";
 import { adminUiErrorMessage } from "../../lib/adminError";
 import { ADMIN_ADS_PROVIDERS_PATH } from "../../lib/api/generated/adminSeams";
 import { fromScaledBigint, toScaledBigintDown } from "../../lib/format";
@@ -237,16 +238,21 @@ function AdminTaskAudiencePicker(props: { value: string[] | null; onChange: (val
         <div className="efhc-admin-themed-select-options" data-admin-primitive="modal" data-admin-select-blur="true" data-admin-task-audience>
           <button type="button" className="efhc-admin-themed-select-option" aria-pressed={draft?.length === 0}
             onClick={() => setDraft([])}>
-            <span>Все языки</span><span aria-hidden="true" className="efhc-admin-themed-select-mark">{draft?.length === 0 ? "✓" : "○"}</span>
+            <span aria-hidden="true" data-admin-task-audience-flag>🌐</span>
+            <span>Все языки</span>
+            <span aria-hidden="true" className="efhc-admin-themed-select-mark">{draft?.length === 0 ? "✓" : ""}</span>
           </button>
           <div role="group" aria-label="Выберите один или несколько языков"
-            className="grid grid-cols-2 gap-1">
+            data-admin-task-audience-list>
             {TASK_AUDIENCE_LANGUAGES.map(([code, label]) => {
               const selected = draft?.includes(code) === true;
               return <button type="button" key={code} className="efhc-admin-themed-select-option"
+                data-admin-task-audience-language={code}
                 aria-pressed={selected} aria-disabled={selected && draft?.length === 1}
                 onClick={() => choose(code)}>
-                <span>{label}</span><span aria-hidden="true" className="efhc-admin-themed-select-mark">{selected ? "✓" : "○"}</span>
+                <span aria-hidden="true" data-admin-task-audience-flag>{code === "pt-BR" ? "🇧🇷" : languageFlag(code)}</span>
+                <span>{label}</span>
+                <span aria-hidden="true" className="efhc-admin-themed-select-mark">{selected ? "✓" : ""}</span>
               </button>;
             })}
           </div>

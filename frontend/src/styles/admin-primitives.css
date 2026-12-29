@@ -688,3 +688,29 @@ html[data-admin-active-color-theme-id] .efhc-modal-overlay[data-modal-portal="bo
   -webkit-backdrop-filter:blur(8px);
   backdrop-filter:blur(8px);
 }
+
+/* ADMIN audience language list: same flag/name/check structure as app language
+   selection, without touching USER picker, generic selects or task semantics. */
+html[data-admin-active-color-theme-id] [data-admin-task-audience-list] {
+  display:grid; grid-template-columns:minmax(0,1fr); gap:.15rem;
+  min-inline-size:0; max-block-size:min(52vh,25rem); max-block-size:min(52dvh,25rem);
+  overflow-y:auto; overflow-x:hidden; overscroll-behavior-y:contain; padding:.15rem;
+}
+html[data-admin-active-color-theme-id] [data-admin-task-audience] .efhc-admin-themed-select-option {
+  display:grid; grid-template-columns:1.5rem minmax(0,1fr) 1rem; align-items:center;
+  gap:.45rem; min-block-size:2.5rem; padding:.35rem .5rem;
+  border-color:transparent; background:transparent; text-align:left;
+}
+html[data-admin-active-color-theme-id] [data-admin-task-audience] [data-admin-task-audience-flag] {
+  display:block; inline-size:1.5rem; text-align:center; font-size:1.1em; line-height:1;
+}
+html[data-admin-active-color-theme-id] [data-admin-task-audience] .efhc-admin-themed-select-option > span:nth-child(2) {
+  min-inline-size:0; overflow-wrap:anywhere;
+}
+html[data-admin-active-color-theme-id] [data-admin-task-audience] .efhc-admin-themed-select-option[aria-pressed="true"] {
+  border-color:var(--efhc-admin-canon-border-strong);
+  background:color-mix(in srgb,var(--efhc-admin-canon-accent) 10%,var(--efhc-admin-active-plane));
+}
+html[data-admin-active-color-theme-id] [data-admin-task-audience] .efhc-admin-themed-select-mark {
+  text-align:center; font-weight:600;
+}

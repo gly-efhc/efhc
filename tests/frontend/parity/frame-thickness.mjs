@@ -107,6 +107,42 @@ export async function verifyFrameThickness(page,{base}) {
     cases.push({surface:'Admin selected',...r});
   }
 
+  // ADM-06 audience only: use the delivered Admin stylesheet, not an auth bypass.
+  // The private page remains denied; the temporary CSS probe never changes tasks.
+  for(const width of [320,390]){
+    await page.setViewportSize({width,height:640});
+    const layout=await page.evaluate(()=>{
+      const html=document.documentElement,previous=html.getAttribute('data-admin-active-color-theme-id');
+      if(!previous)html.setAttribute('data-admin-active-color-theme-id','CT-03');
+      const root=document.createElement('div');
+      root.dataset.adminTaskAudience='true';root.className='efhc-admin-themed-select-options';
+      root.style.cssText='width:calc(100vw - 40px);max-width:26rem;position:fixed;left:20px;top:15px;z-index:2147483647;';
+      const list=document.createElement('div');list.dataset.adminTaskAudienceList='true';list.setAttribute('role','group');
+      const make=(label,checked=false)=>{
+        const b=document.createElement('button');b.className='efhc-admin-themed-select-option';
+        b.type='button';b.setAttribute('aria-pressed',String(checked));
+        const flag=document.createElement('span');flag.dataset.adminTaskAudienceFlag='true';flag.textContent='🇵🇹';
+        const name=document.createElement('span');name.textContent=label;
+        const mark=document.createElement('span');mark.className='efhc-admin-themed-select-mark';mark.textContent=checked?'✓':'';
+        b.append(flag,name,mark);return b;
+      };
+      const all=make('Все языки'),done=document.createElement('button');done.textContent='Готово';
+      for(let i=0;i<22;i++)list.append(make(i===13?'Португальский (Португалия)':i===14?'Португальский (Бразилия)':'Язык '+i,i===15));
+      root.append(all,list,done);document.body.append(root);
+      try{
+        const row=list.children[13],next=list.children[14],mark=row.lastElementChild,flag=row.firstElementChild,label=row.children[1];
+        const rect=el=>el.getBoundingClientRect();
+        return {columns:getComputedStyle(list).gridTemplateColumns,scroll:list.scrollHeight>list.clientHeight,overflow:list.scrollWidth>list.clientWidth,
+          vertical:rect(next).top>=rect(row).bottom-1,flagLeft:rect(flag).right<=rect(label).left+1,
+          markRight:rect(label).right<=rect(mark).left+1,doneOutside:!list.contains(done)&&rect(done).top>=rect(list).bottom-1};
+      }finally{root.remove();if(previous===null)html.removeAttribute('data-admin-active-color-theme-id');else html.setAttribute('data-admin-active-color-theme-id',previous);}
+    });
+    assert.equal(layout.columns.trim().split(/\s+/).length,1,'ADM-06 audience one column');
+    assert.ok(layout.scroll&&!layout.overflow&&layout.vertical&&layout.flagLeft&&layout.markRight&&layout.doneOutside,'ADM-06 audience layout '+width+' '+JSON.stringify(layout));
+    cases.push({surface:'Admin audience list',width,...layout});
+  }
+  await page.setViewportSize({width:390,height:844});
+
   await visit(page,base,'browser-shop/');
   const shop=await page.evaluate(()=>{
     const root=document.querySelector('.efhc-shop-site[data-interface-app-mode="shop-landing"]');
