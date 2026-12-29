@@ -77,7 +77,9 @@ def _is_dead(meta: dict[str, Any]) -> bool:
     return meta.get(PROTECTIVELY_VOIDED_META_KEY) is True
 
 
-def _event_replay(meta: dict[str, Any], *, op: str, idempotency_key: str) -> bool:
+def _event_replay(
+    meta: dict[str, Any], *, op: str, idempotency_key: str
+) -> bool:
     events = meta.get("protective_events")
     if not isinstance(events, list):
         return False
@@ -89,16 +91,24 @@ def _event_replay(meta: dict[str, Any], *, op: str, idempotency_key: str) -> boo
     )
 
 
-def _append_event(meta: dict[str, Any], event: dict[str, Any]) -> dict[str, Any]:
+def _append_event(
+    meta: dict[str, Any], event: dict[str, Any]
+) -> dict[str, Any]:
     out = dict(meta)
     current = out.get("protective_events")
-    events = [dict(item) for item in current if isinstance(item, dict)] if isinstance(current, list) else []
+    events = (
+        [dict(item) for item in current if isinstance(item, dict)]
+        if isinstance(current, list)
+        else []
+    )
     events.append(dict(event))
     out["protective_events"] = events
     return out
 
 
-def _activation_split_from_meta(meta: dict[str, Any]) -> SpendBreakdown | None:
+def _activation_split_from_meta(
+    meta: dict[str, Any],
+) -> SpendBreakdown | None:
     raw = meta.get("activation_payment_split")
     if not isinstance(raw, dict):
         return None
@@ -120,7 +130,8 @@ async def _activation_split_from_ledger(
 ) -> SpendBreakdown | None:
     """Восстановить legacy split из канонических metadata перевода panel_activation."""
 
-    result = await crud.read_legacy_activation_metadata(db,
+    result = await crud.read_legacy_activation_metadata(
+        db,
         {"global_id": int(global_id)},
     )
     seen_payloads: set[str] = set()
@@ -182,7 +193,9 @@ async def _resolve_activation_split(
         global_id=int(panel.global_id),
     )
     if legacy is None:
-        raise PanelProtectiveError("ADMIN_PANEL_PAYMENT_EVIDENCE_MISSING", status_code=422)
+        raise PanelProtectiveError(
+            "ADMIN_PANEL_PAYMENT_EVIDENCE_MISSING", status_code=422
+        )
     # Материализовать найденное каноническое evidence в той же корневой транзакции.
     meta["activation_payment_split"] = {
         "bonus": str(d8(legacy.bonus_part)),
@@ -198,18 +211,25 @@ async def _lock_panel(db: AsyncSession, panel_id: int) -> Panel:
     result = await crud.lock_panel(db, panel_id)
     panel = result.scalar_one_or_none()
     if panel is None:
-        raise PanelProtectiveError("ADMIN_PANEL_NOT_FOUND", status_code=404)
+        raise PanelProtectiveError(
+            "ADMIN_PANEL_NOT_FOUND", status_code=404
+        )
     return panel
 
 
-async def _lock_user_state(db: AsyncSession, global_id: int) -> dict[str, Any]:
+async def _lock_user_state(
+    db: AsyncSession, global_id: int
+) -> dict[str, Any]:
     row = (
-        await crud.lock_owner_energy_state(db,
+        await crud.lock_owner_energy_state(
+            db,
             {"global_id": int(global_id)},
         )
     ).fetchone()
     if row is None:
-        raise PanelProtectiveError("ADMIN_PANEL_OWNER_NOT_FOUND", status_code=404)
+        raise PanelProtectiveError(
+            "ADMIN_PANEL_OWNER_NOT_FOUND", status_code=404
+        )
     return {
         "global_id": int(row[0]),
         "is_vip": bool(row[1]),
@@ -235,7 +255,14 @@ async def _count_active_operational_panels(
     global_id: int,
     now: datetime,
 ) -> int:
-    return int((await crud.count_active_operational_panels(db, global_id, now)).scalar() or 0)
+    return int(
+        (
+            await crud.count_active_operational_panels(
+                db, global_id, now
+            )
+        ).scalar()
+        or 0
+    )
 
 
 async def protectively_deactivate_panel_nocommit(
@@ -251,13 +278,17 @@ async def protectively_deactivate_panel_nocommit(
     reason = reason or "Ручная защитная деактивация"
     idem = str(idempotency_key or "").strip()
     if not idem:
-        raise PanelProtectiveError("IDEMPOTENCY_KEY_REQUIRED", status_code=400)
+        raise PanelProtectiveError(
+            "IDEMPOTENCY_KEY_REQUIRED", status_code=400
+        )
 
     owner_row = (
         await crud.read_panel_owner_global_id(db, panel_id)
     ).scalar_one_or_none()
     if owner_row is None:
-        raise PanelProtectiveError("ADMIN_PANEL_NOT_FOUND", status_code=404)
+        raise PanelProtectiveError(
+            "ADMIN_PANEL_NOT_FOUND", status_code=404
+        )
 
     now = utcnow()
     # Агрегат A должен быть актуальным по всем живым Панелям пользователя.
@@ -270,9 +301,13 @@ async def protectively_deactivate_panel_nocommit(
 
     panel = await _lock_panel(db, int(panel_id))
     if int(panel.global_id) != int(owner_row):
-        raise PanelProtectiveError("ADMIN_PANEL_OWNER_CHANGED", status_code=422)
+        raise PanelProtectiveError(
+            "ADMIN_PANEL_OWNER_CHANGED", status_code=422
+        )
     meta = _meta_dict(panel.meta)
-    if _event_replay(meta, op="protective_deactivate", idempotency_key=idem):
+    if _event_replay(
+        meta, op="protective_deactivate", idempotency_key=idem
+    ):
         return ProtectivePanelResult(
             panel_id=int(panel.id),
             global_id=int(panel.global_id),
@@ -294,12 +329,19 @@ async def protectively_deactivate_panel_nocommit(
             available_kwh=d8(user_state["available_kwh"]),
         )
     except ValueError as exc:
-        raise PanelProtectiveError("ADMIN_PANEL_PROTECTIVE_AMOUNT_ANOMALY", status_code=422) from exc
+        raise PanelProtectiveError(
+            "ADMIN_PANEL_PROTECTIVE_AMOUNT_ANOMALY", status_code=422
+        ) from exc
 
     total_before = d8(user_state["total_generated_kwh"])
     exchanged_before = d8(user_state["exchanged_kwh_total"])
-    if total_before < generated or exchanged_before < amounts.realized_kwh:
-        raise PanelProtectiveError("ADMIN_PANEL_ENERGY_SOURCE_ANOMALY", status_code=422)
+    if (
+        total_before < generated
+        or exchanged_before < amounts.realized_kwh
+    ):
+        raise PanelProtectiveError(
+            "ADMIN_PANEL_ENERGY_SOURCE_ANOMALY", status_code=422
+        )
 
     spend_meta = {
         "module": "admin_panel_protective_service",
@@ -311,22 +353,38 @@ async def protectively_deactivate_panel_nocommit(
     }
     try:
         debit = await bank.spend_user_to_bank_with_energy_nocommit(
-            db, global_id=int(panel.global_id), amount=PANEL_PRICE_D8,
-            reason="panel_protective_reversal", idempotency_key=f"{idem}:reversal",
+            db,
+            global_id=int(panel.global_id),
+            amount=PANEL_PRICE_D8,
+            reason="panel_protective_reversal",
+            idempotency_key=f"{idem}:reversal",
             meta=spend_meta,
         )
     except bank.InsufficientPanelCoverage as exc:
-        raise PanelProtectiveError("ADMIN_PANEL_DEACTIVATION_INSUFFICIENT_FUNDS") from exc
+        raise PanelProtectiveError(
+            "ADMIN_PANEL_DEACTIVATION_INSUFFICIENT_FUNDS"
+        ) from exc
     if debit.payment.detail == "idempotent":
-        raise PanelProtectiveError("ADMIN_PANEL_REVERSAL_REPLAY_STATE_MISSING", status_code=422)
+        raise PanelProtectiveError(
+            "ADMIN_PANEL_REVERSAL_REPLAY_STATE_MISSING", status_code=422
+        )
 
     total_after = d8(total_before - generated)
-    converted_from_remaining = d8(max(Decimal("0"), debit.converted_kwh - amounts.unused_kwh))
-    exchanged_after = d8(exchanged_before - amounts.realized_kwh + converted_from_remaining)
+    converted_from_remaining = d8(
+        max(Decimal("0"), debit.converted_kwh - amounts.unused_kwh)
+    )
+    exchanged_after = d8(
+        exchanged_before
+        - amounts.realized_kwh
+        + converted_from_remaining
+    )
     if exchanged_after < 0 or exchanged_after > total_after:
-        raise PanelProtectiveError("ADMIN_PANEL_ENERGY_POSTSTATE_ANOMALY", status_code=422)
+        raise PanelProtectiveError(
+            "ADMIN_PANEL_ENERGY_POSTSTATE_ANOMALY", status_code=422
+        )
 
-    await crud.write_owner_energy_void(db,
+    await crud.write_owner_energy_void(
+        db,
         {
             "global_id": int(panel.global_id),
             "total_generated_kwh": str(total_after),
@@ -346,7 +404,9 @@ async def protectively_deactivate_panel_nocommit(
         "spent_bonus": str(debit.bonus_part),
         "spent_main": str(debit.main_part),
         "converted_kwh": str(debit.converted_kwh),
-        "converted_from_remaining_panels": str(converted_from_remaining),
+        "converted_from_remaining_panels": str(
+            converted_from_remaining
+        ),
         "protectively_voided": True,
     }
 
@@ -354,8 +414,12 @@ async def protectively_deactivate_panel_nocommit(
         "is_active": bool(panel.is_active),
         "is_archived": bool(panel.is_archived),
         "generated_kwh": str(generated),
-        "activated_at": panel.activated_at.isoformat() if panel.activated_at else None,
-        "expires_at": panel.expires_at.isoformat() if panel.expires_at else None,
+        "activated_at": panel.activated_at.isoformat()
+        if panel.activated_at
+        else None,
+        "expires_at": panel.expires_at.isoformat()
+        if panel.expires_at
+        else None,
     }
     event = {
         "op": "protective_deactivate",
@@ -372,7 +436,9 @@ async def protectively_deactivate_panel_nocommit(
         "spent_bonus": str(debit.bonus_part),
         "spent_main": str(debit.main_part),
         "converted_kwh": str(debit.converted_kwh),
-        "converted_from_remaining_panels": str(converted_from_remaining),
+        "converted_from_remaining_panels": str(
+            converted_from_remaining
+        ),
         "previous_lifecycle": before,
     }
     meta = _append_event(_meta_dict(panel.meta), event)
@@ -454,20 +520,26 @@ async def reactivate_dead_panel_nocommit(
     reason = reason or "Повторная активация мёртвой Панели"
     idem = str(idempotency_key or "").strip()
     if not idem:
-        raise PanelProtectiveError("IDEMPOTENCY_KEY_REQUIRED", status_code=400)
+        raise PanelProtectiveError(
+            "IDEMPOTENCY_KEY_REQUIRED", status_code=400
+        )
 
     owner_row = (
         await crud.read_panel_owner_global_id(db, panel_id)
     ).scalar_one_or_none()
     if owner_row is None:
-        raise PanelProtectiveError("ADMIN_PANEL_NOT_FOUND", status_code=404)
+        raise PanelProtectiveError(
+            "ADMIN_PANEL_NOT_FOUND", status_code=404
+        )
 
     # Единый порядок финансовых блокировок: сначала пользователь, затем Панель.
     # Это совпадает с protective deactivation и обычной активацией.
     await _lock_user_state(db, int(owner_row))
     panel = await _lock_panel(db, int(panel_id))
     if int(panel.global_id) != int(owner_row):
-        raise PanelProtectiveError("ADMIN_PANEL_OWNER_CHANGED", status_code=422)
+        raise PanelProtectiveError(
+            "ADMIN_PANEL_OWNER_CHANGED", status_code=422
+        )
     meta = _meta_dict(panel.meta)
     if _event_replay(meta, op="reactivate_dead", idempotency_key=idem):
         return ProtectivePanelResult(
@@ -500,16 +572,24 @@ async def reactivate_dead_panel_nocommit(
     }
     try:
         result = await bank.spend_user_to_bank_with_energy_nocommit(
-            db, global_id=int(panel.global_id), amount=PANEL_PRICE_D8,
-            reason="panel_reactivation", idempotency_key=f"{idem}:reactivation",
+            db,
+            global_id=int(panel.global_id),
+            amount=PANEL_PRICE_D8,
+            reason="panel_reactivation",
+            idempotency_key=f"{idem}:reactivation",
             meta=spend_meta,
         )
     except bank.InsufficientPanelCoverage as exc:
-        raise PanelProtectiveError("ADMIN_PANEL_REACTIVATION_INSUFFICIENT_FUNDS") from exc
+        raise PanelProtectiveError(
+            "ADMIN_PANEL_REACTIVATION_INSUFFICIENT_FUNDS"
+        ) from exc
     if result.payment.detail == "idempotent":
         # Событие уровня операции обычно распознаёт replay первым. Если существует только
         # денежный лог без lifecycle event, применяется fail closed вместо неоднозначного изменения.
-        raise PanelProtectiveError("ADMIN_PANEL_REACTIVATION_REPLAY_STATE_MISSING", status_code=422)
+        raise PanelProtectiveError(
+            "ADMIN_PANEL_REACTIVATION_REPLAY_STATE_MISSING",
+            status_code=422,
+        )
 
     spend_split = SpendBreakdown(result.bonus_part, result.main_part)
     before = {

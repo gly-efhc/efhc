@@ -29,11 +29,32 @@ from app.services.ads.provider_registry import (
 )
 from sqlalchemy.ext.asyncio import AsyncSession
 
-ACTIVE_LANGUAGES = frozenset({"en", "ru", "uk", "de", "fr", "es", "it", "tr", "pl", "da", "hi", "id", "sw", "pt", "ko", "ja"})
+ACTIVE_LANGUAGES = frozenset(
+    {
+        "en",
+        "ru",
+        "uk",
+        "de",
+        "fr",
+        "es",
+        "it",
+        "tr",
+        "pl",
+        "da",
+        "hi",
+        "id",
+        "sw",
+        "pt",
+        "ko",
+        "ja",
+    }
+)
 
 
 def _admin_db_id(value: int) -> int:
-    return cast(int, global_id_to_database(global_id_from_database(value)))
+    return cast(
+        int, global_id_to_database(global_id_from_database(value))
+    )
 
 
 def _normalize_countries(values: list[str] | None) -> list[str]:
@@ -70,44 +91,68 @@ async def _audit(
     safe_meta: dict[str, Any] = {}
     for key, value in (metadata or {}).items():
         lowered = str(key).lower()
-        if any(marker in lowered for marker in ("secret", "token", "password", "api_key", "credential")):
+        if any(
+            marker in lowered
+            for marker in (
+                "secret",
+                "token",
+                "password",
+                "api_key",
+                "credential",
+            )
+        ):
             continue
         if isinstance(value, (str, int, float, bool)) or value is None:
             safe_meta[str(key)] = value
-    crud.add_audit_log(db, 
+    crud.add_audit_log(
+        db,
         AdAdminAuditLog(
             admin_global_id=_admin_db_id(admin_global_id),
             provider=str(provider),
             field_name=field_name,
             action=str(action),
             metadata_json=safe_meta or None,
-        )
+        ),
     )
 
 
 async def list_providers(db: AsyncSession) -> list[dict[str, Any]]:
     codes = (*TON_PROVIDER_CODES, "builtin_timer")
     configs = [await load_provider_config(db, code) for code in codes]
-    return [public_admin_view(item) for item in sorted(configs, key=lambda item: (item.priority, item.code))]
+    return [
+        public_admin_view(item)
+        for item in sorted(
+            configs, key=lambda item: (item.priority, item.code)
+        )
+    ]
 
 
 async def get_provider(db: AsyncSession, code: str) -> dict[str, Any]:
-    return cast(dict[str, Any], public_admin_view(await load_provider_config(db, code)))
+    return cast(
+        dict[str, Any],
+        public_admin_view(await load_provider_config(db, code)),
+    )
 
 
-async def _get_or_create_row(db: AsyncSession, code: str) -> AdProviderConfig:
+async def _get_or_create_row(
+    db: AsyncSession, code: str
+) -> AdProviderConfig:
     descriptor = get_descriptor(code)
     row = (
         await crud.read_provider_config(db, descriptor.code)
     ).scalar_one_or_none()
     if row is not None:
         return row
-    order = list(PROVIDER_DESCRIPTORS) + list(PENDING_PROVIDER_DESCRIPTORS)
+    order = list(PROVIDER_DESCRIPTORS) + list(
+        PENDING_PROVIDER_DESCRIPTORS
+    )
     row = AdProviderConfig(
         code=descriptor.code,
         display_name=descriptor.display_name,
         enabled=False,
-        priority=order.index(descriptor.code) if descriptor.code in order else 100,
+        priority=order.index(descriptor.code)
+        if descriptor.code in order
+        else 100,
         miniapp_enabled="miniapp" in descriptor.capabilities,
         bot_enabled=False,
         rewarded_enabled="rewarded" in descriptor.capabilities,
@@ -163,7 +208,9 @@ async def save_provider(
         row.rewarded_enabled = bool(rewarded_enabled)
 
     if public_config is not None:
-        unknown = set(public_config).difference(descriptor.public_fields)
+        unknown = set(public_config).difference(
+            descriptor.public_fields
+        )
         if unknown:
             raise ValueError("UNKNOWN_PUBLIC_CONFIG_FIELD")
         row.public_config_json = {
@@ -177,8 +224,19 @@ async def save_provider(
         for key, value in config.items():
             name = str(key)
             lowered = name.lower()
-            if any(marker in lowered for marker in ("secret", "token", "password", "api_key", "credential")):
-                raise ValueError("SECRET_FIELD_REQUIRES_SECRET_ENDPOINT")
+            if any(
+                marker in lowered
+                for marker in (
+                    "secret",
+                    "token",
+                    "password",
+                    "api_key",
+                    "credential",
+                )
+            ):
+                raise ValueError(
+                    "SECRET_FIELD_REQUIRES_SECRET_ENDPOINT"
+                )
             cleaned[name] = value
         row.config_json = cleaned
     if countries_allow is not None:
@@ -190,7 +248,9 @@ async def save_provider(
     if languages_block is not None:
         row.languages_block = _normalize_languages(languages_block)
     if moderation_status is not None:
-        row.moderation_status = str(moderation_status).strip()[:32] or None
+        row.moderation_status = (
+            str(moderation_status).strip()[:32] or None
+        )
 
     await _audit(
         db,
@@ -218,7 +278,11 @@ async def replace_secret(
     if not secret_value:
         raise ValueError("EMPTY_SECRET")
     row = await _get_or_create_row(db, descriptor.code)
-    existing = decrypt_secret_config(row.secret_config_encrypted) if row.secret_config_encrypted else {}
+    existing = (
+        decrypt_secret_config(row.secret_config_encrypted)
+        if row.secret_config_encrypted
+        else {}
+    )
     existing[name] = secret_value
     row.secret_config_encrypted = encrypt_secret_config(existing)
     await _audit(
@@ -244,9 +308,15 @@ async def delete_secret(
     if name not in descriptor.secret_fields:
         raise ValueError("UNKNOWN_SECRET_FIELD")
     row = await _get_or_create_row(db, descriptor.code)
-    existing = decrypt_secret_config(row.secret_config_encrypted) if row.secret_config_encrypted else {}
+    existing = (
+        decrypt_secret_config(row.secret_config_encrypted)
+        if row.secret_config_encrypted
+        else {}
+    )
     existing.pop(name, None)
-    row.secret_config_encrypted = encrypt_secret_config(existing) if existing else None
+    row.secret_config_encrypted = (
+        encrypt_secret_config(existing) if existing else None
+    )
     await _audit(
         db,
         admin_global_id=admin_global_id,
@@ -268,7 +338,12 @@ async def reset_provider_errors(
     row.health_status = "unknown"
     row.last_error_at = None
     row.last_error_code = None
-    await _audit(db, admin_global_id=admin_global_id, provider=code, action="errors_reset")
+    await _audit(
+        db,
+        admin_global_id=admin_global_id,
+        provider=code,
+        action="errors_reset",
+    )
     await db.commit()
     return await get_provider(db, code)
 
@@ -289,9 +364,14 @@ async def test_provider(
         raise ValueError("UNKNOWN_TEST_MODE")
     unavailable = is_pending_integration(config.descriptor)
     adapter = None if unavailable else get_provider_adapter(code)
-    configured = config.is_configured() if adapter is None else adapter.is_configured(config)
+    configured = (
+        config.is_configured()
+        if adapter is None
+        else adapter.is_configured(config)
+    )
     eligible, reason = (
-        (False, "NOT_SUPPORTED") if adapter is None
+        (False, "NOT_SUPPORTED")
+        if adapter is None
         else adapter.is_eligible(config, context, surface="miniapp")
     )
     result: dict[str, Any] = {
@@ -305,10 +385,14 @@ async def test_provider(
     if adapter is None:
         result["status"] = "NOT_SUPPORTED"
     elif normalized_mode == "configuration":
-        result["status"] = "CONFIGURATION_VALID" if configured else "NOT_CONFIGURED"
+        result["status"] = (
+            "CONFIGURATION_VALID" if configured else "NOT_CONFIGURED"
+        )
     elif normalized_mode == "sdk":
         if not eligible:
-            result["status"] = reason or ("NOT_CONFIGURED" if not configured else "NOT_SUPPORTED")
+            result["status"] = reason or (
+                "NOT_CONFIGURED" if not configured else "NOT_SUPPORTED"
+            )
         else:
             try:
                 prepared = await adapter.prepare(
@@ -350,7 +434,10 @@ async def test_provider(
     if row is not None:
         if unavailable:
             row.health_status = "unknown"
-        elif result.get("status") not in {"CONFIGURATION_VALID", "READY_FOR_CLIENT_SDK_TEST"}:
+        elif result.get("status") not in {
+            "CONFIGURATION_VALID",
+            "READY_FOR_CLIENT_SDK_TEST",
+        }:
             row.health_status = "degraded"
             row.last_error_at = datetime.now(tz=UTC)
             row.last_error_code = str(result["status"])[:64]
@@ -359,7 +446,10 @@ async def test_provider(
         admin_global_id=admin_global_id,
         provider=code,
         action="provider_tested",
-        metadata={"mode": normalized_mode, "status": result.get("status")},
+        metadata={
+            "mode": normalized_mode,
+            "status": result.get("status"),
+        },
     )
     await db.commit()
     return result
