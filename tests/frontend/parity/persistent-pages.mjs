@@ -13,6 +13,7 @@ import {verifyStaticPages,staticRoutes} from './static-pages.mjs';
 import {verifyTasksData} from './tasks-data.mjs';
 import {verifyFrameThickness,verifyVisibleHeroFrames} from './frame-thickness.mjs';
 import {verifyColorThemePages} from './color-theme-pages.mjs';
+import {verifyDesignTokenPilot} from './design-token-pilot.mjs';
 import {verifyUserNoticeDialogs} from './user-notice-dialogs.mjs';
 import {verifyOfficialWalletViewport} from './tonconnect-viewport.mjs';
 import {verifyAdaptivePanelContents} from './theme-found-controls.mjs';
@@ -434,6 +435,10 @@ try{
     const rows=await verifyColorThemePages(page,{base,artifacts:dir});
     assert.equal(rows.length,26,'13 OWNER-retained USER routes at mobile and desktop');
     assert.ok(rows.every(row=>row.themes===10),'ten themes required for each route');
+  });
+  await check('design token button pilot preserves computed paint and geometry in USER ADMIN SHOP',async()=>{
+    const rows=await verifyDesignTokenPilot(page,{base,artifacts:dir});
+    assert.equal(rows.length,42);
   });
   await check('direct deposit and USER notice materials use delivered CSS in all ten CT',async()=>{
     await visit('panels/');
