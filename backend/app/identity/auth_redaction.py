@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import re
 from collections.abc import Mapping, Sequence
 from dataclasses import fields, is_dataclass
 from enum import Enum
@@ -16,6 +15,7 @@ from app.identity.identity_registry import (
 )
 from app.identity.types import GlobalId, format_global_id
 from app.identity.verified_identity import VerifiedIdentity
+from app.lib.log_privacy import redact_sensitive_text, sensitive_assignment_pattern
 
 AUTH_REDACTION_MASK: Final[str] = "<redacted>"
 AUTH_PROVIDER_SUBJECT_FIELDS: Final[frozenset[str]] = frozenset(
@@ -56,35 +56,13 @@ AUTH_SENSITIVE_FIELDS: Final[frozenset[str]] = frozenset(
 )
 _MAX_DIAGNOSTIC_DEPTH: Final[int] = 8
 _MAX_DIAGNOSTIC_ITEMS: Final[int] = 64
-_PROVIDER_SUBJECT_ASSIGNMENT_PATTERN: Final[str] = "|".join(
-    re.escape(item)
-    for item in sorted(AUTH_PROVIDER_SUBJECT_FIELDS, key=len, reverse=True)
-)
-_SENSITIVE_ASSIGNMENT_RE: Final[re.Pattern[str]] = re.compile(
-    rf"(?i)\b(authorization|cookie|init_?data|provider_subject|"
-    rf"{_PROVIDER_SUBJECT_ASSIGNMENT_PATTERN}|"
-    r"session_(?:id|token)|access_token|refresh_token|id_token|"
-    r"client_secret|challenge|nonce|ton_proof|wallet_proof|proof|"
-    r"signature|private_key|seed|mnemonic|password|secret|token)"
-    r"\b\s*([=:])\s*([^\s,;]+)"
-)
-_BEARER_RE: Final[re.Pattern[str]] = re.compile(
-    r"(?i)\bBearer\s+[A-Za-z0-9._~+/=-]+"
-)
+_SENSITIVE_ASSIGNMENT_RE = sensitive_assignment_pattern(AUTH_SENSITIVE_FIELDS)
 
 
 def _redact_text(value: str) -> str:
     """Удалить credential patterns из диагностического текста."""
-
-    redacted = _SENSITIVE_ASSIGNMENT_RE.sub(
-        lambda item: (
-            f"{item.group(1)}{item.group(2)}{AUTH_REDACTION_MASK}"
-        ),
-        value,
-    )
-    return _BEARER_RE.sub(
-        f"Bearer {AUTH_REDACTION_MASK}",
-        redacted,
+    return redact_sensitive_text(
+        value, pattern=_SENSITIVE_ASSIGNMENT_RE, mask=AUTH_REDACTION_MASK,
     )
 
 
