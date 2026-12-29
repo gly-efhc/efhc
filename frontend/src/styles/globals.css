@@ -23514,9 +23514,9 @@ html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-the
   background-image: none !important;
 }
 
-/* Only the Withdraw action's feedback uses the inset and card surfaces. */
+/* Only the Withdraw amount hint retains its inset. */
 .efhc-independent-shell[data-interface-app-mode="user"][data-theme-page-route="/withdraw"]
-.efhc-withdraw-shell[data-wd] :is(.efhc-withdraw-inline-alert,#efhc-withdraw-amount-helper) {
+.efhc-withdraw-shell[data-wd] #efhc-withdraw-amount-helper {
   --efhc-inline-feedback-surface: var(--efhc-tone-inset,var(--efhc-color-inset));
 }
 .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id]
@@ -23937,9 +23937,9 @@ body .efhc-independent-shell.efhc-frontend-shell[data-interface-app-mode="user"]
    Do not target generic [role=alert], input hints, inline text, status icons,
    official provider dialogs or Admin. All edges use the same quiet CT. */
 @layer efhc-user-palette-shades {
-  html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] :is(div[data-user-feedback-kind="error"].border,.efhc-user-empty-block[data-user-feedback-kind="error"],.efhc-user-info-block[data-user-feedback-kind="error"],.efhc-game-notice[data-canon-frame="source-notice"],[data-history-state="read-error"],.efhc-user-toast),
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] :is([data-user-feedback-kind="error"],.efhc-withdraw-inline-alert,.efhc-game-notice[data-canon-frame="source-notice"],[data-history-state="read-error"],.efhc-user-toast),
   html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] :is(div[data-user-feedback-kind="error"].border,.efhc-user-empty-block[data-user-feedback-kind="error"],.efhc-user-info-block[data-user-feedback-kind="error"],.efhc-game-notice[data-canon-frame="source-notice"],[data-history-state="read-error"],.efhc-user-toast) :is([data-user-feedback-action="true"],button.efhc-btn-primary,button.efhc-btn-secondary,.efhc-user-toast-close),
-  html body [data-modal-portal="body"][data-interface-app-mode="user"][data-color-theme-id] :is(.efhc-user-info-block[data-user-feedback-kind="error"],div[data-user-feedback-kind="error"].border) {
+  html body [data-modal-portal="body"][data-interface-app-mode="user"][data-color-theme-id] [data-user-feedback-kind="error"] {
     background-color:color-mix(in srgb,#000000 95%,var(--efhc-ct-accent) 5%)!important;
     background-image:none!important;
     border:1px solid var(--efhc-ct-border, rgba(var(--efhc-ct-accent-rgb),.24))!important;

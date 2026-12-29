@@ -46,7 +46,7 @@ test("shared inline feedback does not compete with empty states", () => {
 });
 
 test("cycle 0061 previously hidden feedback shares the USER notice contract", () => {
-  assert.ok(contents("components/profile/AvatarPreferenceEditor.tsx").includes('data-user-feedback-kind={message ? "neutral" : undefined}'));
+  assert.ok(contents("components/profile/AvatarPreferenceEditor.tsx").includes('data-user-feedback-kind={message ? "error" : undefined}'));
   assert.ok(contents("features/profile/AccountProviders.tsx").includes('data-user-feedback-kind="error"'));
   assert.ok(contents("components/profile/ProfileSettingsDialog.tsx").includes('data-user-feedback-kind={clearOutcome === "cleared" ? "neutral" : "error"}'));
   assert.ok(contents("components/ui/telegram/TelegramEmptyState.tsx").includes('data-user-feedback-kind={props.intent ?? "neutral"}'));
@@ -64,4 +64,37 @@ test("notification message text is white independently of the palette", () => {
   const textRule = contents("styles/notification-text.css");
   assert.match(textRule, /\.efhc-user-toast-message/);
   assert.match(textRule, /color:\s*#fff\s*!important/);
+});
+
+test("withdraw history cancellation and page-load errors use the quiet five-percent CT feedback material", () => {
+  const withdraw = contents("pages/withdraw.tsx");
+  for (const message of ["historyError", "cancelError", "loadMoreError"]) {
+    assert.match(withdraw, new RegExp('className="text-sm efhc-withdraw-inline-alert"[^>]*?role="alert"[^>]*?>\\s*\\{' + message + '\\}'));
+  }
+  const block = globals.split("/* OWNER: actual framed USER feedback and modal surfaces only.")[1].split("/* These are actual game dialogs")[0];
+  const firstSelector = block.split("{")[1].split(",\n")[0];
+  assert.match(firstSelector, /\.efhc-withdraw-inline-alert/);
+  assert.match(block, /background-color:color-mix\(in srgb,#000000 95%,var\(--efhc-ct-accent\) 5%\)!important/);
+  assert.match(block, /border:1px solid var\(--efhc-ct-border,/);
+  assert.match(globals, /\.efhc-withdraw-shell\[data-wd\]\s+#efhc-withdraw-amount-helper\s*\{[^}]*--efhc-inline-feedback-surface:/);
+  assert.doesNotMatch(globals, /:is\(\.efhc-withdraw-inline-alert,#efhc-withdraw-amount-helper\)\s*\{[^}]*--efhc-inline-feedback-surface:/);
+  assert.match(contents("styles/notification-text.css"), /\.efhc-withdraw-inline-alert[\s\S]*?color:\s*#fff\s*!important/);
+});
+
+test("explicit hidden profile error feedback reaches the same quiet material in USER shell and CT portals", () => {
+  const block = globals.split("/* OWNER: actual framed USER feedback and modal surfaces only.")[1].split("/* These are actual game dialogs")[0];
+  const firstSelector = block.split("{")[1].split(",\n")[0];
+  assert.match(firstSelector, /\[data-interface-app-mode="user"\]\[data-color-theme-id\]\s+:is\(\[data-user-feedback-kind="error"\],/);
+  assert.match(block, /\[data-modal-portal="body"\]\[data-interface-app-mode="user"\]\[data-color-theme-id\]\s+\[data-user-feedback-kind="error"\]\s*\{/);
+  assert.doesNotMatch(block.split("@layer efhc-user-palette-shades {")[1], /\[role=|\[data-user-feedback-kind="neutral"\]|data-field-feedback/);
+  const avatar = contents("components/profile/AvatarPreferenceEditor.tsx");
+  const errorKeys = [...avatar.matchAll(/setMessage\(t\("([^"]+)"\)\)/g)].map(match => match[1]);
+  assert.deepEqual(errorKeys, ["profile.avatar_url_invalid", "profile.avatar_url_unavailable", "profile.avatar_save_failed", "profile.avatar_url_unavailable"]);
+  assert.match(avatar, /data-user-feedback-kind=\{message \? "error" : undefined\}/);
+  for (const [path, marker] of [
+    ["components/profile/ProfileUsernameEditor.tsx", /data-user-feedback-kind=\{error \|\| profile\.isError \? "error"/],
+    ["components/profile/ProfileSettingsDialog.tsx", /<small role="status" data-user-feedback-kind="error"/],
+    ["features/profile/AccountProviders.tsx", /<p role="status" data-user-feedback-kind="error"/],
+    ["features/profile/WebProfilePage.tsx", /<small role="status" data-user-feedback-kind="error"/],
+  ]) assert.match(contents(path), marker);
 });
