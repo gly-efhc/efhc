@@ -3,6 +3,7 @@ from __future__ import annotations
 import re
 
 from app.core.database_core import new_session
+from app.core.errors_core import EFHCError
 from app.deps import require_idempotency_key
 from app.identity.shopfront_session import (
     ShopSessionError,
@@ -76,6 +77,7 @@ from app.services.shopfront_profile_service import (
 from app.services.transactions_service import (
     IdempotencyPayloadConflictError,
 )
+from app.standards.finance_rules import InsufficientEfhcFunds
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 
 router = APIRouter(prefix="/shopfront", tags=["shopfront"])
@@ -307,6 +309,14 @@ async def shopfront_purchase_efhc(
         owner = await _resolve_handoff_owner(db, claims)
         try:
             out = await ShopFacade(db).purchase_by_efhc(int(owner), payload, idempotency_key)
+        except InsufficientEfhcFunds as exc:
+            # The canonical debit has not been applied and the order transaction
+            # has rolled back. This exact rejection permits a new Shop attempt.
+            raise EFHCError(
+                code="insufficient_efhc_balance",
+                message="Insufficient EFHC balance.",
+                http_status=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            ) from exc
         except ShopPreparationActiveError as exc:
             raise HTTPException(status_code=409, detail=str(exc)) from exc
         except IdempotencyPayloadConflictError as exc:

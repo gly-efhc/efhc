@@ -560,8 +560,10 @@ function GameApplication({ Component, pageProps }: AppProps) {
       >
         <QueryClientProvider client={queryClient}>
           <AuthSessionProvider>
+            {/* A new native browser guest must not remount the independently
+                signed Shop checkout. Native USER/Admin owner resets stay intact. */}
             <InterfaceCustomizationProvider
-              key={userViewEpoch}
+              key={isBrowserShop ? "browser-shop-scoped" : userViewEpoch}
               settings={settings}
               setSettings={setSettings}
             >
