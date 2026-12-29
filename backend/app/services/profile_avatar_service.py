@@ -33,7 +33,8 @@ AVAILABLE_SYSTEM_AVATARS = frozenset({"avatar-01", "avatar-02"})
 def _default_preference(
     identities: list[UserIdentity],
 ) -> AvatarPreference:
-    # Default for uninitialized profiles; saved selections are preserved.
+    # Default for uninitialized profiles; saved selections are
+    # preserved.
     return AvatarPreference(
         schemaVersion=1,
         selection=SystemChoice(kind="system", systemId="avatar-01"),
@@ -62,7 +63,8 @@ def _read_saved(value: object) -> AvatarEnvelope | None:
     if not isinstance(value, dict):
         return None
     try:
-        # Retired EI images are gone; migrate only the icon field, preserving
+        # Retired EI images are gone; migrate only the icon field,
+        # preserving
         # provider selection, revision, update timestamp and ownership.
         candidate = dict(value)
         preference = candidate.get("preference")
@@ -154,7 +156,8 @@ async def update_avatar(
     retain_saved_url: bool = False,
     remove_saved_url: bool = False,
 ) -> AvatarEnvelope:
-    # Lock the owning row for the entire preference revision transaction.
+    # Lock the owning row for the entire preference revision
+    # transaction.
     user = await crud.get_user(db, owner=owner, lock=True)
     if user is None:
         raise AvatarUseCaseError(
@@ -168,7 +171,8 @@ async def update_avatar(
         )
     selected = payload.preference.selection
     if selected.kind == "provider":
-        # Guard the selected identity under a lock, not only from GET cache.
+        # Guard the selected identity under a lock, not only from GET
+        # cache.
         identity = await crud.lock_identity(
             db, owner=owner, identity_id=int(selected.identityId)
         )

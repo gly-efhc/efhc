@@ -42,7 +42,10 @@ class ConfirmPaymentResult:
 
 
 class _ShopSettlementRejected(Exception):
-    """Expected rejection that must first roll back settlement mutations."""
+    (
+        'Expected rejection that must first roll back settlement '
+        'mutations.'
+    )
 
     def __init__(self, status: str, note: str) -> None:
         super().__init__(note)
@@ -77,7 +80,10 @@ async def confirm_payment_intent(
     logger_obj: Any,
     credit_user_from_bank_fn: Callable[..., Any] | None = None,
 ) -> ConfirmPaymentResult:
-    """Caller-owned settlement; persist inbox outcome before root commit."""
+    (
+        'Caller-owned settlement; persist inbox outcome before root '
+        'commit.'
+    )
     owner_global_id = parse_global_id(global_id)
     owner_global_id_db = global_id_to_database(owner_global_id)
     owner_global_id_text = str(owner_global_id)
@@ -107,7 +113,8 @@ async def confirm_payment_intent(
     incoming_tx_hash = str(tx_hash or "").strip()
 
     # P0 порядок внешнего финансового события:
-    # trusted time -> 10-day barrier -> replay/idempotency -> mutation -> ledger.
+    # trusted time -> 10-day barrier -> replay/idempotency -> mutation
+    # -> ledger.
     time_decision = validate_external_financial_execution(
         trusted_operation_at=trusted_operation_at,
         server_first_seen_at=server_first_seen_at,
@@ -251,7 +258,8 @@ async def confirm_payment_intent(
                 status_error_sys, "EXTERNAL_AMOUNT_ATOMIC_MISMATCH"
             )
     else:
-        # Legacy v1 compatibility only. New EFHC2 intents never use D8 for
+        # Legacy v1 compatibility only. New EFHC2 intents never use D8
+        # for
         # TON/USDT settlement authority.
         if amount_asset is None:
             return ConfirmPaymentResult(
@@ -325,7 +333,8 @@ async def confirm_payment_intent(
             f"intent:{intent_id}:confirm:{str(tx_hash)}"
         )
         if credit_fn is None:
-            # Единственная явная DB-граница canonical transactions service.
+            # Единственная явная DB-граница canonical transactions
+            # service.
             await credit_user_from_bank_nocommit(
                 db,
                 global_id=owner_global_id_db,
@@ -335,7 +344,8 @@ async def confirm_payment_intent(
                 meta=credit_meta,
             )
         else:
-            # Compatibility/dependency seam получает только внешний string ID.
+            # Compatibility/dependency seam получает только внешний
+            # string ID.
             await credit_fn(
                 db,
                 global_id=owner_global_id_text,
@@ -643,8 +653,10 @@ async def confirm_payment_intent(
                 "PAYMENT_METHOD_MISMATCH",
             )
 
-        # A rejected settlement must not leave a durable claim or paid row.
-        # Keep diagnostics outside the savepoint; root commit stays with Watcher.
+        # A rejected settlement must not leave a durable claim or paid
+        # row.
+        # Keep diagnostics outside the savepoint; root commit stays with
+        # Watcher.
         try:
             async with db.begin_nested():
                 lock_ok = await acquire_tx_hash_lock(
@@ -659,8 +671,11 @@ async def confirm_payment_intent(
                 )
                 if not lock_ok:
                     logger_obj.error(
-                        "shop_external confirm blocked: tx_hash lock conflict "
-                        "(intent_id=%s order_id=%s global_id=%s tx_hash=%r)",
+                        (
+                            'shop_external confirm blocked: tx_hash '
+                            'lock conflict (intent_id=%s order_id=%s '
+                            'global_id=%s tx_hash=%r)'
+                        ),
                         intent_id,
                         int(o["order_id"]),
                         global_id,
@@ -759,8 +774,10 @@ async def confirm_payment_intent(
                     qty = d8(Decimal(str(quantity_efhc)))
                     if qty > d8("0"):
                         if credit_fn is None:
-                            # Канонический writer принимает физический BIGINT только
-                            # на явной DB-границе; внешний payment owner остаётся
+                            # Канонический writer принимает физический
+                            # BIGINT только
+                            # на явной DB-границе; внешний payment owner
+                            # остаётся
                             # десятизначной строкой global_id.
                             await credit_user_from_bank_nocommit(
                                 db,
@@ -770,8 +787,10 @@ async def confirm_payment_intent(
                                 idempotency_key=f"intent:{intent_id}:shop_credit",
                             )
                         else:
-                            # Compatibility/dependency seam получает только внешний
-                            # десятизначный global_id и не становится вторым writer.
+                            # Compatibility/dependency seam получает
+                            # только внешний
+                            # десятизначный global_id и не становится
+                            # вторым writer.
                             await credit_fn(
                                 db,
                                 global_id=owner_global_id_text,

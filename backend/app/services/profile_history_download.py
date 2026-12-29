@@ -126,8 +126,10 @@ class ProfileExportDownloadStore:
         entry = self.lookup(ticket)
         if entry is None:
             return None
-        # Native clients may fetch once to validate and again to save the file.
-        # All attempts refer to the same immutable export and original expiry.
+        # Native clients may fetch once to validate and again to save
+        # the file.
+        # All attempts refer to the same immutable export and original
+        # expiry.
         entry.requests += 1
         return entry
 

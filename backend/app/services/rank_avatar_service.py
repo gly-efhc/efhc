@@ -57,7 +57,8 @@ async def read_rank_avatars(
     ids = sorted(set(global_ids))
     if not ids:
         return {}
-    # Only the visible page. One bounded query, no per-row API or database requests.
+    # Only the visible page. One bounded query, no per-row API or
+    # database requests.
     result = await crud.read_rank_avatar_rows(db, ids)
     grouped: dict[int, tuple[dict | None, list[UserIdentity]]] = {}
     for global_id, meta, identity in result.all():
