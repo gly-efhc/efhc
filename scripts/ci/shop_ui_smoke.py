@@ -25,7 +25,9 @@ def run_case(browser, label, width, height, mobile=False):
  scope='synthetic-verified-shop-scope-'+label
  exchanged=False
  delayed_guest=None
- native_owner_change=mobile or label=='desktop-payment-rejected'
+ picker_case=label.startswith('wallet-picker-')
+ native_owner_change=(mobile and not picker_case or
+                      label=='desktop-payment-rejected')
  # This additional rendered case is entirely synthetic. The browser's actual
  # official TonConnect SDK talks to an injected wallet API, not a mocked page.
  payment_case=label=='desktop-payment-rejected'
@@ -34,8 +36,21 @@ def run_case(browser, label, width, height, mobile=False):
  intent_id='7352'; order_id='7353'
  now=datetime.now(timezone.utc); expires=(now+timedelta(minutes=15)).isoformat()
  linked_wallet=dict(id=wallet_id,wallet_address=source,wallet_app=wallet_app,is_primary=True,is_active=True,proof_verified=True,created_at=now.isoformat())
- case_bootstrap=dict(bootstrap,wallet_linked=True,active_wallet_address=source,wallets=[linked_wallet]) if payment_case else bootstrap
- case_profile=dict(profile,wallets=[linked_wallet]) if payment_case else profile
+ fixture_wallets=[linked_wallet]
+ if picker_case and label.endswith('-multi'):
+  fixture_wallets.append(dict(
+   linked_wallet, id='7354', wallet_address='0:'+('3'*64),
+   is_primary=False,
+  ))
+ case_bootstrap=(
+  dict(bootstrap, wallet_linked=True, active_wallet_address=source,
+       wallets=fixture_wallets)
+  if payment_case or picker_case else bootstrap
+ )
+ case_profile=(
+  dict(profile, wallets=fixture_wallets)
+  if payment_case or picker_case else profile
+ )
  issued=aborted=False
  native_owner="8000007353"
  guest_token="synthetic-native-guest-token-"+("a"*32)
@@ -153,7 +168,11 @@ def run_case(browser, label, width, height, mobile=False):
    return r.abort()
   context.route('**/*',route)
   page=context.new_page();page.on('pageerror',lambda e:errors.append(str(e)))
-  response=page.goto(origin+'/efhc/shop/#token='+handoff,wait_until='domcontentloaded')
+  query='?shopLocale=ru&method=TON' if picker_case else ''
+  response=page.goto(
+   origin+'/efhc/shop/'+query+'#token='+handoff,
+   wait_until='domcontentloaded',
+  )
   assert response.status==200
   report['final_url']=page.url
   anyvip=page.locator('[data-shop-vip-buy="any"]');anyvip.wait_for(state='visible',timeout=25000)
@@ -169,6 +188,84 @@ def run_case(browser, label, width, height, mobile=False):
   expect(currency).to_be_visible()
   assert currency.evaluate("(el) => el.getBoundingClientRect().width > 0")
   report['render']='PASS';report['vip_elements']='PASS'
+  if picker_case:
+   # Real production chooser, not the official SDK connection dialog.
+   theme='light' if '-light-' in label else 'dark'
+   shop=page.locator('.efhc-shop-site')
+   if theme=='light':
+    page.locator('[data-shop-theme-toggle]').click()
+   expect(shop).to_have_attribute('data-shop-theme',theme)
+   trigger=page.locator('[data-linked-wallet-address-choice="true"]')
+   expect(trigger).to_be_enabled(timeout=15000)
+   trigger.click()
+   dialog=page.locator('[data-shop-linked-wallet-picker]')
+   expect(dialog).to_be_visible(timeout=15000)
+   expect(dialog).to_have_attribute('aria-modal','true')
+   rows=dialog.locator('[data-linked-wallet-id]')
+   expect(rows).to_have_count(len(fixture_wallets))
+   expect(rows.first).to_be_focused()
+   expect(rows.first).to_have_attribute('aria-pressed','true')
+   if len(fixture_wallets)>1:
+    expect(rows.last).to_have_attribute('aria-pressed','false')
+   # Compute actual geometry and opacity from the built page.
+   measured=dialog.evaluate("""node => {
+    const list=node.querySelector('.efhc-shop-wallet-list');
+    const bounds=list.getBoundingClientRect();
+    const opaque=e=>{
+     const s=getComputedStyle(e);
+     return s.opacity==='1' && s.backgroundColor.startsWith('rgb(');
+    };
+    let previous=0;
+    const rows=[...list.querySelectorAll('button')].map(e=>{
+     const r=e.getBoundingClientRect(), a=e.querySelector('small');
+     const range=document.createRange();
+     range.selectNodeContents(a);
+     const addressFits=[...range.getClientRects()].every(x=>
+       x.left>=r.left-1 && x.right<=r.right+1);
+     const y=r.top;
+     const vertical=y>=previous; previous=r.bottom;
+     return {opaque:opaque(e),vertical,addressFits,
+       full:Math.abs(r.width-bounds.width)<1,
+       address:a.textContent,
+       fits:e.scrollWidth<=e.clientWidth+1};
+    });
+    const rect=node.getBoundingClientRect();
+    return {opaque:opaque(node),rows,
+      modalFits:rect.left>=0 && rect.right<=innerWidth+1 &&
+        node.scrollWidth<=node.clientWidth+1};
+   }""")
+   assert measured['opaque'] and measured['modalFits'],measured
+   for index,row in enumerate(measured['rows']):
+    assert all(row[k] for k in (
+     'opaque','vertical','addressFits','full','fits'
+    )),measured
+    address=row['address']
+    assert re.fullmatch(r'UQ[A-Za-z0-9_-]{46}',address),address
+    decoded=base64.urlsafe_b64decode(address)
+    assert decoded[2:34].hex()==(
+      '1'*64 if index==0 else '3'*64
+    ),address
+   assert 'Полный адрес скрыт' not in dialog.inner_text()
+   page.screenshot(path=str(
+    report_dir/f'shop-wallet-picker-{label}.png'
+   ))
+   close=dialog.locator('.efhc-shop-modal-close')
+   rows.last.focus()
+   page.keyboard.press('Tab')
+   expect(close).to_be_focused()
+   page.keyboard.press('Shift+Tab')
+   expect(rows.last).to_be_focused()
+   page.keyboard.press('Escape')
+   expect(dialog).to_have_count(0)
+   expect(trigger).to_be_focused()
+   # Select the already-linked primary using keyboard. The existing
+   # no-write behavior is checked by the common request assertions.
+   trigger.click()
+   expect(rows.first).to_be_focused()
+   page.keyboard.press('Enter')
+   expect(dialog).to_have_count(0)
+   report['linked_wallet_picker']=measured
+   report['keyboard_and_primary_reselection']='PASS'
   selected.click()
   report['selected_click']='PASS'
   number=page.get_by_role('option',name='7351',exact=True)
@@ -264,7 +361,16 @@ try:
  with sync_playwright() as p:
   browser=p.chromium.launch(headless=True,args=['--disable-dev-shm-usage'])
   try:
-   for label,width,height,mobile in [('desktop',1440,1000,False),('android-viewport',412,820,True),('desktop-payment-rejected',1440,1000,False)]:
+   cases=[
+    ('desktop',1440,1000,False),
+    ('android-viewport',412,820,True),
+    ('desktop-payment-rejected',1440,1000,False),
+    ('wallet-picker-dark-320-single',320,820,True),
+    ('wallet-picker-dark-390-multi',390,820,True),
+    ('wallet-picker-light-320-multi',320,820,True),
+    ('wallet-picker-light-390-single',390,820,True),
+   ]
+   for label,width,height,mobile in cases:
     result['cases'][label]=run_case(browser,label,width,height,mobile)
   finally:
    browser.close()
@@ -272,7 +378,8 @@ except Exception as e:
  result['error']=str(e)
 finally:
  httpd.shutdown();httpd.server_close()
- result['status']='PASS' if len(result['cases'])==3 and all(c['status']=='PASS' for c in result['cases'].values()) else 'FAIL'
+ result['status']='PASS' if (len(result['cases'])==7 and
+  all(c['status']=='PASS' for c in result['cases'].values())) else 'FAIL'
  (report_dir/'shop-ui.json').write_text(json.dumps(result,ensure_ascii=False,indent=2))
  print(json.dumps(result,ensure_ascii=False))
 raise SystemExit(0 if result['status']=='PASS' else 1)
