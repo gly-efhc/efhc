@@ -65,6 +65,11 @@ test("wrong wallet, changed owner, and prepared checkout never dispatch a paymen
   assert.equal(wrong.pending(), null);
   assert.equal(wrong.error(), "wallet.primary_mismatch");
   assert.deepEqual(wrong.resumed, []);
+  const dismissed = flow();
+  dismissed.scope.current = null;
+  dismissed.render({ address: PRIMARY });
+  assert.equal(dismissed.pending(), null);
+  assert.deepEqual(dismissed.resumed, []);
   const changed = flow();
   changed.render({ address: PRIMARY, owner: "0000000002" });
   assert.equal(changed.pending(), null);
