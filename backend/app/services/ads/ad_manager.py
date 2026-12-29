@@ -1,13 +1,12 @@
-"""Единый backend AdManager EFHC.
-
-Архитектурные границы:
-- Tasks определяет ``bonus_efhc`` и task-specific ADS policy;
-- provider adapter только подтверждает/описывает рекламное событие;
-- AdManager владеет server session, mediation/fallback, лимитом и verification;
-- существующий ``tasks_service`` выполняет единственное EFHCb начисление.
-
-Ни один provider callback не может задавать внутренний размер EFHCb.
-"""
+(
+    'Единый backend AdManager EFHC.\n\nАрхитектурные границы:\n- Tasks '
+    'определяет ``bonus_efhc`` и task-specific ADS policy;\n- provider '
+    'adapter только подтверждает/описывает рекламное событие;\n- '
+    'AdManager владеет server session, mediation/fallback, лимитом и '
+    'verification;\n- существующий ``tasks_service`` выполняет '
+    'единственное EFHCb начисление.\n\nНи один provider callback не '
+    'может задавать внутренний размер EFHCb.\n'
+)
 
 from __future__ import annotations
 
@@ -182,7 +181,10 @@ def _gid(external_global_id: str) -> GlobalId:
 
 
 def _safe_metadata(values: dict[str, Any] | None) -> dict[str, Any]:
-    """Удалить secret/token/credential-похожие ключи из append-only telemetry."""
+    (
+        'Удалить secret/token/credential-похожие ключи из append-only '
+        'telemetry.'
+    )
 
     if not values:
         return {}
@@ -234,7 +236,8 @@ async def _load_task_policy(
         str(ads.get("primary_provider") or "").strip().lower() or None
     )
     daily_limit = ad_daily_limit(ads)
-    # OWNER: exactly one assigned provider per earning task; old fallback setting is not authoritative.
+    # OWNER: exactly one assigned provider per earning task; old
+    # fallback setting is not authoritative.
     fallback_enabled = False
     required_format = (
         str(ads.get("required_format") or "rewarded").strip().lower()
@@ -395,12 +398,13 @@ async def _record_attempt_and_check_limit(
 
 
 async def _circuit_open(db: AsyncSession, provider: str) -> bool:
-    """DB-backed circuit breaker: технические отказы отделены от NO_FILL.
-
-    После пяти минут без новых технических отказов провайдер допускается в
-    состояние ``probe``. Первый успешный impression/completion снова делает
-    его ``healthy`` через ``_set_provider_health``.
-    """
+    (
+        'DB-backed circuit breaker: технические отказы отделены от '
+        'NO_FILL.\n\n    После пяти минут без новых технических '
+        'отказов провайдер допускается в\n    состояние ``probe``. '
+        'Первый успешный impression/completion снова делает\n    его '
+        '``healthy`` через ``_set_provider_health``.\n    '
+    )
 
     since = _now() - timedelta(minutes=5)
     failures = int(
@@ -518,8 +522,10 @@ async def _set_provider_health(
         row.health_status = "healthy"
     else:
         if error_code == "NO_FILL":
-            # NO_FILL — нормальная характеристика inventory, а не технический
-            # отказ credentials/SDK. Он учитывается в analytics, но не портит
+            # NO_FILL — нормальная характеристика inventory, а не
+            # технический
+            # отказ credentials/SDK. Он учитывается в analytics, но не
+            # портит
             # Обновить состояние health/circuit breaker провайдера.
             return
         row.last_error_at = _now()
@@ -571,7 +577,10 @@ async def create_session(
     context: AdContext,
     test_mode: bool = False,
 ) -> AdSessionView:
-    """Создать server-owned ad_session и выбрать первый доступный provider."""
+    (
+        'Создать server-owned ad_session и выбрать первый доступный '
+        'provider.'
+    )
 
     if (
         not bool(getattr(settings, "ADS_ENABLED", True))
@@ -819,7 +828,10 @@ async def fallback_session(
     context: AdContext,
     reason: str,
 ) -> AdSessionView:
-    """Legacy endpoint: record a failure without substituting a provider."""
+    (
+        'Legacy endpoint: record a failure without substituting a '
+        'provider.'
+    )
 
     session = await _lock_owned_session(
         db, session_id=session_id, global_id=global_id
@@ -831,8 +843,10 @@ async def fallback_session(
     normalized_reason = str(reason or "PROVIDER_ERROR").strip().upper()
     if normalized_reason not in NORMALIZED_ERRORS:
         normalized_reason = "PROVIDER_ERROR"
-    # Backward-compatible legacy endpoint: record the failed attempt, not a
-    # second provider. Never discard an already completed or verified view.
+    # Backward-compatible legacy endpoint: record the failed attempt,
+    # not a
+    # second provider. Never discard an already completed or verified
+    # view.
     _ = context
     if session.status in {"completed", "verified"}:
         return _view(session)
@@ -877,12 +891,13 @@ async def _reserve_task_total_slot(
     *,
     session: AdSession,
 ) -> None:
-    """Атомарно учесть completion в optional Task.total_limit.
-
-    Для unlimited задания ``total_limit IS NULL`` счётчик всё равно растёт и
-    остаётся полезным Admin analytics; для ограниченного задания UPDATE
-    одновременно служит concurrency-safe guard.
-    """
+    (
+        'Атомарно учесть completion в optional Task.total_limit.\n\n   '
+        ' Для unlimited задания ``total_limit IS NULL`` счётчик всё '
+        'равно растёт и\n    остаётся полезным Admin analytics; для '
+        'ограниченного задания UPDATE\n    одновременно служит '
+        'concurrency-safe guard.\n    '
+    )
 
     if session.task_slot_reserved_at is not None:
         return
@@ -907,13 +922,15 @@ async def _reserve_daily_reward_slot(
     session: AdSession,
     daily_limit: int,
 ) -> None:
-    """Атомарно зарезервировать максимум один reward slot этой session.
-
-    ``tasks_service`` внутри canonical financial path делает commit, поэтому
-    нельзя полагаться на удержание SELECT FOR UPDATE вокруг вызова. Отдельный
-    DB counter reservation закрывает гонку двух подтверждений на 10-й слот.
-    Повторный вызов той же session не резервирует слот второй раз.
-    """
+    (
+        'Атомарно зарезервировать максимум один reward slot этой '
+        'session.\n\n    ``tasks_service`` внутри canonical financial '
+        'path делает commit, поэтому\n    нельзя полагаться на '
+        'удержание SELECT FOR UPDATE вокруг вызова. Отдельный\n    DB '
+        'counter reservation закрывает гонку двух подтверждений на '
+        '10-й слот.\n    Повторный вызов той же session не резервирует '
+        'слот второй раз.\n    '
+    )
 
     if session.reward_slot_reserved_at is not None:
         return
@@ -976,8 +993,10 @@ async def _finalize_verified_reward(
     )
     await _reserve_task_total_slot(db, session=session)
 
-    # Единственный финансовый путь: existing tasks_service + TaskCompleteLock.
-    # Размер берётся только из immutable ad_session.reward_snapshot_efhcb.
+    # Единственный финансовый путь: existing tasks_service +
+    # TaskCompleteLock.
+    # Размер берётся только из immutable
+    # ad_session.reward_snapshot_efhcb.
     result = await confirm_ad_view_and_credit(
         db,
         global_id=global_id_to_database(
@@ -1015,8 +1034,10 @@ async def _finalize_verified_reward(
             ),
             task_code=session.task_code,
         )
-        # result.replayed означает, что reward уже был создан тем же session idk.
-        # Счётчик session-level обновляем максимум один раз благодаря rewarded_at lock.
+        # result.replayed означает, что reward уже был создан тем же
+        # session idk.
+        # Счётчик session-level обновляем максимум один раз благодаря
+        # rewarded_at lock.
         counter.successful_views = (
             int(counter.successful_views or 0) + 1
         )
@@ -1044,7 +1065,10 @@ async def reconcile_due_ad_rewards(
     *,
     limit: int = 100,
 ) -> dict[str, int]:
-    """Довести verified/completed ADS reward obligation ровно один раз."""
+    (
+        'Довести verified/completed ADS reward obligation ровно один '
+        'раз.'
+    )
     safe_limit = max(1, min(int(limit), 500))
     session_ids = list(
         (
@@ -1159,9 +1183,12 @@ async def client_complete(
     ):
         raise AdManagerError("NOT_SUPPORTED", status_code=409)
     adapter = get_provider_adapter(provider)
-    # OWNER: the isolated Genesis TEST accepts standard AdsGram SDK completion.
-    # This is explicitly weaker than independent provider evidence and cannot
-    # authorize RELEASE. The existing owner/session, daily cap and ledger apply.
+    # OWNER: the isolated Genesis TEST accepts standard AdsGram SDK
+    # completion.
+    # This is explicitly weaker than independent provider evidence and
+    # cannot
+    # authorize RELEASE. The existing owner/session, daily cap and
+    # ledger apply.
     test_sdk_reward = (
         settings.env_normalized == "local"
         and settings.ADS_TEST_SDK_REWARD_ENABLED
@@ -1224,7 +1251,8 @@ async def client_complete(
         )
 
     if cfg.verification_level == "B":
-        # Monetag/AdMaven client result — только UX/telemetry; reward ждёт
+        # Monetag/AdMaven client result — только UX/telemetry; reward
+        # ждёт
         # независимо аутентифицированный provider postback.
         await db.commit()
         return _view(session)
@@ -1270,7 +1298,10 @@ async def provider_postback(
     session_id: str,
     payload: dict[str, Any],
 ) -> AdSessionView:
-    """Обработать server-to-server provider event с session correlation."""
+    (
+        'Обработать server-to-server provider event с session '
+        'correlation.'
+    )
 
     code = str(provider or "").strip().lower()
     session = await _lock_owned_session(db, session_id=session_id)
@@ -1424,7 +1455,10 @@ async def create_admin_test_session(
     task_code: str,
     context: AdContext,
 ) -> AdSessionView:
-    """Admin/diagnostic session. Даже successful completion не выдаёт EFHCb."""
+    (
+        'Admin/diagnostic session. Даже successful completion не '
+        'выдаёт EFHCb.'
+    )
 
     return await create_session(
         db,

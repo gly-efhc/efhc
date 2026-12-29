@@ -127,8 +127,10 @@ async def admin_payout_evidence_operation(
     try:
         data = payload or {}
         if "wallet_outcome" in data or "wallet_rejection_code" in data:
-            # This additive callback has an intentionally disjoint strict
-            # schema: no signed BOC, hash, arbitrary reason or status accepted.
+            # This additive callback has an intentionally disjoint
+            # strict
+            # schema: no signed BOC, hash, arbitrary reason or status
+            # accepted.
             if "idempotency_key" in data or (
                 "wallet_rejection_code" in data
                 and type(data["wallet_rejection_code"]) is not int
@@ -163,7 +165,8 @@ async def admin_payout_evidence_operation(
         ) from exc
     except ValueError as exc:
         await db.rollback()
-        # Do not log a Pydantic input error: it may contain a signed BOC.
+        # Do not log a Pydantic input error: it may contain a signed
+        # BOC.
         raise WithdrawOperationError(
             status_code=400, detail="WITHDRAW_PAYOUT_EVIDENCE_INVALID"
         ) from exc
@@ -186,7 +189,10 @@ async def admin_mark_paid_operation(
     payload: dict | None,
     idempotency_key: str,
 ) -> dict:
-    """Compatibility surface only; payout settlement belongs to the scheduler."""
+    (
+        'Compatibility surface only; payout settlement belongs to the '
+        'scheduler.'
+    )
     raise WithdrawOperationError(
         status_code=409, detail="WITHDRAWAL_SCHEDULER_CONFIRMATION_ONLY"
     )
@@ -200,7 +206,10 @@ async def admin_approve_operation(
     payload: dict | None,
     idempotency_key: str,
 ) -> dict:
-    """Legacy route cannot bypass network-confirmed scheduler settlement."""
+    (
+        'Legacy route cannot bypass network-confirmed scheduler '
+        'settlement.'
+    )
     raise WithdrawOperationError(
         status_code=409, detail="WITHDRAWAL_SCHEDULER_CONFIRMATION_ONLY"
     )

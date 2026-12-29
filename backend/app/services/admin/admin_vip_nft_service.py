@@ -1,9 +1,10 @@
-"""Административный VIP/NFT-контур без ручного назначения VIP.
-
-VIP определяется только фактическим владением NFT на подтверждённом TON-кошельке.
-Заявки на ручную выдачу VIP NFT остаются ShopOrder(type='NFT') и не
-дублируются отдельной таблицей или второй заявкой.
-"""
+(
+    'Административный VIP/NFT-контур без ручного назначения VIP.\n\n'
+    'VIP определяется только фактическим владением NFT на '
+    'подтверждённом TON-кошельке.\nЗаявки на ручную выдачу VIP NFT '
+    "остаются ShopOrder(type='NFT') и не\nдублируются отдельной "
+    'таблицей или второй заявкой.\n'
+)
 
 from __future__ import annotations
 
@@ -46,7 +47,8 @@ async def check_user_vip_nft_now(
     )
     if not wallet:
         # Каноническая проверка уже синхронизировала is_vip=False:
-        # отсутствие подтверждённого TON-кошелька не оставляет старый VIP.
+        # отсутствие подтверждённого TON-кошелька не оставляет старый
+        # VIP.
         await AdminLogger.write(
             db,
             actor_global_id=int(actor_global_id),
@@ -204,7 +206,10 @@ async def verify_nft_delivery_recipient(
     extra: dict[str, Any],
     transaction_id: str | None,
 ) -> None:
-    """Compare the provider's actual NFT recipient to the order's wallet."""
+    (
+        "Compare the provider's actual NFT recipient to the order's "
+        'wallet.'
+    )
     _, _, tx_hash = tx_hash_identity(transaction_id or "")
     if tx_hash is None:
         raise ValueError("NFT_REQUEST_TRANSACTION_ID_INVALID")
@@ -276,7 +281,10 @@ async def decide_vip_nft_request(
     admin_role: str | None = None,
     delivery_tx_hash: str | None = None,
 ) -> dict[str, Any]:
-    """Завершить ручную выдачу NFT или отклонить её с обязательной причиной."""
+    (
+        'Завершить ручную выдачу NFT или отклонить её с обязательной '
+        'причиной.'
+    )
 
     row = (
         (
@@ -375,6 +383,9 @@ async def decide_vip_nft_request(
         "message": (
             "Выдача VIP NFT подтверждена."
             if decision == "issued"
-            else "Заявка отклонена. Оплата не возвращается автоматически."
+            else (
+                'Заявка отклонена. Оплата не возвращается '
+                'автоматически.'
+            )
         ),
     }

@@ -180,11 +180,12 @@ async def _verify_withdrawal_tx_onchain(
     expected_sender: str | None = None,
     budget: ProviderPassBudget | None = None,
 ) -> TonAPIEvent:
-    """Verify one EFHC Jetton payout against recipient-side TON history.
-
-    This is deliberately fail-closed: absence, wrong asset/master or wrong
-    amount never upgrades a withdrawal to PAID.
-    """
+    (
+        'Verify one EFHC Jetton payout against recipient-side TON '
+        'history.\n\n    This is deliberately fail-closed: absence, '
+        'wrong asset/master or wrong\n    amount never upgrades a '
+        'withdrawal to PAID.\n    '
+    )
     tx = _normalize_withdraw_tx_hash(tx_hash)
     recipient = str(recipient_address or "").strip()
     if not recipient:
@@ -223,7 +224,10 @@ async def _claim_withdrawal_tx_hash(
     withdrawal_id: int,
     tx_hash: str,
 ) -> None:
-    """Serialize tx-hash ownership and reject reuse by another withdrawal."""
+    (
+        'Serialize tx-hash ownership and reject reuse by another '
+        'withdrawal.'
+    )
     canonical_hash, aliases, _ = tx_hash_identity(tx_hash)
     await crud.lock_payout_hash(db, {"tx_hash": canonical_hash})
     other = (
@@ -415,11 +419,12 @@ class WithdrawalApproveRequest(BaseModel):
 
 
 class WithdrawalPayoutRejectionRequest(BaseModel):
-    """Authenticated terminal pre-send outcome for one exact reservation.
-
-    A wallet refusal requires RPC code 300. A proven local non-dispatch
-    event is distinct; unknown outcomes after wallet invocation cannot use it.
-    """
+    (
+        'Authenticated terminal pre-send outcome for one exact '
+        'reservation.\n\n    A wallet refusal requires RPC code 300. A '
+        'proven local non-dispatch\n    event is distinct; unknown '
+        'outcomes after wallet invocation cannot use it.\n    '
+    )
 
     model_config = ConfigDict(extra="forbid", strict=True)
     wallet_outcome: Literal["user_rejected", "client_not_dispatched"]
@@ -499,7 +504,10 @@ class _ReservedSender:
 
 @dataclass(frozen=True, slots=True)
 class _OriginalPayoutActor:
-    """Immutable reservation attribution, NOT current admin authority."""
+    (
+        'Immutable reservation attribution, NOT current admin '
+        'authority.'
+    )
 
     id: int
     global_id: int
@@ -650,7 +658,8 @@ async def _resolve_reserved_sender(
         )
     if reservation.sender_wallet_address is not None:
         return _ReservedSender(reservation.sender_wallet_address)
-    # Existing wpr1 claims are always recover-only, even when the profile
+    # Existing wpr1 claims are always recover-only, even when the
+    # profile
     # binding later stops being primary. Never authorize another Send.
     binding = await _load_admin_wallet_binding(
         db,
@@ -726,7 +735,11 @@ class WithdrawalsService:
                     "SELECT w.id, w.global_id, w.amount, w.status,",
                     "       w.external_address, w.tx_hash,",
                     "       w.created_at, w.processed_at,",
-                    "       w.error_message, (w.status = 'PENDING' AND w.payout_ref IS NOT NULL) AS payout_pending_confirmation,",
+                    (
+                        "       w.error_message, (w.status = 'PENDING' "
+                        'AND w.payout_ref IS NOT NULL) AS '
+                        'payout_pending_confirmation,'
+                    ),
                     "       COALESCE(u.is_vip, FALSE) AS is_vip",
                     "FROM " + SCHEMA_CORE + ".withdraw_requests w",
                     "JOIN " + SCHEMA_CORE + ".users u",
@@ -811,15 +824,18 @@ class WithdrawalsService:
         idempotency_key: str,
         admin: AdminUser,
     ) -> dict[str, Any]:
-        """Create the exclusive server reservation before wallet Send.
-
-        The reservation reuses the already-frozen UNIQUE
-        ``processing_idempotency_key`` and ``payout_ref`` columns. A new
-        reservation response is the only response with ``safe_to_send=True``.
-        Recovered/replayed reservations are deliberately fail-closed because
-        backend v1 has no on-chain proof that a previous wallet Send did not
-        already happen.
-        """
+        (
+            'Create the exclusive server reservation before wallet '
+            'Send.\n\n        The reservation reuses the '
+            'already-frozen UNIQUE\n        '
+            '``processing_idempotency_key`` and ``payout_ref`` '
+            'columns. A new\n        reservation response is the only '
+            'response with ``safe_to_send=True``.\n        '
+            'Recovered/replayed reservations are deliberately '
+            'fail-closed because\n        backend v1 has no on-chain '
+            'proof that a previous wallet Send did not\n        '
+            'already happen.\n        '
+        )
         RBAC.require_role(admin, AdminRole.MODERATOR)
         ik = str(idempotency_key or "").strip()
         if not ik:
@@ -911,8 +927,10 @@ class WithdrawalsService:
             str(row.external_address)
         ):
             raise EfhcConflictError("WITHDRAWAL_SELF_PAYOUT_FORBIDDEN")
-        # Global serialized allocation: the nonce is durable and never reused,
-        # including after a completed request or a signed-message ref update.
+        # Global serialized allocation: the nonce is durable and never
+        # reused,
+        # including after a completed request or a signed-message ref
+        # update.
         await crud.lock_payout_hash(
             db, {"tx_hash": "withdraw-payout-query-id"}
         )
@@ -1016,12 +1034,13 @@ class WithdrawalsService:
         withdrawal_id: int,
         admin: AdminUser,
     ) -> dict[str, Any]:
-        """Return an existing reservation for the same Admin only.
-
-        Recovery never grants a new wallet Send authority. This is intentional
-        until an on-chain reconciliation layer can disambiguate a crash around
-        the external wallet transport.
-        """
+        (
+            'Return an existing reservation for the same Admin only.\n'
+            '\n        Recovery never grants a new wallet Send '
+            'authority. This is intentional\n        until an on-chain '
+            'reconciliation layer can disambiguate a crash around\n    '
+            '    the external wallet transport.\n        '
+        )
         RBAC.require_role(admin, AdminRole.MODERATOR)
         row = (
             await crud.read_payout_reservation(
@@ -1087,12 +1106,14 @@ class WithdrawalsService:
         withdrawal_id: int,
         budget: ProviderPassBudget | None = None,
     ) -> dict[str, Any]:
-        """Scheduler-only positive settlement, attributed to the original authorization.
-
-        No current admin session, wallet or role is required to record an
-        already-executed, exactly proven obligation. The immutable reservation
-        and required original audit authorize attribution, never another Send.
-        """
+        (
+            'Scheduler-only positive settlement, attributed to the '
+            'original authorization.\n\n        No current admin '
+            'session, wallet or role is required to record an\n        '
+            'already-executed, exactly proven obligation. The '
+            'immutable reservation\n        and required original '
+            'audit authorize attribution, never another Send.\n        '
+        )
         row = (
             await crud.read_payout_reservation(
                 db, {"wid": withdrawal_id}, SCHEMA_CORE=SCHEMA_CORE
@@ -1156,10 +1177,14 @@ class WithdrawalsService:
             and not parsed.external_message_hash
             and ref.startswith(("wpr1:", "wpr2:"))
         ):
-            # A historical claim has no immutable nonce/expiry. A legacy self-payout
-            # cannot satisfy the existing distinct-wallet payout contract. Release only
-            # a cancellation-marked invalid self claim with exact audit and zero candidates
-            # in the complete indexed review; never treat an index as general absence proof.
+            # A historical claim has no immutable nonce/expiry. A legacy
+            # self-payout
+            # cannot satisfy the existing distinct-wallet payout
+            # contract. Release only
+            # a cancellation-marked invalid self claim with exact audit
+            # and zero candidates
+            # in the complete indexed review; never treat an index as
+            # general absence proof.
             legacy = dict(
                 part.split("=", 1)
                 for part in str(details.get("details") or "").split(
@@ -1313,7 +1338,10 @@ class WithdrawalsService:
                         required=True,
                         meta={
                             "source": "scheduler",
-                            "reason": "invalid_self_payout_no_external_delivery",
+                            "reason": (
+                                'invalid_self_payout_no_external_delive'
+                                'ry'
+                            ),
                             "reservation_digest": digest,
                             "review": result,
                         },
@@ -1321,16 +1349,23 @@ class WithdrawalsService:
                 await db.commit()
                 if previous is None and isinstance(result, dict):
                     logger.warning(
-                        "legacy payout review recorded request=%s candidate_count=%s absence_proven=false",
+                        (
+                            'legacy payout review recorded request=%s '
+                            'candidate_count=%s absence_proven=false'
+                        ),
                         withdrawal_id,
                         result["candidate_count"],
                     )
                 if invalid_self:
                     logger.warning(
-                        "legacy invalid self-payout reservation released request=%s",
+                        (
+                            'legacy invalid self-payout reservation '
+                            'released request=%s'
+                        ),
                         withdrawal_id,
                     )
-            # The existing scheduler finalizes and refunds a released cancellation once.
+            # The existing scheduler finalizes and refunds a released
+            # cancellation once.
             return {
                 "ok": True,
                 "status": WithdrawalStatus.PENDING,
@@ -1415,8 +1450,10 @@ class WithdrawalsService:
                     "WITHDRAWAL_PAYOUT_INTENT_MISMATCH"
                 )
         else:
-            # Historical required reservation audit had a fixed details format,
-            # no nonce/expiry. It can still establish original attribution for
+            # Historical required reservation audit had a fixed details
+            # format,
+            # no nonce/expiry. It can still establish original
+            # attribution for
             # signed-message/tx evidence, never authorize a new Send.
             legacy = dict(
                 part.split("=", 1)
@@ -1573,8 +1610,10 @@ class WithdrawalsService:
                     )
             if not tx_hash and checkpoint is None and not expired:
                 return reservation
-        # Every path must match the exclusive still-held claim again AFTER
-        # network work; no proof from a stale reservation can settle another.
+        # Every path must match the exclusive still-held claim again
+        # AFTER
+        # network work; no proof from a stale reservation can settle
+        # another.
         current = (
             await crud.lock_payout_evidence(db, {"wid": withdrawal_id})
         ).fetchone()
@@ -1599,8 +1638,10 @@ class WithdrawalsService:
                 and progress_key is not None
                 and not current.tx_hash
             ):
-                # Absence requires continuous finalized sender history through
-                # the exact signed request's validity, not an empty index page.
+                # Absence requires continuous finalized sender history
+                # through
+                # the exact signed request's validity, not an empty
+                # index page.
                 covered = (
                     checkpoint.get("covered") if checkpoint else None
                 )
@@ -1780,8 +1821,10 @@ class WithdrawalsService:
         )
         if progress_key is not None:
             await crud.delete_payout_progress(db, progress_key)
-        # Use the existing finalizer and its financial, uniqueness, role and
-        # notification guards. A successful finalizer commits both evidence and PAID.
+        # Use the existing finalizer and its financial, uniqueness, role
+        # and
+        # notification guards. A successful finalizer commits both
+        # evidence and PAID.
         return await WithdrawalsService._finalize_network_payout(
             db,
             withdrawal_id=withdrawal_id,
@@ -1806,19 +1849,17 @@ class WithdrawalsService:
         admin: _OriginalPayoutActor,
         authority: object,
     ) -> dict[str, Any]:
-        """
-        Internal scheduler finalizer for exact verified EFHC network evidence.
-
-          • Only the verified wallet-send settlement path is available.
-          • Холдинг и required Admin audit сохраняются атомарно с PAID.
-          • В случае ошибки:
-              - статус заявки остаётся PENDING,
-              - error_message заполняется,
-              - исключение прокидывается наверх в «дружелюбном» виде.
-
-        RBAC:
-          • Минимум MODERATOR.
-        """
+        (
+            '\n        Internal scheduler finalizer for exact verified '
+            'EFHC network evidence.\n\n          • Only the verified '
+            'wallet-send settlement path is available.\n          • '
+            'Холдинг и required Admin audit сохраняются атомарно с '
+            'PAID.\n          • В случае ошибки:\n              - '
+            'статус заявки остаётся PENDING,\n              - '
+            'error_message заполняется,\n              - исключение '
+            'прокидывается наверх в «дружелюбном» виде.\n\n        '
+            'RBAC:\n          • Минимум MODERATOR.\n        '
+        )
         if authority not in (
             _NETWORK_SETTLEMENT_AUTHORITY,
             _TONCONNECT_SETTLEMENT_AUTHORITY,
@@ -1872,7 +1913,8 @@ class WithdrawalsService:
             raise EfhcConflictError("already processed")
 
         # processing_idempotency_key may now be the pre-execution payout
-        # reservation key. The same reserved key is allowed to continue into
+        # reservation key. The same reserved key is allowed to continue
+        # into
         # finalization; any different key remains fail-closed.
         reserved_ref = _parse_payout_reservation_ref(row.payout_ref)
         reserved_same_context = bool(
@@ -1886,7 +1928,8 @@ class WithdrawalsService:
                     "already processing with another key"
                 )
             if not reserved_same_context:
-                # Legacy same-key replay without a pre-execution reservation.
+                # Legacy same-key replay without a pre-execution
+                # reservation.
                 logger.info(
                     "approve_withdrawal: legacy idem=%s wid=%s",
                     req.idempotency_key,
@@ -2208,12 +2251,14 @@ class WithdrawalsService:
         req: WithdrawalPayoutRejectionRequest,
         admin: AdminUser,
     ) -> dict[str, Any]:
-        """Release the exact unsigned attempt on refusal or proven non-dispatch.
-
-        Admin authorization and immutable intent bind the client attestation.
-        No absence-of-chain-evidence, expiry, generic post-dispatch error or
-        historical claim can cause release.
-        """
+        (
+            'Release the exact unsigned attempt on refusal or proven '
+            'non-dispatch.\n\n        Admin authorization and '
+            'immutable intent bind the client attestation.\n        No '
+            'absence-of-chain-evidence, expiry, generic post-dispatch '
+            'error or\n        historical claim can cause release.\n   '
+            '     '
+        )
         RBAC.require_role(admin, AdminRole.MODERATOR)
         row = (
             await crud.lock_payout_evidence(db, {"wid": withdrawal_id})
@@ -2301,8 +2346,10 @@ class WithdrawalsService:
             raise EfhcConflictError(
                 "WITHDRAWAL_PAYOUT_ORIGINAL_AUTHORITY_REQUIRED"
             )
-        # If the existing scheduler has already located a possible signed
-        # command, do not discard it even if the browser now claims refusal.
+        # If the existing scheduler has already located a possible
+        # signed
+        # command, do not discard it even if the browser now claims
+        # refusal.
         progress_key = f"payout.chain.progress.{withdrawal_id}.{nonce}"
         progress = (
             await progress_crud.read_ton_provider_progress(
@@ -2385,7 +2432,10 @@ class WithdrawalsService:
         req: WithdrawalApproveRequest,
         admin: AdminUser,
     ) -> dict[str, Any]:
-        """Bind the authenticated wallet response and settle the authorized payout atomically."""
+        (
+            'Bind the authenticated wallet response and settle the '
+            'authorized payout atomically.'
+        )
         RBAC.require_role(admin, AdminRole.MODERATOR)
         row = (
             await crud.lock_payout_evidence(db, {"wid": withdrawal_id})
@@ -2546,7 +2596,10 @@ class WithdrawalsService:
         req: WithdrawalApproveRequest,
         admin: AdminUser,
     ) -> dict[str, Any]:
-        """Retired internal compatibility path; only network reconciliation settles."""
+        (
+            'Retired internal compatibility path; only network '
+            'reconciliation settles.'
+        )
         raise EfhcConflictError(
             "WITHDRAWAL_SCHEDULER_CONFIRMATION_ONLY"
         )
@@ -2559,7 +2612,10 @@ class WithdrawalsService:
         req: WithdrawalApproveRequest,
         admin: AdminUser,
     ) -> dict[str, Any]:
-        """Retired internal compatibility path; only network reconciliation settles."""
+        (
+            'Retired internal compatibility path; only network '
+            'reconciliation settles.'
+        )
         raise EfhcConflictError(
             "WITHDRAWAL_SCHEDULER_CONFIRMATION_ONLY"
         )
@@ -3079,9 +3135,14 @@ _LOCK_KEYS = (
 
 
 async def run_network_reconciliation_once() -> dict[str, int]:
-    """Existing scheduler task only: bounded positive settlement, no wallet Send."""
-    # Keep the transaction-scoped scheduling guard in a separate session:
-    # each work transaction is free to checkpoint or settle independently.
+    (
+        'Existing scheduler task only: bounded positive settlement, no '
+        'wallet Send.'
+    )
+    # Keep the transaction-scoped scheduling guard in a separate
+    # session:
+    # each work transaction is free to checkpoint or settle
+    # independently.
     async with db_session() as guard:
         if not (
             await progress_crud.try_ton_advisory_lock(
@@ -3147,11 +3208,15 @@ async def run_network_reconciliation_once() -> dict[str, int]:
                 except Exception as exc:
                     await db.rollback()
                     logger.warning(
-                        "withdrawal network reconciliation deferred (%s)",
+                        (
+                            'withdrawal network reconciliation '
+                            'deferred (%s)'
+                        ),
                         type(exc).__name__,
                     )
                 await db.rollback()
-                # Dispatch fairness only, never a statement of chain coverage.
+                # Dispatch fairness only, never a statement of chain
+                # coverage.
                 if not await progress_crud.compare_set_ton_provider_progress(
                     db, _DISPATCH_KEY, raw, str(claim_id)
                 ):
@@ -3166,8 +3231,10 @@ async def run_network_reconciliation_once() -> dict[str, int]:
             )
 
             await finalize_ready_cancellations(db)
-            # Independent bounded consistency check: even a legacy claim excluded
-            # from settlement must be visible to OWNER, without repeated alerts.
+            # Independent bounded consistency check: even a legacy claim
+            # excluded
+            # from settlement must be visible to OWNER, without repeated
+            # alerts.
             (
                 review_count,
                 review_ids,
