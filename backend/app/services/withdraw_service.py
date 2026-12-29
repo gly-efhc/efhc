@@ -138,9 +138,11 @@ def _row_to_dto(row) -> WithdrawRequestDTO:
             if len(row) > 10 and row[10] is not None
             else None
         ),
-        cancel_requested=(str(row[3]) == WITHDRAW_REQ_PENDING and getattr(row, "cancel_requested_at", None) is not None),
+        cancel_requested=(
+            str(row[3]) == WITHDRAW_REQ_PENDING
+            and getattr(row, "cancel_requested_at", None) is not None
+        ),
     )
-
 
 
 async def _fetch_withdraw_request(
@@ -150,7 +152,9 @@ async def _fetch_withdraw_request(
     global_id: int | None = None,
 ) -> WithdrawRequestDTO:
     """Fetch request, optionally enforcing canonical owner."""
-    row = await crud.read_request(db, request_id=request_id, global_id=global_id)
+    row = await crud.read_request(
+        db, request_id=request_id, global_id=global_id
+    )
     if not row:
         raise ValueError("withdraw request not found")
     return _row_to_dto(row)
@@ -263,7 +267,8 @@ async def request_withdraw(
                 db, global_id=int(global_id)
             )
             row = (
-                await crud.read_request_by_idempotency(db,
+                await crud.read_request_by_idempotency(
+                    db,
                     {"idempotency_key": idem},
                 )
             ).fetchone()
@@ -290,7 +295,8 @@ async def request_withdraw(
                         "Idempotency-Key относится к другому адресу вывода"
                     )
             else:
-                pending = await crud.check_owner_identity(db,
+                pending = await crud.check_owner_identity(
+                    db,
                     {
                         "global_id": owner.global_id,
                         "status": WITHDRAW_REQ_PENDING,
@@ -302,7 +308,8 @@ async def request_withdraw(
                         "Complete or cancel it first."
                     )
                 row = (
-                    await crud.insert_request(db,
+                    await crud.insert_request(
+                        db,
                         {
                             "tg_id": owner.provider_tg_id,
                             "global_id": owner.global_id,
@@ -319,7 +326,8 @@ async def request_withdraw(
 
             main_before = d8(
                 (
-                    await crud.read_main_balance(db,
+                    await crud.read_main_balance(
+                        db,
                         {"global_id": owner.global_id},
                     )
                 ).scalar()
@@ -377,7 +385,8 @@ async def request_withdraw(
                     },
                 )
             row2 = (
-                await crud.mark_hold_done(db,
+                await crud.mark_hold_done(
+                    db,
                     {
                         "request_id": dto.id,
                         "global_id": owner.global_id,
@@ -399,7 +408,6 @@ async def request_withdraw(
         ) from exc
 
 
-
 async def cancel_withdraw(
     db: AsyncSession,
     *,
@@ -415,7 +423,8 @@ async def cancel_withdraw(
             db, global_id=int(global_id)
         )
         row = (
-            await crud.lock_request_for_cancel(db,
+            await crud.lock_request_for_cancel(
+                db,
                 {
                     "request_id": int(request_id),
                     "global_id": owner.global_id,
@@ -431,14 +440,22 @@ async def cancel_withdraw(
             return dto
         if requested_only and not dto.cancel_requested:
             return dto
-        if row[11] and not (dto.status == WITHDRAW_REQ_CANCELED and dto.refund_done):
+        if row[11] and not (
+            dto.status == WITHDRAW_REQ_CANCELED and dto.refund_done
+        ):
             if dto.status != WITHDRAW_REQ_PENDING:
                 raise RuntimeError("transition forbidden")
             if requested_only:
                 return dto
-            requested = (await crud.mark_cancel_requested(db, {
-                "request_id": dto.id, "global_id": owner.global_id,
-            })).fetchone()
+            requested = (
+                await crud.mark_cancel_requested(
+                    db,
+                    {
+                        "request_id": dto.id,
+                        "global_id": owner.global_id,
+                    },
+                )
+            ).fetchone()
             if requested is None:
                 raise RuntimeError("withdraw cancellation request race")
             return _row_to_dto(requested)
@@ -446,7 +463,8 @@ async def cancel_withdraw(
             if dto.status != WITHDRAW_REQ_PENDING:
                 raise RuntimeError("transition forbidden")
             row = (
-                await crud.mark_canceled(db,
+                await crud.mark_canceled(
+                    db,
                     {
                         "request_id": dto.id,
                         "global_id": owner.global_id,
@@ -473,7 +491,8 @@ async def cancel_withdraw(
             },
         )
         row2 = (
-            await crud.mark_cancel_refunded(db,
+            await crud.mark_cancel_refunded(
+                db,
                 {
                     "request_id": dto.id,
                     "global_id": owner.global_id,
@@ -486,30 +505,50 @@ async def cancel_withdraw(
         return _row_to_dto(row2)
 
 
-
-async def finalize_ready_cancellations(db: AsyncSession, *, limit: int = 6) -> int:
+async def finalize_ready_cancellations(
+    db: AsyncSession, *, limit: int = 6
+) -> int:
     """Finish recorded requests only after the existing verified release cleared all claim fields."""
-    rows = (await crud.list_ready_requested_cancellations(db, limit=limit)).fetchall()
+    rows = (
+        await crud.list_ready_requested_cancellations(db, limit=limit)
+    ).fetchall()
     ready = [(int(row[0]), int(row[1])) for row in rows]
     await db.rollback()
     finalized = 0
     for request_id, global_id in ready:
         try:
             result = await cancel_withdraw(
-                db, global_id=global_id, request_id=request_id, requested_only=True,
+                db,
+                global_id=global_id,
+                request_id=request_id,
+                requested_only=True,
             )
-            finalized += int(result.status == WITHDRAW_REQ_CANCELED and result.refund_done)
+            finalized += int(
+                result.status == WITHDRAW_REQ_CANCELED
+                and result.refund_done
+            )
         except Exception as exc:
             await db.rollback()
-            logger.warning("withdraw cancellation finalization deferred (request=%s, error=%s)",
-                           request_id, type(exc).__name__)
+            logger.warning(
+                "withdraw cancellation finalization deferred (request=%s, error=%s)",
+                request_id,
+                type(exc).__name__,
+            )
     return finalized
 
 
-async def read_pending_payout_cancel_review(db: AsyncSession) -> tuple[int, list[int]]:
+async def read_pending_payout_cancel_review(
+    db: AsyncSession,
+) -> tuple[int, list[int]]:
     """Read-only bounded review list for the existing OWNER queue diagnostics."""
-    rows = (await crud.read_payout_cancel_review(db, limit=20)).fetchall()
-    return (int(rows[0][1]), [int(row[0]) for row in rows]) if rows else (0, [])
+    rows = (
+        await crud.read_payout_cancel_review(db, limit=20)
+    ).fetchall()
+    return (
+        (int(rows[0][1]), [int(row[0]) for row in rows])
+        if rows
+        else (0, [])
+    )
 
 
 # ======================================================================
@@ -633,7 +672,15 @@ async def _idem_ensure_row(
     sc = (scope or "").strip()[:64] or None
     fp = (request_fingerprint or "").strip()[:128] or None
 
-    await crud.ensure_idempotency(db, schema=SCHEMA_ADMIN, k=k, sc=sc, fp=fp, actor_global_id=actor_global_id, admin_id=admin_id)
+    await crud.ensure_idempotency(
+        db,
+        schema=SCHEMA_ADMIN,
+        k=k,
+        sc=sc,
+        fp=fp,
+        actor_global_id=actor_global_id,
+        admin_id=admin_id,
+    )
 
 
 async def _idem_lock_row(
@@ -661,7 +708,13 @@ async def _idem_mark_used(
     if not k:
         raise ValueError("idempotency_key required")
     payload = dict(response_payload or {})
-    await crud.mark_idempotency_used(db, schema=SCHEMA_ADMIN, k=k, response_code=response_code, payload_json=json.dumps(payload))
+    await crud.mark_idempotency_used(
+        db,
+        schema=SCHEMA_ADMIN,
+        k=k,
+        response_code=response_code,
+        payload_json=json.dumps(payload),
+    )
 
 
 async def _admin_approve_withdraw_nocommit(
@@ -688,9 +741,8 @@ async def _admin_approve_withdraw_nocommit(
         "pending": WITHDRAW_REQ_PENDING,
         "rid": rid,
         "st": WITHDRAW_REQ_PAID,
-        "execution_cutoff": utcnow() - timedelta(
-            days=FINANCIAL_EXECUTION_DAYS
-        ),
+        "execution_cutoff": utcnow()
+        - timedelta(days=FINANCIAL_EXECUTION_DAYS),
     }
     r = await crud.mark_approved_paid(db, params)
     row = r.fetchone()
@@ -779,7 +831,9 @@ async def admin_reject_withdraw(
     """
 
     async with _tx_context(db):
-        locked = await crud.lock_rejection_request(db, {"rid": int(request_id)})
+        locked = await crud.lock_rejection_request(
+            db, {"rid": int(request_id)}
+        )
         lock_row = locked.fetchone()
         if not lock_row:
             raise ValueError("withdraw request not found")
@@ -792,7 +846,8 @@ async def admin_reject_withdraw(
                 logger.warning("withdraw transition forbidden")
                 raise ValueError("transition forbidden")
 
-            r = await crud.mark_rejected(db,
+            r = await crud.mark_rejected(
+                db,
                 {
                     "pending": WITHDRAW_REQ_PENDING,
                     "rid": int(request_id),
@@ -836,7 +891,8 @@ async def admin_reject_withdraw(
             msg = "Рефанд временно недоступен, повторите позже."
             raise RuntimeError(msg) from e
 
-        r2 = await crud.mark_rejection_refunded(db,
+        r2 = await crud.mark_rejection_refunded(
+            db,
             {"rid": int(dto.id), "st": WITHDRAW_REQ_REJECTED},
         )
         row2 = r2.fetchone()
@@ -855,15 +911,15 @@ async def admin_mark_paid(
 ) -> WithdrawRequestDTO:
     """Админ помечает заявку как PAID."""
 
-    r = await crud.mark_paid(db,
+    r = await crud.mark_paid(
+        db,
         {
             "pending": WITHDRAW_REQ_PENDING,
             "pref": (payout_ref or None),
             "rid": int(request_id),
             "st": WITHDRAW_REQ_PAID,
-            "execution_cutoff": utcnow() - timedelta(
-                days=FINANCIAL_EXECUTION_DAYS
-            ),
+            "execution_cutoff": utcnow()
+            - timedelta(days=FINANCIAL_EXECUTION_DAYS),
         },
     )
     row = r.fetchone()
@@ -894,7 +950,14 @@ async def list_user_withdraws(
     """Return canonical owner withdrawal page."""
     limit = max(1, min(int(limit), 200))
     c_ts, c_id = _parse_withdraw_cursor(cursor)
-    rows = await crud.read_owner_requests(db, global_id=global_id, limit=limit, status_filter=status_filter, c_ts=c_ts, c_id=c_id)
+    rows = await crud.read_owner_requests(
+        db,
+        global_id=global_id,
+        limit=limit,
+        status_filter=status_filter,
+        c_ts=c_ts,
+        c_id=c_id,
+    )
 
     items = [_row_to_dto(row) for row in rows]
     next_cursor = None
@@ -949,9 +1012,15 @@ async def ensure_consistency(
         separators=(",", ":"),
     )
     op_key = str(operation_idempotency_key or "").strip()
-    has_admin_context = actor_global_id is not None or admin_id is not None
-    if has_admin_context and (actor_global_id is None or admin_id is None):
-        raise ValueError("Для repair требуется полный Admin actor context")
+    has_admin_context = (
+        actor_global_id is not None or admin_id is not None
+    )
+    if has_admin_context and (
+        actor_global_id is None or admin_id is None
+    ):
+        raise ValueError(
+            "Для repair требуется полный Admin actor context"
+        )
     if has_admin_context and not op_key:
         raise ValueError("Idempotency-Key обязателен для Admin repair")
 
@@ -991,7 +1060,8 @@ async def ensure_consistency(
                 await db.rollback()
                 return result
 
-        r1 = await crud.list_pending_hold_repairs(db,
+        r1 = await crud.list_pending_hold_repairs(
+            db,
             {
                 "st": WITHDRAW_REQ_PENDING,
                 "mins": f"{int(scan_minutes)} minutes",
@@ -1003,17 +1073,23 @@ async def ensure_consistency(
         for request_id in hold_ids:
             try:
                 async with db.begin_nested():
-                    locked = await crud.lock_pending_hold_repair(db,
+                    locked = await crud.lock_pending_hold_repair(
+                        db,
                         {"rid": request_id},
                     )
                     row = locked.fetchone()
                     if row is None:
                         continue
                     dto = _row_to_dto(row)
-                    if dto.status != WITHDRAW_REQ_PENDING or dto.hold_done:
+                    if (
+                        dto.status != WITHDRAW_REQ_PENDING
+                        or dto.hold_done
+                    ):
                         continue
                     if dto.global_id is None:
-                        raise RuntimeError("withdraw global owner missing")
+                        raise RuntimeError(
+                            "withdraw global owner missing"
+                        )
                     await debit_user_to_bank_nocommit(
                         db,
                         global_id=dto.global_id,
@@ -1021,7 +1097,8 @@ async def ensure_consistency(
                         reason="withdraw_hold",
                         idempotency_key=f"{dto.idempotency_key}:hold",
                     )
-                    updated = await crud.mark_repaired_hold(db,
+                    updated = await crud.mark_repaired_hold(
+                        db,
                         {
                             "rid": request_id,
                             "st": WITHDRAW_REQ_PENDING,
@@ -1051,7 +1128,8 @@ async def ensure_consistency(
                     exc,
                 )
 
-        r2 = await crud.list_pending_refund_repairs(db,
+        r2 = await crud.list_pending_refund_repairs(
+            db,
             {
                 "st1": WITHDRAW_REQ_REJECTED,
                 "st2": WITHDRAW_REQ_CANCELED,
@@ -1064,7 +1142,8 @@ async def ensure_consistency(
         for request_id in refund_ids:
             try:
                 async with db.begin_nested():
-                    locked = await crud.lock_pending_refund_repair(db,
+                    locked = await crud.lock_pending_refund_repair(
+                        db,
                         {"rid": request_id},
                     )
                     row = locked.fetchone()
@@ -1082,7 +1161,9 @@ async def ensure_consistency(
                     ):
                         continue
                     if dto.global_id is None:
-                        raise RuntimeError("withdraw global owner missing")
+                        raise RuntimeError(
+                            "withdraw global owner missing"
+                        )
                     await credit_user_from_bank_nocommit(
                         db,
                         global_id=dto.global_id,
@@ -1090,7 +1171,8 @@ async def ensure_consistency(
                         reason="withdraw_refund",
                         idempotency_key=f"{dto.idempotency_key}:refund",
                     )
-                    updated = await crud.mark_repaired_refund(db,
+                    updated = await crud.mark_repaired_refund(
+                        db,
                         {
                             "rid": request_id,
                             "st1": WITHDRAW_REQ_REJECTED,
