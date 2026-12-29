@@ -32,7 +32,6 @@ def test_frontend_routes_are_all_registered_on_demo_backend():
     }
     script = r'''
 import pathlib,re
-from fastapi.routing import APIRoute
 from demo_backend.asgi import app
 root=pathlib.Path.cwd()/"frontend/src"
 generated=root/"lib/api/generated"
@@ -55,7 +54,9 @@ for f in (root/"services").glob("*.ts"):
     content=f.read_text(errors="ignore")
     for route in re.findall(r'["\'`](\/(?:admin|auth|ads|sync|user|wallets|panels|exchange|withdraw|referrals|ranks|hub|shopfront|shop|deposit|tasks|skins|profile)[A-Za-z0-9_./{}$\-]*)',content):
         if not "$" in route:called.add(route)
-routes={r.path for r in app.routes if isinstance(r,APIRoute)}
+# FastAPI now includes routers lazily; the public generated OpenAPI contract
+# exposes their fully resolved paths and preserves the existing coverage checks.
+routes=set(app.openapi()["paths"])
 def pattern(route):
     value=route.strip("/").replace(".", r"\.")
     return re.sub(r'\{[^{}]*\}',r'[^/]+',value)
