@@ -12,7 +12,10 @@ const key = /const KEY = "([^"]+)"/.exec(readFileSync(
 ))?.[1];
 assert.ok(key, "Personal cache storage key must be present in owner source");
 const dataKey = ["panels", owner, "list", "active"];
-const oldData = { pages: [{items: [{public_id: "PNL-00000001"}]}], pageParams: [null] };
+const oldData = { pages: [{
+  items: [{id: "1", public_id: "PNL-00000001", base_gen_per_sec: "0.00000692", generated_kwh: "1.00000000", is_active: true}],
+  next_cursor: null, server_now_utc: "2026-12-29T00:00:00Z",
+}], pageParams: [null] };
 
 function configured(runtime) {
   const api = runtime.load("lib/queryClient.ts");
@@ -168,6 +171,9 @@ test("Withdrawal page retains its actual form with populated and malformed read 
   ));
   const complete = render();
   assert.match(complete, /data-public-surface="withdraw"/);
+  // The actual scoped filter class proves the fixture processed styled-jsx
+  // rather than passing a raw boolean JSX attribute to the DOM renderer.
+  assert.match(complete, /<div(?=[^>]*data-withdraw-filter-root="true")(?=[^>]*class="[^"]*\bjsx-[\w-]+)[^>]*>/);
   assert.match(complete, /801\.00000000 EFHCm/);
   assert.match(complete, /9007199254740993/);
   assert.match(complete, /10\.00000000/);
