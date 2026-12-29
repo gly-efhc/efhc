@@ -64,10 +64,11 @@ export async function verifyTasksData({base,artifacts}={}){
     assert.equal(before,1,'one initial catalog read');
     const home=new URL(base).pathname,tasks=new URL('tasks/',base).pathname;
     const navigate=async pathname=>{
-      const link=page.locator('.efhc-game-nav a');
-      const href=await link.evaluateAll((nodes,target)=>nodes.find(a=>new URL(a.href).pathname.replace(/\/$/,'')===target.replace(/\/$/,''))?.getAttribute('href'),pathname);
-      assert.ok(href,'navigation link for '+pathname);
-      await page.locator('.efhc-game-nav a').evaluateAll((nodes,target)=>nodes.find(a=>a.getAttribute('href')===target)?.click(),href);
+      const buttons=page.locator('.efhc-game-nav button[data-nav-destination]');
+      const destinations=await buttons.evaluateAll(nodes=>nodes.map(node=>node.dataset.navDestination));
+      const destination=destinations.find(route=>new URL(route==='/'?'':route.slice(1)+'/',base).pathname.replace(/\/$/,'')===pathname.replace(/\/$/,''));
+      assert.ok(destination,'navigation button for '+pathname);
+      await page.locator(`.efhc-game-nav button[data-nav-destination="${destination}"]`).click();
       await page.waitForURL(url=>url.pathname.replace(/\/$/,'')===pathname.replace(/\/$/,''));
     };
     await page.dispatchEvent('body','pointerdown');

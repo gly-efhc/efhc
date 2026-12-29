@@ -92,6 +92,11 @@ type CheckoutSelection = {
   vipNumber?: string;
   customEfhcAmountD8?: string;
 };
+type PendingWalletScope = {
+  token: string; owner: string; tab: ShopPageView;
+  selection: CheckoutSelection | null; execute: boolean; deliveryWalletAddress: string;
+  initialAddress: string; sawDisconnect: boolean; sawModalOpened: boolean; opening: boolean;
+};
 // Opt-in for a compatible server only; existing builds keep the current checkout.
 const SHOP_PREPAYMENT_ENABLED = process.env.NEXT_PUBLIC_EFHC_SHOP_PREPAYMENT === "1";
 function prepareSelection(selection: CheckoutSelection): PrepareSelection {
@@ -578,11 +583,7 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
   const walletChooserWasOpenRef = useRef(false);
   const walletChooserInertSnapshotsRef = useRef(new Map<HTMLElement, ShopCheckoutInertSnapshot>());
   const [pendingWalletConnection, setPendingWalletConnection] = useState(false);
-  const pendingWalletScope = useRef<{
-    token: string; owner: string; tab: ShopPageView;
-    selection: CheckoutSelection | null; execute: boolean; deliveryWalletAddress: string;
-    initialAddress: string; sawDisconnect: boolean; sawModalOpened: boolean; opening: boolean;
-  } | null>(null);
+  const pendingWalletScope = useRef<PendingWalletScope | null>(null);
   const [selectedOrder, setSelectedOrder] = useState<BrowserShopProfileOrder | null>(null);
   const orderDetailBackdropRef = useRef<HTMLDivElement>(null);
   const orderDetailDialogRef = useRef<HTMLElement>(null);
@@ -968,12 +969,12 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
   const walletTransportReady = restoreSettled && !walletModalOpened;
   const paymentSessionReady = Boolean(walletTransportReady && paymentWalletAddress);
 
-  function stillWalletScope(scope: NonNullable<typeof pendingWalletScope.current>) {
+  function stillWalletScope(scope: PendingWalletScope) {
     const latest = latestPrepaymentPayer.current;
     return pendingWalletScope.current === scope && latest.verifiedCheckoutOwner &&
       scope.token === latest.token && scope.owner === latest.owner && scope.tab === latest.tab;
   }
-  function clearWalletScope(scope: NonNullable<typeof pendingWalletScope.current>) {
+  function clearWalletScope(scope: PendingWalletScope) {
     if (pendingWalletScope.current !== scope) return false;
     pendingWalletScope.current = null;
     setPendingWalletConnection(false);
@@ -1022,7 +1023,7 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
     }, 90_000);
     return () => window.clearTimeout(timeout);
   }, [pendingWalletConnection, t]);
-  function stillOwner(scope: NonNullable<typeof pendingWalletScope.current>) {
+  function stillOwner(scope: PendingWalletScope) {
     const latest = latestPrepaymentPayer.current;
     return latest.verifiedCheckoutOwner && scope.token === latest.token &&
       scope.owner === latest.owner && scope.tab === latest.tab;
@@ -1166,7 +1167,7 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
 
   async function openPaymentConnection(selection: CheckoutSelection | null, execute: boolean) {
     if (!walletTransportReady || !verifiedCheckoutOwner || pendingWalletScope.current) return;
-    const scope: NonNullable<typeof pendingWalletScope.current> = {
+    const scope: PendingWalletScope = {
       token, owner: scopedShopOwner, tab: activeTab,
       selection, execute, deliveryWalletAddress, initialAddress: paymentWalletAddress,
       sawDisconnect: !paymentWalletAddress, sawModalOpened: false, opening: true,

@@ -126,7 +126,10 @@ test("connect uses the official UI modal without the former custom chooser", () 
   assert.doesNotMatch(layout, /TonConnectWalletChooser/);
   const browserShop = get("src/features/browser-shop/BrowserShopPage.tsx");
   assert.doesNotMatch(browserShop, /TonConnectWalletChooser/);
-  assert.match(browserShop, /await connectWallet\(\)/);
+  assert.match(browserShop, /beginAdminPayoutConnection:\s*beginPaymentConnection/);
+  assert.match(browserShop, /await beginPaymentConnection\(\(\) => stillWalletScope\(scope\)\)/);
+  const provider = get("src/lib/wallet-provider/WalletProvider.tsx");
+  assert.match(provider, /const beginAdminPayoutConnection = useCallback[\s\S]*?setConnectRequestParameters\(null\)[\s\S]*?if \(!stillCurrent\(\)\) throw new Error\("AUTH_SESSION_REPLACED"\);[\s\S]*?await tonConnectUI\.openModal\(\)/);
   const primary = get("src/lib/wallet-provider/primaryWalletRouting.ts");
   assert.match(primary, /await args\.connectWallet\(\)/);
   assert.doesNotMatch(primary, /args\.connectWallet\(target\)/);
@@ -300,7 +303,8 @@ test("official lifecycle observes all applicable signals and closes only explici
  assert.match(provider,/onStatusChange\(\(\) =>/);
  assert.match(provider,/state\?\.status === "closed" && state\.closeReason === "action-cancelled"/);
  assert.match(layout,/subscribeTonConnectConnectionEnd[\s\S]*?setAccountLogin\(null\)/);
- assert.match(shop,/subscribeTonConnectConnectionEnd[\s\S]*?setPendingPrimaryPayment\(null\)/);
+ assert.match(shop,/function clearWalletScope\(scope: PendingWalletScope\) \{[\s\S]*?if \(pendingWalletScope\.current !== scope\) return false;[\s\S]*?pendingWalletScope\.current = null;[\s\S]*?setPendingWalletConnection\(false\)/);
+ assert.match(shop,/subscribeTonConnectConnectionEnd\(\(end, connectedAddress\) => \{[\s\S]*?if \(!scope \|\| !stillWalletScope\(scope\)\) return;[\s\S]*?if \(end === "cancelled" && address &&[\s\S]*?return;[\s\S]*?if \(!clearWalletScope\(scope\)\) return;[\s\S]*?setCheckout\(scope\.selection\)/);
  assert.match(provider,/tonConnectUI\.signData\(payload\)/);
  assert.match(provider,/tonConnectUI\.signMessage\(payload\)/);
  assert.doesNotMatch(lifecycle,/event\.detail|console\.|fetch\(/);

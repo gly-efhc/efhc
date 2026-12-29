@@ -114,15 +114,17 @@ test("Store copy never bypasses the handoff owner guard or initiates a payment",
       setWalletTxPhase: noop, setEfhcVipPurchased: noop, setConfirmedOrderId: noop,
       setLocalError: value => errors.push(value), t: key => ru[key],
       auth: { authenticated: true, globalId: "0000000001" },
-      bootstrap: { global_id: "0000000002" }, profileQ: { data: { global_id: "0000000001" } },
+      bootstrap: { global_id: "0000000002" }, profileQ: { data: { global_id: "0000000001", wallets: [{ is_active: true, proof_verified: true, is_primary: true, wallet_address: "0:" + "a".repeat(64) }] } },
+      deliveryChoice: null, walletSession: null,
+      publicRecipientAddress: value => value, sameTonAddress: (left, right) => left === right,
       SHOP_PREPAYMENT_ENABLED: enabled, getAuthAuthorizationHeader: () => "fixture-native",
       isDemoGuestSession: () => false, visualProof: false, shopReadReady: true,
       accountLoadError: null, catalogLoadError: null, readOnlyShopSession: false,
       paymentDenied: false, paymentRecoveryRequired: false, paymentFlight: { current: false },
       resumeIntent: false, actionDenied: false, activeIntentId: null, state: "idle",
-      walletSyncRequired: false, linkedWalletChoices: [{}],
+      walletTransportReady: true, paymentSessionReady: false,
       prepayment: { run: unexpectedPayment }, purchaseEfhc: { mutateAsync: unexpectedPayment },
-      routePrimaryWalletExecution: unexpectedPayment,
+      openPaymentConnection: unexpectedPayment, performExternalPayment: unexpectedPayment,
     };
     const pay = runInNewContext(compileTestSnippet(canonical + "\nasync function invoke(selection: CheckoutSelection) {\n" +
       owners + "\n" + fn + "\nreturn executePayment(selection);\n}\ninvoke"), context);
@@ -138,9 +140,9 @@ test("Store copy never bypasses the handoff owner guard or initiates a payment",
       await pay({ item: vip, method: "EFHC" });
       assert.equal(errors.at(-1), ru["portal.browser_shop.efhc_auth_required"], "dormant native prepayment rejects a different native owner");
     }
-    context.walletSyncRequired = true;
+    context.profileQ.data.wallets = [];
     await pay({ item: vip, method: "TON" });
-    assert.equal(errors.at(-1), "Для оплаты привяжите GRAM кошелёк");
+    assert.equal(errors.at(-1), `${ru["portal.browser_shop.delivery_label"]} · ${ru["wallet.primary_wallet"]}: ${ru["portal.browser_shop.not_connected"]}`, "missing verified NFT delivery must not launch the official payer modal");
     assert.equal(dispatched, 0);
   }
 });

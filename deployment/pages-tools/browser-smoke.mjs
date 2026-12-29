@@ -429,21 +429,26 @@ if (process.argv[3] === '--profile-locales') {
   // rather than silently invoking optional chaining and accusing routing.
   const navProbeReply=await send('Runtime.evaluate',{expression:
     `JSON.stringify((()=>{
-      const anchors=[...document.querySelectorAll('nav[data-regression-nav-canon="v888"] a[data-nav-key]')];
-      const anchor=document.querySelector('nav[data-regression-nav-canon="v888"] a[data-nav-key="nav.panels"]');
-      return {found:!!anchor,keys:anchors.map(a=>a.getAttribute('data-nav-key')),
-        hrefPath:anchor?new URL(anchor.href,location.href).pathname:null,
-        disabled:!!anchor?.hasAttribute('disabled'),
+      const dock=document.querySelector('nav[data-regression-nav-canon="v888"]');
+      const buttons=[...(dock?.querySelectorAll('button[data-nav-key]')||[])];
+      const button=dock?.querySelector('button[data-nav-key="nav.panels"]');
+      return {found:!!button,keys:buttons.map(a=>a.getAttribute('data-nav-key')),
+        destination:button?.getAttribute('data-nav-destination')??null,
+        hrefTargets:dock?.querySelectorAll('a[href]').length??null,
+        contextMenuCanceled:!!button&&!button.dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true})),
+        disabled:!!button?.hasAttribute('disabled'),
         routeBefore:location.pathname};
     })())`,returnByValue:true});
   const navProbe=JSON.parse(navProbeReply.result.result.value);
   lastNavProbe=navProbe;
   if(!navProbe.found) throw Error('OWNER_NAV_PANELS_BUTTON_MISSING '+JSON.stringify(navProbe));
-  if(![basePath+'/panels',basePath+'/panels/'].includes(navProbe.hrefPath||''))
-    throw Error('OWNER_NAV_PANELS_HREF_MISMATCH '+JSON.stringify(navProbe));
+  if(navProbe.destination!=='/panels' || navProbe.disabled)
+    throw Error('OWNER_NAV_PANELS_DESTINATION_MISMATCH '+JSON.stringify(navProbe));
+  if(navProbe.keys.length!==6 || navProbe.hrefTargets!==0 || !navProbe.contextMenuCanceled)
+    throw Error('OWNER_NAV_INTERNAL_LINK_MENU_REGRESSION '+JSON.stringify(navProbe));
   const clickPanels=await send('Runtime.evaluate',{expression:
-    `(()=>{const anchor=document.querySelector('nav a[data-nav-key="nav.panels"]');
-      if(!anchor)return false;anchor.click();return true;})()`,returnByValue:true});
+    `(()=>{const button=document.querySelector('nav button[data-nav-key="nav.panels"]');
+      if(!button)return false;button.click();return true;})()`,returnByValue:true});
   if(clickPanels.result.result.value!==true)
     throw Error('OWNER_NAV_PANELS_CLICK_DISPATCH_FAILED '+JSON.stringify(navProbe));
   await sleep(2400);

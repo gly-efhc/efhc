@@ -39,6 +39,18 @@ try{
  // Real same-session USER navigation and protected Admin denial; no fake login.
  try{
   await page.goto(base);await page.waitForSelector('.efhc-game-nav');await page.waitForTimeout(500);
+  const skip=page.locator('button.efhc-skip-link');
+  assert.equal(await page.locator('a.efhc-skip-link').count(),0,'accessibility skip must not expose a link menu');
+  await skip.focus();
+  assert.ok(await skip.evaluate(node=>!node.dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true}))));
+  await skip.press('Enter');
+  await page.waitForFunction(()=>document.activeElement?.id==='efhc-main-content');
+  assert.equal(await page.locator('#efhc-main-content').getAttribute('tabindex'),'-1','main retains programmatic focus');
+  assert.ok(await page.locator('#efhc-main-content').evaluate(node=>{const r=node.getBoundingClientRect();return r.bottom>0&&r.top<innerHeight;}),'focused main remains visible');
+  const dock=page.locator('.efhc-game-nav');
+  assert.equal(await dock.locator('button[data-nav-destination]').count(),6,'six internal nav buttons');
+  assert.equal(await dock.locator('a[href]').count(),0,'native long-press has no href target in dock');
+  assert.ok(await dock.locator('button[data-nav-destination]').evaluateAll(nodes=>nodes.every(node=>!node.dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true})))),'dock context menus are canceled');
   for(const key of ['panels','exchange','tasks','referrals','ranks','energy']){
    await page.locator(`[data-nav-key="nav.${key}"]`).click();
    const expected=key==='energy'?'/':`/${key}`;
@@ -52,6 +64,13 @@ try{
   await page.goBack();await page.waitForSelector('.efhc-profile-page');
   await page.locator('[data-nav-key="nav.energy"]').click();await page.waitForSelector('.efhc-energy-stage');
   assert.equal(await page.locator('[data-admin-primitive="page"]').count(),0);
+  await page.goto(base+'web-profile/?section=history');
+  const withdrawShortcut=page.locator('button[data-history-withdraw-shortcut="head-grid"]');
+  await withdrawShortcut.waitFor({state:'visible'});
+  assert.equal(await page.locator('a[data-history-withdraw-shortcut]').count(),0,'balance withdrawal shortcut has no href target');
+  assert.ok(await withdrawShortcut.evaluate(node=>!node.dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true}))));
+  await withdrawShortcut.click();
+  await page.waitForFunction(()=>document.querySelector('.efhc-independent-shell')?.dataset.themePageRoute==='/withdraw');
   results.push({route:'same-session-navigation',status:'PASS'});console.log('PASS same-session USER routes, denied Admin and back navigation');
  }catch(e){results.push({route:'same-session-navigation',status:'FAIL',error:e.message});console.error('FAIL same-session navigation',e.message)}
 }finally{await browser.close()}
