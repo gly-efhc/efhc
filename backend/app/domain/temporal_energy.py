@@ -4,6 +4,7 @@ Inputs are verified, coverage-bounded ownership and binding intervals.
 Unknown ownership must not be represented as a proven VIP interval.
 Caller supplies canonical rates and a qualified prospective panel boundary.
 """
+
 from __future__ import annotations
 
 from collections import defaultdict
@@ -22,8 +23,9 @@ def _require_aware(value: datetime) -> None:
 
 
 def _micros(delta: timedelta) -> int:
-    return ((delta.days * 86400 + delta.seconds) * _MICROS_PER_SECOND
-            + delta.microseconds)
+    return (
+        delta.days * 86400 + delta.seconds
+    ) * _MICROS_PER_SECOND + delta.microseconds
 
 
 @dataclass(frozen=True)
@@ -64,13 +66,17 @@ def vip_panel_capacity(nft_count: int) -> int:
     return VIP_PANELS_PER_NFT * min(MAX_VIP_LEVEL, nft_count)
 
 
-def merge_intervals(intervals: Iterable[Interval]) -> tuple[Interval, ...]:
+def merge_intervals(
+    intervals: Iterable[Interval],
+) -> tuple[Interval, ...]:
     """Union overlapping and adjacent half-open intervals."""
     result: list[Interval] = []
     for current in sorted(intervals, key=lambda x: (x.start, x.end)):
         if result and current.start <= result[-1].end:
             last = result.pop()
-            result.append(Interval(last.start, max(last.end, current.end)))
+            result.append(
+                Interval(last.start, max(last.end, current.end))
+            )
         else:
             result.append(current)
     return tuple(result)
@@ -101,7 +107,8 @@ def verified_vip_intervals(
 
 
 def verified_counted_vip_intervals(
-    ownership: Iterable[WalletPeriod], bindings_for_owner: Iterable[WalletPeriod],
+    ownership: Iterable[WalletPeriod],
+    bindings_for_owner: Iterable[WalletPeriod],
     cutover_at: datetime | None,
 ) -> tuple[CountedVipPeriod, ...]:
     """Unique NFT evidence per half-open time segment, never wallet count.
@@ -119,9 +126,12 @@ def verified_counted_vip_intervals(
     result = []
     for period in union:
         if period.start < cutover_at:
-            result.append(CountedVipPeriod(
-                Interval(period.start, min(period.end, cutover_at)), None,
-            ))
+            result.append(
+                CountedVipPeriod(
+                    Interval(period.start, min(period.end, cutover_at)),
+                    None,
+                )
+            )
 
     by_wallet: dict[str, list[Interval]] = defaultdict(list)
     for binding in bindings_for_owner:
@@ -132,8 +142,12 @@ def verified_counted_vip_intervals(
             left = max(cutover_at, owned.interval.start, bound.start)
             right = min(owned.interval.end, bound.end)
             if left < right:
-                per_item[owned.nft_address].append(Interval(left, right))
-    events: dict[datetime, list[tuple[str | None, int]]] = defaultdict(list)
+                per_item[owned.nft_address].append(
+                    Interval(left, right)
+                )
+    events: dict[datetime, list[tuple[str | None, int]]] = defaultdict(
+        list
+    )
     for item, intervals in per_item.items():
         for period in merge_intervals(intervals):
             events[period.start].append((item, 1))
@@ -143,12 +157,21 @@ def verified_counted_vip_intervals(
     for point, changes in sorted(events.items()):
         count = max(len(active - {None}), int(None in active))
         if previous is not None and previous < point and count:
-            if (result and result[-1].nft_count == count
-                    and result[-1].interval.end == previous):
+            if (
+                result
+                and result[-1].nft_count == count
+                and result[-1].interval.end == previous
+            ):
                 prior = result.pop()
-                result.append(CountedVipPeriod(Interval(prior.interval.start, point), count))
+                result.append(
+                    CountedVipPeriod(
+                        Interval(prior.interval.start, point), count
+                    )
+                )
             else:
-                result.append(CountedVipPeriod(Interval(previous, point), count))
+                result.append(
+                    CountedVipPeriod(Interval(previous, point), count)
+                )
         for item, delta in changes:
             if delta < 0:
                 active.remove(item)
@@ -159,7 +182,11 @@ def verified_counted_vip_intervals(
 
 
 def _rate_units(rate: Decimal) -> int:
-    if not isinstance(rate, Decimal) or not rate.is_finite() or rate < 0:
+    if (
+        not isinstance(rate, Decimal)
+        or not rate.is_finite()
+        or rate < 0
+    ):
         raise ValueError("finite nonnegative Decimal rate required")
     scaled = rate * _D8_SCALE
     if scaled != scaled.to_integral_value():
@@ -195,7 +222,10 @@ def project_panel_delta(
     """
     for value in (start, expires_at, as_of):
         _require_aware(value)
-    if not isinstance(remainder, int) or not 0 <= remainder < _MICROS_PER_SECOND:
+    if (
+        not isinstance(remainder, int)
+        or not 0 <= remainder < _MICROS_PER_SECOND
+    ):
         raise ValueError("invalid fractional remainder")
     base = _rate_units(base_rate)
     vip = _rate_units(vip_rate)

@@ -70,7 +70,11 @@ def allocate_panel_payment_splits(
     bonus_left = d8(spent_bonus)
     main_left = d8(spent_main)
     expected = d8(PANEL_PRICE_D8 * Decimal(len(ids)))
-    if bonus_left < 0 or main_left < 0 or d8(bonus_left + main_left) != expected:
+    if (
+        bonus_left < 0
+        or main_left < 0
+        or d8(bonus_left + main_left) != expected
+    ):
         raise ValueError("PANEL_PAYMENT_TOTAL_MISMATCH")
 
     result: dict[int, SpendBreakdown] = {}
