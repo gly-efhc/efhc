@@ -26,7 +26,10 @@ test("Cancel is separate from presentation and unknown state is status-only", ()
   assert.equal((page.match(/prepayment\.run\("cancel"/g)||[]).length,1);
   assert.match(page,/!checkout \|\| !prepared \|\| prepaymentPending \|\| prepaymentFenced\) return/);
   assert.match(page,/\(!prepared \|\| prepaymentFenced\) && !prepaymentFinished/);
-  assert.match(page,/onMouseDown=\{\(event\) => \{ if \(event.target === event.currentTarget && !busy\) setCheckout\(null\)/);
+  const dismiss = page.split("function cancelPendingWalletConnection(")[1].split("function openCheckout(")[0];
+  assert.match(dismiss,/pendingPrimaryScope\.current = null/);
+  assert.doesNotMatch(dismiss,/prepayment\.run|createIntent|purchaseEfhc|abortBrowserShopIntent|sendTransaction/);
+  assert.match(page,/onMouseDown=\{\(event\) => \{ if \(event.target === event.currentTarget && !busy\) cancelPendingWalletConnection\(false\)/);
 });
 
 test("only matching authoritative review controls rendered amount and final Pay", () => {
