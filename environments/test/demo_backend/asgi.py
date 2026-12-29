@@ -133,6 +133,8 @@ async def demo_isolation(request: Request, call_next):
         ("GET", "/api/tasks/visit/open"),
         ("POST", "/api/tasks/visit/redirect"),
     }
+    # This exact server-to-server route verifies the configured partner signature.
+    partner_callback = method == "POST" and path == "/api/tasks/partner/callback"
     if origin and origin not in CONFIG.cors_origins and not (
         prepared_export_download and origin == "https://web.telegram.org"
     ) and not website_visit_handoff:
@@ -163,7 +165,7 @@ async def demo_isolation(request: Request, call_next):
         supplied = request.headers.get("X-Telegram-Bot-Api-Secret-Token", "")
         if not secrets.compare_digest(supplied.encode("utf-8"), secret.encode("utf-8")):
             return JSONResponse({"detail": "TELEGRAM_WEBHOOK_SECRET_INVALID"}, status_code=401)
-    public = telegram_callback or prepared_export_download or website_visit_handoff or path in {
+    public = telegram_callback or partner_callback or prepared_export_download or website_visit_handoff or path in {
         "/api/staging/login", "/api/staging/guest", "/api/staging/health", "/api/staging/visual-access", "/meta/health_db",
         "/openapi.json", "/docs", "/redoc",
         "/api/auth/ton/challenge", "/api/auth/ton/proof",

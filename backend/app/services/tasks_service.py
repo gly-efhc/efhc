@@ -1,11 +1,15 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 from decimal import Decimal
 from typing import Any, cast, get_args
 
-from app.contracts.ads_task_policy import ad_daily_limit, task_ads_meta
+from app.contracts.ads_task_policy import (
+    AdTaskActivationError,
+    ad_daily_limit,
+    task_ads_meta,
+)
 from app.core.config_core import get_settings
 from app.core.errors_core import (
     NotFoundError,
@@ -25,6 +29,17 @@ from app.identity.nonfinancial_owner import (
     NonFinancialReadOwner,
     resolve_nonfinancial_read_owner,
 )
+from app.identity.partner_task_attempt import (
+    PARTNER_KINDS,
+    PARTNER_PROOF_PREFIX,
+    PartnerTaskActivationError,
+    attempt_submission_id,
+    new_partner_attempt,
+    partner_failure,
+    partner_task_config,
+    read_partner_attempt,
+    verify_partner_signature,
+)
 from app.identity.task_visit_attempt import (
     VISIT_PROOF_PREFIX,
     WebsiteVisitActivationError,
@@ -34,10 +49,17 @@ from app.identity.task_visit_attempt import (
     website_visit_failure,
     website_visit_target,
 )
-from app.integrations.telegram_bot_api import TelegramAPI, TelegramTaskBotNotAdminError
+from app.integrations.telegram_bot_api import (
+    TelegramAPI,
+    TelegramTaskBotNotAdminError,
+)
 from app.lib.time import utcnow
-from app.schemas.notification_preferences_schemas import NotificationLanguage
-from app.services.notification_preferences_service import read_synced_notification_language
+from app.schemas.notification_preferences_schemas import (
+    NotificationLanguage,
+)
+from app.services.notification_preferences_service import (
+    read_synced_notification_language,
+)
 from app.services.transactions_service import (
     credit_user_bonus_from_bank,
     credit_user_bonus_from_bank_nocommit,
@@ -856,6 +878,19 @@ async def _require_telegram_task_activation(meta: Any) -> None:
         raise TelegramTaskActivationError("telegram_verification_unavailable") from None
 
 
+async def _require_ad_task_activation(db: AsyncSession, meta: Any) -> None:
+    from app.services.ads.config_service import load_provider_config
+    from app.services.ads.provider_registry import RUNTIME_PROVIDER_CODES, TON_PROVIDER_CODES
+
+    ads = task_ads_meta(meta if isinstance(meta, dict) else None)
+    primary = str(ads.get("primary_provider") or "").strip().lower()
+    if primary not in TON_PROVIDER_CODES or primary not in RUNTIME_PROVIDER_CODES:
+        raise AdTaskActivationError()
+    config = await load_provider_config(db, primary)
+    if not (config.enabled and config.miniapp_enabled and config.rewarded_enabled and config.is_configured()):
+        raise AdTaskActivationError()
+
+
 async def admin_create_task(
     db: AsyncSession,
     payload: dict[str, Any],
@@ -899,6 +934,15 @@ async def admin_create_task(
         obj.limit_per_user != 1 or website_visit_target(obj.type, obj.code, obj.meta) is None
     ):
         raise WebsiteVisitActivationError()
+    if obj.active and obj.type == "watch_ad":
+        await _require_ad_task_activation(db, obj.meta)
+    if obj.active and obj.type in PARTNER_KINDS and (
+        obj.limit_per_user != 1 or obj.bonus_efhc <= 0
+        or (payload.get("bonus_efhc") is not None
+            and d8(payload["bonus_efhc"]) <= 0)
+        or partner_task_config(obj.type, obj.meta) is None
+    ):
+        raise PartnerTaskActivationError()
     crud.stage_admin_task(db, obj)
     await db.commit()
     await crud.refresh_admin_task(db, obj)
@@ -972,7 +1016,20 @@ async def admin_update_task(
         int(payload["limit_per_user"] if payload.get("limit_per_user") is not None else t.limit_per_user) != 1
         or website_visit_target(next_kind, str(payload.get("code") or t.code).strip(), next_meta) is None
     ):
-        raise website_visit_failure("website_visit_target_invalid")
+        raise WebsiteVisitActivationError()
+
+    if next_active and next_kind == "watch_ad" and (
+        not t.active or t.type != "watch_ad"
+        or task_ads_meta(next_meta if isinstance(next_meta, dict) else None).get("primary_provider")
+        != task_ads_meta(t.meta if isinstance(t.meta, dict) else None).get("primary_provider")
+    ):
+        await _require_ad_task_activation(db, next_meta)
+    if next_active and next_kind in PARTNER_KINDS and (
+        int(payload["limit_per_user"] if payload.get("limit_per_user") is not None else t.limit_per_user) != 1
+        or d8(payload["bonus_efhc"] if payload.get("bonus_efhc") is not None else t.bonus_efhc) <= 0
+        or partner_task_config(next_kind, next_meta) is None
+    ):
+        raise PartnerTaskActivationError()
 
     if "code" in payload and payload["code"] is not None:
         new_code = str(payload["code"]).strip()
@@ -1254,6 +1311,8 @@ async def moderate_submission_and_pay(
         raise ValueError("submission already finalized")
     if str(sub.proof_text or "").startswith(VISIT_PROOF_PREFIX):
         raise ValueError("website redirect attempts require canonical owner claim")
+    if str(sub.proof_text or "").startswith(PARTNER_PROOF_PREFIX):
+        raise ValueError("partner attempts require signed partner confirmation")
 
     template_key = (
         "task_approve_fallback" if approve else "task_reject_fallback"
@@ -1470,10 +1529,13 @@ async def list_tasks_catalog(
             ),
             "bonus_efhc": row[4],
             "kind": str(row[5]) if row[5] is not None else None,
-            "meta": row[6] if row[6] is not None else None,
+            "meta": ({k: v for k, v in row[6].items() if k != "partner_proof"}
+                     if str(row[5]) in PARTNER_KINDS and isinstance(row[6], dict)
+                     else row[6] if row[6] is not None else None),
             "is_active": True,
         }
         for row in rows
+        if str(row[5]) not in PARTNER_KINDS or partner_task_config(str(row[5]), row[6]) is not None
     ]
     next_after_id = int(rows[-1][0]) if rows else None
     return items, next_after_id
@@ -1531,17 +1593,21 @@ async def list_user_tasks(
                 "ad_daily_rewarded": int(row.ad_daily_rewarded),
                 "ad_utc_date": utc_day.isoformat(),
             }
-        elif row.task_kind == "visit" and not paid and status in ("not_started", "available", "pending"):
-            # Existing read refresh issues an expiring, owner/session scoped grant.
-            # It does not create a submission or mark any action complete.
-            if isinstance(visit_context, AuthContext) and visit_context.global_id.value == global_id:
-                visit = issue_website_visit_attempt(
-                    visit_context, task_id=int(row.task_id), code=str(row.task_code),
-                    kind=str(row.task_kind), meta=row.task_meta,
-                    limit_per_user=int(row.limit_per_user), reward=row.bonus_efhc,
-                )
-                if visit is not None:
-                    progress = {"website_visit": visit}
+        elif (
+            row.task_kind == "visit" and not paid
+            and status in ("not_started", "available", "pending")
+            and isinstance(visit_context, AuthContext)
+            and visit_context.global_id.value == global_id
+        ):
+            # Existing read issues an expiring owner/session grant only.
+            visit = issue_website_visit_attempt(
+                visit_context, task_id=int(row.task_id),
+                code=str(row.task_code), kind=str(row.task_kind),
+                meta=row.task_meta, limit_per_user=int(row.limit_per_user),
+                reward=row.bonus_efhc,
+            )
+            if visit is not None:
+                progress = {"website_visit": visit}
         items.append(
             {
                 "id": int(row.id) if row.id is not None else None,
@@ -1645,6 +1711,107 @@ async def record_website_visit_redirect(db: AsyncSession, *, ticket: str) -> str
         )
     await db.commit()
     return target
+
+
+async def start_partner_task(db: AsyncSession, *, global_id: int, task_id: int) -> dict[str, Any]:
+    """Create a single pending owner attempt; no reward on launch."""
+    owner = await _resolve_task_write_owner(db, global_id=global_id)
+    task = (await crud.read_task_for_moderation(db, task_id)).scalar_one_or_none()
+    if task is None or not task.active or task.limit_per_user != 1 or task.bonus_efhc <= 0:
+        raise partner_failure()
+    config = partner_task_config(task.type, task.meta)
+    if config is None or (task.total_limit is not None and task.performed_count >= task.total_limit):
+        raise partner_failure()
+    if await _has_website_completion(db, global_id=owner.global_id, task_code=task.code):
+        raise partner_failure("partner_already_completed")
+    sub = await crud.read_owner_submission_for_update(db, task_id=task_id, global_id=owner.global_id)
+    if sub is not None:
+        if sub.paid:
+            raise partner_failure("partner_already_completed")
+        if sub.status != "pending" or not str(sub.proof_text or "").startswith(PARTNER_PROOF_PREFIX):
+            raise partner_failure()
+    else:
+        sub = await crud.create_submission(
+            db, task_id=task_id, user_global_id=owner.global_id,
+            proof_text=None, proof_url=None,
+        )
+    fingerprint = config.fingerprint(task_id=task_id, code=task.code, kind=task.type, reward=task.bonus_efhc)
+    token, attempt = new_partner_attempt(int(sub.id), fingerprint)
+    sub.proof_text = attempt.marker()
+    sub.proof_url = config.target
+    await db.commit()
+    return {"launch_url": config.launch(token), "expires_at": attempt.expires_at}
+
+
+async def confirm_partner_task(
+    db: AsyncSession, *, token: str, partner_id: str, event: str, timestamp: int, signature: str,
+) -> dict[str, Any]:
+    """A verified callback authorizes exactly one reward for the stored owner."""
+    submission_id = attempt_submission_id(token)
+    subject = await crud.read_partner_attempt_owner(db, submission_id)
+    if (
+        subject is None or not subject.active
+        or subject.limit_per_user != 1 or subject.bonus_efhc <= 0
+    ):
+        raise partner_failure()
+    # Reject random/foreign callbacks after one indexed read, before any
+    # owner or financial lock. Revalidate all immutable facts under lock.
+    preflight = partner_task_config(subject.type, subject.meta)
+    if preflight is None or subject.proof_url != preflight.target:
+        raise partner_failure()
+    preflight_hash = preflight.fingerprint(
+        task_id=int(subject.task_id), code=subject.code,
+        kind=subject.type, reward=subject.bonus_efhc,
+    )
+    read_partner_attempt(subject.proof_text).validate(
+        token, timestamp=timestamp, config_hash=preflight_hash,
+    )
+    signature_hash = verify_partner_signature(
+        preflight, token=token, partner_id=partner_id, event=event,
+        timestamp=timestamp, signature=signature,
+    )
+    owner = await _resolve_task_write_owner(
+        db, global_id=int(subject.global_id),
+    )
+    task = (await crud.read_task_for_moderation(db, int(subject.task_id))).scalar_one_or_none()
+    if task is None or not task.active or task.limit_per_user != 1 or task.bonus_efhc <= 0:
+        raise partner_failure()
+    config = partner_task_config(task.type, task.meta)
+    if config is None:
+        raise partner_failure()
+    sub = await crud.read_owner_submission_for_update(db, task_id=int(task.id), global_id=owner.global_id)
+    if sub is None or int(sub.id) != submission_id or sub.proof_url != config.target:
+        raise partner_failure()
+    attempt = read_partner_attempt(sub.proof_text)
+    fingerprint = config.fingerprint(task_id=int(task.id), code=task.code, kind=task.type, reward=task.bonus_efhc)
+    attempt.validate(token, timestamp=timestamp, config_hash=fingerprint)
+    if fingerprint != preflight_hash:
+        raise partner_failure()
+    if sub.paid:
+        if attempt.verified_signature_hash != signature_hash:
+            raise partner_failure()
+        return {"ok": True, "detail": "already_paid"}
+    if sub.status != "pending" or attempt.verified_signature_hash is not None:
+        raise partner_failure()
+    if await _has_website_completion(db, global_id=owner.global_id, task_code=task.code):
+        raise partner_failure("partner_already_completed")
+    if task.total_limit is not None and task.performed_count >= task.total_limit:
+        raise partner_failure()
+    reward = d8(task.bonus_efhc)
+    tx = await credit_user_bonus_from_bank_nocommit(
+        db, global_id=owner.global_id, amount=reward,
+        idempotency_key=f"task-claim:G{owner.global_id:010d}:{int(task.id)}",
+        reason=f"task_bonus:{task.code}",
+        meta={"task_id": int(task.id), "task_code": task.code, "submission_id": submission_id},
+    )
+    sub.proof_text = replace(attempt, verified_signature_hash=signature_hash).marker()
+    sub.status = "approved"
+    sub.bonus_amount_efhc = reward
+    sub.paid = True
+    sub.paid_tx_id = int(tx.created_log_id) if tx.created_log_id is not None else None
+    task.performed_count += 1
+    await db.commit()
+    return {"ok": True, "detail": "ok"}
 
 
 async def claim_task_bonus(
@@ -1752,6 +1919,10 @@ async def claim_task_bonus(
             user__main__balance=main_balance,
             detail="already_paid",
         )
+
+    if getattr(task, "type", None) in PARTNER_KINDS:
+        # Partner actions cannot be self-certified, even with old pending submissions.
+        raise partner_failure()
 
     if telegram_task and not verified_membership:
         # Older approved-but-unpaid submissions are not proof of membership.

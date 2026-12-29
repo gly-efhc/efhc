@@ -4,7 +4,7 @@ from __future__ import annotations
 from typing import Any
 
 from app.schemas.id_schemas import ApiLifetimeId
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class TaskItem(BaseModel):
@@ -64,3 +64,27 @@ class TaskEarningsOut(BaseModel):
     total_bonus_earned: str
     bonus_asset: str = "EFHCb"
     includes_ads: bool = True
+
+
+class PartnerTaskStartIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    task_id: ApiLifetimeId
+
+
+class PartnerTaskStartOut(BaseModel):
+    launch_url: str
+    expires_at: int
+
+
+class PartnerTaskCallbackIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    attempt: str = Field(min_length=46, max_length=64, pattern=r"^a[1-9][0-9]{0,18}_[A-Za-z0-9_-]{43}$")
+    partner_id: str = Field(min_length=1, max_length=64, pattern=r"^[A-Za-z0-9_-]+$")
+    event: str = Field(pattern=r"^(open_webapp|start_bot)$")
+    timestamp: int = Field(strict=True, ge=1, le=9_007_199_254_740_991)
+    signature: str = Field(pattern=r"^[0-9a-f]{128}$")
+
+
+class PartnerTaskCallbackOut(BaseModel):
+    ok: bool
+    detail: str

@@ -38,9 +38,9 @@ import {
   useTaskEarnings,
   useTasksCatalog,
 } from "../queries/useTasks";
-import type { ClaimTaskResponse, MyTaskItem, TaskCatalogItem } from "../services/tasks.service";
+import { startPartnerTask, type ClaimTaskResponse, type MyTaskItem, type TaskCatalogItem } from "../services/tasks.service";
 import { queryKeys } from "../queries/queryKeys";
-import { membershipTargetUrl, createMembershipReturn, readWebsiteVisitAttempt, websiteVisitOpenUrl } from "../lib/tasks/telegramMembershipReturn";
+import { membershipTargetUrl, createMembershipReturn, createOwnerTaskRun, partnerLaunchTarget, readWebsiteVisitAttempt, websiteVisitOpenUrl } from "../lib/tasks/telegramMembershipReturn";
 import { demoApiOrigin } from "../demo/config";
 import { isDemoBackendMode } from "../demo/session";
 
@@ -48,6 +48,10 @@ const READY_AD_STATUSES = new Set(["available", "not_started", "ready"]);
 
 function isAdTask(item: TaskCatalogItem): boolean {
   return item.kind === "ads" || item.kind === "watch_ad";
+}
+
+function isPartnerTask(item: TaskCatalogItem): boolean {
+  return item.kind === "partner_webapp" || item.kind === "partner_bot";
 }
 
 function isCompletedStatus(status: string | null | undefined): boolean {
@@ -69,6 +73,7 @@ export default function TasksPage(props: { snap: SyncSnapshot | null }) {
   const membershipReturn = useRef(createMembershipReturn());
   const membershipInFlight = useRef<string | null>(null);
   const visitOpening = useRef<string | null>(null);
+  const adRun = useRef(createOwnerTaskRun());
   const currentOwner = useRef(globalId);
   currentOwner.current = globalId;
   const completeMembershipReturn = useRef<(taskId: string, ticket?: string) => void>(() => {});
@@ -187,6 +192,7 @@ export default function TasksPage(props: { snap: SyncSnapshot | null }) {
       if (confirmedMembership.owner === globalId && confirmedMembership.taskIds.has(item.id)) return false;
       return state?.can_claim === true || (!isCompletedStatus(state?.status) && state?.status !== "done" && Boolean(targetOf(item)));
     }
+    if (isPartnerTask(item)) return !isCompletedStatus(state?.status) && state?.status !== "done" && Boolean(targetOf(item));
     // Opening any other target does not fake completion.
     return Boolean(state?.can_claim || targetOf(item));
   };
@@ -254,12 +260,43 @@ export default function TasksPage(props: { snap: SyncSnapshot | null }) {
     }
   };
 
+  async function refreshPartnerConfirmation(item: TaskCatalogItem): Promise<void> {
+    const owner = currentOwner.current;
+    if (!owner) return;
+    const key = `${owner}:${item.id}`;
+    if (membershipInFlight.current !== null) return;
+    membershipInFlight.current = key;
+    setBusyCode(item.code);
+    try {
+      const fresh = await myTasksQuery.refetch();
+      if (currentOwner.current !== owner) return;
+      const confirmed = fresh.data?.find(row => row.task_id === item.id);
+      if (confirmed && isCompletedStatus(confirmed.status) && !confirmed.can_claim) {
+        markMembershipCompleted(owner, item.id);
+        hapticSuccess(ctx.settings.haptics_enabled);
+        setMessage(t("tasks.telegram_completed"));
+        await Promise.allSettled([
+          queryClient.invalidateQueries({queryKey: queryKeys.tasks.earnings(owner)}),
+          queryClient.invalidateQueries({queryKey: queryKeys.snapshot.current(owner)}),
+          queryClient.invalidateQueries({queryKey: queryKeys.account.current(owner), refetchType: "active"}),
+        ]);
+      } else {
+        setMessage(t(fresh.isError ? "common.service_temporarily_unavailable" : "tasks.status_pending_check"));
+      }
+    } catch {
+      if (currentOwner.current === owner) setMessage(t("common.service_temporarily_unavailable"));
+    } finally {
+      if (membershipInFlight.current === key) membershipInFlight.current = null;
+      if (currentOwner.current === owner) setBusyCode(null);
+    }
+  }
+
   completeMembershipReturn.current = (taskId, ticket) => {
-    const item = catalog.find(candidate => candidate.id === taskId &&
-      candidate.kind === (ticket ? "visit" : "join_channel"));
+    const item = catalog.find(candidate => candidate.id === taskId);
     if (!item || !publicTaskTemplate(item) || !taskVisibleForLanguage(item, audienceLanguage) ||
       !canUse(item, statesByTaskId.get(item.id))) return;
-    void claim(item, ticket);
+    if (isPartnerTask(item)) { void refreshPartnerConfirmation(item); return; }
+    if (item.kind === (ticket ? "visit" : "join_channel")) void claim(item, ticket);
   };
 
   const executeTask = async (item: TaskCatalogItem, state: MyTaskItem | undefined): Promise<void> => {
@@ -324,6 +361,49 @@ export default function TasksPage(props: { snap: SyncSnapshot | null }) {
       }
       return;
     }
+    if (isPartnerTask(item)) {
+      if (!canUse(item, state) || membershipInFlight.current !== null || visitOpening.current !== null) return;
+      const owner = globalId;
+      const key = `${owner}:${item.id}`;
+      visitOpening.current = key;
+      setBusyCode(item.code);
+      setMessage(null);
+      hapticMedium(ctx.settings.haptics_enabled);
+      const telegram = getTelegramWebApp();
+      // Browser popup permission belongs to the original user gesture.
+      const browserWindow = telegram?.initData ? null : window.open("about:blank", "_blank");
+      if (browserWindow) browserWindow.opener = null;
+      try {
+        const started = await startPartnerTask(item.id);
+        if (currentOwner.current !== owner || customization.mutationBlocked) { browserWindow?.close(); return; }
+        const url = partnerLaunchTarget(targetOf(item), started.launch_url, String(item.kind));
+        membershipReturn.current.arm(owner, item.id);
+        if (browserWindow) { browserWindow.location.href = url.toString(); membershipReturn.current.depart(); }
+        else if (telegram?.initData && membershipTargetUrl(url.toString()) && telegram.openTelegramLink) {
+          telegram.openTelegramLink(url.toString());
+        } else if (telegram?.initData && telegram.openLink) {
+          telegram.openLink(url.toString());
+        } else {
+          throw new Error("PARTNER_OPEN_UNAVAILABLE");
+        }
+      } catch (error) {
+        browserWindow?.close();
+        membershipReturn.current.clear();
+        if (currentOwner.current !== owner) return;
+        const payload = (error as {payload?: {details?: {reason?: string}}} | null)?.payload;
+        if (payload?.details?.reason === "partner_already_completed") {
+          markMembershipCompleted(owner, item.id);
+          setMessage(t("tasks.telegram_completed"));
+          await refreshTaskState();
+        } else {
+          setMessage(t("common.service_temporarily_unavailable"));
+        }
+      } finally {
+        if (visitOpening.current === key) visitOpening.current = null;
+        if (currentOwner.current === owner) setBusyCode(null);
+      }
+      return;
+    }
     if (state?.can_claim) {
       await claim(item);
       return;
@@ -344,24 +424,29 @@ export default function TasksPage(props: { snap: SyncSnapshot | null }) {
 
   const watchAd = async (item: TaskCatalogItem): Promise<void> => {
     if (!globalId || customization.mutationBlocked) return;
+    const owner = globalId;
+    const run = adRun.current.start(owner, item.code);
+    if (!run) return;
     setAdOpen(false);
     setMessage(null);
     hapticMedium(ctx.settings.haptics_enabled);
     setBusyCode(item.code);
     try {
       const result = await AdManager.runRewardedAd({ taskCode: item.code, appLanguage: lang });
+      if (!adRun.current.isCurrent(run, currentOwner.current)) return;
       if (result.session.rewarded) {
         const next = readAdDailyLimits(globalId);
         next.delete(item.code);
         writeAdDailyLimits(globalId, next);
         setDailyLimits({ owner: globalId, day: utcAdDay(), codes: next });
         await refreshTaskState();
-        hapticSuccess(ctx.settings.haptics_enabled);
+        if (adRun.current.isCurrent(run, currentOwner.current)) hapticSuccess(ctx.settings.haptics_enabled);
       } else {
         // No reward is announced until the server has actually credited it.
         await refreshTaskState();
       }
     } catch (error: unknown) {
+      if (!adRun.current.isCurrent(run, currentOwner.current)) return;
       const code = adManagerErrorCode(error);
       if (code === "USER_SKIPPED") {
         setAdOpen(false);
@@ -375,6 +460,7 @@ export default function TasksPage(props: { snap: SyncSnapshot | null }) {
         setDailyLimits({ owner: globalId, day: utcAdDay(), codes: next });
         await refreshTaskState();
       }
+      if (!adRun.current.isCurrent(run, currentOwner.current)) return;
       const key = code === "PROVIDER_SESSION_EXPIRED" || code === "SESSION_EXPIRED"
         ? "common.session_expired"
         : code === "PROVIDER_COOLDOWN" || code === "NO_FILL"
@@ -387,7 +473,8 @@ export default function TasksPage(props: { snap: SyncSnapshot | null }) {
       setMessage(text);
       setAdOpen(true);
     } finally {
-      setBusyCode(null);
+      adRun.current.finish(run);
+      if (currentOwner.current === owner) setBusyCode(null);
     }
   };
 

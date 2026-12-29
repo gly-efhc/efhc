@@ -104,6 +104,18 @@ async def main():
         assert (await client.get("/api/tasks/visit/redirect")).status_code == 401
         assert (await client.post("/api/tasks/visit/open", data={"ticket":"forged"})).status_code == 401
         assert (await client.post("/api/tasks/claim", json={"task_id":"6","website_ticket":"forged"})).status_code == 401
+        # Partner callback is the only public partner route; malformed proof never touches DB or echoes input.
+        callback = "/api/tasks/partner/callback"
+        bad = await client.post(callback, json={"attempt":"sensitive-invalid-attempt", "signature":"sensitive-invalid-signature"})
+        assert bad.status_code == 400 and "sensitive-invalid" not in bad.text, bad.text
+        oversized = await client.post(callback, content=b"x"*4097, headers={"content-type":"application/json"})
+        assert oversized.status_code == 400, oversized.text
+        assert (await client.get(callback)).status_code == 401
+        assert (await client.post("/api/tasks/partner/start", json={"task_id":"6"})).status_code == 401
+        assert callback in paths and "/api/tasks/partner/start" in paths
+        schema = paths[callback]["post"]["requestBody"]["content"]["application/json"]["schema"]
+        assert set(schema["required"]) == {"attempt","partner_id","event","timestamp","signature"}
+        assert schema["additionalProperties"] is False
         endpoint = "/api/admin/logs/export-download"
         wrong = await client.get(endpoint, params={"download_token": "Z" * 43})
         assert wrong.status_code == 404, wrong.text

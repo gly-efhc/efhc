@@ -584,6 +584,12 @@ async def test_website_redirect_attempt_is_one_time_and_not_website_view(
         "bonus_efhc":"0.02000000", "limit_per_user":1, "is_active":True, "meta":meta,
     })
     task_id = int(task["id"])
+    from app.identity.task_visit_attempt import WebsiteVisitActivationError
+
+    bad_meta = {**meta, "automatic": {**meta["automatic"], "target_url": "ftp://example.org"}}
+    with pytest.raises(WebsiteVisitActivationError):
+        await admin_update_task(db_session, task_id, {"meta": bad_meta})
+    await db_session.rollback()
 
     async def ticket_for(auth=context):
         rows, _ = await list_user_tasks(db_session, global_id=auth.global_id.value,
@@ -703,3 +709,170 @@ async def test_task_earnings_include_legacy_paid_rewards_once(db_session: AsyncS
     await reward(gid, "task_bonus", "0.05", "legacy-earnings-fixture")
     await reward(gid, "task_bonus:verified_visit_fixture", "0.02", "canonical-earnings-fixture")
     assert await get_task_bonus_earned_total(db_session, global_id=gid) == Decimal("0.07000000")
+
+
+@pytest.mark.parametrize("kind,target,event,parameter", [
+    ("partner_webapp", "https://example.org/app?language=ru", "open_webapp", "efhc_attempt"),
+    ("partner_bot", "https://t.me/example_fixture_bot", "start_bot", "start"),
+])
+@pytest.mark.asyncio
+async def test_signed_partner_task_routes_credit_only_verified_single_attempt(
+    db_session: AsyncSession, integration_session_factory, kind, target, event, parameter,
+) -> None:
+    import json
+    from datetime import timedelta
+    from urllib.parse import parse_qs, urlsplit
+
+    from app.identity.auth_runtime_services import AuthSessionService
+    from app.identity.nonfinancial_owner import NonFinancialReadOwner
+    from app.identity.partner_task_attempt import PartnerTaskActivationError, partner_signature_message
+    from app.identity.types import GlobalId
+    from app.lib.time import utcnow
+    from app.routes.tasks_routes import post_partner_task_callback, post_partner_task_start
+    from app.schemas.tasks_api_schemas import PartnerTaskStartIn
+    from app.services.tasks_service import list_tasks_catalog, moderate_submission_and_pay
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+    from fastapi import Request, Response
+
+    tg_base = 916447001 if kind == "partner_webapp" else 916447011
+    gid = await _seed_owner(db_session, tg_id=tg_base, total_kwh="0")
+    foreign_gid = await _seed_owner(db_session, tg_id=tg_base+1, total_kwh="0")
+    await db_session.commit()
+    private_key = Ed25519PrivateKey.generate()
+    forged_key = Ed25519PrivateKey.generate()
+    public_key = private_key.public_key().public_bytes_raw().hex()
+    config = {"template":{"id":kind}, "automatic":{"target_url":target, "action":event,
+              "platform":"telegram" if kind == "partner_bot" else "web"}}
+    payload = {"code":f"partner_fixture_{kind}", "title":"Partner fixture", "kind":kind,
+               "bonus_efhc":"0.02000000", "limit_per_user":1, "is_active":True, "meta":config}
+    with pytest.raises(PartnerTaskActivationError):
+        await admin_create_task(db_session, payload)
+    await db_session.rollback()
+    draft = await admin_create_task(db_session, {**payload, "is_active":False})
+    task_id = int(draft["id"])
+    with pytest.raises(PartnerTaskActivationError):
+        await admin_update_task(db_session, task_id, {"is_active":True})
+    await db_session.rollback()
+    meta = {**config, "partner_proof":{"partner_id":"fixture_partner","ed25519_public_key":public_key}}
+    enabled = await admin_update_task(db_session, task_id, {"is_active":True, "meta":meta})
+    assert enabled and enabled["is_active"]
+    catalogue, _ = await list_tasks_catalog(db_session, after_id=task_id-1, limit=10)
+    visible = [row for row in catalogue if row["id"] == task_id]
+    assert len(visible) == 1 and "partner_proof" not in visible[0]["meta"]
+
+    sessions = AuthSessionService(integration_session_factory)
+    async def context_for(owner):
+        identity = (await db_session.execute(text(
+            "SELECT id FROM efhc_core.user_identities WHERE global_id=:gid"
+        ), {"gid":owner})).scalar_one()
+        await db_session.rollback()
+        issued = await sessions.issue(global_id=GlobalId(owner), identity_id=int(identity), ttl=timedelta(hours=1))
+        return await sessions.authenticate(issued.token)
+    context = await context_for(gid)
+    foreign = await context_for(foreign_gid)
+    async def start(owner=gid, ctx=context):
+        response = Response()
+        result = await post_partner_task_start(PartnerTaskStartIn(task_id=task_id), response, db_session,
+                                               NonFinancialReadOwner(owner, None), ctx)
+        assert response.headers["cache-control"] == "no-store"
+        return parse_qs(urlsplit(result.launch_url).query)[parameter][0]
+    async def callback(token, *, partner_id="fixture_partner", actual_event=event, key=private_key,
+                       timestamp=None, extra=None):
+        ts = int(utcnow().timestamp()) if timestamp is None else timestamp
+        signature = key.sign(partner_signature_message(token, partner_id, actual_event, ts)).hex()
+        payload = {"attempt":token,"partner_id":partner_id,"event":actual_event,"timestamp":ts,"signature":signature}
+        payload.update(extra or {})
+        data = json.dumps(payload).encode()
+        async def receive():
+            return {"type":"http.request","body":data,"more_body":False}
+        request = Request({"type":"http","method":"POST","path":"/api/tasks/partner/callback",
+                           "headers":[(b"content-type",b"application/json")]}, receive)
+        return await post_partner_task_callback(request, Response(), db_session)
+    async def denied(awaitable):
+        with pytest.raises(TasksError):
+            await awaitable
+        await db_session.rollback()
+
+    await denied(start(gid, foreign))
+    first = await start()
+    assert await get_task_bonus_earned_total(db_session, global_id=gid) == 0
+    await denied(claim_task_bonus(db_session, global_id=gid, task_id=task_id,
+                                  idempotency_key=f"task-claim:G{gid:010d}:{task_id}"))
+    await denied(callback(first, key=forged_key))
+    await denied(callback(first, partner_id="foreign_partner"))
+    await denied(callback(first, actual_event="start_bot" if event == "open_webapp" else "open_webapp"))
+    await denied(callback(first, timestamp=int(utcnow().timestamp())-3600))
+    await denied(callback(first, extra={"global_id":str(foreign_gid), "amount":"10"}))
+    sub_id = int(first.split("_",1)[0][1:])
+    with pytest.raises(ValueError, match="signed partner confirmation"):
+        await moderate_submission_and_pay(db_session, submission_id=sub_id, approve=True,
+                                          moderator_global_id=foreign_gid, idempotency_key="partner-bypass")
+    await db_session.rollback()
+    second = await start()
+    assert first != second
+    await denied(callback(first))  # one pending attempt; previous nonce revoked
+    await admin_update_task(db_session, task_id, {"is_active":False})
+    await denied(callback(second))
+    await admin_update_task(db_session, task_id, {"is_active":True, "bonus_efhc":"0.03000000"})
+    await denied(callback(second))  # same key but changed server-owned reward/config
+    third = await start()
+    stamp = int(utcnow().timestamp())
+    assert (await callback(third, timestamp=stamp)).detail == "ok"
+    assert (await callback(third, timestamp=stamp)).detail == "already_paid"
+    await denied(start())
+    assert await get_task_bonus_earned_total(db_session, global_id=gid) == Decimal("0.03000000")
+    assert await get_task_bonus_earned_total(db_session, global_id=foreign_gid) == 0
+    rows, _ = await list_user_tasks(db_session, global_id=gid, after_id=task_id-1, limit=10)
+    assert next(row for row in rows if row["task_id"] == task_id)["status"] == "claimed"
+    record = (await db_session.execute(text("""
+        SELECT t.performed_count, count(s.id), bool_and(s.paid), max(s.proof_text)
+        FROM efhc_core.tasks t JOIN efhc_core.task_submissions s ON s.task_id=t.id
+        WHERE t.id=:id AND s.global_id=:gid GROUP BY t.performed_count
+    """), {"id":task_id,"gid":gid})).one()
+    assert record[:3] == (1,1,True)
+    assert third not in record[3]
+
+
+@pytest.mark.asyncio
+async def test_ad_task_activation_uses_exact_assigned_connected_provider(
+    db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from app.contracts.ads_task_policy import AdTaskActivationError
+    from app.services.ads import ad_manager, config_service
+
+    gid = await _seed_owner(db_session, tg_id=916447020, total_kwh="0")
+    await db_session.commit()
+    ready = SimpleNamespace(enabled=True, miniapp_enabled=True,
+                            rewarded_enabled=True, is_configured=lambda: True)
+    load_provider = AsyncMock(return_value=ready)
+    monkeypatch.setattr(config_service, "load_provider_config", load_provider)
+    meta = {"template":{"id":"rewarded_ad"}, "ads":{"daily_limit":20}}
+    payload = {"code":"fixture_exact_ad", "title":"Ad fixture",
+               "kind":"watch_ad", "bonus_efhc":"0.01000000",
+               "limit_per_user":0, "is_active":True, "meta":meta}
+    with pytest.raises(AdTaskActivationError):
+        await admin_create_task(db_session, payload)
+    await db_session.rollback()
+    draft = await admin_create_task(db_session, {**payload, "is_active":False})
+    task_id = int(draft["id"])
+    with pytest.raises(AdTaskActivationError):
+        await admin_update_task(db_session, task_id, {"is_active":True})
+    await db_session.rollback()
+    valid = {**meta, "ads":{**meta["ads"], "primary_provider":"adsgram"}}
+    ready.enabled = False
+    with pytest.raises(AdTaskActivationError):
+        await admin_update_task(db_session, task_id, {"is_active":True, "meta":valid})
+    await db_session.rollback()
+    ready.enabled = True
+    task = await admin_update_task(db_session, task_id, {"is_active":True, "meta":valid})
+    assert task and task["is_active"]
+    load_provider.assert_awaited_with(db_session, "adsgram")
+    policy = await ad_manager._load_task_policy(db_session, payload["code"])
+    configs = [SimpleNamespace(code="adsgram"), SimpleNamespace(code="monetag")]
+    assert ad_manager._candidate_codes(configs, policy, test_mode=False) == ["adsgram"]
+    assert policy.daily_limit == 20 and policy.fallback_enabled is False
+    rows, _ = await list_user_tasks(db_session, global_id=gid, after_id=task_id-1, limit=10)
+    row = next(row for row in rows if row["task_id"] == task_id)
+    assert row["progress"]["ad_daily_limit"] == 20
+    assert row["progress"]["ad_daily_rewarded"] == 0
+    assert await get_task_bonus_earned_total(db_session, global_id=gid) == 0
