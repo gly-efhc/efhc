@@ -24,7 +24,7 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import (
 )
 
 PARTNER_KINDS = frozenset({"partner_webapp", "partner_bot"})
-PARTNER_PROOF_PREFIX = "partner_attempt_v1:"
+PARTNER_PROOF_PREFIX = "partner_attempt:"
 PARTNER_TTL = timedelta(minutes=15)
 _PARTNER_ID = re.compile(r"[A-Za-z0-9_-]{1,64}")
 _ATTEMPT = re.compile(r"a([1-9][0-9]{0,18})_([A-Za-z0-9_-]{43})")
@@ -190,7 +190,7 @@ def partner_signature_message(
     telegram_subject: str,
 ) -> bytes:
     return (
-        f"EFHC-PARTNER-V1\n{token}\n{partner_id}\n{event}\n"
+        f"EFHC-PARTNER-CALLBACK\n{token}\n{partner_id}\n{event}\n"
         f"{timestamp}\n{telegram_subject}"
     ).encode("ascii")
 
