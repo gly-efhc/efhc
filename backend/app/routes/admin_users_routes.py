@@ -19,7 +19,7 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime
-from typing import Any
+from typing import Annotated, Any
 
 from app.core.config_core import get_settings
 from app.core.sql_aliases_core import canon_schema
@@ -115,10 +115,11 @@ def _require_idempotency(idem: str | None) -> str:
 
 @router.get("/search", response_model=list[UserItem])
 async def admin_users_search(
-    q: str = Query("", max_length=64),
-    limit: int = Query(50, ge=1, le=100),
-    ctx=Depends(require_admin),
-    db: AsyncSession = Depends(get_db),
+    q: Annotated[str, Query(max_length=64)] = '',
+    limit: Annotated[int, Query(ge=1, le=100)] = 50,
+    *,
+    ctx: Annotated[Any, Depends(require_admin)],
+    db: Annotated[AsyncSession, Depends(get_db)],
 ) -> list[UserItem]:
     return await search_users(db, q=q, limit=limit)
 
@@ -129,9 +130,9 @@ async def admin_users_search(
     summary="Найти Global ID по любому связанному идентификатору",
 )
 async def admin_users_resolve_provider(
-    q: str = Query(..., min_length=1, max_length=512),
-    ctx=Depends(require_admin),
-    db: AsyncSession = Depends(get_db),
+    q: Annotated[str, Query(min_length=1, max_length=512)],
+    ctx: Annotated[Any, Depends(require_admin)],
+    db: Annotated[AsyncSession, Depends(get_db)],
 ) -> ProviderIdentityResolveOut:
     """Разрешить Global ID/username/provider subject/TON wallet в Global ID.
 
@@ -173,8 +174,8 @@ async def admin_users_resolve_provider(
 
 @router.post("/vip/check-all", response_model=VipNftBatchOut)
 async def admin_users_check_all_vip_nft(
-    ctx=Depends(require_admin_write),
-    db: AsyncSession = Depends(get_db),
+    ctx: Annotated[Any, Depends(require_admin_write)],
+    db: Annotated[AsyncSession, Depends(get_db)],
 ) -> VipNftBatchOut:
     """Проверить VIP/NFT для всех пользователей с подключёнными кошельками."""
 
@@ -188,8 +189,8 @@ async def admin_users_check_all_vip_nft(
 @router.get("/{global_id}", response_model=UserDetail)
 async def admin_users_get(
     global_id: ApiExternalGlobalId,
-    ctx=Depends(require_admin),
-    db: AsyncSession = Depends(get_db),
+    ctx: Annotated[Any, Depends(require_admin)],
+    db: Annotated[AsyncSession, Depends(get_db)],
 ) -> UserDetail:
     detail = await get_user_detail(db, global_id=global_id)
     if detail is None:
@@ -204,9 +205,10 @@ async def admin_users_get(
 )
 async def admin_users_history(
     global_id: ApiExternalGlobalId,
-    cursor: str | None = Query(None, max_length=2048),
-    ctx=Depends(require_admin),
-    db: AsyncSession = Depends(get_db),
+    cursor: Annotated[str | None, Query(max_length=2048)] = None,
+    *,
+    ctx: Annotated[Any, Depends(require_admin)],
+    db: Annotated[AsyncSession, Depends(get_db)],
 ) -> ProfileHistoryPageOut:
     """Читать тот же Unified History stream для выбранного Global ID."""
 
@@ -241,12 +243,13 @@ async def admin_users_history(
 )
 async def admin_users_activate_paid_panel(
     global_id: ApiExternalGlobalId,
-    idempotency_key: str | None = Header(
-        default=None,
-        alias="Idempotency-Key",
-    ),
-    ctx=Depends(require_admin_write),
-    db: AsyncSession = Depends(get_db),
+    idempotency_key: Annotated[
+        str | None,
+        Header(alias='Idempotency-Key'),
+    ] = None,
+    *,
+    ctx: Annotated[Any, Depends(require_admin_write)],
+    db: Annotated[AsyncSession, Depends(get_db)],
 ) -> None:
     """Активировать одну панель по обычной платной логике пользователя."""
 
@@ -271,8 +274,8 @@ async def admin_users_activate_paid_panel(
 @router.post("/{global_id}/vip/check", response_model=VipNftCheckOut)
 async def admin_users_check_vip_nft(
     global_id: ApiExternalGlobalId,
-    ctx=Depends(require_admin_write),
-    db: AsyncSession = Depends(get_db),
+    ctx: Annotated[Any, Depends(require_admin_write)],
+    db: Annotated[AsyncSession, Depends(get_db)],
 ) -> VipNftCheckOut:
     """Проверить фактическое владение VIP/Admin NFT прямо сейчас."""
 
@@ -288,12 +291,13 @@ async def admin_users_check_vip_nft(
 async def admin_users_set_vip(
     global_id: ApiExternalGlobalId,
     payload: _PatchVipIn,
-    idempotency_key: str | None = Header(
-        default=None,
-        alias="Idempotency-Key",
-    ),
-    ctx=Depends(require_admin_write),
-    db: AsyncSession = Depends(get_db),
+    idempotency_key: Annotated[
+        str | None,
+        Header(alias='Idempotency-Key'),
+    ] = None,
+    *,
+    ctx: Annotated[Any, Depends(require_admin_write)],
+    db: Annotated[AsyncSession, Depends(get_db)],
 ) -> UserDetail:
     """Compatibility route: ручной VIP заменён фактической NFT-проверкой.
 
@@ -316,12 +320,13 @@ async def admin_users_set_vip(
 async def admin_users_set_active(
     global_id: ApiExternalGlobalId,
     payload: _PatchActiveIn,
-    idempotency_key: str | None = Header(
-        default=None,
-        alias="Idempotency-Key",
-    ),
-    ctx=Depends(require_admin_write),
-    db: AsyncSession = Depends(get_db),
+    idempotency_key: Annotated[
+        str | None,
+        Header(alias='Idempotency-Key'),
+    ] = None,
+    *,
+    ctx: Annotated[Any, Depends(require_admin_write)],
+    db: Annotated[AsyncSession, Depends(get_db)],
 ) -> UserDetail:
     idem = _require_idempotency(idempotency_key)
     is_active = bool(payload.is_active)
@@ -335,12 +340,13 @@ async def admin_users_set_active(
 @router.post("/{global_id}/wallet/reset", status_code=204)
 async def admin_users_reset_wallet(
     global_id: ApiExternalGlobalId,
-    idempotency_key: str | None = Header(
-        default=None,
-        alias="Idempotency-Key",
-    ),
-    ctx=Depends(require_admin_write),
-    db: AsyncSession = Depends(get_db),
+    idempotency_key: Annotated[
+        str | None,
+        Header(alias='Idempotency-Key'),
+    ] = None,
+    *,
+    ctx: Annotated[Any, Depends(require_admin_write)],
+    db: Annotated[AsyncSession, Depends(get_db)],
 ) -> None:
     idem = _require_idempotency(idempotency_key)
 

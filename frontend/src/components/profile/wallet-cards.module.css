@@ -67,7 +67,7 @@
   white-space: nowrap;
 }
 :global(#profilePage) .boundCards :global(.efhc-wallet-entry) .actionButton:not(:disabled) {
-  border-color: rgba(var(--efhc-ct-accent-rgb, 148, 163, 184), .68) !important;
+  border-color: rgba(var(--efhc-ct-accent-rgb, 148, 163, 184), var(--efhc-ordinary-active-edge)) !important;
 }
 :global(#profilePage) .boundCards .actionButton:focus-visible {
   outline: 2px solid var(--efhc-ct-accent);

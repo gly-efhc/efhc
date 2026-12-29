@@ -47,6 +47,8 @@ class ClaimIn(BaseModel):
         description="ID задания для получения бонуса",
     )
 
+    website_ticket: str | None = Field(default=None, min_length=1, max_length=2048)
+
 
 class ClaimOut(BaseModel):
     ok: bool

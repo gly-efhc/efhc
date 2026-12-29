@@ -15,7 +15,7 @@ import hashlib
 import json
 from datetime import UTC, datetime
 from decimal import ROUND_DOWN, Decimal
-from typing import Any
+from typing import Annotated, Any
 
 from app.core.config_core import get_settings
 from app.core.logging_core import get_logger
@@ -108,14 +108,18 @@ router = APIRouter(prefix="/exchange", tags=["exchange"])
 )
 async def preview(
     request: Request,
-    db: AsyncSession = Depends(get_db),
-    fresh: bool = Query(
-        True,
-        description=(
-            "Идемпотентно догнать генерацию перед предпросмотром"
+    db: Annotated[AsyncSession, Depends(get_db)],
+    fresh: Annotated[
+        bool,
+        Query(
+            description='Идемпотентно догнать генерацию перед предпросмотром',
         ),
-    ),
-    owner: FinancialReadOwner = Depends(get_financial_read_owner),
+    ] = True,
+    *,
+    owner: Annotated[
+        FinancialReadOwner,
+        Depends(get_financial_read_owner),
+    ],
 ) -> Response:
     if fresh:
         try:
@@ -170,10 +174,13 @@ async def preview(
     summary="Обменять kWh→EFHCm (1:1). Idempotency-Key обязателен",
 )
 async def convert(
-    body: ExchangeConvertIn = Body(...),
-    db: AsyncSession = Depends(get_db),
-    idk_digest: str = Depends(require_idempotency_key),
-    owner: FinancialReadOwner = Depends(get_financial_read_owner),
+    body: Annotated[ExchangeConvertIn, Body()],
+    db: Annotated[AsyncSession, Depends(get_db)],
+    idk_digest: Annotated[str, Depends(require_idempotency_key)],
+    owner: Annotated[
+        FinancialReadOwner,
+        Depends(get_financial_read_owner),
+    ],
 ) -> ExchangeConvertOut:
     amount_kwh = d8(body.amount_kwh) if body.amount_kwh else None
     key = await choose_idempotency_key_with_history(
@@ -225,18 +232,23 @@ async def convert(
     summary="История обменов пользователя (keyset pagination)",
 )
 async def history(
-    db: AsyncSession = Depends(get_db),
-    owner: FinancialReadOwner = Depends(get_financial_read_owner),
-    cursor: str | None = Query(
-        None,
-        description="Курсор продолжения (из прошлого ответа)",
-    ),
-    limit: int = Query(
-        50,
-        ge=1,
-        le=200,
-        description="Сколько записей вернуть (1..200)",
-    ),
+    db: Annotated[AsyncSession, Depends(get_db)],
+    owner: Annotated[
+        FinancialReadOwner,
+        Depends(get_financial_read_owner),
+    ],
+    cursor: Annotated[
+        str | None,
+        Query(description='Курсор продолжения (из прошлого ответа)'),
+    ] = None,
+    limit: Annotated[
+        int,
+        Query(
+            ge=1,
+            le=200,
+            description='Сколько записей вернуть (1..200)',
+        ),
+    ] = 50,
 ) -> ExchangeHistoryOut:
     ts_lt: int | None = None
     id_lt: int | None = None

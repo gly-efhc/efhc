@@ -28,6 +28,7 @@ export function adminUiError(
 ): UiError {
   // These reasons are emitted only by the authenticated Telegram task activation.
   const payload = (error as { payload?: { error?: string; details?: { reason?: string } } } | null)?.payload;
+  if (payload?.error === "website_visit_activation") return {kind: "validation", i18nKey: "", fallbackText: "Укажите корректный HTTP(S) адрес для однократного перехода на сайт.", retryable: true, severity: "inline"};
   const telegramReason = payload?.error === "telegram_task_activation" ? payload.details?.reason : null;
   const telegramFailure = telegramReason ? ({
     telegram_bot_not_admin: "Назначьте бота администратором Telegram-группы или канала, затем включите задание.",

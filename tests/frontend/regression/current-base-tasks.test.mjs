@@ -113,3 +113,31 @@ test("A Telegram membership return consumes only one request after departure, ne
   assert.match(page,/membershipReturn\.current\.take\(currentOwner\.current, foreground\)/);
   assert.match(page,/confirmedMembership\.taskIds\.has\(item\.id\)/);
 });
+
+test("A one-time website redirect uses only the issued opaque ticket, consumed on one returned focus", () => {
+  const api=runTestCommonJs(compileTestSource(readFileSync(new URL("src/lib/tasks/telegramMembershipReturn.ts",root),"utf8")), {URL});
+  const now=Date.parse("2026-12-29T09:00:00Z"), ticket="signed.valid.attempt";
+  assert.equal(api.readWebsiteVisitAttempt({website_visit:{ticket,expires_at:"2026-12-29T09:15:00Z"}},now),ticket);
+  assert.equal(api.readWebsiteVisitAttempt({website_visit:{ticket,expires_at:"2026-12-29T08:59:00Z"}},now),null);
+  assert.equal(api.readWebsiteVisitAttempt({website_visit:{ticket:"https://attacker.example",expires_at:"2026-12-29T09:15:00Z"}},now),null);
+  const url=new URL(api.websiteVisitOpenUrl("https://backend.example",ticket));
+  assert.equal(url.origin,"https://backend.example");
+  assert.equal(url.pathname,"/api/tasks/visit/open");
+  assert.equal(url.search,"");
+  assert.equal(url.hash,"#"+ticket);
+  const flow=api.createMembershipReturn();
+  flow.arm("owner","visit",ticket);
+  assert.equal(flow.take("owner",true),null);
+  flow.depart();
+  assert.equal(flow.take("owner",true).ticket,ticket);
+  assert.equal(flow.take("owner",true),null);
+  flow.arm("owner","visit",ticket);
+  assert.equal(flow.takeExplicit("foreign","visit"),null);
+  assert.equal(flow.takeExplicit("owner","visit").ticket,ticket);
+  assert.equal(flow.takeExplicit("owner","visit"),null);
+  const page=readFileSync(new URL("src/pages/tasks.tsx",root),"utf8");
+  assert.match(page,/membershipReturn\.current\.arm\(owner, item\.id, ticket\)/);
+  assert.match(page,/websiteVisitOpenUrl\(origin, ticket\)/);
+  assert.match(page,/void claim\(item, ticket\)/);
+  assert.match(page,/confirmedMembership\.taskIds\.has\(item\.id\)/);
+});

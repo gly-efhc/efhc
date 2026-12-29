@@ -1,5 +1,5 @@
 """Operator-only DEMO control plane; does not create or migrate tables."""
-from __future__ import annotations
+# Eager annotations bind the per-controller DB dependency in _register.
 
 import hashlib
 import secrets
@@ -89,8 +89,10 @@ class DemoRoutes:
 
         @router.post("/visual-access")
         async def visual_access(
-            body: VisualAccessRequest, request: Request, response: Response,
-            db: AsyncSession = Depends(get_db),
+            body: VisualAccessRequest,
+            request: Request,
+            response: Response,
+            db: Annotated[AsyncSession, Depends(get_db)],
         ):
             """Temporary visual-only session: never an Admin principal."""
             ip = request.client.host if request.client else "unknown"
@@ -140,8 +142,12 @@ class DemoRoutes:
             return result
 
         @router.post("/login")
-        async def login(body: LoginRequest, request: Request, response: Response,
-                        db: AsyncSession = Depends(get_db)):
+        async def login(
+            body: LoginRequest,
+            request: Request,
+            response: Response,
+            db: Annotated[AsyncSession, Depends(get_db)],
+        ):
             ip = request.client.host if request.client else "unknown"
             attempts = self._failures.setdefault(ip, deque())
             now = time.monotonic()
@@ -187,8 +193,10 @@ class DemoRoutes:
 
         @router.post("/guest")
         async def guest(
-            request: Request, body: GuestLeaseRequest | None = None,
-            db: AsyncSession = Depends(get_db),
+            request: Request,
+            body: GuestLeaseRequest | None = None,
+            *,
+            db: Annotated[AsyncSession, Depends(get_db)],
         ):
             """Issue an isolated 48-hour Genesis TEST guest lease, not ID 1000."""
             if not self.config.genesis_mode:
@@ -245,8 +253,12 @@ class DemoRoutes:
                     "mode": "neon-test", "expires_at_epoch": int(s.expires_at)}
 
         @router.post("/select-global-id")
-        async def select_global_id(body: SelectGlobalIdRequest, request: Request,
-                                   response: Response, db: AsyncSession = Depends(get_db)):
+        async def select_global_id(
+            body: SelectGlobalIdRequest,
+            request: Request,
+            response: Response,
+            db: Annotated[AsyncSession, Depends(get_db)],
+        ):
             old = self._current_session(request)
             if old.scope != "operator":
                 raise HTTPException(status_code=403, detail="DEMO_OPERATOR_REQUIRED")
@@ -266,9 +278,11 @@ class DemoRoutes:
 
         @router.post("/logout")
         async def logout(
-            request: Request, response: Response,
+            request: Request,
+            response: Response,
             body: GuestLeaseRequest | None = None,
-            db: AsyncSession = Depends(get_db),
+            *,
+            db: Annotated[AsyncSession, Depends(get_db)],
         ):
             s = self._current_session(request)
             self._require_csrf(request, s)
@@ -292,7 +306,10 @@ class DemoRoutes:
             return {"ok": True}
 
         @router.get("/schema")
-        async def schema(request: Request, db: AsyncSession = Depends(get_db)):
+        async def schema(
+            request: Request,
+            db: Annotated[AsyncSession, Depends(get_db)],
+        ):
             self._current_session(request)
             return await inspect_schema(db, require_demo_views=not self.config.genesis_mode)
 
@@ -307,7 +324,9 @@ class DemoRoutes:
             return {"ok": True, "count": len(items), "routes": items}
 
         @router.get("/health")
-        async def health(db: AsyncSession = Depends(get_db)):
+        async def health(
+            db: Annotated[AsyncSession, Depends(get_db)],
+        ):
             from sqlalchemy import text
             from sqlalchemy.exc import SQLAlchemyError
             try:
@@ -317,7 +336,10 @@ class DemoRoutes:
             return {"ok": ok, "mode": "neon-test", "database": "connected" if ok else "unavailable"}
 
         @router.get("/bank-snapshot")
-        async def bank_snapshot(request: Request, db: AsyncSession = Depends(get_db)):
+        async def bank_snapshot(
+            request: Request,
+            db: Annotated[AsyncSession, Depends(get_db)],
+        ):
             self._current_session(request)
             from app.services.bank_metrics_snapshot_service import (
                 refresh_bank_metrics_snapshot, snapshot_to_facts,
@@ -334,9 +356,14 @@ class DemoRoutes:
 
         @router.post("/guest-topup")
         async def guest_topup(
-            body: DemoTopUpRequest, request: Request,
-            idem_key: Annotated[str | None, Header(alias="Idempotency-Key")] = None,
-            db: AsyncSession = Depends(get_db),
+            body: DemoTopUpRequest,
+            request: Request,
+            idem_key: Annotated[
+                str | None,
+                Header(alias='Idempotency-Key'),
+            ] = None,
+            *,
+            db: Annotated[AsyncSession, Depends(get_db)],
         ):
             """Owner-initiated, BANK-backed TEST credit (no actual deposit)."""
             s=self._current_session(request)
@@ -395,9 +422,16 @@ class DemoRoutes:
             }
 
         @router.post("/topup")
-        async def topup(body: DemoTopUpRequest, request: Request,
-                        idem_key: Annotated[str | None, Header(alias="Idempotency-Key")] = None,
-                        db: AsyncSession = Depends(get_db)):
+        async def topup(
+            body: DemoTopUpRequest,
+            request: Request,
+            idem_key: Annotated[
+                str | None,
+                Header(alias='Idempotency-Key'),
+            ] = None,
+            *,
+            db: Annotated[AsyncSession, Depends(get_db)],
+        ):
             """Test bank transfer through exact production ledger, never a fake chain receipt."""
             s = self._current_session(request)
             if s.scope not in {"operator", "preview"}:

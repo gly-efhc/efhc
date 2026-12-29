@@ -9,11 +9,7 @@
 /* Reset only account copy surfaces, not the card frames or buttons. */
 :global(#profilePage) .panelTitle,
 :global(#profilePage) .providerCopy,
-:global(#profilePage) .providerCopy > :is(div, p) {
-  background: none !important;
-  box-shadow: none !important;
-}
-
+:global(#profilePage) .providerCopy > :is(div, p),
 :global(#profilePage) .panelTitle::before,
 :global(#profilePage) .panelTitle::after,
 :global(#profilePage) .providerCopy::before,

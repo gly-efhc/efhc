@@ -7,13 +7,18 @@ from __future__ import annotations
 
 from contextlib import contextmanager
 from types import SimpleNamespace
+from typing import Annotated
 from unittest.mock import AsyncMock, patch
 
 import pytest
 from fastapi import Depends, FastAPI
 from httpx import ASGITransport, AsyncClient
 
-from app.deps import require_admin_or_nft_or_key, require_admin_write
+from app.deps import (
+    VerifiedAdminPrincipal,
+    require_admin_or_nft_or_key,
+    require_admin_write,
+)
 from app.services.admin.admin_rbac import RBAC, AdminRole, AdminAuthError
 from demo_backend.config import DemoConfig, DemoConfigurationError, parse_test_admin_ids
 from demo_backend.env_admin import authorized_test_admin, install_admin_role_compatibility
@@ -74,11 +79,19 @@ async def test_full_test_admin_access_requires_exact_server_attested_owner():
     install_preview_admin(app, sessions, cfg)
 
     @app.get("/api/admin/access")
-    async def admin_read(auth=Depends(require_admin_or_nft_or_key)):
+    async def admin_read(
+        auth: Annotated[
+            VerifiedAdminPrincipal, Depends(require_admin_or_nft_or_key)
+        ],
+    ):
         return {"gid": auth.global_id, "role": auth.role}
 
     @app.post("/api/admin/write")
-    async def admin_write(auth=Depends(require_admin_write)):
+    async def admin_write(
+        auth: Annotated[
+            VerifiedAdminPrincipal, Depends(require_admin_write)
+        ],
+    ):
         return {"gid": auth.global_id, "role": auth.role}
 
     def headers(session):
@@ -157,7 +170,11 @@ async def test_native_admin_route_requires_live_attested_context():
     app.dependency_overrides[fastapi_db_dependency] = fake_db
     install_preview_admin(app, sessions, cfg)
     @app.get("/api/admin/access")
-    async def admin_read(auth=Depends(require_admin_or_nft_or_key)):
+    async def admin_read(
+        auth: Annotated[
+            VerifiedAdminPrincipal, Depends(require_admin_or_nft_or_key)
+        ],
+    ):
         return {"gid": auth.global_id, "role": auth.role}
     context = SimpleNamespace(
         global_id=SimpleNamespace(value=16001), provider=SimpleNamespace(value="telegram"),

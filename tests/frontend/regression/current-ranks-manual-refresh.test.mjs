@@ -8,11 +8,13 @@ const source = path => readFileSync(new URL("../../../frontend/src/" + path, imp
 const baseKey = ["ranks", owner, "my-plus-top"];
 const topKey = ["ranks", owner, "top"];
 const otherKey = ["panels", owner, "list", "active"];
+const otherData = {pages:[{items:[],next_cursor:null,server_now_utc:"2026-12-27T14:00:00Z"}],pageParams:[null]};
 const storageKey = path => /const KEY = "([^"]+)"/.exec(source(path))?.[1];
 const keys = { cache: storageKey("lib/userDataCache.ts"), setting: storageKey("lib/settings.ts") + ":" + owner };
 assert.ok(keys.cache && storageKey("lib/settings.ts"));
-const fresh = { snapshot_at: "2026-12-27T15:00:00Z", me: {rank_pos: 4}, top: [], next_cursor: "new-cursor" };
-const old = {snapshot_at: "2026-12-27T14:00:00Z", me: {rank_pos: 9}, top: [], next_cursor: "old-cursor"};
+const rankMe = rank_pos => ({global_id: owner, rank_pos, total_generated_kwh: "0.00000000", is_vip: false});
+const fresh = { snapshot_at: "2026-12-27T15:00:00Z", me: rankMe(4), top: [], next_cursor: "new-cursor" };
+const old = {snapshot_at: "2026-12-27T14:00:00Z", me: rankMe(9), top: [], next_cursor: "old-cursor"};
 const oldPages = {pages:[{snapshot_at:old.snapshot_at,items:[],next_cursor:null}],pageParams:["old-cursor"]};
 const plain = value => JSON.parse(JSON.stringify(value));
 
@@ -25,7 +27,7 @@ async function fixture() {
   const runtime = sourceRuntime({storage,session,overrides:{
     "@tanstack/react-query": {...rq,useQueryClient:()=>client},
     "../auth/AuthSessionProvider": {useAuthOwnerGlobalId:()=>owner},
-    "../services/ranks.service": {getMyRankWithTop:async()=>{requests++;if(failed)throw Error("read failed");return fresh;}},
+    "../services/ranks.service": {...sourceRuntime().load("services/ranks.service.ts"),getMyRankWithTop:async()=>{requests++;if(failed)throw Error("read failed");return fresh;}},
   }});
   client = new rq.QueryClient({defaultOptions:{queries:{retry:false,staleTime:300_000}}});
   const cache=runtime.load("lib/userDataCache.ts");
@@ -33,7 +35,7 @@ async function fixture() {
   cache.activateUserCache(client,owner,false);
   client.setQueryData(baseKey,old);
   client.setQueryData(topKey,oldPages);
-  client.setQueryData(otherKey,{panels:12});
+  client.setQueryData(otherKey,otherData);
   const refresh=runtime.load("queries/useRanks.ts").useRefreshRanks(owner);
   return {client,refresh,storage,session,requests:()=>requests,fail:()=>{failed=true;}};
 }
@@ -72,7 +74,7 @@ test("refresh preserves other owner data and preferences and refreshes the selec
     assert.equal(contexts,0);
     await f.refresh(async()=>{contexts++;});
     assert.equal(contexts,1);
-    assert.deepEqual(plain(f.client.getQueryData(otherKey)),{panels:12});
+    assert.deepEqual(plain(f.client.getQueryData(otherKey)),otherData);
     assert.equal(f.storage.get(keys.setting),JSON.stringify({color_theme_id:"CT-08",interface_variants:{KG:"KG-04"}}));
     assert.equal(JSON.parse(f.storage.get(keys.cache+":"+owner)).entries.some(e=>JSON.stringify(e.key)===JSON.stringify(otherKey)),true);
   } finally { f.client.clear(); }

@@ -52,14 +52,14 @@ test("PNL list and tab/owner-specific cards survive offline reload without retai
   const c = query.createEfhcQueryClient();
   query.activateUserDataOwner(c, owner, false);
   const key = ["panels", owner, "list", "active", "oldest"];
-  const data = { pages:[{server_now_utc: now, items:[{...basePanel,id:1}], next_cursor:null}], pageParams:[null] };
+  const data = { pages:[{server_now_utc: now, items:[{...basePanel,id:"1"}], next_cursor:null}], pageParams:[null] };
   c.setQueryData(key, data);
   assert.equal(JSON.stringify(c.getQueryData(key)),JSON.stringify(data));
   const reload = sourceRuntime({storage:disk});
   const q2 = reload.load("lib/queryClient.ts");
   const restored = q2.createEfhcQueryClient();
   q2.activateUserDataOwner(restored, owner, false);
-  assert.equal(JSON.stringify(restored.getQueryData(key)), JSON.stringify(data));
+  assert.deepEqual(JSON.parse(JSON.stringify(restored.getQueryData(key))), data);
   q2.activateUserDataOwner(restored, "0000000077", false);
   assert.equal(restored.getQueryData(key), undefined);
   assert.equal([...disk.values()].join("").includes("ACCESS_TOKEN_SECRET"), false);

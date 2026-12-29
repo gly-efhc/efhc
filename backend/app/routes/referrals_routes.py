@@ -5,7 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 from datetime import UTC
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
 from app.deps import d8, get_db
 from app.identity.auth_context import AuthContext
@@ -220,11 +220,13 @@ async def _page_response(
 @router.get("/stats/me", response_model=ReferralsStatsOut)
 async def get_my_referrals_stats(
     response: Response,
-    if_none_match: str | None = Header(None),
-    db: AsyncSession = Depends(get_db),
-    owner: NonFinancialReadOwner = Depends(
-        get_nonfinancial_read_owner
-    ),
+    if_none_match: Annotated[str | None, Header()] = None,
+    *,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    owner: Annotated[
+        NonFinancialReadOwner,
+        Depends(get_nonfinancial_read_owner),
+    ],
 ) -> ReferralsStatsOut | Response:
     return await _stats_response(
         owner=owner,
@@ -236,11 +238,13 @@ async def get_my_referrals_stats(
 
 @router.get("/counters/me", response_model=ReferralCountersOut)
 async def get_my_referral_counters(
-    if_none_match: str | None = Header(None),
-    db: AsyncSession = Depends(get_db),
-    owner: NonFinancialReadOwner = Depends(
-        get_nonfinancial_read_owner
-    ),
+    if_none_match: Annotated[str | None, Header()] = None,
+    *,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    owner: Annotated[
+        NonFinancialReadOwner,
+        Depends(get_nonfinancial_read_owner),
+    ],
 ) -> Response:
     return await _counters_response(
         owner=owner,
@@ -254,11 +258,13 @@ async def get_my_referrals_active(
     response: Response,
     limit: int = 100,
     cursor: str | None = None,
-    if_none_match: str | None = Header(None),
-    db: AsyncSession = Depends(get_db),
-    owner: NonFinancialReadOwner = Depends(
-        get_nonfinancial_read_owner
-    ),
+    if_none_match: Annotated[str | None, Header()] = None,
+    *,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    owner: Annotated[
+        NonFinancialReadOwner,
+        Depends(get_nonfinancial_read_owner),
+    ],
 ) -> ReferralsPageOut | Response:
     return await _page_response(
         owner=owner,
@@ -276,11 +282,13 @@ async def get_my_referrals_inactive(
     response: Response,
     limit: int = 100,
     cursor: str | None = None,
-    if_none_match: str | None = Header(None),
-    db: AsyncSession = Depends(get_db),
-    owner: NonFinancialReadOwner = Depends(
-        get_nonfinancial_read_owner
-    ),
+    if_none_match: Annotated[str | None, Header()] = None,
+    *,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    owner: Annotated[
+        NonFinancialReadOwner,
+        Depends(get_nonfinancial_read_owner),
+    ],
 ) -> ReferralsPageOut | Response:
     return await _page_response(
         owner=owner,
@@ -302,8 +310,8 @@ class ReferralEntryIn(BaseModel):
 @router.post("/entry", status_code=status.HTTP_204_NO_CONTENT)
 async def consume_verified_referral_entry(
     body: ReferralEntryIn,
-    context: AuthContext = Depends(require_auth_context),
-    db: AsyncSession = Depends(get_db),
+    context: Annotated[AuthContext, Depends(require_auth_context)],
+    db: Annotated[AsyncSession, Depends(get_db)],
 ) -> Response:
     # Never accept an invitee identifier from the request or a demo identity.
     if context.provider is AuthProvider.MOCK or context.session_id is None:

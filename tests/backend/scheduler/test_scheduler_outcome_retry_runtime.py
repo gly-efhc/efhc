@@ -1,5 +1,6 @@
 """Returned worker outcomes must drive scheduler retry and daily gates."""
 import asyncio
+import json
 from datetime import UTC, datetime, timedelta
 from unittest.mock import AsyncMock, Mock
 
@@ -169,3 +170,26 @@ async def test_scheduler_lifecycle_dispatches_provider_slots_during_maintenance(
         release.set()
         await service.stop()
     assert active.done() and not active.cancelled()
+
+async def test_scheduler_health_redacts_free_form_failure_credentials(tmp_path):
+    secret = "synthetic-scheduler-secret"
+    worker = AsyncMock(side_effect=[
+        RuntimeError("token=" + secret),
+        {"status": "error", "error_text": "token=" + secret, "error_code": "UPSTREAM"},
+    ])
+    service, job = scheduler_with(worker)
+    # The test's own disposable health file, never a running server.
+    service.s.HEALTH_FILE = str(tmp_path / "scheduler-health.json")
+    first = await service._run_job(job)
+    assert first["detail"] == "RuntimeError"
+    assert job.last_error == "RuntimeError"
+    second = await service._run_job(job)
+    assert second["detail"] == "UPSTREAM"
+    assert second["failures"] == 2
+    assert job.last_result is None
+    service._write_health(status="degraded", payload={"jobs": [first, second]})
+    raw = (tmp_path / "scheduler-health.json").read_text()
+    assert secret not in raw
+    parsed = json.loads(raw)
+    assert parsed["status"] == "degraded"
+    assert parsed["payload"]["jobs"][1]["detail"] == "UPSTREAM"

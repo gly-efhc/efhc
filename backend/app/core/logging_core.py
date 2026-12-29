@@ -54,6 +54,8 @@ except Exception:  # pragma: no cover
     _HAS_JSON = False
 
 from app.core.config_core import get_settings
+from app.core.runtime_observability import _HTTP_METHODS, normalize_route
+from app.lib.log_privacy import redact_sensitive_text, sensitive_assignment_pattern
 
 ASGIApp = Callable[
     [
@@ -83,6 +85,9 @@ _tg_id_var = contextvars.ContextVar(
     "tg_id",
     default=None,
 )  # global_id (строкой, чтобы не типизировать в логах)
+_route_var: contextvars.ContextVar[str | None] = contextvars.ContextVar(
+    "route_template", default=None,
+)
 
 
 def set_request_context(
@@ -115,6 +120,7 @@ def clear_request_context() -> None:
     _rid_var.set(None)
     _idk_var.set(None)
     _tg_id_var.set(None)
+    _route_var.set(None)
 
 
 # ----------------------------------------------------------------------
@@ -261,9 +267,9 @@ class RedactingFilter(logging.Filter):
             if val:
                 self._secrets.append(val)
 
-        aliases = "|".join(re.escape(key) for key in self.SECRET_KEYS)
-        self._secret_assignment_re = re.compile(
-            rf"(?i)\b({aliases})\b\s*([=:])\s*([^\s,;]+)"
+        self._secret_assignment_re = sensitive_assignment_pattern(
+            set(self.SECRET_KEYS) | self.SENSITIVE_FIELDS
+            | {"download_token", "x-efhc-handoff"}
         )
 
     def _redact_text(self, text: str) -> str:
@@ -273,9 +279,8 @@ class RedactingFilter(logging.Filter):
         redacted = re.sub(
             r"(?i)([?&](?:download_token|api_token|api_key)=)[^&\s\x22\x27]+", r"\1****", text,
         )
-        redacted = self._secret_assignment_re.sub(
-            lambda m: f"{m.group(1)}{m.group(2)}{self.MASK}",
-            redacted,
+        redacted = redact_sensitive_text(
+            redacted, pattern=self._secret_assignment_re, mask=self.MASK,
         )
         for secret in self._secrets:
             if secret and secret in redacted:
@@ -311,30 +316,58 @@ class RedactingFilter(logging.Filter):
         record: logging.LogRecord,
     ) -> bool:  # type: ignore[override]
         try:
-            # httpx writes a URL object as a formatting argument. Render it
-            # first so secret query parameters from encrypted DB credentials
-            # are redacted even if the original argument is not a string.
-            if record.name == "httpx":
-                record.msg = record.getMessage()
+            if record.name == "uvicorn.access" and not getattr(
+                record, "_access_sanitized", False,
+            ):
+                # Uvicorn's five args include client address and full URL.
+                # The correlation boundary provides only a server-owned template.
+                args = record.args
+                if isinstance(args, tuple) and len(args) == 5:
+                    _, method, _, _, status = args
+                    method = str(method).upper()
+                    safe_method = method if method in _HTTP_METHODS else "OTHER"
+                    safe_status = (
+                        status if type(status) is int and 100 <= status < 600 else "other"
+                    )
+                    route = _route_var.get() or "<unknown>"
+                    record.msg = f"{safe_method} {route} {safe_status}"
+                else:
+                    record.msg = "HTTP access (unclassified)"
                 record.args = ()
-            record.msg = self._redact_value(record.msg)
+                record._access_sanitized = True
+            # Render parameters together before text redaction. This captures
+            # sensitive values spanning a formatting template and its arguments.
+            if not isinstance(record.msg, str):
+                record.msg = self._redact_value(record.msg)
             record.args = cast(
                 tuple[object, ...] | Mapping[str, object],
                 self._redact_value(record.args),
             )
+            record.msg = self._redact_text(record.getMessage())
+            record.args = ()
+            if record.exc_info:
+                record.exc_text = self._redact_text(
+                    logging.Formatter().formatException(record.exc_info),
+                )
+                record.exc_info = None
+            elif record.exc_text:
+                record.exc_text = self._redact_text(record.exc_text)
+            if record.stack_info:
+                record.stack_info = self._redact_text(record.stack_info)
             for key, value in tuple(record.__dict__.items()):
-                if key in {"msg", "args"}:
+                if key in {"msg", "args", "exc_info", "exc_text", "stack_info"}:
                     continue
                 if key.lower() in self.SENSITIVE_FIELDS:
                     setattr(record, key, self.MASK)
-                elif isinstance(value, (dict, list, tuple)):
+                elif isinstance(value, (str, dict, list, tuple)):
                     setattr(record, key, self._redact_value(value))
-        except Exception as exc:  # noqa: BLE001
-            logging.getLogger(__name__).warning(
-                "SecretsRedactorFilter failed: %s",
-                exc,
-                exc_info=True,
-            )
+        except Exception:  # noqa: BLE001
+            # Never emit the failing original or recursively log its credentials.
+            record.msg = "Log redaction failed"
+            record.args = ()
+            record.exc_info = None
+            record.exc_text = None
+            record.stack_info = None
         return True
 
 
@@ -583,9 +616,11 @@ class CorrelationIdMiddleware:
         idk = headers.get("idempotency-key")
 
         set_request_context(request_id=rid, idempotency_key=idk)
+        _route_var.set(None)
 
         async def send_wrapper(message: Mapping[str, Any]) -> None:
             if message.get("type") == "http.response.start":
+                _route_var.set(normalize_route(scope.get("route")))
                 headers_list: list[tuple[bytes, bytes]] = list(
                     message.get("headers") or [],
                 )

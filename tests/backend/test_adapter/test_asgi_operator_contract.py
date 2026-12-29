@@ -93,6 +93,17 @@ async def main():
         assert denied_ticket.status_code == 401, denied_ticket.text
         denied_admin = await client.get("/api/admin/reports/overview")
         assert denied_admin.status_code == 401, denied_admin.text
+        # Website GET is only the no-write landing. Only the exact POST redirect
+        # path accepts a scoped ticket; an invalid ticket is rejected before DB.
+        landing = await client.get("/api/tasks/visit/open")
+        assert landing.status_code == 200, landing.text
+        assert landing.headers["cache-control"] == "no-store"
+        assert "location.hash" in landing.text
+        rejected = await client.post("/api/tasks/visit/redirect", data={"ticket":"forged"})
+        assert rejected.status_code == 400, rejected.text
+        assert (await client.get("/api/tasks/visit/redirect")).status_code == 401
+        assert (await client.post("/api/tasks/visit/open", data={"ticket":"forged"})).status_code == 401
+        assert (await client.post("/api/tasks/claim", json={"task_id":"6","website_ticket":"forged"})).status_code == 401
         endpoint = "/api/admin/logs/export-download"
         wrong = await client.get(endpoint, params={"download_token": "Z" * 43})
         assert wrong.status_code == 404, wrong.text

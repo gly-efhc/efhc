@@ -209,7 +209,8 @@ export default function AdminTasksPage() {
         const template = taskTemplateForRecord(task.kind, task.meta);
         if (template) {
           const verifiedTelegram = template.id === "telegram_join" && telegramTaskAudience(task.meta) !== null;
-          if (!template.advertising && !verifiedTelegram) {
+          const verifiedWebsite = template.id === "website_visit"; // exact target validated by server on activation
+          if (!template.advertising && !verifiedTelegram && !verifiedWebsite) {
             throw new Error("Включить задание пока нельзя: текущий сервер не публикует маршрут завершения и проверки для этого шаблона.");
           }
           if (template.advertising) {

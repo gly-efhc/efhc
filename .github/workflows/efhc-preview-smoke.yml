@@ -139,7 +139,7 @@ jobs:
           assert status == 200 and len(archived["items"]) == 10 and archived.get("next_cursor") is None, "Canonical archived panels missing"
           print("GENESIS_PANELS_5_ACTIVE_10_ARCHIVED=PASS")
 
-          # C0036: require the actual formerly failing read routes and wire DTOs.
+          # Require the actual formerly failing read routes and wire DTOs.
           referral_link_ok = False
           for path in (
               "/api/referrals/stats/me",
@@ -164,7 +164,7 @@ jobs:
                   assert all(re.fullmatch(r"-?\d+(?:\.\d{1,8})?", item["bonus_efhc"]) for item in data["items"]), "Invalid Tasks reward wire notation"
               if path == "/api/tasks/earnings/me":
                   assert re.fullmatch(r"-?\d+(?:\.\d{1,8})?", data["total_bonus_earned"]), "Invalid Tasks earnings wire notation"
-              print("C0036_REAL_READ_CONTRACT=PASS " + path)
+              print("REAL_READ_CONTRACT=PASS " + path)
           
           status, hdr, snap = request("/api/sync/me?fresh=0", "POST", bearer=token, csrf=guest["csrf"])
           assert status == 200 and isinstance(snap, dict), "USER data snapshot unavailable"
@@ -190,7 +190,7 @@ jobs:
         env:
           EFHC_BROWSER_TOOLS: ${{ runner.temp }}/efhc-preview-browser-tools/package.json
           EFHC_PAGES_URL: https://gly-efhc.github.io/efhc/
-          EFHC_PARITY_ARTIFACTS: ${{ runner.temp }}/efhc-c0034-live-artifacts
+          EFHC_PARITY_ARTIFACTS: ${{ runner.temp }}/efhc-live-route-artifacts
         run: |
           set -euo pipefail
           if [ ! -f "$RUNNER_TEMP/efhc-preview-browser-tools/node_modules/playwright-core/package.json" ]; then
@@ -200,10 +200,10 @@ jobs:
           export CHROME_BIN="$(command -v google-chrome || command -v chromium)"
           node --check tests/frontend/parity/live-pages.mjs
           node tests/frontend/parity/live-pages.mjs
-      - name: Retain live C0034 route evidence
+      - name: Retain live route evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: efhc-c0034-route-evidence-${{ github.run_id }}
-          path: ${{ runner.temp }}/efhc-c0034-live-artifacts/
+          name: efhc-live-route-evidence-${{ github.run_id }}
+          path: ${{ runner.temp }}/efhc-live-route-artifacts/
           if-no-files-found: warn

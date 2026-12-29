@@ -20,7 +20,7 @@ export async function demoRawRequest(
   const guest = scope === "guest" || scope === "visual";
   const normalized = normalizeApiPath(path);
   const telegramSessionIssue = method === "POST" && normalized === "/api/auth/telegram/session";
-  // C0034 preview writes use canonical TEST APIs, guest scope remains read-only.
+  // Preview writes use canonical TEST APIs, guest scope remains read-only.
   // Both are enforced on the isolated Neon TEST backend.
   const endpoint = guest && method === "POST" && normalized.split("?")[0] === "/api/sync/me"
     ? "/api/sync/me?fresh=0" : normalized;

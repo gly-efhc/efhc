@@ -39,7 +39,7 @@ from collections.abc import Sequence
 from dataclasses import asdict, dataclass, replace
 from datetime import UTC, datetime
 from decimal import ROUND_CEILING, ROUND_DOWN, Decimal
-from typing import Any, cast
+from typing import Annotated, Any, cast
 
 from app.contracts.shop_contract import ShopContract
 from app.core.config_core import get_settings
@@ -3555,7 +3555,7 @@ class ShopFacade(ShopContract):
 
 
 def get_shop_service(
-    db: AsyncSession = Depends(get_db),
+    db: Annotated[AsyncSession, Depends(get_db)],
 ) -> ShopContract:
     """FastAPI dependency, возвращающая canonical Shop facade."""
     return ShopFacade(db)

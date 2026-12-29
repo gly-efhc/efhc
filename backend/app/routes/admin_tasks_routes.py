@@ -16,7 +16,7 @@
 
 from collections.abc import Awaitable, Callable
 from decimal import Decimal
-from typing import Any
+from typing import Annotated, Any
 
 from app.core.logging_core import get_logger
 from app.deps import (
@@ -152,8 +152,8 @@ except Exception:
 )
 async def create_task_admin(
     payload: TaskCreate,
-    db: AsyncSession = Depends(get_db),
-    _write_auth: Any = Depends(require_admin_write),
+    db: Annotated[AsyncSession, Depends(get_db)],
+    _write_auth: Annotated[Any, Depends(require_admin_write)],
 ) -> TaskOut:
     """Создать задание (денег не трогает)."""
     if not _TASK_SVC_AVAILABLE or admin_create_task is None:
@@ -175,11 +175,16 @@ async def list_tasks_admin(
     response: Response,
     limit: int = 50,
     cursor: str | None = None,
-    q: str | None = Query(None, description="Поиск по названию"),
-    active: bool | None = Query(
-        None, description="Фильтр по активности"
-    ),
-    db: AsyncSession = Depends(get_db),
+    q: Annotated[
+        str | None,
+        Query(description='Поиск по названию'),
+    ] = None,
+    active: Annotated[
+        bool | None,
+        Query(description='Фильтр по активности'),
+    ] = None,
+    *,
+    db: Annotated[AsyncSession, Depends(get_db)],
 ) -> PaginatedTasks:
     """Список заданий с курсорами + ETag."""
     if not _TASK_SVC_AVAILABLE or admin_list_tasks is None:
@@ -237,7 +242,7 @@ async def list_tasks_admin(
 )
 async def get_task_admin(
     task_id: ApiLifetimeId,
-    db: AsyncSession = Depends(get_db),
+    db: Annotated[AsyncSession, Depends(get_db)],
 ) -> TaskOut:
     """Получить задание по ID."""
     if not _TASK_SVC_AVAILABLE or admin_get_task is None:
@@ -270,8 +275,8 @@ async def get_task_admin(
 async def update_task_admin(
     task_id: ApiLifetimeId,
     payload: TaskUpdate,
-    db: AsyncSession = Depends(get_db),
-    _write_auth: Any = Depends(require_admin_write),
+    db: Annotated[AsyncSession, Depends(get_db)],
+    _write_auth: Annotated[Any, Depends(require_admin_write)],
 ) -> TaskOut:
     """Обновить поля задания (без выплат)."""
     if not _TASK_SVC_AVAILABLE or admin_update_task is None:
@@ -291,8 +296,8 @@ async def update_task_admin(
 )
 async def delete_task_admin(
     task_id: ApiLifetimeId,
-    db: AsyncSession = Depends(get_db),
-    _write_auth: Any = Depends(require_admin_write),
+    db: Annotated[AsyncSession, Depends(get_db)],
+    _write_auth: Annotated[Any, Depends(require_admin_write)],
 ) -> None:
     """Удалить только новое задание без submissions или runtime-истории."""
     if not _TASK_SVC_AVAILABLE or admin_delete_task is None:
@@ -315,12 +320,12 @@ async def list_task_submissions_admin(
     task_id: ApiLifetimeId,
     limit: int = 50,
     cursor: str | None = None,
-    status_filter: str | None = Query(
-        None,
-        alias="status",
-        description="PENDING/APPROVED/REJECTED",
-    ),
-    db: AsyncSession = Depends(get_db),
+    status_filter: Annotated[
+        str | None,
+        Query(alias='status', description='PENDING/APPROVED/REJECTED'),
+    ] = None,
+    *,
+    db: Annotated[AsyncSession, Depends(get_db)],
 ) -> PaginatedSubmissions:
     """Список заявок по конкретному заданию (курсоры + ETag)."""
     if not _TASK_SVC_AVAILABLE or admin_list_submissions is None:
@@ -375,8 +380,8 @@ async def list_task_submissions_admin(
     response_model=TasksRefreshOut,
 )
 async def refresh_task_statuses_admin(
-    db: AsyncSession = Depends(get_db),
-    _write_auth: Any = Depends(require_admin_write),
+    db: Annotated[AsyncSession, Depends(get_db)],
+    _write_auth: Annotated[Any, Depends(require_admin_write)],
 ) -> TasksRefreshOut:
     """Запустить безопасное обслуживание idempotency-locks заданий."""
     if force_tasks_sync is None:
@@ -409,9 +414,13 @@ async def refresh_task_statuses_admin(
 async def moderate_submission_admin(
     submission_id: ApiLifetimeId,
     payload: SubmissionModerateIn,
-    idempotency_key: str | None = Header(None, alias="Idempotency-Key"),
-    db: AsyncSession = Depends(get_db),
-    auth: Any = Depends(require_admin_write),
+    idempotency_key: Annotated[
+        str | None,
+        Header(alias='Idempotency-Key'),
+    ] = None,
+    *,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    auth: Annotated[Any, Depends(require_admin_write)],
 ) -> SubmissionOut:
     """Модерация заявки.
 

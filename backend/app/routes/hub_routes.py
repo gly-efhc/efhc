@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Annotated
+
 from app.core.database_core import new_session
 from app.deps import get_db
 from app.identity.auth_context import AuthContext
@@ -56,7 +58,7 @@ _ACTIVE_INTENT_STATUSES = ("PENDING", "SENT")
 
 @router.get("/links", response_model=list[HubLinkOut])
 async def hub_links(
-    db: AsyncSession = Depends(get_db),
+    db: Annotated[AsyncSession, Depends(get_db)],
 ) -> list[HubLinkOut]:
     """Public read-only projection of active non-support Hub links."""
     rows = await admin_list_hub_links(db, active_only=True)
@@ -71,7 +73,7 @@ async def hub_links(
 
 @router.get("/support-links", response_model=list[HubSupportLinkOut])
 async def hub_support_links(
-    db: AsyncSession = Depends(get_db),
+    db: Annotated[AsyncSession, Depends(get_db)],
 ) -> list[HubSupportLinkOut]:
     rows = await list_active_support_links(db)
     return [HubSupportLinkOut.model_validate(row) for row in rows]
@@ -110,8 +112,11 @@ async def hub_support_links(
     summary="Create signed Hub EFHC handoff URL",
 )
 async def create_efhc_handoff(
-    owner: FinancialReadOwner = Depends(get_financial_read_owner),
-    context: AuthContext = Depends(require_auth_context),
+    owner: Annotated[
+        FinancialReadOwner,
+        Depends(get_financial_read_owner),
+    ],
+    context: Annotated[AuthContext, Depends(require_auth_context)],
 ) -> HubEfhcHandoffOut:
     return await create_efhc_handoff_dependency(owner=owner, context=context)
 
@@ -122,7 +127,10 @@ async def create_efhc_handoff(
     summary="Get Hub → browser-shop truth-layer state",
 )
 async def get_hub_shop_truth(
-    owner: FinancialReadOwner = Depends(get_financial_read_owner),
+    owner: Annotated[
+        FinancialReadOwner,
+        Depends(get_financial_read_owner),
+    ],
 ) -> HubShopTruthOut:
     async with new_session() as db:
         wallets = await wallets_service.list_wallets(

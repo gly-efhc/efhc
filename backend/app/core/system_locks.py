@@ -5,7 +5,7 @@ from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from datetime import timedelta
 from decimal import ROUND_DOWN, Decimal
-from typing import Any, Final
+from typing import Annotated, Any, Final
 
 from app.core.config_core import get_settings
 from app.core.database_core import get_session_factory
@@ -208,11 +208,10 @@ def flag_bank_deficit_if_negative(after_bank_balance: Decimal) -> None:
 # Обязательный Idempotency-Key для денежных запросов
 # --------------------------------------------------------------------
 async def require_idempotency_key(
-    idempotency_key: str | None = Header(
-        default=None,
-        convert_underscores=False,
-        alias="Idempotency-Key",
-    ),
+    idempotency_key: Annotated[
+        str | None,
+        Header(convert_underscores=False, alias='Idempotency-Key'),
+    ] = None,
 ) -> str:
     """
     FastAPI-зависимость для денежных POST/PUT/PATCH/DELETE.

@@ -11,11 +11,30 @@ const { transformSync, buildSync } = require("esbuild");
 // esbuild compiler handles single-file transpilation in these fixtures.
 export function compileTestSource(source, { fileName = "source.ts", target = "es2022",
   format = "cjs", jsx = false } = {}) {
-  const loader = jsx || fileName.endsWith(".tsx") ? "tsx" : "ts";
+  let loader = jsx || fileName.endsWith(".tsx") ? "tsx" : "ts";
+  const styledJsx = loader === "tsx" && /<style\s+jsx(?:\s|[=>])/.test(source);
+  if (styledJsx) {
+    // Match Next's scoped CSS compilation in source-runtime SSR tests.
+    // React must receive the styled-jsx component, not a DOM style prop.
+    const { transformSync: transformStyledJsx } = require("next/dist/compiled/babel/core");
+    const javascript = transformSync(source, {
+      loader, target, sourcefile: fileName, jsx: "preserve",
+    }).code;
+    source = transformStyledJsx(javascript, {
+      filename: fileName,
+      babelrc: false,
+      configFile: false,
+      parserOpts: { plugins: ["jsx"] },
+      plugins: [require.resolve("styled-jsx/babel")],
+    }).code;
+    loader = "jsx";
+  }
   return transformSync(source, {
     loader, target, sourcefile: fileName,
     ...(format === "script" ? {} : { format, supported: { "dynamic-import": false } }),
-    jsx: "transform",
+    // The first TSX-preserve pass may validly elide the unused default
+    // React import. Use React's explicit automatic runtime for this JSX.
+    jsx: styledJsx ? "automatic" : "transform",
   }).code;
 }
 

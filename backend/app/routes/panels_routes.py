@@ -10,6 +10,8 @@
 
 from __future__ import annotations
 
+from typing import Annotated
+
 from app.core.config_core import get_settings
 from app.core.logging_core import get_logger
 from app.deps import get_db, make_etag, require_idempotency_key
@@ -178,10 +180,12 @@ async def list_my_active_panels(
     limit: int = 25,
     cursor: str | None = None,
     force_sync: int | None = 0,
-    db: AsyncSession = Depends(get_db),
-    owner: NonFinancialReadOwner = Depends(
-        get_nonfinancial_read_owner
-    ),
+    *,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    owner: Annotated[
+        NonFinancialReadOwner,
+        Depends(get_nonfinancial_read_owner),
+    ],
 ) -> PanelsListOut:
     return await _list_panels_for_current_user(
         kind="active",
@@ -204,10 +208,12 @@ async def list_my_archived_panels(
     limit: int = 25,
     cursor: str | None = None,
     force_sync: int | None = 0,
-    db: AsyncSession = Depends(get_db),
-    owner: NonFinancialReadOwner = Depends(
-        get_nonfinancial_read_owner
-    ),
+    *,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    owner: Annotated[
+        NonFinancialReadOwner,
+        Depends(get_nonfinancial_read_owner),
+    ],
 ) -> PanelsListOut:
     return await _list_panels_for_current_user(
         kind="archive",
@@ -226,9 +232,12 @@ async def list_my_archived_panels(
     summary="Активация панели",
 )
 async def activate_panel_route(
-    idempotency_key: str = Depends(require_idempotency_key),
-    db: AsyncSession = Depends(get_db),
-    owner: NonFinancialReadOwner = Depends(get_nonfinancial_read_owner),
+    idempotency_key: Annotated[str, Depends(require_idempotency_key)],
+    db: Annotated[AsyncSession, Depends(get_db)],
+    owner: Annotated[
+        NonFinancialReadOwner,
+        Depends(get_nonfinancial_read_owner),
+    ],
 ) -> BuyPanelOut:
     try:
         return await _activate_one_panel(
