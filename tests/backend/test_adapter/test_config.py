@@ -78,3 +78,21 @@ def test_empty_neon_database_url_fails_explicitly(env):
     env["DEMO_DATABASE_URL"] = ""
     with pytest.raises(DemoConfigurationError, match="not set or is empty"):
         DemoConfig.from_env(env)
+
+
+def test_shop_handoff_uses_trusted_pages_base_and_preserves_explicit_override(env):
+    import os
+    from unittest.mock import patch
+    from dataclasses import replace
+    from demo_backend.config import prepare_backend_environment
+
+    config = replace(DemoConfig.from_env(env), dataset="genesis")
+    with patch.dict(os.environ, {}, clear=True):
+        prepare_backend_environment(config)
+        assert "HUB_EFHC_BUY_URL" not in os.environ
+        assert os.environ["FRONTEND_URL"] == "https://gly-efhc.github.io/efhc/"
+        assert os.environ["APP_URL"] == "https://gly-efhc.github.io"
+    with patch.dict(os.environ, {"HUB_EFHC_BUY_URL": "https://shop.example/old/shop/", "FRONTEND_URL": "https://app.example"}, clear=True):
+        prepare_backend_environment(config)
+        assert os.environ["HUB_EFHC_BUY_URL"] == "https://shop.example/old/shop/"
+        assert os.environ["FRONTEND_URL"] == "https://app.example"

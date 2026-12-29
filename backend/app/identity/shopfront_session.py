@@ -68,21 +68,32 @@ def _origin(value: str) -> str:
         return ""
 
 
+def _canonical_shop_url(configured: str) -> str:
+    origin = _origin(configured)
+    if not origin:
+        return ""
+    parsed = urlsplit(configured)
+    if parsed.fragment or parsed.query:
+        return ""
+    base_path = parsed.path.rstrip("/")
+    # Respect the trusted deployment prefix; only normalize the old Shop route.
+    for suffix in ("/browser-shop", "/shop"):
+        if base_path.endswith(suffix):
+            base_path = base_path[:-len(suffix)]
+            break
+    return origin + base_path + "/shop/"
+
+
 def trusted_shop_url() -> str:
     settings = get_settings()
     explicit = str(getattr(settings, "HUB_EFHC_BUY_URL", "") or "").strip()
     if explicit:
-        if not _origin(explicit):
-            return ""
-        parsed = urlsplit(explicit)
-        if parsed.fragment or parsed.query:
-            return ""
-        return explicit
+        return _canonical_shop_url(explicit)
     for key in ("FRONTEND_URL", "APP_URL"):
         configured = str(getattr(settings, key, "") or "").strip()
-        origin = _origin(configured)
-        if origin:
-            return origin + "/browser-shop/"
+        canonical = _canonical_shop_url(configured)
+        if canonical:
+            return canonical
     return ""
 
 

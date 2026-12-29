@@ -12,7 +12,7 @@ BANK_SYSTEM_ENTITY = "BANK_EFHC"
 
 SYSTEM_MANAGED_HUB_LINKS: dict[str, dict[str, object]] = {
     "efhc_buy": {
-        "title": "Hub EFHC",
+        "title": "Shop",
         "subtitle": "External buy-flow handoff for EFHC.",
         "url": "/hub/efhc-handoff",
         "target_kind": "backend_handoff",
