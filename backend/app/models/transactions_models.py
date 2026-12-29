@@ -11,6 +11,7 @@ ORM-модель единого банковского журнала EFHC.
 from __future__ import annotations
 
 from datetime import datetime
+from typing import TYPE_CHECKING
 
 from sqlalchemy import (
     BigInteger,
@@ -182,14 +183,19 @@ Index(
 )
 
 
-TonInboxLog = __import__(
-    "app.models.ton_logs_models",
-    fromlist=["TonInboxLog"],
-).TonInboxLog
-WithdrawalRequest = __import__(
-    "app.models.withdraw_models",
-    fromlist=["WithdrawRequest"],
-).WithdrawRequest
+if TYPE_CHECKING:
+    from .ton_logs_models import TonInboxLog
+    from .withdraw_models import WithdrawRequest as WithdrawalRequest
+else:
+    TonInboxLog = __import__(
+        "app.models.ton_logs_models",
+        fromlist=["TonInboxLog"],
+    ).TonInboxLog
+    WithdrawalRequest = __import__(
+        "app.models.withdraw_models",
+        fromlist=["WithdrawRequest"],
+    ).WithdrawRequest
+
 
 __all__ = [
     "EfhcTransferLog",

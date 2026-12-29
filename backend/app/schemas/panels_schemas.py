@@ -39,7 +39,7 @@ class PanelPurchaseOut(EfhcBaseModel):
     """Результат активации панелей."""
 
     meta: OkMeta = Field(
-        default_factory=OkMeta,
+        default_factory=lambda: OkMeta(ok=True),
         description="Мета об успешной обработке",
     )
     purchased: int = Field(
@@ -59,7 +59,7 @@ class PanelPurchaseOut(EfhcBaseModel):
 class PanelsSyncOut(EfhcBaseModel):
     """Результат принудительной синхронизации генерации по панелям."""
 
-    meta: OkMeta = Field(default_factory=OkMeta)
+    meta: OkMeta = Field(default_factory=lambda: OkMeta(ok=True))
     backfilled: int = Field(
         ...,
         ge=0,

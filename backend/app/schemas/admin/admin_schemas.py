@@ -98,7 +98,7 @@ class AdminEmitIn(IdempotencyContract):
 
 
 class AdminEmitOut(EfhcBaseModel):
-    meta: OkMeta = Field(default_factory=OkMeta)
+    meta: OkMeta = Field(default_factory=lambda: OkMeta(ok=True))
     emitted: str = Field(
         ...,
         description="Сколько эмитировано (str, 8)",
@@ -132,7 +132,7 @@ class AdminBurnIn(IdempotencyContract):
 
 
 class AdminBurnOut(EfhcBaseModel):
-    meta: OkMeta = Field(default_factory=OkMeta)
+    meta: OkMeta = Field(default_factory=lambda: OkMeta(ok=True))
     burned: str = Field(..., description="Сколько сожжено (str, 8)")
     bank_balance_after: str = Field(
         ...,
@@ -178,7 +178,7 @@ class AdminForceDebitUserToBankIn(IdempotencyContract):
 
 
 class AdminForceDebitUserToBankOut(EfhcBaseModel):
-    meta: OkMeta = Field(default_factory=OkMeta)
+    meta: OkMeta = Field(default_factory=lambda: OkMeta(ok=True))
     debited: str = Field(..., description="Фактически списано (str, 8)")
     user_balances_after: BalancePair = Field(
         ...,
@@ -221,7 +221,7 @@ class AdminForceCreditUserFromBankIn(IdempotencyContract):
 
 
 class AdminForceCreditUserFromBankOut(EfhcBaseModel):
-    meta: OkMeta = Field(default_factory=OkMeta)
+    meta: OkMeta = Field(default_factory=lambda: OkMeta(ok=True))
     credited: str = Field(
         ...,
         description="Фактически начислено (str, 8)",
@@ -275,7 +275,7 @@ class AdminTonReconcileIn(EfhcBaseModel):
 
 
 class AdminTonReconcileOut(EfhcBaseModel):
-    meta: OkMeta = Field(default_factory=OkMeta)
+    meta: OkMeta = Field(default_factory=lambda: OkMeta(ok=True))
     scanned: int = Field(..., description="Сколько событий просмотрено")
     created_orders: int = Field(
         ...,
@@ -329,7 +329,7 @@ class AdminReportsQueryIn(EfhcBaseModel):
 
 
 class AdminReportsOut(EfhcBaseModel):
-    meta: OkMeta = Field(default_factory=OkMeta)
+    meta: OkMeta = Field(default_factory=lambda: OkMeta(ok=True))
 
     # Денежные агрегаты
     efhc_emitted_total: str = Field(
@@ -435,7 +435,7 @@ class AdminShopItemOut(EfhcBaseModel):
     price_ton: str | None
     efhc_quantity: str | None
     is_active: bool
-    meta: OkMeta = Field(default_factory=OkMeta)
+    meta: OkMeta = Field(default_factory=lambda: OkMeta(ok=True))
 
 
 # ====================================================================
@@ -521,7 +521,7 @@ class AdminTaskOut(EfhcBaseModel):
     min_watch_seconds: int | None
     is_active: bool
     daily_cap: int | None
-    meta: OkMeta = Field(default_factory=OkMeta)
+    meta: OkMeta = Field(default_factory=lambda: OkMeta(ok=True))
 
 
 # ====================================================================
@@ -548,7 +548,7 @@ class AdminWithdrawModerateIn(IdempotencyContract):
 
 
 class AdminWithdrawModerateOut(EfhcBaseModel):
-    meta: OkMeta = Field(default_factory=OkMeta)
+    meta: OkMeta = Field(default_factory=lambda: OkMeta(ok=True))
     request_id: ApiLifetimeId
     action: ModerationAction
     global_id: ApiExternalGlobalId
@@ -588,7 +588,7 @@ class AdminNftRequestModerateIn(IdempotencyContract):
 
 
 class AdminNftRequestModerateOut(EfhcBaseModel):
-    meta: OkMeta = Field(default_factory=OkMeta)
+    meta: OkMeta = Field(default_factory=lambda: OkMeta(ok=True))
     request_id: ApiLifetimeId
     action: ModerationAction
     new_status: Literal["APPROVED", "REJECTED"]

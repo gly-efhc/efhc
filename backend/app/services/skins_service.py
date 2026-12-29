@@ -177,7 +177,7 @@ async def buy_skin(
     _ = (db, global_id, skin_id, idempotency_key)
     raise EFHCError(
         "SKIN_COMMERCE_DISABLED",
-        detail="Current skin availability is progression-only",
+        message="Current skin availability is progression-only",
     )
 
 
@@ -203,7 +203,7 @@ async def activate_skin(
     if sid < 1:
         raise EFHCError(
             "SKIN_NOT_FOUND",
-            detail="Skin id is out of range",
+            message="Skin id is out of range",
         )
 
     level = await _current_level(db, owner=owner)
@@ -211,7 +211,7 @@ async def activate_skin(
     if sid not in available_skin_ids:
         raise EFHCError(
             "SKIN_NOT_UNLOCKED",
-            detail="Skin not unlocked by progression",
+            message="Skin not unlocked by progression",
         )
 
     row = await _read_cosmetics_row(db, owner=owner)

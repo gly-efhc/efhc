@@ -20,7 +20,7 @@ async def get_item_by_code(
     code: str,
 ) -> ShopItem | None:
     """Вернуть актив или None по коду товара."""
-    stmt = select(ShopItem).where(ShopItem.code == code)
+    stmt = select(ShopItem).where(ShopItem.sku == code)
     res = await db.execute(stmt)
     return res.scalar_one_or_none()
 

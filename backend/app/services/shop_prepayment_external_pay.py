@@ -55,7 +55,7 @@ async def pay_external(
         prepared = row["extra"][PREPARATION_KEY]
         verify_review(freeze_review(owner_id, request, prepared), review_id)
         if prior.outcome is not Outcome.PREPARED:
-            output = {"state": prior.outcome.value}
+            output: dict[str, Any] = {"state": prior.outcome.value}
             if prior.references is not None:
                 output.update(order_id=prior.references.order_id, intent_id=prior.references.intent_id)
             return output

@@ -202,7 +202,7 @@ class TxResult:
     detail: str = "ok"
     processed_with_deficit: bool = False
     meta: dict[str, object] | None = None
-    bank_deficit_after: Decimal | None = None
+    bank_deficit_after: bool | None = None
     global_id: int | None = None
 
 

@@ -200,7 +200,7 @@ class SubmissionModerateIn(IdempotencyContract):
 class TasksSyncOut(EfhcBaseModel):
     """Служебная синхронизация витрины задач."""
 
-    meta: OkMeta = Field(default_factory=OkMeta)
+    meta: OkMeta = Field(default_factory=lambda: OkMeta(ok=True))
     refreshed: int = Field(..., ge=0, description="Сколько освежено.")
     errors: int = Field(..., ge=0, description="Сколько ошибок.")
     note: str | None = Field(
@@ -214,7 +214,7 @@ class TasksSyncOut(EfhcBaseModel):
 class SubmissionsSyncOut(EfhcBaseModel):
     """Служебная синхронизация витрины отправок."""
 
-    meta: OkMeta = Field(default_factory=OkMeta)
+    meta: OkMeta = Field(default_factory=lambda: OkMeta(ok=True))
     refreshed: int = Field(..., ge=0)
     errors: int = Field(..., ge=0)
     note: str | None = None
