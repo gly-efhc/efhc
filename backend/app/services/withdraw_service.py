@@ -288,11 +288,17 @@ async def request_withdraw(
                 )
                 if d8(existing.amount) != amt:
                     raise EfhcConflictError(
-                        "Idempotency-Key относится к другой сумме вывода"
+                        
+                            'Idempotency-Key относится к другой сумме '
+                            'вывода'
+                        
                     )
                 if existing_address and existing_address != destination:
                     raise EfhcConflictError(
-                        "Idempotency-Key относится к другому адресу вывода"
+                        
+                            'Idempotency-Key относится к другому '
+                            'адресу вывода'
+                        
                     )
             else:
                 pending = await crud.check_owner_identity(
@@ -416,7 +422,10 @@ async def cancel_withdraw(
     idempotency_key: str | None = None,
     requested_only: bool = False,
 ) -> WithdrawRequestDTO:
-    """Cancel immediately if unreserved, else persist the owner's verification request."""
+    (
+        "Cancel immediately if unreserved, else persist the owner's "
+        'verification request.'
+    )
     _ = (idempotency_key or "").strip()
     async with _tx_context(db):
         owner = await resolve_and_lock_financial_write_owner(
@@ -434,8 +443,10 @@ async def cancel_withdraw(
         if not row:
             raise ValueError("withdraw request not found")
         dto = _row_to_dto(row)
-        # The same row lock is shared with payout reservation. Record intent,
-        # never refund a potentially submitted transfer without verified absence.
+        # The same row lock is shared with payout reservation. Record
+        # intent,
+        # never refund a potentially submitted transfer without verified
+        # absence.
         if dto.status in {WITHDRAW_REQ_PAID, WITHDRAW_REQ_REJECTED}:
             return dto
         if requested_only and not dto.cancel_requested:
@@ -508,7 +519,10 @@ async def cancel_withdraw(
 async def finalize_ready_cancellations(
     db: AsyncSession, *, limit: int = 6
 ) -> int:
-    """Finish recorded requests only after the existing verified release cleared all claim fields."""
+    (
+        'Finish recorded requests only after the existing verified '
+        'release cleared all claim fields.'
+    )
     rows = (
         await crud.list_ready_requested_cancellations(db, limit=limit)
     ).fetchall()
@@ -530,7 +544,10 @@ async def finalize_ready_cancellations(
         except Exception as exc:
             await db.rollback()
             logger.warning(
-                "withdraw cancellation finalization deferred (request=%s, error=%s)",
+                (
+                    'withdraw cancellation finalization deferred '
+                    '(request=%s, error=%s)'
+                ),
                 request_id,
                 type(exc).__name__,
             )
@@ -540,7 +557,10 @@ async def finalize_ready_cancellations(
 async def read_pending_payout_cancel_review(
     db: AsyncSession,
 ) -> tuple[int, list[int]]:
-    """Read-only bounded review list for the existing OWNER queue diagnostics."""
+    (
+        'Read-only bounded review list for the existing OWNER queue '
+        'diagnostics.'
+    )
     rows = (
         await crud.read_payout_cancel_review(db, limit=20)
     ).fetchall()

@@ -22,7 +22,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 PROGRESS_KEY = "scheduler.vip_collection.observation"
 BINDING_BOOTSTRAP_KEY = "scheduler.vip_binding_history.bootstrap"
-# Replay one day for delayed indexer updates. This is an observation cursor,
+# Replay one day for delayed indexer updates. This is an observation
+# cursor,
 # not a proof of complete historical coverage or finality.
 OVERLAP_SECONDS = 86400
 
@@ -165,7 +166,8 @@ async def observe_collection(
                 )
             # Preserve the highest observed LT even when ownership is
             # unchanged (e.g. A -> B -> A between collection snapshots).
-            # Otherwise a later stale provider response can regress state.
+            # Otherwise a later stale provider response can regress
+            # state.
             close_ids.append(prior.id)
             if old_state != new_state:
                 changed_wallets.add(prior.wallet_address)
@@ -244,7 +246,10 @@ async def observe_collection(
     if late_events:
         if bootstrap is None:
             raise ValueError(
-                "late collection event requires historical reconciliation"
+                
+                    'late collection event requires historical '
+                    'reconciliation'
+                
             )
         marker = json.loads(bootstrap)
         if marker.get("kind") != "prospective_binding_history":
@@ -267,7 +272,8 @@ async def observe_collection(
             observed_through=datetime.fromtimestamp(end, UTC),
             late_events=late_events,
         )
-        # Evidence, derived history, audit and observation CAS commit together.
+        # Evidence, derived history, audit and observation CAS commit
+        # together.
         await progress_crud.insert_ton_candidate_diagnostic(
             db,
             {
@@ -340,7 +346,10 @@ async def observe_collection(
 
 
 def _inventory_failure(exc: Exception) -> dict[str, Any]:
-    """Report bounded failure codes only, never provider response data."""
+    (
+        'Report bounded failure codes only, never provider response '
+        'data.'
+    )
     from app.services.nft_check_service import NftCheckError
 
     failure: dict[str, Any] = {
@@ -384,8 +393,10 @@ def _inventory_failure(exc: Exception) -> dict[str, Any]:
 async def run_once() -> dict[str, Any]:
     from app.core.database_core import db_session
 
-    # Local eligibility does not depend on the TON provider or rollout gate.
-    # Commit separately so an upstream outage cannot undo a valid revocation.
+    # Local eligibility does not depend on the TON provider or rollout
+    # gate.
+    # Commit separately so an upstream outage cannot undo a valid
+    # revocation.
     async with db_session() as db:
         try:
             revoked = await crud.reconcile_unbound_vip_batch(db)
@@ -409,7 +420,8 @@ async def run_once() -> dict[str, Any]:
                 ] = await crud.reconcile_registry_vip_status(db)
             await db.commit()
             if result.get("status") == "observed":
-                # Separate transaction: qualification failure must not erase
+                # Separate transaction: qualification failure must not
+                # erase
                 # successful observation or binding bootstrap.
                 from app.services.vip_positive_periods_service import (
                     run_once as qualify_once,
@@ -423,8 +435,10 @@ async def run_once() -> dict[str, Any]:
                         "error": type(exc).__name__,
                     }
             if result.get("status") == "observed":
-                # This common path serves both TEST and RELEASE. A metadata
-                # failure cannot undo ownership or financial qualification.
+                # This common path serves both TEST and RELEASE. A
+                # metadata
+                # failure cannot undo ownership or financial
+                # qualification.
                 from app.services.nft_check_service import (
                     refresh_collection_number_inventory,
                 )

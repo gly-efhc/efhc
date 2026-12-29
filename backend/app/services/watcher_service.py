@@ -198,7 +198,10 @@ async def _get_inbox_retries_count(
 
 
 def _norm_addr(addr: str) -> str:
-    """Нормализовать корректный TON-адрес в canonical storage format EFHC."""
+    (
+        'Нормализовать корректный TON-адрес в canonical storage format '
+        'EFHC.'
+    )
     cleaned = (addr or "").replace(" ", "")
     if not cleaned:
         return ""
@@ -282,13 +285,15 @@ async def _confirm_payment_intent(
     return_note: bool = False,
     credit_user_from_bank_fn: Callable[..., Any] | None = None,
 ) -> str | ConfirmPaymentResult:
-    """Внутренний compatibility/dependency seam над canonical reconciliation.
-
-    Новая бизнес-логика не должна подтверждать платежи здесь напрямую:
-    единственная canonical точка — ``confirm_payment_intent`` из
-    ``payment_reconciliation_service``. Обёртка сохраняется для watcher
-    orchestration и контролируемой dependency injection.
-    """
+    (
+        'Внутренний compatibility/dependency seam над canonical '
+        'reconciliation.\n\n    Новая бизнес-логика не должна '
+        'подтверждать платежи здесь напрямую:\n    единственная '
+        'canonical точка — ``confirm_payment_intent`` из\n    '
+        '``payment_reconciliation_service``. Обёртка сохраняется для '
+        'watcher\n    orchestration и контролируемой dependency '
+        'injection.\n    '
+    )
     result = await confirm_payment_intent(
         db,
         intent_id=intent_id,
@@ -323,7 +328,10 @@ async def _confirm_payment_intent(
 def _transport_meta_for_tx(
     tx: IncomingTx | TonAPIEvent,
 ) -> dict[str, Any]:
-    """Сохранить exact transport evidence для безопасного retry без DDL."""
+    (
+        'Сохранить exact transport evidence для безопасного retry без '
+        'DDL.'
+    )
     parsed = parse_payment_intent_transport_from_tx(tx=tx)
     decision = parsed.decision
     raw_asset = str(getattr(tx, "asset", "TON") or "TON").upper()
@@ -361,7 +369,8 @@ def _incoming_from_transport_meta(
         if int(meta.get("transport_version") or 0) < 2:
             return None
     except (TypeError, ValueError, OverflowError):
-        # Corrupt legacy metadata follows the existing exact-refetch path.
+        # Corrupt legacy metadata follows the existing exact-refetch
+        # path.
         return None
     raw_asset = str(meta.get("asset") or "").upper()
     if raw_asset not in {"TON", "JETTON"}:
@@ -399,7 +408,10 @@ async def _refetch_exact_incoming_tx(
     tx_hash: str,
     utime: int,
 ) -> TonAPIEvent | None:
-    """Best-effort authoritative refetch for legacy rows lacking transport metadata."""
+    (
+        'Best-effort authoritative refetch for legacy rows lacking '
+        'transport metadata.'
+    )
     if not TON_MAIN_WALLET:
         return None
     event = await lookup_exact_sdk_incoming(TON_MAIN_WALLET, tx_hash)
@@ -420,7 +432,10 @@ async def _ton_log_upsert(
     credited_global_id: str | None = None,
     credited_efhc: Decimal | None = None,
 ) -> tuple[datetime, datetime | None]:
-    """Upsert TON inbox и вернуть неизменяемые first-seen/trusted time."""
+    (
+        'Upsert TON inbox и вернуть неизменяемые first-seen/trusted '
+        'time.'
+    )
 
     trusted_operation_at = trusted_datetime_from_unix(
         int(getattr(tx, "utime", 0) or 0)
@@ -470,7 +485,10 @@ async def _ton_log_time_evidence(
 
 
 async def _database_first_seen_now(db: AsyncSession) -> datetime:
-    """Получить trusted server first-seen без записи в financial state."""
+    (
+        'Получить trusted server first-seen без записи в financial '
+        'state.'
+    )
     row = await crud.read_database_time(db)
     value = row.scalar_one()
     if not isinstance(value, datetime):
@@ -561,15 +579,17 @@ async def _find_pending_order(
     global_id: str,
     qty: int,
 ) -> int | None:
-    """Сохранённый compatibility helper старого SKU flow.
-
-    После финансового аудита 1/10 новый runtime НЕ использует поиск заказа
-    только по пользовательскому ``qty`` из MEMO: это недостаточное
-    settlement proof. Canonical реализация — PaymentIntent reconciliation с
-    exact asset/destination/amount. Helper не удаляется обычным cleanup,
-    потому что отсутствие caller не является delete-proof; удаление требует
-    отдельного решения и проверки исторических/import consumers.
-    """
+    (
+        'Сохранённый compatibility helper старого SKU flow.\n\n    '
+        'После финансового аудита 1/10 новый runtime НЕ использует '
+        'поиск заказа\n    только по пользовательскому ``qty`` из '
+        'MEMO: это недостаточное\n    settlement proof. Canonical '
+        'реализация — PaymentIntent reconciliation с\n    exact '
+        'asset/destination/amount. Helper не удаляется обычным '
+        'cleanup,\n    потому что отсутствие caller не является '
+        'delete-proof; удаление требует\n    отдельного решения и '
+        'проверки исторических/import consumers.\n    '
+    )
     row = await crud.read_legacy_pending_order(
         db,
         {
@@ -587,13 +607,15 @@ async def _mark_order_paid_auto(
     order_id: int,
     tx_hash: str,
 ) -> None:
-    """Compatibility helper старого прямого SKU auto-delivery.
-
-    Новый payment runtime не вызывает его из legacy SKU MEMO. Canonical
-    PAID_AUTO выполняется внутри PaymentIntent reconciliation после всех
-    financial guards и global tx_hash claim. Сохраняется fail-closed как
-    historical compatibility surface; обычный cleanup не имеет права удалять.
-    """
+    (
+        'Compatibility helper старого прямого SKU auto-delivery.\n\n   '
+        ' Новый payment runtime не вызывает его из legacy SKU MEMO. '
+        'Canonical\n    PAID_AUTO выполняется внутри PaymentIntent '
+        'reconciliation после всех\n    financial guards и global '
+        'tx_hash claim. Сохраняется fail-closed как\n    historical '
+        'compatibility surface; обычный cleanup не имеет права '
+        'удалять.\n    '
+    )
     res = await crud.mark_legacy_order_paid(
         db,
         {"oid": int(order_id), "h": tx_hash},
@@ -644,7 +666,10 @@ async def _create_nft_manual_request(
 async def _dispatch_shop_notifications_after_settlement(
     db: AsyncSession,
 ) -> None:
-    """Best-effort delivery/marks in a separate post-financial transaction."""
+    (
+        'Best-effort delivery/marks in a separate post-financial '
+        'transaction.'
+    )
     from app.services.shop_order_notifications_service import (
         dispatch_shop_order_notifications,
     )
@@ -693,7 +718,8 @@ async def process_incoming_tx(
 
     parsed_transport = parse_payment_intent_transport_from_tx(tx=tx)
     transport = parsed_transport.decision
-    # P0 order: trusted time -> 10-day barrier -> replay -> mutation -> ledger.
+    # P0 order: trusted time -> 10-day barrier -> replay -> mutation ->
+    # ledger.
     incoming_trusted_operation_at = trusted_datetime_from_unix(
         int(getattr(tx, "utime", 0) or 0)
     )
@@ -709,7 +735,8 @@ async def process_incoming_tx(
         server_first_seen_at=first_seen_at,
     )
 
-    # Replay/final-status decision is intentionally after the time barrier.
+    # Replay/final-status decision is intentionally after the time
+    # barrier.
     if await _ton_log_exists_final(db, tx.tx_hash):
         logger.debug("[WATCHER] tx %s already finalized", tx.tx_hash)
         return "already_final"
@@ -857,12 +884,15 @@ async def process_incoming_tx(
                     return_note=True,
                 )
             except SQLAlchemyError:
-                # Ошибка БД принадлежит root transaction owner: дальнейший SQL
+                # Ошибка БД принадлежит root transaction owner:
+                # дальнейший SQL
                 # через эту сессию запрещён до rollback.
                 raise
             except Exception:
-                # Application failures may occur after an intent/claim/ledger
-                # write. The root owner must roll back, not persist partial
+                # Application failures may occur after an
+                # intent/claim/ledger
+                # write. The root owner must roll back, not persist
+                # partial
                 # settlement as a manual outcome.
                 logger.exception(
                     "[WATCHER] intent confirmation failed for tx=%s",
@@ -881,9 +911,12 @@ async def process_incoming_tx(
                 status=confirm_status,
                 note=confirm_note,
             )
-            # The per-event use-case owns the successful settlement commit.
-            # Intent, claim, order, ledger and inbox status must become durable
-            # together. Notifications run only AFTER that financial commit.
+            # The per-event use-case owns the successful settlement
+            # commit.
+            # Intent, claim, order, ledger and inbox status must become
+            # durable
+            # together. Notifications run only AFTER that financial
+            # commit.
             if confirm_note is None and confirm_status in {
                 STATUS_CREDITED,
                 STATUS_PAID_AUTO,
@@ -1070,7 +1103,8 @@ async def process_incoming_tx(
             # Автодоставка разрешена только через PaymentIntent payload,
             # обработанный выше canonical reconciliation: там сверяются
             # PENDING+TTL, asset, destination и exact expected amount.
-            # Старый SKU/BUY MEMO сохраняется как read-through формат, но
+            # Старый SKU/BUY MEMO сохраняется как read-through формат,
+            # но
             # никогда самостоятельно не переводит заказ в PAID_AUTO и не
             # вызывает credit_user_from_bank.
             await _record_unmatched_incoming(
@@ -1234,8 +1268,10 @@ async def process_incoming_tx(
             return STATUS_ERROR_MEMO
 
     except Exception:
-        # Не продолжаем SQL в сессии, которая могла перейти в состояние aborted.
-        # Владелец root-транзакции планировщика выполняет rollback и retry/backoff.
+        # Не продолжаем SQL в сессии, которая могла перейти в состояние
+        # aborted.
+        # Владелец root-транзакции планировщика выполняет rollback и
+        # retry/backoff.
         logger.exception(
             "[WATCHER] process tx failed %s",
             getattr(tx, "tx_hash", "?"),
@@ -1255,7 +1291,10 @@ async def process_incoming_payments(
     since_utime: int | None = None,
     provider_only: str | None = None,
 ) -> dict[str, int]:
-    """Bounded reconcile or single-provider submission pass through existing SDKs."""
+    (
+        'Bounded reconcile or single-provider submission pass through '
+        'existing SDKs.'
+    )
     from app.core.database_core import db_session
     from app.domain.ton_provider_schedule import (
         Provider,
@@ -1328,8 +1367,10 @@ async def process_incoming_payments(
                 )
                 if set(result.scans) != set(scopes):
                     continue
-                # An absent USDT index can be distinguished from a failed scan
-                # only by the existing proof of zero operations for this window.
+                # An absent USDT index can be distinguished from a
+                # failed scan
+                # only by the existing proof of zero operations for this
+                # window.
                 if (
                     set(result.errors) == {"wallet:USDT"}
                     and not result.admission_closed
@@ -1417,7 +1458,10 @@ async def _mark_legacy_transport_pending_manual(
     tx_hash: str,
     note: str,
 ) -> None:
-    """Fail closed for legacy rows whose original transport cannot be rebuilt."""
+    (
+        'Fail closed for legacy rows whose original transport cannot '
+        'be rebuilt.'
+    )
     await crud.mark_legacy_transport_manual(
         db,
         {
@@ -1455,8 +1499,10 @@ async def _retry_row_to_tx(
             row[0],
             exc_info=True,
         )
-        # An unavailable upstream is not evidence that the payment cannot
-        # be reconstructed. Keep the existing row eligible for bounded retry.
+        # An unavailable upstream is not evidence that the payment
+        # cannot
+        # be reconstructed. Keep the existing row eligible for bounded
+        # retry.
         tx_hash = str(row[0])
         retries = await _get_inbox_retries_count(db, tx_hash=tx_hash)
         await crud.mark_legacy_transport_retry(
@@ -1485,7 +1531,10 @@ async def reprocess_unfinished_logs(
     *,
     limit: int = 500,
 ) -> dict[str, int]:
-    """Повторить non-final rows, сохраняя exact transport asset/master/atomic amount."""
+    (
+        'Повторить non-final rows, сохраняя exact transport '
+        'asset/master/atomic amount.'
+    )
     stats: dict[str, int] = {}
     result = await crud.read_retry_candidates(
         db,
@@ -1525,7 +1574,10 @@ async def reconcile_last_hours(
     hours: int = 24,
     limit: int = 500,
 ) -> dict[str, int]:
-    """Replay a bounded SDK window without advancing the scheduled checkpoints."""
+    (
+        'Replay a bounded SDK window without advancing the scheduled '
+        'checkpoints.'
+    )
     since = int((_now_utc() - timedelta(hours=hours)).timestamp())
     return await process_incoming_payments(
         db,
@@ -1535,7 +1587,10 @@ async def reconcile_last_hours(
 
 
 async def reprocess_single_tx(db: AsyncSession, tx_hash: str) -> str:
-    """Повторить exact tx по сохранённому v2 transport metadata или refetch."""
+    (
+        'Повторить exact tx по сохранённому v2 transport metadata или '
+        'refetch.'
+    )
     result = await crud.read_retry_tx(
         db,
         {"h": tx_hash},
@@ -1554,10 +1609,13 @@ async def reprocess_single_tx(db: AsyncSession, tx_hash: str) -> str:
 
 # =====================================================================
 # Direct EFHC deposits use exact Jetton D8 and independent wallet/MEMO
-# ownership. Shop payments use immutable D2 price / native atomic intent.
-# Shared global tx_hash claim and BANK/USER ledger do not merge the services.
+# ownership. Shop payments use immutable D2 price / native atomic
+# intent.
+# Shared global tx_hash claim and BANK/USER ledger do not merge the
+# services.
 # Successful per-event settlement commits only after final inbox state.
-# Unexpected errors propagate to the caller for rollback; bounded retries
+# Unexpected errors propagate to the caller for rollback; bounded
+# retries
 # preserve original transport evidence. NFT delivery remains manual.
 # =====================================================================
 
@@ -1580,21 +1638,27 @@ async def run_sdk_candidate_pass(
     settlement_tx_hash: str | None = None,
     runtime: bool = False,
 ):
-    """Explicit SDK qualification; optional isolated financial execution.
-
-    A provider-specific advisory guard survives independent work sessions.
-    Initial uncovered progress and accounted continuations are persisted in
-    existing app_settings. Only exact committed historical Inbox/claim readback
-    can stage a cursor or head replay; no coverage or completed slot advance.
-    Isolated CI callers may supply independently captured compatibility references
-    or resolve them through the same provider SDK before running the financial service.
-    Supplied CI anchor fixtures also exercise the isolated window completion CAS.
-    Explicit CI qualification can use independently attested provider windows for that CAS.
-    When combined with settlement, only incoming observations matched by those windows can settle.
-    An exact settlement replay reads one independently resolved receiver without updating provider progress.
-    Historical state collection can request a specific finalized masterchain block.
-    Runtime scheduling uses this same path with live provider evidence.
-    """
+    (
+        'Explicit SDK qualification; optional isolated financial '
+        'execution.\n\n    A provider-specific advisory guard survives '
+        'independent work sessions.\n    Initial uncovered progress '
+        'and accounted continuations are persisted in\n    existing '
+        'app_settings. Only exact committed historical Inbox/claim '
+        'readback\n    can stage a cursor or head replay; no coverage '
+        'or completed slot advance.\n    Isolated CI callers may '
+        'supply independently captured compatibility references\n    '
+        'or resolve them through the same provider SDK before running '
+        'the financial service.\n    Supplied CI anchor fixtures also '
+        'exercise the isolated window completion CAS.\n    Explicit CI '
+        'qualification can use independently attested provider windows '
+        'for that CAS.\n    When combined with settlement, only '
+        'incoming observations matched by those windows can settle.\n  '
+        '  An exact settlement replay reads one independently resolved '
+        'receiver without updating provider progress.\n    Historical '
+        'state collection can request a specific finalized masterchain '
+        'block.\n    Runtime scheduling uses this same path with live '
+        'provider evidence.\n    '
+    )
     from app.core.database_core import db_session
     from app.domain.ton_provider_schedule import (
         ProviderPassBudget,
@@ -1625,14 +1689,20 @@ async def run_sdk_candidate_pass(
         and not collect_state_candidates
     ):
         raise ValueError(
-            "a historical account state snapshot requires state collection"
+            
+                'a historical account state snapshot requires state '
+                'collection'
+            
         )
     if qualify_attested_window and (
         not collect_state_candidates
         or qualification_anchors is not None
     ):
         raise ValueError(
-            "attested window qualification requires provider state without fixture anchors"
+            
+                'attested window qualification requires provider state '
+                'without fixture anchors'
+            
         )
     cfg = get_settings()
     if resolve_references and settlement_references is not None:
@@ -1665,7 +1735,10 @@ async def run_sdk_candidate_pass(
             or account_state_snapshot_seqno is None
         ):
             raise ValueError(
-                "exact settlement replay requires pinned provider evidence and SDK references"
+                
+                    'exact settlement replay requires pinned provider '
+                    'evidence and SDK references'
+                
             )
         from app.integrations.ton_sdk_evidence import hash_bytes
 
@@ -1958,7 +2031,10 @@ async def run_sdk_candidate_pass(
 
 
 async def run_scheduled_sdk_pass(provider, slot: int, budget):
-    """Run one of the two ordinary Scheduler phases with durable provider coverage."""
+    (
+        'Run one of the two ordinary Scheduler phases with durable '
+        'provider coverage.'
+    )
     from app.domain.ton_provider_schedule import (
         PERIOD_SEC,
         PHASE_RESERVE_SEC,
@@ -1989,11 +2065,12 @@ async def run_scheduled_sdk_pass(provider, slot: int, budget):
 async def _annotate_sdk_historical_identity(
     db: AsyncSession, observations: list[dict]
 ) -> None:
-    """Read-only alias/path audit, never an authorization to claim settlement.
-
-    A path can contain distinct transactions. Never use its notification hash
-    as a replacement financial identity just because it exists in history.
-    """
+    (
+        'Read-only alias/path audit, never an authorization to claim '
+        'settlement.\n\n    A path can contain distinct transactions. '
+        'Never use its notification hash\n    as a replacement '
+        'financial identity just because it exists in history.\n    '
+    )
     from app.integrations.ton_sdk_evidence import (
         historical_hash_candidates,
         historical_hash_diagnostic,
@@ -2028,7 +2105,10 @@ async def _annotate_sdk_historical_identity(
 def _sdk_row_matches_accounted(
     item: dict, stored: dict, *, runtime: bool = False
 ) -> bool:
-    """Narrow read-through evidence; never authorization for a new payment."""
+    (
+        'Narrow read-through evidence; never authorization for a new '
+        'payment.'
+    )
     from app.integrations.ton_sdk_evidence import hash_bytes
     from app.integrations.ton_sdk_pagination import unsigned_int
 
@@ -2091,8 +2171,10 @@ def _sdk_row_matches_accounted(
             return False
         stored_hash = hash_bytes(stored.get("tx_hash"))
         if stored_hash != obs.hash_binary:
-            # Only a proven TON Center sender -> historical receiver alias may
-            # count an already committed row. Never choose a new settlement key.
+            # Only a proven TON Center sender -> historical receiver
+            # alias may
+            # count an already committed row. Never choose a new
+            # settlement key.
             path = item.get("jetton_path")
             proof = item.get("path_finality")
             if (
@@ -2169,7 +2251,10 @@ def _sdk_row_matches_accounted(
 async def _annotate_sdk_accounted_rows(
     db: AsyncSession, observations: list[dict], *, runtime: bool = False
 ) -> None:
-    """Qualification readback from the existing financial contour only."""
+    (
+        'Qualification readback from the existing financial contour '
+        'only.'
+    )
     keys: set[str] = set()
     for item in observations:
         diag = item.get("historical_identity") or {}
@@ -2206,12 +2291,14 @@ async def _annotate_sdk_accounted_rows(
 
 
 def _annotate_sdk_linked_protocol_rows(result) -> None:
-    """Account for a proven native notification using its committed Jetton receiver.
-
-    The notification is not a separate deposit. The existing Inbox/global claim
-    is the durable reference; no new claim, ledger operation or coverage is made.
-    Require a unique complete incoming path and exact native-message agreement.
-    """
+    (
+        'Account for a proven native notification using its committed '
+        'Jetton receiver.\n\n    The notification is not a separate '
+        'deposit. The existing Inbox/global claim\n    is the durable '
+        'reference; no new claim, ledger operation or coverage is '
+        'made.\n    Require a unique complete incoming path and exact '
+        'native-message agreement.\n    '
+    )
     from app.integrations.ton_sdk_evidence import (
         _address,
         _message_body_agreement,
@@ -2323,12 +2410,14 @@ def _annotate_sdk_linked_protocol_rows(result) -> None:
 def _annotate_sdk_empty_external_commands(
     result, *, wallet: str
 ) -> None:
-    """Account for exact finalized zero-value commands with no outputs.
-
-    The existing audit transaction persists evidence and any cursor together.
-    An outgoing operation, ambiguous evidence or missing list stays unresolved.
-    This is not a payment, withdrawal settlement or complete coverage claim.
-    """
+    (
+        'Account for exact finalized zero-value commands with no '
+        'outputs.\n\n    The existing audit transaction persists '
+        'evidence and any cursor together.\n    An outgoing operation, '
+        'ambiguous evidence or missing list stays unresolved.\n    '
+        'This is not a payment, withdrawal settlement or complete '
+        'coverage claim.\n    '
+    )
     from app.integrations.ton_sdk_evidence import (
         external_command_outgoing_evidence,
         hash_bytes,
@@ -2368,7 +2457,10 @@ def _annotate_sdk_empty_external_commands(
 
 
 def _sdk_native_disposition_identity(item: dict) -> str | None:
-    """Bind a previously annotated nonfinancial disposition to its exact row."""
+    (
+        'Bind a previously annotated nonfinancial disposition to its '
+        'exact row.'
+    )
     from app.integrations.ton_sdk_evidence import hash_bytes
 
     disposition = item.get("durable_disposition")
@@ -2423,7 +2515,10 @@ def _sdk_native_disposition_identity(item: dict) -> str | None:
 async def _annotate_sdk_paid_outgoing(
     db, result, *, wallet: str, master: str
 ) -> None:
-    """Recognize only an already committed EFHC withdrawal with exact receiver identity."""
+    (
+        'Recognize only an already committed EFHC withdrawal with '
+        'exact receiver identity.'
+    )
     from app.integrations.ton_sdk_evidence import (
         hash_bytes,
         historical_hash_candidates,
@@ -2561,7 +2656,10 @@ def _sdk_outgoing_disposition_identity(item: dict) -> str | None:
 def _annotate_sdk_linked_outgoing_commands(
     result, *, wallet: str
 ) -> None:
-    """Account native command gas only when every output links to a paid EFHC sender."""
+    (
+        'Account native command gas only when every output links to a '
+        'paid EFHC sender.'
+    )
     from app.integrations.ton_sdk_evidence import (
         _address,
         _message_body_agreement,
@@ -2678,7 +2776,10 @@ def _sdk_row_has_durable_disposition(item: dict) -> bool:
 
 
 def _annotate_sdk_provider_window_accounting(result) -> None:
-    """Record existing committed dispositions for each compared provider window."""
+    (
+        'Record existing committed dispositions for each compared '
+        'provider window.'
+    )
     for evidence in result.provider_attested_windows.values():
         try:
             evidence["accounting"] = _sdk_window_accounting_diagnostic(
@@ -2698,12 +2799,14 @@ def _annotate_sdk_provider_window_accounting(result) -> None:
 def _sdk_window_accounting_diagnostic(
     *, provider, capability, account, matched, unresolved, observations
 ):
-    """Bind chain comparisons to committed readback, not to a new watermark.
-
-    Only call after chain/index comparison and _annotate_sdk_accounted_rows.
-    Unknown, nonfinancial, outgoing and unmatched rows stay unresolved until
-    an explicit durable disposition is proven. No financial write or CAS.
-    """
+    (
+        'Bind chain comparisons to committed readback, not to a new '
+        'watermark.\n\n    Only call after chain/index comparison and '
+        '_annotate_sdk_accounted_rows.\n    Unknown, nonfinancial, '
+        'outgoing and unmatched rows stay unresolved until\n    an '
+        'explicit durable disposition is proven. No financial write or '
+        'CAS.\n    '
+    )
     from app.integrations.ton_sdk_evidence import _address, hash_bytes
 
     if provider not in ("tonapi", "toncenter") or capability not in (
@@ -2822,7 +2925,10 @@ def _sdk_window_accounting_diagnostic(
 def _sdk_accounted_continuation(
     result, scope, progress, *, runtime: bool = False
 ):
-    """Candidate CAS transition only; no coverage or completed slot advance."""
+    (
+        'Candidate CAS transition only; no coverage or completed slot '
+        'advance.'
+    )
     errors = set(result.errors) - (
         {"wallet:USDT"} if runtime else set()
     )
@@ -2874,11 +2980,12 @@ async def _stage_isolated_window_completion(
     attested_masters: dict[str, str] | None = None,
     runtime: bool = False,
 ) -> bool:
-    """Atomically complete both scopes from a fully accounted window.
-
-    All native and both Jetton wallet rows must be accounted, including the
-    entire owner history. A provider-verified zero proves the empty USDT scope.
-    """
+    (
+        'Atomically complete both scopes from a fully accounted '
+        'window.\n\n    All native and both Jetton wallet rows must be '
+        'accounted, including the\n    entire owner history. A '
+        'provider-verified zero proves the empty USDT scope.\n    '
+    )
     from app.domain.ton_provider_schedule import (
         PERIOD_SEC,
         PHASE_RESERVE_SEC,
@@ -2996,7 +3103,8 @@ async def _stage_isolated_window_completion(
             evidence["accounting"] = outcome
         if outcome["unresolved"]:
             return False
-    # Both CAS updates and the existing diagnostic share the caller's audit
+    # Both CAS updates and the existing diagnostic share the caller's
+    # audit
     # transaction. A second-scope conflict rolls back the first as well.
     if runtime:
         candidates = {
@@ -3055,12 +3163,14 @@ async def _stage_isolated_window_completion(
 async def _stage_sdk_qualification_progress(
     db: AsyncSession, result, scopes, progress, *, runtime: bool = False
 ) -> None:
-    """Stage both scoped transitions together with existing diagnostics.
-
-    A CAS conflict aborts its transaction; neither provider's uncovered range
-    can be silently replaced or marked covered. The caller commits or rolls
-    back both progress and diagnostics; no new settlement is performed.
-    """
+    (
+        'Stage both scoped transitions together with existing '
+        'diagnostics.\n\n    A CAS conflict aborts its transaction; '
+        "neither provider's uncovered range\n    can be silently "
+        'replaced or marked covered. The caller commits or rolls\n    '
+        'back both progress and diagnostics; no new settlement is '
+        'performed.\n    '
+    )
     if runtime and any(
         scan.reason in {"page_budget", "boundary_saturated"}
         for scan in result.scans.values()
@@ -3125,7 +3235,10 @@ async def _stage_sdk_qualification_progress(
 async def _stage_sdk_accounted_continuation(
     db: AsyncSession, result, scope, progress, *, runtime: bool = False
 ) -> bool:
-    """Qualification CAS; caller owns commit/rollback, no money mutation."""
+    (
+        'Qualification CAS; caller owns commit/rollback, no money '
+        'mutation.'
+    )
     from app.services import (
         scheduler_maintenance_service as maintenance,
     )
@@ -3143,11 +3256,13 @@ async def _stage_sdk_accounted_continuation(
 def _sdk_verified_incoming(
     item: dict, *, legacy_reference: TonAPIEvent
 ) -> IncomingTx:
-    """Qualification bridge to the existing DTO with an independently resolved
-    legacy reference. Neither an absent historical key nor a trace path
-    authorizes choosing a new settlement identity. Different transaction
-    identities, even within one trace, remain blocked.
-    """
+    (
+        'Qualification bridge to the existing DTO with an '
+        'independently resolved\n    legacy reference. Neither an '
+        'absent historical key nor a trace path\n    authorizes '
+        'choosing a new settlement identity. Different transaction\n   '
+        ' identities, even within one trace, remain blocked.\n    '
+    )
     from app.integrations.ton_sdk_evidence import (
         NativeObservation,
         TransferObservation,
@@ -3203,9 +3318,11 @@ def _sdk_verified_incoming(
             )
         ):
             raise ValueError("SDK Jetton path identity conflict")
-        # Only the previously qualified TON Center sender -> legacy receiver
+        # Only the previously qualified TON Center sender -> legacy
+        # receiver
         # equivalence is allowed across distinct transaction hashes.
-        # Do not infer a new key from the path or rekey existing records.
+        # Do not infer a new key from the path or rekey existing
+        # records.
         if legacy_identity != obs.hash_binary and not (
             obs.provider == "toncenter"
             and obs.hash_binary == sender
@@ -3279,19 +3396,24 @@ def _sdk_verified_incoming(
 
 
 class SDKSettlementIdentityConflict(ValueError):
-    """A conflicting stored settlement identity must remain unresolved."""
+    (
+        'A conflicting stored settlement identity must remain '
+        'unresolved.'
+    )
 
 
 async def _process_sdk_qualification_tx(
     db: AsyncSession, item: dict, *, legacy_reference: TonAPIEvent
 ) -> str:
-    """Use the canonical Watcher behind the shared SDK settlement lock.
-
-    Serialize the proven binary receiver/native identity across candidates, re-read
-    historical aliases after the lock, then use the sole existing Watcher.
-    Existing process_incoming_tx retains its own commit behavior. The caller
-    rolls back on failure; a successful commit is re-read independently.
-    """
+    (
+        'Use the canonical Watcher behind the shared SDK settlement '
+        'lock.\n\n    Serialize the proven binary receiver/native '
+        'identity across candidates, re-read\n    historical aliases '
+        'after the lock, then use the sole existing Watcher.\n    '
+        'Existing process_incoming_tx retains its own commit behavior. '
+        'The caller\n    rolls back on failure; a successful commit is '
+        're-read independently.\n    '
+    )
     from hashlib import sha256
 
     from app.integrations.ton_sdk_evidence import (
@@ -3300,9 +3422,12 @@ async def _process_sdk_qualification_tx(
     )
 
     tx = _sdk_verified_incoming(item, legacy_reference=legacy_reference)
-    # The serialized identity is the proven receiver transaction for Jetton,
-    # not a provider-specific sender hash or the textual encoding of a hash.
-    # Keep the exact legacy settlement key for the sole financial writer.
+    # The serialized identity is the proven receiver transaction for
+    # Jetton,
+    # not a provider-specific sender hash or the textual encoding of a
+    # hash.
+    # Keep the exact legacy settlement key for the sole financial
+    # writer.
     path = item.get("jetton_path") if tx.asset == "JETTON" else None
     identity = hash_bytes(
         path["receiver_tx"] if path is not None else tx.tx_hash
@@ -3326,8 +3451,10 @@ async def _process_sdk_qualification_tx(
             raise SDKSettlementIdentityConflict(
                 "ambiguous historical settlement key"
             )
-        # Reuse the exact historical encoding for the same binary identity.
-        # Do not rewrite the persisted key or adopt a different path transaction.
+        # Reuse the exact historical encoding for the same binary
+        # identity.
+        # Do not rewrite the persisted key or adopt a different path
+        # transaction.
         tx.tx_hash = next(iter(historical))
     return await process_incoming_tx(db, tx)
 
@@ -3340,14 +3467,17 @@ async def settle_sdk_verified_observations(
     require_resolved: bool = False,
     observations: list[dict[str, Any]] | None = None,
 ) -> dict[str, int]:
-    """Execute independently matched SDK observations using the sole Watcher.
-
-    The explicit qualification caller owns database isolation and supplies
-    independently resolved legacy-compatible references. Never manufacture a
-    reference from the observation being qualified. A missing reference leaves
-    an event unresolved. Each financial event has its own transaction boundary;
-    the existing writer, identity lock, time barriers and Bank/Ledger are reused.
-    """
+    (
+        'Execute independently matched SDK observations using the sole '
+        'Watcher.\n\n    The explicit qualification caller owns '
+        'database isolation and supplies\n    independently resolved '
+        'legacy-compatible references. Never manufacture a\n    '
+        'reference from the observation being qualified. A missing '
+        'reference leaves\n    an event unresolved. Each financial '
+        'event has its own transaction boundary;\n    the existing '
+        'writer, identity lock, time barriers and Bank/Ledger are '
+        'reused.\n    '
+    )
     from app.integrations.ton_sdk_evidence import hash_bytes
 
     indexed: dict[bytes, list[TonAPIEvent]] = {}
