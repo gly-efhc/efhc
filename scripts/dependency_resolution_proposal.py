@@ -49,13 +49,17 @@ def resolve_npm():
             latest = npm_meta(name)
             # Types must describe the runtime actually supported by this project.
             selected = npm_meta(name, "24") if name == "@types/node" and int(latest["version"].split(".")[0]) != 24 else latest
+            if name == "typescript" and int(latest["version"].split(".")[0]) >= 7:
+                # Native CI demonstrated the 7.x Go compiler lacks the JS API
+                # used by existing production-adjacent transpilation contracts.
+                selected = npm_meta(name, "6")
             old = old_lock.get("packages", {}).get("node_modules/" + name, {}).get("version")
             if old and Version(selected["version"]) < Version(old):
                 raise RuntimeError(f"refuse npm downgrade: {name} {old} -> {selected['version']}")
             targets[name] = {"declared": spec, "locked": old, "latest": latest["version"], "target": selected["version"],
                              "engines": selected.get("engines", {}), "peerDependencies": selected.get("peerDependencies", {}),
                              "dependencies": selected.get("dependencies", {}), "integrity": selected.get("dist.integrity"),
-                             "note": "runtime Node 24 types" if selected != latest else ""}
+                             "note": ("runtime Node 24 types" if name == "@types/node" else "latest JS compiler API line; TS7 native CI incompatible") if selected != latest else ""}
             package[group][name] = selected["version"]
     (dest / "package.json").write_text(json.dumps(package, indent=2, ensure_ascii=False) + "\n")
     out = OUT / "frontend"
@@ -142,7 +146,7 @@ def resolve_python():
     report["pypi"]["resolved"] = runtime["status"] == 0 and combined["status"] == 0
     report["pypi"]["floors"] = {name: v["target"] for name, v in resolved_names.items()}
 
-for name, fn in [("npm", resolve_npm), ("pypi", resolve_python)]:
+for name, fn in [("npm", resolve_npm)]:
     try:
         fn()
     except Exception as exc:
