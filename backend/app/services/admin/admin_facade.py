@@ -225,8 +225,6 @@ class AdminService:
         )
         return None
 
-
-
     # ------------------------------------------------------------------
     # --- #
     # 3. БАНК EFHC: минт/бёрн/ручные транзакции Банк↔Пользователь
@@ -620,8 +618,6 @@ class AdminService:
             comment_auto_translated=comment_auto_translated,
         )
 
-
-
     @staticmethod
     async def admin_mark_withdraw_paid(
         db: AsyncSession,
@@ -642,7 +638,9 @@ class AdminService:
         _ = request_id
         _ = admin
         _ = payout_ref
-        raise ValueError("Функция заменена: используйте approve_withdrawal")
+        raise ValueError(
+            "Функция заменена: используйте approve_withdrawal"
+        )
 
     @staticmethod
     async def list_bonus_payouts(

@@ -198,7 +198,8 @@ def _to_iso(value: object) -> str | None:
 
 async def _count_user_panels(db: AsyncSession, global_id: int) -> int:
     """Возвращает количество панелей пользователя (любых)."""
-    r: Result = await crud.count_owner_panels(db,
+    r: Result = await crud.count_owner_panels(
+        db,
         {"global_id": int(global_id)},
     )
     row = r.fetchone()
@@ -212,7 +213,8 @@ async def _count_user_active_panels(
     now: datetime,
 ) -> int:
     """Считать только фактически active и ещё не истёкшие панели."""
-    r: Result = await crud.count_owner_active_panels(db,
+    r: Result = await crud.count_owner_active_panels(
+        db,
         {"global_id": int(global_id), "now": now},
     )
     row = r.fetchone()
@@ -226,7 +228,8 @@ async def _lock_user_panel_lifecycle(
     """Сериализовать create/reactivate limit-check для одного owner."""
 
     row = (
-        await crud.lock_panel_owner_lifecycle(db,
+        await crud.lock_panel_owner_lifecycle(
+            db,
             {"global_id": int(global_id)},
         )
     ).first()
@@ -236,7 +239,8 @@ async def _lock_user_panel_lifecycle(
 
 async def _ensure_user_exists(db: AsyncSession, global_id: int) -> None:
     """Проверка существования пользователя (для дружелюбной ошибки)."""
-    r: Result = await crud.read_panel_owner_exists(db,
+    r: Result = await crud.read_panel_owner_exists(
+        db,
         {"global_id": int(global_id)},
     )
     if not r.fetchone():
@@ -308,11 +312,14 @@ class AdminPanelsService:
 
         if expected_global_id is not None:
             owner_row = (
-                await crud.read_panel_owner(db,
+                await crud.read_panel_owner(
+                    db,
                     {"panel_id": int(panel_id)},
                 )
             ).fetchone()
-            if owner_row is None or int(owner_row[0]) != int(expected_global_id):
+            if owner_row is None or int(owner_row[0]) != int(
+                expected_global_id
+            ):
                 raise PanelNotFound(f"Панель #{panel_id} не найдена")
 
         try:
@@ -333,7 +340,9 @@ class AdminPanelsService:
             )
         except PanelProtectiveError as exc:
             if exc.code == "ADMIN_PANEL_NOT_FOUND":
-                raise PanelNotFound(f"Панель #{panel_id} не найдена") from exc
+                raise PanelNotFound(
+                    f"Панель #{panel_id} не найдена"
+                ) from exc
             if activate and exc.code == "ADMIN_PANEL_NOT_DEAD":
                 raise FreePanelActivationForbidden(
                     "Повторная Admin-активация разрешена только для мёртвой Панели."
@@ -375,7 +384,9 @@ class AdminPanelsService:
 
         params: dict[str, Any] = {"global_id": int(global_id)}
 
-        r: Result = await crud.read_owner_panel_list(db, include_expired, params)
+        r: Result = await crud.read_owner_panel_list(
+            db, include_expired, params
+        )
 
         out: list[PanelBrief] = []
         for row in r.fetchall():

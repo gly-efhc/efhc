@@ -22,13 +22,32 @@ def _iso(dt: Any) -> str:
     return str(dt)
 
 
-async def list_transfers(db: AsyncSession, *, global_id: str | None, reason: str, limit: int, before: tuple[datetime, int] | None, since: datetime | None = None) -> TransferLogsOut:
+async def list_transfers(
+    db: AsyncSession,
+    *,
+    global_id: str | None,
+    reason: str,
+    limit: int,
+    before: tuple[datetime, int] | None,
+    since: datetime | None = None,
+) -> TransferLogsOut:
     reason_s = (reason or "").strip()
     if since is None:
-        rows = await list_transfer_rows(db, global_id=global_id, reason_s=reason_s, limit=limit, before=before)
+        rows = await list_transfer_rows(
+            db,
+            global_id=global_id,
+            reason_s=reason_s,
+            limit=limit,
+            before=before,
+        )
     else:
         rows = await list_transfer_rows(
-            db, global_id=global_id, reason_s=reason_s, limit=limit, before=before, since=since,
+            db,
+            global_id=global_id,
+            reason_s=reason_s,
+            limit=limit,
+            before=before,
+            since=since,
         )
     items: list[TransferLogItem] = []
     next_cursor: str | None = None

@@ -11,7 +11,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 def _normalize_selected_global_id(value: str | int) -> int:
     raw = str(value).strip()
-    if len(raw) != 10 or not raw.isascii() or not raw.isdigit() or raw == "0000000000":
+    if (
+        len(raw) != 10
+        or not raw.isascii()
+        or not raw.isdigit()
+        or raw == "0000000000"
+    ):
         raise HTTPException(
             status_code=400,
             detail="Global ID должен содержать ровно 10 цифр",
@@ -76,7 +81,9 @@ async def selected_referral_logs(
                 detail="cursor payload invalid after_id",
             ) from exc
 
-    rows = await crud.read_logs(db, owner=owner, after_id=after_id, row_limit=row_limit)
+    rows = await crud.read_logs(
+        db, owner=owner, after_id=after_id, row_limit=row_limit
+    )
 
     has_more = len(rows) > row_limit
     selected = rows[:row_limit]
@@ -93,7 +100,9 @@ async def selected_referral_logs(
                 "inviter_global_id": f"{owner:010d}",
                 "invitee_global_id": f"{int(row.invitee_global_id):010d}",
                 "status": (
-                    "active" if row.activated_at is not None else "inactive"
+                    "active"
+                    if row.activated_at is not None
+                    else "inactive"
                 ),
                 "invited_at": row.created_at.isoformat(),
                 "activated_at": (
