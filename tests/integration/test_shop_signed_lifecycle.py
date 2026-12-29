@@ -53,6 +53,8 @@ async def test_signed_shop_lifecycle(db_clean,integration_session_factory,monkey
  monkeypatch.setattr(shopfront_session,'get_session_factory',lambda:factory)
  monkeypatch.setattr(hub_shop_http_boundary,'new_session',factory)
  monkeypatch.setattr(shopfront_routes,'new_session',factory)
+ from app.services import hub_shop_write_service
+ monkeypatch.setattr(hub_shop_write_service,'new_session',factory)
  monkeypatch.setattr(security_core,'_get_secret_key',lambda:'synthetic-signing-secret-for-isolated-tests-only')
  shop_origin='https://shop-fixture.invalid'
  monkeypatch.setenv('HUB_EFHC_BUY_URL',shop_origin+'/efhc/browser-shop/')
@@ -142,6 +144,58 @@ async def test_signed_shop_lifecycle(db_clean,integration_session_factory,monkey
    # tokens are not the one-time grant or the new production Shop scope.
    legacy=security_core.create_jwt_token('hub_efhc_handoff',expires_delta=timedelta(minutes=5),extra={'kind':'hub_efhc_handoff','aud':'efhc_buy_site','global_id':str(gid)})
    signed.append({'X-EFHC-Handoff':legacy})
+  # Current production scoped HTTP path: selected VIP covers inventory,
+  # both parameterized assets, exact owner status, and pre-sign abort.
+  # No external transaction or wallet signature is dispatched.
+  if kind=="NFT_VIP_NUMBER":
+   request_key=uid+"-scoped"
+   request_body={
+    "token":scoped[0]["X-EFHC-Handoff"],"sku":sku,"quantity":1,
+    "pay_method":asset,"client_nonce":request_key,
+   }
+   request_headers={**scoped[0],"Idempotency-Key":request_key}
+   actual=await client.post("/api/shopfront/create-intent",json=request_body,headers=request_headers)
+   assert actual.status_code==200,actual.text
+   envelope=actual.json()
+   actual_intent=envelope["intent_id"]
+   actual_order=envelope["order_id"]
+   assert envelope["global_id"]==str(global_id_from_database(owners[0]))
+   assert envelope["external_amount_atomic"]==("2000000000" if asset=="TON" else "3000000")
+   replay=await client.post("/api/shopfront/create-intent",json=request_body,headers=request_headers)
+   assert replay.status_code==409,replay.text
+   params={"intent_id":actual_intent}
+   pending=await client.get("/api/shopfront/intent-status",params=params,headers=scoped[0])
+   assert pending.status_code==200,pending.text
+   assert pending.json()["status"]=="PENDING"
+   assert (await client.get("/api/shopfront/intent-status",params=params,headers=scoped[1])).status_code==404
+   inventory=await client.get("/api/shopfront/catalog",headers=scoped[0])
+   assert inventory.status_code==200,inventory.text
+   assert sku not in {item["sku"] for item in inventory.json()["items"]}
+   abort_payload={"intent_id":actual_intent,"wallet_outcome":"client_not_dispatched"}
+   abort_headers={**scoped[0],"Idempotency-Key":uid+"-scoped-abort"}
+   foreign_abort=await client.post("/api/shopfront/intent-abort",json=abort_payload,headers={**scoped[1],"Idempotency-Key":uid+"-foreign-abort"})
+   assert foreign_abort.status_code==409,foreign_abort.text
+   for _ in range(2):
+    aborted=await client.post("/api/shopfront/intent-abort",json=abort_payload,headers=abort_headers)
+    assert aborted.status_code==200,aborted.text
+    assert aborted.json()["status"]=="CANCELED"
+   canceled=await client.get("/api/shopfront/intent-status",params=params,headers=scoped[0])
+   assert canceled.status_code==200,canceled.text
+   assert canceled.json()["status"]=="CANCELED"
+   restored=await client.get("/api/shopfront/catalog",headers=scoped[0])
+   assert restored.status_code==200,restored.text
+   assert sku in {item["sku"] for item in restored.json()["items"]}
+   async with factory() as db:
+    unpaid=(await db.execute(text(
+     "SELECT o.status,p.status,o.tx_hash,o.paid_at,p.external_tx_hash FROM efhc_core.shop_orders o "
+     "JOIN efhc_core.payment_intents p ON p.global_id=o.global_id AND p.idempotency_key=o.idempotency_key "
+     "WHERE o.id=:oid AND p.id=:iid AND o.global_id=:owner"
+    ),{"oid":int(actual_order),"iid":int(actual_intent),"owner":owners[0]})).one()
+    assert tuple(unpaid)==("CANCELED","CANCELED",None,None,None)
+    assert (await db.execute(text("SELECT count(*) FROM efhc_core.efhc_transfers_log"))).scalar_one()==0
+    assert tuple((await db.execute(text(
+     "SELECT main_balance,bonus_balance FROM efhc_core.users WHERE global_id=:owner"
+    ),{"owner":owners[0]})).one())==(Decimal("100"),Decimal("10"))
   headers,foreign=signed
   async def post(action,body,h=None):return await client.post('/api/shopfront/checkout-requests/'+action,json=body,headers=h or headers)
   body=dict(key=uid,sku=sku,method=asset,quantity=1)

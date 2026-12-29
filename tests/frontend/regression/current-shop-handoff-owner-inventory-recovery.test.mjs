@@ -28,7 +28,7 @@ async function exchange(previousOwner, nextOwner, staleGrant = false) {
   const signals = [];
   const context = {
     incomingHandoff: "new-grant", pendingHandoff, lastScopedShopOwner,
-    deferredWalletAction: { current: {} }, shopBindingAttemptRef: { current: "old-binding" },
+    deferredWalletAction: { current: {} }, pendingPrimaryScope: { current: {} }, shopBindingAttemptRef: { current: "old-binding" },
     ORDERS_PAGE: 20,
     window: { sessionStorage: { setItem: (key, value) => stored.set(key, value) } },
     SCOPE_TOKEN_KEY: "scope", useEffect: fn => fn(),
@@ -53,7 +53,7 @@ async function exchange(previousOwner, nextOwner, staleGrant = false) {
   }
   runInNewContext(compileTestSnippet(exchangeEffect), context);
   await new Promise(resolve => setImmediate(resolve));
-  return { values, stored, signals, lastScopedShopOwner };
+  return { values, stored, signals, lastScopedShopOwner, pendingPrimaryScope: context.pendingPrimaryScope };
 }
 test("new verified Shop owner cannot inherit a prior owner's intent, checkout, history or recovery fence", async () => {
   const same = await exchange("0000000123", "0000000123");
@@ -65,6 +65,7 @@ test("new verified Shop owner cannot inherit a prior owner's intent, checkout, h
   assert.equal(changed.values.checkout, null);
   assert.equal(changed.values.selectedOrder, null);
   assert.equal(changed.values.pendingPrimaryPayment, null);
+  assert.equal(changed.pendingPrimaryScope.current, null);
   assert.equal(changed.values.pendingWalletPayment, null);
   assert.equal(changed.values.paymentRecoveryRequired, false);
   assert.equal(changed.values.confirmedOrderId, "");
