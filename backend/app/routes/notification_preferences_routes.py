@@ -30,7 +30,7 @@ async def patch_notification_preferences(
     payload: NotificationPreferenceUpdate,
     response: Response,
     context: Annotated[AuthContext, Depends(require_auth_context)],
-    db: AsyncSession = Depends(get_db),
+    db: Annotated[AsyncSession, Depends(get_db)],
 ) -> NotificationPreferences:
     if context.provider not in {AuthProvider.TELEGRAM, AuthProvider.TON} or not context.session_id:
         raise HTTPException(status_code=403, detail="VERIFIED_ACCOUNT_REQUIRED")

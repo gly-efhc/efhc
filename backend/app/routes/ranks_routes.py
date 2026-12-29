@@ -6,7 +6,7 @@ from __future__ import annotations
 import hashlib
 import json
 from datetime import UTC
-from typing import Any
+from typing import Annotated, Any
 
 from app.core.logging_core import get_logger
 from app.deps import d8, get_db
@@ -168,9 +168,16 @@ async def get_my_kwh_rank_me(
     cursor: str | None = None,
     force_refresh: bool = False,
     max_age_minutes: int = 10,
-    if_none_match: str | None = Header(None, convert_underscores=True),
-    owner: NonFinancialReadOwner = Depends(get_nonfinancial_read_owner),
-    db: AsyncSession = Depends(get_db),
+    if_none_match: Annotated[
+        str | None,
+        Header(convert_underscores=True),
+    ] = None,
+    *,
+    owner: Annotated[
+        NonFinancialReadOwner,
+        Depends(get_nonfinancial_read_owner),
+    ],
+    db: Annotated[AsyncSession, Depends(get_db)],
 ) -> MyPlusTopOut:
     out = await _kwh_my_plus_top_payload(
         db=db,
@@ -197,9 +204,16 @@ async def get_kwh_top_me(
     around_me: bool = False,
     force_refresh: bool = False,
     max_age_minutes: int = 10,
-    if_none_match: str | None = Header(None, convert_underscores=True),
-    owner: NonFinancialReadOwner = Depends(get_nonfinancial_read_owner),
-    db: AsyncSession = Depends(get_db),
+    if_none_match: Annotated[
+        str | None,
+        Header(convert_underscores=True),
+    ] = None,
+    *,
+    owner: Annotated[
+        NonFinancialReadOwner,
+        Depends(get_nonfinancial_read_owner),
+    ],
+    db: Annotated[AsyncSession, Depends(get_db)],
 ) -> TopPageOut:
     out = await _kwh_top_payload(
         db=db,

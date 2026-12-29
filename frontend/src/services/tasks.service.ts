@@ -102,10 +102,11 @@ export async function getMyTasks(): Promise<MyTaskItem[]> {
 export async function claimTask(args: {
   taskId: DbId;
   idempotencyKey: string;
+  websiteTicket?: string;
 }): Promise<ClaimTaskResponse> {
   const raw = await apiRequest<unknown>("/tasks/claim", "POST", {
     idempotencyKey: args.idempotencyKey,
-    body: { task_id: args.taskId },
+    body: { task_id: args.taskId, ...(args.websiteTicket ? { website_ticket: args.websiteTicket } : {}) },
   });
   return ClaimTaskResponseSchema.parse(raw);
 }

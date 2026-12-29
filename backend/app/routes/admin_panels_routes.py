@@ -16,7 +16,7 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Any
+from typing import Annotated, Any
 
 from app.deps import (
     decode_cursor_or_400,
@@ -80,13 +80,14 @@ def _require_idempotency(idem: str | None) -> str:
 
 @router.get("/", response_model=PanelsOut)
 async def admin_panels_list(
-    global_id: ApiExternalGlobalId | None = Query(default=None),
-    is_active: bool = Query(default=False),
-    dead_only: bool = Query(default=False),
-    limit: int = Query(default=20, ge=1, le=100),
-    cursor: str | None = Query(default=None, max_length=512),
-    ctx=Depends(require_admin),
-    db: AsyncSession = Depends(get_db),
+    global_id: Annotated[ApiExternalGlobalId | None, Query()] = None,
+    is_active: Annotated[bool, Query()] = False,
+    dead_only: Annotated[bool, Query()] = False,
+    limit: Annotated[int, Query(ge=1, le=100)] = 20,
+    cursor: Annotated[str | None, Query(max_length=512)] = None,
+    *,
+    ctx: Annotated[Any, Depends(require_admin)],
+    db: Annotated[AsyncSession, Depends(get_db)],
 ) -> PanelsOut:
     if dead_only and (global_id is None or is_active):
         raise HTTPException(status_code=400, detail="ADMIN_PANEL_DEAD_SEARCH_REQUIRES_OWNER")
@@ -103,8 +104,8 @@ async def admin_panels_list(
 @router.get("/{panel_id}", response_model=PanelItem)
 async def admin_panel_get(
     panel_id: str,
-    ctx=Depends(require_admin),
-    db: AsyncSession = Depends(get_db),
+    ctx: Annotated[Any, Depends(require_admin)],
+    db: Annotated[AsyncSession, Depends(get_db)],
 ) -> PanelItem:
     # A PNL is public and immutable; numeric internal IDs remain technical
     # compatibility input only, never a replacement for a public PNL.
@@ -129,12 +130,13 @@ async def admin_panel_get(
 async def admin_panels_activate(
     panel_id: ApiLifetimeId,
     payload: AdminPanelLifecycleIn | None = None,
-    idempotency_key: str | None = Header(
-        default=None,
-        alias="Idempotency-Key",
-    ),
-    ctx=Depends(require_admin_write),
-    db: AsyncSession = Depends(get_db),
+    idempotency_key: Annotated[
+        str | None,
+        Header(alias='Idempotency-Key'),
+    ] = None,
+    *,
+    ctx: Annotated[Any, Depends(require_admin_write)],
+    db: Annotated[AsyncSession, Depends(get_db)],
 ) -> None:
     idem = _require_idempotency(idempotency_key)
     try:
@@ -148,12 +150,13 @@ async def admin_panels_activate(
 async def admin_panels_deactivate(
     panel_id: ApiLifetimeId,
     payload: AdminPanelLifecycleIn | None = None,
-    idempotency_key: str | None = Header(
-        default=None,
-        alias="Idempotency-Key",
-    ),
-    ctx=Depends(require_admin_write),
-    db: AsyncSession = Depends(get_db),
+    idempotency_key: Annotated[
+        str | None,
+        Header(alias='Idempotency-Key'),
+    ] = None,
+    *,
+    ctx: Annotated[Any, Depends(require_admin_write)],
+    db: Annotated[AsyncSession, Depends(get_db)],
 ) -> None:
     idem = _require_idempotency(idempotency_key)
     try:

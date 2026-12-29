@@ -145,7 +145,7 @@ export default function FaqPage() {
           ? renderQuestions(selectedSection, selectedSection.subsections[0])
           : <FaqVerticalTree catalog={{ ...catalog, sections: [selectedSection] }}
               openItemIds={nav.openItemIds} onToggleQuestion={nav.toggleQuestion}
-              compactTreeProof="v103-topic-focus" showSectionMetadata={false} />}
+              compactTreeProof="topic-focus" showSectionMetadata={false} />}
       </div>
     );
   };
@@ -155,7 +155,7 @@ export default function FaqPage() {
     return (
       <FaqVerticalTree catalog={catalog} defaultSectionId={nav.sectionId} openItemIds={nav.openItemIds}
         onToggleQuestion={nav.toggleQuestion}
-        compactTreeProof={`v103-${variant.toLowerCase()}`} showSectionMetadata={false}
+        compactTreeProof={`compact-tree-${variant.toLowerCase()}`} showSectionMetadata={false}
         leadingAction={<TutorialLaunchButton lang={ctx.lang} appearance="tree" />} />
     );
   };

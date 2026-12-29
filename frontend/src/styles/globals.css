@@ -49,7 +49,6 @@
 }
 
 /* Fixed starting values: independent of the owner CT palette and mode.
-   Keep the legacy Tailwind utility values during the measured migration.
    Context-specific semantic roles below remain authoritative for their own UI. */
 @layer tokens {
   :root {
@@ -64,31 +63,11 @@
     --efhc-base-dashboard-surface: rgba(15, 18, 28, 0.88);
     --efhc-base-dashboard-panel: rgba(22, 26, 39, 0.86);
     --efhc-base-dashboard-border: rgba(255, 255, 255, 0.10);
-    --efhc-base-dashboard-accent: #f4d27a;
     --efhc-base-dashboard-success: #43d17a;
     --efhc-base-dashboard-warning: #ffbd4a;
     --efhc-base-dashboard-danger: #ff6370;
     --efhc-base-dashboard-info: #72a7ff;
   }
-}
-
-@theme inline static {
-  --color-efhc-bg: var(--efhc-base-bg);
-  --color-efhc-surface: var(--efhc-base-surface);
-  --color-efhc-surface-strong: var(--efhc-base-surface-strong);
-  --color-efhc-card: var(--efhc-base-card);
-  --color-efhc-gold: var(--efhc-base-gold);
-  --color-efhc-gold-strong: var(--efhc-base-gold-strong);
-  --color-efhc-energy: var(--efhc-base-energy);
-  --color-efhc-dashboard-bg: var(--efhc-base-dashboard-bg);
-  --color-efhc-dashboard-surface: var(--efhc-base-dashboard-surface);
-  --color-efhc-dashboard-panel: var(--efhc-base-dashboard-panel);
-  --color-efhc-dashboard-border: var(--efhc-base-dashboard-border);
-  --color-efhc-dashboard-accent: var(--efhc-base-dashboard-accent);
-  --color-efhc-dashboard-success: var(--efhc-base-dashboard-success);
-  --color-efhc-dashboard-warning: var(--efhc-base-dashboard-warning);
-  --color-efhc-dashboard-danger: var(--efhc-base-dashboard-danger);
-  --color-efhc-dashboard-info: var(--efhc-base-dashboard-info);
 }
 
 :root{

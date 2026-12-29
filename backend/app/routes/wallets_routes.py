@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Annotated
+
 from app.deps import (
     get_current_telegram_subject_id,
     get_db,
@@ -43,8 +45,11 @@ router = APIRouter(prefix="/wallets", tags=["wallets"])
 )
 async def wallets_me(
     request: Request,
-    db: AsyncSession = Depends(get_db),
-    owner: FinancialReadOwner = Depends(get_financial_read_owner),
+    db: Annotated[AsyncSession, Depends(get_db)],
+    owner: Annotated[
+        FinancialReadOwner,
+        Depends(get_financial_read_owner),
+    ],
 ) -> WalletMeOut:
     gid = str(global_id_from_database(owner.global_id))
     project_lease_hash = getattr(request.state, "genesis_project_wallet_lease_hash", None)
@@ -65,7 +70,10 @@ async def wallets_me(
 )
 async def tonconnect_proof_payload(
     request: Request,
-    telegram_subject_id: int = Depends(get_current_telegram_subject_id),
+    telegram_subject_id: Annotated[
+        int,
+        Depends(get_current_telegram_subject_id),
+    ],
 ) -> WalletTonProofPayloadOut:
     out = tonconnect_proof_service.issue_payload(
         tg_id=int(telegram_subject_id),
@@ -87,7 +95,10 @@ async def tonconnect_proof_payload(
 async def tonconnect_check_proof(
     request: Request,
     payload: WalletTonProofCheckIn,
-    telegram_subject_id: int = Depends(get_current_telegram_subject_id),
+    telegram_subject_id: Annotated[
+        int,
+        Depends(get_current_telegram_subject_id),
+    ],
 ) -> WalletTonProofCheckOut:
     try:
         out = await tonconnect_proof_service.check_proof(
@@ -131,18 +142,19 @@ async def tonconnect_check_proof(
 )
 async def balance_history(
     request: Request,
-    db: AsyncSession = Depends(get_db),
-    owner: FinancialReadOwner = Depends(get_financial_read_owner),
-    cursor: str | None = Query(
-        None,
-        description="Курсор следующей страницы.",
-    ),
-    limit: int = Query(
-        20,
-        ge=1,
-        le=100,
-        description="Сколько записей вернуть.",
-    ),
+    db: Annotated[AsyncSession, Depends(get_db)],
+    owner: Annotated[
+        FinancialReadOwner,
+        Depends(get_financial_read_owner),
+    ],
+    cursor: Annotated[
+        str | None,
+        Query(description='Курсор следующей страницы.'),
+    ] = None,
+    limit: Annotated[
+        int,
+        Query(ge=1, le=100, description='Сколько записей вернуть.'),
+    ] = 20,
 ) -> WalletBalanceHistoryOut:
     items, next_cursor = await wallets_service.list_balance_history(
         db,
@@ -176,10 +188,16 @@ async def balance_history(
 async def connect_wallet(
     request: Request,
     payload: WalletConnectIn,
-    db: AsyncSession = Depends(get_db),
-    telegram_subject_id: int = Depends(get_current_telegram_subject_id),
-    owner: FinancialReadOwner = Depends(get_financial_read_owner),
-    _idk: str = Depends(require_idempotency_key_header_only),
+    db: Annotated[AsyncSession, Depends(get_db)],
+    telegram_subject_id: Annotated[
+        int,
+        Depends(get_current_telegram_subject_id),
+    ],
+    owner: Annotated[
+        FinancialReadOwner,
+        Depends(get_financial_read_owner),
+    ],
+    _idk: Annotated[str, Depends(require_idempotency_key_header_only)],
 ) -> WalletConnectOut:
     tg_id = int(telegram_subject_id)
 
@@ -275,8 +293,11 @@ async def connect_wallet(
 async def make_primary(
     request: Request,
     wallet_id: ApiLifetimeId,
-    db: AsyncSession = Depends(get_db),
-    owner: FinancialReadOwner = Depends(get_financial_read_owner),
+    db: Annotated[AsyncSession, Depends(get_db)],
+    owner: Annotated[
+        FinancialReadOwner,
+        Depends(get_financial_read_owner),
+    ],
 ) -> None:
     gid = str(global_id_from_database(owner.global_id))
     lease_hash = getattr(request.state, "genesis_project_wallet_lease_hash", None)
@@ -299,8 +320,11 @@ async def make_primary(
 async def delete_wallet(
     request: Request,
     wallet_id: ApiLifetimeId,
-    db: AsyncSession = Depends(get_db),
-    owner: FinancialReadOwner = Depends(get_financial_read_owner),
+    db: Annotated[AsyncSession, Depends(get_db)],
+    owner: Annotated[
+        FinancialReadOwner,
+        Depends(get_financial_read_owner),
+    ],
 ) -> None:
     gid = str(global_id_from_database(owner.global_id))
     lease_hash = getattr(request.state, "genesis_project_wallet_lease_hash", None)

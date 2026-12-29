@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Annotated, Any
+
 from app.deps import get_db, require_idempotency_key
 from app.identity.nonfinancial_owner import NonFinancialReadOwner
 from app.identity.nonfinancial_read_dependency import (
@@ -25,16 +27,22 @@ async def skins_catalog():
 
 @router.get("/my", response_model=SkinsMyOut)
 async def skins_my(
-    owner: NonFinancialReadOwner = Depends(get_nonfinancial_read_owner),
-    db=Depends(get_db),
+    owner: Annotated[
+        NonFinancialReadOwner,
+        Depends(get_nonfinancial_read_owner),
+    ],
+    db: Annotated[Any, Depends(get_db)],
 ):
     return await skins_service.get_my(db, owner=owner)
 
 
 @router.get("/switcher", response_model=SkinSwitcherOut)
 async def skins_switcher(
-    owner: NonFinancialReadOwner = Depends(get_nonfinancial_read_owner),
-    db=Depends(get_db),
+    owner: Annotated[
+        NonFinancialReadOwner,
+        Depends(get_nonfinancial_read_owner),
+    ],
+    db: Annotated[Any, Depends(get_db)],
 ):
     return await skins_service.get_switcher(db, owner=owner)
 
@@ -43,11 +51,12 @@ async def skins_switcher(
 @router.post("/buy/{skin_id}")
 async def skins_buy(
     skin_id: int,
-    idempotency_key: str = Depends(require_idempotency_key),
-    owner: NonFinancialReadOwner = Depends(
-        get_nonfinancial_read_owner
-    ),
-    db=Depends(get_db),
+    idempotency_key: Annotated[str, Depends(require_idempotency_key)],
+    owner: Annotated[
+        NonFinancialReadOwner,
+        Depends(get_nonfinancial_read_owner),
+    ],
+    db: Annotated[Any, Depends(get_db)],
 ):
     """Compatibility route: skin commerce остаётся запрещённым каноном."""
 
@@ -61,8 +70,11 @@ async def skins_buy(
 @router.post("/activate/{skin_id}")
 async def skins_activate(
     skin_id: int,
-    owner: NonFinancialReadOwner = Depends(get_nonfinancial_read_owner),
-    db=Depends(get_db),
+    owner: Annotated[
+        NonFinancialReadOwner,
+        Depends(get_nonfinancial_read_owner),
+    ],
+    db: Annotated[Any, Depends(get_db)],
 ):
     await skins_service.activate_skin(
         db,
@@ -75,8 +87,11 @@ async def skins_activate(
 @router.post("/switcher/activate/{skin_id}")
 async def skins_switcher_activate(
     skin_id: int,
-    owner: NonFinancialReadOwner = Depends(get_nonfinancial_read_owner),
-    db=Depends(get_db),
+    owner: Annotated[
+        NonFinancialReadOwner,
+        Depends(get_nonfinancial_read_owner),
+    ],
+    db: Annotated[Any, Depends(get_db)],
 ):
     await skins_service.activate_skin(
         db,

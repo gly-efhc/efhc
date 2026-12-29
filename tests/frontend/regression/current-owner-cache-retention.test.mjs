@@ -12,7 +12,10 @@ const key = /const KEY = "([^"]+)"/.exec(readFileSync(
 ))?.[1];
 assert.ok(key, "Personal cache storage key must be present in owner source");
 const dataKey = ["panels", owner, "list", "active"];
-const oldData = { pages: [{items: [{public_id: "PNL-00000001"}]}], pageParams: [null] };
+const oldData = { pages: [{
+  items: [{id: "1", public_id: "PNL-00000001", base_gen_per_sec: "0.00000692", generated_kwh: "1.00000000", is_active: true}],
+  next_cursor: null, server_now_utc: "2026-12-29T00:00:00Z",
+}], pageParams: [null] };
 
 function configured(runtime) {
   const api = runtime.load("lib/queryClient.ts");
@@ -168,6 +171,9 @@ test("Withdrawal page retains its actual form with populated and malformed read 
   ));
   const complete = render();
   assert.match(complete, /data-public-surface="withdraw"/);
+  // The actual scoped filter class proves the fixture processed styled-jsx
+  // rather than passing a raw boolean JSX attribute to the DOM renderer.
+  assert.match(complete, /<div(?=[^>]*data-withdraw-filter-root="true")(?=[^>]*class="[^"]*\bjsx-[\w-]+)[^>]*>/);
   assert.match(complete, /801\.00000000 EFHCm/);
   assert.match(complete, /9007199254740993/);
   assert.match(complete, /10\.00000000/);
@@ -177,4 +183,30 @@ test("Withdrawal page retains its actual form with populated and malformed read 
   assert.match(recovered, /data-public-surface="withdraw"/);
   assert.match(recovered, /801\.00000000 EFHCm/);
   assert.doesNotMatch(recovered, /9007199254740993/);
+});
+
+test("Website visit grants remain memory-only while task display snapshots survive", () => {
+  const storage = new Map(), session = new Map();
+  const {client} = configured(sourceRuntime({storage, session}));
+  const taskKey = ["tasksMy", owner];
+  const ticket = "not-a-durable-credential";
+  const data = [{
+    id: null, task_id: "9", status: "available", bonus_efhc: "0.01000000", can_claim: false,
+    progress: {ad_count: 3, website_visit: {ticket, expires_at: "2099-01-01T00:00:00Z"}},
+  }];
+  client.setQueryData(taskKey, data);
+  assert.equal(client.getQueryData(taskKey)[0].progress.website_visit.ticket, ticket);
+  for (const [target, name] of [[storage, key + ":" + owner], [session,key]]) {
+    assert.doesNotMatch(target.get(name), /not-a-durable-credential|website_visit/);
+    const stored = JSON.parse(target.get(name));
+    assert.equal(stored.entries.find(entry => entry.key[0] === "tasksMy").data[0].progress.ad_count, 3);
+    // Defensive warm-start sanitation if a stale client supplies a legacy grant.
+    stored.entries.find(entry => entry.key[0] === "tasksMy").data = data;
+    target.set(name, JSON.stringify(stored));
+  }
+  client.clear();
+  const {client: restored} = configured(sourceRuntime({storage, session}));
+  assert.equal(restored.getQueryData(taskKey)[0].progress.ad_count, 3);
+  assert.equal(restored.getQueryData(taskKey)[0].progress.website_visit, undefined);
+  restored.clear();
 });

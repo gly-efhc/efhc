@@ -31,7 +31,7 @@ from __future__ import annotations
 
 import asyncio
 from decimal import Decimal
-from typing import Any
+from typing import Annotated, Any
 
 from app.contracts.shop_contract import ShopContract
 from app.core.async_tasks import create_logged_task
@@ -143,9 +143,12 @@ def _optional_client_nonce(req: Request) -> str | None:
 )
 async def get_shop_catalog(
     request: Request,
-    owner: NonFinancialReadOwner = Depends(get_nonfinancial_read_owner),
-    db: AsyncSession = Depends(get_db),
-    svc: ShopContract = Depends(get_shop_service),
+    owner: Annotated[
+        NonFinancialReadOwner,
+        Depends(get_nonfinancial_read_owner),
+    ],
+    db: Annotated[AsyncSession, Depends(get_db)],
+    svc: Annotated[ShopContract, Depends(get_shop_service)],
     force_sync: bool = False,
 ) -> ShopCatalogOut:
     """
@@ -259,12 +262,13 @@ async def get_shop_catalog(
 async def create_order_external(
     request: Request,
     payload: ShopOrderExternalIn,
-    db: AsyncSession = Depends(get_db),
-    owner: NonFinancialReadOwner = Depends(
-        get_nonfinancial_read_owner
-    ),
-    idempotency_key: str = Depends(require_idempotency_key),
-    svc: ShopContract = Depends(get_shop_service),
+    db: Annotated[AsyncSession, Depends(get_db)],
+    owner: Annotated[
+        NonFinancialReadOwner,
+        Depends(get_nonfinancial_read_owner),
+    ],
+    idempotency_key: Annotated[str, Depends(require_idempotency_key)],
+    svc: Annotated[ShopContract, Depends(get_shop_service)],
 ) -> ShopOrderExternalOut:
     """
     Что делает:
@@ -313,12 +317,13 @@ async def create_order_external(
 async def purchase_efhc(
     request: Request,
     payload: ShopPurchaseByEFHCIn,
-    db: AsyncSession = Depends(get_db),
-    owner: NonFinancialReadOwner = Depends(
-        get_nonfinancial_read_owner
-    ),
-    idempotency_key: str = Depends(require_idempotency_key),
-    svc: ShopContract = Depends(get_shop_service),
+    db: Annotated[AsyncSession, Depends(get_db)],
+    owner: Annotated[
+        NonFinancialReadOwner,
+        Depends(get_nonfinancial_read_owner),
+    ],
+    idempotency_key: Annotated[str, Depends(require_idempotency_key)],
+    svc: Annotated[ShopContract, Depends(get_shop_service)],
 ) -> ShopPurchaseByEFHCOut:
     # Канон семантики: purchase-efhc — это shop_internal (off-chain)
     # и НЕ является депозитом on-chain. WalletGate здесь не нужен.
@@ -365,11 +370,15 @@ async def purchase_efhc(
 )
 async def get_orders(
     request: Request,
-    db: AsyncSession = Depends(get_db),
-    owner: NonFinancialReadOwner = Depends(get_nonfinancial_read_owner),
+    db: Annotated[AsyncSession, Depends(get_db)],
+    owner: Annotated[
+        NonFinancialReadOwner,
+        Depends(get_nonfinancial_read_owner),
+    ],
     cursor: str | None = None,
     limit: int = 20,
-    svc: ShopContract = Depends(get_shop_service),
+    *,
+    svc: Annotated[ShopContract, Depends(get_shop_service)],
 ) -> ShopOrderListOut:
     """
     Что делает:

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Any, Never, cast
+from typing import Annotated, Any, Never, cast
 
 from app.deps import (
     AuthContext,
@@ -66,8 +66,9 @@ async def admin_ads_dashboard(
     period: str = "7d",
     date_from: datetime | None = None,
     date_to: datetime | None = None,
-    _auth: AuthContext = Depends(require_admin),
-    db: AsyncSession = Depends(get_db),
+    *,
+    _auth: Annotated[AuthContext, Depends(require_admin)],
+    db: Annotated[AsyncSession, Depends(get_db)],
 ) -> dict[str, Any]:
     """Фактическая revenue/fill/completion telemetry рекламного контура."""
 
@@ -88,8 +89,9 @@ async def admin_ads_dashboard(
 async def admin_ads_revenue_optimizer(
     period: str = "30d",
     min_requests: int = 20,
-    _auth: AuthContext = Depends(require_admin),
-    db: AsyncSession = Depends(get_db),
+    *,
+    _auth: Annotated[AuthContext, Depends(require_admin)],
+    db: Annotated[AsyncSession, Depends(get_db)],
 ) -> dict[str, Any]:
     try:
         return cast(
@@ -105,8 +107,8 @@ async def admin_ads_revenue_optimizer(
 @router.post("/revenue-optimizer/apply")
 async def admin_ads_apply_revenue_optimizer(
     body: RevenueOptimizerApplyIn,
-    auth: AuthContext = Depends(require_admin_write),
-    db: AsyncSession = Depends(get_db),
+    auth: Annotated[AuthContext, Depends(require_admin_write)],
+    db: Annotated[AsyncSession, Depends(get_db)],
 ) -> dict[str, Any]:
     try:
         result = cast(
@@ -135,8 +137,8 @@ async def admin_ads_apply_revenue_optimizer(
 
 @router.get("/providers")
 async def admin_ads_providers(
-    _auth: AuthContext = Depends(require_admin),
-    db: AsyncSession = Depends(get_db),
+    _auth: Annotated[AuthContext, Depends(require_admin)],
+    db: Annotated[AsyncSession, Depends(get_db)],
 ) -> list[dict[str, Any]]:
     """Provider cards с masked secrets и runtime readiness."""
 
@@ -149,8 +151,8 @@ async def admin_ads_providers(
 @router.get("/providers/{code}")
 async def admin_ads_provider(
     code: str,
-    _auth: AuthContext = Depends(require_admin),
-    db: AsyncSession = Depends(get_db),
+    _auth: Annotated[AuthContext, Depends(require_admin)],
+    db: Annotated[AsyncSession, Depends(get_db)],
 ) -> dict[str, Any]:
     try:
         return cast(dict[str, Any], await get_provider(db, code))
@@ -162,8 +164,8 @@ async def admin_ads_provider(
 async def admin_ads_save_provider(
     code: str,
     body: ProviderSaveIn,
-    auth: AuthContext = Depends(require_admin_write),
-    db: AsyncSession = Depends(get_db),
+    auth: Annotated[AuthContext, Depends(require_admin_write)],
+    db: Annotated[AsyncSession, Depends(get_db)],
 ) -> dict[str, Any]:
     try:
         return cast(
@@ -183,8 +185,8 @@ async def admin_ads_save_provider(
 async def admin_ads_replace_secret(
     code: str,
     body: SecretReplaceIn,
-    auth: AuthContext = Depends(require_admin_write),
-    db: AsyncSession = Depends(get_db),
+    auth: Annotated[AuthContext, Depends(require_admin_write)],
+    db: Annotated[AsyncSession, Depends(get_db)],
 ) -> dict[str, Any]:
     try:
         return cast(
@@ -205,8 +207,8 @@ async def admin_ads_replace_secret(
 async def admin_ads_delete_secret(
     code: str,
     body: SecretDeleteIn,
-    auth: AuthContext = Depends(require_admin_write),
-    db: AsyncSession = Depends(get_db),
+    auth: Annotated[AuthContext, Depends(require_admin_write)],
+    db: Annotated[AsyncSession, Depends(get_db)],
 ) -> dict[str, Any]:
     try:
         return cast(
@@ -227,8 +229,8 @@ async def admin_ads_test_provider(
     code: str,
     body: ProviderTestIn,
     request: Request,
-    auth: AuthContext = Depends(require_admin_write),
-    db: AsyncSession = Depends(get_db),
+    auth: Annotated[AuthContext, Depends(require_admin_write)],
+    db: Annotated[AsyncSession, Depends(get_db)],
 ) -> dict[str, Any]:
     try:
         result = cast(
@@ -250,8 +252,8 @@ async def admin_ads_test_provider(
 @router.post("/providers/{code}/reset-errors")
 async def admin_ads_reset_errors(
     code: str,
-    auth: AuthContext = Depends(require_admin_write),
-    db: AsyncSession = Depends(get_db),
+    auth: Annotated[AuthContext, Depends(require_admin_write)],
+    db: Annotated[AsyncSession, Depends(get_db)],
 ) -> dict[str, Any]:
     try:
         return cast(

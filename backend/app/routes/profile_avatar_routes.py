@@ -54,7 +54,7 @@ def _avatar_for_client(result: AvatarEnvelope, include_crop: bool, include_saved
 async def get_avatar(
     response: Response,
     context: Annotated[AuthContext, Depends(require_auth_context)],
-    db: AsyncSession = Depends(get_db),
+    db: Annotated[AsyncSession, Depends(get_db)],
     include_crop: bool = False,
     include_saved_url: bool = False,
 ) -> AvatarEnvelope:
@@ -71,7 +71,7 @@ async def get_avatar(
 async def get_avatar_sources(
     response: Response,
     context: Annotated[AuthContext, Depends(require_auth_context)],
-    db: AsyncSession = Depends(get_db),
+    db: Annotated[AsyncSession, Depends(get_db)],
 ) -> AvatarSources:
     owner = global_id_to_database(context.global_id)
     result = await read_avatar_sources(db, owner=owner)
@@ -84,7 +84,7 @@ async def put_avatar(
     payload: AvatarUpdate,
     response: Response,
     context: Annotated[AuthContext, Depends(require_auth_context)],
-    db: AsyncSession = Depends(get_db),
+    db: Annotated[AsyncSession, Depends(get_db)],
     include_crop: bool = False,
     include_saved_url: bool = False,
     remove_saved_url: bool = False,
@@ -103,7 +103,7 @@ async def put_avatar(
 async def get_profile_username(
     response: Response,
     context: Annotated[AuthContext, Depends(require_auth_context)],
-    db: AsyncSession = Depends(get_db),
+    db: Annotated[AsyncSession, Depends(get_db)],
     include_fields: bool = False,
 ) -> ProfileUsernameOut:
     owner = global_id_to_database(context.global_id)
@@ -123,7 +123,7 @@ async def put_profile_username(
     payload: ProfileUsernameUpdate,
     response: Response,
     context: Annotated[AuthContext, Depends(require_auth_context)],
-    db: AsyncSession = Depends(get_db),
+    db: Annotated[AsyncSession, Depends(get_db)],
 ) -> ProfileUsernameOut:
     owner = global_id_to_database(context.global_id)
     try:

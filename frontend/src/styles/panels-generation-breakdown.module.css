@@ -118,29 +118,12 @@
     :global(.panels-stat:nth-child(-n+2)) {
     padding-inline: .28rem !important;
   }
-  /* The left lens and two right cells of the asymmetric templates remain.
-   * At 320px the measured PH-06 rate crossed its narrow left border:
-   * reserve equal interior tracks, reduce the gap and horizontal padding,
-   * and keep the entire value at the shared readable font size. */
-  .mixedHero:is([data-ph="PH-06"],[data-ph="PH-12"]) :global(.panels-stats) {
-    grid-template-columns: repeat(2,minmax(0,1fr)) !important;
-    column-gap: .20rem !important;
-    padding-inline: .14rem !important;
-  }
-  .mixedHero[data-ph="PH-12"] :global(.panels-stats::before) {
-    left: 50% !important;
-  }
-  .mixedHero:is([data-ph="PH-06"],[data-ph="PH-12"]) :global(.panels-stat) {
-    padding-inline: .10rem !important;
-  }
-  .mixedHero:is([data-ph="PH-06"],[data-ph="PH-12"]) :global(.panels-stat:first-child .panels-stat-value) {
-    text-align: center;
-  }
 }
 
-/* Visible template PH-06 resolves to physical PH-12. At 390px the
- * rendered case needs the same inner width reservation as 320/360. */
-@media (min-width: 361px) and (max-width: 420px) {
+/* Keep the original media gap at fractional widths between 360 and 361px.
+ * Visible PH-06 maps to physical PH-12; preserve the equal inner tracks
+ * measured at 320, 360 and 390px without shrinking the rate. */
+@media (max-width: 360px), (min-width: 361px) and (max-width: 420px) {
   .mixedHero:is([data-ph="PH-06"],[data-ph="PH-12"]) :global(.panels-stats) {
     grid-template-columns: repeat(2,minmax(0,1fr)) !important;
     column-gap: .20rem !important;

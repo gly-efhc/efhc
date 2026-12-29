@@ -8,7 +8,7 @@ surface, но больше не являются production reward architecture.
 from __future__ import annotations
 
 import hmac
-from typing import Any, Never, cast
+from typing import Annotated, Any, Never, cast
 
 from app.core.config_core import get_settings
 from app.deps import get_db
@@ -127,8 +127,11 @@ async def _ad_context(
 async def ads_session_create(
     body: AdSessionCreateIn,
     request: Request,
-    owner: NonFinancialReadOwner = Depends(get_nonfinancial_read_owner),
-    db: AsyncSession = Depends(get_db),
+    owner: Annotated[
+        NonFinancialReadOwner,
+        Depends(get_nonfinancial_read_owner),
+    ],
+    db: Annotated[AsyncSession, Depends(get_db)],
 ) -> dict[str, Any]:
     """Создать rewarded ad_session и вернуть только runtime public config."""
 
@@ -150,8 +153,11 @@ async def ads_session_fallback(
     session_id: str,
     body: AdFallbackIn,
     request: Request,
-    owner: NonFinancialReadOwner = Depends(get_nonfinancial_read_owner),
-    db: AsyncSession = Depends(get_db),
+    owner: Annotated[
+        NonFinancialReadOwner,
+        Depends(get_nonfinancial_read_owner),
+    ],
+    db: Annotated[AsyncSession, Depends(get_db)],
 ) -> dict[str, Any]:
     """Автоматически продолжить ту же сессию следующим provider."""
 
@@ -172,8 +178,11 @@ async def ads_session_fallback(
 @router.post("/session/{session_id}/shown", response_model=AdSessionOut)
 async def ads_session_shown(
     session_id: str,
-    owner: NonFinancialReadOwner = Depends(get_nonfinancial_read_owner),
-    db: AsyncSession = Depends(get_db),
+    owner: Annotated[
+        NonFinancialReadOwner,
+        Depends(get_nonfinancial_read_owner),
+    ],
+    db: Annotated[AsyncSession, Depends(get_db)],
 ) -> dict[str, Any]:
     try:
         return cast(
@@ -190,8 +199,11 @@ async def ads_session_shown(
 async def ads_session_client_event(
     session_id: str,
     body: AdTelemetryIn,
-    owner: NonFinancialReadOwner = Depends(get_nonfinancial_read_owner),
-    db: AsyncSession = Depends(get_db),
+    owner: Annotated[
+        NonFinancialReadOwner,
+        Depends(get_nonfinancial_read_owner),
+    ],
+    db: Annotated[AsyncSession, Depends(get_db)],
 ) -> dict[str, Any]:
     """Безопасная SDK telemetry. Никогда не является reward proof."""
 
@@ -216,8 +228,11 @@ async def ads_session_client_event(
 async def ads_session_client_complete(
     session_id: str,
     body: AdClientEventIn,
-    owner: NonFinancialReadOwner = Depends(get_nonfinancial_read_owner),
-    db: AsyncSession = Depends(get_db),
+    owner: Annotated[
+        NonFinancialReadOwner,
+        Depends(get_nonfinancial_read_owner),
+    ],
+    db: Annotated[AsyncSession, Depends(get_db)],
 ) -> dict[str, Any]:
     """SDK completion; trust level provider-specific, не универсальный reward proof."""
 
@@ -240,8 +255,11 @@ async def ads_session_client_complete(
 @router.get("/session/{session_id}", response_model=AdSessionOut)
 async def ads_session_state(
     session_id: str,
-    owner: NonFinancialReadOwner = Depends(get_nonfinancial_read_owner),
-    db: AsyncSession = Depends(get_db),
+    owner: Annotated[
+        NonFinancialReadOwner,
+        Depends(get_nonfinancial_read_owner),
+    ],
+    db: Annotated[AsyncSession, Depends(get_db)],
 ) -> dict[str, Any]:
     try:
         return cast(
@@ -255,14 +273,15 @@ async def ads_session_state(
 @router.get("/postback/monetag")
 async def monetag_postback(
     ymid: str,
-    efhc_token: str = Query(default=""),
-    event_type: str = Query(default="impression"),
-    reward_event_type: str = Query(default=""),
+    efhc_token: Annotated[str, Query()] = '',
+    event_type: Annotated[str, Query()] = 'impression',
+    reward_event_type: Annotated[str, Query()] = '',
     estimated_price: str | None = None,
     zone_id: str | None = None,
     sub_zone_id: str | None = None,
     request_var: str | None = None,
-    db: AsyncSession = Depends(get_db),
+    *,
+    db: Annotated[AsyncSession, Depends(get_db)],
 ) -> dict[str, Any]:
     """Server postback Monetag; ``ymid`` содержит подписанную корреляцию EFHC session."""
 
@@ -292,10 +311,11 @@ async def monetag_postback(
 
 @router.get("/postback/admaven")
 async def admaven_postback(
-    click_id: str = Query(alias="CLICK_ID"),
-    efhc_token: str = Query(default=""),
+    click_id: Annotated[str, Query(alias='CLICK_ID')],
+    efhc_token: Annotated[str, Query()] = '',
     event_id: str | None = None,
-    db: AsyncSession = Depends(get_db),
+    *,
+    db: Annotated[AsyncSession, Depends(get_db)],
 ) -> dict[str, Any]:
     """AdMaven server postback с signed CLICK_ID correlation."""
 
@@ -321,8 +341,8 @@ async def admaven_postback(
 
 @router.get("/postback/adsgram")
 async def adsgram_reward_url_signal(
-    provider_tg_id: int = Query(alias="userId"),
-    db: AsyncSession = Depends(get_db),
+    provider_tg_id: Annotated[int, Query(alias='userId')],
+    db: Annotated[AsyncSession, Depends(get_db)],
 ) -> dict[str, Any]:
     """Дополнительный AdsGram Reward URL signal; сам по себе EFHCb не выдаёт."""
 
@@ -338,8 +358,12 @@ async def adsgram_reward_url_signal(
 async def get_ad_slot_compat(
     task_code: str,
     provider: str | None = None,
-    owner: NonFinancialReadOwner = Depends(get_nonfinancial_read_owner),
-    db: AsyncSession = Depends(get_db),
+    *,
+    owner: Annotated[
+        NonFinancialReadOwner,
+        Depends(get_nonfinancial_read_owner),
+    ],
+    db: Annotated[AsyncSession, Depends(get_db)],
 ) -> AdSlotOut:
     """Compatibility-only slot. builtin_timer доступен только ADS_TEST_MODE."""
 

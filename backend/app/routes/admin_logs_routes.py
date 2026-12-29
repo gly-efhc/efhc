@@ -22,7 +22,7 @@ import tempfile
 from collections.abc import AsyncIterator
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
 from app.deps import decode_cursor_or_400, get_db, require_admin
 from app.identity.api_contract import ApiExternalGlobalId
@@ -87,12 +87,13 @@ def _parse_iso_dt(value: str) -> datetime:
 
 @router.get("/transfers", response_model=TransferLogsOut)
 async def admin_logs_transfers(
-    global_id: ApiExternalGlobalId | None = Query(default=None),
-    reason: str = Query(default="", max_length=64),
-    limit: int = Query(default=100, ge=1, le=200),
-    cursor: str | None = Query(default=None, max_length=512),
-    ctx=Depends(require_admin),
-    db: AsyncSession = Depends(get_db),
+    global_id: Annotated[ApiExternalGlobalId | None, Query()] = None,
+    reason: Annotated[str, Query(max_length=64)] = '',
+    limit: Annotated[int, Query(ge=1, le=200)] = 100,
+    cursor: Annotated[str | None, Query(max_length=512)] = None,
+    *,
+    ctx: Annotated[Any, Depends(require_admin)],
+    db: Annotated[AsyncSession, Depends(get_db)],
 ) -> TransferLogsOut:
     before = None
     if cursor:
@@ -208,10 +209,11 @@ async def _build_admin_xlsx(scope: AdminLogExportScope, *, row_limit: int | None
     summary="CSV export журнала Банка или Панелей",
 )
 async def admin_logs_export_csv(
-    scope: Literal["bank", "panels"] = Query(...),
-    rows: AdminLogExportRows = Query(default="100000"),
-    global_id: ApiExternalGlobalId | None = Query(default=None),
-    ctx=Depends(require_admin),
+    scope: Annotated[Literal["bank", "panels"], Query()],
+    rows: Annotated[AdminLogExportRows, Query()] = '100000',
+    global_id: Annotated[ApiExternalGlobalId | None, Query()] = None,
+    *,
+    ctx: Annotated[Any, Depends(require_admin)],
 ) -> FileResponse:
     try:
         path = await _build_admin_csv(scope, row_limit=_export_row_limit(rows),
@@ -235,10 +237,11 @@ async def admin_logs_export_csv(
     summary="XLSX export журнала Банка или Панелей",
 )
 async def admin_logs_export_xlsx(
-    scope: Literal["bank", "panels"] = Query(...),
-    rows: AdminLogExportRows = Query(default="100000"),
-    global_id: ApiExternalGlobalId | None = Query(default=None),
-    ctx=Depends(require_admin),
+    scope: Annotated[Literal["bank", "panels"], Query()],
+    rows: Annotated[AdminLogExportRows, Query()] = '100000',
+    global_id: Annotated[ApiExternalGlobalId | None, Query()] = None,
+    *,
+    ctx: Annotated[Any, Depends(require_admin)],
 ) -> FileResponse:
     try:
         path = await _build_admin_xlsx(scope, row_limit=_export_row_limit(rows),
@@ -273,8 +276,12 @@ async def _admin_plain_file_response(path: Path, filename: str, media_type: str)
 @router.post("/export-ticket", summary="Prepare one protected Admin journal download")
 async def admin_logs_export_ticket(
     body: AdminNativeExportRequest,
-    delivery: Literal["browser", "telegram"] = Query("browser"),
-    ctx=Depends(require_admin),
+    delivery: Annotated[
+        Literal["browser", "telegram"],
+        Query(),
+    ] = 'browser',
+    *,
+    ctx: Annotated[Any, Depends(require_admin)],
 ) -> JSONResponse:
     path: Path | None = None
     chat_id: int | None = None
@@ -328,7 +335,7 @@ async def admin_logs_export_ticket(
 @router.head("/export-download", include_in_schema=False)
 async def admin_logs_export_download(
     request: Request,
-    download_token: str = Query(..., min_length=43, max_length=43),
+    download_token: Annotated[str, Query(min_length=43, max_length=43)],
 ) -> Response:
     # This opaque short-lived capability authorizes only one already-built
     # immutable file. It cannot create an export, change filters or read data.
