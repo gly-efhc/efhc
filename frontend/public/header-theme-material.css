@@ -162,6 +162,15 @@
   box-shadow:none!important;
 }
 :is(html[data-interface-app-mode="user"] body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] .efhc-game-header[data-hs] .efhc-header-action[data-action="HUB"][data-ordinary-header-action="true"],html body .efhc-independent-shell[data-interface-app-mode="admin"] .efhc-header-divider[data-shared-admin-header="true"] .efhc-game-header[data-hs] .efhc-header-action[data-action="HUB"][data-ordinary-header-action="true"]) > span { color:#f8fafc!important; }
+/* OWNER: only the three ADMIN navigation controls use the same neutral
+   black + 5% active CT plane as the accepted HUB. Preserve their geometry,
+   border, icons, action handlers and the USER header. */
+html body .efhc-independent-shell[data-interface-app-mode="admin"] .efhc-header-divider[data-shared-admin-header="true"] .efhc-game-header[data-hs] .efhc-header-action:is([data-action="AdminUser"],[data-action="AdminWallet"],[data-action="AdminMenu"]) {
+  background:var(--efhc-header-plane)!important;
+}
+html body .efhc-independent-shell[data-interface-app-mode="admin"] .efhc-header-divider[data-shared-admin-header="true"] .efhc-game-header[data-hs] .efhc-header-action:is([data-action="AdminUser"],[data-action="AdminMenu"]) > span {
+  color:var(--efhc-header-material-accent)!important;
+}
 /* USER Activ/VIP use the quiet CT10 treatment in every palette. The badges
    retain their active color and all semantic, interaction and geometry rules. */
 :is(.efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id],.efhc-independent-shell[data-interface-app-mode="admin"] .efhc-header-divider[data-shared-admin-header="true"])
