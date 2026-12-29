@@ -14,17 +14,23 @@ from app.standards.finance_rules import SpendBreakdown, d8
 
 PANEL_PRICE_D8: Final[Decimal] = d8("100")
 PANEL_LIFETIME_DAYS: Final[int] = 180
+
+
 def allocate_panel_payment_splits(
     *,
     panel_ids: list[int],
     spent_bonus: Decimal,
     spent_main: Decimal,
 ) -> dict[int, SpendBreakdown]:
-    """Разложить batch-платёж на Panel ID в порядке создания.
-
-    Канон оплаты всего batch — EFHCb -> EFHCm. Поэтому та же последовательность
-    применяется к Панелям в ``panels_created_ids``: каждая цена 100 EFHC.
-    """
+    (
+        'Разложить batch-платёж на Panel ID в порядке создания.\n'
+        '\n'
+        '    Канон оплаты всего batch — EFHCb -> EFHCm. Поэтому та же '
+        'последовательность\n'
+        '    применяется к Панелям в ``panels_created_ids``: каждая '
+        'цена 100 EFHC.\n'
+        '    '
+    )
 
     ids = [int(value) for value in panel_ids]
     if not ids or len(set(ids)) != len(ids):
@@ -33,7 +39,11 @@ def allocate_panel_payment_splits(
     bonus_left = d8(spent_bonus)
     main_left = d8(spent_main)
     expected = d8(PANEL_PRICE_D8 * Decimal(len(ids)))
-    if bonus_left < 0 or main_left < 0 or d8(bonus_left + main_left) != expected:
+    if (
+        bonus_left < 0
+        or main_left < 0
+        or d8(bonus_left + main_left) != expected
+    ):
         raise ValueError("PANEL_PAYMENT_TOTAL_MISMATCH")
 
     result: dict[int, SpendBreakdown] = {}

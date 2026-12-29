@@ -43,8 +43,11 @@ async def admin_panels_list(
             )
         before_id = int(cursor_id)
     return await list_panels(
-        db, global_id=global_id, is_active=is_active,
-        limit=limit, before_id=before_id,
+        db,
+        global_id=global_id,
+        is_active=is_active,
+        limit=limit,
+        before_id=before_id,
     )
 
 
@@ -54,12 +57,15 @@ async def admin_panel_get(
     ctx: Annotated[Any, Depends(require_admin)],
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> PanelItem:
-    # A PNL is public and immutable; numeric internal IDs remain technical
+    # A PNL is public and immutable; numeric internal IDs remain
+    # technical
     # compatibility input only, never a replacement for a public PNL.
     if is_valid_panel_public_id(panel_id):
         panel = await get_panel_by_public_id(db, panel_id=panel_id)
     elif panel_id.isascii() and panel_id.isdigit():
-        panel = await get_panel_by_internal_id(db, panel_id=int(panel_id))
+        panel = await get_panel_by_internal_id(
+            db, panel_id=int(panel_id)
+        )
     else:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
