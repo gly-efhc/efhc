@@ -1,0 +1,145 @@
+name: Signed task routes - isolated qualification
+on:
+  push:
+    branches: [diagnostic/tasks-signed-callback-20261229]
+permissions:
+  contents: read
+jobs:
+  backend:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:19.0
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: synthetic_shop_ci_only
+          POSTGRES_DB: efhc_regression_ci
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres -d efhc_regression_ci"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      ENV: ci
+      ALLOW_REAL_FUNDS: 'false'
+      RUN_EMBEDDED_TON_AGENT: 'false'
+      PYTHON_DOTENV_DISABLED: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+      DATABASE_URL: postgresql://postgres:synthetic_shop_ci_only@127.0.0.1:5432/efhc_regression_ci
+      ASYNC_DATABASE_URL: postgresql+asyncpg://postgres:synthetic_shop_ci_only@127.0.0.1:5432/efhc_regression_ci
+      SYNC_DATABASE_URL: postgresql://postgres:synthetic_shop_ci_only@127.0.0.1:5432/efhc_regression_ci
+      PSYCOPG_URL: postgresql://postgres:synthetic_shop_ci_only@127.0.0.1:5432/efhc_regression_ci
+      PYTHONPATH: ${{ github.workspace }}/backend:${{ github.workspace }}/environments/test:${{ github.workspace }}:${{ github.workspace }}/tests
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 5df9016cf04b8cfc2c0f23b9871b89f5d245b4a3
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12.16'
+      - name: Exact source, locked dependencies and disposable database guard
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "5df9016cf04b8cfc2c0f23b9871b89f5d245b4a3"
+          python -VV
+          sha256sum backend/requirements.lock requirements-test.txt
+          python -m unittest discover -s tests/architecture -p test_shop_database_guard.py -v
+          python -m pip install -r backend/requirements.lock -r requirements-test.txt ruff==0.17.8 mypy==2.5.0
+          python - <<'PY'
+          import os,sys
+          sys.path.insert(0, "scripts/ci")
+          from run_shop_native import check_database_environment
+          check_database_environment(os.environ)
+          import psycopg
+          with psycopg.connect(os.environ["PSYCOPG_URL"]) as conn:
+              assert 190000 <= conn.info.server_version < 200000
+          PY
+          mkdir -p "$RUNNER_TEMP/task-route-evidence"
+      - name: Five task types - isolated real PostgreSQL plus provider replay
+        run: |
+          set -o pipefail
+          python -m pytest -q -rA --junitxml="$RUNNER_TEMP/task-route-evidence/tasks-pg.xml" tests/integration/test_global_owner_tasks_ranks_wallets_postgresql.py -k 'telegram_membership or website_redirect or task_earnings or signed_partner or ad_task_activation' | tee "$RUNNER_TEMP/task-route-evidence/tasks-pg.log"
+          python -m pytest -q -rA --junitxml="$RUNNER_TEMP/task-route-evidence/ads-unit.xml" tests/backend/unit/test_ads_daily_limit.py tests/backend/unit/test_tasks_double_credit_boundary.py | tee "$RUNNER_TEMP/task-route-evidence/ads-unit.log"
+      - name: Exact public callback and source/runtime route parity
+        if: always()
+        run: |
+          set -o pipefail
+          python -m pytest -q -rA --confcutdir=tests/backend/test_adapter --junitxml="$RUNNER_TEMP/task-route-evidence/adapter.xml" tests/backend/test_adapter/test_asgi_operator_contract.py tests/backend/test_adapter/test_frontend_route_contract.py | tee "$RUNNER_TEMP/task-route-evidence/adapter.log"
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          ops=json.loads(Path("backend/openapi/openapi.json").read_text())["paths"]
+          inventory=json.loads(Path("ROUTES.json").read_text())["api"]
+          assert {p:sorted(m.upper() for m in v) for p,v in ops.items()} == {p:sorted(v) for p,v in inventory.items()}
+          for p in ("/tasks/partner/start","/tasks/partner/callback","/tasks/visit/open","/tasks/visit/redirect"):
+              assert p in ops
+          print("TASK_ROUTE_INVENTORY_PARITY_PASS",len(ops))
+          PY
+      - name: Scoped Ruff and mypy
+        if: always()
+        run: |
+          set -o pipefail
+          paths=(backend/app/crud/tasks_crud.py backend/app/services/tasks_service.py backend/app/contracts/ads_task_policy.py backend/app/routes/tasks_routes.py backend/app/services/ads/ad_manager.py backend/app/services/admin/admin_task_operations_service.py backend/app/identity/partner_task_attempt.py backend/app/schemas/tasks_api_schemas.py environments/test/demo_backend/asgi.py tests/integration/test_global_owner_tasks_ranks_wallets_postgresql.py tests/backend/unit/test_ads_daily_limit.py tests/backend/test_adapter/test_asgi_operator_contract.py)
+          python -m ruff check "${paths[@]}" --output-format concise | tee "$RUNNER_TEMP/task-route-evidence/ruff.log"
+          lint_rc=${PIPESTATUS[0]}
+          (cd backend && python -m mypy --config-file ../pyproject.toml app/crud/tasks_crud.py app/services/tasks_service.py app/contracts/ads_task_policy.py app/routes/tasks_routes.py app/services/ads/ad_manager.py app/services/admin/admin_task_operations_service.py app/identity/partner_task_attempt.py app/schemas/tasks_api_schemas.py) | tee "$RUNNER_TEMP/task-route-evidence/mypy.log"
+          type_rc=${PIPESTATUS[0]}
+          test "$lint_rc" = 0 && test "$type_rc" = 0
+      - name: Evidence digests
+        if: always()
+        run: |
+          cd "$RUNNER_TEMP/task-route-evidence"
+          sha256sum *.xml *.log > SHA256SUMS || true
+          cat SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: task-route-backend-5df9016cf04b
+          path: ${{ runner.temp }}/task-route-evidence/
+          retention-days: 3
+  frontend:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 5df9016cf04b8cfc2c0f23b9871b89f5d245b4a3
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Locked frontend dependencies, exact source
+        working-directory: frontend
+        run: |
+          test "$(git rev-parse HEAD)" = "5df9016cf04b8cfc2c0f23b9871b89f5d245b4a3"
+          node -v
+          sha256sum package-lock.json
+          npm ci
+          mkdir -p "$RUNNER_TEMP/task-ui-evidence"
+      - name: Task UI, lifecycle, admin editors and provider regressions
+        working-directory: frontend
+        run: |
+          set -o pipefail
+          node ../tests/frontend/helpers/link-dependencies.mjs
+          node --test ../tests/frontend/regression/current-base-tasks.test.mjs ../tests/frontend/regression/current-admin-task-audience-list.test.mjs ../tests/frontend/regression/current-admin-task-hub-editors.test.mjs ../tests/frontend/regression/current-task-ad-dialog.test.mjs ../tests/frontend/regression/current-task-daily-limit-cache.test.mjs ../tests/frontend/regression/current-adsgram-reward-and-counter.test.mjs ../tests/frontend/regression/current-ordinary-actions-and-tasks-window.test.mjs ../tests/frontend/regression/current-tasks-read-contract.test.mjs | tee "$RUNNER_TEMP/task-ui-evidence/node-tests.log"
+      - name: TypeScript compatibility without redundant build
+        if: always()
+        working-directory: frontend
+        run: |
+          set -o pipefail
+          npm run typecheck | tee "$RUNNER_TEMP/task-ui-evidence/typecheck.log"
+      - name: Evidence digests
+        if: always()
+        run: |
+          cd "$RUNNER_TEMP/task-ui-evidence"
+          sha256sum *.log > SHA256SUMS || true
+          cat SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: task-route-frontend-5df9016cf04b
+          path: ${{ runner.temp }}/task-ui-evidence/
+          retention-days: 3
