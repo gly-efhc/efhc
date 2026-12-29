@@ -13,7 +13,7 @@ export const TON_CONNECT_EVENTS = [
 type EventName = typeof TON_CONNECT_EVENTS[number];
 type ConnectionEnd = "cancelled" | "failed";
 const lastObserved = new Map<EventName, number>();
-const connectionEndListeners = new Set<(end: ConnectionEnd) => void>();
+const connectionEndListeners = new Set<(end: ConnectionEnd, connectedAddress?: string) => void>();
 
 export function observeTonConnectLifecycle(target: EventTarget) {
   // UI and underlying SDK publish separate official prefixes. Record the
@@ -34,13 +34,13 @@ export function tonConnectLifecycleSnapshot(): ReadonlyMap<EventName, number> {
   return new Map(lastObserved);
 }
 
-export function subscribeTonConnectConnectionEnd(listener: (end: ConnectionEnd) => void) {
+export function subscribeTonConnectConnectionEnd(listener: (end: ConnectionEnd, connectedAddress?: string) => void) {
   connectionEndListeners.add(listener);
   return () => { connectionEndListeners.delete(listener); };
 }
 
 /** Only call for an explicit official connection error or action-cancelled close.
  * A wallet-selected close is a handoff, not a failure. */
-export function publishTonConnectConnectionEnd(end: ConnectionEnd) {
-  for (const listener of connectionEndListeners) listener(end);
+export function publishTonConnectConnectionEnd(end: ConnectionEnd, connectedAddress?: string) {
+  for (const listener of connectionEndListeners) listener(end, connectedAddress);
 }
