@@ -120,7 +120,10 @@ async def set_profile_name_parts(
     first_name: str,
     last_name: str,
 ) -> str | None:
-    """Only the owner's display projection and two editable name fields."""
+    (
+        "Only the owner's display projection and two editable name "
+        'fields.'
+    )
     username = " ".join(
         part for part in (first_name, last_name) if part
     )
@@ -149,9 +152,13 @@ async def set_profile_username(
     global_id: int,
     username: str,
 ) -> str | None:
-    """Compatibility path: retain the editable name, never write a Telegram login."""
+    (
+        'Compatibility path: retain the editable name, never write a '
+        'Telegram login.'
+    )
     first, last = split_display_name(username)
-    # Preserve the prior exact full-name contract even for internal spacing.
+    # Preserve the prior exact full-name contract even for internal
+    # spacing.
     patch = {
         "profile_first_name": first,
         "profile_last_name": last,
@@ -252,7 +259,10 @@ async def list_users_with_wallet_cursor(
     limit: int = 500,
     next_cursor: str | None = None,
 ) -> tuple[list[User], str | None]:
-    """Пользователи с active verified wallet binding, курсор global_id ASC."""
+    (
+        'Пользователи с active verified wallet binding, курсор '
+        'global_id ASC.'
+    )
 
     limit = max(1, min(int(limit), 1000))
 
@@ -321,12 +331,24 @@ async def read_user_profile_row(db: AsyncSession, *, global_id: int):
                 "  u.global_id,",
                 "  u.username,",
                 "  COALESCE(u.is_vip, FALSE) AS is_vip,",
-                "  COALESCE(u.main_balance, 0)::numeric AS main_balance,",
-                "  COALESCE(u.bonus_balance, 0)::numeric AS bonus_balance,",
-                "  COALESCE(u.available_kwh, 0)::numeric AS available_kwh,",
+                (
+                    '  COALESCE(u.main_balance, 0)::numeric AS '
+                    'main_balance,'
+                ),
+                (
+                    '  COALESCE(u.bonus_balance, 0)::numeric AS '
+                    'bonus_balance,'
+                ),
+                (
+                    '  COALESCE(u.available_kwh, 0)::numeric AS '
+                    'available_kwh,'
+                ),
                 "  COALESCE(u.total_generated_kwh, 0)::numeric",
                 "    AS total_generated_kwh,",
-                "  COALESCE(u.meta->>'temporal_energy_enabled','false')='true'",
+                (
+                    "  COALESCE(u.meta->>'temporal_energy_enabled','fal"
+                    "se')='true'"
+                ),
                 f"FROM {SCHEMA}.users u",
                 "WHERE u.global_id = :global_id",
                 "LIMIT 1",

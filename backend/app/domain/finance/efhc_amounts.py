@@ -1,5 +1,7 @@
-"""Единая exact D8 граница EFHC: валидация без округления и потери atomic\
- units."""
+(
+    'Единая exact D8 граница EFHC: валидация без округления и потери '
+    'atomic units.'
+)
 
 from __future__ import annotations
 
@@ -36,7 +38,10 @@ def exact_efhc_d8(value: Any) -> Decimal:
 
 
 def efhc_from_atomic(value: int | str) -> Decimal:
-    """Atomic integer / 10^8 без float и зависимости от Decimal context."""
+    (
+        'Atomic integer / 10^8 без float и зависимости от Decimal '
+        'context.'
+    )
     text = str(value).strip()
     if not text or not text.lstrip("-").isdigit():
         raise ValueError("EFHC_AMOUNT_ATOMIC_INVALID")
@@ -53,7 +58,10 @@ def efhc_to_atomic(value: Any) -> int:
 
 
 def efhc_from_jetton_atomic(value: int | str, decimals: int) -> Decimal:
-    """Convert verified Jetton atomic units to EFHC D8 without losing units."""
+    (
+        'Convert verified Jetton atomic units to EFHC D8 without '
+        'losing units.'
+    )
     if (
         isinstance(decimals, bool)
         or not isinstance(decimals, int)

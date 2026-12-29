@@ -57,11 +57,12 @@ def allocate_panel_payment_splits(
     spent_bonus: Decimal,
     spent_main: Decimal,
 ) -> dict[int, SpendBreakdown]:
-    """Разложить batch-платёж на Panel ID в порядке создания.
-
-    Канон оплаты всего batch — EFHCb -> EFHCm. Поэтому та же последовательность
-    применяется к Панелям в ``panels_created_ids``: каждая цена 100 EFHC.
-    """
+    (
+        'Разложить batch-платёж на Panel ID в порядке создания.\n\n    '
+        'Канон оплаты всего batch — EFHCb -> EFHCm. Поэтому та же '
+        'последовательность\n    применяется к Панелям в '
+        '``panels_created_ids``: каждая цена 100 EFHC.\n    '
+    )
 
     ids = [int(value) for value in panel_ids]
     if not ids or len(set(ids)) != len(ids):
