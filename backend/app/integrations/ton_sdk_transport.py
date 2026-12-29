@@ -1,8 +1,9 @@
-"""Read-only SDK transport for the Q1071 provider adapters.
-
-Upstream pages are not settlement evidence. The Watcher must not consume
-these raw pages before provider-specific normalization and qualification.
-"""
+(
+    'Read-only SDK transport for the Q1071 provider adapters.\n\n'
+    'Upstream pages are not settlement evidence. The Watcher must not '
+    'consume\nthese raw pages before provider-specific normalization '
+    'and qualification.\n'
+)
 
 from __future__ import annotations
 
@@ -50,14 +51,17 @@ def _trace_config(
         ) -> None:
             budget.require_admission()
 
-        # Before the HTTP request starts; does not cancel a request already admitted.
+        # Before the HTTP request starts; does not cancel a request
+        # already admitted.
         config.on_request_start.append(admit)
     return config
 
 
 def _raw_page(model: Any) -> dict[str, Any]:
-    # Do not fill fields absent in the provider response with SDK defaults.
-    # Preserve atomic integers/strings; no display rounding or inference.
+    # Do not fill fields absent in the provider response with SDK
+    # defaults.
+    # Preserve atomic integers/strings; no display rounding or
+    # inference.
     page = model.model_dump(mode="python", exclude_unset=True)
     if not isinstance(page, dict):
         raise ValueError("TON SDK response is not an object")
@@ -89,7 +93,10 @@ class TonapiSdkReader:
     async def raw_account_state(
         self, account: str, *, target_block: str
     ) -> dict[str, Any]:
-        """Raw proof candidate only; do not trust or interpret as an anchor."""
+        (
+            'Raw proof candidate only; do not trust or interpret as an '
+            'anchor.'
+        )
         if not isinstance(target_block, str) or not target_block:
             raise ValueError("explicit target block required")
         page = await self._client.lite_server.get_raw_account_state(
@@ -218,7 +225,10 @@ class ToncenterSdkReader:
     async def nft_transfer_actions(
         self, tx_hash: str
     ) -> dict[str, Any]:
-        """Read the provider-decoded NFT actions for the supplied transaction ID."""
+        (
+            'Read the provider-decoded NFT actions for the supplied '
+            'transaction ID.'
+        )
         page = await self.trace_by_transaction(
             tx_hash, include_actions=True
         )
@@ -266,7 +276,10 @@ class ToncenterSdkReader:
     async def historical_account_state(
         self, account: str, *, seqno: int
     ) -> dict[str, Any]:
-        """Node-reported historical state, not an authenticated Merkle proof."""
+        (
+            'Node-reported historical state, not an authenticated '
+            'Merkle proof.'
+        )
         if type(seqno) is not int or seqno <= 0:
             raise ValueError(
                 "explicit historical masterchain seqno required"
@@ -281,7 +294,10 @@ class ToncenterSdkReader:
     async def indexed_account_state(
         self, account: str
     ) -> dict[str, Any]:
-        """Current indexed state, never sufficient for a historical anchor."""
+        (
+            'Current indexed state, never sufficient for a historical '
+            'anchor.'
+        )
         return _raw_page(
             await self._client.v3.accounts.get_account_states(
                 address=[account],
@@ -461,7 +477,8 @@ class ToncenterSdkReader:
             if v is not None
         }
         response = await self._client.v3.jettons.get_jetton_transfers(
-            # Omitting the optional direction requests both incoming and outgoing history.
+            # Omitting the optional direction requests both incoming and
+            # outgoing history.
             owner_address=[account],
             limit=limit,
             offset=offset,
@@ -508,10 +525,14 @@ async def open_tonapi_reader(
     timeout: float = 20.0,
     budget: ProviderPassBudget | None = None,
 ) -> AsyncIterator[TonapiSdkReader]:
-    """Open a provider-specific read session; no custom origin or fallback."""
+    (
+        'Open a provider-specific read session; no custom origin or '
+        'fallback.'
+    )
     network_id = _network_id(network)
     _validate_timeout(timeout)
-    # Dependencies are imported only when this candidate path is invoked.
+    # Dependencies are imported only when this candidate path is
+    # invoked.
     # Activation requires a qualified shared runtime lock.
     from pytonapi.rest import TonapiRestClient
     from pytonapi.types import Network
@@ -540,7 +561,10 @@ async def open_toncenter_reader(
     timeout: float = 20.0,
     budget: ProviderPassBudget | None = None,
 ) -> AsyncIterator[ToncenterSdkReader]:
-    """Open an isolated TON Center SDK session with its own credential."""
+    (
+        'Open an isolated TON Center SDK session with its own '
+        'credential.'
+    )
     network_id = _network_id(network)
     _validate_timeout(timeout)
     from toncenter.rest import ToncenterRestClient

@@ -1,4 +1,7 @@
-"""Bounded SDK pagination; exhaustion is not proof of indexed coverage."""
+(
+    'Bounded SDK pagination; exhaustion is not proof of indexed '
+    'coverage.'
+)
 
 from __future__ import annotations
 
@@ -18,7 +21,10 @@ class ProviderScan:
 
 
 def unsigned_int(value: object) -> int:
-    """Accept only explicit nonnegative integers / ASCII decimal strings."""
+    (
+        'Accept only explicit nonnegative integers / ASCII decimal '
+        'strings.'
+    )
     if type(value) is int and value >= 0:
         return value
     if isinstance(value, str) and value.isascii() and value.isdecimal():
@@ -50,11 +56,13 @@ async def scan_tonapi(
     resume_before_lt: int | None = None,
     end_utime: int | None = None,
 ) -> ProviderScan:
-    """Follow Jetton next_from or native transaction LT, not start_date.
-
-    No financial side effects. An exhausted result still requires independent
-    indexer freshness/identity checks before advancing durable progress.
-    """
+    (
+        'Follow Jetton next_from or native transaction LT, not '
+        'start_date.\n\n    No financial side effects. An exhausted '
+        'result still requires independent\n    indexer '
+        'freshness/identity checks before advancing durable progress.\n'
+        '    '
+    )
     _validate_bounds(limit, max_pages)
     if (
         type(since_utime) is not int
@@ -81,7 +89,8 @@ async def scan_tonapi(
             if len(rows) > limit:
                 raise ValueError("provider exceeded requested limit")
         except RequestAdmissionClosed:
-            # Normal cutoff: retain prior rows, do not claim coverage or a cursor.
+            # Normal cutoff: retain prior rows, do not claim coverage or
+            # a cursor.
             return ProviderScan(
                 tuple(records), False, "admission_cutoff"
             )
@@ -89,7 +98,8 @@ async def scan_tonapi(
             if not records:
                 raise
             # Preserve already received rows for diagnostics/recovery.
-            # No continuation cursor or coverage is granted after a failed page.
+            # No continuation cursor or coverage is granted after a
+            # failed page.
             return ProviderScan(
                 tuple(records),
                 False,
@@ -120,8 +130,10 @@ async def scan_tonapi(
                     tuple(records), False, "empty_with_cursor"
                 )
             return ProviderScan(tuple(records), True, "end_of_history")
-        # Do not infer a time boundary from LT alone across different accounts
-        # in Jetton history. Continue until explicit exhaustion or budget.
+        # Do not infer a time boundary from LT alone across different
+        # accounts
+        # in Jetton history. Continue until explicit exhaustion or
+        # budget.
         raw_next = page.get("next_from") if jetton else last_lt
         if raw_next is None:
             return ProviderScan(tuple(records), True, "end_of_history")
@@ -151,14 +163,16 @@ async def scan_toncenter(
     max_pages: int,
     resume_before_lt: int | None = None,
 ) -> ProviderScan:
-    """Seek by exclusive LT, never persist a moving offset.
-
-    Before moving below a page's minimum LT, independently fetch the entire
-    equal-LT group (inclusive start_lt=end_lt). Reject a saturated group
-    instead of skipping ties. The persisted cursor is only a hint for the
-    uncovered window: after draining, replay from its head for late indexing.
-    No endpoint result alone proves complete index coverage.
-    """
+    (
+        'Seek by exclusive LT, never persist a moving offset.\n\n    '
+        "Before moving below a page's minimum LT, independently fetch "
+        'the entire\n    equal-LT group (inclusive start_lt=end_lt). '
+        'Reject a saturated group\n    instead of skipping ties. The '
+        'persisted cursor is only a hint for the\n    uncovered '
+        'window: after draining, replay from its head for late '
+        'indexing.\n    No endpoint result alone proves complete index '
+        'coverage.\n    '
+    )
     _validate_bounds(limit, max_pages)
     if (
         type(start_utime) is not int
@@ -235,8 +249,10 @@ async def scan_toncenter(
                 page_boundary[ident] = row
                 seen[ident] = row
                 records.append(row)
-            # The indexer may return multiple transactions at the same LT.
-            # Do not rely on their order or advance across a truncated tie.
+            # The indexer may return multiple transactions at the same
+            # LT.
+            # Do not rely on their order or advance across a truncated
+            # tie.
             group = _rows(
                 await fetch(
                     limit=1000,

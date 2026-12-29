@@ -1,9 +1,10 @@
-"""Cross-check collection observations against exact TON account/transaction evidence.
-
-These bounded parsers use the existing SDK evidence and ordinary BoC decoder.
-A node-reported historical state is not an authenticated state proof. This
-module does not grant financial coverage or change account VIP.
-"""
+(
+    'Cross-check collection observations against exact TON '
+    'account/transaction evidence.\n\nThese bounded parsers use the '
+    'existing SDK evidence and ordinary BoC decoder.\nA node-reported '
+    'historical state is not an authenticated state proof. This\n'
+    'module does not grant financial coverage or change account VIP.\n'
+)
 
 from __future__ import annotations
 
@@ -59,13 +60,15 @@ def historical_nft_state(
     *,
     item: SnapshotItem,
 ) -> HistoricalNftState:
-    """Validate the node-reported initialized NFT data at a requested MC block.
-
-    The EFHC collection's initialized item stores uint64 index, collection
-    and direct owner addresses, then one individual-content reference.
-    Unsupported storage layouts fail closed. Compare the response block
-    hashes and requested block, not the node's response/sync timestamp.
-    """
+    (
+        'Validate the node-reported initialized NFT data at a '
+        "requested MC block.\n\n    The EFHC collection's initialized "
+        'item stores uint64 index, collection\n    and direct owner '
+        'addresses, then one individual-content reference.\n    '
+        'Unsupported storage layouts fail closed. Compare the response '
+        "block\n    hashes and requested block, not the node's "
+        'response/sync timestamp.\n    '
+    )
     block = page.get("block_id")
     if not isinstance(block, dict) or page.get("state") != "active":
         raise ValueError("missing active historical NFT state")
@@ -125,12 +128,14 @@ def verify_finalized_transfer(
     *,
     head_seqno: int,
 ) -> int:
-    """Match one normalized NFT event to the exact successful TEP-62 transfer.
-
-    The source and new owner come from the actual inbound message, not the
-    marketplace's reported beneficial owner or a decoded display label.
-    This verifies the transition candidate, not the complete account history.
-    """
+    (
+        'Match one normalized NFT event to the exact successful TEP-62 '
+        'transfer.\n\n    The source and new owner come from the '
+        "actual inbound message, not the\n    marketplace's reported "
+        'beneficial owner or a decoded display label.\n    This '
+        'verifies the transition candidate, not the complete account '
+        'history.\n    '
+    )
     rows = exact.get("transactions")
     if (
         not isinstance(rows, list)
@@ -196,13 +201,14 @@ def unchanged_owner_candidate(
     start: HistoricalNftState,
     end: HistoricalNftState,
 ) -> tuple[str, datetime, datetime]:
-    """Same exact account anchor and state over a finite window.
-
-    Deliberately returns a candidate, not a financial Interval. Independent
-    qualification of both historical account anchors is still required.
-    A changed LT/hash, even with the same ending owner, must be reconciled
-    through the complete account chain (including A->B->A).
-    """
+    (
+        'Same exact account anchor and state over a finite window.\n\n '
+        '   Deliberately returns a candidate, not a financial '
+        'Interval. Independent\n    qualification of both historical '
+        'account anchors is still required.\n    A changed LT/hash, '
+        'even with the same ending owner, must be reconciled\n    '
+        'through the complete account chain (including A->B->A).\n    '
+    )
     if (
         start.masterchain_seqno >= end.masterchain_seqno
         or start.block_time >= end.block_time

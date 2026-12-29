@@ -1,4 +1,7 @@
-"""TON Center collection-scoped read-only provider, no per-user requests."""
+(
+    'TON Center collection-scoped read-only provider, no per-user '
+    'requests.'
+)
 
 from __future__ import annotations
 
@@ -92,7 +95,10 @@ def _explicit_number(attributes: Any) -> tuple[str | None, str]:
 def _item_number(
     row: dict[str, Any], metadata: Any
 ) -> tuple[str | None, str]:
-    """Only an explicit NFT Number attribute, never the collection index."""
+    (
+        'Only an explicit NFT Number attribute, never the collection '
+        'index.'
+    )
     content = row.get("content")
     direct = _explicit_number(
         content.get("attributes") if isinstance(content, dict) else None
@@ -209,7 +215,8 @@ def parse_snapshot(
         found[item.nft_address] = item
         indices.add(item.nft_index)
     # The EFHC collection uses consecutive zero-based indices. An absent
-    # item is ambiguous (burn, lag, pagination error); do not infer absence.
+    # item is ambiguous (burn, lag, pagination error); do not infer
+    # absence.
     if (
         expected != len(found)
         or min(indices) != 0
@@ -276,7 +283,8 @@ async def paced_collection_read(method, *args, **kwargs):
         try:
             return await method(*args, **kwargs)
         except Exception as exc:
-            # SDK rate-limit exception observed on the deployed transport.
+            # SDK rate-limit exception observed on the deployed
+            # transport.
             # Do not retry unrelated provider, auth or evidence errors.
             if (
                 type(exc).__name__ != "ToncenterTooManyRequestsError"

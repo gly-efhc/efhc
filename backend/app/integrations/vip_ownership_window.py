@@ -1,9 +1,10 @@
-"""Provider-attested NFT ownership windows using existing TON Center SDK.
-
-Trust boundary matches the existing provider-attested historical account
-path, not a cryptographic validator consensus proof. Positive ownership
-only: missing data never proves absence or authorizes a speculative tail.
-"""
+(
+    'Provider-attested NFT ownership windows using existing TON Center '
+    'SDK.\n\nTrust boundary matches the existing provider-attested '
+    'historical account\npath, not a cryptographic validator consensus '
+    'proof. Positive ownership\nonly: missing data never proves '
+    'absence or authorizes a speculative tail.\n'
+)
 
 from __future__ import annotations
 
@@ -95,12 +96,14 @@ async def qualified_item_periods(
     upper: dict[str, Any],
     events: tuple[Transfer, ...],
 ) -> tuple[WalletPeriod, ...]:
-    """Verify positive direct ownership over two provider-attested boundaries.
-
-    Every intervening transaction must be accounted for by a confirmed NFT
-    transfer. An unsupported transaction, code change, missing predecessor,
-    stale index or owner mismatch rejects the window, not the NFT owner.
-    """
+    (
+        'Verify positive direct ownership over two provider-attested '
+        'boundaries.\n\n    Every intervening transaction must be '
+        'accounted for by a confirmed NFT\n    transfer. An '
+        'unsupported transaction, code change, missing predecessor,\n  '
+        '  stale index or owner mismatch rejects the window, not the '
+        'NFT owner.\n    '
+    )
     a = historical_nft_state(
         await _paced(
             reader.historical_account_state,
@@ -150,7 +153,8 @@ async def qualified_item_periods(
             a,
             b,
         )
-        # An indexed transfer in the purported unchanged interval contradicts
+        # An indexed transfer in the purported unchanged interval
+        # contradicts
         # the historical anchor and cannot be silently omitted.
         if any(a.tx_lt < event.tx_lt <= b.tx_lt for event in events):
             raise ValueError("conflicting NFT transfer history")
@@ -223,7 +227,10 @@ async def qualify_collection_window(
     items: tuple[SnapshotItem, ...],
     events: tuple[Transfer, ...],
 ) -> tuple[Interval, tuple[WalletPeriod, ...]]:
-    """Collection-selected NFT checks, not a claim of universal NFT coverage."""
+    (
+        'Collection-selected NFT checks, not a claim of universal NFT '
+        'coverage.'
+    )
     if start >= cutoff or len(items) > MAX_ITEMS:
         raise ValueError("NFT qualification window budget")
     async with open_toncenter_reader(
