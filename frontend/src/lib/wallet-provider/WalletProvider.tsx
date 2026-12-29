@@ -290,7 +290,7 @@ function TonConnectRuntimeBridge(props: {
       setModalOpened(state?.status === "opened");
       if (state?.status === "closed" && state.closeReason === "action-cancelled") {
         api.setConnectRequestParameters(null);
-        publishTonConnectConnectionEnd("cancelled");
+        publishTonConnectConnectionEnd("cancelled", api.connected ? api.wallet?.account.address ?? "" : "");
       }
     });
     return () => {
@@ -309,7 +309,7 @@ function TonConnectRuntimeBridge(props: {
       setSingleModalOpened(state?.status === "opened");
       if (state?.status === "closed" && state.closeReason === "action-cancelled") {
         api.setConnectRequestParameters(null);
-        publishTonConnectConnectionEnd("cancelled");
+        publishTonConnectConnectionEnd("cancelled", api.connected ? api.wallet?.account.address ?? "" : "");
       }
     });
     return () => { try { unsubscribe?.(); } catch { /* SDK cleanup */ } };

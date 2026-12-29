@@ -45,7 +45,27 @@ function flow({ prepared = false, execute = true } = {}) {
     effect("if (!pendingPrimaryPayment || !primaryPaymentSessionReady) return;", bindings());
     effect("if (!pendingPrimaryPayment || primaryPaymentSessionReady) return;", bindings());
   }
-  return { render, selection, pending: () => pending, resumed, reopened, error: () => error, phase: () => phase, scope: pendingPrimaryScope };
+  function connectionEnd(end, actualAddress) {
+    const marker = "useEffect(() => subscribeTonConnectConnectionEnd(";
+    const start = source.indexOf(marker) + marker.length;
+    const stop = source.indexOf("\n  }), [", start);
+    assert.ok(start >= marker.length && stop > start);
+    let listener;
+    const bindings = {
+      subscribeTonConnectConnectionEnd: fn => { listener = fn; },
+      pendingPrimaryPayment: pending, tonConnectBindingRequested: false, pendingPrimaryScope,
+      token: "shop", scopedShopOwner: "0000000001", activeTab: "shop", verifiedCheckoutOwner: true,
+      latestPrepaymentPayer: { current: { walletAddress: actualAddress } }, sameTonAddress,
+      setCheckout: next => { reopened.push(next); }, setPendingPrimaryPayment: next => { pending = next; },
+      setTonConnectBindingRequested: () => {}, setTonConnectProofState: () => {},
+      setPendingInitialSessionAddress: next => { initial = next; }, setPendingSawDisconnect: next => { sawDisconnect = next; },
+      shopBindingAttemptRef: { current: "" }, setWalletTxPhase: next => { phase = next; },
+      setLocalError: next => { error = next; }, t: key => key,
+    };
+    Function(...Object.keys(bindings), "subscribeTonConnectConnectionEnd(" + source.slice(start, stop) + "})")(...Object.values(bindings));
+    listener(end, actualAddress);
+  }
+  return { render, connectionEnd, selection, pending: () => pending, resumed, reopened, error: () => error, phase: () => phase, scope: pendingPrimaryScope };
 }
 
 test("a matching wallet arriving while the official modal closes preserves and resumes exactly one Shop payment", () => {
@@ -183,4 +203,27 @@ test("explicit Shop pay with the restored primary reaches exactly one unsigned S
     assert.equal(calls.filter(([name]) => name.startsWith("unexpected-")).length, 0);
     assert.equal(bindings.paymentFlight.current, false);
   }
+});
+
+test("official cancellation observation cannot erase a confirmed matching Shop wallet before payment continuation", () => {
+  const f = flow();
+  f.render({address: PRIMARY, modalOpened: true});
+  f.connectionEnd("cancelled", PRIMARY);
+  assert.equal(f.pending(), f.selection);
+  f.render({address: PRIMARY});
+  f.render({address: PRIMARY});
+  assert.deepEqual(f.resumed, [f.selection]);
+  const cancelled = flow();
+  cancelled.connectionEnd("cancelled", "");
+  cancelled.render({address: PRIMARY});
+  assert.equal(cancelled.pending(), null);
+  assert.deepEqual(cancelled.resumed, []);
+  const failed = flow();
+  failed.connectionEnd("failed", PRIMARY);
+  failed.render({address: PRIMARY});
+  assert.deepEqual(failed.resumed, []);
+  const wrong = flow();
+  wrong.connectionEnd("cancelled", OTHER);
+  wrong.render({address: OTHER});
+  assert.deepEqual(wrong.resumed, []);
 });

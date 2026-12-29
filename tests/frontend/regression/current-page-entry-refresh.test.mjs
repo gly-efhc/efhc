@@ -105,7 +105,7 @@ test("ordinary USER hooks inherit the shared freshness policy and keep settlemen
   assert.match(settlement,/TERMINAL\.has\(raw\) \? false : 5_000/);
 });
 
-test("shop display is bound to the handoff, owner and session while intent checks stay live", () => {
+test("Shop display is bound to its verified handoff independently of native guest identity while intent checks stay live", () => {
   let revision=1, id=owner;
   const runtime=sourceRuntime({overrides:{
     "@tanstack/react-query": {useQuery: options => options},
@@ -123,10 +123,10 @@ test("shop display is bound to the handoff, owner and session while intent check
     assert.equal(read("").enabled,false);
     assert.notDeepEqual(read("b").queryKey,initial.queryKey);
     id="1234567890";
-    assert.notDeepEqual(read("a").queryKey,initial.queryKey);
+    assert.deepEqual(read("a").queryKey,initial.queryKey);
     id=owner;
     revision++;
-    assert.notDeepEqual(read("a").queryKey,initial.queryKey);
+    assert.deepEqual(read("a").queryKey,initial.queryKey);
   }
   const truth=launcher.useShopLauncherTruth();
   revision++;

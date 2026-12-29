@@ -33,7 +33,7 @@ export function useBrowserShopAccessKey() {
 
 export function useBrowserShopBootstrap(token: string) {
   return useQuery({
-    queryKey: [...queryKeys.browserShop.bootstrap(token), useAuthOwnerGlobalId(), getAuthSessionRevision()],
+    queryKey: queryKeys.browserShop.bootstrap(token),
     ...pageEntryOptions(Boolean(token)),
     queryFn: () => getBrowserShopBootstrap(token),
   });
@@ -49,7 +49,7 @@ export function useBrowserShopCatalog(enabled: boolean, token = "") {
 
 export function useBrowserShopProfile(token: string) {
   return useQuery({
-    queryKey: [...queryKeys.browserShop.profile(token), useAuthOwnerGlobalId(), getAuthSessionRevision()],
+    queryKey: queryKeys.browserShop.profile(token),
     ...pageEntryOptions(Boolean(token)),
     queryFn: () => getBrowserShopProfile(token),
   });
