@@ -13,13 +13,13 @@ async def count_nft_orders_by_status(
 ):
     return await db.execute(
         text(
-            """
-            SELECT status, COUNT(*) AS cnt
-              FROM efhc_core.shop_orders
-             WHERE type = 'NFT'
-               AND (CAST(:global_id AS BIGINT) IS NULL OR global_id = :global_id)
-             GROUP BY status
-            """
+            
+                '\n            SELECT status, COUNT(*) AS cnt\n        '
+                '      FROM efhc_core.shop_orders\n             WHERE '
+                "type = 'NFT'\n               AND (CAST(:global_id AS "
+                'BIGINT) IS NULL OR global_id = :global_id)\n          '
+                '   GROUP BY status\n            '
+            
         ),
         {"global_id": global_id},
     )

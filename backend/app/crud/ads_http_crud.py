@@ -1,4 +1,7 @@
-"""Data access for the advertising HTTP use cases; no reward or commit policy."""
+(
+    'Data access for the advertising HTTP use cases; no reward or '
+    'commit policy.'
+)
 
 from __future__ import annotations
 
@@ -17,7 +20,10 @@ async def read_user_language_metadata(
     row = (
         await db.execute(
             text(
-                "SELECT meta FROM efhc_core.users WHERE global_id=:gid LIMIT 1"
+                
+                    'SELECT meta FROM efhc_core.users WHERE '
+                    'global_id=:gid LIMIT 1'
+                
             ),
             {"gid": global_id},
         )

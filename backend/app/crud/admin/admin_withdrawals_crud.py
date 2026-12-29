@@ -108,7 +108,10 @@ async def write_payout_reservation(
 async def release_rejected_payout_attempt(
     db: AsyncSession, params: dict[str, Any], *, SCHEMA_CORE: str
 ):
-    """Compare-and-set the exact still-held, unsigned reservation only."""
+    (
+        'Compare-and-set the exact still-held, unsigned reservation '
+        'only.'
+    )
     return await db.execute(
         text(f"""
             UPDATE {SCHEMA_CORE}.withdraw_requests
@@ -217,13 +220,15 @@ async def lock_payout_evidence(
 ):
     return await db.execute(
         text(
-            """
-                    SELECT id, global_id, amount, status, external_address,
-                           payout_ref, tx_hash, processing_idempotency_key, hold_done, refund_done, cancel_requested_at
-                      FROM efhc_core.withdraw_requests
-                     WHERE id = :wid
-                     FOR UPDATE
-                    """
+            
+                '\n                    SELECT id, global_id, amount, '
+                'status, external_address,\n                           '
+                'payout_ref, tx_hash, processing_idempotency_key, '
+                'hold_done, refund_done, cancel_requested_at\n         '
+                '             FROM efhc_core.withdraw_requests\n       '
+                '              WHERE id = :wid\n                     '
+                'FOR UPDATE\n                    '
+            
         ),
         params,
     )
@@ -250,12 +255,14 @@ async def bind_payout_external_message(
 ):
     return await db.execute(
         text(
-            """
-        UPDATE efhc_core.withdraw_requests
-           SET payout_ref = :updated_ref, updated_at = NOW() AT TIME ZONE 'UTC'
-         WHERE id = :wid AND status = 'PENDING' AND tx_hash IS NULL
-           AND payout_ref = :previous_ref AND processing_idempotency_key = :ik
-        """
+            
+                '\n        UPDATE efhc_core.withdraw_requests\n        '
+                '   SET payout_ref = :updated_ref, updated_at = NOW() '
+                "AT TIME ZONE 'UTC'\n         WHERE id = :wid AND "
+                "status = 'PENDING' AND tx_hash IS NULL\n           "
+                'AND payout_ref = :previous_ref AND '
+                'processing_idempotency_key = :ik\n        '
+            
         ),
         params,
     )
