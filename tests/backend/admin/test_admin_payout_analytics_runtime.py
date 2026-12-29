@@ -2,10 +2,14 @@ from __future__ import annotations
 
 import json
 from decimal import Decimal
+from types import SimpleNamespace
 
+import httpx
 import pytest
+from fastapi import FastAPI
 from sqlalchemy import text
 
+from app.routes import admin_reports_routes
 from app.services.admin import admin_domain_report_service as service
 
 pytestmark = pytest.mark.asyncio
@@ -53,6 +57,9 @@ async def test_payout_analytics_uses_confirmed_processed_time_and_exact_amounts(
     await audit(recent, "WITHDRAWAL_PAYOUT_NETWORK_RECONCILED", marker)
     await confirmed("exact-week", "3.00000001", 180, 48, "bc" * 32)
     await confirmed("exact-old", "99.00000001", 800, 744, "cd" * 32)
+    await confirmed("exact-60days", "7.00000003", 1450, 1440, "45" * 32)
+    await confirmed("exact-120days", "8.00000004", 2890, 2880, "56" * 32)
+    await confirmed("exact-200days", "9.00000005", 4810, 4800, "67" * 32)
     legacy_hash = "de" * 32
     legacy = await request("exact-legacy", "2.00000002", "PAID", 96, 4, legacy_hash)
     await audit(legacy, "WITHDRAWAL_WALLET_SEND_CONFIRMED",
@@ -77,4 +84,37 @@ async def test_payout_analytics_uses_confirmed_processed_time_and_exact_amounts(
         assert buckets == sorted(set(buckets)) and all(s.endswith("Z") for s in buckets)
     assert daily.domain == "withdrawals"
     assert all(isinstance(value, float) for value in daily.snapshot.values())
-    assert (await db_session.execute(text("SELECT count(*) FROM efhc_core.withdraw_requests"))).scalar_one() == 9
+    # Actual ASGI route, real isolated PostgreSQL query, no production mutation.
+    app = FastAPI()
+    app.include_router(admin_reports_routes.router)
+
+    async def override_db():
+        yield db_session
+
+    async def override_admin():
+        return SimpleNamespace(global_id=gid, is_admin=True)
+
+    app.dependency_overrides[admin_reports_routes.get_db] = override_db
+    app.dependency_overrides[admin_reports_routes.require_admin] = override_admin
+    transport = httpx.ASGITransport(app=app)
+    async with httpx.AsyncClient(transport=transport, base_url="http://testserver") as client:
+        for hours, expected in ((2160, "121.12345685"), (4320, "129.12345689")):
+            response = await client.get(
+                "/admin/reports/withdrawals",
+                params={"range_hours": hours, "bucket": "day"},
+            )
+            assert response.status_code == 200, response.text
+            body = response.json()
+            assert body["range_hours"] == hours and body["synthetic"] is False
+            data = body["payout_analytics"]
+            assert data["paid_total_efhc"] == expected
+            assert data["pending_total_efhc"] == "21.00000010"
+            points = data["confirmed_paid_dynamics"]
+            assert sum(Decimal(point["amount_efhc"]) for point in points) == Decimal(expected)
+            assert all(point["bucket"].endswith("T00:00:00Z") for point in points)
+        for hours, bucket in ((4321, "day"), (721, "hour")):
+            response = await client.get(
+                "/admin/reports/withdrawals", params={"range_hours": hours, "bucket": bucket}
+            )
+            assert response.status_code == 422
+    assert (await db_session.execute(text("SELECT count(*) FROM efhc_core.withdraw_requests"))).scalar_one() == 12

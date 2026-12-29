@@ -19,9 +19,11 @@ import { useT } from "../../../hooks/useT";
 import styles from "../../../styles/admin-payout-analytics.module.css";
 
 const PERIODS = [
-  { hours: 24, bucket: "hour", label: "24 ч" },
-  { hours: 168, bucket: "day", label: "7 дней" },
-  { hours: 720, bucket: "day", label: "30 дней" },
+  { hours: 24, bucket: "hour", label: "24 ч", shortLabel: "24 ч" },
+  { hours: 168, bucket: "day", label: "7 дней", shortLabel: "7 д" },
+  { hours: 720, bucket: "day", label: "30 дней", shortLabel: "30 д" },
+  { hours: 2160, bucket: "day", label: "90 дней", shortLabel: "90 д" },
+  { hours: 4320, bucket: "day", label: "180 дней", shortLabel: "180 д" },
 ] as const;
 type Period = typeof PERIODS[number];
 
@@ -104,10 +106,11 @@ export default function AdminPayoutAnalyticsPage() {
     <div className={styles.root} data-admin-payout-analytics="true">
       <div role="group" aria-label="Период выплат" className={styles.periods}>
         {PERIODS.map(option => <Button key={option.hours} variant="secondary"
-          aria-pressed={period.hours === option.hours} onClick={() => {
+          aria-label={option.label} aria-pressed={period.hours === option.hours} onClick={() => {
             if (period.hours !== option.hours) { setData(null); setError(null); setLoading(true); setPeriod(option); }
           }}>
-          {option.label}
+          <span className={styles.fullLabel} aria-hidden="true">{option.label}</span>
+          <span className={styles.shortLabel} aria-hidden="true">{option.shortLabel}</span>
         </Button>)}
       </div>
       {ctx.isAdmin !== true ? null : loading ? <LoadingIndicator /> : error ? <TelegramInfoBlock role="alert" description={error} /> : data ? <>
