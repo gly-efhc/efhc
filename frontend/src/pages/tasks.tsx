@@ -38,7 +38,7 @@ import {
   useTaskEarnings,
   useTasksCatalog,
 } from "../queries/useTasks";
-import type { MyTaskItem, TaskCatalogItem } from "../services/tasks.service";
+import type { ClaimTaskResponse, MyTaskItem, TaskCatalogItem } from "../services/tasks.service";
 import { queryKeys } from "../queries/queryKeys";
 import { membershipTargetUrl, createMembershipReturn } from "../lib/tasks/telegramMembershipReturn";
 
@@ -120,7 +120,23 @@ export default function TasksPage(props: { snap: SyncSnapshot | null }) {
   const catalogQuery = useTasksCatalog();
   const myTasksQuery = useMyTasks();
   const earningsQuery = useTaskEarnings();
-  const claimMutation = useClaimTask();
+  function markMembershipCompleted(owner: NonNullable<typeof globalId>, taskId: TaskCatalogItem["id"]) {
+    queryClient.setQueryData<MyTaskItem[]>(queryKeys.tasks.mine(owner), current => Array.isArray(current)
+      ? current.map(row => row?.task_id === taskId ? { ...row, status: "claimed", can_claim: false } : row) : current);
+    setConfirmedMembership(previous => ({
+      owner,
+      taskIds: new Set([...(previous.owner === owner ? previous.taskIds : []), taskId]),
+    }));
+  }
+  function onMembershipConfirmed(result: ClaimTaskResponse) {
+    const owner = currentOwner.current;
+    if (!owner || !result.ok || result.global_id !== owner ||
+      membershipInFlight.current !== `${owner}:${result.task_id}`) return;
+    markMembershipCompleted(owner, result.task_id);
+    hapticSuccess(ctx.settings.haptics_enabled);
+    setMessage(t("tasks.telegram_completed"));
+  }
+  const claimMutation = useClaimTask(onMembershipConfirmed);
   const refreshTaskState = useRefreshTaskState();
 
   const catalog = catalogQuery.data || [];
@@ -197,27 +213,21 @@ export default function TasksPage(props: { snap: SyncSnapshot | null }) {
     hapticMedium(ctx.settings.haptics_enabled);
     setBusyCode(item.code);
     setMessage(null);
-    const markCompleted = () => {
-      queryClient.setQueryData<MyTaskItem[]>(queryKeys.tasks.mine(owner), current => current?.map(row =>
-        row.task_id === item.id ? { ...row, status: "claimed", can_claim: false } : row));
-      setConfirmedMembership(previous => ({
-        owner,
-        taskIds: new Set([...(previous.owner === owner ? previous.taskIds : []), item.id]),
-      }));
-    };
     try {
       const result = await claimMutation.mutateAsync({ taskId: item.id, idempotencyKey: newIdempotencyKey() });
       if (currentOwner.current !== owner) return;
-      if (membership && result.ok) markCompleted();
-      const text = t(membership ? "tasks.telegram_completed" : "tasks.claim_ok");
+      if (membership) {
+        if (result.ok) markMembershipCompleted(owner, item.id);
+        return; // completed UI was notified before any refresh reads
+      }
       hapticSuccess(ctx.settings.haptics_enabled);
-      setMessage(text);
+      setMessage(t("tasks.claim_ok"));
     } catch (error: unknown) {
       if (currentOwner.current !== owner) return;
       const payload = (error as { payload?: { error?: string; details?: { reason?: string } } } | null)?.payload;
       const reason = membership && payload?.error === "task_error" ? payload.details?.reason : null;
       if (reason === "telegram_already_completed") {
-        markCompleted();
+        markMembershipCompleted(owner, item.id);
         setMessage(t("tasks.telegram_completed"));
         return;
       }
