@@ -31,6 +31,7 @@ import asyncio
 import contextlib
 import json
 import os
+import re
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
@@ -126,6 +127,17 @@ financial_retention_run_once = _soft_import(
     "app.scheduler.financial_retention",
     "run_once",
 )
+
+
+def _scheduler_error_code(result: dict[str, Any], fallback: str) -> str:
+    """Keep existing machine codes; never persist arbitrary worker error text."""
+    for field in ("error_code", "error", "detail", "error_text"):
+        candidate = result.get(field)
+        if isinstance(candidate, str) and re.fullmatch(
+            r"[A-Z][A-Z0-9_]{0,127}", candidate,
+        ):
+            return candidate
+    return fallback
 
 
 def _utcnow() -> datetime:
@@ -572,10 +584,10 @@ class SchedulerService:
                     payload=tick,
                 )
             except Exception as e:  # pragma: no cover
-                logger.exception("Scheduler loop error: %s", e)
+                logger.exception("Scheduler loop error: %s", type(e).__name__)
                 self._write_health(
                     status="error",
-                    payload={"error": str(e)},
+                    payload={"error": type(e).__name__},
                 )
 
             # Интервал сна (с джиттером) — только в VPS-режиме.
@@ -686,13 +698,12 @@ class SchedulerService:
                     "timeout_error",
                 } or res.get("ok") is False:
                     status = "error"
-                    detail = str(
-                        res.get("error_text")
-                        or res.get("error_code")
-                        or res.get("detail")
-                        or res.get("error")
-                        or ("failed" if res.get("ok") is False else result_status)
+                    detail = _scheduler_error_code(
+                        res, result_status if result_status in {
+                            "error", "failed", "partial", "timeout_error",
+                        } else "failed",
                     )
+                    job.last_result = None
                     job.consecutive_failures += 1
                     job.last_error = detail
                     self._apply_backoff(job)
@@ -718,11 +729,11 @@ class SchedulerService:
 
         except Exception as e:
             job.consecutive_failures += 1
-            job.last_error = str(e)
+            job.last_error = type(e).__name__
             self._apply_backoff(job)
-            logger.exception("Job '%s' failed: %s", job.name, e)
+            logger.exception("Job '%s' failed: %s", job.name, type(e).__name__)
             status = "error"
-            detail = str(e)
+            detail = type(e).__name__
 
         finally:
             t1 = asyncio.get_event_loop().time()
