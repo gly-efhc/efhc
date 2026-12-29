@@ -1,4 +1,4 @@
-import functools,http.server,json,pathlib,threading,os,tempfile,re
+import functools,http.server,json,pathlib,threading,os,tempfile,re,base64
 from playwright.sync_api import sync_playwright, expect
 from datetime import datetime, timedelta, timezone
 from urllib.parse import urlsplit
@@ -26,11 +26,50 @@ def run_case(browser, label, width, height, mobile=False):
  exchanged=False
  delayed_guest=None
  native_owner_change=mobile
+ # This additional rendered case is entirely synthetic. The browser's actual
+ # official TonConnect SDK talks to an injected wallet API, not a mocked page.
+ payment_case=label=='android-payment-rejected'
+ source='0:'+('1'*64); recipient='0:'+('2'*64)
+ wallet_app='efhc-ci-wallet'; wallet_name='EFHC CI Wallet'; wallet_id='7351'
+ intent_id='7352'; order_id='7353'
+ now=datetime.now(timezone.utc); expires=(now+timedelta(minutes=15)).isoformat()
+ linked_wallet=dict(id=wallet_id,wallet_address=source,wallet_app=wallet_app,is_primary=True,is_active=True,proof_verified=True,created_at=now.isoformat())
+ case_bootstrap=dict(bootstrap,wallet_linked=True,active_wallet_address=source,wallets=[linked_wallet]) if payment_case else bootstrap
+ case_profile=dict(profile,wallets=[linked_wallet]) if payment_case else profile
+ issued=aborted=False
  native_owner="8000007353"
  guest_token="synthetic-native-guest-token-"+("a"*32)
  report={'viewport':f'{width}x{height}','route':'/efhc/shop/','synthetic':True}
  context=browser.new_context(viewport={'width':width,'height':height},is_mobile=mobile,has_touch=mobile,service_workers='block')
  try:
+  if payment_case:
+   # The public SDK registry and native JS bridge are the only wallet doubles.
+   # Even on unexpected methods this transport cannot sign or broadcast.
+   context.add_init_script("""
+    (() => {
+      const source = %s;
+      const deviceInfo = {platform:'android',appName:'efhc-ci-wallet',appVersion:'1.0.0',maxProtocolVersion:2,features:['SendTransaction',{name:'SendTransaction',maxMessages:4}]};
+      const walletInfo = {name:'EFHC CI Wallet',app_name:'efhc-ci-wallet',image:'https://shop-fixture.invalid/wallet.png',about_url:'https://shop-fixture.invalid/',platforms:['android','chrome']};
+      const connectEvent = () => ({event:'connect',id:1,payload:{device:deviceInfo,items:[{name:'ton_addr',address:source,network:'-239',publicKey:'1'.repeat(64),walletStateInit:''}]}});
+      window.__shopWalletSimulation={connections:0,requests:[],rejected:0};
+      window.efhcCiWallet={tonconnect:{
+        deviceInfo,walletInfo,protocolVersion:2,isWalletBrowser:false,
+        connect:async (_version,request) => {
+          window.__shopWalletSimulation.connections++;
+          if (!request.items.some(x=>x.name==='ton_addr')) throw new Error('Missing address request');
+          return connectEvent();
+        },
+        restoreConnection:async () => ({event:'connect_error',id:0,payload:{code:100,message:'No restored session'}}),
+        listen:() => () => {},
+        send:async (request) => {
+          window.__shopWalletSimulation.requests.push(request);
+          if (request.method==='sendTransaction') window.__shopWalletSimulation.rejected++;
+          return {id:request.id,error:{code:300,message:'Synthetic refusal; transaction was never signed'}};
+        },
+        disconnect:() => {}
+      }};
+    })();
+   """ % json.dumps(source))
   if native_owner_change:
    # This is a previous browser-native display owner, NOT the signed Shop owner.
    # The real native guest reauthentication must not remount scoped Shop checkout.
@@ -47,7 +86,7 @@ def run_case(browser, label, width, height, mobile=False):
    'Access-Control-Allow-Headers':'Authorization, Content-Type, X-EFHC-Test-CSRF',
   }
   def route(r):
-   nonlocal exchanged,delayed_guest
+   nonlocal exchanged,delayed_guest,issued,aborted
    u=r.request.url;method=r.request.method
    path=urlsplit(u).path
    if native_owner_change and path in ('/api/auth/session','/api/staging/guest'):
@@ -65,12 +104,15 @@ def run_case(browser, label, width, height, mobile=False):
       'global_id':native_owner,'provider':'guest','roles':[],
      }),headers=native_cors)
     return r.abort()
+   if payment_case and path.endswith('/wallets-v2.json'):
+    # The official SDK resolves the fixture wallet via ordinary registry metadata.
+    return r.fulfill(status=200,content_type='application/json',headers={'Access-Control-Allow-Origin':'*'},body=json.dumps([{'name':wallet_name,'app_name':wallet_app,'image':'https://shop-fixture.invalid/wallet.png','about_url':'https://shop-fixture.invalid/','platforms':['android','chrome'],'bridge':[{'type':'js','key':'efhcCiWallet'}]}]))
    if '/shopfront/' in u:
     path=urlsplit(u).path
     supplied=r.request.headers.get('x-efhc-handoff')
     native_bearer=r.request.headers.get('authorization')
     csrf=r.request.headers.get('x-efhc-test-csrf')
-    cors={'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Credentials':'true','Access-Control-Allow-Methods':'GET, POST, OPTIONS','Access-Control-Allow-Headers':'X-EFHC-Handoff, Content-Type'}
+    cors={'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Credentials':'true','Access-Control-Allow-Methods':'GET, POST, OPTIONS','Access-Control-Allow-Headers':'X-EFHC-Handoff, Content-Type, Idempotency-Key, X-Idempotency-Key'}
     if method=='OPTIONS':
      return r.fulfill(status=204,headers=cors)
     requests.append({'url':u.split('?')[0],'method':method,'scoped':supplied==scope,'native_bearer':bool(native_bearer),'csrf':bool(csrf)})
@@ -79,12 +121,26 @@ def run_case(browser, label, width, height, mobile=False):
       return r.fulfill(status=401,content_type='application/json',body=json.dumps({'detail':'SHOP_SESSION_INVALID'}),headers=cors)
      exchanged=True
      body={'token':scope,'global_id':profile['global_id'],'expires_at':(datetime.now(timezone.utc)+timedelta(minutes=15)).isoformat()}
+    elif payment_case and method=='POST' and path.endswith(('/shopfront/create-intent','/shopfront/intent-abort')):
+     assert exchanged and supplied==scope and not native_bearer and not csrf
+     request=r.request.post_data_json
+     if path.endswith('/create-intent'):
+      assert not issued and not aborted, 'Duplicate synthetic intent'
+      assert request['sku']=='EFHC_VIP_NFT_ANY' and request['quantity']==1 and request['pay_method']=='TON',request
+      issued=True
+      body=dict(global_id=profile['global_id'],intent_id=intent_id,order_id=order_id,item_type='NFT_VIP',pay_method='TON',amount='2.00',external_amount_atomic='2000000000',external_decimals=9,external_amount_display='2.00',memo='synthetic-ci',to_wallet=recipient,expires_at=expires,tonconnect_tx=dict(validUntil=int((now+timedelta(minutes=10)).timestamp()),network='-239',messages=[dict(address=recipient,amount='2000000000')]))
+     else:
+      assert issued and not aborted and request=={'intent_id':intent_id,'wallet_outcome':'user_rejected'},request
+      aborted=True
+      body=dict(ok=True,intent_id=intent_id,status='CANCELED')
     elif method=='GET':
      if not exchanged or supplied!=scope or native_bearer or csrf:
       return r.fulfill(status=401,content_type='application/json',body=json.dumps({'detail':'SHOP_SESSION_INVALID'}),headers=cors)
      if path.endswith('/shopfront/catalog'):body={'items':items}
-     elif path.endswith('/shopfront/profile'):body=profile
-     elif path.endswith('/shopfront/bootstrap'):body=bootstrap
+     elif path.endswith('/shopfront/profile'):body=case_profile
+     elif path.endswith('/shopfront/bootstrap'):body=case_bootstrap
+     elif payment_case and path.endswith('/shopfront/intent-status') and issued:
+      body=dict(id=intent_id,purpose='SHOP',asset='TON',amount_asset_d8='200000000',status='CANCELED' if aborted else 'CREATED',payload='synthetic-ci',to_address=recipient,created_at=now.isoformat(),expires_at=expires)
      else:return r.abort()
     else:return r.abort()
     return r.fulfill(status=200,content_type='application/json',body=json.dumps(body),headers=cors)
@@ -135,14 +191,47 @@ def run_case(browser, label, width, height, mobile=False):
    expect(checkout).to_be_visible(timeout=5000)
    expect(page.locator('[data-profile-global-id="8000007351"]')).to_be_visible(timeout=15000)
    report['scoped_checkout_survives_native_owner_change']='PASS'
+  if payment_case:
+   # Pay from the rendered checkout itself. This is the last Button in the
+   # production checkout dialog; close/change-wallet controls are separate.
+   pay=checkout.get_by_role('button').last
+   expect(pay).to_be_enabled(timeout=15000)
+   pay.click()
+   official=page.locator('#efhc-wallet-overlay-root').get_by_role('dialog')
+   expect(official).to_be_visible(timeout=15000)
+   expect(official.get_by_text(wallet_name,exact=True).first).to_be_visible(timeout=15000)
+   official.get_by_text(wallet_name,exact=True).first.click()
+   page.wait_for_function("() => window.__shopWalletSimulation.connections === 1",timeout=15000)
+   page.wait_for_function("() => window.__shopWalletSimulation.rejected === 1",timeout=20000)
+   # SDK rejection must restore exactly the same checkout, without a second
+   # payment gesture or a forged signed BOC. Observe server abort acknowledgement.
+   page.wait_for_function("() => document.querySelector('[aria-labelledby=checkoutTitle]') !== null",timeout=15000)
+   expect(checkout).to_be_visible(timeout=15000)
+   expect(checkout.get_by_role('button').last).to_be_enabled(timeout=15000)
+   bridge=page.evaluate("() => window.__shopWalletSimulation")
+   assert bridge['connections']==1 and bridge['rejected']==1 and len(bridge['requests'])==1,bridge
+   tx=json.loads(bridge['requests'][0]['params'][0])
+   assert tx['network']=='-239' and len(tx['messages'])==1 and tx['messages'][0]['amount']=='2000000000',tx
+   # Production normalizes raw addresses to friendly TON representation.
+   raw_address=tx['messages'][0]['address']
+   if ':' not in raw_address:
+    decoded=base64.urlsafe_b64decode(raw_address+'='*(-len(raw_address)%4))
+    raw_address=f'{int.from_bytes(decoded[1:2],"big",signed=True)}:{decoded[2:34].hex()}'
+   assert raw_address==recipient,tx
+   assert issued and aborted, requests
+   report['synthetic_wallet_connect_dispatch_and_refusal']='PASS'
+   report['wallet_rpc_count']=len(bridge['requests'])
   page.screenshot(path=str(report_dir/f'shop-ui-{label}.png'),full_page=True)
   # The one-time exchange is the only permitted write: opening either VIP
   # picker must never create an intent, prepayment or purchase.
   writes=[x for x in requests if x['method']!='GET']
-  assert exchanged and len(writes)==1 and writes[0]['method']=='POST' and writes[0]['url'].endswith('/shopfront/session/exchange'),requests
+  expected_writes=['session/exchange','create-intent','intent-abort'] if payment_case else ['session/exchange']
+  assert exchanged and [x['url'].split('/shopfront/')[-1] for x in writes]==expected_writes,requests
+  assert all(x['method']=='POST' and not x['native_bearer'] and not x['csrf'] for x in writes),requests
+  assert all(x['scoped'] for x in writes[1:]),requests
   assert all(x['scoped'] and not x['native_bearer'] and not x['csrf'] for x in requests if x['method']=='GET'),requests
   assert not any('/checkout-requests/' in x['url'] for x in requests),requests
-  report['no_purchase_or_prepayment_request']='PASS'
+  report['no_real_purchase_or_prepayment_request']='PASS'
   report['requests']=requests;report['pageerrors']=errors
   assert not errors,errors
   report['status']='PASS'
@@ -157,7 +246,7 @@ try:
  with sync_playwright() as p:
   browser=p.chromium.launch(headless=True,args=['--disable-dev-shm-usage'])
   try:
-   for label,width,height,mobile in [('desktop',1440,1000,False),('android-viewport',412,820,True)]:
+   for label,width,height,mobile in [('desktop',1440,1000,False),('android-viewport',412,820,True),('android-payment-rejected',412,820,True)]:
     result['cases'][label]=run_case(browser,label,width,height,mobile)
   finally:
    browser.close()
@@ -165,7 +254,7 @@ except Exception as e:
  result['error']=str(e)
 finally:
  httpd.shutdown();httpd.server_close()
- result['status']='PASS' if len(result['cases'])==2 and all(c['status']=='PASS' for c in result['cases'].values()) else 'FAIL'
+ result['status']='PASS' if len(result['cases'])==3 and all(c['status']=='PASS' for c in result['cases'].values()) else 'FAIL'
  (report_dir/'shop-ui.json').write_text(json.dumps(result,ensure_ascii=False,indent=2))
  print(json.dumps(result,ensure_ascii=False))
 raise SystemExit(0 if result['status']=='PASS' else 1)
