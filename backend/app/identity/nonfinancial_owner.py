@@ -45,7 +45,9 @@ async def resolve_nonfinancial_read_owner(
 
     exists = await read_active_owner_global_id(db, gid=gid)
     if exists is None:
-        raise NonFinancialReadOwnerError("Account owner mapping не найден")
+        raise NonFinancialReadOwnerError(
+            "Account owner mapping не найден"
+        )
 
     try:
         provider_tg_id = await resolve_verified_telegram_subject(

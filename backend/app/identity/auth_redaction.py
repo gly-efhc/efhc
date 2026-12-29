@@ -58,7 +58,9 @@ _MAX_DIAGNOSTIC_DEPTH: Final[int] = 8
 _MAX_DIAGNOSTIC_ITEMS: Final[int] = 64
 _PROVIDER_SUBJECT_ASSIGNMENT_PATTERN: Final[str] = "|".join(
     re.escape(item)
-    for item in sorted(AUTH_PROVIDER_SUBJECT_FIELDS, key=len, reverse=True)
+    for item in sorted(
+        AUTH_PROVIDER_SUBJECT_FIELDS, key=len, reverse=True
+    )
 )
 _SENSITIVE_ASSIGNMENT_RE: Final[re.Pattern[str]] = re.compile(
     rf"(?i)\b(authorization|cookie|init_?data|provider_subject|"

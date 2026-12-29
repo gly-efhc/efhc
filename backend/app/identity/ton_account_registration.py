@@ -71,9 +71,12 @@ async def _lock_identity(
     provider_subject: str,
 ) -> UserIdentity | None:
     from app.crud import provider_identity_crud as persistence
+
     return await persistence.lock_provider_identity(
-        session, provider=AuthProvider.TON.value,
-        tenant=USER_IDENTITY_DEFAULT_TENANT, provider_subject=provider_subject,
+        session,
+        provider=AuthProvider.TON.value,
+        tenant=USER_IDENTITY_DEFAULT_TENANT,
+        provider_subject=provider_subject,
     )
 
 
@@ -83,7 +86,10 @@ async def _lock_binding(
     provider_subject: str,
 ) -> WalletBinding | None:
     from app.crud import provider_identity_crud as persistence
-    return await persistence.lock_wallet_binding(session, provider_subject=provider_subject)
+
+    return await persistence.lock_wallet_binding(
+        session, provider_subject=provider_subject
+    )
 
 
 async def _lock_user_by_global_id(
@@ -91,7 +97,10 @@ async def _lock_user_by_global_id(
     global_id: GlobalId,
 ) -> User:
     from app.crud import provider_identity_crud as persistence
-    user = await persistence.lock_account_user(session, global_id=global_id.value)
+
+    user = await persistence.lock_account_user(
+        session, global_id=global_id.value
+    )
     if user is None:
         raise TonAccountRegistrationError("ACCOUNT_NOT_FOUND")
     if user.is_active is not True:
@@ -122,7 +131,10 @@ async def _has_primary_identity(
     global_id: GlobalId,
 ) -> bool:
     from app.crud import provider_identity_crud as persistence
-    return await persistence.has_primary_identity(session, global_id=global_id.value)
+
+    return await persistence.has_primary_identity(
+        session, global_id=global_id.value
+    )
 
 
 async def _has_primary_binding(
@@ -130,7 +142,10 @@ async def _has_primary_binding(
     global_id: GlobalId,
 ) -> bool:
     from app.crud import provider_identity_crud as persistence
-    return await persistence.has_primary_binding(session, global_id=global_id.value)
+
+    return await persistence.has_primary_binding(
+        session, global_id=global_id.value
+    )
 
 
 def _registration_error_reason(reason: str) -> str:
@@ -167,10 +182,7 @@ class TonAccountRegistrationService:
 
         if not isinstance(proof, VerifiedTonProof):
             raise TonAccountRegistrationError("PROOF_REQUIRED")
-        if (
-            proof.verified_identity.provider
-            is not AuthProvider.TON
-        ):
+        if proof.verified_identity.provider is not AuthProvider.TON:
             raise TonAccountRegistrationError("PROVIDER_INVALID")
         try:
             async with (
@@ -201,15 +213,10 @@ class TonAccountRegistrationService:
         if not isinstance(session, AsyncSession):
             raise TonAccountRegistrationError("SESSION_INVALID")
         if not session.in_transaction():
-            raise TonAccountRegistrationError(
-                "TRANSACTION_REQUIRED"
-            )
+            raise TonAccountRegistrationError("TRANSACTION_REQUIRED")
         if not isinstance(proof, VerifiedTonProof):
             raise TonAccountRegistrationError("PROOF_REQUIRED")
-        if (
-            proof.verified_identity.provider
-            is not AuthProvider.TON
-        ):
+        if proof.verified_identity.provider is not AuthProvider.TON:
             raise TonAccountRegistrationError("PROVIDER_INVALID")
 
         if referral_start_param is not None:
@@ -228,8 +235,7 @@ class TonAccountRegistrationService:
             reason = "IDENTITY_CONFLICT"
             if resolution.conflict_code is not None:
                 reason = (
-                    "IDENTITY_"
-                    + resolution.conflict_code.value.upper()
+                    "IDENTITY_" + resolution.conflict_code.value.upper()
                 )
             raise TonAccountRegistrationError(reason)
 
@@ -246,7 +252,9 @@ class TonAccountRegistrationService:
 
         else:
             account = await self._resolve_missing_identity(
-                session, proof=proof, username=username,
+                session,
+                proof=proof,
+                username=username,
             )
         if referral_start_param is not None:
             from app.services.referral_service import (
@@ -254,7 +262,8 @@ class TonAccountRegistrationService:
             )
 
             await bind_existing_referral_in_transaction(
-                session, verified_owner=account.global_id,
+                session,
+                verified_owner=account.global_id,
                 start_param=f"ref_{referral_start_param}",
             )
         return account
@@ -297,24 +306,28 @@ class TonAccountRegistrationService:
                 proof_payload_hash=None,
                 proof_source=_PROOF_SOURCE,
             )
-            await persistence.insert_wallet_binding(session, binding=binding)
+            await persistence.insert_wallet_binding(
+                session, binding=binding
+            )
         else:
             await _validate_binding_owner(binding, global_id)
             if binding.is_active is not True:
-                raise TonAccountRegistrationError(
-                    "BINDING_INACTIVE"
-                )
+                raise TonAccountRegistrationError("BINDING_INACTIVE")
             binding.global_id = global_id.value
             binding.proof_verified = True
             binding.proof_verified_at = proof.verified_at
             binding.proof_source = _PROOF_SOURCE
             await persistence.flush_wallet_binding(session)
         from app.crud import vip_registry_crud as vip_registry
+
         await vip_registry.capture_verified_binding(
-            session, global_id=global_id.value, wallet_id=int(binding.id),
+            session,
+            global_id=global_id.value,
+            wallet_id=int(binding.id),
         )
         await vip_registry.reconcile_registry_vip_status(
-            session, global_id=global_id.value,
+            session,
+            global_id=global_id.value,
         )
         return TonAccountRegistration(
             global_id=global_id,
@@ -357,9 +370,7 @@ class TonAccountRegistrationService:
         if binding.is_active is not True:
             raise TonAccountRegistrationError("BINDING_INACTIVE")
         if binding.proof_verified is not True:
-            raise TonAccountRegistrationError(
-                "BINDING_UNVERIFIED"
-            )
+            raise TonAccountRegistrationError("BINDING_UNVERIFIED")
 
         if binding.global_id is None:
             raise TonAccountRegistrationError("BINDING_OWNER_MISSING")
@@ -397,11 +408,15 @@ class TonAccountRegistrationService:
         binding.proof_source = _PROOF_SOURCE
         await persistence.flush_wallet_binding(session)
         from app.crud import vip_registry_crud as vip_registry
+
         await vip_registry.capture_verified_binding(
-            session, global_id=global_id.value, wallet_id=int(binding.id),
+            session,
+            global_id=global_id.value,
+            wallet_id=int(binding.id),
         )
         await vip_registry.reconcile_registry_vip_status(
-            session, global_id=global_id.value,
+            session,
+            global_id=global_id.value,
         )
         return TonAccountRegistration(
             global_id=global_id,
@@ -460,17 +475,21 @@ class TonAccountRegistrationService:
         )
         from app.crud import provider_identity_crud as persistence
 
-        await persistence.insert_identity_and_binding(session, identity=identity, binding=binding)
+        await persistence.insert_identity_and_binding(
+            session, identity=identity, binding=binding
+        )
         if registered.tg_id is not None:
-            raise TonAccountRegistrationError(
-                "FAKE_TG_ID_FORBIDDEN"
-            )
+            raise TonAccountRegistrationError("FAKE_TG_ID_FORBIDDEN")
         from app.crud import vip_registry_crud as vip_registry
+
         await vip_registry.capture_verified_binding(
-            session, global_id=global_id.value, wallet_id=int(binding.id),
+            session,
+            global_id=global_id.value,
+            wallet_id=int(binding.id),
         )
         await vip_registry.reconcile_registry_vip_status(
-            session, global_id=global_id.value,
+            session,
+            global_id=global_id.value,
         )
         return TonAccountRegistration(
             global_id=global_id,

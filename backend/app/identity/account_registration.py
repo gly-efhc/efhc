@@ -147,7 +147,9 @@ async def _lock_referral_owner(
         raise AccountRegistrationError(
             "REFERRAL_OWNER_GLOBAL_ID_INVALID"
         ) from exc
-    inviter = await lock_referral_user(session, global_id=inviter_global_id.value)
+    inviter = await lock_referral_user(
+        session, global_id=inviter_global_id.value
+    )
     if inviter is None or inviter.is_active is not True:
         raise AccountRegistrationError("REFERRAL_OWNER_NOT_AVAILABLE")
     return inviter_global_id
@@ -242,9 +244,7 @@ class AccountRegistrationService:
                 subject=str(parsed_tg_id.value),
             )
             if existing is not None:
-                raise AccountRegistrationError(
-                    "ACCOUNT_ALREADY_EXISTS"
-                )
+                raise AccountRegistrationError("ACCOUNT_ALREADY_EXISTS")
 
         if raw_referral and referral_owner is None:
             raise AccountRegistrationError("code_not_found")

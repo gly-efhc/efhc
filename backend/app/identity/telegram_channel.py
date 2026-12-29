@@ -44,12 +44,15 @@ async def resolve_verified_telegram_subject(
         read_verified_telegram_subject_rows,
     )
 
-    rows = await read_verified_telegram_subject_rows(db, gid=gid, provider=AuthProvider.TELEGRAM.value)
+    rows = await read_verified_telegram_subject_rows(
+        db, gid=gid, provider=AuthProvider.TELEGRAM.value
+    )
 
     subjects = {
         subject
         for row in rows
-        if (subject := _positive_tg_id(row.provider_subject)) is not None
+        if (subject := _positive_tg_id(row.provider_subject))
+        is not None
     }
     if len(subjects) > 1:
         raise TelegramChannelResolutionError(

@@ -49,12 +49,16 @@ def _telegram_provider_metadata(
     existing: object | None = None,
 ) -> dict[str, object]:
     metadata = dict(existing) if isinstance(existing, dict) else {}
-    metadata.update({
-        "source": "telegram_webapp_init_data",
-        "auth_date": int(verified.auth_date.timestamp()),
-    })
+    metadata.update(
+        {
+            "source": "telegram_webapp_init_data",
+            "auth_date": int(verified.auth_date.timestamp()),
+        }
+    )
     if verified.telegram_profile is not None:
-        metadata = verified.telegram_profile.metadata(metadata, verified.verified_at)
+        metadata = verified.telegram_profile.metadata(
+            metadata, verified.verified_at
+        )
     if verified.profile_photo_url:
         metadata["avatar_url"] = verified.profile_photo_url
     return metadata
@@ -110,7 +114,10 @@ async def _lock_user_by_global_id(
     global_id: GlobalId,
 ) -> User:
     from app.crud import provider_identity_crud as persistence
-    user = await persistence.lock_account_user(session, global_id=global_id.value)
+
+    user = await persistence.lock_account_user(
+        session, global_id=global_id.value
+    )
     if user is None:
         raise TelegramAuthSessionError("ACCOUNT_NOT_FOUND")
     if user.is_active is not True:
@@ -124,9 +131,12 @@ async def _lock_identity(
     provider_subject: str,
 ) -> UserIdentity | None:
     from app.crud import provider_identity_crud as persistence
+
     return await persistence.lock_provider_identity(
-        session, provider=AuthProvider.TELEGRAM.value,
-        tenant=USER_IDENTITY_DEFAULT_TENANT, provider_subject=provider_subject,
+        session,
+        provider=AuthProvider.TELEGRAM.value,
+        tenant=USER_IDENTITY_DEFAULT_TENANT,
+        provider_subject=provider_subject,
     )
 
 
@@ -135,7 +145,10 @@ async def _claim_replay(
     replay_key: str,
 ) -> int:
     from app.crud import provider_identity_crud as persistence
-    claimed = await persistence.claim_provider_replay(session, provider=_REPLAY_PROVIDER, replay_key=replay_key)
+
+    claimed = await persistence.claim_provider_replay(
+        session, provider=_REPLAY_PROVIDER, replay_key=replay_key
+    )
     if claimed is None:
         raise TelegramAuthSessionError("INIT_DATA_REPLAY")
     return int(claimed)
@@ -150,7 +163,10 @@ async def _bind_replay_owner(
     """Сохранить owner без изменения replay/security semantics."""
 
     from app.crud import provider_identity_crud as persistence
-    bound = await persistence.bind_provider_replay_owner(session, event_id=event_id, global_id=global_id.value)
+
+    bound = await persistence.bind_provider_replay_owner(
+        session, event_id=event_id, global_id=global_id.value
+    )
     if bound is None:
         raise TelegramAuthSessionError("INIT_DATA_OWNER_CONFLICT")
 
@@ -175,9 +191,12 @@ async def resolve_telegram_subject_global_id(
     """
 
     from app.crud import provider_identity_crud as persistence
+
     rows = await persistence.read_verified_provider_global_ids(
-        session, provider=AuthProvider.TELEGRAM.value,
-        tenant=USER_IDENTITY_DEFAULT_TENANT, provider_subject=str(int(telegram_subject_id)),
+        session,
+        provider=AuthProvider.TELEGRAM.value,
+        tenant=USER_IDENTITY_DEFAULT_TENANT,
+        provider_subject=str(int(telegram_subject_id)),
     )
     if len(rows) != 1:
         return None
@@ -227,9 +246,7 @@ class TelegramAuthSessionService:
         except TelegramAuthSessionError:
             raise
         except IntegrityError as exc:
-            raise TelegramAuthSessionError(
-                "STORAGE_CONFLICT"
-            ) from exc
+            raise TelegramAuthSessionError("STORAGE_CONFLICT") from exc
         except (
             AuthSessionNotActive,
             InvalidAuthRuntimeInput,
@@ -251,9 +268,7 @@ class TelegramAuthSessionService:
         if not isinstance(session, AsyncSession):
             raise TelegramAuthSessionError("SESSION_INVALID")
         if not session.in_transaction():
-            raise TelegramAuthSessionError(
-                "TRANSACTION_REQUIRED"
-            )
+            raise TelegramAuthSessionError("TRANSACTION_REQUIRED")
         if not isinstance(verified, VerifiedTelegramInitData):
             raise TelegramAuthSessionError("VERIFICATION_REQUIRED")
         identity = verified.verified_identity
@@ -279,8 +294,7 @@ class TelegramAuthSessionService:
             reason = "IDENTITY_CONFLICT"
             if resolution.conflict_code is not None:
                 reason = (
-                    "IDENTITY_"
-                    + resolution.conflict_code.value.upper()
+                    "IDENTITY_" + resolution.conflict_code.value.upper()
                 )
             raise TelegramAuthSessionError(reason)
 
@@ -307,7 +321,8 @@ class TelegramAuthSessionService:
             )
 
             await bind_existing_referral_in_transaction(
-                session, verified_owner=account.global_id,
+                session,
+                verified_owner=account.global_id,
                 start_param=f"ref_{referral_start_param}",
             )
 
@@ -339,9 +354,7 @@ class TelegramAuthSessionService:
             ),
         )
         if identity is None:
-            raise TelegramAuthSessionError(
-                "IDENTITY_RESOLUTION_DRIFT"
-            )
+            raise TelegramAuthSessionError("IDENTITY_RESOLUTION_DRIFT")
         if identity.global_id != global_id.value:
             raise TelegramAuthSessionError("IDENTITY_CONFLICT")
         # Bot /start already creates a verified identity before the Mini App
@@ -385,7 +398,9 @@ class TelegramAuthSessionService:
                 NewAccountRequest(
                     provider=AuthProvider.TELEGRAM,
                     tg_id=verified.tg_id.value,
-                    username=require_registration_username(verified.profile_username or username),
+                    username=require_registration_username(
+                        verified.profile_username or username
+                    ),
                 ),
             )
         except AccountRegistrationError as exc:
@@ -406,10 +421,16 @@ class TelegramAuthSessionService:
         )
         from app.crud import provider_identity_crud as persistence
 
-        await persistence.insert_provider_identity(session, identity=identity)
+        await persistence.insert_provider_identity(
+            session, identity=identity
+        )
         if verified.telegram_profile is not None:
-            user = await _lock_user_by_global_id(session, registered.global_id)
-            apply_telegram_display(user, verified.telegram_profile, fresh=True)
+            user = await _lock_user_by_global_id(
+                session, registered.global_id
+            )
+            apply_telegram_display(
+                user, verified.telegram_profile, fresh=True
+            )
         return TelegramAccountResolution(
             global_id=registered.global_id,
             outcome="registered",

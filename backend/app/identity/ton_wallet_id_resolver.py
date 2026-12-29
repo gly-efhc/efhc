@@ -68,7 +68,9 @@ class CanonicalTonWalletIdResolver:
         )
 
 
-def resolve_canonical_ton_wallet_id(value: object) -> CanonicalTonWalletId:
+def resolve_canonical_ton_wallet_id(
+    value: object,
+) -> CanonicalTonWalletId:
     """Функциональная boundary для canonical TON wallet-id resolution."""
 
     return CanonicalTonWalletIdResolver().resolve(value)

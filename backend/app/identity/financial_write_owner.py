@@ -47,10 +47,14 @@ async def resolve_and_lock_financial_write_owner(
 
     from app.crud.identity_owner_crud import lock_financial_owner_row
 
-    user = await lock_financial_owner_row(db, validated_global_id=validated_global_id)
+    user = await lock_financial_owner_row(
+        db, validated_global_id=validated_global_id
+    )
 
     if user is None or user.global_id is None:
-        raise FinancialWriteOwnerError("Account owner mapping не найден")
+        raise FinancialWriteOwnerError(
+            "Account owner mapping не найден"
+        )
     if user.is_active is not True:
         raise FinancialWriteOwnerError("Account owner неактивен")
 

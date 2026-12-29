@@ -3,6 +3,7 @@
 No message is sent by this adapter. The user chooses the destination in the
 Mini App share dialog. Never accept a client user id, URL or caption.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -20,7 +21,9 @@ from app.services.referral_service import build_referral_link
 from sqlalchemy.ext.asyncio import AsyncSession
 
 _INVITE_COPY = json.loads(
-    (Path(__file__).with_name("referral_invitation_copy.json")).read_text(encoding="utf-8")
+    (
+        Path(__file__).with_name("referral_invitation_copy.json")
+    ).read_text(encoding="utf-8")
 )
 INVITATION_LOCALES = frozenset(_INVITE_COPY)
 _TITLE = "⚡ EFHC — Energy for Humanity Coin"
@@ -32,25 +35,55 @@ class ReferralInviteUnavailable(RuntimeError):
 
 def _web_root() -> str:
     settings = get_settings()
-    raw = str(settings.WEBAPP_URL or settings.FRONTEND_URL or settings.APP_URL or "").strip()
+    raw = str(
+        settings.WEBAPP_URL
+        or settings.FRONTEND_URL
+        or settings.APP_URL
+        or ""
+    ).strip()
     try:
         parsed = urlsplit(raw)
-        if parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password:
+        if (
+            parsed.scheme != "https"
+            or not parsed.hostname
+            or parsed.username
+            or parsed.password
+        ):
             raise ValueError("invalid web root")
-        return urlunsplit(("https", parsed.netloc, parsed.path.rstrip("/") + "/", "", ""))
+        return urlunsplit(
+            (
+                "https",
+                parsed.netloc,
+                parsed.path.rstrip("/") + "/",
+                "",
+                "",
+            )
+        )
     except (ValueError, TypeError):
-        raise ReferralInviteUnavailable("invitation media unavailable") from None
+        raise ReferralInviteUnavailable(
+            "invitation media unavailable"
+        ) from None
 
 
 def _authenticated_telegram_subject(context: AuthContext) -> int:
     if context.provider is not AuthProvider.TELEGRAM:
-        raise ReferralInviteUnavailable("Telegram authentication required")
+        raise ReferralInviteUnavailable(
+            "Telegram authentication required"
+        )
     subject = context.provider_subject
-    if not subject.isascii() or not subject.isdecimal() or len(subject) > 16:
-        raise ReferralInviteUnavailable("Telegram authentication required")
+    if (
+        not subject.isascii()
+        or not subject.isdecimal()
+        or len(subject) > 16
+    ):
+        raise ReferralInviteUnavailable(
+            "Telegram authentication required"
+        )
     number = int(subject)
     if not 0 < number < (1 << 52):
-        raise ReferralInviteUnavailable("Telegram authentication required")
+        raise ReferralInviteUnavailable(
+            "Telegram authentication required"
+        )
     return number
 
 
@@ -89,16 +122,30 @@ async def prepare_telegram_referral_invite(
                     user_id=subject,
                     result=InlineQueryResultMpeg4Gif(
                         id=secrets.token_hex(12),
-                        mpeg4_url=urljoin(web_root, "assets/referral-invite/efhc-daily-earth.mp4"),
-                        thumbnail_url=urljoin(web_root, "assets/referral-invite/efhc-city-lights-thumb.jpg"),
+                        mpeg4_url=urljoin(
+                            web_root,
+                            "assets/referral-invite/efhc-daily-earth.mp4",
+                        ),
+                        thumbnail_url=urljoin(
+                            web_root,
+                            "assets/referral-invite/efhc-city-lights-thumb.jpg",
+                        ),
                         mpeg4_width=1200,
                         mpeg4_height=628,
                         mpeg4_duration=6,
                         thumbnail_mime_type="image/jpeg",
-                        caption="\n\n".join((_TITLE, item["body"], item["invite"])),
-                        reply_markup=InlineKeyboardMarkup(inline_keyboard=[[
-                            InlineKeyboardButton(text=item["action"], url=url)
-                        ]]),
+                        caption="\n\n".join(
+                            (_TITLE, item["body"], item["invite"])
+                        ),
+                        reply_markup=InlineKeyboardMarkup(
+                            inline_keyboard=[
+                                [
+                                    InlineKeyboardButton(
+                                        text=item["action"], url=url
+                                    )
+                                ]
+                            ]
+                        ),
                     ),
                     allow_user_chats=True,
                     allow_group_chats=True,
@@ -110,14 +157,20 @@ async def prepare_telegram_referral_invite(
             expiry = prepared.expiration_date
             if isinstance(expiry, datetime):
                 epoch = int(expiry.timestamp())
-            elif isinstance(expiry, int) and not isinstance(expiry, bool):
+            elif isinstance(expiry, int) and not isinstance(
+                expiry, bool
+            ):
                 epoch = expiry
             else:
-                raise ReferralInviteUnavailable("invitation expiry unavailable")
+                raise ReferralInviteUnavailable(
+                    "invitation expiry unavailable"
+                )
             return str(prepared.id), epoch
         finally:
             await bot.session.close()
     except Exception:
         # Telegram error payloads may carry account/transport data. Do not
         # expose them to the client or convert failure into unsolicited sends.
-        raise ReferralInviteUnavailable("invitation unavailable") from None
+        raise ReferralInviteUnavailable(
+            "invitation unavailable"
+        ) from None

@@ -47,7 +47,9 @@ async def choose_idempotency_key_with_history(
         read_historical_idempotency_row,
     )
 
-    row = await read_historical_idempotency_row(db, canonical=canonical, legacy=legacy)
+    row = await read_historical_idempotency_row(
+        db, canonical=canonical, legacy=legacy
+    )
     if row is not None:
         selected = str(row.idempotency_key)
         return HistoricalIdempotencyKey(

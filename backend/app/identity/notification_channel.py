@@ -33,7 +33,9 @@ async def resolve_telegram_notification_channel(
 
     gid = int(global_id)
     try:
-        tg_id = await resolve_verified_telegram_subject(db, global_id=gid)
+        tg_id = await resolve_verified_telegram_subject(
+            db, global_id=gid
+        )
     except TelegramChannelResolutionError as exc:
         raise NotificationChannelError(str(exc)) from exc
     if tg_id is None:
