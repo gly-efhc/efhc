@@ -23,12 +23,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 
 async def lock_referral_graph(db: AsyncSession) -> None:
-    """Serialize edge writers before acquiring any owner/provider row lock.
-
-    PostgreSQL's two-int advisory namespace is disjoint from the existing
-    one-bigint provider and reward locks. All late-link ingress must acquire
-    this lock before resolving/locking owners, never in reverse order.
-    """
+    (
+        'Serialize edge writers before acquiring any owner/provider '
+        "row lock.\n\n    PostgreSQL's two-int advisory namespace is "
+        'disjoint from the existing\n    one-bigint provider and '
+        'reward locks. All late-link ingress must acquire\n    this '
+        'lock before resolving/locking owners, never in reverse '
+        'order.\n    '
+    )
     await db.execute(
         text("SELECT pg_advisory_xact_lock(1162233923, 1)")
     )
@@ -40,7 +42,10 @@ async def has_verified_referral_account(
     global_id: int,
     provider_tenant: str,
 ) -> bool:
-    """Defense in depth; caller still authenticates the specific provider."""
+    (
+        'Defense in depth; caller still authenticates the specific '
+        'provider.'
+    )
     value = await db.scalar(
         select(UserIdentity.id)
         .where(
@@ -61,12 +66,14 @@ async def referral_ancestry_is_unsafe(
     inviter_global_id: int,
     invitee_global_id: int,
 ) -> bool:
-    """Reject a proposed cycle or an already-corrupt rootless ancestry.
-
-    The graph lock must be held in the caller transaction. Since the unique
-    invitee key defines one parent, a healthy ancestry necessarily has a
-    root. UNION (rather than UNION ALL) also terminates on corrupt cycles.
-    """
+    (
+        'Reject a proposed cycle or an already-corrupt rootless '
+        'ancestry.\n\n    The graph lock must be held in the caller '
+        'transaction. Since the unique\n    invitee key defines one '
+        'parent, a healthy ancestry necessarily has a\n    root. UNION '
+        '(rather than UNION ALL) also terminates on corrupt cycles.\n  '
+        '  '
+    )
     value = await db.scalar(
         text(
             """
@@ -105,12 +112,14 @@ async def has_historical_panel_activation(
     global_id: int,
     as_of: datetime,
 ) -> bool:
-    """Historical Activ, not the current panel state or account active flag.
-
-    A successful panel activation is durable history. Archive and protective
-    void do not erase an activation event. No history rows are changed here.
-    The buyer row lock serializes this read with the paid activation path.
-    """
+    (
+        'Historical Activ, not the current panel state or account '
+        'active flag.\n\n    A successful panel activation is durable '
+        'history. Archive and protective\n    void do not erase an '
+        'activation event. No history rows are changed here.\n    The '
+        'buyer row lock serializes this read with the paid activation '
+        'path.\n    '
+    )
     value = await db.scalar(
         select(Panel.id)
         .where(
@@ -130,11 +139,12 @@ async def insert_referral_link_once(
     invitee_global_id: int,
     created_at: datetime,
 ) -> bool:
-    """Only one invitee edge ever wins; never update or replace an old edge.
-
-    Only the invitee UNIQUE conflict is a normal no-op. All other storage
-    failures propagate to the owner's transaction.
-    """
+    (
+        'Only one invitee edge ever wins; never update or replace an '
+        'old edge.\n\n    Only the invitee UNIQUE conflict is a normal '
+        'no-op. All other storage\n    failures propagate to the '
+        "owner's transaction.\n    "
+    )
     stmt = (
         pg_insert(ReferralLink)
         .values(
@@ -623,7 +633,8 @@ async def admin_summary_rows(
     return (await db.execute(stmt)).mappings().all()
 
 
-# Persistence primitives; the application service owns retries, savepoints,
+# Persistence primitives; the application service owns retries,
+# savepoints,
 # reward policy and the root transaction.
 async def read_referral_code_owner(db: AsyncSession, gid: int):
     return await db.scalar(
@@ -707,7 +718,10 @@ async def read_verified_telegram_owner_for_update(
     provider_tenant: str,
     provider_subject: str,
 ) -> int | None:
-    """Resolve the Telegram sender to a verified existing canonical owner."""
+    (
+        'Resolve the Telegram sender to a verified existing canonical '
+        'owner.'
+    )
     value = await db.scalar(
         select(UserIdentity.global_id)
         .where(

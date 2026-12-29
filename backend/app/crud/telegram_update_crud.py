@@ -1,4 +1,7 @@
-"""Compatibility receipt storage, separate from authoritative webhook dedupe."""
+(
+    'Compatibility receipt storage, separate from authoritative '
+    'webhook dedupe.'
+)
 
 from __future__ import annotations
 

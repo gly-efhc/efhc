@@ -1,7 +1,8 @@
-"""Storage primitives for monetary request protection and external-event dedupe.
-
-Transaction ownership and limit decisions stay with the existing callers.
-"""
+(
+    'Storage primitives for monetary request protection and '
+    'external-event dedupe.\n\nTransaction ownership and limit '
+    'decisions stay with the existing callers.\n'
+)
 
 from __future__ import annotations
 

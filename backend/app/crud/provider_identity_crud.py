@@ -1,4 +1,7 @@
-"""Provider identity and wallet persistence; callers own policy and transactions."""
+(
+    'Provider identity and wallet persistence; callers own policy and '
+    'transactions.'
+)
 
 from __future__ import annotations
 

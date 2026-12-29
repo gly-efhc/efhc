@@ -215,17 +215,19 @@ async def read_efhc_logs(
 async def read_ton_logs(
     db: AsyncSession, cond: str, params: dict[str, Any]
 ):
-    # Conditions are constructed exclusively from known bound-parameter keys.
+    # Conditions are constructed exclusively from known bound-parameter
+    # keys.
     clauses = ["TRUE"]
     if "st" in params:
         clauses.append("status = :st")
     if "ca" in params and "cid" in params:
         clauses.append("(created_at, id) > (:ca, :cid)")
     sql = (
-        "SELECT id, tx_hash, from_address, to_address, amount, memo, status, "
-        "retries_count, next_retry_at, last_error, created_at "
-        "FROM efhc_core.ton_inbox_logs "
-        "WHERE " + " AND ".join(clauses) + " "
+        (
+            'SELECT id, tx_hash, from_address, to_address, amount, '
+            'memo, status, retries_count, next_retry_at, last_error, '
+            'created_at FROM efhc_core.ton_inbox_logs WHERE '
+        ) + " AND ".join(clauses) + " "
         "ORDER BY created_at ASC, id ASC LIMIT :lim"
     )
     return await db.execute(text(sql), params)
