@@ -131,12 +131,15 @@ test('ten color palettes and runtime projections match the current canonical reg
 });
 test('current USER and Shop stylesheet owners deliver their runtime CSS',()=>{
  const owners=[
-  ['src/pages/_app.tsx','FRONTEND_v866.css'],
-  ['src/components/ShopLayout.tsx','SHOP_v866.css'],
+  ['src/pages/_app.tsx','FRONTEND_'],
+  ['src/components/ShopLayout.tsx','SHOP_'],
  ];
- for(const [owner,name] of owners){
+ for(const [owner,stem] of owners){
   const source=fs.readFileSync(path.join(root,owner),'utf8');
-  assert.ok(source.includes('/'+name),name+' is no longer linked by its current owner');
+  const links=[...source.matchAll(/<link\s+rel="stylesheet"\s+href=\{\x60\$\{router\.basePath\}\/([A-Za-z0-9_-]+\.css)\x60\}/g)];
+  const names=[...new Set(links.map(match=>match[1]).filter(name=>name.startsWith(stem)))];
+  assert.equal(names.length,1,owner+' must link exactly one current runtime stylesheet');
+  const name=names[0];
   const css=fs.readFileSync(path.join(root,'public',name),'utf8');
   assert.ok(css.trim().length>0 && css.includes('{') && css.includes('}'),name+' runtime stylesheet is missing/empty');
  }
