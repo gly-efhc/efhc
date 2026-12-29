@@ -136,7 +136,9 @@ async def _ensure_bank_locked(
     initial_balance: Decimal | str = Decimal("0"),
 ) -> tuple[Decimal, Decimal]:
     """Блокирует и возвращает баланс банка (main, bonus=0)."""
-    await crud.ensure_bank_row(db, {"key": KEY_BANK_MAIN, "bal": str(d8(initial_balance))})
+    await crud.ensure_bank_row(
+        db, {"key": KEY_BANK_MAIN, "bal": str(d8(initial_balance))}
+    )
     res = await crud.lock_bank_balance(db, {"k": KEY_BANK_MAIN})
     row = res.first()
     main = Decimal(str(row[1])) if row else Decimal("0")
@@ -164,7 +166,9 @@ async def _update_bank_balances(
     new_bonus: Decimal,
 ) -> None:
     """Обновляет баланс банка (истина = bank_balance)."""
-    await crud.write_bank_balance(db, {"key": KEY_BANK_MAIN, "bal": str(d8(new_main))})
+    await crud.write_bank_balance(
+        db, {"key": KEY_BANK_MAIN, "bal": str(d8(new_main))}
+    )
 
 
 # ---------------------------------------------------------------------
@@ -280,7 +284,9 @@ async def append_transfer_meta(
 
     payload = dict(meta or {})
 
-    await crud.merge_log_meta(db, {"log_id": int(log_id), "extra": json.dumps(payload)})
+    await crud.merge_log_meta(
+        db, {"log_id": int(log_id), "extra": json.dumps(payload)}
+    )
 
 
 async def append_transfer_meta_by_idempotency_key(
@@ -296,7 +302,9 @@ async def append_transfer_meta_by_idempotency_key(
         return
     payload = dict(meta or {})
 
-    await crud.merge_log_meta_by_key(db, {"idk": str(idempotency_key), "extra": json.dumps(payload)})
+    await crud.merge_log_meta_by_key(
+        db, {"idk": str(idempotency_key), "extra": json.dumps(payload)}
+    )
 
 
 def _available_from_total_exchanged(
@@ -325,7 +333,9 @@ async def _ensure_user_locked(
     global_id: int,
 ) -> tuple[Decimal, Decimal]:
     """Return locked balances for the canonical account owner."""
-    res = await crud.lock_user_balances(db, {"global_id": int(global_id)})
+    res = await crud.lock_user_balances(
+        db, {"global_id": int(global_id)}
+    )
     row = res.fetchone()
     if row:
         return d8(row[1] or 0), d8(row[2] or 0)
@@ -344,11 +354,14 @@ async def _update_user_balances(
     global_id: int,
 ) -> None:
     """Update balances for the canonical account owner."""
-    await crud.write_user_balances(db, {
+    await crud.write_user_balances(
+        db,
+        {
             "mb": str(d8(main_balance)),
             "bb": str(d8(bonus_balance)),
             "global_id": int(global_id),
-        })
+        },
+    )
 
 
 async def _insert_log(
@@ -377,7 +390,9 @@ async def _insert_log(
     ):
         raise RuntimeError("system_entity_must_not_have_user_identity")
     extra_payload = json.dumps(dict(meta or {}))
-    res = await crud.insert_bank_log(db, {
+    res = await crud.insert_bank_log(
+        db,
+        {
             "tg_id": (
                 int(provider_tg_id)
                 if provider_tg_id is not None
@@ -393,7 +408,8 @@ async def _insert_log(
             "reason": str(reason),
             "idk": str(idk),
             "meta": extra_payload,
-        })
+        },
+    )
     row = res.fetchone()
     if not row:
         existing = await _find_log_by_idk(db, idk)
@@ -401,7 +417,6 @@ async def _insert_log(
             raise RuntimeError(f"IDEMPOTENCY_CONFLICT:{idk}")
         raise RuntimeError("LOG_INSERT_FAILED")
     return int(row[0])
-
 
 
 async def _find_log_by_idk(
@@ -425,7 +440,6 @@ async def _find_log_by_idk(
         "idempotency_key": str(row[8]),
         "created_at": row[9],
     }
-
 
 
 # ---------------------------------------------------------------------
@@ -470,7 +484,10 @@ class LedgerMirrorIntegrityError(RuntimeError):
 
 
 async def _require_bank_mirror(
-    db: AsyncSession, *, idempotency_key: str, user_log: dict[str, Any],
+    db: AsyncSession,
+    *,
+    idempotency_key: str,
+    user_log: dict[str, Any],
 ) -> None:
     mirror = await _find_log_by_idk(db, f"mirror:{idempotency_key}")
     if (
@@ -479,7 +496,8 @@ async def _require_bank_mirror(
         or mirror.get("global_id") is not None
         or mirror.get("tg_id") is not None
         or mirror.get("balance_type") != "main"
-        or mirror.get("direction") != _invert_direction(user_log["direction"])
+        or mirror.get("direction")
+        != _invert_direction(user_log["direction"])
         or mirror.get("reason") != f"mirror:{user_log['reason']}"
         or d8(mirror["amount"]) != d8(user_log["amount"])
     ):
@@ -553,7 +571,9 @@ async def _read_through_existing_tx(
         raise RuntimeError(
             f"IDEMPOTENCY_OWNER_CONFLICT:{idempotency_key}"
         )
-    await _require_bank_mirror(db, idempotency_key=idempotency_key, user_log=prev)
+    await _require_bank_mirror(
+        db, idempotency_key=idempotency_key, user_log=prev
+    )
     user_main, user_bonus = await _ensure_user_locked(
         db, global_id=global_id
     )
@@ -563,9 +583,7 @@ async def _read_through_existing_tx(
     return TxResult(
         ok=True,
         tg_id=(
-            int(provider_tg_id)
-            if provider_tg_id is not None
-            else None
+            int(provider_tg_id) if provider_tg_id is not None else None
         ),
         amount=d8(prev["amount"]),
         balance_type=str(prev["balance_type"]),
@@ -581,7 +599,6 @@ async def _read_through_existing_tx(
         processed_with_deficit=False,
         global_id=int(global_id),
     )
-
 
 
 async def _mark_idempotency_conflict(
@@ -636,7 +653,7 @@ async def _run_idempotent(
 
                 user_main, user_bonus = await _ensure_user_locked(
                     db, global_id=owner.global_id
-                    )
+                )
                 bank_main, bank_bonus = await _ensure_bank_locked(db)
 
                 (
@@ -658,10 +675,9 @@ async def _run_idempotent(
                     idempotency_key=idempotency_key,
                 )
 
-                if (
-                    new_user_main < Decimal("0")
-                    or new_user_bonus < Decimal("0")
-                ):
+                if new_user_main < Decimal(
+                    "0"
+                ) or new_user_bonus < Decimal("0"):
                     raise ValueError(
                         "User balance negative is forbidden"
                     )
@@ -745,9 +761,7 @@ async def _run_idempotent(
                         resolver = (
                             resolve_and_lock_financial_write_owner
                         )
-                        owner = await resolver(
-                            db, global_id=global_id
-                        )
+                        owner = await resolver(db, global_id=global_id)
                         return await _read_through_existing_tx(
                             db,
                             provider_tg_id=owner.provider_tg_id,
@@ -780,7 +794,6 @@ async def _run_idempotent(
         f"Bank transaction failed after {max_tries} attempts: "
         f"{last_exc}"
     )
-
 
 
 # ---------------------------------------------------------------------
@@ -834,7 +847,6 @@ async def credit_user_from_bank(
         exec_core=_core,
         meta=meta,
     )
-
 
 
 async def credit_user_from_bank_nocommit(
@@ -953,7 +965,6 @@ async def credit_user_from_bank_nocommit(
     )
 
 
-
 async def credit_user_bonus_from_bank(
     db: AsyncSession,
     *,
@@ -1000,7 +1011,6 @@ async def credit_user_bonus_from_bank(
         exec_core=_core,
         meta=meta,
     )
-
 
 
 async def credit_user_bonus_from_bank_nocommit(
@@ -1119,7 +1129,6 @@ async def credit_user_bonus_from_bank_nocommit(
     )
 
 
-
 async def debit_user_to_bank(
     db: AsyncSession,
     *,
@@ -1168,7 +1177,6 @@ async def debit_user_to_bank(
         exec_core=_core,
         meta=meta,
     )
-
 
 
 async def debit_user_to_bank_nocommit(
@@ -1273,7 +1281,6 @@ async def debit_user_to_bank_nocommit(
         detail="ok",
         global_id=owner.global_id,
     )
-
 
 
 async def debit_user_bonus_to_bank(
@@ -1440,7 +1447,6 @@ async def debit_user_bonus_to_bank_nocommit(
         detail="ok",
         global_id=owner.global_id,
     )
-
 
 
 def _bank_supply_idempotency_matches(
@@ -1781,7 +1787,9 @@ async def exchange_kwh_to_efhc(
         amount_local: Decimal = kwargs["amount"]
 
         if strict_kwh_check:
-            row = await crud.read_energy_totals(db, {"global_id": int(global_id)})
+            row = await crud.read_energy_totals(
+                db, {"global_id": int(global_id)}
+            )
             rec = row.fetchone()
             total_kwh = d8(rec[0] if rec else 0)
             exchanged_total = d8(rec[1] if rec else 0)
@@ -1840,7 +1848,9 @@ async def exchange_partial_available_kwh_to_main(
                 db,
                 global_id=global_id,
             )
-            rec = await crud.lock_exchange_state(db, {"global_id": int(owner.global_id)})
+            rec = await crud.lock_exchange_state(
+                db, {"global_id": int(owner.global_id)}
+            )
             row = rec.fetchone()
             if not row:
                 raise ValueError("User not found")
@@ -1868,7 +1878,9 @@ async def exchange_partial_available_kwh_to_main(
             exchanged_total = d8(row[3] or 0)
             if len(row) > 4 and bool(row[4]):
                 _, total_kwh = await settle_temporal_owner_nocommit(
-                    db, global_id=int(owner.global_id), as_of=utcnow(),
+                    db,
+                    global_id=int(owner.global_id),
+                    as_of=utcnow(),
                 )
                 total_kwh = d8(total_kwh)
 
@@ -1903,10 +1915,13 @@ async def exchange_partial_available_kwh_to_main(
                 new_bonus=bank_bonus,
             )
 
-            await crud.write_exchanged_total(db, {
+            await crud.write_exchanged_total(
+                db,
+                {
                     "ex": str(d8(new_exchanged_total)),
                     "global_id": int(owner.global_id),
-                })
+                },
+            )
 
             total_equiv_before = d8(user_main + available)
             total_equiv_after = d8(new_user_main + new_available)
@@ -1985,8 +2000,11 @@ async def exchange_partial_available_kwh_to_main(
                 meta=audit,
                 bank_deficit_after=deficit,
             )
-        except (asyncio.CancelledError, LedgerMirrorIntegrityError,
-                IdempotencyPayloadConflictError):
+        except (
+            asyncio.CancelledError,
+            LedgerMirrorIntegrityError,
+            IdempotencyPayloadConflictError,
+        ):
             await db.rollback()
             raise
         except Exception as exc:
@@ -2062,7 +2080,9 @@ async def exchange__all__available_kwh_to_main(
                 db,
                 global_id=global_id,
             )
-            rec = await crud.lock_exchange_state(db, {"global_id": int(owner.global_id)})
+            rec = await crud.lock_exchange_state(
+                db, {"global_id": int(owner.global_id)}
+            )
             row = rec.fetchone()
             if not row:
                 raise ValueError("User not found")
@@ -2089,7 +2109,9 @@ async def exchange__all__available_kwh_to_main(
             exchanged_total = d8(row[3] or 0)
             if len(row) > 4 and bool(row[4]):
                 _, total_kwh = await settle_temporal_owner_nocommit(
-                    db, global_id=int(owner.global_id), as_of=utcnow(),
+                    db,
+                    global_id=int(owner.global_id),
+                    as_of=utcnow(),
                 )
                 total_kwh = d8(total_kwh)
 
@@ -2172,10 +2194,13 @@ async def exchange__all__available_kwh_to_main(
                 new_bonus=bank_bonus,
             )
 
-            await crud.write_exchanged_total(db, {
+            await crud.write_exchanged_total(
+                db,
+                {
                     "ex": str(d8(new_exchanged_total)),
                     "global_id": int(owner.global_id),
-                })
+                },
+            )
 
             total_equiv_before = d8(user_main + available)
             total_equiv_after = d8(new_user_main + new_available)
@@ -2257,8 +2282,11 @@ async def exchange__all__available_kwh_to_main(
                 bank__main__balance=None,
                 created_log_id=int(log_id),
             )
-        except (asyncio.CancelledError, LedgerMirrorIntegrityError,
-                IdempotencyPayloadConflictError):
+        except (
+            asyncio.CancelledError,
+            LedgerMirrorIntegrityError,
+            IdempotencyPayloadConflictError,
+        ):
             await db.rollback()
             raise
         except Exception as e:
@@ -2371,7 +2399,10 @@ async def _read_through_bonus_then__main__spend(
     # A single derived key is enough to find a candidate, not to prove
     # the complete request. Verify both nonzero parts against the payload.
     total = Decimal("0")
-    parts = [(f"{idempotency_key}:bonus", "bonus"), (f"{idempotency_key}:main", "main")]
+    parts = [
+        (f"{idempotency_key}:bonus", "bonus"),
+        (f"{idempotency_key}:main", "main"),
+    ]
     if converted_main_key is not None:
         parts.append((converted_main_key, "main"))
     for key, balance_type in parts:
@@ -2390,7 +2421,9 @@ async def _read_through_bonus_then__main__spend(
                 "IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_PAYLOAD:"
                 f"{idempotency_key}"
             )
-        await _require_bank_mirror(db, idempotency_key=key, user_log=part)
+        await _require_bank_mirror(
+            db, idempotency_key=key, user_log=part
+        )
         total += d8(part["amount"])
     if d8(total) != d8(amount):
         raise IdempotencyPayloadConflictError(
@@ -2416,7 +2449,6 @@ async def _read_through_bonus_then__main__spend(
         detail="idempotent",
         global_id=owner.global_id,
     )
-
 
 
 async def spend_user_to_bank_bonus_then__main__nocommit(
@@ -2529,7 +2561,6 @@ async def spend_user_to_bank_bonus_then__main__nocommit(
     )
 
 
-
 @dataclass(frozen=True)
 class EnergyBackedSpend:
     """Payment through current EFHCb, EFHCm, and the exact kWh deficit."""
@@ -2561,7 +2592,9 @@ async def _replay_energy_backed_spend(
     converted = d8("0")
     if converted_debit is not None or energy_credit is not None:
         if converted_debit is None or energy_credit is None:
-            raise LedgerMirrorIntegrityError(f"PANEL_ENERGY_SETTLEMENT_INCOMPLETE:{key}")
+            raise LedgerMirrorIntegrityError(
+                f"PANEL_ENERGY_SETTLEMENT_INCOMPLETE:{key}"
+            )
         converted = d8(converted_debit["amount"])
         if (
             converted <= 0
@@ -2579,12 +2612,21 @@ async def _replay_energy_backed_spend(
             db, idempotency_key=f"{key}:energy", user_log=energy_credit
         )
     payment = await _read_through_bonus_then__main__spend(
-        db, owner=owner, amount=amount, reason=reason, idempotency_key=key,
-        prev=previous, converted_main_key=f"{key}:converted:main" if converted else None,
+        db,
+        owner=owner,
+        amount=amount,
+        reason=reason,
+        idempotency_key=key,
+        prev=previous,
+        converted_main_key=f"{key}:converted:main"
+        if converted
+        else None,
     )
     original_bonus = await _find_log_by_idk(db, f"{key}:bonus")
     bonus = d8(original_bonus["amount"]) if original_bonus else d8("0")
-    return EnergyBackedSpend(payment, bonus, d8(amount - bonus), converted)
+    return EnergyBackedSpend(
+        payment, bonus, d8(amount - bonus), converted
+    )
 
 
 async def spend_user_to_bank_with_energy_nocommit(
@@ -2602,25 +2644,41 @@ async def spend_user_to_bank_with_energy_nocommit(
     if amount <= 0 or not key:
         raise ValueError("PANEL_SPEND_INVALID_REQUEST")
 
-    owner = await resolve_and_lock_financial_write_owner(db, global_id=global_id)
+    owner = await resolve_and_lock_financial_write_owner(
+        db, global_id=global_id
+    )
     previous = await _find_existing_bonus_then__main__spend_log(
         db, main_key=f"{key}:main", bonus_key=f"{key}:bonus"
     )
     converted_key = f"{key}:converted"
-    converted_debit = await _find_log_by_idk(db, f"{converted_key}:main")
+    converted_debit = await _find_log_by_idk(
+        db, f"{converted_key}:main"
+    )
     energy_credit = await _find_log_by_idk(db, f"{key}:energy")
     replay = converted_debit or previous or energy_credit
     if replay is not None:
         return await _replay_energy_backed_spend(
-            db, owner=owner, amount=amount, reason=reason, key=key,
-            previous=replay, converted_debit=converted_debit, energy_credit=energy_credit,
+            db,
+            owner=owner,
+            amount=amount,
+            reason=reason,
+            key=key,
+            previous=replay,
+            converted_debit=converted_debit,
+            energy_credit=energy_credit,
         )
 
-    state = (await crud.lock_exchange_state(db, {"global_id": owner.global_id})).one()
+    state = (
+        await crud.lock_exchange_state(
+            db, {"global_id": owner.global_id}
+        )
+    ).one()
     main, bonus, total, exchanged = (d8(value) for value in state[:4])
     if len(state) > 4 and bool(state[4]):
         _, total = await settle_temporal_owner_nocommit(
-            db, global_id=int(owner.global_id), as_of=utcnow(),
+            db,
+            global_id=int(owner.global_id),
+            as_of=utcnow(),
         )
         total = d8(total)
     if main < 0 or bonus < 0:
@@ -2630,7 +2688,9 @@ async def spend_user_to_bank_with_energy_nocommit(
     cash = d8(min(amount, bonus + main))
     converted = d8(amount - cash)
     if converted > _available_from_total_exchanged(total, exchanged):
-        raise InsufficientPanelCoverage("PANEL_SPEND_INSUFFICIENT_EFHC_AND_KWH")
+        raise InsufficientPanelCoverage(
+            "PANEL_SPEND_INSUFFICIENT_EFHC_AND_KWH"
+        )
 
     extra = {
         **dict(meta or {}),
@@ -2640,39 +2700,64 @@ async def spend_user_to_bank_with_energy_nocommit(
     payment = None
     if cash:
         payment = await spend_user_to_bank_bonus_then__main__nocommit(
-            db, global_id=owner.global_id, amount=cash,
-            reason=reason, idempotency_key=key, meta=extra,
+            db,
+            global_id=owner.global_id,
+            amount=cash,
+            reason=reason,
+            idempotency_key=key,
+            meta=extra,
         )
         if payment.detail == "idempotent":
-            raise LedgerMirrorIntegrityError(f"PANEL_CASH_REPLAY_STATE_CONFLICT:{key}")
+            raise LedgerMirrorIntegrityError(
+                f"PANEL_CASH_REPLAY_STATE_CONFLICT:{key}"
+            )
     if converted:
         updated_exchanged = d8(exchanged + converted)
         credit = await credit_user_from_bank_nocommit(
-            db, global_id=owner.global_id, amount=converted,
-            reason=_PANEL_ENERGY_REASON, idempotency_key=f"{key}:energy",
+            db,
+            global_id=owner.global_id,
+            amount=converted,
+            reason=_PANEL_ENERGY_REASON,
+            idempotency_key=f"{key}:energy",
             meta={
-                **extra, "rate": "1.00000000", "exchanged_before": str(exchanged),
+                **extra,
+                "rate": "1.00000000",
+                "exchanged_before": str(exchanged),
                 "exchanged_after": str(updated_exchanged),
             },
         )
         if credit.detail == "idempotent":
-            raise LedgerMirrorIntegrityError(f"PANEL_ENERGY_REPLAY_STATE_CONFLICT:{key}")
+            raise LedgerMirrorIntegrityError(
+                f"PANEL_ENERGY_REPLAY_STATE_CONFLICT:{key}"
+            )
         await crud.write_exchanged_total(
-            db, {"global_id": owner.global_id, "ex": str(updated_exchanged)}
+            db,
+            {
+                "global_id": owner.global_id,
+                "ex": str(updated_exchanged),
+            },
         )
         payment = await spend_user_to_bank_bonus_then__main__nocommit(
-            db, global_id=owner.global_id, amount=converted,
-            reason=reason, idempotency_key=converted_key, meta=extra,
+            db,
+            global_id=owner.global_id,
+            amount=converted,
+            reason=reason,
+            idempotency_key=converted_key,
+            meta=extra,
         )
         if payment.detail == "idempotent":
-            raise LedgerMirrorIntegrityError(f"PANEL_CONVERTED_REPLAY_STATE_CONFLICT:{key}")
+            raise LedgerMirrorIntegrityError(
+                f"PANEL_CONVERTED_REPLAY_STATE_CONFLICT:{key}"
+            )
 
     if payment is None:
         raise LedgerMirrorIntegrityError(f"PANEL_PAYMENT_MISSING:{key}")
     spent_bonus = d8(min(amount, bonus))
     return EnergyBackedSpend(
         replace(payment, amount=amount, idempotency_key=key),
-        spent_bonus, d8(amount - spent_bonus), converted,
+        spent_bonus,
+        d8(amount - spent_bonus),
+        converted,
     )
 
 
