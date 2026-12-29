@@ -155,7 +155,10 @@ FINAL_STATUSES = {
 
 def watcher_retry_error(*results: dict[str, int]) -> str | None:
     """Classify outcomes that prevent a Watcher pass from succeeding."""
-    if any(stats.get("error_network") or stats.get(STATUS_ERROR_NET) for stats in results):
+    if any(
+        stats.get("error_network") or stats.get(STATUS_ERROR_NET)
+        for stats in results
+    ):
         return "TON_UPSTREAM_UNAVAILABLE"
     if any(stats.get(STATUS_ERROR_SYS) for stats in results):
         return "TON_SETTLEMENT_RETRY_PENDING"
@@ -243,7 +246,8 @@ async def _record_unmatched_incoming(
         }
     else:
         compatibility_amount = d8(amount_asset)
-    await crud.insert_unmatched_incoming(db,
+    await crud.insert_unmatched_incoming(
+        db,
         {
             "tx": str(tx_hash),
             "asset": asset_u,
@@ -316,7 +320,9 @@ async def _confirm_payment_intent(
     return str(result.status)
 
 
-def _transport_meta_for_tx(tx: IncomingTx | TonAPIEvent) -> dict[str, Any]:
+def _transport_meta_for_tx(
+    tx: IncomingTx | TonAPIEvent,
+) -> dict[str, Any]:
     """Сохранить exact transport evidence для безопасного retry без DDL."""
     parsed = parse_payment_intent_transport_from_tx(tx=tx)
     decision = parsed.decision
@@ -328,8 +334,10 @@ def _transport_meta_for_tx(tx: IncomingTx | TonAPIEvent) -> dict[str, Any]:
     native_atomic = 0
     try:
         native_atomic = int(
-            (Decimal(str(getattr(tx, "amount", 0) or 0)) * Decimal("1000000000"))
-            .to_integral_value()
+            (
+                Decimal(str(getattr(tx, "amount", 0) or 0))
+                * Decimal("1000000000")
+            ).to_integral_value()
         )
     except Exception:
         native_atomic = 0
@@ -359,11 +367,15 @@ def _incoming_from_transport_meta(
     if raw_asset not in {"TON", "JETTON"}:
         return None
     try:
-        native_amount = external_amount_from_atomic("TON", meta["native_amount_atomic"])
+        native_amount = external_amount_from_atomic(
+            "TON", meta["native_amount_atomic"]
+        )
         asset_atomic = int(str(meta["amount_atomic"]))
     except (KeyError, ValueError):
         return None
-    if asset_atomic < 0 or (raw_asset == "TON" and asset_atomic != native_amount.atomic):
+    if asset_atomic < 0 or (
+        raw_asset == "TON" and asset_atomic != native_amount.atomic
+    ):
         return None
     return IncomingTx(
         tx_hash=str(row[0]),
@@ -374,7 +386,11 @@ def _incoming_from_transport_meta(
         utime=int(row[5] or 0),
         asset=raw_asset,
         jetton_master=str(meta.get("jetton_master") or ""),
-        amount_asset=(Decimal(asset_atomic) if raw_asset == "JETTON" else Decimal("0")),
+        amount_asset=(
+            Decimal(asset_atomic)
+            if raw_asset == "JETTON"
+            else Decimal("0")
+        ),
     )
 
 
@@ -388,7 +404,9 @@ async def _refetch_exact_incoming_tx(
         return None
     event = await lookup_exact_sdk_incoming(TON_MAIN_WALLET, tx_hash)
     if event is not None and utime and event.utime != utime:
-        raise ValueError("stored TON operation time does not match the receiver")
+        raise ValueError(
+            "stored TON operation time does not match the receiver"
+        )
     return event
 
 
@@ -411,7 +429,8 @@ async def _ton_log_upsert(
     if credited_global_id is not None and credited_efhc is not None:
         transport_meta["credited_efhc"] = format(credited_efhc, "f")
         transport_meta["deposit_purpose"] = "direct_efhc_jetton_deposit"
-    result = await crud.upsert_ton_inbox(db,
+    result = await crud.upsert_ton_inbox(
+        db,
         {
             "tx_hash": tx.tx_hash,
             "from_addr": _norm_addr(tx.from_address),
@@ -424,7 +443,9 @@ async def _ton_log_upsert(
             "next_retry_at": next_retry_at,
             "trusted_operation_at": trusted_operation_at,
             "transport_meta": json.dumps(transport_meta),
-            "resolved_global_id": _global_id_db(credited_global_id) if credited_global_id is not None else None,
+            "resolved_global_id": _global_id_db(credited_global_id)
+            if credited_global_id is not None
+            else None,
         },
     )
     row = result.first()
@@ -438,7 +459,8 @@ async def _ton_log_time_evidence(
     tx_hash: str,
 ) -> tuple[datetime, datetime | None] | None:
     """Прочитать только trusted-time evidence до replay decision."""
-    row = await crud.read_ton_time_evidence(db,
+    row = await crud.read_ton_time_evidence(
+        db,
         {"h": tx_hash},
     )
     rec = row.fetchone()
@@ -481,7 +503,8 @@ async def _find_user_by_wallet(
 
     if not addr:
         return None
-    row = await crud.read_verified_wallet_owner(db,
+    row = await crud.read_verified_wallet_owner(
+        db,
         {"wa": _norm_addr(addr)},
     )
     found = row.fetchone()
@@ -499,7 +522,8 @@ async def _find_user_by_tg_id(
 ) -> _WatcherOwner | None:
     """Разрешить Telegram memo selector до canonical owner."""
 
-    row = await crud.read_verified_telegram_owner(db,
+    row = await crud.read_verified_telegram_owner(
+        db,
         {"subject": str(int(tg_id))},
     )
     found = row.fetchone()
@@ -518,7 +542,8 @@ async def _find_user_by_global_id(
     """Разрешить canonical memo selector без требования Telegram."""
 
     gid = _global_id_db(global_id)
-    row = await crud.read_global_owner(db,
+    row = await crud.read_global_owner(
+        db,
         {"global_id": gid},
     )
     found = row.fetchone()
@@ -545,7 +570,8 @@ async def _find_pending_order(
     потому что отсутствие caller не является delete-proof; удаление требует
     отдельного решения и проверки исторических/import consumers.
     """
-    row = await crud.read_legacy_pending_order(db,
+    row = await crud.read_legacy_pending_order(
+        db,
         {
             "global_id": _global_id_db(global_id),
             "itype": ITEM_TYPE_EFHC_PACKAGE,
@@ -568,7 +594,8 @@ async def _mark_order_paid_auto(
     financial guards и global tx_hash claim. Сохраняется fail-closed как
     historical compatibility surface; обычный cleanup не имеет права удалять.
     """
-    res = await crud.mark_legacy_order_paid(db,
+    res = await crud.mark_legacy_order_paid(
+        db,
         {"oid": int(order_id), "h": tx_hash},
     )
     if getattr(res, "rowcount", 0) == 0:
@@ -593,7 +620,8 @@ async def _create_nft_manual_request(
       • Админ вручную сопоставляет заявку с NFT и передаёт пользователю.
     """
     # Пытаемся найти NFT-карточку по item_type = ITEM_TYPE_NFT_VIP.
-    row = await crud.insert_legacy_nft_request(db,
+    row = await crud.insert_legacy_nft_request(
+        db,
         {
             "global_id": _global_id_db(global_id),
             "h": tx_hash,
@@ -613,7 +641,9 @@ async def _create_nft_manual_request(
 # =====================================================================
 
 
-async def _dispatch_shop_notifications_after_settlement(db: AsyncSession) -> None:
+async def _dispatch_shop_notifications_after_settlement(
+    db: AsyncSession,
+) -> None:
     """Best-effort delivery/marks in a separate post-financial transaction."""
     from app.services.shop_order_notifications_service import (
         dispatch_shop_order_notifications,
@@ -626,7 +656,10 @@ async def _dispatch_shop_notifications_after_settlement(db: AsyncSession) -> Non
         await db.rollback()
         if not isinstance(exc, Exception):
             raise
-        logger.warning("shop notification dispatch failed after settlement: %s", exc)
+        logger.warning(
+            "shop notification dispatch failed after settlement: %s",
+            exc,
+        )
 
 
 async def process_incoming_tx(
@@ -852,11 +885,15 @@ async def process_incoming_tx(
             # Intent, claim, order, ledger and inbox status must become durable
             # together. Notifications run only AFTER that financial commit.
             if confirm_note is None and confirm_status in {
-                STATUS_CREDITED, STATUS_PAID_AUTO, STATUS_PENDING_MANUAL,
+                STATUS_CREDITED,
+                STATUS_PAID_AUTO,
+                STATUS_PENDING_MANUAL,
             }:
                 await db.commit()
                 if str(ip["purpose"]) == "shop_external":
-                    await _dispatch_shop_notifications_after_settlement(db)
+                    await _dispatch_shop_notifications_after_settlement(
+                        db
+                    )
             return confirm_status
 
         # 3) Идентификация: приоритет у привязанного кошелька.
@@ -877,7 +914,8 @@ async def process_incoming_tx(
         if found_by_wallet and not memo_s:
             if transport.transport_kind == "efhc_jetton":
                 amt = efhc_from_jetton_atomic(
-                    transport.amount_atomic, transport.atomic_decimals,
+                    transport.amount_atomic,
+                    transport.atomic_decimals,
                 )
                 if amt > 0 and owner is not None:
                     claim = await claim_tx_hash_settlement(
@@ -1100,7 +1138,8 @@ async def process_incoming_tx(
                 return STATUS_PENDING_MANUAL
 
             direct_amount = efhc_from_jetton_atomic(
-                transport.amount_atomic, transport.atomic_decimals,
+                transport.amount_atomic,
+                transport.atomic_decimals,
             )
             raw_external_efhc = direct_amount
             rounding_dust = Decimal("0")
@@ -1246,49 +1285,104 @@ async def process_incoming_payments(
     masters = configured_jetton_masters()
     if provider_only not in (None, "tonapi", "toncenter"):
         raise ValueError("invalid TON provider")
-    window_end = int(_now_utc().timestamp()) - (0 if provider_only else PHASE_RESERVE_SEC)
-    window_start = window_end - PERIOD_SEC if since_utime is None else max(0, int(since_utime))
+    window_end = int(_now_utc().timestamp()) - (
+        0 if provider_only else PHASE_RESERVE_SEC
+    )
+    window_start = (
+        window_end - PERIOD_SEC
+        if since_utime is None
+        else max(0, int(since_utime))
+    )
     if window_start >= window_end:
         return {"error_network_retry": 1}
     page_limit = min(100, max(1, int(limit)))
     max_pages = max(1, (int(limit) + page_limit - 1) // page_limit)
     budget = ProviderPassBudget.start()
-    scopes = {cap: ProviderProgress(window_start, window_end) for cap in ("native", "jetton")}
+    scopes = {
+        cap: ProviderProgress(window_start, window_end)
+        for cap in ("native", "jetton")
+    }
     selected = None
-    providers: tuple[Provider, ...] = (("tonapi",) if provider_only == "tonapi" else ("toncenter",) if provider_only == "toncenter" else ("tonapi", "toncenter"))
+    providers: tuple[Provider, ...] = (
+        ("tonapi",)
+        if provider_only == "tonapi"
+        else ("toncenter",)
+        if provider_only == "toncenter"
+        else ("tonapi", "toncenter")
+    )
     for provider in providers:
         try:
-            async with open_provider_reader(provider, budget=budget) as reader:
+            async with open_provider_reader(
+                provider, budget=budget
+            ) as reader:
                 result = await run_provider_pass(
-                    reader, provider=provider, network=network, wallet=wallet, masters=masters,
-                    progress=scopes, limit=page_limit, max_pages=max_pages, budget=budget,
+                    reader,
+                    provider=provider,
+                    network=network,
+                    wallet=wallet,
+                    masters=masters,
+                    progress=scopes,
+                    limit=page_limit,
+                    max_pages=max_pages,
+                    budget=budget,
                 )
                 if set(result.scans) != set(scopes):
                     continue
                 # An absent USDT index can be distinguished from a failed scan
                 # only by the existing proof of zero operations for this window.
-                if (set(result.errors) == {"wallet:USDT"} and not result.admission_closed
-                        and all(scan.exhausted for scan in result.scans.values())):
+                if (
+                    set(result.errors) == {"wallet:USDT"}
+                    and not result.admission_closed
+                    and all(
+                        scan.exhausted for scan in result.scans.values()
+                    )
+                ):
                     try:
                         await collect_account_state_candidates(
-                            reader, result, network=network, wallet=wallet, masters=masters, budget=budget,
+                            reader,
+                            result,
+                            network=network,
+                            wallet=wallet,
+                            masters=masters,
+                            budget=budget,
                         )
                         await collect_provider_attested_windows(
-                            reader, result, network=network, wallet=wallet, masters=masters, progress=scopes,
-                            budget=budget, max_transactions=min(10000, page_limit * max_pages),
+                            reader,
+                            result,
+                            network=network,
+                            wallet=wallet,
+                            masters=masters,
+                            progress=scopes,
+                            budget=budget,
+                            max_transactions=min(
+                                10000, page_limit * max_pages
+                            ),
                         )
                     except (KeyError, ValueError, RuntimeError):
-                        logger.warning("TON SDK %s USDT window remains unproven", provider)
+                        logger.warning(
+                            "TON SDK %s USDT window remains unproven",
+                            provider,
+                        )
                 refs = await resolve_settlement_references(
-                    reader, result, wallet=wallet, masters=masters, budget=budget,
+                    reader,
+                    result,
+                    wallet=wallet,
+                    masters=masters,
+                    budget=budget,
                 )
         except Exception as exc:
-            logger.warning("TON SDK %s history unavailable: %s", provider, type(exc).__name__)
+            logger.warning(
+                "TON SDK %s history unavailable: %s",
+                provider,
+                type(exc).__name__,
+            )
             continue
         complete = result.complete_scan or (
             not result.admission_closed
-            and set(result.provider_attested_windows) == {"native", "EFHC", "USDT"}
-            and "zero_operation_evidence" in result.provider_attested_windows["USDT"]
+            and set(result.provider_attested_windows)
+            == {"native", "EFHC", "USDT"}
+            and "zero_operation_evidence"
+            in result.provider_attested_windows["USDT"]
         )
         if complete:
             selected = result, refs, True
@@ -1302,10 +1396,15 @@ async def process_incoming_payments(
         return {"error_network": 1}
     result, refs, complete = selected
     stats = await settle_sdk_verified_observations(
-        result, references=refs, session_factory=db_session, require_resolved=True,
+        result,
+        references=refs,
+        session_factory=db_session,
+        require_resolved=True,
     )
     if not complete:
-        stats["error_network_retry"] = stats.get("error_network_retry", 0) + 1
+        stats["error_network_retry"] = (
+            stats.get("error_network_retry", 0) + 1
+        )
     unresolved = stats.pop("unresolved", 0)
     if unresolved:
         stats["error_retry"] = stats.get("error_retry", 0) + unresolved
@@ -1319,7 +1418,8 @@ async def _mark_legacy_transport_pending_manual(
     note: str,
 ) -> None:
     """Fail closed for legacy rows whose original transport cannot be rebuilt."""
-    await crud.mark_legacy_transport_manual(db,
+    await crud.mark_legacy_transport_manual(
+        db,
         {
             "status": STATUS_PENDING_MANUAL,
             "note": note,
@@ -1332,7 +1432,9 @@ class LegacyTransportRetryPending(RuntimeError):
     """A failed upstream lookup was recorded for a subsequent retry."""
 
 
-async def _retry_row_to_tx(db: AsyncSession, row: Any) -> IncomingTx | TonAPIEvent | None:
+async def _retry_row_to_tx(
+    db: AsyncSession, row: Any
+) -> IncomingTx | TonAPIEvent | None:
     meta = row[6] if len(row) > 6 else None
     if isinstance(meta, str):
         try:
@@ -1349,18 +1451,24 @@ async def _retry_row_to_tx(db: AsyncSession, row: Any) -> IncomingTx | TonAPIEve
         )
     except Exception:
         logger.warning(
-            "watcher legacy retry refetch failed tx=%s", row[0], exc_info=True
+            "watcher legacy retry refetch failed tx=%s",
+            row[0],
+            exc_info=True,
         )
         # An unavailable upstream is not evidence that the payment cannot
         # be reconstructed. Keep the existing row eligible for bounded retry.
         tx_hash = str(row[0])
         retries = await _get_inbox_retries_count(db, tx_hash=tx_hash)
-        await crud.mark_legacy_transport_retry(db, {
-            "tx_hash": tx_hash,
-            "status": STATUS_ERROR_NET,
-            "note": "LEGACY_TRANSPORT_METADATA_MISSING_REFETCH_FAILED",
-            "next_retry_at": _now_utc() + _retry_backoff_delay(retries + 1),
-        })
+        await crud.mark_legacy_transport_retry(
+            db,
+            {
+                "tx_hash": tx_hash,
+                "status": STATUS_ERROR_NET,
+                "note": "LEGACY_TRANSPORT_METADATA_MISSING_REFETCH_FAILED",
+                "next_retry_at": _now_utc()
+                + _retry_backoff_delay(retries + 1),
+            },
+        )
         raise LegacyTransportRetryPending from None
     if refetched is None:
         await _mark_legacy_transport_pending_manual(
@@ -1379,11 +1487,15 @@ async def reprocess_unfinished_logs(
 ) -> dict[str, int]:
     """Повторить non-final rows, сохраняя exact transport asset/master/atomic amount."""
     stats: dict[str, int] = {}
-    result = await crud.read_retry_candidates(db,
+    result = await crud.read_retry_candidates(
+        db,
         {
-            "s1": STATUS_CREDITED, "s2": STATUS_PAID_AUTO,
-            "s3": STATUS_NFT_MANUAL, "s4": STATUS_PENDING_MANUAL,
-            "s5": STATUS_EXPIRED_NO_CREDIT, "lim": int(limit),
+            "s1": STATUS_CREDITED,
+            "s2": STATUS_PAID_AUTO,
+            "s3": STATUS_NFT_MANUAL,
+            "s4": STATUS_PENDING_MANUAL,
+            "s5": STATUS_EXPIRED_NO_CREDIT,
+            "lim": int(limit),
         },
     )
     for row in result.fetchall():
@@ -1393,7 +1505,9 @@ async def reprocess_unfinished_logs(
             stats[STATUS_ERROR_NET] = stats.get(STATUS_ERROR_NET, 0) + 1
             continue
         if tx is None:
-            stats[STATUS_PENDING_MANUAL] = stats.get(STATUS_PENDING_MANUAL, 0) + 1
+            stats[STATUS_PENDING_MANUAL] = (
+                stats.get(STATUS_PENDING_MANUAL, 0) + 1
+            )
             continue
         status = await process_incoming_tx(db, tx)
         stats[status] = stats.get(status, 0) + 1
@@ -1422,7 +1536,8 @@ async def reconcile_last_hours(
 
 async def reprocess_single_tx(db: AsyncSession, tx_hash: str) -> str:
     """Повторить exact tx по сохранённому v2 transport metadata или refetch."""
-    result = await crud.read_retry_tx(db,
+    result = await crud.read_retry_tx(
+        db,
         {"h": tx_hash},
     )
     row = result.fetchone()
@@ -1448,8 +1563,14 @@ async def reprocess_single_tx(db: AsyncSession, tx_hash: str) -> str:
 
 
 async def run_sdk_candidate_pass(
-    *, provider, slot: int, window_start: int, window_end: int,
-    limit: int, max_pages: int, budget=None,
+    *,
+    provider,
+    slot: int,
+    window_start: int,
+    window_end: int,
+    limit: int,
+    max_pages: int,
+    budget=None,
     settlement_references: tuple[TonAPIEvent, ...] | None = None,
     resolve_references: bool = False,
     qualification_anchors=None,
@@ -1499,144 +1620,333 @@ async def run_sdk_candidate_pass(
 
     if latest_due_slot(provider, slot) != slot:
         raise ValueError("invalid provider slot")
-    if account_state_snapshot_seqno is not None and not collect_state_candidates:
-        raise ValueError("a historical account state snapshot requires state collection")
-    if qualify_attested_window and (not collect_state_candidates or qualification_anchors is not None):
-        raise ValueError("attested window qualification requires provider state without fixture anchors")
+    if (
+        account_state_snapshot_seqno is not None
+        and not collect_state_candidates
+    ):
+        raise ValueError(
+            "a historical account state snapshot requires state collection"
+        )
+    if qualify_attested_window and (
+        not collect_state_candidates
+        or qualification_anchors is not None
+    ):
+        raise ValueError(
+            "attested window qualification requires provider state without fixture anchors"
+        )
     cfg = get_settings()
     if resolve_references and settlement_references is not None:
         raise ValueError("choose one settlement reference source")
     if runtime:
-        if (settlement_references is not None or qualification_anchors is not None
-                or settlement_tx_hash is not None or account_state_snapshot_seqno is not None):
-            raise ValueError("runtime Watcher uses live SDK evidence only")
+        if (
+            settlement_references is not None
+            or qualification_anchors is not None
+            or settlement_tx_hash is not None
+            or account_state_snapshot_seqno is not None
+        ):
+            raise ValueError(
+                "runtime Watcher uses live SDK evidence only"
+            )
         resolve_references = collect_state_candidates = True
-    elif (resolve_references or settlement_references is not None
-          or qualification_anchors is not None or qualify_attested_window) and cfg.ENV != "ci":
-        raise RuntimeError("SDK financial qualification requires isolated CI")
+    elif (
+        resolve_references
+        or settlement_references is not None
+        or qualification_anchors is not None
+        or qualify_attested_window
+    ) and cfg.ENV != "ci":
+        raise RuntimeError(
+            "SDK financial qualification requires isolated CI"
+        )
     receiver_hash = None
     if settlement_tx_hash is not None:
-        if not qualify_attested_window or not resolve_references or account_state_snapshot_seqno is None:
-            raise ValueError("exact settlement replay requires pinned provider evidence and SDK references")
+        if (
+            not qualify_attested_window
+            or not resolve_references
+            or account_state_snapshot_seqno is None
+        ):
+            raise ValueError(
+                "exact settlement replay requires pinned provider evidence and SDK references"
+            )
         from app.integrations.ton_sdk_evidence import hash_bytes
 
         receiver_hash = hash_bytes(settlement_tx_hash).hex()
     network = cfg.TON_NETWORK
     wallet = canonicalize_ton_address(cfg.TON_MAIN_WALLET)
     masters = {
-        "EFHC": canonicalize_ton_address(cfg.EFHC_JETTON_MASTER_ADDRESS),
-        "USDT": canonicalize_ton_address(cfg.USDT_JETTON_MASTER_ADDRESS),
+        "EFHC": canonicalize_ton_address(
+            cfg.EFHC_JETTON_MASTER_ADDRESS
+        ),
+        "USDT": canonicalize_ton_address(
+            cfg.USDT_JETTON_MASTER_ADDRESS
+        ),
     }
     if len(set(masters.values())) != 2:
         raise ValueError("ambiguous Jetton master configuration")
-    scopes = {cap: ProviderScope(network, provider, wallet, cap)
-              for cap in ("native", "jetton")}
+    scopes = {
+        cap: ProviderScope(network, provider, wallet, cap)
+        for cap in ("native", "jetton")
+    }
     scope = scopes["native"]
     budget = budget or ProviderPassBudget.start()
-    opener = open_tonapi_reader if provider == "tonapi" else open_toncenter_reader
-    api_key = cfg.TON_API_KEY if provider == "tonapi" else cfg.TONCENTER_API_KEY
+    opener = (
+        open_tonapi_reader
+        if provider == "tonapi"
+        else open_toncenter_reader
+    )
+    api_key = (
+        cfg.TON_API_KEY
+        if provider == "tonapi"
+        else cfg.TONCENTER_API_KEY
+    )
     async with db_session() as lock_db:
         try:
-            acquired = await maintenance.try_ton_advisory_lock(lock_db, *scope.advisory_keys)
+            acquired = await maintenance.try_ton_advisory_lock(
+                lock_db, *scope.advisory_keys
+            )
             if not acquired.scalar_one():
                 return None
             if receiver_hash is not None:
-                progress = {cap: ProviderProgress(window_start, window_end) for cap in scopes}
+                progress = {
+                    cap: ProviderProgress(window_start, window_end)
+                    for cap in scopes
+                }
             else:
                 progress = {}
                 async with db_session() as read_db:
                     try:
-                        if runtime and not await maintenance.claim_provider_dispatch(read_db, scope, slot):
+                        if (
+                            runtime
+                            and not await maintenance.claim_provider_dispatch(
+                                read_db, scope, slot
+                            )
+                        ):
                             return None
                         for cap, item in scopes.items():
-                            progress[cap] = await maintenance.load_or_initialize_provider_progress(
-                                read_db, item, window_start=window_start, window_end=window_end)
+                            progress[
+                                cap
+                            ] = await maintenance.load_or_initialize_provider_progress(
+                                read_db,
+                                item,
+                                window_start=window_start,
+                                window_end=window_end,
+                            )
                         await read_db.commit()
                     except BaseException:
                         await read_db.rollback()
                         raise
-            if (qualify_attested_window or runtime) and receiver_hash is None and any(
-                (state.last_completed_slot is not None and slot <= state.last_completed_slot)
-                or (account_state_snapshot_seqno is not None and state.covered_until is not None
-                    and window_end <= state.covered_until)
-                for state in progress.values()
+            if (
+                (qualify_attested_window or runtime)
+                and receiver_hash is None
+                and any(
+                    (
+                        state.last_completed_slot is not None
+                        and slot <= state.last_completed_slot
+                    )
+                    or (
+                        account_state_snapshot_seqno is not None
+                        and state.covered_until is not None
+                        and window_end <= state.covered_until
+                    )
+                    for state in progress.values()
+                )
             ):
                 return None
-            if runtime and any(state.window_end >= slot for state in progress.values()):
+            if runtime and any(
+                state.window_end >= slot for state in progress.values()
+            ):
                 return None
             settlement_observations = None
             # No work/financial database session held during network IO.
-            async with opener(network=network, api_key=api_key, budget=budget) as reader:
+            async with opener(
+                network=network, api_key=api_key, budget=budget
+            ) as reader:
                 result = await run_provider_pass(
-                    reader, provider=provider, network=network, wallet=wallet,
-                    masters=masters, progress=progress, limit=limit, max_pages=max_pages, budget=budget,
+                    reader,
+                    provider=provider,
+                    network=network,
+                    wallet=wallet,
+                    masters=masters,
+                    progress=progress,
+                    limit=limit,
+                    max_pages=max_pages,
+                    budget=budget,
                 )
-                if resolve_references and not qualify_attested_window and not runtime:
-                    settlement_references = await resolve_settlement_references(
-                        reader, result, wallet=wallet, masters=masters, budget=budget,
+                if (
+                    resolve_references
+                    and not qualify_attested_window
+                    and not runtime
+                ):
+                    settlement_references = (
+                        await resolve_settlement_references(
+                            reader,
+                            result,
+                            wallet=wallet,
+                            masters=masters,
+                            budget=budget,
+                        )
                     )
-                if (collect_state_candidates and not result.admission_closed
-                        and set(result.scans) == set(scopes)
-                        and all(scan.exhausted for scan in result.scans.values())):
+                if (
+                    collect_state_candidates
+                    and not result.admission_closed
+                    and set(result.scans) == set(scopes)
+                    and all(
+                        scan.exhausted for scan in result.scans.values()
+                    )
+                ):
                     try:
                         await collect_account_state_candidates(
-                            reader, result, network=network, wallet=wallet, masters=masters, budget=budget,
-                            snapshot_seqno=account_state_snapshot_seqno)
+                            reader,
+                            result,
+                            network=network,
+                            wallet=wallet,
+                            masters=masters,
+                            budget=budget,
+                            snapshot_seqno=account_state_snapshot_seqno,
+                        )
                         await collect_provider_attested_windows(
-                            reader, result, network=network, wallet=wallet, masters=masters,
-                            progress=progress, budget=budget, max_transactions=min(10000, limit * max_pages))
+                            reader,
+                            result,
+                            network=network,
+                            wallet=wallet,
+                            masters=masters,
+                            progress=progress,
+                            budget=budget,
+                            max_transactions=min(
+                                10000, limit * max_pages
+                            ),
+                        )
                     except Exception as exc:
-                        result.account_state_candidates["error"] = {"authenticated": False, "reason": type(exc).__name__}
+                        result.account_state_candidates["error"] = {
+                            "authenticated": False,
+                            "reason": type(exc).__name__,
+                        }
                 if runtime:
-                    settlement_references = await resolve_settlement_references(
-                        reader, result, wallet=wallet, masters=masters, budget=budget,
+                    settlement_references = (
+                        await resolve_settlement_references(
+                            reader,
+                            result,
+                            wallet=wallet,
+                            masters=masters,
+                            budget=budget,
+                        )
                     )
-                if qualify_attested_window and (resolve_references or settlement_references is not None):
-                    settlement_observations = attested_settlement_observations(result, receiver_hash=receiver_hash)
-                    if receiver_hash is not None and len(settlement_observations) != 1:
+                if qualify_attested_window and (
+                    resolve_references
+                    or settlement_references is not None
+                ):
+                    settlement_observations = (
+                        attested_settlement_observations(
+                            result, receiver_hash=receiver_hash
+                        )
+                    )
+                    if (
+                        receiver_hash is not None
+                        and len(settlement_observations) != 1
+                    ):
                         result.settlement_results = {"unresolved": 1}
                         return result
                     if resolve_references:
-                        settlement_references = await resolve_settlement_references(
-                            reader, result, wallet=wallet, masters=masters, budget=budget,
-                            observations=settlement_observations,
+                        settlement_references = (
+                            await resolve_settlement_references(
+                                reader,
+                                result,
+                                wallet=wallet,
+                                masters=masters,
+                                budget=budget,
+                                observations=settlement_observations,
+                            )
                         )
                 if qualification_anchors is not None:
                     await collect_isolated_window_evidence(
-                        reader, result, network=network, wallet=wallet, masters=masters,
-                        progress=progress, anchors=qualification_anchors, budget=budget,
+                        reader,
+                        result,
+                        network=network,
+                        wallet=wallet,
+                        masters=masters,
+                        progress=progress,
+                        anchors=qualification_anchors,
+                        budget=budget,
                         max_transactions=min(10000, limit * max_pages),
                     )
             if settlement_references is not None:
-                result.settlement_results = await settle_sdk_verified_observations(
-                    result, references=settlement_references, session_factory=db_session,
-                    require_resolved=resolve_references, observations=settlement_observations,
+                result.settlement_results = (
+                    await settle_sdk_verified_observations(
+                        result,
+                        references=settlement_references,
+                        session_factory=db_session,
+                        require_resolved=resolve_references,
+                        observations=settlement_observations,
+                    )
                 )
             if receiver_hash is not None:
                 return result
             async with db_session() as audit_db:
                 try:
-                    await _annotate_sdk_historical_identity(audit_db, result.observations)
-                    await _annotate_sdk_accounted_rows(audit_db, result.observations, runtime=runtime)
+                    await _annotate_sdk_historical_identity(
+                        audit_db, result.observations
+                    )
+                    await _annotate_sdk_accounted_rows(
+                        audit_db, result.observations, runtime=runtime
+                    )
                     _annotate_sdk_linked_protocol_rows(result)
-                    _annotate_sdk_empty_external_commands(result, wallet=wallet)
-                    await _annotate_sdk_paid_outgoing(audit_db, result, wallet=wallet, master=masters["EFHC"])
-                    _annotate_sdk_linked_outgoing_commands(result, wallet=wallet)
+                    _annotate_sdk_empty_external_commands(
+                        result, wallet=wallet
+                    )
+                    await _annotate_sdk_paid_outgoing(
+                        audit_db,
+                        result,
+                        wallet=wallet,
+                        master=masters["EFHC"],
+                    )
+                    _annotate_sdk_linked_outgoing_commands(
+                        result, wallet=wallet
+                    )
                     _annotate_sdk_provider_window_accounting(result)
-                    completed = ((qualification_anchors is not None or qualify_attested_window or runtime) and
-                                 await _stage_isolated_window_completion(
-                                     audit_db, result, scopes, progress, slot=slot,
-                                     attested_masters=masters if qualify_attested_window or runtime else None,
-                                     runtime=runtime))
+                    completed = (
+                        qualification_anchors is not None
+                        or qualify_attested_window
+                        or runtime
+                    ) and await _stage_isolated_window_completion(
+                        audit_db,
+                        result,
+                        scopes,
+                        progress,
+                        slot=slot,
+                        attested_masters=masters
+                        if qualify_attested_window or runtime
+                        else None,
+                        runtime=runtime,
+                    )
                     if not completed:
-                        await _stage_sdk_qualification_progress(audit_db, result, scopes, progress, runtime=runtime)
-                    payload = json.dumps(result.diagnostic_payload(
-                        slot=slot, network=network, wallet=wallet, runtime=runtime,
-                    ), ensure_ascii=False, allow_nan=False)
+                        await _stage_sdk_qualification_progress(
+                            audit_db,
+                            result,
+                            scopes,
+                            progress,
+                            runtime=runtime,
+                        )
+                    payload = json.dumps(
+                        result.diagnostic_payload(
+                            slot=slot,
+                            network=network,
+                            wallet=wallet,
+                            runtime=runtime,
+                        ),
+                        ensure_ascii=False,
+                        allow_nan=False,
+                    )
                     await maintenance.record_provider_candidate_diagnostic(
-                        audit_db, scope,
-                        status="observed" if (completed if runtime else result.complete_scan) else "partial",
-                        duration=int(budget.elapsed), payload=payload,
+                        audit_db,
+                        scope,
+                        status="observed"
+                        if (
+                            completed
+                            if runtime
+                            else result.complete_scan
+                        )
+                        else "partial",
+                        duration=int(budget.elapsed),
+                        payload=payload,
                     )
                     await audit_db.commit()
                 except BaseException:
@@ -1659,16 +1969,26 @@ async def run_scheduled_sdk_pass(provider, slot: int, budget):
         return None
     end = slot - PHASE_RESERVE_SEC
     limit = min(100, max(1, int(cfg.TON_WATCHER_POLL_LIMIT)))
-    start = max(0, end - max(PERIOD_SEC, int(cfg.TON_RECONCILE_HOURS) * 3600))
+    start = max(
+        0, end - max(PERIOD_SEC, int(cfg.TON_RECONCILE_HOURS) * 3600)
+    )
     if start >= end:
         return None
     return await run_sdk_candidate_pass(
-        provider=provider, slot=slot, window_start=start, window_end=end,
-        limit=limit, max_pages=100, budget=budget, runtime=True,
+        provider=provider,
+        slot=slot,
+        window_start=start,
+        window_end=end,
+        limit=limit,
+        max_pages=100,
+        budget=budget,
+        runtime=True,
     )
 
 
-async def _annotate_sdk_historical_identity(db: AsyncSession, observations: list[dict]) -> None:
+async def _annotate_sdk_historical_identity(
+    db: AsyncSession, observations: list[dict]
+) -> None:
     """Read-only alias/path audit, never an authorization to claim settlement.
 
     A path can contain distinct transactions. Never use its notification hash
@@ -1685,18 +2005,29 @@ async def _annotate_sdk_historical_identity(db: AsyncSession, observations: list
         obs = item.get("observation")
         if obs is None:
             continue
-        aliases = historical_hash_candidates(obs.source_hash, item.get("jetton_path"))
+        aliases = historical_hash_candidates(
+            obs.source_hash, item.get("jetton_path")
+        )
         all_aliases.update(aliases)
         candidates.append((item, aliases))
     found: list[tuple[str, str]] = []
     values = sorted(all_aliases)
     for offset in range(0, len(values), 256):
-        rows = await crud.read_historical_ton_hashes(db, values[offset:offset+256])
-        found.extend((str(row[0]), str(row[1])) for row in rows.fetchall())
+        rows = await crud.read_historical_ton_hashes(
+            db, values[offset : offset + 256]
+        )
+        found.extend(
+            (str(row[0]), str(row[1])) for row in rows.fetchall()
+        )
     for item, aliases in candidates:
-        item["historical_identity"] = historical_hash_diagnostic(aliases, found)
+        item["historical_identity"] = historical_hash_diagnostic(
+            aliases, found
+        )
 
-def _sdk_row_matches_accounted(item: dict, stored: dict, *, runtime: bool = False) -> bool:
+
+def _sdk_row_matches_accounted(
+    item: dict, stored: dict, *, runtime: bool = False
+) -> bool:
     """Narrow read-through evidence; never authorization for a new payment."""
     from app.integrations.ton_sdk_evidence import hash_bytes
     from app.integrations.ton_sdk_pagination import unsigned_int
@@ -1705,14 +2036,24 @@ def _sdk_row_matches_accounted(item: dict, stored: dict, *, runtime: bool = Fals
     diag = item.get("historical_identity") or {}
     if obs is None or item.get("block_membership") is not True:
         return False
-    if diag.get("status") != "historical_key_found_requires_equivalence":
+    if (
+        diag.get("status")
+        != "historical_key_found_requires_equivalence"
+    ):
         return False
     matches = diag.get("matches", [])
     origins = {m.get("origin") for m in matches}
-    terminal_inbox = runtime and stored.get("status") in {STATUS_PENDING_MANUAL, STATUS_EXPIRED_NO_CREDIT}
-    if origins != {"claim", "inbox"} and not (terminal_inbox and origins == {"inbox"}):
+    terminal_inbox = runtime and stored.get("status") in {
+        STATUS_PENDING_MANUAL,
+        STATUS_EXPIRED_NO_CREDIT,
+    }
+    if origins != {"claim", "inbox"} and not (
+        terminal_inbox and origins == {"inbox"}
+    ):
         return False
-    if {m.get("stored_tx_hash") for m in matches} != {stored.get("tx_hash")}:
+    if {m.get("stored_tx_hash") for m in matches} != {
+        stored.get("tx_hash")
+    }:
         return False
     paid_statuses = {STATUS_CREDITED, STATUS_PAID_AUTO}
     if runtime:
@@ -1720,16 +2061,33 @@ def _sdk_row_matches_accounted(item: dict, stored: dict, *, runtime: bool = Fals
     if not terminal_inbox and stored.get("status") not in paid_statuses:
         return False
     meta = stored.get("meta")
-    if not isinstance(meta, dict) or type(meta.get("transport_version")) is not int or meta["transport_version"] != 2:
+    if (
+        not isinstance(meta, dict)
+        or type(meta.get("transport_version")) is not int
+        or meta["transport_version"] != 2
+    ):
         return False
     try:
-        when = trusted_datetime_from_unix(item.get("receiver_utime", obs.utime))
-        if (when is None or stored.get("trusted_operation_at") != when
-                or ("claim" in origins and (stored.get("claim_time") != when
-                    or stored.get("claim_first_seen") is None or stored.get("claim_owner") is None))
-                or canonicalize_ton_address(stored["from_address"]) != obs.source
-                or canonicalize_ton_address(stored["to_address"]) != obs.destination
-                or unsigned_int(meta.get("amount_atomic")) != obs.atomic):
+        when = trusted_datetime_from_unix(
+            item.get("receiver_utime", obs.utime)
+        )
+        if (
+            when is None
+            or stored.get("trusted_operation_at") != when
+            or (
+                "claim" in origins
+                and (
+                    stored.get("claim_time") != when
+                    or stored.get("claim_first_seen") is None
+                    or stored.get("claim_owner") is None
+                )
+            )
+            or canonicalize_ton_address(stored["from_address"])
+            != obs.source
+            or canonicalize_ton_address(stored["to_address"])
+            != obs.destination
+            or unsigned_int(meta.get("amount_atomic")) != obs.atomic
+        ):
             return False
         stored_hash = hash_bytes(stored.get("tx_hash"))
         if stored_hash != obs.hash_binary:
@@ -1737,13 +2095,17 @@ def _sdk_row_matches_accounted(item: dict, stored: dict, *, runtime: bool = Fals
             # count an already committed row. Never choose a new settlement key.
             path = item.get("jetton_path")
             proof = item.get("path_finality")
-            if (item.get("capability") != "jetton"
-                    or obs.provider != "toncenter" or not isinstance(path, dict)
-                    or not isinstance(proof, dict)
-                    or hash_bytes(path.get("source_transaction")) != obs.hash_binary
-                    or hash_bytes(path.get("sender_tx")) != obs.hash_binary
-                    or hash_bytes(path.get("receiver_tx")) != stored_hash
-                    or path.get("internal_body_agreement") is not True):
+            if (
+                item.get("capability") != "jetton"
+                or obs.provider != "toncenter"
+                or not isinstance(path, dict)
+                or not isinstance(proof, dict)
+                or hash_bytes(path.get("source_transaction"))
+                != obs.hash_binary
+                or hash_bytes(path.get("sender_tx")) != obs.hash_binary
+                or hash_bytes(path.get("receiver_tx")) != stored_hash
+                or path.get("internal_body_agreement") is not True
+            ):
                 return False
             hashes = {obs.hash_binary.hex(), stored_hash.hex()}
             notice = path.get("notification_tx")
@@ -1751,27 +2113,42 @@ def _sdk_row_matches_accounted(item: dict, stored: dict, *, runtime: bool = Fals
                 hashes.add(hash_bytes(notice).hex())
                 if path.get("notification_body_agreement") is not True:
                     return False
-            if (len(hashes) != (3 if notice is not None else 2)
-                    or set(proof) != hashes
-                    or any(type(v) is not int or v <= 0 for v in proof.values())):
+            if (
+                len(hashes) != (3 if notice is not None else 2)
+                or set(proof) != hashes
+                or any(
+                    type(v) is not int or v <= 0 for v in proof.values()
+                )
+            ):
                 return False
         if item.get("capability") == "jetton":
             data = item.get("jetton_payload")
             asset = item.get("asset")
-            if (not isinstance(data, dict) or asset not in {"EFHC", "USDT"}
-                    or data.get("payload_kind") not in {"text", "empty"}
-                    or data.get("atomic") != obs.atomic or data.get("sender") != obs.source
-                    or meta.get("asset") != "JETTON" or meta.get("financial_asset") != asset
-                    or meta.get("token_decimals") != {"EFHC": 8, "USDT": 6}[asset]
-                    or canonicalize_ton_address(meta["jetton_master"]) != obs.master):
+            if (
+                not isinstance(data, dict)
+                or asset not in {"EFHC", "USDT"}
+                or data.get("payload_kind") not in {"text", "empty"}
+                or data.get("atomic") != obs.atomic
+                or data.get("sender") != obs.source
+                or meta.get("asset") != "JETTON"
+                or meta.get("financial_asset") != asset
+                or meta.get("token_decimals")
+                != {"EFHC": 8, "USDT": 6}[asset]
+                or canonicalize_ton_address(meta["jetton_master"])
+                != obs.master
+            ):
                 return False
             memo = data.get("memo")
             if memo is None and data["payload_kind"] != "empty":
                 return False
         elif item.get("capability") == "native":
-            if (item.get("native_payload_class") != "text_comment_candidate"
-                    or meta.get("asset") != "TON" or meta.get("financial_asset") != "TON"
-                    or meta.get("token_decimals") != 9):
+            if (
+                item.get("native_payload_class")
+                != "text_comment_candidate"
+                or meta.get("asset") != "TON"
+                or meta.get("financial_asset") != "TON"
+                or meta.get("token_decimals") != 9
+            ):
                 return False
             memo = item.get("memo")
             if not isinstance(memo, str):
@@ -1779,21 +2156,34 @@ def _sdk_row_matches_accounted(item: dict, stored: dict, *, runtime: bool = Fals
         else:
             return False
         return stored.get("memo") == (memo if memo is not None else "")
-    except (KeyError, ValueError, TypeError, AttributeError, OverflowError):
+    except (
+        KeyError,
+        ValueError,
+        TypeError,
+        AttributeError,
+        OverflowError,
+    ):
         return False
 
 
-async def _annotate_sdk_accounted_rows(db: AsyncSession, observations: list[dict], *, runtime: bool = False) -> None:
+async def _annotate_sdk_accounted_rows(
+    db: AsyncSession, observations: list[dict], *, runtime: bool = False
+) -> None:
     """Qualification readback from the existing financial contour only."""
     keys: set[str] = set()
     for item in observations:
         diag = item.get("historical_identity") or {}
-        if diag.get("status") == "historical_key_found_requires_equivalence":
+        if (
+            diag.get("status")
+            == "historical_key_found_requires_equivalence"
+        ):
             keys.update(m["stored_tx_hash"] for m in diag["matches"])
     stored = {}
     values = sorted(keys)
     for offset in range(0, len(values), 256):
-        result = await crud.read_accounted_ton_inbox(db, values[offset:offset+256])
+        result = await crud.read_accounted_ton_inbox(
+            db, values[offset : offset + 256]
+        )
         for row in result.mappings().all():
             stored[row["tx_hash"]] = dict(row)
     for item in observations:
@@ -1802,8 +2192,16 @@ async def _annotate_sdk_accounted_rows(db: AsyncSession, observations: list[dict
         key = matches[0]["stored_tx_hash"] if matches else None
         item.pop("accounted_without_claim", None)
         item["accounted_readback"] = bool(
-            key in stored and _sdk_row_matches_accounted(item, stored[key], runtime=runtime))
-        if runtime and item["accounted_readback"] and {m.get("origin") for m in matches} == {"inbox"}:
+            key in stored
+            and _sdk_row_matches_accounted(
+                item, stored[key], runtime=runtime
+            )
+        )
+        if (
+            runtime
+            and item["accounted_readback"]
+            and {m.get("origin") for m in matches} == {"inbox"}
+        ):
             item["accounted_without_claim"] = True
 
 
@@ -1823,9 +2221,13 @@ def _annotate_sdk_linked_protocol_rows(result) -> None:
     linked: dict[str, list[dict[str, Any]]] = {}
     for item in result.observations:
         obs, path = item.get("observation"), item.get("jetton_path")
-        if (item.get("capability") != "jetton" or obs is None
-                or obs.provider != result.provider or not isinstance(path, dict)
-                or path.get("notification_tx") is None):
+        if (
+            item.get("capability") != "jetton"
+            or obs is None
+            or obs.provider != result.provider
+            or not isinstance(path, dict)
+            or path.get("notification_tx") is None
+        ):
             continue
         try:
             notice = hash_bytes(path["notification_tx"]).hex()
@@ -1836,9 +2238,12 @@ def _annotate_sdk_linked_protocol_rows(result) -> None:
         if item.get("capability") != "native":
             continue
         item.pop("durable_disposition", None)
-        if (item.get("nondeposit_class") != "jetton_protocol_value"
-                or item.get("native_payload_class") != "jetton_protocol_value"
-                or item.get("block_membership") is not True):
+        if (
+            item.get("nondeposit_class") != "jetton_protocol_value"
+            or item.get("native_payload_class")
+            != "jetton_protocol_value"
+            or item.get("block_membership") is not True
+        ):
             continue
         try:
             raw = item["raw"]
@@ -1848,46 +2253,76 @@ def _annotate_sdk_linked_protocol_rows(result) -> None:
                 continue
             jetton = candidates[0]
             obs, path = jetton["observation"], jetton["jetton_path"]
-            if (jetton.get("accounted_readback") is not True
-                    or jetton.get("block_membership") is not True
-                    or jetton.get("transfer_direction") != "incoming"
-                    or path.get("internal_body_agreement") is not True
-                    or path.get("notification_body_agreement") is not True):
+            if (
+                jetton.get("accounted_readback") is not True
+                or jetton.get("block_membership") is not True
+                or jetton.get("transfer_direction") != "incoming"
+                or path.get("internal_body_agreement") is not True
+                or path.get("notification_body_agreement") is not True
+            ):
                 continue
             receiver = hash_bytes(path["receiver_tx"]).hex()
             sender = hash_bytes(path["sender_tx"]).hex()
             proof = jetton.get("path_finality")
-            if (len({sender, receiver, notice}) != 3
-                    or not isinstance(proof, dict) or set(proof) != {sender, receiver, notice}
-                    or any(type(v) is not int or v <= 0 for v in proof.values())
-                    or item.get("path_finality") != {notice: proof[notice]}):
+            if (
+                len({sender, receiver, notice}) != 3
+                or not isinstance(proof, dict)
+                or set(proof) != {sender, receiver, notice}
+                or any(
+                    type(v) is not int or v <= 0 for v in proof.values()
+                )
+                or item.get("path_finality") != {notice: proof[notice]}
+            ):
                 continue
             diag = jetton.get("historical_identity") or {}
             matches = diag.get("matches") or []
             origins = {m.get("origin") for m in matches}
-            if (diag.get("status") != "historical_key_found_requires_equivalence"
-                    or (origins != {"claim", "inbox"}
-                        and not (origins == {"inbox"} and jetton.get("accounted_without_claim") is True))
-                    or {hash_bytes(m.get("stored_tx_hash")).hex() for m in matches} != {receiver}):
+            if (
+                diag.get("status")
+                != "historical_key_found_requires_equivalence"
+                or (
+                    origins != {"claim", "inbox"}
+                    and not (
+                        origins == {"inbox"}
+                        and jetton.get("accounted_without_claim")
+                        is True
+                    )
+                )
+                or {
+                    hash_bytes(m.get("stored_tx_hash")).hex()
+                    for m in matches
+                }
+                != {receiver}
+            ):
                 continue
             msg = raw["in_msg"]
             witness = path["notification"]
-            if (_address(raw["account"]) != obs.destination
-                    or _address(msg["destination"]) != obs.destination
-                    or _address(msg["source"]) != _address(path["recipient_wallet"])
-                    or hash_bytes(msg["hash"]).hex() != hash_bytes(path["notification_message"]).hex()
-                    or hash_bytes(witness["hash"]) != hash_bytes(msg["hash"])
-                    or not _message_body_agreement(result.provider, msg, witness)):
+            if (
+                _address(raw["account"]) != obs.destination
+                or _address(msg["destination"]) != obs.destination
+                or _address(msg["source"])
+                != _address(path["recipient_wallet"])
+                or hash_bytes(msg["hash"]).hex()
+                != hash_bytes(path["notification_message"]).hex()
+                or hash_bytes(witness["hash"])
+                != hash_bytes(msg["hash"])
+                or not _message_body_agreement(
+                    result.provider, msg, witness
+                )
+            ):
                 continue
             item["durable_disposition"] = {
                 "kind": "linked_jetton_notification",
-                "notification_tx": notice, "committed_receiver_tx": receiver,
+                "notification_tx": notice,
+                "committed_receiver_tx": receiver,
             }
         except (KeyError, ValueError, TypeError, AttributeError):
             continue
 
 
-def _annotate_sdk_empty_external_commands(result, *, wallet: str) -> None:
+def _annotate_sdk_empty_external_commands(
+    result, *, wallet: str
+) -> None:
     """Account for exact finalized zero-value commands with no outputs.
 
     The existing audit transaction persists evidence and any cursor together.
@@ -1900,12 +2335,15 @@ def _annotate_sdk_empty_external_commands(result, *, wallet: str) -> None:
     )
 
     for item in result.observations:
-        if (item.get("capability") != "native"
-                or item.get("nondeposit_class") != "external_zero_value_command"
-                or item.get("block_membership") is not True
-                or item.get("transfer_direction") is not None
-                or item.get("outgoing_evidence_error") is not None
-                or item.get("outgoing_messages") != []):
+        if (
+            item.get("capability") != "native"
+            or item.get("nondeposit_class")
+            != "external_zero_value_command"
+            or item.get("block_membership") is not True
+            or item.get("transfer_direction") is not None
+            or item.get("outgoing_evidence_error") is not None
+            or item.get("outgoing_messages") != []
+        ):
             continue
         try:
             row = item["raw"]
@@ -1914,10 +2352,15 @@ def _annotate_sdk_empty_external_commands(result, *, wallet: str) -> None:
             if type(seqno) is not int or seqno <= 0:
                 continue
             if external_command_outgoing_evidence(
-                    result.provider, row, item["exact_external_command"], account=wallet):
+                result.provider,
+                row,
+                item["exact_external_command"],
+                account=wallet,
+            ):
                 continue
             item["durable_disposition"] = {
-                "kind": "external_zero_value_no_outputs", "tx_hash": identity,
+                "kind": "external_zero_value_no_outputs",
+                "tx_hash": identity,
                 "masterchain_seqno": seqno,
             }
         except (KeyError, ValueError, TypeError, AttributeError):
@@ -1929,28 +2372,47 @@ def _sdk_native_disposition_identity(item: dict) -> str | None:
     from app.integrations.ton_sdk_evidence import hash_bytes
 
     disposition = item.get("durable_disposition")
-    if (item.get("capability") != "native" or item.get("block_membership") is not True
-            or not isinstance(disposition, dict)):
+    if (
+        item.get("capability") != "native"
+        or item.get("block_membership") is not True
+        or not isinstance(disposition, dict)
+    ):
         return None
     try:
         identity = hash_bytes(item["raw"]["hash"]).hex()
-        if (item.get("nondeposit_class") == "jetton_protocol_value"
-                and disposition.get("kind") == "linked_jetton_notification"
-                and hash_bytes(disposition["notification_tx"]).hex() == identity
-                and hash_bytes(disposition["committed_receiver_tx"]).hex() != identity):
+        if (
+            item.get("nondeposit_class") == "jetton_protocol_value"
+            and disposition.get("kind") == "linked_jetton_notification"
+            and hash_bytes(disposition["notification_tx"]).hex()
+            == identity
+            and hash_bytes(disposition["committed_receiver_tx"]).hex()
+            != identity
+        ):
             return identity
-        if (item.get("nondeposit_class") == "external_zero_value_command"
-                and disposition.get("kind") in {"external_zero_value_no_outputs", "linked_paid_outgoing_command"}
-                and hash_bytes(disposition["tx_hash"]).hex() == identity
-                and type(disposition.get("masterchain_seqno")) is int
-                and disposition["masterchain_seqno"] > 0
-                and disposition["masterchain_seqno"] == item.get("masterchain_seqno")):
+        if (
+            item.get("nondeposit_class")
+            == "external_zero_value_command"
+            and disposition.get("kind")
+            in {
+                "external_zero_value_no_outputs",
+                "linked_paid_outgoing_command",
+            }
+            and hash_bytes(disposition["tx_hash"]).hex() == identity
+            and type(disposition.get("masterchain_seqno")) is int
+            and disposition["masterchain_seqno"] > 0
+            and disposition["masterchain_seqno"]
+            == item.get("masterchain_seqno")
+        ):
             if disposition["kind"] == "linked_paid_outgoing_command":
                 links = disposition["sender_txs"]
-                if (not isinstance(links, list) or not links
-                        or len({hash_bytes(h) for h in links}) != len(links)
-                        or hash_bytes(identity) in {hash_bytes(h) for h in links}
-                        or len(links) != len(item["outgoing_messages"])):
+                if (
+                    not isinstance(links, list)
+                    or not links
+                    or len({hash_bytes(h) for h in links}) != len(links)
+                    or hash_bytes(identity)
+                    in {hash_bytes(h) for h in links}
+                    or len(links) != len(item["outgoing_messages"])
+                ):
                     return None
             return identity
     except (KeyError, ValueError, TypeError, AttributeError):
@@ -1958,7 +2420,9 @@ def _sdk_native_disposition_identity(item: dict) -> str | None:
     return None
 
 
-async def _annotate_sdk_paid_outgoing(db, result, *, wallet: str, master: str) -> None:
+async def _annotate_sdk_paid_outgoing(
+    db, result, *, wallet: str, master: str
+) -> None:
     """Recognize only an already committed EFHC withdrawal with exact receiver identity."""
     from app.integrations.ton_sdk_evidence import (
         hash_bytes,
@@ -1967,39 +2431,79 @@ async def _annotate_sdk_paid_outgoing(db, result, *, wallet: str, master: str) -
         jetton_payload_evidence,
     )
 
-    wallet, master = canonicalize_ton_address(wallet), canonicalize_ton_address(master)
+    wallet, master = (
+        canonicalize_ton_address(wallet),
+        canonicalize_ton_address(master),
+    )
     accepted: dict[int, tuple[dict[str, Any], str, str]] = {}
     conflicts: set[int] = set()
     for item in result.observations:
-        if (item.get("capability") != "jetton" or item.get("transfer_direction") != "outgoing"
-                or item.get("asset") != "EFHC" or item.get("block_membership") is not True):
+        if (
+            item.get("capability") != "jetton"
+            or item.get("transfer_direction") != "outgoing"
+            or item.get("asset") != "EFHC"
+            or item.get("block_membership") is not True
+        ):
             continue
         try:
             obs = jetton_observation(result.provider, item["raw"])
             path, proof = item["jetton_path"], item["path_finality"]
-            sender, receiver = (hash_bytes(path[k]).hex() for k in ("sender_tx", "receiver_tx"))
+            sender, receiver = (
+                hash_bytes(path[k]).hex()
+                for k in ("sender_tx", "receiver_tx")
+            )
             notice = path.get("notification_tx")
-            hashes = {sender, receiver} | ({hash_bytes(notice).hex()} if notice is not None else set())
-            if (obs.source != wallet or obs.destination == wallet or obs.master != master
-                    or obs.hash_binary.hex() not in (sender, receiver)
-                    or hash_bytes(path["source_transaction"]) != obs.hash_binary
-                    or len(hashes) != (3 if notice is not None else 2) or set(proof) != hashes
-                    or any(type(n) is not int or n <= 0 for n in proof.values())
-                    or jetton_payload_evidence(result.provider, item["raw"], path) != item.get("jetton_payload")):
+            hashes = {sender, receiver} | (
+                {hash_bytes(notice).hex()}
+                if notice is not None
+                else set()
+            )
+            if (
+                obs.source != wallet
+                or obs.destination == wallet
+                or obs.master != master
+                or obs.hash_binary.hex() not in (sender, receiver)
+                or hash_bytes(path["source_transaction"])
+                != obs.hash_binary
+                or len(hashes) != (3 if notice is not None else 2)
+                or set(proof) != hashes
+                or any(
+                    type(n) is not int or n <= 0 for n in proof.values()
+                )
+                or jetton_payload_evidence(
+                    result.provider, item["raw"], path
+                )
+                != item.get("jetton_payload")
+            ):
                 continue
             aliases = historical_hash_candidates(receiver)
         except (KeyError, ValueError, TypeError, AttributeError):
             continue
-        rows = (await crud.read_sdk_withdrawal_evidence(db, sorted(aliases))).mappings().all()
+        rows = (
+            (
+                await crud.read_sdk_withdrawal_evidence(
+                    db, sorted(aliases)
+                )
+            )
+            .mappings()
+            .all()
+        )
         if len(rows) != 1:
             continue
         row = rows[0]
         try:
-            if (hash_bytes(row["tx_hash"]).hex() != receiver or row["status"] != "PAID"
-                    or row["hold_done"] is not True or row["refund_done"] is not False
-                    or row["processed_at"] is None or type(row["id"]) is not int or row["id"] <= 0
-                    or canonicalize_ton_address(row["external_address"]) != obs.destination
-                    or row["amount"] != Decimal(obs.atomic).scaleb(-8)):
+            if (
+                hash_bytes(row["tx_hash"]).hex() != receiver
+                or row["status"] != "PAID"
+                or row["hold_done"] is not True
+                or row["refund_done"] is not False
+                or row["processed_at"] is None
+                or type(row["id"]) is not int
+                or row["id"] <= 0
+                or canonicalize_ton_address(row["external_address"])
+                != obs.destination
+                or row["amount"] != Decimal(obs.atomic).scaleb(-8)
+            ):
                 continue
         except (KeyError, ValueError, TypeError, AttributeError):
             continue
@@ -2014,31 +2518,49 @@ async def _annotate_sdk_paid_outgoing(db, result, *, wallet: str, master: str) -
     for key, (item, sender, receiver) in accepted.items():
         if senders.count(sender) != 1 or receivers.count(receiver) != 1:
             continue
-        item["durable_disposition"] = {"kind": "paid_efhc_withdrawal", "sender_tx": sender,
-                                       "receiver_tx": receiver, "withdrawal_id": key}
+        item["durable_disposition"] = {
+            "kind": "paid_efhc_withdrawal",
+            "sender_tx": sender,
+            "receiver_tx": receiver,
+            "withdrawal_id": key,
+        }
 
 
 def _sdk_outgoing_disposition_identity(item: dict) -> str | None:
     from app.integrations.ton_sdk_evidence import hash_bytes
 
     marker = item.get("durable_disposition")
-    if (item.get("capability") != "jetton" or item.get("asset") != "EFHC"
-            or item.get("transfer_direction") != "outgoing" or item.get("block_membership") is not True
-            or not isinstance(marker, dict) or marker.get("kind") != "paid_efhc_withdrawal"):
+    if (
+        item.get("capability") != "jetton"
+        or item.get("asset") != "EFHC"
+        or item.get("transfer_direction") != "outgoing"
+        or item.get("block_membership") is not True
+        or not isinstance(marker, dict)
+        or marker.get("kind") != "paid_efhc_withdrawal"
+    ):
         return None
     try:
         path = item["jetton_path"]
-        sender, receiver = (hash_bytes(path[k]).hex() for k in ("sender_tx", "receiver_tx"))
-        if (sender != receiver and hash_bytes(marker["sender_tx"]).hex() == sender
-                and hash_bytes(marker["receiver_tx"]).hex() == receiver
-                and type(marker["withdrawal_id"]) is int and marker["withdrawal_id"] > 0):
+        sender, receiver = (
+            hash_bytes(path[k]).hex()
+            for k in ("sender_tx", "receiver_tx")
+        )
+        if (
+            sender != receiver
+            and hash_bytes(marker["sender_tx"]).hex() == sender
+            and hash_bytes(marker["receiver_tx"]).hex() == receiver
+            and type(marker["withdrawal_id"]) is int
+            and marker["withdrawal_id"] > 0
+        ):
             return sender
     except (KeyError, ValueError, TypeError, AttributeError):
         pass
     return None
 
 
-def _annotate_sdk_linked_outgoing_commands(result, *, wallet: str) -> None:
+def _annotate_sdk_linked_outgoing_commands(
+    result, *, wallet: str
+) -> None:
     """Account native command gas only when every output links to a paid EFHC sender."""
     from app.integrations.ton_sdk_evidence import (
         _address,
@@ -2059,60 +2581,100 @@ def _annotate_sdk_linked_outgoing_commands(result, *, wallet: str) -> None:
         try:
             tx = item["outgoing_sender_tx"]
             message = tx["in_msg"]
-            if (hash_bytes(tx["hash"]).hex() != sender
-                    or _address(tx["account"]) != _address(item["jetton_path"]["sender_wallet"])
-                    or _address(message["destination"]) != _address(tx["account"])
-                    or _address(message["source"]) != wallet or message.get("bounced") is not False
-                    or _opcode(result.provider, message) != 0x0f8a7ea5):
+            if (
+                hash_bytes(tx["hash"]).hex() != sender
+                or _address(tx["account"])
+                != _address(item["jetton_path"]["sender_wallet"])
+                or _address(message["destination"])
+                != _address(tx["account"])
+                or _address(message["source"]) != wallet
+                or message.get("bounced") is not False
+                or _opcode(result.provider, message) != 0x0F8A7EA5
+            ):
                 continue
             _successful_jetton_tx(result.provider, tx)
             key = hash_bytes(message["hash"]).hex()
-            linked[key] = (sender, message) if key not in linked else None
+            linked[key] = (
+                (sender, message) if key not in linked else None
+            )
         except (KeyError, ValueError, TypeError, AttributeError):
             continue
     for item in result.observations:
-        if (item.get("capability") != "native" or item.get("nondeposit_class") != "external_zero_value_command"
-                or item.get("transfer_direction") != "outgoing" or item.get("block_membership") is not True
-                or item.get("outgoing_evidence_error") is not None):
+        if (
+            item.get("capability") != "native"
+            or item.get("nondeposit_class")
+            != "external_zero_value_command"
+            or item.get("transfer_direction") != "outgoing"
+            or item.get("block_membership") is not True
+            or item.get("outgoing_evidence_error") is not None
+        ):
             continue
         try:
             raw, exact = item["raw"], item["exact_external_command"]
             seqno = item["masterchain_seqno"]
             if type(seqno) is not int or seqno <= 0:
                 continue
-            verified = external_command_outgoing_evidence(result.provider, raw, exact, account=wallet)
-            if not verified or list(verified) != item.get("outgoing_messages"):
+            verified = external_command_outgoing_evidence(
+                result.provider, raw, exact, account=wallet
+            )
+            if not verified or list(verified) != item.get(
+                "outgoing_messages"
+            ):
                 continue
-            exact_row = exact if result.provider == "tonapi" else exact["transactions"][0]
-            raw_messages = {hash_bytes(m["hash"]).hex(): m for m in raw["out_msgs"]}
-            exact_messages = {hash_bytes(m["hash"]).hex(): m for m in exact_row["out_msgs"]}
+            exact_row = (
+                exact
+                if result.provider == "tonapi"
+                else exact["transactions"][0]
+            )
+            raw_messages = {
+                hash_bytes(m["hash"]).hex(): m for m in raw["out_msgs"]
+            }
+            exact_messages = {
+                hash_bytes(m["hash"]).hex(): m
+                for m in exact_row["out_msgs"]
+            }
             senders = []
             for msg in verified:
                 key = msg["message_hash"]
                 link = linked.get(key)
                 if link is None:
-                    raise ValueError("missing or ambiguous outgoing command link")
+                    raise ValueError(
+                        "missing or ambiguous outgoing command link"
+                    )
                 sender, inbound = link
-                if (_address(inbound["destination"]) != msg["destination"]
-                        or unsigned_int(inbound["value"]) != msg["atomic"]
-                        or unsigned_int(inbound["created_lt"]) != msg["created_lt"]
-                        or not _message_body_agreement(result.provider, raw_messages[key], inbound)
-                        or not _message_body_agreement(result.provider, exact_messages[key], inbound)):
+                if (
+                    _address(inbound["destination"])
+                    != msg["destination"]
+                    or unsigned_int(inbound["value"]) != msg["atomic"]
+                    or unsigned_int(inbound["created_lt"])
+                    != msg["created_lt"]
+                    or not _message_body_agreement(
+                        result.provider, raw_messages[key], inbound
+                    )
+                    or not _message_body_agreement(
+                        result.provider, exact_messages[key], inbound
+                    )
+                ):
                     raise ValueError("outgoing command link conflict")
                 senders.append(sender)
             if len(set(senders)) != len(verified):
                 continue
-            item["durable_disposition"] = {"kind": "linked_paid_outgoing_command",
-                "tx_hash": hash_bytes(raw["hash"]).hex(), "masterchain_seqno": seqno,
-                "sender_txs": senders}
+            item["durable_disposition"] = {
+                "kind": "linked_paid_outgoing_command",
+                "tx_hash": hash_bytes(raw["hash"]).hex(),
+                "masterchain_seqno": seqno,
+                "sender_txs": senders,
+            }
         except (KeyError, ValueError, TypeError, AttributeError):
             continue
 
 
 def _sdk_row_has_durable_disposition(item: dict) -> bool:
-    return (item.get("accounted_readback") is True
-            or _sdk_native_disposition_identity(item) is not None
-            or _sdk_outgoing_disposition_identity(item) is not None)
+    return (
+        item.get("accounted_readback") is True
+        or _sdk_native_disposition_identity(item) is not None
+        or _sdk_outgoing_disposition_identity(item) is not None
+    )
 
 
 def _annotate_sdk_provider_window_accounting(result) -> None:
@@ -2120,17 +2682,22 @@ def _annotate_sdk_provider_window_accounting(result) -> None:
     for evidence in result.provider_attested_windows.values():
         try:
             evidence["accounting"] = _sdk_window_accounting_diagnostic(
-                provider=result.provider, capability=evidence["capability"],
-                account=evidence["account"], matched=evidence["matched"],
+                provider=result.provider,
+                capability=evidence["capability"],
+                account=evidence["account"],
+                matched=evidence["matched"],
                 unresolved=evidence["unresolved"],
-                observations=result.observations if evidence["matched"] else (),
+                observations=result.observations
+                if evidence["matched"]
+                else (),
             )
         except (ValueError, TypeError, KeyError, AttributeError) as exc:
             evidence["accounting_error"] = type(exc).__name__
 
 
-def _sdk_window_accounting_diagnostic(*, provider, capability, account,
-                                      matched, unresolved, observations):
+def _sdk_window_accounting_diagnostic(
+    *, provider, capability, account, matched, unresolved, observations
+):
     """Bind chain comparisons to committed readback, not to a new watermark.
 
     Only call after chain/index comparison and _annotate_sdk_accounted_rows.
@@ -2139,14 +2706,19 @@ def _sdk_window_accounting_diagnostic(*, provider, capability, account,
     """
     from app.integrations.ton_sdk_evidence import _address, hash_bytes
 
-    if provider not in ("tonapi", "toncenter") or capability not in ("native", "jetton"):
+    if provider not in ("tonapi", "toncenter") or capability not in (
+        "native",
+        "jetton",
+    ):
         raise ValueError("invalid diagnostic scope")
     account = canonicalize_ton_address(account)
+
     def canonical(keys):
         result = tuple(hash_bytes(key).hex() for key in keys)
         if len(result) != len(set(result)):
             raise ValueError("duplicate chain identity")
         return result
+
     matched, unresolved = canonical(matched), canonical(unresolved)
     if set(matched) & set(unresolved):
         raise ValueError("overlapping chain identities")
@@ -2163,15 +2735,27 @@ def _sdk_window_accounting_diagnostic(*, provider, capability, account,
             if _address(item["raw"]["account"]) != account:
                 continue
             key = disposition_key
-        elif capability == "jetton" and _sdk_outgoing_disposition_identity(item) is not None:
-            if canonicalize_ton_address(item["jetton_path"]["sender_wallet"]) != account:
+        elif (
+            capability == "jetton"
+            and _sdk_outgoing_disposition_identity(item) is not None
+        ):
+            if (
+                canonicalize_ton_address(
+                    item["jetton_path"]["sender_wallet"]
+                )
+                != account
+            ):
                 continue
             key = _sdk_outgoing_disposition_identity(item)
         elif obs is None:
             continue
         elif capability == "jetton":
             path = item.get("jetton_path")
-            if not isinstance(path, dict) or canonicalize_ton_address(path["recipient_wallet"]) != account:
+            if (
+                not isinstance(path, dict)
+                or canonicalize_ton_address(path["recipient_wallet"])
+                != account
+            ):
                 continue
             key = hash_bytes(path.get("receiver_tx")).hex()
         else:
@@ -2187,58 +2771,109 @@ def _sdk_window_accounting_diagnostic(*, provider, capability, account,
     stored_keys = set()
     for key in matched:
         item = readbacks.get(key, {})
-        if capability == "native" and _sdk_native_disposition_identity(item) == key:
+        if (
+            capability == "native"
+            and _sdk_native_disposition_identity(item) == key
+        ):
             accounted.append(key)
             continue
-        if capability == "jetton" and _sdk_outgoing_disposition_identity(item) == key:
+        if (
+            capability == "jetton"
+            and _sdk_outgoing_disposition_identity(item) == key
+        ):
             accounted.append(key)
             continue
         diag = item.get("historical_identity") or {}
         matches = diag.get("matches") or []
         origins = {m.get("origin") for m in matches}
-        if (item.get("accounted_readback") is not True
-                or item.get("block_membership") is not True
-                or diag.get("status") != "historical_key_found_requires_equivalence"
-                or (origins != {"claim", "inbox"}
-                    and not (origins == {"inbox"} and item.get("accounted_without_claim") is True))):
+        if (
+            item.get("accounted_readback") is not True
+            or item.get("block_membership") is not True
+            or diag.get("status")
+            != "historical_key_found_requires_equivalence"
+            or (
+                origins != {"claim", "inbox"}
+                and not (
+                    origins == {"inbox"}
+                    and item.get("accounted_without_claim") is True
+                )
+            )
+        ):
             continue
-        identities = {hash_bytes(m.get("stored_tx_hash")).hex() for m in matches}
-        if len(identities) != 1 or key not in identities or identities & stored_keys:
+        identities = {
+            hash_bytes(m.get("stored_tx_hash")).hex() for m in matches
+        }
+        if (
+            len(identities) != 1
+            or key not in identities
+            or identities & stored_keys
+        ):
             raise ValueError("ambiguous committed receiver identity")
         stored_keys.update(identities)
         accounted.append(key)
-    return {"accounted": tuple(accounted),
-            "unresolved": tuple(k for k in matched if k not in accounted) + unresolved,
-            "coverage_proven": False}
+    return {
+        "accounted": tuple(accounted),
+        "unresolved": tuple(k for k in matched if k not in accounted)
+        + unresolved,
+        "coverage_proven": False,
+    }
 
 
-def _sdk_accounted_continuation(result, scope, progress, *, runtime: bool = False):
+def _sdk_accounted_continuation(
+    result, scope, progress, *, runtime: bool = False
+):
     """Candidate CAS transition only; no coverage or completed slot advance."""
-    errors = set(result.errors) - ({"wallet:USDT"} if runtime else set())
-    if result.provider != scope.provider or result.admission_closed or errors:
+    errors = set(result.errors) - (
+        {"wallet:USDT"} if runtime else set()
+    )
+    if (
+        result.provider != scope.provider
+        or result.admission_closed
+        or errors
+    ):
         return None
     scan = result.scans.get(scope.capability)
     if scan is None:
         return None
-    advancing = (scan.reason == "page_budget" and not scan.exhausted
-                 and bool(scan.records) and scan.next_before_lt is not None)
-    replaying = (scan.exhausted and scan.reason == "end_of_history"
-                 and scan.next_before_lt is None and progress.before_lt is not None)
+    advancing = (
+        scan.reason == "page_budget"
+        and not scan.exhausted
+        and bool(scan.records)
+        and scan.next_before_lt is not None
+    )
+    replaying = (
+        scan.exhausted
+        and scan.reason == "end_of_history"
+        and scan.next_before_lt is None
+        and progress.before_lt is not None
+    )
     if not (advancing or replaying):
         return None
-    items = [i for i in result.observations if i.get("capability") == scope.capability]
+    items = [
+        i
+        for i in result.observations
+        if i.get("capability") == scope.capability
+    ]
     if len(items) != len(scan.records) or any(
-            i.get("raw") != row or not _sdk_row_has_durable_disposition(i)
-            for i, row in zip(items, scan.records, strict=False)):
+        i.get("raw") != row or not _sdk_row_has_durable_disposition(i)
+        for i, row in zip(items, scan.records, strict=False)
+    ):
         return None
     if replaying:
         return progress.replay_uncovered(scope)
     return progress.resume(scope, before_lt=scan.next_before_lt)
 
 
-async def _stage_isolated_window_completion(db, result, scopes, progress, *, slot: int,
-                                            attested_masters: dict[str, str] | None = None,
-                                            runtime: bool = False) -> bool:
+async def _stage_isolated_window_completion(
+    db,
+    result,
+    scopes,
+    progress,
+    *,
+    slot: int,
+    attested_masters: dict[str, str] | None = None,
+    runtime: bool = False,
+) -> bool:
     """Atomically complete both scopes from a fully accounted window.
 
     All native and both Jetton wallet rows must be accounted, including the
@@ -2256,141 +2891,258 @@ async def _stage_isolated_window_completion(db, result, scopes, progress, *, slo
     )
 
     if runtime and attested_masters is None:
-        raise ValueError("runtime coverage requires provider-attested windows")
+        raise ValueError(
+            "runtime coverage requires provider-attested windows"
+        )
     if not runtime and get_settings().ENV != "ci":
-        raise RuntimeError("isolated coverage qualification requires CI")
+        raise RuntimeError(
+            "isolated coverage qualification requires CI"
+        )
     attested = attested_masters is not None
-    windows = result.provider_attested_windows if attested else result.isolated_windows
-    if (set(windows) != {"native", "EFHC", "USDT"} or set(scopes) != {"native", "jetton"}
-            or set(progress) != set(scopes) or set(result.scans) != set(scopes)):
+    windows = (
+        result.provider_attested_windows
+        if attested
+        else result.isolated_windows
+    )
+    if (
+        set(windows) != {"native", "EFHC", "USDT"}
+        or set(scopes) != {"native", "jetton"}
+        or set(progress) != set(scopes)
+        or set(result.scans) != set(scopes)
+    ):
         return False
     native = scopes["native"]
-    if any((scope.provider, scope.network, scope.wallet, scope.capability)
-           != (result.provider, native.network, native.wallet, cap) for cap, scope in scopes.items()):
+    if any(
+        (scope.provider, scope.network, scope.wallet, scope.capability)
+        != (result.provider, native.network, native.wallet, cap)
+        for cap, scope in scopes.items()
+    ):
         return False
     zero = None
     if not result.complete_scan:
         if attested_masters is None:
             return False
         zero = _provider_attested_usdt_zero(
-            result, network=native.network, wallet=native.wallet, masters=attested_masters, progress=progress,
+            result,
+            network=native.network,
+            wallet=native.wallet,
+            masters=attested_masters,
+            progress=progress,
         )
-        if zero is None or windows["USDT"].get("zero_operation_evidence") != zero:
+        if (
+            zero is None
+            or windows["USDT"].get("zero_operation_evidence") != zero
+        ):
             return False
     for cap in scopes:
         state = progress[cap]
         scan = result.scans[cap]
-        items = [i for i in result.observations if i.get("capability") == cap]
-        if (state.before_lt is not None or scan.reason != "end_of_history"
-                or scan.next_before_lt is not None or len(items) != len(scan.records)
-                or any(i.get("raw") != row or not _sdk_row_has_durable_disposition(i)
-                       for i, row in zip(items, scan.records, strict=False))):
+        items = [
+            i for i in result.observations if i.get("capability") == cap
+        ]
+        if (
+            state.before_lt is not None
+            or scan.reason != "end_of_history"
+            or scan.next_before_lt is not None
+            or len(items) != len(scan.records)
+            or any(
+                i.get("raw") != row
+                or not _sdk_row_has_durable_disposition(i)
+                for i, row in zip(items, scan.records, strict=False)
+            )
+        ):
             return False
     for asset, evidence in windows.items():
         cap = "native" if asset == "native" else "jetton"
         scope, state = scopes[cap], progress[cap]
-        if (evidence["capability"] != cap or evidence["provider"] != scope.provider
-                or evidence["window_start"] != state.window_start
-                or evidence["window_end"] != state.window_end
-                or (cap == "native" and evidence["account"] != scope.wallet)):
+        if (
+            evidence["capability"] != cap
+            or evidence["provider"] != scope.provider
+            or evidence["window_start"] != state.window_start
+            or evidence["window_end"] != state.window_end
+            or (cap == "native" and evidence["account"] != scope.wallet)
+        ):
             return False
         if attested:
             if asset == "USDT" and zero is not None:
-                if evidence["account"] != zero["account"] or evidence["matched"] or evidence["unresolved"]:
+                if (
+                    evidence["account"] != zero["account"]
+                    or evidence["matched"]
+                    or evidence["unresolved"]
+                ):
                     return False
-            elif "provider_attested_anchor" not in evidence or "zero_operation_evidence" in evidence:
+            elif (
+                "provider_attested_anchor" not in evidence
+                or "zero_operation_evidence" in evidence
+            ):
                 return False
             outcome = evidence.get("accounting")
-            if (not outcome or "accounting_error" in evidence
-                    or tuple(outcome["accounted"]) != tuple(evidence["matched"])):
+            if (
+                not outcome
+                or "accounting_error" in evidence
+                or tuple(outcome["accounted"])
+                != tuple(evidence["matched"])
+            ):
                 return False
         else:
             outcome = _sdk_window_accounting_diagnostic(
-                provider=scope.provider, capability=cap, account=evidence["account"],
-                matched=evidence["matched"], unresolved=evidence["unresolved"],
-                observations=result.observations)
+                provider=scope.provider,
+                capability=cap,
+                account=evidence["account"],
+                matched=evidence["matched"],
+                unresolved=evidence["unresolved"],
+                observations=result.observations,
+            )
             evidence["accounting"] = outcome
         if outcome["unresolved"]:
             return False
     # Both CAS updates and the existing diagnostic share the caller's audit
     # transaction. A second-scope conflict rolls back the first as well.
     if runtime:
-        candidates = {cap: progress[cap].complete_window(
-            scope, slot=slot, next_window_end=max(progress[cap].window_end + PERIOD_SEC, slot - PHASE_RESERVE_SEC),
-        ) for cap, scope in scopes.items()}
+        candidates = {
+            cap: progress[cap].complete_window(
+                scope,
+                slot=slot,
+                next_window_end=max(
+                    progress[cap].window_end + PERIOD_SEC,
+                    slot - PHASE_RESERVE_SEC,
+                ),
+            )
+            for cap, scope in scopes.items()
+        }
         save_completion = maintenance.stage_provider_window_completion
     else:
-        candidates = {cap: progress[cap].complete_isolated_window(scope, slot=slot)
-                      for cap, scope in scopes.items()}
+        candidates = {
+            cap: progress[cap].complete_isolated_window(
+                scope, slot=slot
+            )
+            for cap, scope in scopes.items()
+        }
         save_completion = maintenance.stage_isolated_provider_completion
     transitions = {}
     for cap, scope in scopes.items():
         old, candidate = progress[cap], candidates[cap]
         if not await save_completion(
-                db, scope, expected=old.encode(scope), progress=candidate, slot=slot):
-            raise RuntimeError("provider coverage CAS conflict" if runtime else "isolated coverage CAS conflict")
+            db,
+            scope,
+            expected=old.encode(scope),
+            progress=candidate,
+            slot=slot,
+        ):
+            raise RuntimeError(
+                "provider coverage CAS conflict"
+                if runtime
+                else "isolated coverage CAS conflict"
+            )
         transitions[cap] = {
-            "kind": ("provider_attested_window_complete" if runtime else
-                     "isolated_attested_window_complete" if attested else "isolated_fixture_window_complete"),
+            "kind": (
+                "provider_attested_window_complete"
+                if runtime
+                else "isolated_attested_window_complete"
+                if attested
+                else "isolated_fixture_window_complete"
+            ),
             "from_revision": old.revision,
-            "to_revision": candidate.revision, "covered_until": candidate.covered_until,
-            "last_completed_slot": candidate.last_completed_slot, "coverage_proven": runtime,
+            "to_revision": candidate.revision,
+            "covered_until": candidate.covered_until,
+            "last_completed_slot": candidate.last_completed_slot,
+            "coverage_proven": runtime,
         }
     result.progress_transitions.update(transitions)
     return True
 
 
-async def _stage_sdk_qualification_progress(db: AsyncSession, result, scopes, progress, *, runtime: bool = False) -> None:
+async def _stage_sdk_qualification_progress(
+    db: AsyncSession, result, scopes, progress, *, runtime: bool = False
+) -> None:
     """Stage both scoped transitions together with existing diagnostics.
 
     A CAS conflict aborts its transaction; neither provider's uncovered range
     can be silently replaced or marked covered. The caller commits or rolls
     back both progress and diagnostics; no new settlement is performed.
     """
-    if runtime and any(scan.reason in {"page_budget", "boundary_saturated"} for scan in result.scans.values()):
+    if runtime and any(
+        scan.reason in {"page_budget", "boundary_saturated"}
+        for scan in result.scans.values()
+    ):
         from app.services import (
             scheduler_maintenance_service as maintenance,
         )
-        narrower = {cap: progress[cap].narrow_uncovered_window(scope) for cap, scope in scopes.items()}
-        if all(candidate is not None for candidate in narrower.values()):
+
+        narrower = {
+            cap: progress[cap].narrow_uncovered_window(scope)
+            for cap, scope in scopes.items()
+        }
+        if all(
+            candidate is not None for candidate in narrower.values()
+        ):
             for cap, scope in scopes.items():
                 old, candidate = progress[cap], narrower[cap]
                 if not await maintenance.stage_narrow_provider_window(
-                    db, scope, expected=old.encode(scope), progress=candidate,
+                    db,
+                    scope,
+                    expected=old.encode(scope),
+                    progress=candidate,
                 ):
-                    raise RuntimeError("narrowed provider window CAS conflict")
-            result.progress_transitions.update({cap: {
-                "kind": "narrow_uncovered_window", "window_end": candidate.window_end,
-                "coverage_proven": False,
-            } for cap, candidate in narrower.items()})
+                    raise RuntimeError(
+                        "narrowed provider window CAS conflict"
+                    )
+            result.progress_transitions.update(
+                {
+                    cap: {
+                        "kind": "narrow_uncovered_window",
+                        "window_end": candidate.window_end,
+                        "coverage_proven": False,
+                    }
+                    for cap, candidate in narrower.items()
+                }
+            )
             return
     for cap, scope in scopes.items():
         old = progress[cap]
-        candidate = _sdk_accounted_continuation(result, scope, old, runtime=runtime)
+        candidate = _sdk_accounted_continuation(
+            result, scope, old, runtime=runtime
+        )
         if candidate is None:
             continue
-        if not await _stage_sdk_accounted_continuation(db, result, scope, old, runtime=runtime):
-            raise RuntimeError("accounted provider progress CAS conflict")
+        if not await _stage_sdk_accounted_continuation(
+            db, result, scope, old, runtime=runtime
+        ):
+            raise RuntimeError(
+                "accounted provider progress CAS conflict"
+            )
         result.progress_transitions[cap] = {
-            "from_revision": old.revision, "to_revision": candidate.revision,
+            "from_revision": old.revision,
+            "to_revision": candidate.revision,
             "before_lt": candidate.before_lt,
-            "kind": "replay_uncovered" if candidate.before_lt is None else "accounted_cursor",
+            "kind": "replay_uncovered"
+            if candidate.before_lt is None
+            else "accounted_cursor",
             "coverage_proven": False,
         }
 
 
-async def _stage_sdk_accounted_continuation(db: AsyncSession, result, scope, progress, *, runtime: bool = False) -> bool:
+async def _stage_sdk_accounted_continuation(
+    db: AsyncSession, result, scope, progress, *, runtime: bool = False
+) -> bool:
     """Qualification CAS; caller owns commit/rollback, no money mutation."""
     from app.services import (
         scheduler_maintenance_service as maintenance,
     )
-    candidate = _sdk_accounted_continuation(result, scope, progress, runtime=runtime)
+
+    candidate = _sdk_accounted_continuation(
+        result, scope, progress, runtime=runtime
+    )
     if candidate is None:
         return False
     return await maintenance.stage_provider_continuation(
-        db, scope, expected=progress.encode(scope), progress=candidate)
+        db, scope, expected=progress.encode(scope), progress=candidate
+    )
 
-def _sdk_verified_incoming(item: dict, *, legacy_reference: TonAPIEvent) -> IncomingTx:
+
+def _sdk_verified_incoming(
+    item: dict, *, legacy_reference: TonAPIEvent
+) -> IncomingTx:
     """Qualification bridge to the existing DTO with an independently resolved
     legacy reference. Neither an absent historical key nor a trace path
     authorizes choosing a new settlement identity. Different transaction
@@ -2403,68 +3155,125 @@ def _sdk_verified_incoming(item: dict, *, legacy_reference: TonAPIEvent) -> Inco
     )
 
     obs = item.get("observation")
-    if item.get("block_membership") is not True or not isinstance(obs, (NativeObservation, TransferObservation)):
+    if item.get("block_membership") is not True or not isinstance(
+        obs, (NativeObservation, TransferObservation)
+    ):
         raise ValueError("SDK observation has no positive membership")
     legacy_identity = hash_bytes(legacy_reference.tx_hash)
-    operation_utime = item.get("receiver_utime", obs.utime) if isinstance(obs, TransferObservation) else obs.utime
-    if (canonicalize_ton_address(legacy_reference.from_address) != obs.source
-            or canonicalize_ton_address(legacy_reference.to_address) != obs.destination
-            or type(legacy_reference.utime) is not int or legacy_reference.utime != operation_utime):
+    operation_utime = (
+        item.get("receiver_utime", obs.utime)
+        if isinstance(obs, TransferObservation)
+        else obs.utime
+    )
+    if (
+        canonicalize_ton_address(legacy_reference.from_address)
+        != obs.source
+        or canonicalize_ton_address(legacy_reference.to_address)
+        != obs.destination
+        or type(legacy_reference.utime) is not int
+        or legacy_reference.utime != operation_utime
+    ):
         raise ValueError("SDK/legacy identity conflict")
     proof = item.get("path_finality")
     hashes = {obs.hash_binary.hex()}
     if isinstance(obs, TransferObservation):
-        path, payload = item.get("jetton_path"), item.get("jetton_payload")
+        path, payload = (
+            item.get("jetton_path"),
+            item.get("jetton_payload"),
+        )
         if not isinstance(path, dict) or not isinstance(payload, dict):
             raise ValueError("missing Jetton path or TL-B evidence")
         sender = hash_bytes(path.get("sender_tx"))
         receiver = hash_bytes(path.get("receiver_tx"))
-        notice = (hash_bytes(path["notification_tx"])
-                  if path.get("notification_tx") is not None else None)
-        if (sender == receiver or notice in {sender, receiver}
-                or hash_bytes(path.get("source_transaction")) != obs.hash_binary
-                or obs.hash_binary not in {sender, receiver, notice}
-                or path.get("internal_body_agreement") is not True
-                or (notice is not None and path.get("notification_body_agreement") is not True)):
+        notice = (
+            hash_bytes(path["notification_tx"])
+            if path.get("notification_tx") is not None
+            else None
+        )
+        if (
+            sender == receiver
+            or notice in {sender, receiver}
+            or hash_bytes(path.get("source_transaction"))
+            != obs.hash_binary
+            or obs.hash_binary not in {sender, receiver, notice}
+            or path.get("internal_body_agreement") is not True
+            or (
+                notice is not None
+                and path.get("notification_body_agreement") is not True
+            )
+        ):
             raise ValueError("SDK Jetton path identity conflict")
         # Only the previously qualified TON Center sender -> legacy receiver
         # equivalence is allowed across distinct transaction hashes.
         # Do not infer a new key from the path or rekey existing records.
-        if (legacy_identity != obs.hash_binary
-                and not (obs.provider == "toncenter"
-                         and obs.hash_binary == sender and legacy_identity == receiver)):
+        if legacy_identity != obs.hash_binary and not (
+            obs.provider == "toncenter"
+            and obs.hash_binary == sender
+            and legacy_identity == receiver
+        ):
             raise ValueError("SDK/legacy identity conflict")
         hashes.update((sender.hex(), receiver.hex()))
         if notice is not None:
             hashes.add(notice.hex())
-        if (item.get("asset") not in {"EFHC", "USDT"} or payload.get("atomic") != obs.atomic
-                or payload.get("sender") != obs.source or payload.get("payload_kind") not in {"text", "empty"}
-                or legacy_reference.asset != "JETTON"
-                or canonicalize_ton_address(legacy_reference.jetton_master) != obs.master
-                or legacy_reference.amount != Decimal(0)
-                or legacy_reference.amount_asset != Decimal(obs.atomic)):
+        if (
+            item.get("asset") not in {"EFHC", "USDT"}
+            or payload.get("atomic") != obs.atomic
+            or payload.get("sender") != obs.source
+            or payload.get("payload_kind") not in {"text", "empty"}
+            or legacy_reference.asset != "JETTON"
+            or canonicalize_ton_address(legacy_reference.jetton_master)
+            != obs.master
+            or legacy_reference.amount != Decimal(0)
+            or legacy_reference.amount_asset != Decimal(obs.atomic)
+        ):
             raise ValueError("SDK/legacy Jetton transport conflict")
         memo = payload.get("memo")
-        if (payload["payload_kind"] == "empty" and memo is not None
-                or payload["payload_kind"] == "text" and not isinstance(memo, str)):
+        if (
+            payload["payload_kind"] == "empty"
+            and memo is not None
+            or payload["payload_kind"] == "text"
+            and not isinstance(memo, str)
+        ):
             raise ValueError("unknown Jetton MEMO")
-        tx = IncomingTx(legacy_reference.tx_hash, obs.source, obs.destination, Decimal(0),
-                        memo if memo is not None else "", operation_utime, "JETTON", obs.master,
-                        Decimal(obs.atomic))
+        tx = IncomingTx(
+            legacy_reference.tx_hash,
+            obs.source,
+            obs.destination,
+            Decimal(0),
+            memo if memo is not None else "",
+            operation_utime,
+            "JETTON",
+            obs.master,
+            Decimal(obs.atomic),
+        )
     else:
         if legacy_identity != obs.hash_binary:
             raise ValueError("SDK/legacy identity conflict")
         memo = item.get("memo")
-        amount = external_amount_from_display("TON", Decimal(obs.atomic).scaleb(-9))
-        if (item.get("native_payload_class") != "text_comment_candidate"
-                or not isinstance(memo, str) or legacy_reference.asset != "TON"
-                or legacy_reference.amount != amount.display):
+        amount = external_amount_from_display(
+            "TON", Decimal(obs.atomic).scaleb(-9)
+        )
+        if (
+            item.get("native_payload_class") != "text_comment_candidate"
+            or not isinstance(memo, str)
+            or legacy_reference.asset != "TON"
+            or legacy_reference.amount != amount.display
+        ):
             raise ValueError("SDK/legacy native transport conflict")
-        tx = IncomingTx(legacy_reference.tx_hash, obs.source, obs.destination,
-                        amount.display, memo, obs.utime)
-    if (not isinstance(proof, dict) or set(proof) != hashes
-            or any(type(v) is not int or v <= 0 for v in proof.values())
-            or tx.memo != legacy_reference.memo):
+        tx = IncomingTx(
+            legacy_reference.tx_hash,
+            obs.source,
+            obs.destination,
+            amount.display,
+            memo,
+            obs.utime,
+        )
+    if (
+        not isinstance(proof, dict)
+        or set(proof) != hashes
+        or any(type(v) is not int or v <= 0 for v in proof.values())
+        or tx.memo != legacy_reference.memo
+    ):
         raise ValueError("SDK/legacy finality or MEMO conflict")
     return tx
 
@@ -2473,7 +3282,9 @@ class SDKSettlementIdentityConflict(ValueError):
     """A conflicting stored settlement identity must remain unresolved."""
 
 
-async def _process_sdk_qualification_tx(db: AsyncSession, item: dict, *, legacy_reference: TonAPIEvent) -> str:
+async def _process_sdk_qualification_tx(
+    db: AsyncSession, item: dict, *, legacy_reference: TonAPIEvent
+) -> str:
     """Use the canonical Watcher behind the shared SDK settlement lock.
 
     Serialize the proven binary receiver/native identity across candidates, re-read
@@ -2493,26 +3304,42 @@ async def _process_sdk_qualification_tx(db: AsyncSession, item: dict, *, legacy_
     # not a provider-specific sender hash or the textual encoding of a hash.
     # Keep the exact legacy settlement key for the sole financial writer.
     path = item.get("jetton_path") if tx.asset == "JETTON" else None
-    identity = hash_bytes(path["receiver_tx"] if path is not None else tx.tx_hash)
+    identity = hash_bytes(
+        path["receiver_tx"] if path is not None else tx.tx_hash
+    )
     digest = sha256(b"efhc.ton.watcher.settlement:" + identity).digest()
-    keys = (int.from_bytes(digest[:4], "big", signed=True),
-            int.from_bytes(digest[4:8], "big", signed=True))
+    keys = (
+        int.from_bytes(digest[:4], "big", signed=True),
+        int.from_bytes(digest[4:8], "big", signed=True),
+    )
     await crud.lock_sdk_watcher_transaction(db, keys)
-    aliases = historical_hash_candidates(tx.tx_hash, item.get("jetton_path"))
+    aliases = historical_hash_candidates(
+        tx.tx_hash, item.get("jetton_path")
+    )
     found = await crud.read_historical_ton_hashes(db, sorted(aliases))
     historical = {str(row[1]) for row in found.fetchall()}
     if historical:
-        if len(historical) != 1 or any(hash_bytes(key) != hash_bytes(tx.tx_hash) for key in historical):
-            raise SDKSettlementIdentityConflict("ambiguous historical settlement key")
+        if len(historical) != 1 or any(
+            hash_bytes(key) != hash_bytes(tx.tx_hash)
+            for key in historical
+        ):
+            raise SDKSettlementIdentityConflict(
+                "ambiguous historical settlement key"
+            )
         # Reuse the exact historical encoding for the same binary identity.
         # Do not rewrite the persisted key or adopt a different path transaction.
         tx.tx_hash = next(iter(historical))
     return await process_incoming_tx(db, tx)
 
 
-async def settle_sdk_verified_observations(result, *, references, session_factory,
-                                           require_resolved: bool = False,
-                                           observations: list[dict[str, Any]] | None = None) -> dict[str, int]:
+async def settle_sdk_verified_observations(
+    result,
+    *,
+    references,
+    session_factory,
+    require_resolved: bool = False,
+    observations: list[dict[str, Any]] | None = None,
+) -> dict[str, int]:
     """Execute independently matched SDK observations using the sole Watcher.
 
     The explicit qualification caller owns database isolation and supplies
@@ -2529,14 +3356,23 @@ async def settle_sdk_verified_observations(result, *, references, session_factor
         indexed.setdefault(identity, []).append(reference)
 
     stats: dict[str, int] = {}
-    for item in result.observations if observations is None else observations:
+    for item in (
+        result.observations if observations is None else observations
+    ):
         obs = item.get("observation")
-        if (obs is None or obs.provider != result.provider
-                or item.get("block_membership") is not True
-                or item.get("nondeposit_class") is not None
-                or item.get("transfer_direction") in {"outgoing", "self_transfer"}):
+        if (
+            obs is None
+            or obs.provider != result.provider
+            or item.get("block_membership") is not True
+            or item.get("nondeposit_class") is not None
+            or item.get("transfer_direction")
+            in {"outgoing", "self_transfer"}
+        ):
             continue
-        if require_resolved and item.get("reference_resolution") != "resolved":
+        if (
+            require_resolved
+            and item.get("reference_resolution") != "resolved"
+        ):
             stats["unresolved"] = stats.get("unresolved", 0) + 1
             continue
         keys = {obs.hash_binary}
@@ -2551,8 +3387,15 @@ async def settle_sdk_verified_observations(result, *, references, session_factor
         for key in keys:
             for reference in indexed.get(key, []):
                 try:
-                    _sdk_verified_incoming(item, legacy_reference=reference)
-                except (ValueError, TypeError, KeyError, AttributeError):
+                    _sdk_verified_incoming(
+                        item, legacy_reference=reference
+                    )
+                except (
+                    ValueError,
+                    TypeError,
+                    KeyError,
+                    AttributeError,
+                ):
                     continue
                 compatible.append(reference)
         if len(compatible) != 1:
@@ -2561,7 +3404,9 @@ async def settle_sdk_verified_observations(result, *, references, session_factor
         async with session_factory() as db:
             try:
                 outcome = await _process_sdk_qualification_tx(
-                    db, item, legacy_reference=compatible[0],
+                    db,
+                    item,
+                    legacy_reference=compatible[0],
                 )
                 await db.commit()
             except SDKSettlementIdentityConflict:
