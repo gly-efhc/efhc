@@ -569,6 +569,8 @@
   "tasks.ad_verification_pending": "Je hebt de advertentie helemaal bekeken. De controle gaat op de achtergrond verder.",
   "tasks.claim": "Innen",
   "tasks.claim_ok": "Taakbonus bijgeschreven",
+  "tasks.telegram_completed": "Taak voltooid",
+  "tasks.telegram_identity_required": "Koppel je Telegram-account om de taak te voltooien.",
   "tasks.come_tomorrow": "Kom morgen terug",
   "tasks.empty_title": "Geen taken beschikbaar",
   "tasks.error_title": "Taken laden lukt momenteel niet",

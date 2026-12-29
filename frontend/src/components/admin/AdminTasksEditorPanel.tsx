@@ -8,6 +8,8 @@ import { ADMIN_ADS_PROVIDERS_PATH } from "../../lib/api/generated/adminSeams";
 import { fromScaledBigint, toScaledBigintDown } from "../../lib/format";
 import {
   TASK_TEMPLATES,
+  TASK_AUDIENCE_LANGUAGES,
+  telegramTaskAudience,
   adminTaskTemplateForRecord,
   taskTemplateForRecord,
   taskTemplateTarget,
@@ -17,6 +19,7 @@ import {
 import { useAdminLinkedTransport } from "../../queries/useAdminLinkedTransport";
 import type { DbId } from "../../types/db-id";
 import { Button } from "../ui/Button";
+import { Modal } from "../ui/Modal";
 
 export type AdminTaskEditorItem = {
   id: DbId;
@@ -76,7 +79,7 @@ type FormState = {
   bonusEfhc: string;
   totalLimit: string;
   targetUrl: string;
-  audienceLanguage: string;
+  audienceLanguages: string[] | null;
   adPrimaryProvider: string;
   adDailyLimit: string;
   legacyTitle: string;
@@ -90,7 +93,7 @@ const EMPTY_FORM: FormState = {
   bonusEfhc: "0.01000000",
   totalLimit: "",
   targetUrl: "",
-  audienceLanguage: "",
+  audienceLanguages: [],
   adPrimaryProvider: "",
   adDailyLimit: "10",
   legacyTitle: "",
@@ -182,7 +185,7 @@ function formFromTask(task: AdminTaskEditorItem): FormState {
     bonusEfhc: task.bonus_efhc,
     totalLimit: task.total_limit == null ? "" : String(task.total_limit),
     targetUrl: taskTemplateTarget(task.meta),
-    audienceLanguage: String(task.meta?.audience_language || ""),
+    audienceLanguages: telegramTaskAudience(task.meta),
     adPrimaryProvider: String(ads.primary_provider || ""),
     adDailyLimit: String(ads.daily_limit ?? 10),
     legacyTitle: task.title || "",
@@ -206,6 +209,54 @@ function taskProviderOptions(providers: ProviderRow[]) {
       disabled: !connected,
     };
   });
+}
+
+function AdminTaskAudiencePicker(props: { value: string[] | null; onChange: (value: string[]) => void }) {
+  const [open, setOpen] = useState(false);
+  const [draft, setDraft] = useState<string[] | null>(null);
+  const summary = props.value === null ? "Выберите языки" : props.value.length === 0 ? "Все языки"
+    : props.value.length === 1 ? (TASK_AUDIENCE_LANGUAGES.find(([code]) => code === props.value?.[0])?.[1] || "")
+    : `Выбрано: ${props.value.length} из ${TASK_AUDIENCE_LANGUAGES.length}`;
+  function choose(code: string) {
+    setDraft(current => {
+      const selected = current || [];
+      const next = selected.includes(code) ? selected.filter(item => item !== code) : [...selected, code];
+      // Empty means all only when 'Все языки' is chosen explicitly.
+      return next.length === 0 ? selected : TASK_AUDIENCE_LANGUAGES.map(([lang]) => lang).filter(lang => next.includes(lang));
+    });
+  }
+  return (
+    <>
+      <button type="button" className={`efhc-admin-themed-select-trigger ${fieldClass()}`}
+        aria-label="Языки аудитории" aria-haspopup="dialog" aria-expanded={open}
+        onClick={() => { setDraft(props.value === null ? null : [...props.value]); setOpen(true); }}>
+        <span className="efhc-admin-themed-select-label">{summary}</span>
+        <span aria-hidden="true" className="efhc-admin-themed-select-chevron">⌄</span>
+      </button>
+      <Modal open={open} onClose={() => setOpen(false)} title="Языки аудитории" surface="admin-select">
+        <div className="efhc-admin-themed-select-options" data-admin-primitive="modal" data-admin-select-blur="true" data-admin-task-audience>
+          <button type="button" className="efhc-admin-themed-select-option" aria-pressed={draft?.length === 0}
+            onClick={() => setDraft([])}>
+            <span>Все языки</span><span aria-hidden="true" className="efhc-admin-themed-select-mark">{draft?.length === 0 ? "✓" : "○"}</span>
+          </button>
+          <div role="group" aria-label="Выберите один или несколько языков"
+            className="grid grid-cols-2 gap-1">
+            {TASK_AUDIENCE_LANGUAGES.map(([code, label]) => {
+              const selected = draft?.includes(code) === true;
+              return <button type="button" key={code} className="efhc-admin-themed-select-option"
+                aria-pressed={selected} aria-disabled={selected && draft?.length === 1}
+                onClick={() => choose(code)}>
+                <span>{label}</span><span aria-hidden="true" className="efhc-admin-themed-select-mark">{selected ? "✓" : "○"}</span>
+              </button>;
+            })}
+          </div>
+          <Button disabled={draft === null} onClick={() => {
+            if (draft !== null) { props.onChange(draft); setOpen(false); }
+          }}>Готово</Button>
+        </div>
+      </Modal>
+    </>
+  );
 }
 
 export function AdminTasksEditorPanel(props: Props) {
@@ -281,7 +332,8 @@ export function AdminTasksEditorPanel(props: Props) {
         throw new Error("Для Telegram укажите t.me ссылку, @username или числовой chat ID, доступный боту.");
       }
       meta.channels = [chat];
-      if (form.audienceLanguage === "ru") meta.audience_language = "ru";
+      if (form.audienceLanguages === null) throw new Error("Выберите языки аудитории.");
+      meta.audience_languages = [...form.audienceLanguages];
       meta.automatic = { target_url: target, platform: "telegram" };
       return meta;
     }
@@ -350,7 +402,9 @@ export function AdminTasksEditorPanel(props: Props) {
     }
     const changedConfig = selectedTemplate.advertising
       ? (["adPrimaryProvider", "adDailyLimit"] as const).some(key => form[key] !== original[key])
-      : form.targetUrl !== original.targetUrl || form.audienceLanguage !== original.audienceLanguage;
+      : form.targetUrl !== original.targetUrl ||
+        JSON.stringify(form.audienceLanguages) !== JSON.stringify(original.audienceLanguages) ||
+        (selectedTemplate.id === "telegram_join" && Boolean(form.targetUrl.trim()) && !Array.isArray(task.meta?.audience_languages));
     if (changedConfig) {
       const configured = buildTemplateMeta(selectedTemplate);
       const existing = task.meta || {};
@@ -363,8 +417,8 @@ export function AdminTasksEditorPanel(props: Props) {
         if (Array.isArray(configured.channels)) {
           const additional = Array.isArray(existing.channels) ? existing.channels.slice(1) : [];
           meta.channels = [...configured.channels, ...additional];
-          if (configured.audience_language === "ru") meta.audience_language = "ru";
-          else delete meta.audience_language;
+          meta.audience_languages = configured.audience_languages;
+          delete meta.audience_language;
         }
       }
       // No unrelated metadata migration, title/description rewrite, proof change or activation.
@@ -460,13 +514,10 @@ export function AdminTasksEditorPanel(props: Props) {
                 <input className={fieldClass()} value={form.targetUrl} onChange={(event) => update("targetUrl", event.target.value)} placeholder={selectedTemplate.targetPlaceholder || ""} />
               </label>
               {selectedTemplate.id === "telegram_join" ? (
-                <label className="grid min-w-0 gap-1">
-                  <span>Язык приложения</span>
-                  <AdminThemedSelect aria-label="Язык приложения" blurBackdrop className={fieldClass()} value={form.audienceLanguage} onChange={(event) => update("audienceLanguage", event.target.value)}>
-                    <option value="">Все языки</option>
-                    <option value="ru">Русский</option>
-                  </AdminThemedSelect>
-                </label>
+                <div className="grid min-w-0 gap-1">
+                  <span>Языки аудитории</span>
+                  <AdminTaskAudiencePicker value={form.audienceLanguages} onChange={(value) => update("audienceLanguages", value)} />
+                </div>
               ) : null}
               <label className="grid min-w-0 gap-1">
                 <span>Общий лимит</span>

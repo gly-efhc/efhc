@@ -59,6 +59,7 @@ from app.models.tasks_models import (
     UserTaskStatus,
 )
 from sqlalchemy import Select, and_, delete, func, select, text, update
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
@@ -845,12 +846,29 @@ async def read_user_task_rows(
             Task.active.is_(True),
             sa.or_(
                 Task.type != "join_channel",
-                Task.meta["audience_language"].as_string().is_(None),
                 sa.and_(
-                    Task.meta["audience_language"].as_string() == "ru",
-                    sa.exists().where(
-                        UserNotificationPreference.global_id == int(global_id),
-                        UserNotificationPreference.language == "ru",
+                    sa.func.coalesce(sa.cast(Task.meta, JSONB).op("?")("audience_languages"), sa.false()).is_(False),
+                    Task.meta["audience_language"].as_string().is_(None),
+                ),
+                sa.and_(
+                    Task.meta["audience_language"].as_string().is_(None),
+                    sa.cast(Task.meta["audience_languages"], JSONB) == func.jsonb_build_array(),
+                ),
+                sa.exists().where(
+                    UserNotificationPreference.global_id == int(global_id),
+                    sa.or_(
+                        sa.and_(
+                            sa.func.coalesce(sa.cast(Task.meta, JSONB).op("?")("audience_languages"), sa.false()).is_(False),
+                            UserNotificationPreference.language == Task.meta["audience_language"].as_string(),
+                        ),
+                        sa.and_(
+                            Task.meta["audience_language"].as_string().is_(None),
+                            UserNotificationPreference.language.is_not(None),
+                            func.jsonb_typeof(sa.cast(Task.meta["audience_languages"], JSONB)) == "array",
+                            sa.cast(Task.meta["audience_languages"], JSONB).contains(
+                                func.jsonb_build_array(UserNotificationPreference.language),
+                            ),
+                        ),
                     ),
                 ),
             ),

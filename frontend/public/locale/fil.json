@@ -570,6 +570,8 @@
   "tasks.ad_verification_pending": "Tapos na ang panonood. Patuloy na sinusuri sa background ang event ng ad.",
   "tasks.claim": "Kunin",
   "tasks.claim_ok": "Natanggap ang bonus sa gawain",
+  "tasks.telegram_completed": "Natapos ang gawain",
+  "tasks.telegram_identity_required": "I-link ang iyong Telegram account upang makumpleto ang gawain.",
   "tasks.come_tomorrow": "Bumalik bukas",
   "tasks.empty_title": "Wala pang gawain",
   "tasks.error_title": "Hindi ma-load ang mga gawain",

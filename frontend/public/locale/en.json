@@ -570,6 +570,8 @@
   "tasks.ad_verification_pending": "The ad was completed. Verification is continuing in the background.",
   "tasks.claim": "Claim",
   "tasks.claim_ok": "Task bonus credited",
+  "tasks.telegram_completed": "Task completed",
+  "tasks.telegram_identity_required": "Link your Telegram account to complete the task.",
   "tasks.come_tomorrow": "Come back tomorrow",
   "tasks.empty_title": "No tasks available",
   "tasks.error_title": "Could not load tasks right now",

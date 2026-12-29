@@ -570,6 +570,8 @@
   "tasks.ad_verification_pending": "विज्ञापन पूरा हो गया। सत्यापन पृष्ठभूमि में जारी है।",
   "tasks.claim": "प्राप्त करें",
   "tasks.claim_ok": "टास्क बोनस मिला",
+  "tasks.telegram_completed": "कार्य पूरा हुआ",
+  "tasks.telegram_identity_required": "कार्य पूरा करने के लिए अपना Telegram खाता लिंक करें।",
   "tasks.come_tomorrow": "कल फिर आएँ",
   "tasks.empty_title": "अभी कोई कार्य उपलब्ध नहीं",
   "tasks.error_title": "कार्य लोड नहीं हो सके",

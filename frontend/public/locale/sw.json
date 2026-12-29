@@ -570,6 +570,8 @@
   "tasks.ad_verification_pending": "Tangazo limekamilika. Uthibitishaji unaendelea chinichini.",
   "tasks.claim": "Dai",
   "tasks.claim_ok": "Bonasi ya jukumu imepokelewa",
+  "tasks.telegram_completed": "Jukumu limekamilika",
+  "tasks.telegram_identity_required": "Unganisha akaunti yako ya Telegram ili kukamilisha jukumu.",
   "tasks.come_tomorrow": "Rudi kesho",
   "tasks.empty_title": "Hakuna majukumu kwa sasa",
   "tasks.error_title": "Imeshindwa kupakia majukumu",

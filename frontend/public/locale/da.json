@@ -570,6 +570,8 @@
   "tasks.ad_verification_pending": "Annoncen er gennemført. Verifikationen fortsætter i baggrunden.",
   "tasks.claim": "Hent",
   "tasks.claim_ok": "Opgavebonus modtaget",
+  "tasks.telegram_completed": "Opgaven er fuldført",
+  "tasks.telegram_identity_required": "Tilknyt din Telegram-konto for at fuldføre opgaven.",
   "tasks.come_tomorrow": "Kom igen i morgen",
   "tasks.empty_title": "Ingen opgaver endnu",
   "tasks.error_title": "Opgaver kunne ikke indlæses",

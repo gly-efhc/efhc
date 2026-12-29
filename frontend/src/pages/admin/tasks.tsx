@@ -19,6 +19,7 @@ import {
   adminTaskTemplateForRecord,
   taskTemplateIdFromMeta,
   taskTemplateTarget,
+  telegramTaskAudience,
 } from "../../lib/tasks/templates";
 import {
   adminPath,
@@ -207,7 +208,7 @@ export default function AdminTasksPage() {
       if (next) {
         const template = taskTemplateForRecord(task.kind, task.meta);
         if (template) {
-          const verifiedTelegram = template.id === "telegram_join" && task.meta?.audience_language === "ru";
+          const verifiedTelegram = template.id === "telegram_join" && telegramTaskAudience(task.meta) !== null;
           if (!template.advertising && !verifiedTelegram) {
             throw new Error("Включить задание пока нельзя: текущий сервер не публикует маршрут завершения и проверки для этого шаблона.");
           }

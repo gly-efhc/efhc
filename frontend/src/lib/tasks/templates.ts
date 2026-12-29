@@ -162,8 +162,35 @@ export function publicTaskTemplate(item: {
   return matches ? template : null;
 }
 
+// Same 22 server-owned notification languages; pt is Portugal, pt-BR is Brazil.
+export const TASK_AUDIENCE_LANGUAGES = [
+  ["en", "Английский"], ["da", "Датский"], ["nl", "Нидерландский"],
+  ["fil", "Филиппинский"], ["fr", "Французский"], ["de", "Немецкий"],
+  ["hi", "Хинди"], ["id", "Индонезийский"], ["it", "Итальянский"],
+  ["ja", "Японский"], ["ko", "Корейский"], ["ms", "Малайский"],
+  ["pl", "Польский"], ["pt", "Португальский (Португалия)"],
+  ["pt-BR", "Португальский (Бразилия)"], ["ru", "Русский"],
+  ["es", "Испанский"], ["sw", "Суахили"], ["th", "Тайский"],
+  ["tr", "Турецкий"], ["uk", "Украинский"], ["vi", "Вьетнамский"],
+] as const;
+
+export function telegramTaskAudience(meta: Record<string, unknown> | null | undefined): string[] | null {
+  const legacy = meta?.audience_language;
+  const raw = meta && Object.hasOwn(meta, "audience_languages")
+    ? meta.audience_languages
+    : legacy == null ? [] : [legacy];
+  if (meta && Object.hasOwn(meta, "audience_languages") && legacy != null) return null;
+  if (!Array.isArray(raw) || new Set(raw).size !== raw.length ||
+    !raw.every(value => TASK_AUDIENCE_LANGUAGES.some(([code]) => value === code))) return null;
+  return [...raw];
+}
+
+export function taskAudienceLanguage(appLanguage: string, portugueseLocale: string | null): string {
+  return appLanguage === "pt" && portugueseLocale === "pt-BR" ? "pt-BR" : appLanguage;
+}
+
 export function taskVisibleForLanguage(item: { kind?: string | null; meta?: Record<string, unknown> | null }, language: string): boolean {
   if (item.kind !== "join_channel") return true;
-  const audience = item.meta?.audience_language;
-  return audience == null || (audience === "ru" && language === "ru");
+  const audience = telegramTaskAudience(item.meta);
+  return audience !== null && (audience.length === 0 || audience.includes(language));
 }

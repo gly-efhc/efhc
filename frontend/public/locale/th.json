@@ -570,6 +570,8 @@
   "tasks.ad_verification_pending": "รับชมเสร็จแล้ว ระบบยังตรวจสอบเหตุการณ์การแสดงโฆษณาอยู่เบื้องหลัง",
   "tasks.claim": "รับ",
   "tasks.claim_ok": "ได้รับโบนัสภารกิจแล้ว",
+  "tasks.telegram_completed": "ทำภารกิจสำเร็จ",
+  "tasks.telegram_identity_required": "เชื่อมโยงบัญชี Telegram เพื่อทำภารกิจให้สำเร็จ",
   "tasks.come_tomorrow": "กลับมาพรุ่งนี้",
   "tasks.empty_title": "ยังไม่มีภารกิจ",
   "tasks.error_title": "ไม่สามารถโหลดภารกิจได้",

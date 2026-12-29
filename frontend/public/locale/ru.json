@@ -570,6 +570,8 @@
   "tasks.ad_verification_pending": "Просмотр завершён. Проверка рекламного события продолжается в фоне.",
   "tasks.claim": "Забрать",
   "tasks.claim_ok": "Бонус за задание получен",
+  "tasks.telegram_completed": "Задание выполнено",
+  "tasks.telegram_identity_required": "Привяжите аккаунт Telegram, чтобы выполнить задание.",
   "tasks.come_tomorrow": "Приходи завтра",
   "tasks.empty_title": "Задач пока нет",
   "tasks.error_title": "Не удалось загрузить задачи",

@@ -570,6 +570,8 @@
   "tasks.ad_verification_pending": "Перегляд завершено. Перевірка рекламної події триває у фоновому режимі.",
   "tasks.claim": "Отримати",
   "tasks.claim_ok": "Бонус за завдання отримано",
+  "tasks.telegram_completed": "Завдання виконано",
+  "tasks.telegram_identity_required": "Прив’яжіть обліковий запис Telegram, щоб виконати завдання.",
   "tasks.come_tomorrow": "Повертайся завтра",
   "tasks.empty_title": "Задач поки немає",
   "tasks.error_title": "Не вдалося завантажити задачі",

@@ -127,9 +127,3 @@
 }
 
 /* Telegram membership: independent join and claim controls, not a modal. */
-.efhc-tasks-shell[data-tg] .efhc-task-card_bottom[data-task-membership-actions="true"] {
-  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem;
-}
-.efhc-tasks-shell[data-tg] .efhc-task-card_bottom[data-task-membership-actions="true"] > button {
-  min-width:0;width:100%;
-}

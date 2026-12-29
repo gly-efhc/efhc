@@ -570,6 +570,8 @@
   "tasks.ad_verification_pending": "Đã xem xong. Hệ thống vẫn đang xác minh sự kiện quảng cáo ở chế độ nền.",
   "tasks.claim": "Nhận",
   "tasks.claim_ok": "Đã nhận thưởng cho nhiệm vụ",
+  "tasks.telegram_completed": "Đã hoàn thành nhiệm vụ",
+  "tasks.telegram_identity_required": "Liên kết tài khoản Telegram để hoàn thành nhiệm vụ.",
   "tasks.come_tomorrow": "Hãy quay lại vào ngày mai",
   "tasks.empty_title": "Chưa có nhiệm vụ",
   "tasks.error_title": "Không thể tải nhiệm vụ",

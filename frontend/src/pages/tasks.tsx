@@ -1,5 +1,6 @@
 import { LoadingIndicator } from "../components/ui/LoadingIndicator";
 import React, { useContext, useEffect, useMemo, useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 
 import { useAuthOwnerGlobalId } from "../auth/AuthSessionProvider";
 import { LayoutContext } from "../components/Layout";
@@ -12,16 +13,18 @@ import { Modal } from "../components/ui/Modal";
 import { useInterfaceCustomization } from "../hooks/useInterfaceCustomization";
 import { useInterfaceVariantSurface } from "../hooks/useInterfaceVariantSurface";
 import { useT } from "../hooks/useT";
+import { usePortugueseLocale } from "../hooks/usePortugueseLocale";
 import type { SyncSnapshot } from "../hooks/useSnapshot";
 import { AdManager, adManagerErrorCode } from "../lib/ads/AdManager";
 import { readAdDailyLimits, reconcileAdDailyLimits, writeAdDailyLimits, utcAdDay } from "../lib/ads/dailyLimitCache";
 import { adDailyProgress } from "../lib/ads/dailyProgress";
 import { isSystemAdPlacementCode } from "../lib/ads/systemPlacements";
 import { formatD8ToHuman } from "../lib/format";
-import { publicTaskTemplate, taskTemplateTarget, taskVisibleForLanguage } from "../lib/tasks/templates";
+import { publicTaskTemplate, taskTemplateTarget, taskVisibleForLanguage, taskAudienceLanguage } from "../lib/tasks/templates";
 import { newIdempotencyKey } from "../lib/idempotency";
 import { publicApiErrorMessage } from "../lib/publicError";
 import {
+  getTelegramWebApp,
   hapticError,
   hapticMedium,
   hapticSelection,
@@ -36,6 +39,8 @@ import {
   useTasksCatalog,
 } from "../queries/useTasks";
 import type { MyTaskItem, TaskCatalogItem } from "../services/tasks.service";
+import { queryKeys } from "../queries/queryKeys";
+import { membershipTargetUrl, createMembershipReturn } from "../lib/tasks/telegramMembershipReturn";
 
 const READY_AD_STATUSES = new Set(["available", "not_started", "ready"]);
 
@@ -51,13 +56,53 @@ function isCompletedStatus(status: string | null | undefined): boolean {
 export default function TasksPage(props: { snap: SyncSnapshot | null }) {
   const t = useT();
   const globalId = useAuthOwnerGlobalId();
+  const queryClient = useQueryClient();
   const ctx = useContext(LayoutContext);
   const customization = useInterfaceCustomization();
   const tasksSurface = useInterfaceVariantSurface<HTMLElement>("TG");
   const { lang } = ctx;
+  const audienceLanguage = taskAudienceLanguage(lang, usePortugueseLocale());
 
   const [busyCode, setBusyCode] = useState<string | null>(null);
+  const membershipReturn = useRef(createMembershipReturn());
+  const membershipInFlight = useRef<string | null>(null);
+  const currentOwner = useRef(globalId);
+  currentOwner.current = globalId;
+  const completeMembershipReturn = useRef<(taskId: string) => void>(() => {});
+  const [confirmedMembership, setConfirmedMembership] = useState<{ owner: string | null; taskIds: Set<string> }>({
+    owner: null, taskIds: new Set(),
+  });
   const [message, setMessage] = useState<string | null>(null);
+  useEffect(() => {
+    membershipReturn.current.clear();
+    const telegram = getTelegramWebApp();
+    const depart = () => membershipReturn.current.depart();
+    const resume = (telegramActivated = false) => {
+      const foreground = document.visibilityState !== "hidden" && (telegramActivated || telegram?.isActive !== false);
+      const pending = membershipReturn.current.take(currentOwner.current, foreground);
+      if (pending) completeMembershipReturn.current(pending.taskId);
+    };
+    const focus = () => resume();
+    const activate = () => resume(true);
+    const visibility = () => document.visibilityState === "hidden" ? depart() : resume();
+    window.addEventListener("blur", depart);
+    window.addEventListener("focus", focus);
+    document.addEventListener("visibilitychange", visibility);
+    try {
+      telegram?.onEvent?.("deactivated", depart);
+      telegram?.onEvent?.("activated", activate);
+    } catch { /* Browser lifecycle listeners remain available. */ }
+    return () => {
+      membershipReturn.current.clear();
+      window.removeEventListener("blur", depart);
+      window.removeEventListener("focus", focus);
+      document.removeEventListener("visibilitychange", visibility);
+      try {
+        telegram?.offEvent?.("deactivated", depart);
+        telegram?.offEvent?.("activated", activate);
+      } catch { /* optional SDK */ }
+    };
+  }, [globalId]);
   const [adOpen, setAdOpen] = useState(false);
   const [dailyLimits, setDailyLimits] = useState(() => ({
     owner: globalId, day: utcAdDay(), codes: readAdDailyLimits(globalId),
@@ -119,8 +164,11 @@ export default function TasksPage(props: { snap: SyncSnapshot | null }) {
     const progress = isAdTask(item) ? adDailyProgress(state?.progress, utcAdDay()) : null;
     if (dailyLimitedCodes.has(item.code) || progress?.remaining === 0) return false;
     if (isAdTask(item)) return READY_AD_STATUSES.has(String(state?.status || "not_started"));
-    // The target URL is owner-visible only through the Execute button. Opening a
-    // target never fakes completion: reward claim still requires backend can_claim.
+    if (item.kind === "join_channel") {
+      if (confirmedMembership.owner === globalId && confirmedMembership.taskIds.has(item.id)) return false;
+      return state?.can_claim === true || (!isCompletedStatus(state?.status) && state?.status !== "done" && Boolean(targetOf(item)));
+    }
+    // Opening any other target does not fake completion.
     return Boolean(state?.can_claim || targetOf(item));
   };
 
@@ -138,33 +186,85 @@ export default function TasksPage(props: { snap: SyncSnapshot | null }) {
 
   const claim = async (item: TaskCatalogItem): Promise<void> => {
     if (!globalId || customization.mutationBlocked) return;
+    const owner = globalId;
+    const membership = item.kind === "join_channel";
+    const requestKey = `${owner}:${item.id}`;
+    if (membership) {
+      if (membershipInFlight.current !== null ||
+        (confirmedMembership.owner === owner && confirmedMembership.taskIds.has(item.id))) return;
+      membershipInFlight.current = requestKey;
+    }
     hapticMedium(ctx.settings.haptics_enabled);
     setBusyCode(item.code);
     setMessage(null);
+    const markCompleted = () => {
+      queryClient.setQueryData<MyTaskItem[]>(queryKeys.tasks.mine(owner), current => current?.map(row =>
+        row.task_id === item.id ? { ...row, status: "claimed", can_claim: false } : row));
+      setConfirmedMembership(previous => ({
+        owner,
+        taskIds: new Set([...(previous.owner === owner ? previous.taskIds : []), item.id]),
+      }));
+    };
     try {
       const result = await claimMutation.mutateAsync({ taskId: item.id, idempotencyKey: newIdempotencyKey() });
-      const text = t(item.kind === "join_channel" && result.detail === "already_paid" ? "tasks.status_claimed" : "tasks.claim_ok");
+      if (currentOwner.current !== owner) return;
+      if (membership && result.ok) markCompleted();
+      const text = t(membership ? "tasks.telegram_completed" : "tasks.claim_ok");
       hapticSuccess(ctx.settings.haptics_enabled);
       setMessage(text);
-
     } catch (error: unknown) {
+      if (currentOwner.current !== owner) return;
       const payload = (error as { payload?: { error?: string; details?: { reason?: string } } } | null)?.payload;
-      const reason = item.kind === "join_channel" && payload?.error === "task_error" ? payload.details?.reason : null;
+      const reason = membership && payload?.error === "task_error" ? payload.details?.reason : null;
+      if (reason === "telegram_already_completed") {
+        markCompleted();
+        setMessage(t("tasks.telegram_completed"));
+        return;
+      }
       const text = reason === "telegram_membership_required" ? t("tasks.template.telegram_join.title")
+        : reason === "telegram_identity_required" ? t("tasks.telegram_identity_required")
         : reason === "telegram_verification_unavailable" ? t("common.service_temporarily_unavailable")
         : publicApiErrorMessage(error, t);
       if (!text) return;
       hapticError(ctx.settings.haptics_enabled);
       setMessage(text);
     } finally {
-      setBusyCode(null);
+      if (membership && membershipInFlight.current === requestKey) membershipInFlight.current = null;
+      if (currentOwner.current === owner) setBusyCode(null);
     }
+  };
+
+  completeMembershipReturn.current = (taskId) => {
+    const item = catalog.find(candidate => candidate.id === taskId && candidate.kind === "join_channel");
+    if (!item || !publicTaskTemplate(item) || !taskVisibleForLanguage(item, audienceLanguage) ||
+      !canUse(item, statesByTaskId.get(item.id))) return;
+    void claim(item);
   };
 
   const executeTask = async (item: TaskCatalogItem, state: MyTaskItem | undefined): Promise<void> => {
     if (!globalId || customization.mutationBlocked) return;
     if (isAdTask(item)) {
       await watchAd(item);
+      return;
+    }
+    if (item.kind === "join_channel") {
+      if (membershipInFlight.current !== null || !canUse(item, state)) return;
+      const target = membershipTargetUrl(targetOf(item));
+      if (state?.can_claim || !target || membershipReturn.current.matches(globalId, item.id)) {
+        membershipReturn.current.clear();
+        await claim(item);
+        return;
+      }
+      // Preserve the original click gesture. A single foreground return is the
+      // only automatic verification; no timer, polling or fabricated success.
+      membershipReturn.current.arm(globalId, item.id);
+      setMessage(null);
+      hapticMedium(ctx.settings.haptics_enabled);
+      const telegram = getTelegramWebApp();
+      try {
+        if (telegram?.openTelegramLink) { telegram.openTelegramLink(target); return; }
+      } catch { /* fallback below */ }
+      openTelegramLink(target);
       return;
     }
     if (state?.can_claim) {
@@ -233,8 +333,9 @@ export default function TasksPage(props: { snap: SyncSnapshot | null }) {
 
   const visibleCatalog = catalog.flatMap((item) => {
     const template = publicTaskTemplate(item);
-    if (!template || isSystemAdPlacementCode(item.code) || !taskVisibleForLanguage(item, lang)) return [];
+    if (!template || isSystemAdPlacementCode(item.code) || !taskVisibleForLanguage(item, audienceLanguage)) return [];
     const state = statesByTaskId.get(item.id);
+    if (item.kind === "join_channel" && confirmedMembership.owner === globalId && confirmedMembership.taskIds.has(item.id)) return [];
     if (!isAdTask(item) && !state?.can_claim && (isCompletedStatus(state?.status) || (item.kind === "join_channel" && state?.status === "done"))) return [];
     return [{ item, template }];
   });
@@ -313,17 +414,12 @@ export default function TasksPage(props: { snap: SyncSnapshot | null }) {
                   {progress.label}
                 </span>
               ) : null}
-              <div className="efhc-task-card_bottom" data-task-action-row="primary" data-task-membership-actions={item.kind === "join_channel" && !state?.can_claim ? "true" : undefined}>
-                {item.kind === "join_channel" && !state?.can_claim ? (
-                  <Button disabled={!enabled || busyCode === item.code} data-task-preview-ready={previewReady ? "true" : undefined} data-task-action="verify-membership" onClick={() => void claim(item)}>
-                    {busyCode === item.code ? t("common.loading") : t("tasks.claim")}
-                  </Button>
-                ) : null}
+              <div className="efhc-task-card_bottom" data-task-action-row="primary">
                 <Button
                   disabled={!enabled || busyCode === item.code}
                   data-task-preview-ready={previewReady ? "true" : undefined}
                   aria-label={buttonLabel(item)}
-                  data-task-action={adTask ? "watch-ad" : item.kind === "join_channel" && !state?.can_claim ? "open-telegram" : "claim-bonus"}
+                  data-task-action={adTask ? "watch-ad" : item.kind === "join_channel" ? "open-telegram" : "claim-bonus"}
                   onClick={() => void executeTask(item, state)}
                 >
                   {buttonLabel(item)}

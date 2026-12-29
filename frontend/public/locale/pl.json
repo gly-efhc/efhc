@@ -570,6 +570,8 @@
   "tasks.ad_verification_pending": "Reklama została ukończona. Weryfikacja trwa w tle.",
   "tasks.claim": "Odbierz",
   "tasks.claim_ok": "Bonus za zadanie odebrany",
+  "tasks.telegram_completed": "Zadanie wykonane",
+  "tasks.telegram_identity_required": "Połącz konto Telegram, aby wykonać zadanie.",
   "tasks.come_tomorrow": "Wróć jutro",
   "tasks.empty_title": "Brak dostępnych zadań",
   "tasks.error_title": "Nie udało się załadować zadań",

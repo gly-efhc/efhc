@@ -570,6 +570,8 @@
   "tasks.ad_verification_pending": "Reklam tamamlandı. Doğrulama arka planda devam ediyor.",
   "tasks.claim": "Al",
   "tasks.claim_ok": "Görev bonusu alındı",
+  "tasks.telegram_completed": "Görev tamamlandı",
+  "tasks.telegram_identity_required": "Görevi tamamlamak için Telegram hesabını bağla.",
   "tasks.come_tomorrow": "Yarın tekrar gel",
   "tasks.empty_title": "Şu anda görev yok",
   "tasks.error_title": "Görevler yüklenemedi",

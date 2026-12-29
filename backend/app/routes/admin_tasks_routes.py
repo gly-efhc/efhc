@@ -222,7 +222,7 @@ async def list_tasks_admin(
     body = PaginatedTasks(items=items, next_cursor=next_cursor)
 
     try:
-        response.headers["ETag"] = _etag_payload(body.model_dump())
+        response.headers["ETag"] = _etag_payload(body.model_dump(mode="json"))
     except Exception:
         logger.warning("ETag compute failed", exc_info=True)
 
@@ -363,7 +363,7 @@ async def list_task_submissions_admin(
     body = PaginatedSubmissions(items=items, next_cursor=next_cursor)
 
     try:
-        response.headers["ETag"] = _etag_payload(body.model_dump())
+        response.headers["ETag"] = _etag_payload(body.model_dump(mode="json"))
     except Exception:
         logger.warning("ETag compute failed", exc_info=True)
 
