@@ -43,7 +43,9 @@ class ProfileHistoryPage:
     next_cursor: str | None
 
 
-def _parse_cursor(cursor: str | None) -> tuple[datetime, int, int] | None:
+def _parse_cursor(
+    cursor: str | None,
+) -> tuple[datetime, int, int] | None:
     if not cursor:
         return None
     payload = decode_cursor(cursor)
@@ -81,7 +83,14 @@ async def list_profile_history_page(
 ) -> ProfileHistoryPage:
     """Вернуть единую страницу без схемы 50+50+50."""
 
-    if category not in {"all", "purchases", "exchange", "withdraw", "bonuses", "panels"}:
+    if category not in {
+        "all",
+        "purchases",
+        "exchange",
+        "withdraw",
+        "bonuses",
+        "panels",
+    }:
         raise ValueError("PROFILE_HISTORY_CATEGORY_INVALID")
 
     limit = int(page_size)
@@ -93,9 +102,14 @@ async def list_profile_history_page(
     cursor_id = parsed[2] if parsed else None
 
     rows = await crud.fetch_profile_history_rows(
-        db, global_id=global_id, include_panel_purchases=include_panel_purchases,
-        category=category, cursor_ts=cursor_ts, cursor_rank=cursor_rank,
-        cursor_id=cursor_id, limit=limit,
+        db,
+        global_id=global_id,
+        include_panel_purchases=include_panel_purchases,
+        category=category,
+        cursor_ts=cursor_ts,
+        cursor_rank=cursor_rank,
+        cursor_id=cursor_id,
+        limit=limit,
     )
     has_more = len(rows) > limit
     selected = rows[:limit]
@@ -106,9 +120,12 @@ async def list_profile_history_page(
             raise RuntimeError("PROFILE_HISTORY_TIMESTAMP_INVALID")
         executed_at = row[13]
         if executed_at is not None and (
-            not isinstance(executed_at, datetime) or executed_at.utcoffset() is None
+            not isinstance(executed_at, datetime)
+            or executed_at.utcoffset() is None
         ):
-            raise RuntimeError("PROFILE_HISTORY_EXECUTION_TIMESTAMP_INVALID")
+            raise RuntimeError(
+                "PROFILE_HISTORY_EXECUTION_TIMESTAMP_INVALID"
+            )
         records.append(
             ProfileHistoryRecord(
                 id=int(row[0]),
@@ -129,13 +146,23 @@ async def list_profile_history_page(
                 ),
                 asset=str(row[10]) if row[10] is not None else None,
                 reason=str(row[11]) if row[11] is not None else None,
-                recipient_address=(str(row[12]) if row[12] is not None else None),
-                executed_at=executed_at.astimezone(UTC) if executed_at is not None else None,
-                panel_public_id=str(row[14]) if row[14] is not None else None,
+                recipient_address=(
+                    str(row[12]) if row[12] is not None else None
+                ),
+                executed_at=executed_at.astimezone(UTC)
+                if executed_at is not None
+                else None,
+                panel_public_id=str(row[14])
+                if row[14] is not None
+                else None,
             )
         )
-    next_cursor = _make_cursor(records[-1]) if has_more and records else None
-    return ProfileHistoryPage(items=tuple(records), next_cursor=next_cursor)
+    next_cursor = (
+        _make_cursor(records[-1]) if has_more and records else None
+    )
+    return ProfileHistoryPage(
+        items=tuple(records), next_cursor=next_cursor
+    )
 
 
 __all__ = [

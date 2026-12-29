@@ -1,4 +1,5 @@
 """Display-only rank avatar projection, batched per returned page."""
+
 from __future__ import annotations
 
 from app.crud import ranks_crud as crud
@@ -13,24 +14,46 @@ from app.services.profile_avatar_service import (
 from sqlalchemy.ext.asyncio import AsyncSession
 
 
-def display_rank_avatar(meta: dict | None, identities: list[UserIdentity]) -> RankAvatarOut:
+def display_rank_avatar(
+    meta: dict | None, identities: list[UserIdentity]
+) -> RankAvatarOut:
     saved = _read_saved((meta or {}).get(META_KEY))
     if saved is None:
         return RankAvatarOut()
     selected = saved.preference.selection
-    if selected.kind == "system" and selected.systemId in AVAILABLE_SYSTEM_AVATARS:
-        return RankAvatarOut.model_validate({"system_id": selected.systemId})
+    if (
+        selected.kind == "system"
+        and selected.systemId in AVAILABLE_SYSTEM_AVATARS
+    ):
+        return RankAvatarOut.model_validate(
+            {"system_id": selected.systemId}
+        )
     if selected.kind == "url":
-        return RankAvatarOut(kind="photo", src=selected.url, crop=selected.crop)
+        return RankAvatarOut(
+            kind="photo", src=selected.url, crop=selected.crop
+        )
     if selected.kind == "provider":
-        identity = next((item for item in identities if str(item.id) == selected.identityId), None)
-        src = _identity_image(identity) if identity is not None else None
+        identity = next(
+            (
+                item
+                for item in identities
+                if str(item.id) == selected.identityId
+            ),
+            None,
+        )
+        src = (
+            _identity_image(identity) if identity is not None else None
+        )
         if src:
-            return RankAvatarOut(kind="photo", src=src, crop=selected.crop)
+            return RankAvatarOut(
+                kind="photo", src=src, crop=selected.crop
+            )
     return RankAvatarOut()
 
 
-async def read_rank_avatars(db: AsyncSession, global_ids: list[int]) -> dict[int, RankAvatarOut]:
+async def read_rank_avatars(
+    db: AsyncSession, global_ids: list[int]
+) -> dict[int, RankAvatarOut]:
     ids = sorted(set(global_ids))
     if not ids:
         return {}
@@ -41,4 +64,7 @@ async def read_rank_avatars(db: AsyncSession, global_ids: list[int]) -> dict[int
         entry = grouped.setdefault(int(global_id), (meta, []))
         if identity is not None:
             entry[1].append(identity)
-    return {gid: display_rank_avatar(meta, identities) for gid, (meta, identities) in grouped.items()}
+    return {
+        gid: display_rank_avatar(meta, identities)
+        for gid, (meta, identities) in grouped.items()
+    }

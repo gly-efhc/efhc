@@ -14,7 +14,9 @@ PROVIDER_DESCRIPTORS: Final[dict[str, ProviderDescriptor]] = {
     "adsgram": ProviderDescriptor(
         code="adsgram",
         display_name="AdsGram",
-        capabilities=frozenset({"miniapp", "bot", "rewarded", "interstitial"}),
+        capabilities=frozenset(
+            {"miniapp", "bot", "rewarded", "interstitial"}
+        ),
         public_fields=("reward_block_id", "bot_block_id"),
         secret_fields=("bot_token",),
         env_fields={
@@ -34,7 +36,9 @@ PROVIDER_DESCRIPTORS: Final[dict[str, ProviderDescriptor]] = {
     "monetag": ProviderDescriptor(
         code="monetag",
         display_name="Monetag",
-        capabilities=frozenset({"miniapp", "rewarded", "postback", "preload", "revenue"}),
+        capabilities=frozenset(
+            {"miniapp", "rewarded", "postback", "preload", "revenue"}
+        ),
         public_fields=("rewarded_zone_id", "sdk_src"),
         secret_fields=("postback_secret",),
         env_fields={
@@ -53,8 +57,15 @@ PROVIDER_DESCRIPTORS: Final[dict[str, ProviderDescriptor]] = {
     "richads": ProviderDescriptor(
         code="richads",
         display_name="RichAds",
-        capabilities=frozenset({"miniapp", "rewarded", "server_bid", "revenue"}),
-        public_fields=("ssp_id", "publisher_id", "widget_id", "bid_floor"),
+        capabilities=frozenset(
+            {"miniapp", "rewarded", "server_bid", "revenue"}
+        ),
+        public_fields=(
+            "ssp_id",
+            "publisher_id",
+            "widget_id",
+            "bid_floor",
+        ),
         secret_fields=("api_key",),
         env_fields={
             "enabled": "RICHADS_ENABLED",
@@ -92,7 +103,9 @@ PROVIDER_DESCRIPTORS: Final[dict[str, ProviderDescriptor]] = {
     "adexium": ProviderDescriptor(
         code="adexium",
         display_name="Adexium",
-        capabilities=frozenset({"miniapp", "rewarded", "interstitial", "provider_check"}),
+        capabilities=frozenset(
+            {"miniapp", "rewarded", "interstitial", "provider_check"}
+        ),
         public_fields=("widget_id", "sdk_src", "report_widget_id"),
         secret_fields=("api_key",),
         env_fields={
@@ -164,15 +177,25 @@ PROVIDER_DESCRIPTORS: Final[dict[str, ProviderDescriptor]] = {
 }
 
 PRODUCTION_PROVIDER_CODES: Final[tuple[str, ...]] = (
-    "monetag", "adsgram", "richads", "tads", "mybid", "admaven", "adexium"
+    "monetag",
+    "adsgram",
+    "richads",
+    "tads",
+    "mybid",
+    "admaven",
+    "adexium",
 )
 
 
 # Historical provider codes remain available for reports. Only verified runtime
 # adapters participate in mediation; incomplete integrations are not adapters.
-UNAVAILABLE_PROVIDER_CODES: Final[frozenset[str]] = frozenset({"tads", "mybid"})
+UNAVAILABLE_PROVIDER_CODES: Final[frozenset[str]] = frozenset(
+    {"tads", "mybid"}
+)
 RUNTIME_PROVIDER_CODES: Final[tuple[str, ...]] = tuple(
-    code for code in PRODUCTION_PROVIDER_CODES if code not in UNAVAILABLE_PROVIDER_CODES
+    code
+    for code in PRODUCTION_PROVIDER_CODES
+    if code not in UNAVAILABLE_PROVIDER_CODES
 )
 
 # The approved Admin catalog is independent of historical/runtime providers.
@@ -182,7 +205,10 @@ PENDING_PROVIDER_DESCRIPTORS: Final[dict[str, ProviderDescriptor]] = {
         code="gigapub",
         display_name="GigaPub",
         capabilities=frozenset({"miniapp", "rewarded"}),
-        public_fields=("project_id", "partner_id",),
+        public_fields=(
+            "project_id",
+            "partner_id",
+        ),
         secret_fields=("api_key",),
         env_fields={},
         verification_level="D",
@@ -237,7 +263,13 @@ PENDING_PROVIDER_DESCRIPTORS: Final[dict[str, ProviderDescriptor]] = {
 }
 
 TON_PROVIDER_CODES: Final[tuple[str, ...]] = (
-    "adsgram", "monetag", "adexium", "gigapub", "cleanads", "adloop", "adsun",
+    "adsgram",
+    "monetag",
+    "adexium",
+    "gigapub",
+    "cleanads",
+    "adloop",
+    "adsun",
 )
 
 
@@ -253,5 +285,6 @@ def get_descriptor(code: str) -> ProviderDescriptor:
 
 def is_pending_integration(descriptor: ProviderDescriptor) -> bool:
     return descriptor.official_contract_status in {
-        "CABINET_CONTRACT_REQUIRED", "PENDING_RUNTIME_INTEGRATION",
+        "CABINET_CONTRACT_REQUIRED",
+        "PENDING_RUNTIME_INTEGRATION",
     }

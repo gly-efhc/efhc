@@ -19,7 +19,7 @@ from app.domain.panels_rules import (
 )
 from sqlalchemy.ext.asyncio import AsyncSession
 
-D8_SCALE = 10 ** EFHC_DECIMALS
+D8_SCALE = 10**EFHC_DECIMALS
 PCT_SCALE = 100_000_000
 INITIAL_SUPPLY_D8 = 5_000_000 * D8_SCALE
 PANEL_PRICE_D8 = efhc_to_atomic(PANEL_ACTIVATION_PRICE)
@@ -36,7 +36,9 @@ def _pct_d8(numerator: int, denominator: int) -> int:
     return -scaled if negative else scaled
 
 
-def calculate_bank_metrics_snapshot(source: Mapping[str, Any]) -> dict[str, int]:
+def calculate_bank_metrics_snapshot(
+    source: Mapping[str, Any],
+) -> dict[str, int]:
     """Рассчитать метрики Банка из нормализованных целочисленных D8-входов."""
     reserve = int(source.get("reserve_efhc_d8") or 0)
     users_main = int(source.get("users_main_efhc_d8") or 0)
@@ -56,7 +58,9 @@ def calculate_bank_metrics_snapshot(source: Mapping[str, Any]) -> dict[str, int]
     # Владелец утвердил положительный знак расходов перед вычитанием.
     # Пример: 150 - 100 = 50; двойное вычитание отрицательного расхода запрещено.
     new_obligations = generated - panel_spent
-    fixed_obligations = fixed_generated - fixed_population * PANEL_PRICE_D8
+    fixed_obligations = (
+        fixed_generated - fixed_population * PANEL_PRICE_D8
+    )
     generated_base = panel_spent + fixed_obligations
     pending = generated - converted
     integrity_delta = actual_mass - expected_supply
@@ -83,11 +87,15 @@ def calculate_bank_metrics_snapshot(source: Mapping[str, Any]) -> dict[str, int]
         "users_main_pct_d8": _pct_d8(users_main, expected_supply),
         "users_bonus_pct_d8": _pct_d8(users_bonus, expected_supply),
         "actual_mass_pct_d8": _pct_d8(actual_mass, expected_supply),
-        "fixed_obligations_pct_d8": _pct_d8(fixed_obligations, expected_supply),
+        "fixed_obligations_pct_d8": _pct_d8(
+            fixed_obligations, expected_supply
+        ),
         # Расход Панелей считается относительно пользовательского EFHCm.
         "panel_spent_pct_d8": _pct_d8(panel_spent, users_main),
         # Генерация kWh сравнивается с расходами на панели + фиксированными обязательствами.
-        "generated_pct_d8": _pct_d8(generated, generated_base) if generated_base > 0 else 0,
+        "generated_pct_d8": _pct_d8(generated, generated_base)
+        if generated_base > 0
+        else 0,
         # Конвертация и ожидание считаются относительно сгенерированного kWh.
         "converted_pct_d8": _pct_d8(converted, generated),
         "pending_pct_d8": _pct_d8(pending, generated),
@@ -95,7 +103,9 @@ def calculate_bank_metrics_snapshot(source: Mapping[str, Any]) -> dict[str, int]
     }
 
 
-async def refresh_bank_metrics_snapshot(db: AsyncSession) -> dict[str, Any]:
+async def refresh_bank_metrics_snapshot(
+    db: AsyncSession,
+) -> dict[str, Any]:
     """Обновить singleton-снимок из канонических таблиц без скрытого commit."""
     await crud.set_snapshot_statement_timeout(db)
     source_row = await crud.read_snapshot_source(db)
@@ -103,7 +113,6 @@ async def refresh_bank_metrics_snapshot(db: AsyncSession) -> dict[str, Any]:
     row = await crud.upsert_snapshot(db, metrics)
     snapshot = dict(row)
     return snapshot
-
 
 
 def format_scaled_d8(value: int) -> str:
@@ -163,10 +172,15 @@ def snapshot_to_facts(snapshot: Mapping[str, Any]) -> dict[str, str]:
     )
     facts["bank_metrics_ready"] = "1"
     facts["bank_metrics_integrity_ok"] = (
-        "1" if int(snapshot.get("integrity_delta_efhc_d8") or 0) == 0 else "0"
+        "1"
+        if int(snapshot.get("integrity_delta_efhc_d8") or 0) == 0
+        else "0"
     )
-    facts["bank_metrics_updated_at"] = snapshot_updated_at_iso(snapshot.get("updated_at"))
+    facts["bank_metrics_updated_at"] = snapshot_updated_at_iso(
+        snapshot.get("updated_at")
+    )
     return facts
+
 
 def snapshot_updated_at_iso(value: Any) -> str:
     if isinstance(value, datetime):

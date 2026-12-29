@@ -39,7 +39,6 @@ DEFAULT_REPLAY_BATCH_SIZE: Final[int] = 1_000
 DEFAULT_REPLAY_MAX_BATCHES: Final[int] = 50
 
 
-
 @dataclass(frozen=True, slots=True)
 class RetentionRunStats:
     """Итог одного ограниченного запуска ретенции."""
@@ -63,7 +62,9 @@ async def _oldest_financial_history_created_at(
 ) -> datetime | None:
     """Найти серверное время самой старой строки области финансовой истории."""
 
-    value = (await crud.read_oldest_financial_history(db)).scalar_one_or_none()
+    value = (
+        await crud.read_oldest_financial_history(db)
+    ).scalar_one_or_none()
     if value is None:
         return None
     if not isinstance(value, datetime):
@@ -81,7 +82,8 @@ async def _stale_pending_withdrawals(
 
     cutoff = tx_hash_cleanup_cutoff(now)
     rows = (
-        await crud.read_stale_pending_withdrawals(db,
+        await crud.read_stale_pending_withdrawals(
+            db,
             {"cutoff": cutoff, "limit": int(limit)},
         )
     ).all()
@@ -124,7 +126,8 @@ async def expire_stale_pending_withdrawals(
                 # Допустима только гонка, в которой другой процесс уже
                 # перевёл заявку из PENDING. Денежную ошибку не скрываем.
                 row = (
-                    await crud.read_withdraw_status(db,
+                    await crud.read_withdraw_status(
+                        db,
                         {"request_id": request_id},
                     )
                 ).first()
@@ -149,7 +152,8 @@ async def _assert_no_unresolved_old_withdraw_hold(
     """Fail-closed: старый неразрешённый холд нельзя удалить как историю."""
 
     row = (
-        await crud.read_unresolved_old_hold(db,
+        await crud.read_unresolved_old_hold(
+            db,
             {"delete_before": delete_before},
         )
     ).first()
@@ -190,7 +194,9 @@ async def delete_financial_history_bounded(
         now=current,
         oldest_created_at=oldest,
     )
-    deleted = {table: 0 for table in SIMPLE_FINANCIAL_HISTORY_DELETE_ORDER}
+    deleted = {
+        table: 0 for table in SIMPLE_FINANCIAL_HISTORY_DELETE_ORDER
+    }
     if not plan.cleanup_required:
         return False, deleted
 
@@ -233,7 +239,9 @@ async def _delete_bounded_by_cutoff(
         }
         if expires_before is not None:
             params["expires_before"] = expires_before
-        rows = (await crud.delete_replay_batch(db, statement, params)).all()
+        rows = (
+            await crud.delete_replay_batch(db, statement, params)
+        ).all()
         await db.commit()
         total += len(rows)
         if len(rows) < size:
@@ -278,11 +286,17 @@ async def run_simple_financial_retention(
 
     current = require_utc(now)
     expired = await expire_stale_pending_withdrawals(db, now=current)
-    cleanup_triggered, history_deleted = await delete_financial_history_bounded(
+    (
+        cleanup_triggered,
+        history_deleted,
+    ) = await delete_financial_history_bounded(
         db,
         now=current,
     )
-    tx_deleted, idem_deleted = await cleanup_replay_and_idempotency_bounded(
+    (
+        tx_deleted,
+        idem_deleted,
+    ) = await cleanup_replay_and_idempotency_bounded(
         db,
         now=current,
     )
@@ -305,10 +319,14 @@ async def run_serialized_financial_retention() -> dict[str, Any]:
     The bigint key is unchanged from the historical session-level lock.
     """
     async with db_session() as lock_db, lock_db.begin():
-        if not await crud.try_retention_advisory_lock(lock_db, _RETENTION_ADVISORY_LOCK):
+        if not await crud.try_retention_advisory_lock(
+            lock_db, _RETENTION_ADVISORY_LOCK
+        ):
             return {"skipped": True, "reason": "retention_lock_busy"}
         async with db_session() as db:
-            stats = await run_simple_financial_retention(db, now=utcnow())
+            stats = await run_simple_financial_retention(
+                db, now=utcnow()
+            )
             return {
                 "cleanup_triggered": stats.cleanup_triggered,
                 "expired_withdrawals": stats.expired_withdrawals,

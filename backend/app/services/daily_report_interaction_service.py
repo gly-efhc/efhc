@@ -1,4 +1,5 @@
 """Authorize and resolve an interaction with the current confirmed daily report."""
+
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -41,28 +42,41 @@ class DailyInteraction:
 
 
 async def resolve_daily_interaction(
-    *, telegram_id: int, chat_id: int, message_id: int, ref: DailyCallbackRef,
+    *,
+    telegram_id: int,
+    chat_id: int,
+    message_id: int,
+    ref: DailyCallbackRef,
 ) -> DailyInteraction | None:
     """Own the protected transaction; return only an authorized presentation DTO."""
-    if telegram_id != chat_id or message_id <= 0 or (
-        ref.message_id is not None and ref.message_id != message_id
+    if (
+        telegram_id != chat_id
+        or message_id <= 0
+        or (ref.message_id is not None and ref.message_id != message_id)
     ):
         return None
     async with get_session_factory().begin() as db:
-        owner = await get_user_by_telegram_subject(db, tg_id=telegram_id)
+        owner = await get_user_by_telegram_subject(
+            db, tg_id=telegram_id
+        )
         if owner is None or not owner.is_active:
             return None
         gid = int(owner.global_id)
         preference = await locked_preference(db, gid)
         state = await locked_report(db, gid)
         try:
-            channel = await resolve_telegram_notification_channel(db, global_id=gid)
+            channel = await resolve_telegram_notification_channel(
+                db, global_id=gid
+            )
         except NotificationChannelError:
             return None
         if not (
-            preference is not None and preference.language is not None
-            and state is not None and state.delivery_status == "sent"
-            and channel is not None and channel.tg_id == chat_id
+            preference is not None
+            and preference.language is not None
+            and state is not None
+            and state.delivery_status == "sent"
+            and channel is not None
+            and channel.tg_id == chat_id
             and state.telegram_chat_id == chat_id
             and state.telegram_message_id == message_id
             and state.period_end == ref.period_end
@@ -71,8 +85,11 @@ async def resolve_daily_interaction(
             return None
         if ref.action == DailyReportAction.INVITE:
             return DailyInteraction(
-                preference.language, preference.enabled, preference.revision,
-                DailyReportView.SUMMARY, invite=True,
+                preference.language,
+                preference.enabled,
+                preference.revision,
+                DailyReportView.SUMMARY,
+                invite=True,
             )
         view = DailyReportView.SUMMARY
         if ref.action == DailyReportAction.ENERGY:
@@ -80,23 +97,25 @@ async def resolve_daily_interaction(
         elif ref.action == DailyReportAction.REFERRALS:
             view = DailyReportView.REFERRALS
         enabled, revision = preference.enabled, preference.revision
-        if (
-            ref.revision == revision
-            and ref.action in {
-                DailyReportAction.NOTIFICATIONS_OFF,
-                DailyReportAction.NOTIFICATIONS_ON,
-            }
-        ):
+        if ref.revision == revision and ref.action in {
+            DailyReportAction.NOTIFICATIONS_OFF,
+            DailyReportAction.NOTIFICATIONS_ON,
+        }:
             updated = await update_notification_preferences(
-                db, global_id=gid,
+                db,
+                global_id=gid,
                 update=NotificationPreferenceUpdate(
                     expected_revision=ref.revision,
-                    enabled=ref.action == DailyReportAction.NOTIFICATIONS_ON,
+                    enabled=ref.action
+                    == DailyReportAction.NOTIFICATIONS_ON,
                 ),
             )
             enabled, revision = updated.enabled, updated.revision
         facts = report_facts(
-            period_start=state.period_start, period_end=ref.period_end,
+            period_start=state.period_start,
+            period_end=ref.period_end,
             sources=read_prior_verified_sources(state),
         )
-        return DailyInteraction(preference.language, enabled, revision, view, facts)
+        return DailyInteraction(
+            preference.language, enabled, revision, view, facts
+        )
