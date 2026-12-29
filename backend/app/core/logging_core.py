@@ -46,7 +46,7 @@ from typing import (
 try:
     # JSON-формат логов для продакшена
     from pythonjsonlogger import (
-        json as jsonlogger,  # type: ignore[import]
+        json as jsonlogger,
     )
 
     _HAS_JSON = True

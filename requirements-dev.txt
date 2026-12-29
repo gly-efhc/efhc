@@ -1,6 +1,12 @@
 # Dev dependencies: lint, format, tests
 ruff>=0.17.8
 mypy>=2.5.0
+# Development-only type information for the locked runtime packages.
+types-psycopg2>=2.9.21.20261206
+types-openpyxl>=3.1.5.20261227
+# Optional structured logger stays optional in production; type-check its
+# supported implementation in development/full-review without changing runtime.
+python-json-logger>=4.2.0
 # Синхронизировано с requirements-test.txt (work pass).
 # При обновлении requirements-test.txt — обновлять и этот файл.
 pytest>=9.2.0
