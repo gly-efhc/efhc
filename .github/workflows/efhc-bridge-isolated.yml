@@ -1,0 +1,40 @@
+name: EFHC Bridge isolated contract
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - work/efhc-bridge-isolated-2026-12-30
+
+permissions:
+  contents: read
+
+jobs:
+  bridge-contract:
+    if: github.ref == 'refs/heads/work/efhc-bridge-isolated-2026-12-30'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify exact isolated checkout
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$GITHUB_REF" = refs/heads/work/efhc-bridge-isolated-2026-12-30
+      - name: Run only synthetic, offline Bridge contract
+        shell: bash
+        env:
+          PYTHONDONTWRITEBYTECODE: '1'
+          PYTHONNOUSERSITE: '1'
+        run: |
+          set -euo pipefail
+          # Run tests as the runner user with no external network interfaces.
+          sudo -n unshare --net --setuid "$(id -u)" --setgid "$(id -g)" -- \
+            "$(command -v python3)" -B -s -m unittest discover -s bridge -p 'test_*.py' -v
