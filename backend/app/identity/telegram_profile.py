@@ -1,4 +1,7 @@
-"""Verified Telegram profile fields; the EFHC editable name is a separate projection."""
+(
+    'Verified Telegram profile fields; the EFHC editable name is a '
+    'separate projection.'
+)
 
 from __future__ import annotations
 
@@ -70,7 +73,10 @@ def split_display_name(value: str | None) -> tuple[str, str]:
 def apply_telegram_display(
     user: User, profile: TelegramProfileFields, *, fresh: bool = False
 ) -> None:
-    """Caller locks owner. Only the exact approved presentation keys can change."""
+    (
+        'Caller locks owner. Only the exact approved presentation keys '
+        'can change.'
+    )
     meta = dict(user.meta or {})
     source = meta.get("profile_name_source")
     if source in {"manual", "legacy", "test_fixture"}:
@@ -94,7 +100,8 @@ def apply_telegram_display(
         )
     else:
         # Old EFHC name has no provenance flag. OWNER preserves every
-        # nonmatching name, without assuming that it was set automatically.
+        # nonmatching name, without assuming that it was set
+        # automatically.
         first, last = split_display_name(current)
         meta.update(
             profile_first_name=first,
@@ -108,7 +115,10 @@ def apply_telegram_display(
 async def fetch_verified_telegram_profile(
     bot: Any, subject: str
 ) -> TelegramProfileFields | None:
-    """Fetch the three current profile fields through the already authorized bot."""
+    (
+        'Fetch the three current profile fields through the already '
+        'authorized bot.'
+    )
     try:
         tg_id = int(subject)
     except (TypeError, ValueError):

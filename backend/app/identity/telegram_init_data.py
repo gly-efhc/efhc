@@ -136,11 +136,13 @@ def _build_replay_key(value: object) -> str:
 
 
 def _safe_profile_photo_url(value: object) -> str | None:
-    """Вернуть только безопасный для браузера HTTPS URL фотографии профиля.
-
-    Необязательный URL берётся из уже проверенного подписью Telegram user object.
-    Некорректные presentation metadata не должны блокировать аутентификацию.
-    """
+    (
+        'Вернуть только безопасный для браузера HTTPS URL фотографии '
+        'профиля.\n\n    Необязательный URL берётся из уже '
+        'проверенного подписью Telegram user object.\n    Некорректные '
+        'presentation metadata не должны блокировать аутентификацию.\n '
+        '   '
+    )
     if not isinstance(value, str):
         return None
     candidate = value.strip()
@@ -162,7 +164,10 @@ def _safe_profile_photo_url(value: object) -> str | None:
 def resolve_verified_profile_name(
     user: Mapping[str, Any],
 ) -> str | None:
-    """Use verified first name and last name, never the public username."""
+    (
+        'Use verified first name and last name, never the public '
+        'username.'
+    )
     return TelegramProfileFields.from_verified(user).display_name
 
 

@@ -357,9 +357,12 @@ class TelegramAuthSessionService:
             raise TelegramAuthSessionError("IDENTITY_RESOLUTION_DRIFT")
         if identity.global_id != global_id.value:
             raise TelegramAuthSessionError("IDENTITY_CONFLICT")
-        # Bot /start already creates a verified identity before the Mini App
-        # issues its first session. The existing locked source marker proves
-        # this first entry, and the metadata transition consumes it atomically.
+        # Bot /start already creates a verified identity before the Mini
+        # App
+        # issues its first session. The existing locked source marker
+        # proves
+        # this first entry, and the metadata transition consumes it
+        # atomically.
         metadata = identity.provider_metadata
         tutorial_first_entry = (
             isinstance(metadata, dict)
@@ -385,12 +388,13 @@ class TelegramAuthSessionService:
         verified: VerifiedTelegramInitData,
         username: str | None,
     ) -> TelegramAccountResolution:
-        """Создать account только при отсутствии provider identity.
-
-        Post-migration runtime не использует ``users.tg_id`` как owner
-        fallback. Конфликтующая provider row завершается fail closed через
-        uniqueness-контракт регистрации account.
-        """
+        (
+            'Создать account только при отсутствии provider identity.\n'
+            '\n        Post-migration runtime не использует '
+            '``users.tg_id`` как owner\n        fallback. '
+            'Конфликтующая provider row завершается fail closed через\n'
+            '        uniqueness-контракт регистрации account.\n        '
+        )
 
         try:
             registered = await create_new_account(
