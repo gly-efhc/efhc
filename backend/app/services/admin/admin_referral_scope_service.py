@@ -104,7 +104,8 @@ async def selected_referral_logs(
         items.append(
             {
                 "inviter_global_id": f"{owner:010d}",
-                "invitee_global_id": f"{int(row.invitee_global_id):010d}",
+                "invitee_global_id":
+                    f"{int(row.invitee_global_id):010d}",
                 "status": (
                     "active"
                     if row.activated_at is not None
