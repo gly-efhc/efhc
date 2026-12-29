@@ -367,14 +367,24 @@ def _inventory_failure(exc: Exception) -> dict[str, Any]:
         "Invalid collection metadata item": "metadata_item",
         "Duplicate collection metadata item": "duplicate_item",
         "Collection number candidates changed": "candidates_changed",
-        "VIP collection membership is unverified": "membership_unverified",
-        "VIP item owner or collection is inconsistent": "owner_collection_mismatch",
-        "VIP NFT Number metadata is missing or ambiguous": "number_invalid",
+        (
+            'VIP collection membership is unverified'
+        ): "membership_unverified",
+        (
+            'VIP item owner or collection is inconsistent'
+        ): "owner_collection_mismatch",
+        (
+            'VIP NFT Number metadata is missing or ambiguous'
+        ): "number_invalid",
         "Ambiguous VIP number ownership": "number_duplicate",
-        "Collection metadata pagination budget exhausted": "pagination_budget",
+        (
+            'Collection metadata pagination budget exhausted'
+        ): "pagination_budget",
         "Incomplete collection number metadata": "metadata_incomplete",
         "Collection number observation busy": "observation_busy",
-        "Collection Admin NFT configuration changed": "admin_config_changed",
+        (
+            'Collection Admin NFT configuration changed'
+        ): "admin_config_changed",
     }
     message = str(exc)
     if message in reasons:

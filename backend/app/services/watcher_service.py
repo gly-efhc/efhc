@@ -1510,7 +1510,9 @@ async def _retry_row_to_tx(
             {
                 "tx_hash": tx_hash,
                 "status": STATUS_ERROR_NET,
-                "note": "LEGACY_TRANSPORT_METADATA_MISSING_REFETCH_FAILED",
+                "note": (
+                    'LEGACY_TRANSPORT_METADATA_MISSING_REFETCH_FAILED'
+                ),
                 "next_retry_at": _now_utc()
                 + _retry_backoff_delay(retries + 1),
             },
@@ -1789,7 +1791,10 @@ async def run_sdk_candidate_pass(
                     try:
                         if (
                             runtime
-                            and not await maintenance.claim_provider_dispatch(
+                            and not await (
+                                maintenance
+                                .claim_provider_dispatch
+                            )(
                                 read_db, scope, slot
                             )
                         ):
@@ -1797,7 +1802,10 @@ async def run_sdk_candidate_pass(
                         for cap, item in scopes.items():
                             progress[
                                 cap
-                            ] = await maintenance.load_or_initialize_provider_progress(
+                            ] = await (
+                                maintenance
+                                .load_or_initialize_provider_progress
+                            )(
                                 read_db,
                                 item,
                                 window_start=window_start,
@@ -2008,7 +2016,10 @@ async def run_sdk_candidate_pass(
                         ensure_ascii=False,
                         allow_nan=False,
                     )
-                    await maintenance.record_provider_candidate_diagnostic(
+                    await (
+                        maintenance
+                        .record_provider_candidate_diagnostic
+                    )(
                         audit_db,
                         scope,
                         status="observed"

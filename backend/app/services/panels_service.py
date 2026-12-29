@@ -701,9 +701,18 @@ async def activate_panel(
                     if created_ids
                     else None,
                     details=(
-                        f"global_id={owner.global_id}; qty={qty}; "
-                        f"price={d8(PANEL_PRICE)}; ik={idempotency_key}; "
-                        f"comment={admin_reason or 'Admin активация панели'}"
+                        
+                            'global_id='
+                            f"""{owner.global_id}"""
+                            '; qty='
+                            f"""{qty}"""
+                            '; price='
+                            f"""{d8(PANEL_PRICE)}"""
+                            '; ik='
+                            f"""{idempotency_key}"""
+                            '; comment='
+                            f"""{admin_reason or 'Admin активация панели'}"""
+                        
                     ),
                     meta={
                         "spent_bonus": str(d8(breakdown.bonus_part)),

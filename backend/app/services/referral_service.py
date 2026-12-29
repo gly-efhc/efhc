@@ -1171,7 +1171,12 @@ async def _maybe_reward_active_unit_bonus(
     if reward_no is None:
         return
 
-    canonical = f"REF_ACT_UNIT:G{int(inviter_global_id):010d}:N{int(reward_no):05d}"
+    canonical = (
+        'REF_ACT_UNIT:G'
+        f"""{int(inviter_global_id):010d}"""
+        ':N'
+        f"""{int(reward_no):05d}"""
+    )
     inviter_owner = await _load_referral_owner(
         db,
         global_id=int(inviter_global_id),
