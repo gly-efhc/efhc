@@ -520,9 +520,15 @@ async def test_owner_requested_cancel_preserves_claim_until_verified_absence(db_
         assert after == before and balance == Decimal("90")
 
 
-@pytest.mark.parametrize("same_owner", [False, True])
-async def test_legacy_rekeyed_reservation_gets_read_only_network_review(db_session, monkeypatch, same_owner):
+@pytest.mark.parametrize("same_owner,complete,candidate_count,prior_review", [
+    (False, True, 0, False), (True, False, 0, False), (True, True, 1, False),
+    (True, True, 0, False), (True, True, 0, True),
+])
+async def test_legacy_rekeyed_reservation_gets_read_only_network_review(
+        db_session, monkeypatch, same_owner, complete, candidate_count, prior_review):
+    import hashlib
     import json
+    from datetime import datetime, timezone
     from app.services import withdraw_service
     wid, req = await _claim(db_session, key="legacy-owner-cancel")
     await service.WithdrawalsService.reserve_payout_attempt(
@@ -544,21 +550,57 @@ async def test_legacy_rekeyed_reservation_gets_read_only_network_review(db_sessi
     await db_session.rollback()
     requested = await withdraw_service.cancel_withdraw(db_session, global_id=8000000071, request_id=wid)
     assert requested.cancel_requested and requested.status == "PENDING"
-    observation = AsyncMock(return_value={"candidate_count": 0, "candidate_hashes": [],
-                                         "indexed_window_complete": True, "absence_proven": False})
+    evidence = {"candidate_count": candidate_count, "candidate_hashes": [RECEIPT] if candidate_count else [],
+                "indexed_window_complete": complete, "absence_proven": False, "self_payout": same_owner}
+    observation = AsyncMock(return_value=evidence)
     monkeypatch.setattr(service, "observe_legacy_payout_receiver", observation)
+    review_key = f"payout.legacy.review.{wid}"
+    if prior_review:
+        stored = {"checked_at": int(datetime.now(timezone.utc).timestamp()), "request_id": wid,
+                  "reservation_digest": hashlib.sha256(legacy_ref.encode()).hexdigest(), **evidence}
+        assert await service.progress_crud.compare_set_ton_provider_progress(
+            db_session, review_key, None, json.dumps(stored))
+        await db_session.commit()
+        rows = (await service.crud.list_pending_payout_claims(db_session, {"after_id": 0, "limit": 6},
+            SCHEMA_CORE=service.SCHEMA_CORE, SCHEMA_ADMIN=service.SCHEMA_ADMIN)).fetchall()
+        assert wid in [int(row.id) for row in rows]
+        await db_session.rollback()
     result = await service.WithdrawalsService.reconcile_payout(db_session, withdrawal_id=wid)
-    assert result["legacy_review"] and result["reserved"]
-    assert observation.await_args.kwargs["sender"] == historical_sender
-    assert observation.await_args.kwargs["recipient"] == RECIPIENT
-    assert observation.await_args.kwargs["amount_atomic"] == Decimal("1000000000")
-    assert await _state(db_session, wid) == before
+    eligible = same_owner and complete and candidate_count == 0
+    assert result["legacy_review"] and result["reserved"] is not eligible
+    if prior_review:
+        assert observation.await_count == 0
+    else:
+        assert observation.await_args.kwargs["sender"] == historical_sender
+        assert observation.await_args.kwargs["recipient"] == RECIPIENT
+        assert observation.await_args.kwargs["amount_atomic"] == Decimal("1000000000")
     saved = (await db_session.execute(text("SELECT value FROM efhc_core.app_settings WHERE key=:key"),
-        {"key": f"payout.legacy.review.{wid}"})).scalar_one()
+        {"key": review_key})).scalar_one()
     assert json.loads(saved)["absence_proven"] is False
-    await db_session.rollback()
-    await service.WithdrawalsService.reconcile_payout(db_session, withdrawal_id=wid)
-    assert observation.await_count == 1
+    if eligible:
+        state = await _state(db_session, wid)
+        assert state.status == "PENDING" and state.hold_done and not state.refund_done
+        assert state.payout_ref is None and state.processing_idempotency_key is None
+        await db_session.rollback()
+        assert await withdraw_service.finalize_ready_cancellations(db_session) == 1
+        state = await _state(db_session, wid)
+        assert state.status == "CANCELED" and state.refund_done
+        balance = (await db_session.execute(text(
+            "SELECT main_balance FROM efhc_core.users WHERE global_id=8000000071"
+        ))).scalar_one()
+        assert balance == Decimal("100")
+        audit_count = (await db_session.execute(text("""
+            SELECT count(*) FROM efhc_admin.admin_action_log
+            WHERE action='WITHDRAWAL_LEGACY_SELF_PAYOUT_RELEASED' AND target_id=:target
+        """), {"target": str(wid)})).scalar_one()
+        assert audit_count == 1
+        await db_session.rollback()
+        assert await withdraw_service.finalize_ready_cancellations(db_session) == 0
+    else:
+        assert await _state(db_session, wid) == before
+        await db_session.rollback()
+        await service.WithdrawalsService.reconcile_payout(db_session, withdrawal_id=wid)
+        assert observation.await_count == 1
 
 
 async def test_legacy_self_payout_scan_is_read_only_but_modern_self_payout_rejected(monkeypatch):
