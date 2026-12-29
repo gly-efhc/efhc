@@ -16,6 +16,8 @@
 
 from __future__ import annotations
 
+from typing import Annotated
+
 from app.deps import get_db
 from app.identity.financial_owner import FinancialReadOwner
 from app.identity.financial_read_dependency import (
@@ -41,8 +43,10 @@ router = APIRouter(tags=["me"])
 
 @router.get("/v1/me")
 async def me(
-    db: AsyncSession = Depends(get_db),
-    owner: FinancialReadOwner = Depends(get_financial_read_owner),
+    db: Annotated[AsyncSession, Depends(get_db)],
+    owner: Annotated[
+        FinancialReadOwner, Depends(get_financial_read_owner)
+    ],
 ) -> dict:
     summary = await read_account_summary(db, global_id=owner.global_id)
     if summary is None:
@@ -59,8 +63,10 @@ async def me(
 )
 async def me_withdraw_outcome(
     request_id: ApiLifetimeId,
-    db: AsyncSession = Depends(get_db),
-    owner: FinancialReadOwner = Depends(get_financial_read_owner),
+    db: Annotated[AsyncSession, Depends(get_db)],
+    owner: Annotated[
+        FinancialReadOwner, Depends(get_financial_read_owner)
+    ],
 ) -> WithdrawOutcomeBundleSchema:
     bundle = await get_withdraw_outcome_bundle(
         db,

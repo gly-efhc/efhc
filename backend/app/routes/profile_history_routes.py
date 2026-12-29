@@ -10,7 +10,7 @@ import tempfile
 from collections.abc import AsyncIterator, Callable
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
 from app.core.database_core import db_session
 from app.deps import normalize_idempotency_key
@@ -111,8 +111,12 @@ def _wire_item(item: ProfileHistoryRecord) -> ProfileHistoryItemOut:
     summary="Единая история профиля: ровно один keyset stream по 50 операций",
 )
 async def profile_history(
-    cursor: str | None = Query(None),
-    owner: FinancialReadOwner = Depends(get_financial_read_owner),
+    cursor: Annotated[str | None, Query()] = None,
+    *,
+    owner: Annotated[
+        FinancialReadOwner,
+        Depends(get_financial_read_owner),
+    ],
 ) -> ProfileHistoryPageOut:
     try:
         async with db_session() as db:
@@ -257,8 +261,12 @@ async def _build_csv_export(global_id: int, category: HistoryCategory) -> Path:
 
 @router.get("/history/export.csv", summary="CSV export общей истории профиля")
 async def profile_history_csv(
-    category: HistoryCategory = Query("all"),
-    owner: FinancialReadOwner = Depends(get_financial_read_owner),
+    category: Annotated[HistoryCategory, Query()] = 'all',
+    *,
+    owner: Annotated[
+        FinancialReadOwner,
+        Depends(get_financial_read_owner),
+    ],
 ) -> StreamingResponse:
     file, claim = await _prepare_profile_file(owner.global_id, category, "csv")
     return await _profile_file_response(file, claim, lambda: file.path.unlink(missing_ok=True))
@@ -303,8 +311,12 @@ async def _build_xlsx_export(global_id: int, category: HistoryCategory) -> Path:
 
 @router.get("/history/export.xlsx", summary="XLSX export общей истории профиля")
 async def profile_history_xlsx(
-    category: HistoryCategory = Query("all"),
-    owner: FinancialReadOwner = Depends(get_financial_read_owner),
+    category: Annotated[HistoryCategory, Query()] = 'all',
+    *,
+    owner: Annotated[
+        FinancialReadOwner,
+        Depends(get_financial_read_owner),
+    ],
 ) -> StreamingResponse:
     file, claim = await _prepare_profile_file(owner.global_id, category, "xlsx")
     return await _profile_file_response(file, claim, file.path.unlink)
@@ -403,7 +415,10 @@ async def _profile_file_response(file: ExportFile, claim: ExportClaim, cleanup: 
 
 @router.get("/history/export-policy", summary="Read USER export price and next free date")
 async def profile_history_export_policy(
-    owner: FinancialReadOwner = Depends(get_financial_read_owner),
+    owner: Annotated[
+        FinancialReadOwner,
+        Depends(get_financial_read_owner),
+    ],
 ) -> JSONResponse:
     free, next_free = await read_export_policy(owner.global_id)
     return JSONResponse({
@@ -414,12 +429,25 @@ async def profile_history_export_policy(
 
 @router.post("/history/export-ticket", summary="Prepare one private profile history download")
 async def profile_history_export_ticket(
-    export_format: Literal["csv", "xlsx"] = Query(..., alias="format"),
-    category: HistoryCategory = Query("all"),
-    delivery: Literal["browser", "telegram"] | None = Query(None),
-    pay: bool = Query(False),
-    idempotency_key: str | None = Header(None, alias="Idempotency-Key"),
-    owner: FinancialReadOwner = Depends(get_financial_read_owner),
+    export_format: Annotated[
+        Literal["csv", "xlsx"],
+        Query(alias='format'),
+    ],
+    category: Annotated[HistoryCategory, Query()] = 'all',
+    delivery: Annotated[
+        Literal["browser", "telegram"] | None,
+        Query(),
+    ] = None,
+    pay: Annotated[bool, Query()] = False,
+    idempotency_key: Annotated[
+        str | None,
+        Header(alias='Idempotency-Key'),
+    ] = None,
+    *,
+    owner: Annotated[
+        FinancialReadOwner,
+        Depends(get_financial_read_owner),
+    ],
 ) -> JSONResponse:
     # An older cached client uses a native metadata GET followed by a second GET.
     # It cannot be allowed to consume the new free entitlement on that probe.
@@ -467,7 +495,7 @@ async def profile_history_export_ticket(
 @router.head("/history/export-download", include_in_schema=False)
 async def profile_history_export_download(
     request: Request,
-    ticket: str = Query(..., min_length=43, max_length=43),
+    ticket: Annotated[str, Query(min_length=43, max_length=43)],
 ) -> Response:
     grant = (_PROFILE_EXPORT_DOWNLOADS.lookup(ticket) if request.method == "HEAD"
              else _PROFILE_EXPORT_DOWNLOADS.redeem(ticket))

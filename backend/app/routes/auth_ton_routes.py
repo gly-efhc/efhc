@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+from typing import Annotated
 
 from app.core.config_core import get_settings
 from app.core.database_core import get_session_factory
@@ -166,11 +167,12 @@ def require_ton_login_enabled() -> None:
 )
 async def issue_ton_login_challenge(
     response: Response,
-    domain: str = Depends(get_ton_login_domain),
-    _enabled: None = Depends(require_ton_login_enabled),
-    service: TonLoginChallengeService = Depends(
-        get_ton_login_challenge_service
-    ),
+    domain: Annotated[str, Depends(get_ton_login_domain)],
+    _enabled: Annotated[None, Depends(require_ton_login_enabled)],
+    service: Annotated[
+        TonLoginChallengeService,
+        Depends(get_ton_login_challenge_service),
+    ],
 ) -> TonLoginChallengeOut:
     """Выдать challenge без Telegram и auth side effects."""
 
@@ -219,14 +221,16 @@ async def issue_ton_login_challenge(
 async def verify_ton_login_proof(
     body: TonLoginProofIn,
     response: Response,
-    domain: str = Depends(get_ton_login_domain),
-    _enabled: None = Depends(require_ton_login_enabled),
-    service: TonProofVerificationService = Depends(
-        get_ton_proof_verification_service
-    ),
-    auth_service: TonAuthSessionService = Depends(
-        get_ton_auth_session_service
-    ),
+    domain: Annotated[str, Depends(get_ton_login_domain)],
+    _enabled: Annotated[None, Depends(require_ton_login_enabled)],
+    service: Annotated[
+        TonProofVerificationService,
+        Depends(get_ton_proof_verification_service),
+    ],
+    auth_service: Annotated[
+        TonAuthSessionService,
+        Depends(get_ton_auth_session_service),
+    ],
 ) -> TonLoginProofOut:
     """Проверить proof и атомарно выдать global account session."""
 

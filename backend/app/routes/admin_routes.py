@@ -18,7 +18,7 @@
 
 from __future__ import annotations
 
-from typing import Any, cast
+from typing import Annotated, Any, cast
 
 from app.core.logging_core import get_logger
 from app.deps import (
@@ -80,7 +80,7 @@ router = APIRouter(prefix="/admin", tags=["admin"])
 
 @router.get("/access", response_model=AdminAccessOut)
 async def admin_access(
-    auth: AuthContext = Depends(require_admin),
+    auth: Annotated[AuthContext, Depends(require_admin)],
 ) -> AdminAccessOut:
     """Вернуть доступ после проверки Admin list или подтверждённого Admin NFT."""
 
@@ -131,9 +131,12 @@ async def admin_access(
 )
 async def admin_transfer(
     payload: AdminTransferIn,
-    db: AsyncSession = Depends(get_db),
-    _auth: AuthContext = Depends(require_admin_write),
-    idempotency_key: str = Depends(require_idempotency_key_header_only),
+    db: Annotated[AsyncSession, Depends(get_db)],
+    _auth: Annotated[AuthContext, Depends(require_admin_write)],
+    idempotency_key: Annotated[
+        str,
+        Depends(require_idempotency_key_header_only),
+    ],
 ) -> AdminTransferOut:
     try:
         return await core_operations.transfer(db, payload=payload, auth=_auth, idempotency_key=idempotency_key)
@@ -150,9 +153,12 @@ async def admin_transfer(
 )
 async def admin_bank_rollback(
     transfer_log_id: ApiLifetimeId,
-    db: AsyncSession = Depends(get_db),
-    _auth: AuthContext = Depends(require_admin_write),
-    idempotency_key: str = Depends(require_idempotency_key_header_only),
+    db: Annotated[AsyncSession, Depends(get_db)],
+    _auth: Annotated[AuthContext, Depends(require_admin_write)],
+    idempotency_key: Annotated[
+        str,
+        Depends(require_idempotency_key_header_only),
+    ],
 ) -> dict[str, Any]:
     """Выполнить не более одного reversal по исходному ledger id."""
     admin = RBAC.admin_from_auth_context(_auth)
@@ -190,8 +196,8 @@ async def admin_bank_rollback(
     summary="Баланс банка BANK_EFHC (efhc_core.bank_balance)",
 )
 async def admin_bank_balance(
-    db: AsyncSession = Depends(get_db),
-    _auth: AuthContext = Depends(require_admin),
+    db: Annotated[AsyncSession, Depends(get_db)],
+    _auth: Annotated[AuthContext, Depends(require_admin)],
 ) -> dict[str, Any]:
     bal = await BankService.get_bank_balance(db)
     return {
@@ -206,9 +212,12 @@ async def admin_bank_balance(
 )
 async def admin_bank_mint(
     payload: MintBurnRequest,
-    db: AsyncSession = Depends(get_db),
-    _auth: AuthContext = Depends(require_admin_write),
-    idempotency_key: str = Depends(require_idempotency_key_header_only),
+    db: Annotated[AsyncSession, Depends(get_db)],
+    _auth: Annotated[AuthContext, Depends(require_admin_write)],
+    idempotency_key: Annotated[
+        str,
+        Depends(require_idempotency_key_header_only),
+    ],
 ) -> dict[str, Any]:
     payload.idempotency_key = idempotency_key
     admin = RBAC.admin_from_auth_context(_auth)
@@ -237,9 +246,12 @@ async def admin_bank_mint(
 )
 async def admin_bank_burn(
     payload: MintBurnRequest,
-    db: AsyncSession = Depends(get_db),
-    _auth: AuthContext = Depends(require_admin_write),
-    idempotency_key: str = Depends(require_idempotency_key_header_only),
+    db: Annotated[AsyncSession, Depends(get_db)],
+    _auth: Annotated[AuthContext, Depends(require_admin_write)],
+    idempotency_key: Annotated[
+        str,
+        Depends(require_idempotency_key_header_only),
+    ],
 ) -> dict[str, Any]:
     payload.idempotency_key = idempotency_key
     admin = RBAC.admin_from_auth_context(_auth)
@@ -271,8 +283,8 @@ async def admin_bank_burn(
 )
 async def ton_reconcile(
     payload: TonReconcileIn,
-    db: AsyncSession = Depends(get_db),
-    _auth: AuthContext = Depends(require_admin_write),
+    db: Annotated[AsyncSession, Depends(get_db)],
+    _auth: Annotated[AuthContext, Depends(require_admin_write)],
 ) -> TonReconcileOut:
     if payload.since_utime is None and payload.last_hours is None:
         raise HTTPException(
@@ -364,8 +376,8 @@ async def ton_reconcile(
 )
 async def admin_process_efhc_deposit(
     payload: AdminEfhcDepositIn,
-    db: AsyncSession = Depends(get_db),
-    _auth: AuthContext = Depends(require_admin_write),
+    db: Annotated[AsyncSession, Depends(get_db)],
+    _auth: Annotated[AuthContext, Depends(require_admin_write)],
 ) -> AdminEfhcDepositOut:
     try:
         return await core_operations.process_deposit(db, payload=payload, auth=_auth)
@@ -379,8 +391,8 @@ async def admin_process_efhc_deposit(
     summary="Общее состояние автоматической обработки входящих платежей",
 )
 async def admin_efhc_deposits_runtime_summary(
-    db: AsyncSession = Depends(get_db),
-    _auth: AuthContext = Depends(require_admin),
+    db: Annotated[AsyncSession, Depends(get_db)],
+    _auth: Annotated[AuthContext, Depends(require_admin)],
 ) -> AdminEfhcDepositsRuntimeOut:
     return await deposit_read_service.read_runtime(db)
 
@@ -413,8 +425,9 @@ async def admin_efhc_deposits_inbox(
     global_id: str | None = None,
     cursor_id: ApiLifetimeId | None = None,
     limit: int = 50,
-    db: AsyncSession = Depends(get_db),
-    _auth: AuthContext = Depends(require_admin),
+    *,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    _auth: Annotated[AuthContext, Depends(require_admin)],
 ) -> AdminTonInboxOut:
     safe_limit = max(1, min(int(limit), 100))
     gid = _admin_global_id_filter(global_id)
@@ -431,8 +444,9 @@ async def admin_efhc_deposits_unmatched(
     global_id: str | None = None,
     cursor_id: ApiLifetimeId | None = None,
     limit: int = 50,
-    db: AsyncSession = Depends(get_db),
-    _auth: AuthContext = Depends(require_admin),
+    *,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    _auth: Annotated[AuthContext, Depends(require_admin)],
 ) -> AdminUnmatchedIncomingOut:
     safe_limit = max(1, min(int(limit), 100))
     gid = _admin_global_id_filter(global_id)
@@ -446,8 +460,8 @@ async def admin_efhc_deposits_unmatched(
 )
 async def admin_reprocess_efhc_deposit_tx(
     tx_hash: str,
-    db: AsyncSession = Depends(get_db),
-    _auth: AuthContext = Depends(require_admin_write),
+    db: Annotated[AsyncSession, Depends(get_db)],
+    _auth: Annotated[AuthContext, Depends(require_admin_write)],
 ) -> AdminEfhcDepositReplayOut:
     if not str(tx_hash).strip():
         raise HTTPException(
@@ -490,7 +504,7 @@ async def admin_reprocess_efhc_deposit_tx(
     summary="Быстрый обзор ключевых счётчиков",
 )
 async def reports_overview(
-    db: AsyncSession = Depends(get_db),
-    _auth: AuthContext = Depends(require_admin),
+    db: Annotated[AsyncSession, Depends(get_db)],
+    _auth: Annotated[AuthContext, Depends(require_admin)],
 ) -> ReportsOverviewOut:
     return await core_operations.read_overview(db)

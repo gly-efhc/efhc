@@ -20,7 +20,7 @@ import hmac
 import json
 import os
 import time
-from typing import Any, cast
+from typing import Annotated, Any, cast
 
 from app.core.config_core import get_settings
 from app.core.logging_core import get_logger
@@ -89,10 +89,10 @@ async def _detailed_health_guard(
 
 @router.get("/meta/metrics", include_in_schema=False)
 async def runtime_metrics(
-    x_metrics_token: str | None = Header(
-        default=None,
-        alias="X-Metrics-Token",
-    ),
+    x_metrics_token: Annotated[
+        str | None,
+        Header(alias='X-Metrics-Token'),
+    ] = None,
 ) -> dict[str, Any]:
     """Safe bounded HTTP metrics for monitoring collectors."""
     _metrics_token_guard(x_metrics_token)
@@ -104,10 +104,10 @@ async def runtime_metrics(
 
 @router.get("/meta/deployment", include_in_schema=False)
 async def deployment_metadata(
-    x_metrics_token: str | None = Header(
-        default=None,
-        alias="X-Metrics-Token",
-    ),
+    x_metrics_token: Annotated[
+        str | None,
+        Header(alias='X-Metrics-Token'),
+    ] = None,
 ) -> dict[str, Any]:
     """Expose non-secret build provenance and deployment mode."""
     _metrics_token_guard(x_metrics_token)
@@ -140,7 +140,7 @@ async def deployment_metadata(
 
 @router.get("/health/readiness", response_model=None)
 async def health_readiness(
-    db: AsyncSession = Depends(get_db),
+    db: Annotated[AsyncSession, Depends(get_db)],
 ) -> dict[str, bool] | JSONResponse:
     """Coarse fail-closed readiness без internal runtime details."""
 
@@ -180,7 +180,7 @@ async def health_readiness(
 
 @router.get("/health/db")
 async def health_db(
-    db: AsyncSession = Depends(get_db),
+    db: Annotated[AsyncSession, Depends(get_db)],
 ) -> dict[str, Any]:
     """Проверка БД и базовых инвариантов схемы.
 
@@ -221,7 +221,7 @@ async def health_db(
 
 @router.get("/health/db-schema", response_model=None)
 async def health_db_schema(
-    db: AsyncSession = Depends(get_db),
+    db: Annotated[AsyncSession, Depends(get_db)],
 ) -> dict[str, Any] | JSONResponse:
     """Coarse DevOps schema-check с транспортной 503 при mismatch."""
 
@@ -249,7 +249,7 @@ async def health_db_schema(
 
 
 async def _health_db_schema(
-    db: AsyncSession = Depends(get_db),
+    db: Annotated[AsyncSession, Depends(get_db)],
 ) -> dict[str, Any]:
     """Проверка схемы БД по текущему канону.
 
@@ -292,7 +292,7 @@ async def _health_db_schema(
 @router.get("/health/runtime")
 async def health_runtime(
     request: Request,
-    db: AsyncSession = Depends(get_db),
+    db: Annotated[AsyncSession, Depends(get_db)],
 ) -> dict[str, Any]:
     """Detailed runtime health под Admin/metrics authorization."""
     await _detailed_health_guard(request, db)
@@ -345,10 +345,10 @@ async def health_runtime(
 
 @router.get("/cron/tick", include_in_schema=False)
 async def cron_tick(
-    x_cron_secret: str | None = Header(
-        default=None,
-        alias="X-Cron-Secret",
-    ),
+    x_cron_secret: Annotated[
+        str | None,
+        Header(alias='X-Cron-Secret'),
+    ] = None,
 ) -> dict[str, Any]:
     """Один проход планировщика.
 
@@ -388,23 +388,24 @@ async def cron_tick(
 @router.post("/tg/webhook", include_in_schema=False)
 async def telegram_webhook(
     request: Request,
-    x_telegram_bot_api_secret_token: str | None = Header(
-        default=None,
-        alias="X-Telegram-Bot-Api-Secret-Token",
-    ),
-    db: AsyncSession = Depends(get_db),
-    x_event_id: str | None = Header(
-        default=None,
-        alias="X-Event-Id",
-    ),
-    x_delivery_id: str | None = Header(
-        default=None,
-        alias="X-Delivery-Id",
-    ),
-    x_update_id: str | None = Header(
-        default=None,
-        alias="X-Telegram-Update-Id",
-    ),
+    x_telegram_bot_api_secret_token: Annotated[
+        str | None,
+        Header(alias='X-Telegram-Bot-Api-Secret-Token'),
+    ] = None,
+    *,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    x_event_id: Annotated[
+        str | None,
+        Header(alias='X-Event-Id'),
+    ] = None,
+    x_delivery_id: Annotated[
+        str | None,
+        Header(alias='X-Delivery-Id'),
+    ] = None,
+    x_update_id: Annotated[
+        str | None,
+        Header(alias='X-Telegram-Update-Id'),
+    ] = None,
 ) -> dict[str, Any]:
     """Единая ручка Telegram Webhook.
 

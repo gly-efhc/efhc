@@ -52,7 +52,7 @@ async def get_current_auth_session(
 async def get_profile_photo_sources(
     response: Response,
     context: Annotated[AuthContext, Depends(require_auth_context)],
-    db: AsyncSession = Depends(get_db),
+    db: Annotated[AsyncSession, Depends(get_db)],
 ) -> ProfilePhotoSourcesResponse:
     """Вернуть только безопасные avatar URL из verified связанных identities.
 

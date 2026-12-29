@@ -6,6 +6,8 @@ synthetic guest/operator session with its live matching lease.
 """
 from __future__ import annotations
 
+from typing import Annotated
+
 from fastapi import Depends, HTTPException, Request
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -71,7 +73,7 @@ def install_preview_admin(app, sessions: DemoSessionStore, config: DemoConfig) -
 
     async def test_admin(
         request: Request,
-        db: AsyncSession = Depends(fastapi_db_dependency),
+        db: Annotated[AsyncSession, Depends(fastapi_db_dependency)],
     ) -> VerifiedAdminPrincipal:
         header = request.headers.get("authorization", "")
         bearer = header[7:] if header.startswith("Bearer ") else ""

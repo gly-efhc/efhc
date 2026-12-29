@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from datetime import UTC
 from decimal import Decimal, InvalidOperation
-from typing import Any
+from typing import Annotated, Any
 
 from app.core.config_core import get_settings
 from app.core.logging_core import get_logger
@@ -122,9 +122,12 @@ def _as_detail(dto: WithdrawRequestDTO) -> WithdrawDetailOut:
 async def post_withdraw_request(
     request: Request,
     body: WithdrawCreateIn,
-    db: AsyncSession = Depends(get_db),
-    idempotency_key: str = Depends(require_idempotency_key),
-    owner: FinancialReadOwner = Depends(get_financial_read_owner),
+    db: Annotated[AsyncSession, Depends(get_db)],
+    idempotency_key: Annotated[str, Depends(require_idempotency_key)],
+    owner: Annotated[
+        FinancialReadOwner,
+        Depends(get_financial_read_owner),
+    ],
 ) -> WithdrawDetailOut:
     await require_wallet_connected(
         request,
@@ -180,9 +183,12 @@ async def post_withdraw_request(
 )
 async def post_withdraw_cancel(
     request_id: ApiLifetimeId,
-    db: AsyncSession = Depends(get_db),
-    idempotency_key: str = Depends(require_idempotency_key),
-    owner: FinancialReadOwner = Depends(get_financial_read_owner),
+    db: Annotated[AsyncSession, Depends(get_db)],
+    idempotency_key: Annotated[str, Depends(require_idempotency_key)],
+    owner: Annotated[
+        FinancialReadOwner,
+        Depends(get_financial_read_owner),
+    ],
 ) -> WithdrawDetailOut:
     try:
         dto = await cancel_withdraw(
@@ -219,12 +225,16 @@ async def get_withdraw_list(
     limit: int = 100,
     cursor: str | None = None,
     status_filter: str | None = None,
-    if_none_match: str | None = Header(
-        None,
-        convert_underscores=True,
-    ),
-    db: AsyncSession = Depends(get_db),
-    owner: FinancialReadOwner = Depends(get_financial_read_owner),
+    if_none_match: Annotated[
+        str | None,
+        Header(convert_underscores=True),
+    ] = None,
+    *,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    owner: Annotated[
+        FinancialReadOwner,
+        Depends(get_financial_read_owner),
+    ],
 ) -> WithdrawPageOut:
     try:
         page: WithdrawPageDTO = await list_user_withdraws(
@@ -286,12 +296,16 @@ async def get_withdraw_list(
 )
 async def get_withdraw_detail(
     request_id: ApiLifetimeId,
-    if_none_match: str | None = Header(
-        None,
-        convert_underscores=True,
-    ),
-    db: AsyncSession = Depends(get_db),
-    owner: FinancialReadOwner = Depends(get_financial_read_owner),
+    if_none_match: Annotated[
+        str | None,
+        Header(convert_underscores=True),
+    ] = None,
+    *,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    owner: Annotated[
+        FinancialReadOwner,
+        Depends(get_financial_read_owner),
+    ],
 ) -> WithdrawDetailOut:
     row = await get_withdraw_detail_row(db, request_id=int(request_id), global_id=int(owner.global_id))
     if not row:
