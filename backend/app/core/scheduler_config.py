@@ -1,4 +1,7 @@
-"""Canonical scheduler runtime configuration, independent of the worker service."""
+(
+    'Canonical scheduler runtime configuration, independent of the '
+    'worker service.'
+)
 
 from __future__ import annotations
 
@@ -131,12 +134,18 @@ class SchedulerSettings(BaseSettings):
 
 
 def tasks_lock_retention_days() -> int:
-    """Read the existing task-lock retention setting at each maintenance pass."""
+    (
+        'Read the existing task-lock retention setting at each '
+        'maintenance pass.'
+    )
     return int(os.getenv("TASKS_LOCK_RETENTION_DAYS", "45"))
 
 
 def daily_delivery_enabled() -> bool:
-    """Separate explicit rollout gate; default user preferences remain ON."""
+    (
+        'Separate explicit rollout gate; default user preferences '
+        'remain ON.'
+    )
     return (
         os.getenv("EFHC_DAILY_REPORT_DELIVERY_ENABLED", "")
         .strip()
@@ -146,7 +155,10 @@ def daily_delivery_enabled() -> bool:
 
 
 def test_daily_delivery_start_period() -> datetime | None:
-    """Explicit Genesis TEST fan-out authorization, never retroactive."""
+    (
+        'Explicit Genesis TEST fan-out authorization, never '
+        'retroactive.'
+    )
     if (
         not daily_delivery_enabled()
         or os.getenv("ENV", "").strip().lower() != "local"
@@ -176,7 +188,10 @@ def test_daily_delivery_start_period() -> datetime | None:
 
 
 def daily_delivery_allowed_for_period(period_end: datetime) -> bool:
-    """Preserve production gate; fail closed in TEST before the authorized boundary."""
+    (
+        'Preserve production gate; fail closed in TEST before the '
+        'authorized boundary.'
+    )
     if not daily_delivery_enabled() or period_end.utcoffset() is None:
         return False
     if os.getenv("EFHC_DEMO_ENABLED", "").strip().lower() in {
@@ -193,12 +208,14 @@ def daily_delivery_allowed_for_period(period_end: datetime) -> bool:
 
 
 def personal_test_owner_for_period(period_end: datetime) -> int | None:
-    """One nominated native owner in one completed isolated Genesis TEST period.
-
-    The TEST adapter pins the database and overwrites the Admin allowlist
-    from its private repository. Never infer an owner from a Telegram ID or
-    the number of eligible preferences. The global delivery gate stays OFF.
-    """
+    (
+        'One nominated native owner in one completed isolated Genesis '
+        'TEST period.\n\n    The TEST adapter pins the database and '
+        'overwrites the Admin allowlist\n    from its private '
+        'repository. Never infer an owner from a Telegram ID or\n    '
+        'the number of eligible preferences. The global delivery gate '
+        'stays OFF.\n    '
+    )
     if (
         daily_delivery_enabled()
         or os.getenv("ENV", "").strip().lower() != "local"
@@ -223,8 +240,10 @@ def personal_test_owner_for_period(period_end: datetime) -> int | None:
             ","
         )
     }
-    # The canonical TEST whitelist permits reserved synthetic guest slots;
-    # a personal Telegram report must target a post-Genesis native account.
+    # The canonical TEST whitelist permits reserved synthetic guest
+    # slots;
+    # a personal Telegram report must target a post-Genesis native
+    # account.
     if (
         len(raw) != 10
         or not raw.isascii()
@@ -244,7 +263,10 @@ def personal_test_owner_for_period(period_end: datetime) -> int | None:
 
 
 def configured_test_preview_request() -> tuple[int, str] | None:
-    """One explicit, expiring external OWNER request for an interactive TEST preview."""
+    (
+        'One explicit, expiring external OWNER request for an '
+        'interactive TEST preview.'
+    )
     if (
         os.getenv("ENV", "").strip().lower() != "local"
         or os.getenv("EFHC_DEMO_ENABLED", "").strip().lower()

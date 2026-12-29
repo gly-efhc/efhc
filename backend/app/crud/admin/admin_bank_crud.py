@@ -26,7 +26,10 @@ async def read_bank_user_transfers(
         "limit": limit,
         "offset": offset,
     }
-    where = "ledger.global_id IS NOT NULL OR ledger.system_entity = :bank_entity"
+    where = (
+        'ledger.global_id IS NOT NULL OR ledger.system_entity = '
+        ':bank_entity'
+    )
     if global_id is not None:
         where = f"""
             ledger.global_id = :global_id
