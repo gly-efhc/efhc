@@ -453,6 +453,7 @@ body:has(.efhc-independent-shell[data-interface-app-mode="admin"] :is([data-admi
 .efhc-independent-shell[data-interface-app-mode="admin"] .efhc-admin-shell[data-admin-page-marker="ADM-00"] .efhc-admin-home-bank-charts article > b {
   font-size:.58rem;
   line-height:1.2;
+  color:#fff8e8;
 }
 
 /* Ordinary Admin feedback follows the existing control geometry. Fixed notices retain their own shape. */

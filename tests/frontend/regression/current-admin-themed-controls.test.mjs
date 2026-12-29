@@ -125,3 +125,12 @@ test("ADMIN home renders the 16 OWNER modules in the approved eight-row order",(
  assert.deepEqual(actual,[[["/admin/users","Пользователи","finance"],["/admin/bank","Банк EFHC","finance"]],[["/admin/withdrawals","Выплаты","finance"],["/admin/vip-nft","Выдача VIP NFT","commerce"]],[["/admin/shop","Магазин","commerce"],["/admin/tasks","Задания","engagement"]],[["/admin/ads","Рекламные сервисы","engagement"],["/admin/hub","Центр ссылок","engagement"]],[["/admin/referrals","Рефералы","engagement"],["/admin/panels","Панели","analytics"]],[["/admin/efhc-deposits","Входящие платежи EFHC","finance"],["/admin/bonuses","Аналитика бонусов","analytics"]],[["/admin/reports","Отчёты и журналы","analytics"],["/admin/shop?module=orders","Аналитика заказов","commerce"]],[["/admin/system","Система и диагностика","system"],["/admin/api-workbench","Admin API Workbench","system"]]]);
  assert.match(page,/<AdminAppButtonGrid items=\{ADMIN_MODULES\} \/>/);
 });
+
+
+test("ADM-00 bank chart percentages are entirely warm white while amounts retain split decimals",()=>{
+ const page=read("pages/admin/index.tsx"),css=read("styles/admin-primitives.css");
+ assert.match(page,/<b>\{facts\.bank_metrics_ready === "1" \? bankPercentLabel\(chart\.percent\) : "—"\}<\/b>/);
+ assert.match(page,/<strong[^>]*><AdminDecimalText value=\{facts\.bank_metrics_ready === "1" \? formatD8ToHuman\(chart\.amount/);
+ const rule=css.split('.efhc-independent-shell[data-interface-app-mode="admin"] .efhc-admin-shell[data-admin-page-marker="ADM-00"] .efhc-admin-home-bank-charts article > b {')[1]?.split("}")[0];
+ assert.ok(rule);assert.match(rule,/color:#fff8e8;/);
+});

@@ -128,7 +128,7 @@ export default function AdminHome() {
             <span>{chart.label}</span>
             <strong ref={fitAdminLabel}><AdminDecimalText value={facts.bank_metrics_ready === "1" ? formatD8ToHuman(chart.amount || "0.00000000") : "—"} /></strong>
             <div aria-label={`${chart.label}: ${bankPercentLabel(chart.percent)}`} role="img"><i style={{ width: bankPercentWidth(chart.percent) }} /></div>
-            <b><AdminDecimalText value={facts.bank_metrics_ready === "1" ? bankPercentLabel(chart.percent) : "—"} /></b>
+            <b>{facts.bank_metrics_ready === "1" ? bankPercentLabel(chart.percent) : "—"}</b>
           </article>
         ))}
       </div>
