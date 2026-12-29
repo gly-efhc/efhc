@@ -12,7 +12,9 @@ from app.deps import d8
 
 AdminLogExportScope = Literal["bank", "panels"]
 ADMIN_LOG_EXPORT_BATCH_SIZE = 5_000
-ADMIN_LOG_EXPORT_ALLOWED_ROWS = frozenset({100, 1_000, 100_000, 1_000_000})
+ADMIN_LOG_EXPORT_ALLOWED_ROWS = frozenset(
+    {100, 1_000, 100_000, 1_000_000}
+)
 
 BANK_EXPORT_HEADERS = [
     "id",
@@ -42,9 +44,7 @@ PANEL_EXPORT_HEADERS = [
 def export_headers(scope: AdminLogExportScope) -> list[str]:
     """Вернуть канонический порядок колонок выбранного экспорта."""
     return (
-        BANK_EXPORT_HEADERS
-        if scope == "bank"
-        else PANEL_EXPORT_HEADERS
+        BANK_EXPORT_HEADERS if scope == "bank" else PANEL_EXPORT_HEADERS
     )
 
 
@@ -57,12 +57,21 @@ def _iso(value: object) -> str:
     return str(value)
 
 
-async def _bank_batch(before_id: int | None, *, batch_limit: int, global_id: int | None = None) -> list[list[str]]:
+async def _bank_batch(
+    before_id: int | None,
+    *,
+    batch_limit: int,
+    global_id: int | None = None,
+) -> list[list[str]]:
     async with db_session() as db:
         result = (
-            await crud.read_bank_export_batch(db, before_id, batch_limit)
+            await crud.read_bank_export_batch(
+                db, before_id, batch_limit
+            )
             if global_id is None
-            else await crud.read_bank_export_batch(db, before_id, batch_limit, global_id=global_id)
+            else await crud.read_bank_export_batch(
+                db, before_id, batch_limit, global_id=global_id
+            )
         )
         rows = result.all()
     return [
@@ -85,12 +94,21 @@ async def _bank_batch(before_id: int | None, *, batch_limit: int, global_id: int
     ]
 
 
-async def _panels_batch(before_id: int | None, *, batch_limit: int, global_id: int | None = None) -> list[list[str]]:
+async def _panels_batch(
+    before_id: int | None,
+    *,
+    batch_limit: int,
+    global_id: int | None = None,
+) -> list[list[str]]:
     async with db_session() as db:
         result = (
-            await crud.read_panel_export_batch(db, before_id, batch_limit)
+            await crud.read_panel_export_batch(
+                db, before_id, batch_limit
+            )
             if global_id is None
-            else await crud.read_panel_export_batch(db, before_id, batch_limit, global_id=global_id)
+            else await crud.read_panel_export_batch(
+                db, before_id, batch_limit, global_id=global_id
+            )
         )
         rows = result.all()
     return [
@@ -117,13 +135,18 @@ async def iter_admin_log_export(
     global_id: int | None = None,
 ) -> AsyncIterator[list[list[str]]]:
     """Читать Admin export keyset-порциями до выбранного owner-limit."""
-    if row_limit is not None and int(row_limit) not in ADMIN_LOG_EXPORT_ALLOWED_ROWS:
+    if (
+        row_limit is not None
+        and int(row_limit) not in ADMIN_LOG_EXPORT_ALLOWED_ROWS
+    ):
         raise ValueError("ADMIN_LOG_EXPORT_ROWS_INVALID")
 
     before_id: int | None = None
     exported = 0
     while True:
-        remaining = None if row_limit is None else int(row_limit) - exported
+        remaining = (
+            None if row_limit is None else int(row_limit) - exported
+        )
         if remaining is not None and remaining <= 0:
             break
         batch_limit = (
@@ -135,7 +158,9 @@ async def iter_admin_log_export(
         batch = (
             await fetch(before_id, batch_limit=batch_limit)
             if global_id is None
-            else await fetch(before_id, batch_limit=batch_limit, global_id=global_id)
+            else await fetch(
+                before_id, batch_limit=batch_limit, global_id=global_id
+            )
         )
         if not batch:
             break
