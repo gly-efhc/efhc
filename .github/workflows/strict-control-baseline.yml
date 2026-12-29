@@ -1,4 +1,4 @@
-name: C0063 — exact current Panels+Tasks+Shop full residual E501/B008
+name: C0063 — exact final E501/B008 zero gate
 on:
   push:
     branches: [audit/strict-control-baseline]
@@ -6,316 +6,42 @@ on:
 permissions:
   contents: read
 jobs:
-  residual:
+  strict:
     runs-on: ubuntu-26.04
-    timeout-minutes: 10
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          ref: 738b4e25260c318251a26c857737d2350eaaa085
+          ref: fc2b2919aa62ff3deaf3f5f85a1670ef77f47a55
           persist-credentials: false
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
         with:
           python-version: '3.12'
-      - name: Install pinned Ruff for actual residual scan
+      - name: Exact final source Ruff strict and configured controls
         run: |
-          mkdir -p "$RUNNER_TEMP/strict-e501-residual"
+          mkdir -p "$RUNNER_TEMP/strict-e501-final"
           python -m pip --isolated install 'ruff==0.17.8'
-          ruff --version
-      - name: Scan exact staged source and prepare literal-preserving detached candidates
-        shell: bash
-        run: |
-          set -euo pipefail
           python - <<'PY'
-          import ast, copy, collections, hashlib, io, json, os, pathlib, re, shutil, subprocess, textwrap, tokenize
-          repo = pathlib.Path.cwd()
-          out = pathlib.Path(os.environ['RUNNER_TEMP']) / 'strict-e501-residual'
-          candidate = out / 'candidate'
-          RESERVED = set()
-          directive = re.compile(r'#\s*(?:!|coding[:=]|noqa\b|type\s*:|fmt\s*:|ruff\s*:|pylint\s*:|isort\s*:|pragma\b|mypy\b|pyright\b|nosec\b|no\s+cover\b)', re.I)
-          
-          def run_ruff(paths, strict):
-              cmd = ['ruff', 'check']
-              if strict:
-                  cmd += ['--isolated', '--line-length', '72', '--target-version', 'py311', '--select', 'E501']
-              else:
-                  cmd += ['--config', str(repo / 'pyproject.toml')]
-              cmd += ['--output-format', 'json', *map(str, paths)]
-              completed = subprocess.run(cmd, capture_output=True, text=True)
-              if completed.returncode not in (0, 1):
-                  raise RuntimeError('Ruff tool error: ' + completed.stderr)
-              return completed.returncode, json.loads(completed.stdout)
-          
-          def relative(row, root):
-              return str(pathlib.Path(row['filename']).relative_to(root))
-          
-          def file_shape(src):
-              node = ast.parse(src, type_comments=True)
-              for item in ast.walk(node):
-                  if isinstance(item, ast.TypeIgnore):
-                      item.lineno = 0
-              return ast.dump(node, include_attributes=False)
-          
-          def pragma_tokens(src):
-              return [
-                  token.string for token in tokenize.generate_tokens(io.StringIO(src).readline)
-                  if token.type == tokenize.COMMENT and directive.search(token.string)
-              ]
-          
-          def split_value(value, width):
-              chunks = []
-              rest = value
-              while rest:
-                  hi = min(len(rest), width)
-                  while hi > 0 and len(repr(rest[:hi])) > width:
-                      hi -= 1
-                  if hi <= 0:
-                      raise ValueError('constant token too wide')
-                  if hi < len(rest):
-                      # Keep the split at a natural whitespace/newline boundary when
-                      # possible, but do not discard that whitespace from the value.
-                      prefix = rest[:hi]
-                      positions = [
-                          i + 1 for i, char in enumerate(prefix)
-                          if (chr(char).isspace() if isinstance(char, int) else char.isspace())
-                      ]
-                      if positions and positions[-1] >= max(1, hi // 2):
-                          hi = positions[-1]
-                  chunks.append(rest[:hi])
-                  rest = rest[hi:]
-              if not chunks:
-                  chunks = [value]
-              assert type(value)().join(chunks) == value
-              return chunks
-          
-          def reserved(path):
-              return path in RESERVED
-          
-          
-          
-          def directive_anchors(src):
-              lines=src.splitlines()
-              return [(t.string,lines[t.start[0]-1][:t.start[1]].strip()) for t in tokenize.generate_tokens(io.StringIO(src).readline) if t.type==tokenize.COMMENT and directive.search(t.string)]
-          def same_source(old,new):
-              try:return file_shape(old)==file_shape(new) and directive_anchors(old)==directive_anchors(new)
-              except (SyntaxError,tokenize.TokenError):return False
-          def codes(rows):
-              return collections.Counter((r['code'],r['message']) for r in rows)
-          def safe_fix(path):
-              p=subprocess.run(['ruff','check','--config',str(repo/'pyproject.toml'),'--select','UP034','--fix-only',str(path)],capture_output=True,text=True)
-              if p.returncode not in (0,1):raise RuntimeError(p.stderr)
-          def source_proof(src, replacement, node):
-              proposed = ast.parse(replacement, mode='eval').body
-              if ast.dump(node, include_attributes=False) != ast.dump(proposed, include_attributes=False):
-                  raise ValueError('JoinedStr AST differs')
-              class Synthetic(ast.NodeTransformer):
-                  def __init__(self, sample):
-                      self.sample = sample
-                  def visit_FormattedValue(self, field):
-                      field = copy.deepcopy(field)
-                      spec = field.format_spec
-                      plain = ''.join(v.value for v in spec.values if isinstance(v,ast.Constant)) if isinstance(spec,ast.JoinedStr) else ''
-                      value = self.sample
-                      if plain.endswith('s'):
-                          value = f'synthetic-{self.sample}'
-                      elif plain.endswith(('f','F','e','E','g','G','%')):
-                          value = self.sample + 0.25
-                      field.value=ast.Constant(value=value)
-                      if spec is not None:
-                          field.format_spec=self.visit(spec)
-                      return field
-              proofs=[]
-              for sample in (0,88,123456):
-                  values=[]
-                  for expression in (node,proposed):
-                      transformed=Synthetic(sample).visit(copy.deepcopy(expression))
-                      compiled=compile(ast.fix_missing_locations(ast.Expression(body=transformed)), '<synthetic-values>', 'eval')
-                      values.append(eval(compiled, {'__builtins__': {}}, {}))
-                  if values[0] != values[1]:
-                      raise ValueError('synthetic bytes differ')
-                  proofs.append(hashlib.sha256(values[0].encode('utf-8')).hexdigest())
-              return proofs
-          
-          def analyze(src, rows, allow_edits):
-              lines=src.splitlines(keepends=True)
-              positions=[0]
-              for line in lines: positions.append(positions[-1]+len(line))
-              tree=ast.parse(src,type_comments=True)
-              parents={child:parent for parent in ast.walk(tree) for child in ast.iter_child_nodes(parent)}
-              tokens=list(tokenize.generate_tokens(io.StringIO(src).readline))
-              comments={t.start[0]:t for t in tokens if t.type==tokenize.COMMENT}
-              raw_strings={t.start[0]:t for t in tokens if t.type==tokenize.STRING and t.start[0]==t.end[0]}
-              constants=[n for n in ast.walk(tree) if isinstance(n,ast.Constant) and isinstance(n.value,(str,bytes)) and n.kind is None and not isinstance(parents.get(n),(ast.JoinedStr,ast.FormattedValue))]
-              joined=[n for n in ast.walk(tree) if isinstance(n,ast.JoinedStr) and not isinstance(parents.get(n),(ast.FormattedValue,ast.JoinedStr))]
-              attrs=[n for n in ast.walk(tree) if isinstance(n,ast.Attribute) and isinstance(parents.get(n),ast.Call) and parents[n].func is n]
-              def col(line_no,byte_offset):
-                  return len(lines[line_no-1].encode('utf-8')[:byte_offset].decode('utf-8'))
-              def span(n):
-                  return positions[n.lineno-1]+col(n.lineno,n.col_offset),positions[n.end_lineno-1]+col(n.end_lineno,n.end_col_offset)
-              def indent_for(n):
-                  return re.match(r'[ \t]*',lines[n.lineno-1]).group(0)
-              def literal_parts(value,width):
-                  parts=[]
-                  for line in value.splitlines(keepends=True) or [value]:
-                      parts.extend(split_value(line,width))
-                  assert type(value)().join(parts)==value
-                  return parts
-              edits={}; types=collections.Counter(); proofs=[]
-              for row in rows:
-                  num=row['location']['row']; line=lines[num-1]; token=comments.get(num)
-                  if token and not directive.search(token.string) and token.string.startswith('# ') and line[:token.start[1]].strip():
-                      indent=re.match(r'[ \t]*',line).group(0)
-                      wrapped=textwrap.wrap(token.string[2:],width=72-len(indent)-2,break_long_words=False,break_on_hyphens=False)
-                      if wrapped and all(len(indent)+2+len(x)<=72 for x in wrapped):
-                          replacement='\n'.join(indent+'# '+x for x in wrapped)+'\n'+line[:token.start[1]].rstrip()+'\n'
-                          edits[(positions[num-1],positions[num])]=replacement
-                          types['inline_comment']+=1
-                          continue
-                  if token and not directive.search(token.string) and token.string.startswith('# ') and not line[:token.start[1]].strip():
-                      indent=line[:token.start[1]]
-                      content=token.string[2:]
-                      if not re.fullmatch(r'[-=#_* ]+',content):
-                          wrapped=textwrap.wrap(content,width=72-len(indent)-2,break_long_words=False,break_on_hyphens=False)
-                          if len(wrapped)>1 and all(len(indent)+2+len(x)<=72 for x in wrapped):
-                              edits[(positions[num-1],positions[num])]='\n'.join(indent+'# '+x for x in wrapped)+'\n'
-                              types['standalone_comment']+=1
-                              continue
-                  fs=[n for n in joined if n.lineno<=num<=n.end_lineno]
-                  if fs:
-                      node=max(fs,key=lambda n:span(n)[1]-span(n)[0]); first,last=span(node)
-                      if (first,last) in edits:continue
-                      if any(directive.search(t.string) for r,t in comments.items() if node.lineno<=r<=node.end_lineno):
-                          # Preserve pre-existing comment/pragma anchors exactly by
-                          # splitting only plain raw tokens on separate long rows.
-                          t=raw_strings.get(num)
-                          if t and num not in comments:
-                              try:
-                                  value=ast.literal_eval(t.string)
-                                  indent=re.match(r'[ \t]*',line).group(0)
-                                  parts=split_value(value,max(20,72-len(indent)))
-                                  if len(parts)>1:
-                                      pos1=positions[num-1]+t.start[1];pos2=positions[num-1]+t.end[1]
-                                      edits[(pos1,pos2)]=(''+('\n'+indent).join(repr(part) for part in parts))
-                                      types['raw_literal_pragma_preserved']+=1
-                              except (ValueError,SyntaxError,TypeError):pass
-                          continue
-                      indent=indent_for(node); inside=indent+'    '; width=72-len(inside)
-                      if width<20:continue
-                      fragments=[]
-                      try:
-                          for part in node.values:
-                              if isinstance(part,ast.Constant):
-                                  fragments.extend(repr(piece) for piece in literal_parts(part.value,width))
-                              else:
-                                  raw=ast.get_source_segment(src,part)
-                                  if not raw or not raw.startswith('{') or not raw.endswith('}') or '\n' in raw:
-                                      raise ValueError('ambiguous interpolation')
-                                  delimiter=next((d for d in ('"""',"'''") if d not in raw),None)
-                                  if delimiter is None:raise ValueError('ambiguous delimiter')
-                                  fragments.append('f'+delimiter+raw+delimiter)
-                          if not fragments:continue
-                          replacement='(\n'+'\n'.join(inside+f for f in fragments)+'\n'+indent+')'
-                          proof=source_proof(src,replacement,node)
-                          # Avoid rewriting without improvement at the physical span.
-                          original=src[first:last]
-                          if sum(len(x)>width for x in fragments)>=sum(len(x)>width for x in original.splitlines()) and len(fragments)==1:
-                              continue
-                          edits[(first,last)]=replacement
-                          proofs.append({'line':node.lineno,'synthetic_sha256':proof,'span':(first,last)})
-                          types['joinedstr_verified']+=1
-                      except (ValueError,TypeError,OverflowError,SyntaxError,KeyError):
-                          types['joinedstr_quarantine']+=1
-                      continue
-                  candidates=[n for n in constants if n.lineno<=num<=n.end_lineno and not any(directive.search(t.string) for r,t in comments.items() if n.lineno<=r<=n.end_lineno)]
-                  if candidates:
-                      node=max(candidates,key=lambda n:len(n.value)); first,last=span(node)
-                      if (first,last) in edits:continue
-                      indent=indent_for(node);inside=indent+'    ';width=72-len(inside)
-                      if width>=20:
-                          parts=literal_parts(node.value,width)
-                          replacement='(\n'+'\n'.join(inside+repr(p) for p in parts)+'\n'+indent+')'
-                          edits[(first,last)]=replacement
-                          types['plain_literal']+=1
-                          continue
-                  # A call's long dotted function path can be wrapped in its own
-                  # grouping. The full AST must remain identical after the safe fix.
-                  choices=[n for n in attrs if n.lineno==num==n.end_lineno]
-                  if choices:
-                      node=max(choices,key=lambda n:span(n)[1]-span(n)[0]); first,last=span(node)
-                      raw=src[first:last]; indent=indent_for(node);inside=indent+'    '
-                      if re.fullmatch(r'[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)+',raw):
-                          parts=raw.split('.')
-                          pieces=[parts[0],*('.'+x for x in parts[1:])]
-                          if all(len(inside)+len(p)<=72 for p in pieces):
-                              edits[(first,last)]='(\n'+'\n'.join(inside+p for p in pieces)+'\n'+indent+')'
-                              types['dotted_call']+=1
-                              continue
-                  types['manual_remaining']+=1
-              if not edits:return src,types,proofs
-              result=src;previous=len(src);accepted=set()
-              for (first,last),replacement in sorted(edits.items(),reverse=True):
-                  if last>previous:continue
-                  proposed=result[:first]+replacement+result[last:]
-                  try:
-                      if file_shape(src)!=file_shape(proposed) or directive_anchors(src)!=directive_anchors(proposed):continue
-                  except (SyntaxError,tokenize.TokenError):continue
-                  result=proposed
-                  accepted.add((first,last))
-                  previous=first
-              return result,types,[{'line':p['line'],'synthetic_sha256':p['synthetic_sha256']} for p in proofs if p['span'] in accepted]
-          
-          strict_rc,initial=run_ruff([repo/'backend/app'],True)
-          native_rc,normal=run_ruff([repo/'backend/app'],False)
-          (out/'exact-e501.json').write_text(json.dumps(initial,indent=2)+'\n')
-          (out/'exact-configured-ruff.json').write_text(json.dumps(normal,indent=2)+'\n')
-          grouped=collections.defaultdict(list);normal_by=collections.defaultdict(list)
-          for row in initial:grouped[relative(row,repo)].append(row)
-          for row in normal:normal_by[relative(row,repo)].append(row)
-          records=[];classification=collections.Counter();all_remaining=[];candidate_normal=[]
-          for path,rows in sorted(grouped.items()):
-              original=(repo/path).read_text(encoding='utf-8')
-              r={'path':path,'before_e501':len(rows),'before_sha256':hashlib.sha256(original.encode()).hexdigest(),'reserved':reserved(path),'status':'reserved' if reserved(path) else 'unchanged','synthetic_joinedstr_proof':[]}
-              records.append(r)
-              if reserved(path):continue
-              target=candidate/path;target.parent.mkdir(parents=True,exist_ok=True);target.write_text(original,encoding='utf-8')
-              p=subprocess.run(['ruff','format','--config',str(repo/'pyproject.toml'),str(target)],capture_output=True,text=True)
-              if p.returncode!=0:raise RuntimeError(p.stderr)
-              formatted=target.read_text(encoding='utf-8')
-              if not same_source(original,formatted):formatted=original;target.write_text(original,encoding='utf-8')
-              _,fmt_rows=run_ruff([target],True);_,fmt_lint=run_ruff([target],False)
-              if len(fmt_rows)>len(rows) or codes(fmt_lint)-codes(normal_by[path]):
-                  formatted=original;target.write_text(original,encoding='utf-8');fmt_rows=rows
-              r['after_format_e501']=len(fmt_rows)
-              try:
-                  result,kinds,proof=analyze(formatted,fmt_rows,True);classification.update(kinds)
-                  if not same_source(original,result):result=formatted;proof=[]
-              except (SyntaxError,UnicodeError,ValueError,tokenize.TokenError) as e:
-                  result=formatted;proof=[];r['analysis_exception']=type(e).__name__
-              target.write_text(result,encoding='utf-8');safe_fix(target)
-              result=target.read_text(encoding='utf-8')
-              _,rem=run_ruff([target],True);_,lint=run_ruff([target],False)
-              if not same_source(original,result) or codes(lint)-codes(normal_by[path]) or len(rem)>len(fmt_rows):
-                  target.write_text(formatted,encoding='utf-8');result=formatted;proof=[]
-                  _,rem=run_ruff([target],True);_,lint=run_ruff([target],False)
-              r['after_e501']=len(rem);r['candidate_sha256']=hashlib.sha256(result.encode()).hexdigest()
-              if result!=original and len(rem)<len(rows) and same_source(original,result) and not (codes(lint)-codes(normal_by[path])):
-                  r['status']='candidate';r['synthetic_joinedstr_proof']=proof
-                  all_remaining.extend(rem);candidate_normal.extend(lint)
-              else:
-                  r['status']='unchanged';target.unlink()
-          (out/'candidate-e501.json').write_text(json.dumps(all_remaining,indent=2)+'\n')
-          (out/'candidate-configured-ruff.json').write_text(json.dumps(candidate_normal,indent=2)+'\n')
-          kept=[r for r in records if r['status']=='candidate']
-          summary={'source_sha':subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),'actual_e501':len(initial),'actual_configured_ruff_count':len(normal),'actual_configured_ruff_codes':dict(collections.Counter(r['code'] for r in normal)),'classification':dict(classification),'reserved_e501':sum(r['before_e501'] for r in records if r['reserved']),'reserved_paths':[r['path'] for r in records if r['reserved']],'candidate_files':len(kept),'candidate_e501_before':sum(r['before_e501'] for r in kept),'candidate_e501_after':sum(r['after_e501'] for r in kept),'postformat_remaining_in_nonreserved':sum(r['after_e501'] if r['status']=='candidate' else r['before_e501'] for r in records if not r['reserved']),'candidate_ast_or_directive_mismatch':[],'candidate_configured_ruff_regressions':[],'status':'FINDINGS' if strict_rc or native_rc else 'PASS'}
-          (out/'candidate-manifest.json').write_text(json.dumps(records,indent=2)+'\n');(out/'summary.json').write_text(json.dumps(summary,indent=2)+'\n')
-          print(json.dumps(summary,indent=2));raise SystemExit(1 if strict_rc or native_rc else 0)
+          import collections,json,os,pathlib,subprocess
+          repo=pathlib.Path.cwd();out=pathlib.Path(os.environ['RUNNER_TEMP'])/'strict-e501-final'
+          def run(label,args):
+           p=subprocess.run(['ruff','check',*args,'--output-format','json'],capture_output=True,text=True)
+           if p.returncode not in (0,1):raise RuntimeError(p.stderr)
+           rows=json.loads(p.stdout);(out/(label+'.json')).write_text(json.dumps(rows,indent=2)+'\n')
+           return {'exit':p.returncode,'count':len(rows),'codes':dict(collections.Counter(r['code'] for r in rows)),'files':len(set(r['filename'] for r in rows))}
+          summary={'source_sha':subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),'backend_python_files':sum(1 for _ in (repo/'backend/app').rglob('*.py'))}
+          summary['strict_backend']=run('strict-backend',['--isolated','--line-length','72','--target-version','py311','--select','E501,B008',str(repo/'backend/app')])
+          summary['configured_backend']=run('configured-backend',['--config',str(repo/'pyproject.toml'),str(repo/'backend/app')])
+          summary['b008_test_adapter']=run('b008-test-adapter',['--isolated','--target-version','py311','--select','B008',str(repo/'environments/test/demo_backend')])
+          (out/'summary.json').write_text(json.dumps(summary,indent=2)+'\n');print(json.dumps(summary,indent=2))
+          raise SystemExit(1 if any(summary[k]['exit'] for k in ('strict_backend','configured_backend','b008_test_adapter')) else 0)
           
           PY
-      - name: Preserve exact scan and candidate evidence
+      - name: Preserve exact final Ruff evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: strict-e501-residual
-          path: ${{ runner.temp }}/strict-e501-residual/
+          name: strict-e501-final
+          path: ${{ runner.temp }}/strict-e501-final/
           if-no-files-found: error
           retention-days: 14
