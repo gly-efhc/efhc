@@ -97,7 +97,11 @@ async def write_current_ranks(db: AsyncSession, snapshot_at):
 
 
 async def count_active_users(db: AsyncSession):
-    return await db.execute(text("SELECT COUNT(*) FROM efhc_core.users WHERE COALESCE(is_active, true) = true"))
+    return await db.execute(
+        text(
+            "SELECT COUNT(*) FROM efhc_core.users WHERE COALESCE(is_active, true) = true"
+        )
+    )
 
 
 async def read_current_owner(db: AsyncSession, global_id: int):
@@ -118,15 +122,31 @@ async def read_current_top(db: AsyncSession, limit: int):
     return await db.execute(_SQL_TOP, {"limit": limit})
 
 
-_SQL_PAGE_BEFORE = text(str(_SQL_PAGE_AFTER).replace(' > (:pos, :global_id)', ' < (:pos, :global_id)').replace('ASC', 'DESC'))
+_SQL_PAGE_BEFORE = text(
+    str(_SQL_PAGE_AFTER)
+    .replace(" > (:pos, :global_id)", " < (:pos, :global_id)")
+    .replace("ASC", "DESC")
+)
 
 
-async def read_current_page(db: AsyncSession, params: dict, *, after: bool, before: bool = False):
-    return await db.execute(_SQL_PAGE_BEFORE if before else (_SQL_PAGE_AFTER if after else _SQL_TOP), params)
+async def read_current_page(
+    db: AsyncSession, params: dict, *, after: bool, before: bool = False
+):
+    return await db.execute(
+        _SQL_PAGE_BEFORE
+        if before
+        else (_SQL_PAGE_AFTER if after else _SQL_TOP),
+        params,
+    )
 
 
-async def read_owner_context(db: AsyncSession, global_id: int, radius: int):
-    return await db.execute(_SQL_CONTEXT_FOR_OWNER, {"global_id": global_id, "radius": radius})
+async def read_owner_context(
+    db: AsyncSession, global_id: int, radius: int
+):
+    return await db.execute(
+        _SQL_CONTEXT_FOR_OWNER,
+        {"global_id": global_id, "radius": radius},
+    )
 
 
 async def read_meta(db: AsyncSession, time_key: str, total_key: str):
@@ -141,7 +161,9 @@ async def read_meta(db: AsyncSession, time_key: str, total_key: str):
 
 async def read_hourly_claim(db: AsyncSession, key: str):
     return await db.execute(
-        text("SELECT value FROM efhc_core.app_settings WHERE key = :key LIMIT 1"),
+        text(
+            "SELECT value FROM efhc_core.app_settings WHERE key = :key LIMIT 1"
+        ),
         {"key": key},
     )
 
@@ -155,11 +177,17 @@ async def write_setting(db: AsyncSession, key: str, value: str):
 
 
 async def read_live_top(db: AsyncSession, limit: int, *, as_of=None):
-    return await read_projected_live_rank(db, as_of=as_of or utcnow(), limit=limit)
+    return await read_projected_live_rank(
+        db, as_of=as_of or utcnow(), limit=limit
+    )
 
 
-async def read_live_owner(db: AsyncSession, global_id: int, *, as_of=None):
-    return await read_projected_live_rank(db, as_of=as_of or utcnow(), global_id=global_id)
+async def read_live_owner(
+    db: AsyncSession, global_id: int, *, as_of=None
+):
+    return await read_projected_live_rank(
+        db, as_of=as_of or utcnow(), global_id=global_id
+    )
 
 
 async def try_advisory_xact_lock(db: AsyncSession, key: int):
@@ -169,13 +197,18 @@ async def try_advisory_xact_lock(db: AsyncSession, key: int):
     )
 
 
-async def read_rank_avatar_rows(db: AsyncSession, global_ids: list[int]):
+async def read_rank_avatar_rows(
+    db: AsyncSession, global_ids: list[int]
+):
     return await db.execute(
         select(User.global_id, User.meta, UserIdentity)
-        .outerjoin(UserIdentity, and_(
-            UserIdentity.global_id == User.global_id,
-            UserIdentity.is_verified.is_(True),
-            UserIdentity.status == "active",
-        ))
+        .outerjoin(
+            UserIdentity,
+            and_(
+                UserIdentity.global_id == User.global_id,
+                UserIdentity.is_verified.is_(True),
+                UserIdentity.status == "active",
+            ),
+        )
         .where(User.global_id.in_(global_ids))
     )

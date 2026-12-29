@@ -103,8 +103,9 @@ IDEMPOTENCY_DELETE_SQL = """
 
 
 async def read_oldest_financial_history(db: AsyncSession):
-    return await db.execute(text(
-        """
+    return await db.execute(
+        text(
+            """
         SELECT MIN(oldest_at)
         FROM (
             SELECT MIN(created_at) AS oldest_at
@@ -121,12 +122,16 @@ async def read_oldest_financial_history(db: AsyncSession):
             SELECT MIN(created_at) FROM efhc_core.ton_inbox_logs
         ) AS retention_oldest
         """
-    ))
+        )
+    )
 
 
-async def read_stale_pending_withdrawals(db: AsyncSession, params: dict[str, Any]):
-    return await db.execute(text(
-                """
+async def read_stale_pending_withdrawals(
+    db: AsyncSession, params: dict[str, Any]
+):
+    return await db.execute(
+        text(
+            """
                 SELECT id, global_id
                   FROM efhc_core.withdraw_requests
                  WHERE status = 'PENDING'
@@ -134,22 +139,32 @@ async def read_stale_pending_withdrawals(db: AsyncSession, params: dict[str, Any
                  ORDER BY created_at ASC, id ASC
                  LIMIT :limit
                 """
-            ), params)
+        ),
+        params,
+    )
 
 
-async def read_withdraw_status(db: AsyncSession, params: dict[str, Any]):
-    return await db.execute(text(
-                            """
+async def read_withdraw_status(
+    db: AsyncSession, params: dict[str, Any]
+):
+    return await db.execute(
+        text(
+            """
                             SELECT status
                               FROM efhc_core.withdraw_requests
                              WHERE id = :request_id
                             """
-                        ), params)
+        ),
+        params,
+    )
 
 
-async def read_unresolved_old_hold(db: AsyncSession, params: dict[str, Any]):
-    return await db.execute(text(
-                """
+async def read_unresolved_old_hold(
+    db: AsyncSession, params: dict[str, Any]
+):
+    return await db.execute(
+        text(
+            """
                 SELECT id
                   FROM efhc_core.withdraw_requests
                  WHERE created_at <= :delete_before
@@ -159,10 +174,14 @@ async def read_unresolved_old_hold(db: AsyncSession, params: dict[str, Any]):
                  ORDER BY created_at ASC, id ASC
                  LIMIT 1
                 """
-            ), params)
+        ),
+        params,
+    )
 
 
-async def delete_history_batch(db: AsyncSession, table: str, delete_before: datetime, limit: int):
+async def delete_history_batch(
+    db: AsyncSession, table: str, delete_before: datetime, limit: int
+):
     if table == "withdraw_requests":
         statement = text(
             """
@@ -189,16 +208,22 @@ async def delete_history_batch(db: AsyncSession, table: str, delete_before: date
         if sql is None:
             raise ValueError("RETENTION_TABLE_NOT_ALLOWED")
         statement = text(sql)
-    return await db.execute(statement, {"delete_before": delete_before, "limit": int(limit)})
+    return await db.execute(
+        statement, {"delete_before": delete_before, "limit": int(limit)}
+    )
 
 
-async def delete_replay_batch(db: AsyncSession, statement: str, params: dict[str, object]):
+async def delete_replay_batch(
+    db: AsyncSession, statement: str, params: dict[str, object]
+):
     if statement not in (TX_HASH_DELETE_SQL, IDEMPOTENCY_DELETE_SQL):
         raise ValueError("RETENTION_TABLE_NOT_ALLOWED")
     return await db.execute(text(statement), params)
 
 
-async def try_retention_advisory_lock(db: AsyncSession, lock_key: int) -> bool:
+async def try_retention_advisory_lock(
+    db: AsyncSession, lock_key: int
+) -> bool:
     """Acquire the existing bigint advisory key until caller transaction ends."""
     result = await db.execute(
         text("SELECT pg_try_advisory_xact_lock(:lock_key)"),

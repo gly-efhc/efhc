@@ -137,22 +137,28 @@ _BULK_GENERATE_USER_SQL = text(
 )
 
 
-
 async def select_panels_batch(db: AsyncSession, params: dict[str, Any]):
     return await db.execute(_SELECT_PANELS_BATCH_SQL, params)
 
 
-async def update_panel_generation(db: AsyncSession, params: dict[str, Any]):
+async def update_panel_generation(
+    db: AsyncSession, params: dict[str, Any]
+):
     return await db.execute(_UPDATE_PANEL_ONE_SQL, params)
 
 
-async def update_user_generation(db: AsyncSession, params: dict[str, Any]):
+async def update_user_generation(
+    db: AsyncSession, params: dict[str, Any]
+):
     return await db.execute(_UPDATE_USER_ENERGY_SQL, params)
 
 
-async def select_panel_for_fallback(db: AsyncSession, params: dict[str, Any]):
-    return await db.execute(text(
-                    """
+async def select_panel_for_fallback(
+    db: AsyncSession, params: dict[str, Any]
+):
+    return await db.execute(
+        text(
+            """
                         SELECT p.id,
                                p.global_id,
                                p.last_generated_at,
@@ -171,7 +177,9 @@ async def select_panel_for_fallback(db: AsyncSession, params: dict[str, Any]):
                            )
                          FOR UPDATE SKIP LOCKED
                     """
-                ), params)
+        ),
+        params,
+    )
 
 
 async def bulk_generate_user(db: AsyncSession, params: dict[str, Any]):
@@ -179,14 +187,18 @@ async def bulk_generate_user(db: AsyncSession, params: dict[str, Any]):
 
 
 async def read_vip_for_update(db: AsyncSession, params: dict[str, Any]):
-    return await db.execute(text(
-                "SELECT is_vip, COALESCE(meta->>'temporal_energy_enabled','false')='true' FROM efhc_core.users "
-                "WHERE global_id = :global_id FOR UPDATE"
-            ), params)
+    return await db.execute(
+        text(
+            "SELECT is_vip, COALESCE(meta->>'temporal_energy_enabled','false')='true' FROM efhc_core.users "
+            "WHERE global_id = :global_id FOR UPDATE"
+        ),
+        params,
+    )
 
 
 async def write_vip_state(db: AsyncSession, params: dict[str, Any]):
-    return await db.execute(text(
+    return await db.execute(
+        text(
             """
             UPDATE efhc_core.users
                SET is_vip = :flag,
@@ -199,19 +211,27 @@ async def write_vip_state(db: AsyncSession, params: dict[str, Any]):
                    updated_at = :now
              WHERE global_id = :global_id
             """
-        ), params)
+        ),
+        params,
+    )
 
 
 async def read_vip(db: AsyncSession, params: dict[str, Any]):
-    return await db.execute(text(
+    return await db.execute(
+        text(
             "SELECT is_vip, COALESCE(meta->>'temporal_energy_enabled','false')='true' FROM efhc_core.users "
             "WHERE global_id = :global_id"
-        ), params)
+        ),
+        params,
+    )
 
 
-async def count_pending_panels(db: AsyncSession, params: dict[str, Any]):
-    return await db.execute(text(
-                """
+async def count_pending_panels(
+    db: AsyncSession, params: dict[str, Any]
+):
+    return await db.execute(
+        text(
+            """
             SELECT COUNT(1)
                   FROM efhc_core.panels p
                  WHERE p.global_id = :global_id
@@ -222,4 +242,6 @@ async def count_pending_panels(db: AsyncSession, params: dict[str, Any]):
                        p.expires_at
                    )
                 """
-            ), params)
+        ),
+        params,
+    )
