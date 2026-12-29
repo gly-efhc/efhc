@@ -243,13 +243,13 @@ async def history(
     if cursor:
         try:
             payload = decode_cursor(cursor)
-        except ValueError as err:
+            ts_lt = int(payload["ts"])
+            id_lt = int(payload["id"])
+        except (ValueError, KeyError, TypeError) as err:
             raise HTTPException(
                 status_code=400,
                 detail="Некорректный cursor",
             ) from err
-        ts_lt = int(payload.get("ts"))
-        id_lt = int(payload.get("id"))
 
     fetched = await list_exchange_history(db, global_id=int(owner.global_id), limit=limit, ts_lt=ts_lt, id_lt=id_lt)
     has_more = len(fetched) > limit

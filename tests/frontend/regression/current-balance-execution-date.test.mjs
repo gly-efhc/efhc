@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { stripTypeScriptTypes } from "node:module";
+import { compileTestSnippet } from "../helpers/test-compiler.mjs";
 import test from "node:test";
 import vm from "node:vm";
 
@@ -11,7 +11,7 @@ const resolve = (source, first, next, names) => {
   const from = source.indexOf("function " + first);
   const to = source.indexOf(next, from);
   assert.ok(from >= 0 && to > from);
-  return vm.runInNewContext(stripTypeScriptTypes(source.slice(from, to)) + ";({" + names + "})");
+  return vm.runInNewContext(compileTestSnippet(source.slice(from, to)) + ";({" + names + "})");
 };
 const { executionDateForBalance } = resolve(page, "executionDateForBalance", "function presentHistoryOperation", "executionDateForBalance");
 const { displayedTime, timeSortValue } = resolve(feed, "displayedTime", "function dateKey", "displayedTime,timeSortValue");

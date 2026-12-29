@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import os
 from datetime import timedelta
-from typing import cast
+from typing import Literal, cast
 from urllib.parse import (
     parse_qsl,
     urlencode,
@@ -110,7 +110,7 @@ def _build_flow_truth(
     if wallet_sync_required:
         blocker_codes.append("wallet_sync_required")
 
-    next_step = "create_intent"
+    next_step: Literal["connect_handoff", "sync_wallet", "resume_intent", "create_intent"] = "create_intent"
     product_state = "created"
     next_action = "open_browser_shop"
     return_path = "web_profile"

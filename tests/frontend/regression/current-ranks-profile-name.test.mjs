@@ -1,7 +1,8 @@
+import { loadTestModule } from "../helpers/test-compiler.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { rankProfileName } from "../../../frontend/src/lib/rankProfileName.ts";
+const { rankProfileName } = loadTestModule(new URL("../../../frontend/src/lib/rankProfileName.ts", import.meta.url));
 
 const source = path => readFileSync(new URL("../../../frontend/src/" + path, import.meta.url), "utf8");
 

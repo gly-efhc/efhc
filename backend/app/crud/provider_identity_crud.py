@@ -10,7 +10,7 @@ from sqlalchemy.dialects.postgresql import insert as postgresql_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 
-async def lock_provider_identity(session: AsyncSession, *, provider: str, tenant: str, provider_subject: str):
+async def lock_provider_identity(session: AsyncSession, *, provider: str, tenant: str, provider_subject: str) -> UserIdentity | None:
     statement = (
         select(UserIdentity)
         .where(
@@ -24,7 +24,7 @@ async def lock_provider_identity(session: AsyncSession, *, provider: str, tenant
     return await session.scalar(statement)
 
 
-async def lock_wallet_binding(session: AsyncSession, *, provider_subject: str):
+async def lock_wallet_binding(session: AsyncSession, *, provider_subject: str) -> WalletBinding | None:
     statement = (
         select(WalletBinding)
         .where(WalletBinding.wallet_address == provider_subject)
@@ -33,7 +33,7 @@ async def lock_wallet_binding(session: AsyncSession, *, provider_subject: str):
     return await session.scalar(statement)
 
 
-async def lock_account_user(session: AsyncSession, *, global_id: int):
+async def lock_account_user(session: AsyncSession, *, global_id: int) -> User | None:
     statement = (
         select(User)
         .where(User.global_id == global_id)
@@ -42,7 +42,7 @@ async def lock_account_user(session: AsyncSession, *, global_id: int):
     return await session.scalar(statement)
 
 
-async def has_primary_identity(session: AsyncSession, *, global_id: int):
+async def has_primary_identity(session: AsyncSession, *, global_id: int) -> bool:
     statement = (
         select(UserIdentity.id)
         .where(
@@ -54,7 +54,7 @@ async def has_primary_identity(session: AsyncSession, *, global_id: int):
     return await session.scalar(statement) is not None
 
 
-async def has_primary_binding(session: AsyncSession, *, global_id: int):
+async def has_primary_binding(session: AsyncSession, *, global_id: int) -> bool:
     statement = (
         select(WalletBinding.id)
         .where(

@@ -19,7 +19,7 @@ import re
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta
-from typing import Any
+from typing import Any, cast
 
 from app.core.config_core import get_settings
 from app.core.database_core import get_session_factory
@@ -956,9 +956,9 @@ async def refresh_collection_number_inventory(
         }
 
     async def read_observation() -> str | None:
-        return (await progress_crud.read_ton_provider_progress(
+        return cast(str | None, (await progress_crud.read_ton_provider_progress(
             db, vip_number_inventory_crud.OBSERVATION_KEY,
-        )).scalar_one_or_none()
+        )).scalar_one_or_none())
 
     try:
         proof = json.loads(observation)

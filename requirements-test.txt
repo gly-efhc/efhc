@@ -7,3 +7,7 @@ psycopg[binary]==3.3.11
 alembic==1.20.1
 PyJWT==2.15.1
 requests==2.34.2
+
+# Starlette TestClient uses the maintained HTTPX2 transport; runtime keeps httpx.
+httpx2==2.18.2
+httpcore2==2.18.2

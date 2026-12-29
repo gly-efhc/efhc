@@ -174,8 +174,8 @@ async def create_browser_shop_order(
                 detail=detail,
             ) from exc
 
-        pay = getattr(out, "pay", None) or out.get("pay")
-        order = getattr(out, "order", None) or out.get("order")
+        pay = getattr(out, "pay", None) or (out.get("pay") if isinstance(out, dict) else None)
+        order = getattr(out, "order", None) or (out.get("order") if isinstance(out, dict) else None)
         if not pay or not order:
             raise HubShopUseCaseError(
                 status_code=500,

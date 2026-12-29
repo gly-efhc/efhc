@@ -20,6 +20,7 @@ from aiogram.types import (
     CallbackQuery,
     FSInputFile,
     InlineQuery,
+    InlineQueryResultUnion,
     Message,
 )
 from app.bot.daily_report import DAILY_REPORT_ANIMATION
@@ -165,7 +166,7 @@ async def cmd_referral_invite(query: CallbackQuery) -> None:
 async def cmd_inline_invite(query: InlineQuery) -> None:
     """Return only the requesting Telegram subject's card, never a shared cache."""
     link, locale = await owner_invite_details(query.from_user.id, query.from_user.language_code)
-    results = []
+    results: list[InlineQueryResultUnion] = []
     if link is not None:
         with contextlib.suppress(ReferralInviteUnavailable):
             results.append(inline_invitation(locale, link))

@@ -1,7 +1,8 @@
+import { loadTestModule } from "../helpers/test-compiler.mjs";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import test from "node:test";
-import {fitAdminFontSize} from "../../../frontend/src/components/admin/fitAdminLabel.ts";
+const {fitAdminFontSize} = loadTestModule(new URL("../../../frontend/src/components/admin/fitAdminLabel.ts", import.meta.url));
 
 test("Admin labels keep their base font unless the slot is too narrow", () => {
   assert.equal(fitAdminFontSize(120, 100, 13), null);

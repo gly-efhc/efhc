@@ -16,6 +16,7 @@ import os
 import re
 from decimal import Decimal
 from functools import lru_cache
+from typing import Literal
 from urllib.parse import urlsplit
 
 from app.core.env_loader import load_env_files
@@ -738,7 +739,7 @@ class Settings(BaseSettings):
     # -----------------------------------------------------------------
     # VIP NFT / TON
     # -----------------------------------------------------------------
-    TON_NETWORK: str = Field(
+    TON_NETWORK: Literal["mainnet"] = Field(
         default="mainnet",
         description="TON network: mainnet only",
     )
@@ -834,7 +835,7 @@ class Settings(BaseSettings):
             "Forward TON amount for TEP-74 transfer notification"
         ),
     )
-    VIP_NFT_NETWORK: str = Field(
+    VIP_NFT_NETWORK: Literal["mainnet"] = Field(
         default="mainnet",
         description="mainnet only",
     )

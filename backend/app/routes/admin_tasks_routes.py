@@ -14,6 +14,7 @@
 # - ETag для кэша списков.
 # ======================================================================
 
+from collections.abc import Awaitable, Callable
 from decimal import Decimal
 from typing import Any
 
@@ -59,8 +60,12 @@ router = APIRouter(
     dependencies=[Depends(require_admin)],
 )
 
+force_tasks_sync: Callable[[AsyncSession], Awaitable[dict[str, Any]]] | None
 try:
-    from app.services.admin.admin_tasks_service import force_tasks_sync
+    from app.services.admin.admin_tasks_service import (
+        force_tasks_sync as _force_tasks_sync,
+    )
+    force_tasks_sync = _force_tasks_sync
 except Exception:
     force_tasks_sync = None
 
@@ -77,6 +82,14 @@ def _etag_payload(payload: dict[str, Any]) -> str:
 TaskCodeChangeBlockedError: Any = RuntimeError
 TaskDeleteBlockedError: Any = RuntimeError
 
+admin_create_task: Callable[[AsyncSession, dict[str, Any]], Awaitable[dict[str, Any]]] | None
+admin_update_task: Callable[[AsyncSession, int, dict[str, Any]], Awaitable[dict[str, Any] | None]] | None
+admin_delete_task: Callable[[AsyncSession, int], Awaitable[bool]] | None
+admin_get_task: Callable[[AsyncSession, int], Awaitable[dict[str, Any] | None]] | None
+admin_list_tasks: Callable[..., Awaitable[dict[str, Any]]] | None
+admin_list_submissions: Callable[..., Awaitable[dict[str, Any]]] | None
+moderate_submission_and_pay: Callable[..., Awaitable[dict[str, Any]]] | None
+
 try:
     from app.services.tasks_service import (  # type: ignore
         TaskCodeChangeBlockedError as _TaskCodeChangeBlockedError,
@@ -85,17 +98,36 @@ try:
         TaskDeleteBlockedError as _TaskDeleteBlockedError,
     )
     from app.services.tasks_service import (
-        admin_create_task,
-        admin_delete_task,
-        admin_get_task,
-        admin_list_submissions,
-        admin_list_tasks,
-        admin_update_task,
-        moderate_submission_and_pay,
+        admin_create_task as _admin_create_task,
+    )
+    from app.services.tasks_service import (
+        admin_delete_task as _admin_delete_task,
+    )
+    from app.services.tasks_service import (
+        admin_get_task as _admin_get_task,
+    )
+    from app.services.tasks_service import (
+        admin_list_submissions as _admin_list_submissions,
+    )
+    from app.services.tasks_service import (
+        admin_list_tasks as _admin_list_tasks,
+    )
+    from app.services.tasks_service import (
+        admin_update_task as _admin_update_task,
+    )
+    from app.services.tasks_service import (
+        moderate_submission_and_pay as _moderate_submission_and_pay,
     )
 
     TaskCodeChangeBlockedError = _TaskCodeChangeBlockedError
     TaskDeleteBlockedError = _TaskDeleteBlockedError
+    admin_create_task = _admin_create_task
+    admin_update_task = _admin_update_task
+    admin_delete_task = _admin_delete_task
+    admin_get_task = _admin_get_task
+    admin_list_tasks = _admin_list_tasks
+    admin_list_submissions = _admin_list_submissions
+    moderate_submission_and_pay = _moderate_submission_and_pay
     _TASK_SVC_AVAILABLE = True
 except Exception:
     admin_create_task = None

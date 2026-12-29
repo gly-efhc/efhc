@@ -28,9 +28,9 @@ class NotificationOwnerUnavailable(Exception):
 def _projection(row: UserNotificationPreference | None) -> NotificationPreferences:
     if row is None:
         return NotificationPreferences()
-    return NotificationPreferences(
-        enabled=row.enabled, language=row.language, revision=row.revision,
-    )
+    return NotificationPreferences.model_validate({
+        "enabled": row.enabled, "language": row.language, "revision": row.revision,
+    })
 
 
 async def update_notification_preferences(

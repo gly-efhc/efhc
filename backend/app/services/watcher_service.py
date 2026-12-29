@@ -1219,6 +1219,7 @@ async def process_incoming_payments(
     """Bounded reconcile or single-provider submission pass through existing SDKs."""
     from app.core.database_core import db_session
     from app.domain.ton_provider_schedule import (
+        Provider,
         ProviderPassBudget,
         ProviderProgress,
     )
@@ -1254,7 +1255,8 @@ async def process_incoming_payments(
     budget = ProviderPassBudget.start()
     scopes = {cap: ProviderProgress(window_start, window_end) for cap in ("native", "jetton")}
     selected = None
-    for provider in ((provider_only,) if provider_only else ("tonapi", "toncenter")):
+    providers: tuple[Provider, ...] = (("tonapi",) if provider_only == "tonapi" else ("toncenter",) if provider_only == "toncenter" else ("tonapi", "toncenter"))
+    for provider in providers:
         try:
             async with open_provider_reader(provider, budget=budget) as reader:
                 result = await run_provider_pass(
@@ -2268,7 +2270,7 @@ async def _stage_isolated_window_completion(db, result, scopes, progress, *, slo
         return False
     zero = None
     if not result.complete_scan:
-        if not attested:
+        if attested_masters is None:
             return False
         zero = _provider_attested_usdt_zero(
             result, network=native.network, wallet=native.wallet, masters=attested_masters, progress=progress,

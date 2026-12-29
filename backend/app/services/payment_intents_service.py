@@ -921,14 +921,15 @@ async def create_intent_deposit_by_package(
     if not obj:
         raise ValueError("PACKAGE_NOT_FOUND")
     extra = obj.extra or {}
-    if extra.get("price_asset_d8") is None:
+    price_asset = extra.get("price_asset_d8")
+    if price_asset is None:
         raise ValueError("PACKAGE_PRICE_NOT_SET")
     asset = str(extra.get("asset") or "TON").upper()
     if asset not in {"TON", "USDT"}:
         raise ValueError("ASSET_NOT_SUPPORTED")
     to_address = _payments_receiver_address()
     amount_asset = external_amount_from_display(
-        asset, extra.get("price_asset_d8"), require_positive=True
+        asset, price_asset, require_positive=True
     )
     efhc_amount = d8(obj.quantity_efhc)
     row = await _create_intent_row(

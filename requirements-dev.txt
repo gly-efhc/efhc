@@ -8,3 +8,7 @@ pytest-asyncio>=1.5.0
 httpx>=0.29.0
 requests>=2.34.2
 bandit>=1.9.4
+
+# Maintained test-only HTTP client; distinct from runtime httpx.
+httpx2>=2.18.2
+httpcore2>=2.18.2

@@ -1054,7 +1054,7 @@ class WithdrawalsService:
                         meta={"source": "scheduler", "reason": "invalid_self_payout_no_external_delivery",
                               "reservation_digest": digest, "review": result})
                 await db.commit()
-                if previous is None:
+                if previous is None and isinstance(result, dict):
                     logger.warning("legacy payout review recorded request=%s candidate_count=%s absence_proven=false",
                                    withdrawal_id, result["candidate_count"])
                 if invalid_self:
@@ -1131,7 +1131,7 @@ class WithdrawalsService:
         await db.rollback()  # release the read snapshot before network IO
         tx_hash = None
         now = int(datetime.now(UTC).timestamp())
-        expired = bool(nonce is not None and not commitment and not persisted_hash
+        expired = bool(intent is not None and nonce is not None and not commitment and not persisted_hash
                        and now >= int(intent["issued_at"]) + _PAYOUT_RECOVERY_SECONDS)
         if legacy_receipt_authorized:
             await _verify_withdrawal_tx_onchain(tx_hash=str(persisted_hash), recipient_address=recipient,
@@ -1147,7 +1147,7 @@ class WithdrawalsService:
                 except Exception:
                     if nonce is None:
                         raise
-            if not tx_hash and nonce is not None:
+            if not tx_hash and nonce is not None and intent is not None:
                 try:
                     checkpoint, discovered = await discover_reserved_payout_receiver(
                         sender=sender, recipient=recipient,
@@ -1177,7 +1177,7 @@ class WithdrawalsService:
             await db.rollback()
             raise EfhcConflictError("WITHDRAWAL_PAYOUT_RESERVATION_RACE")
         if not tx_hash:
-            if expired and progress_key is not None and not current.tx_hash:
+            if expired and intent is not None and progress_key is not None and not current.tx_hash:
                 # Absence requires continuous finalized sender history through
                 # the exact signed request's validity, not an empty index page.
                 covered = checkpoint.get("covered") if checkpoint else None

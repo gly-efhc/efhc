@@ -117,8 +117,8 @@ def health_check() -> list[tuple[str, bool, list[str]]]:
         # order_crud.py
         "orders": [
             "create_order_pending_payment",
-            "mark_paid_by_external",
-            "set_status_guarded",
+            "read_order_primary_key",
+            "read_user_orders_desc",
         ],
         # referrals_crud.py / tasks_crud.py / shop
         # требования могут эволюционировать

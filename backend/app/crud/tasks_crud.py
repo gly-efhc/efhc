@@ -704,7 +704,7 @@ async def get_task_runtime(db: AsyncSession, params: dict[str, Any]):
     return await db.execute(_SQL_GET_TASK, params)
 
 
-async def read_task_history_blockers(db: AsyncSession, *, task_id: int, task_code: str):
+async def read_task_history_blockers(db: AsyncSession, *, task_id: int, task_code: str) -> dict[str, int]:
     checks = {
         "submissions": select(func.count(TaskSubmission.id)).where(
             TaskSubmission.task_id == int(task_id)

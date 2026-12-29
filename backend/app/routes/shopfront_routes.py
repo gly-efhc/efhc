@@ -181,7 +181,7 @@ async def shopfront_profile(
         PaymentIntentStatusOut(**row) for row in intent_history_rows
     ]
     order_items = [
-        ShopOrderViewOut(
+        ShopOrderViewOut.model_validate(dict(
             id=int(o.id),
             type=str(o.order_type or "EFHC_PACKAGE"),
             sku=str(o.sku or "UNKNOWN"),
@@ -197,7 +197,7 @@ async def shopfront_profile(
             idempotency_key=o.idempotency_key,
             created_at=o.created_at,
             updated_at=o.updated_at or o.created_at,
-        )
+        ))
         for o in orders
     ]
     wallet_linked = any(

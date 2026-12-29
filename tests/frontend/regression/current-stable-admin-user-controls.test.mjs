@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { stripTypeScriptTypes } from "node:module";
+import { compileTestSnippet } from "../helpers/test-compiler.mjs";
 import { runInNewContext } from "node:vm";
 import { test } from "node:test";
 const read=path=>readFileSync(new URL("../../../"+path,import.meta.url),"utf8");
@@ -8,7 +8,7 @@ test("Removing visible placement preserves historical exact values and default f
  const editor=read("frontend/src/components/admin/AdminTasksEditorPanel.tsx");
  assert.doesNotMatch(editor,/<span>Placement<\/span>|onChange=\{\(event\) => update\("adPlacement"/);
  const helper=read("frontend/src/lib/tasks/adPlacement.ts").replace(/^export /gm,"");
- const {retainExistingPlacement}=runInNewContext(stripTypeScriptTypes(helper)+"\n({retainExistingPlacement});");
+ const {retainExistingPlacement}=runInNewContext(compileTestSnippet(helper)+"\n({retainExistingPlacement});");
  const copy=x=>JSON.parse(JSON.stringify(x));
  assert.deepEqual(copy(retainExistingPlacement(null)),{});
  assert.deepEqual(copy(retainExistingPlacement({})),{});

@@ -177,7 +177,7 @@ async def list_deposit_packages(
 ) -> DepositPackagesOut:
     # Канон: пакеты депозита берём из ORM-таблицы efhc_core.shop_items.
     # Важно: это устраняет зависимость от не-ORM таблиц (efhc_admin.*).
-    return DepositPackagesOut(items=await list_package_items(db))
+    return DepositPackagesOut.model_validate({"items": await list_package_items(db)})
 
 
 @router.post(

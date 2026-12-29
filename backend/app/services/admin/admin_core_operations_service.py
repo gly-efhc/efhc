@@ -57,16 +57,13 @@ async def transfer(db: AsyncSession, *, payload: AdminTransferIn, auth: AuthCont
 
     try:
         admin = RBAC.admin_from_auth_context(auth)
-        req = BankUserTransferRequest(
-            global_id=global_id_from_database(global_id),
-            amount=amount_q8,
-            direction=payload.direction,
-            balance_type=(
-                "REGULAR" if payload.balance == "main" else "BONUS"
-            ),
-            reason=payload.reason or "Ручная корректировка администратора",
-            idempotency_key=idempotency_key,
-        )
+        req = BankUserTransferRequest.model_validate({
+            "global_id": global_id_from_database(global_id), "amount": amount_q8,
+            "direction": payload.direction,
+            "balance_type": "REGULAR" if payload.balance == "main" else "BONUS",
+            "reason": payload.reason or "Ручная корректировка администратора",
+            "idempotency_key": idempotency_key,
+        })
         transfer_result = await BankService.manual_bank_user_transfer(
             db,
             req=req,

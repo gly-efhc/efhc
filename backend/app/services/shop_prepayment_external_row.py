@@ -91,6 +91,8 @@ async def _guarded_update(db: Any, sql: Any, query: Any, args: dict[str, Any]) -
     returned = result.scalar_one_or_none()
     if returned != args["order_id"]:
         raise ExternalPromotionRefused("SHOP_REQUEST_TRANSITION_REFUSED")
+    if type(returned) is not int:
+        raise ExternalPromotionRefused("SHOP_REQUEST_TRANSITION_REFUSED")
     return returned
 
 

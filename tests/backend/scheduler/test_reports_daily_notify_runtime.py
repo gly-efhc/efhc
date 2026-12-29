@@ -129,3 +129,43 @@ async def test_reports_daily_logs_notification_errors(monkeypatch):
 
     assert result["sent_to_admin"] is False
     assert logged == ["daily_report: notification failed"]
+
+
+async def test_daily_report_writes_structured_real_summary(monkeypatch):
+    from decimal import Decimal
+    from app.services.reports_service import DailyAdminSummary, DailySummaryItem
+
+    class NestedSession(_Session):
+        def begin_nested(self):
+            return self
+
+    session = NestedSession()
+    captured = {}
+    summary = DailyAdminSummary(items=[
+        DailySummaryItem("2026-12-29", 3, Decimal("1.12345678"),
+                         Decimal("0.25000000"), 1, 2),
+    ])
+
+    async def summary_from_service(db, *, days):
+        assert db is session and days == 1
+        return summary
+
+    async def insert_log(db, payload):
+        assert db is session
+        captured["log"] = json.loads(payload["payload"])
+
+    async def notify(db, **kwargs):
+        captured["notification"] = json.loads(kwargs["payload_json"])
+        return 802
+
+    monkeypatch.setattr(reports_daily, "db_session", lambda: session)
+    monkeypatch.setattr(reports_daily, "daily_admin_summary", summary_from_service)
+    monkeypatch.setattr(reports_daily, "insert_daily_report_log", insert_log)
+    monkeypatch.setattr(reports_daily, "get_settings",
+                        lambda: SimpleNamespace(BOT_TOKEN="test", ADMIN_TG_ID="42"))
+    monkeypatch.setattr(reports_daily.AdminNotifier, "notify_generic", staticmethod(notify))
+
+    result = await reports_daily.run_once()
+    assert session.committed and result["sent_to_admin"]
+    assert captured["log"]["items"][0]["efhc_inflow"] == "1.12345678"
+    assert captured["notification"]["summary"] == captured["log"]

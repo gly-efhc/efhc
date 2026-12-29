@@ -98,7 +98,7 @@ class _Unit:
         if selected.scalar_one():
             return True
         legacy = await crud.read_legacy_lane(self.db, self.sql, {"owner": self.owner})
-        return legacy.scalar_one()
+        return bool(legacy.scalar_one())
 
     async def save(self, attempt: Attempt) -> None:
         if attempt.outcome not in {Outcome.PREPARED, Outcome.CANCELED} or attempt.references:

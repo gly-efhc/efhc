@@ -381,7 +381,7 @@ async def protectively_deactivate_panel_nocommit(
     meta["protectively_voided_at"] = now.isoformat()
     meta["protectively_voided_by"] = int(admin.global_id)
     panel.meta = meta
-    panel.generated_kwh = str(d8("0"))
+    panel.generated_kwh = d8("0")
     panel.is_active = False
     panel.is_archived = False
     panel.archived_at = None
@@ -552,7 +552,7 @@ async def reactivate_dead_panel_nocommit(
     panel.expires_at = expires_at
     panel.archived_at = None
     panel.last_generated_at = now
-    panel.generated_kwh = str(d8("0"))
+    panel.generated_kwh = d8("0")
     panel.base_gen_per_sec = str(d8(get_rate_base_d8()))
 
     after = {

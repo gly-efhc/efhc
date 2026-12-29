@@ -551,8 +551,9 @@ class SchedulerService:
             provider: Provider = "toncenter" if now % PERIOD_SEC >= PHASE_SEC["toncenter"] else "tonapi"
             slot = latest_due_slot(provider, now)
             if slot is not None:
-                tick, _ = await asyncio.gather(self._run_tick(), self._run_ton_candidate_slot(provider, slot))
-                return tick
+                tick_task = asyncio.create_task(self._run_tick())
+                await asyncio.gather(tick_task, self._run_ton_candidate_slot(provider, slot))
+                return tick_task.result()
         return await self._run_tick()
 
     # ------------------------------ Цикл -----------------------------

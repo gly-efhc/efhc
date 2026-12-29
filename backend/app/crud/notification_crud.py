@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from datetime import datetime
+from typing import cast
 
 from app.identity.provider_registry import AuthProvider
 from app.models.external_events_models import ProcessedExternalEvent
@@ -87,7 +88,7 @@ async def locked_report(db: AsyncSession, global_id: int) -> UserDailyReportStat
 
 
 async def report_statement_timestamp(db: AsyncSession) -> datetime | None:
-    return await db.scalar(select(func.statement_timestamp()))
+    return cast(datetime | None, await db.scalar(select(func.statement_timestamp())))
 
 
 def create_report_state(db: AsyncSession, *, global_id: int) -> UserDailyReportState:

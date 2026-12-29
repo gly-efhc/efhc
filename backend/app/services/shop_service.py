@@ -494,7 +494,7 @@ def _catalog_effective_item(
         asset for asset, field in (
             (PAY_TON, "price_ton"), (PAY_USDT, "price_usdt"), (PAY_EFHC, "price_efhc"),
         )
-        if asset in tier.pay_currencies and actual[field] is not None and actual[field] > 0
+        if asset in tier.pay_currencies and (amount := actual[field]) is not None and amount > 0
     ]
     extra["pay_currencies"] = methods
     if item_type == ITEM_TYPE_NFT_VIP_SELECTED_PRICE:
@@ -2484,7 +2484,7 @@ async def admin_upsert_item(
         )
         if raises:
             await _apply_locked_admin_prices(
-                db, vip_tier_to_raise, **raises, enable_price_methods=False,
+                db, vip_tier_to_raise, price_efhc=raises.get("price_efhc"), price_ton=raises.get("price_ton"), price_usdt=raises.get("price_usdt"), enable_price_methods=False,
             )
     await db.commit()
     return {"ok": True, "id": int(row[0]) if row else None, "code": sku}
@@ -2708,13 +2708,13 @@ async def _admin_set_vip_prices(
         ordinary = _extra_obj(parent)
         if editing_parent:
             await _apply_locked_admin_prices(
-                db, parent, **supplied, pay_currencies=pay_currencies, is_active=is_active,
+                db, parent, price_efhc=supplied.get("price_efhc"), price_ton=supplied.get("price_ton"), price_usdt=supplied.get("price_usdt"), pay_currencies=pay_currencies, is_active=is_active,
             )
             if tier is not None:
                 raises = _vip_price_raise_amounts(_extra_obj(tier), supplied)
                 if raises:
                     await _apply_locked_admin_prices(
-                        db, tier, **raises, enable_price_methods=False,
+                        db, tier, price_efhc=raises.get("price_efhc"), price_ton=raises.get("price_ton"), price_usdt=raises.get("price_usdt"), enable_price_methods=False,
                     )
             code = str(parent["sku"])
         else:
@@ -2730,18 +2730,18 @@ async def _admin_set_vip_prices(
                     asset for asset, field in (
                         (PAY_EFHC, "price_efhc"), (PAY_TON, "price_ton"), (PAY_USDT, "price_usdt"),
                     )
-                    if adjusted[field] is not None and adjusted[field] > 0
+                    if (amount := adjusted[field]) is not None and amount > 0
                 ]
                 await admin_upsert_item(
                     db, code=code, title="EFHC VIP NFT · выбор номера",
                     description="Ценовая ступень для выбора конкретного доступного четырёхзначного номера.",
                     item_type=ITEM_TYPE_NFT_VIP_SELECTED_PRICE, status="hidden",
-                    **adjusted, pay_currencies=methods, category="vip_price",
+                    price_efhc=adjusted.get("price_efhc"), price_ton=adjusted.get("price_ton"), price_usdt=adjusted.get("price_usdt"), pay_currencies=methods, category="vip_price",
                     delivery_mode="manual", sort_order=int(ordinary.get("sort_order") or 2000) + 1,
                 )
                 return {"updated": 1, "code": code}
             await _apply_locked_admin_prices(
-                db, tier, **adjusted, pay_currencies=pay_currencies, is_active=is_active,
+                db, tier, price_efhc=adjusted.get("price_efhc"), price_ton=adjusted.get("price_ton"), price_usdt=adjusted.get("price_usdt"), pay_currencies=pay_currencies, is_active=is_active,
             )
             code = str(tier["sku"])
         await db.commit()

@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
-import { stripTypeScriptTypes } from "node:module";
+import { compileTestSnippet } from "../helpers/test-compiler.mjs";
 const lifecycleUrl = new URL("../../../frontend/src/features/browser-shop/shopCheckoutLifecycle.ts", import.meta.url);
 const reviewUrl = new URL("./shopCheckoutReview.ts", lifecycleUrl);
-const lifecycleCode = stripTypeScriptTypes(readFileSync(lifecycleUrl, "utf8"))
-  .replace('"./shopCheckoutReview"', JSON.stringify(reviewUrl.href));
+const reviewCode = compileTestSnippet(readFileSync(reviewUrl, "utf8"));
+const reviewModuleUrl = "data:text/javascript;base64," + Buffer.from(reviewCode).toString("base64");
+const lifecycleCode = compileTestSnippet(readFileSync(lifecycleUrl, "utf8"))
+  .replace('"./shopCheckoutReview"', JSON.stringify(reviewModuleUrl));
 const {acceptShopReply: accept, mayStartAnotherShopRequest: free, openShopSession: open,
   planShopAction: plan, restoreShopSession: restore, showShopModal: show} =
   await import("data:text/javascript;base64," + Buffer.from(lifecycleCode).toString("base64"));

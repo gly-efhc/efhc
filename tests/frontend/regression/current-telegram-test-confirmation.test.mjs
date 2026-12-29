@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { stripTypeScriptTypes } from "node:module";
+import { compileTestSnippet } from "../helpers/test-compiler.mjs";
 import test from "node:test";
 import { runInNewContext } from "node:vm";
 
@@ -8,7 +8,7 @@ const source = (path) => readFileSync(new URL(`../../../frontend/src/${path}`, i
 function telegramConfirm(WebApp, browserConfirm = () => undefined) {
   const code = source("lib/telegram.ts");
   const slice = (start, end) => code.slice(code.indexOf(start), code.indexOf(end));
-  return runInNewContext(stripTypeScriptTypes((
+  return runInNewContext(compileTestSnippet((
     slice("export function getTelegramWebApp(", "export function isTelegramMiniApp(") +
     slice("export async function telegramConfirm(", "export function telegramAlert(")
   ).replace(/^export /gm, "")) + "\ntelegramConfirm", {
@@ -51,7 +51,7 @@ test("ordinary browser confirmation is unchanged", async () => {
 
 test("confirmed operation is single-flight and never dispatches after cancellation or context change", async () => {
   const code = source("lib/confirmed-operation.ts");
-  const run = runInNewContext(stripTypeScriptTypes(code.replace(/^export /gm, "")) + "\nrunConfirmedOperation");
+  const run = runInNewContext(compileTestSnippet(code.replace(/^export /gm, "")) + "\nrunConfirmedOperation");
   for (const scenario of ["approve", "cancel", "account", "relogin", "route", "amount", "wallet", "target", "ad", "send"]) {
     let resolveChoice;
     let resolveAd;
@@ -90,10 +90,10 @@ test("confirmed operation is single-flight and never dispatches after cancellati
 test("TEST transport checks the same confirmation again after asynchronous CSRF", async () => {
   const code = source("demo/transport.ts");
   const api = source("lib/api.ts");
-  const scope = stripTypeScriptTypes(api
+  const scope = compileTestSnippet(api
     .slice(api.indexOf("export function isScopedShopTransport("), api.indexOf("export class ApiError"))
     .replace(/^export /gm, ""));
-  const transport = stripTypeScriptTypes(code
+  const transport = compileTestSnippet(code
     .slice(code.indexOf("export async function demoRawRequest("), code.indexOf("export const demoBackendTransport"))
     .replace(/^export /gm, ""));
   for (const path of ["/api/panels/activate", "/api/exchange/convert", "/api/withdraw/request", "/api/withdraw/123/cancel"]) {
@@ -133,8 +133,8 @@ test("TEST transport checks the same confirmation again after asynchronous CSRF"
 
 test("EFHC TEST coordinator rejects a replaced session even when the account is unchanged", async () => {
   const code = source("hooks/useTestTelegramConfirmation.ts");
-  const hookCode = stripTypeScriptTypes(code.slice(code.indexOf("export function")).replace(/^export /gm, ""));
-  const operation = stripTypeScriptTypes(source("lib/confirmed-operation.ts").replace(/^export /gm, ""));
+  const hookCode = compileTestSnippet(code.slice(code.indexOf("export function")).replace(/^export /gm, ""));
+  const operation = compileTestSnippet(source("lib/confirmed-operation.ts").replace(/^export /gm, ""));
   let account = "0000000001";
   let authRevision = 1;
   let onNavigation;

@@ -32,6 +32,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.sql.elements import ColumnElement
 
 logger = get_logger(__name__)
 
@@ -50,7 +51,7 @@ def _apply_user_filters(
 ) -> Select:
     """Применить is_active/is_vip/qtext к выборке пользователей."""
 
-    conds = []
+    conds: list[ColumnElement[bool]] = []
 
     if is_active is not None:
         conds.append(User.is_active.is_(bool(is_active)))
@@ -147,7 +148,7 @@ async def set_profile_username(
 
 
 async def read_verified_telegram_profile_metadata(db: AsyncSession, *, global_id: int) -> dict | None:
-    return await db.scalar(
+    return (await db.execute(
         select(UserIdentity.provider_metadata)
         .where(
             UserIdentity.global_id == global_id,
@@ -159,7 +160,7 @@ async def read_verified_telegram_profile_metadata(db: AsyncSession, *, global_id
         )
         .order_by(UserIdentity.is_primary.desc(), UserIdentity.id)
         .limit(1)
-    )
+    )).scalar_one_or_none()
 
 
 # ======================================================================

@@ -276,7 +276,7 @@ async def _run_activity_check(db: AsyncSession, *, provider: Provider) -> dict[s
         duration_sec=time.perf_counter() - started, stats=stats,
     )
     await db.commit()
-    result = {"status": status, "stats": stats}
+    result: dict[str, object] = {"status": status, "stats": stats}
     if error_code:
         result["error_code"] = error_code
     return result

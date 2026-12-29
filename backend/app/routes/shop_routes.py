@@ -220,14 +220,14 @@ async def get_shop_catalog(
         item_dict["methods"] = methods
         enriched_items.append(item_dict)
 
-    body = ShopCatalogOut(
-        items=enriched_items,
-        user_info={
+    body = ShopCatalogOut.model_validate({
+        "items": enriched_items,
+        "user_info": {
             "main_balance": str(d8(main_balance)),
             "bonus_balance": str(d8(bonus_balance)),
             "user_negative": bool(user_negative),
         },
-    )
+    })
 
     # ETag: по длине и контрольной сумме сериализованных ключей (через
     # make_etag)

@@ -127,9 +127,10 @@ async def observe_collection(
     event_count = 0
     late_events: list[dict[str, Any]] = []
     for event in events:
-        item = by_item.get(event.nft_address)
-        if item is None:
+        matched_item = by_item.get(event.nft_address)
+        if matched_item is None:
             raise ValueError("transfer item is missing from collection snapshot")
+        item = matched_item
         if event.tx_lt > item.tx_lt:
             raise ValueError("snapshot predates transfer observation")
         old = old_transfers.get((event.nft_address, event.tx_lt))
@@ -166,6 +167,8 @@ async def observe_collection(
     await crud.stage_evidence(db, new_rows)
     late_result = None
     if late_events:
+        if financial_until is None:
+            raise ValueError("late event without financial boundary")
         late_result = await crud.reconcile_late_positive_history(
             db, start=datetime.fromisoformat(marker["completed_at"]),
             end=financial_until, observed_through=datetime.fromtimestamp(end, UTC),

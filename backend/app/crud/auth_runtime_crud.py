@@ -149,7 +149,7 @@ async def grant_role(session: AsyncSession, *, global_id: int, role_value: str, 
     await session.execute(statement)
 
 
-async def revoke_role(session: AsyncSession, *, global_id: int, role_value: str, now: datetime):
+async def revoke_role(session: AsyncSession, *, global_id: int, role_value: str, now: datetime) -> bool:
     statement = (
         update(UserRole)
         .where(
@@ -261,7 +261,7 @@ async def read_active_shop_source(
     ).scalar_one_or_none()
 
 
-async def revoke_session(session: AsyncSession, *, token_hash: str, now: datetime):
+async def revoke_session(session: AsyncSession, *, token_hash: str, now: datetime) -> bool:
     statement = (
         update(AuthSession)
         .where(

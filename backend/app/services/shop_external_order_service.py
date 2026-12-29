@@ -71,8 +71,8 @@ async def create_external_order(db: AsyncSession, *, owner_global_id: str, paylo
             ) from exc
 
         # Канон A+B: создаём PaymentIntent и возвращаем tx для TonConnect.
-        pay = getattr(out, "pay", None) or out.get("pay")
-        order = getattr(out, "order", None) or out.get("order")
+        pay = getattr(out, "pay", None) or (out.get("pay") if isinstance(out, dict) else None)
+        order = getattr(out, "order", None) or (out.get("order") if isinstance(out, dict) else None)
         if not pay or not order:
             raise ShopExternalError(
                 status_code=500,

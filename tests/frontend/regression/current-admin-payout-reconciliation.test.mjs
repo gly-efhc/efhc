@@ -1,8 +1,9 @@
+import { loadTestModule } from "../helpers/test-compiler.mjs";
 import { compileTestSource } from "../helpers/test-compiler.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { createWithdrawQueueReadGate } from "../../../frontend/src/lib/withdrawQueueReadGate.ts";
+const { createWithdrawQueueReadGate } = loadTestModule(new URL("../../../frontend/src/lib/withdrawQueueReadGate.ts", import.meta.url));
 
 const read = p => readFileSync(new URL("../../../frontend/src/" + p, import.meta.url), "utf8");
 function loadIntent() {

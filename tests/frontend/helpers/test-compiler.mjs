@@ -1,9 +1,10 @@
 import { createRequire } from "node:module";
 import vm from "node:vm";
+import { fileURLToPath } from "node:url";
 
 const require = createRequire(process.env.EFHC_FRONTEND_DEPENDENCIES ||
   new URL("../../../frontend/package.json", import.meta.url));
-const { transformSync } = require("esbuild");
+const { transformSync, buildSync } = require("esbuild");
 
 // Runtime-contract tests execute actual source modules and isolated source
 // snippets. TypeScript 7 performs project type-checking; the already installed
@@ -26,5 +27,28 @@ export function runTestCommonJs(code, context, options) {
   context.exports = module.exports;
   vm.runInNewContext(code, context, options);
   context.exports = module.exports;
+  return module.exports;
+}
+
+// Compile source snippets as plain scripts; keep the last expression and the
+// fixture's existing VM globals exactly as before, without Node strip APIs.
+export function compileTestSnippet(source) {
+  return compileTestSource(source, { format: "script" });
+}
+
+// Execute actual imported TypeScript in the test process realm (some tests
+// deliberately replace globalThis.window). Bundling resolves local TS/JSON
+// imports, not mocks; third-party packages use the normal package resolver.
+const loadedTestModules = new Map();
+export function loadTestModule(url) {
+  const filename = fileURLToPath(url);
+  if (loadedTestModules.has(filename)) return loadedTestModules.get(filename);
+  const code = buildSync({ entryPoints: [filename], bundle: true, write: false,
+    platform: "node", format: "cjs", target: "es2022", packages: "external",
+  }).outputFiles[0].text;
+  const module = { exports: {} };
+  const evaluate = new Function("require", "module", "exports", "__filename", "__dirname", code);
+  evaluate(createRequire(url), module, module.exports, filename, fileURLToPath(new URL(".", url)));
+  loadedTestModules.set(filename, module.exports);
   return module.exports;
 }

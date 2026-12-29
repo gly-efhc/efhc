@@ -345,12 +345,12 @@ async def _vip_map_rows(request: AdminNativeExportRequest) -> AsyncIterator[list
             by_number[number] = item
     for index in range(1, 10_000):
         number = f"{index:04d}"
-        item = by_number.get(number)
-        status = str((item or {}).get("status") or "")
+        selected_item = by_number.get(number)
+        status = str((selected_item or {}).get("status") or "")
         state = (
             "occupied" if number in stock.occupied or status in {"sold", "owned", "issued", "occupied"}
             else "unavailable" if number in collisions
-            else "not-listed" if item is None or status == "not-listed"
+            else "not-listed" if selected_item is None or status == "not-listed"
             else "available" if number in stock.available and status == "live"
             else "unavailable"
         )

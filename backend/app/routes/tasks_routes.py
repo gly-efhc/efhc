@@ -57,7 +57,7 @@ def _decode_after_id(cursor: str | None) -> int | None:
         return None
     try:
         payload = decode_cursor(cursor)
-        return int(payload.get("after_id"))
+        return int(payload["after_id"])
     except Exception as exc:
         raise HTTPException(
             status_code=400,
@@ -161,6 +161,7 @@ async def _build_user_tasks_page(
 
     items: list[UserTaskItem] = []
     for it in items_raw:
+        next_available = it.get("next_available_at")
         items.append(
             UserTaskItem(
                 id=int(it["id"]) if it.get("id") else None,
@@ -174,9 +175,9 @@ async def _build_user_tasks_page(
                 bonus_efhc=_read_bonus_efhc(it),
                 can_claim=bool(it.get("can_claim", False)),
                 next_available_at=(
-                    it.get("next_available_at").isoformat()
-                    if getattr(
-                        it.get("next_available_at"),
+                    next_available.isoformat()
+                    if next_available is not None and getattr(
+                        next_available,
                         "isoformat",
                         None,
                     )

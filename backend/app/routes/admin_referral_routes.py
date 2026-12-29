@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Awaitable, Callable
 from typing import Any
 
 from app.core.logging_core import get_logger
@@ -37,8 +38,12 @@ router = APIRouter(
 )
 
 # Soft import: роутер не должен падать, если сервис ещё не готов.
+admin_summary: Callable[..., Awaitable[dict[str, Any]]] | None
 try:
-    from app.services.referral_service import admin_summary
+    from app.services.referral_service import (
+        admin_summary as _admin_summary,
+    )
+    admin_summary = _admin_summary
 
     _REF_SVC_AVAILABLE = True
 except Exception:

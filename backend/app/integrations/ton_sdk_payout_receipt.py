@@ -170,7 +170,7 @@ async def resolve_external_payout_receiver(
     master = _address(settings.EFHC_JETTON_MASTER_ADDRESS)
     budget = budget or ProviderPassBudget.start()
 
-    async def resolve(provider):
+    async def resolve(provider) -> str | None:
         async with open_provider_reader(provider, budget=budget) as reader:
             async def admitted(call, *args, **kwargs):
                 budget.require_admission()

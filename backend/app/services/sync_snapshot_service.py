@@ -242,13 +242,13 @@ async def build_snapshot(db: AsyncSession, *, global_id: int, fresh: bool) -> Sy
     if projection is not None:
         elapsed = boundary - datetime(1970, 1, 1, tzinfo=UTC)
         boundary_us = (elapsed.days * 86400 + elapsed.seconds) * 1000000 + elapsed.microseconds
-        continuation = GenerationContinuation(
-            as_of_us=str(boundary_us),
-            exchanged_kwh_total=str(d8(projection.exchanged_kwh_total)),
-            active_panels=_active_panel_continuation(
+        continuation = GenerationContinuation.model_validate({
+            "as_of_us": str(boundary_us),
+            "exchanged_kwh_total": str(d8(projection.exchanged_kwh_total)),
+            "active_panels": _active_panel_continuation(
                 projection.active_panel_projection, boundary_us, capacity,
             ),
-        )
+        })
     output = SyncSnapshotOut(
         profile=profile,
         panels=panels,

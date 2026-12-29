@@ -346,7 +346,7 @@ async def _circuit_open(db: AsyncSession, provider: str) -> bool:
     since = _now() - timedelta(minutes=5)
     failures = int(
         (
-            await crud.count_technical_failures(db, provider, since, TECHNICAL_FAILURE_EVENTS)
+            await crud.count_technical_failures(db, provider, since, frozenset(TECHNICAL_FAILURE_EVENTS))
         ).scalar_one()
         or 0
     )

@@ -112,14 +112,11 @@ async def admin_list_withdrawals(
 ) -> list[WithdrawalRecord]:
     if request_id is not None and global_id is None:
         raise HTTPException(status_code=422, detail="GLOBAL_ID_REQUIRED_FOR_REQUEST")
-    filters = WithdrawalFilters(
-        global_id=global_id,
-        request_id=request_id,
-        status=(status_filter or None),
-        vip_only=bool(vip_only),
-        limit=int(limit),
-        offset=int(offset),
-    )
+    filters = WithdrawalFilters.model_validate({
+        "global_id": global_id, "request_id": request_id,
+        "status": status_filter or None, "vip_only": bool(vip_only),
+        "limit": int(limit), "offset": int(offset),
+    })
     try:
         rows = await WithdrawalsService.list_withdrawals(
             db,

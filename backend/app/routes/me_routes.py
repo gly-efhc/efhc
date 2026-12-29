@@ -22,7 +22,11 @@ from app.identity.financial_read_dependency import (
     get_financial_read_owner,
 )
 from app.schemas.id_schemas import ApiLifetimeId
-from app.schemas.outcome_schemas import WithdrawOutcomeBundleSchema
+from app.schemas.outcome_schemas import (
+    OutcomeCommentSchema,
+    OutcomePromoSchema,
+    WithdrawOutcomeBundleSchema,
+)
 from app.services.outcome_service import get_withdraw_outcome_bundle
 from app.services.user_profile_service import read_account_summary
 from fastapi import (
@@ -79,7 +83,7 @@ async def me_withdraw_outcome(
         global_id=f"{int(bundle.global_id):010d}",
         outcome_kind=bundle.outcome_kind,
         locale=bundle.locale,
-        comment={
+        comment=OutcomeCommentSchema.model_validate({
             "text": bundle.comment.text,
             "template_key": bundle.comment.template_key,
             "source": bundle.comment.source,
@@ -88,8 +92,8 @@ async def me_withdraw_outcome(
                 bundle.comment.manual_override_used
             ),
             "auto_translated": bundle.comment.auto_translated,
-        },
-        promo=promo,
+        }),
+        promo=OutcomePromoSchema.model_validate(promo) if promo is not None else None,
         top_zone_enabled=bool(bundle.promo),
         metadata=bundle.metadata,
     )

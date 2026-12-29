@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Protocol
 
 from app.schemas.shop_schemas import (
+    ShopCatalogOut,
     ShopOrderExternalIn,
     ShopOrderExternalOut,
     ShopPurchaseByEFHCIn,
@@ -13,7 +14,7 @@ from app.schemas.shop_schemas import (
 
 
 class ShopContract(Protocol):
-    async def get_catalog(self, owner_id: int) -> list[dict]:
+    async def get_catalog(self, owner_id: int) -> ShopCatalogOut:
         """Каталог Shop для canonical owner."""
 
     async def create_external_order_in_transaction(

@@ -225,31 +225,7 @@ class AdminService:
         )
         return None
 
-    @staticmethod
-    async def snapshot_settings_daily(db: AsyncSession) -> None:
-        """
-        Сохранение слепка настроек (для отката). Вызывается
-        планировщиком раз в сутки.
-        """
-        await SettingsService.snapshot_all(db)
 
-    @staticmethod
-    async def restore_settings_from_snapshot(
-        db: AsyncSession,
-        snapshot_id: int,
-        admin: AdminUser,
-    ) -> None:
-        """
-        Откат настроек к выбранному снапшоту (ИИ-защита от ошибочных
-        изменений).
-        """
-        RBAC.require_role(admin, AdminRole.SUPERADMIN)
-        await SettingsService.restore_from_snapshot(
-            db,
-            snapshot_id=snapshot_id,
-            actor_global_id=admin.global_id,
-            admin_id=admin.id,
-        )
 
     # ------------------------------------------------------------------
     # --- #

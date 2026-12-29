@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from decimal import Decimal
-from typing import Any
+from typing import Any, Protocol
 
 from app.crud import shop_prepayment_crud as crud
 
@@ -22,8 +22,13 @@ from .shop_prepayment_external_row import (
 from .shop_prepayment_store import PREPARATION_KEY, _Unit
 
 
+class _ExternalPayOperations(Protocol):
+    async def lock_item(self, db: Any, owner_id: int, req: ShopRequest) -> Any: ...
+    async def issue(self, db: Any, sql: Any, item: Any, owner_wire: str, oid: int, req: ShopRequest, prepared: dict) -> dict: ...
+
+
 async def pay_external(
-    owner_wire: str, request: ShopRequest, review_id: str, *, store: Any, ops: Any,
+    owner_wire: str, request: ShopRequest, review_id: str, *, store: Any, ops: _ExternalPayOperations,
 ) -> dict:
     if request.method not in {"TON", "USDT"}:
         raise ShopRequestError("SHOP_REQUEST_METHOD_UNAVAILABLE")
@@ -90,7 +95,7 @@ class CanonicalExternalPay:
         except ValueError as exc:
             raise ShopRequestError("SHOP_REQUEST_ITEM_UNAVAILABLE") from exc
 
-    async def issue(self, db, sql, item, owner_wire, oid, req, prepared):
+    async def issue(self, db, sql, item, owner_wire, oid, req, prepared) -> dict:
         from app.schemas.hub_schemas import BrowserShopCreateIntentOut
         from app.services import wallets_service
         from app.services.payment_intents_service import (

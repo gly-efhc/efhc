@@ -18,7 +18,7 @@ from app.services.shop_prepayment_store import (
 async def pay_prepared_vip_balance(
     db, *, verified_global_id: int, request: ShopRequest,
     review_id: str, require_review: Callable[[dict, str], None],
-):
+) -> dict:
     """Call only after native auth, in a caller-owned transaction. Do not commit here."""
     if not db.in_transaction():
         raise RuntimeError("prepared VIP Pay needs an active transaction")

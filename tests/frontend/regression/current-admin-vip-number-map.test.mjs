@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { stripTypeScriptTypes } from "node:module";
+import { compileTestSnippet } from "../helpers/test-compiler.mjs";
 import { runInNewContext } from "node:vm";
 import { test } from "node:test";
 
@@ -27,7 +27,7 @@ test("The map changes only listed editable numbers, uses the shared status write
   };
   const source = page.split("  function editableVipMapItem(")[1].split("  const vipNumberMap =")[0];
   const { toggleVipMapNumber } = runInNewContext(
-    stripTypeScriptTypes("function editableVipMapItem(" + source) + "\n({ toggleVipMapNumber });", context
+    compileTestSnippet("function editableVipMapItem(" + source) + "\n({ toggleVipMapNumber });", context
   );
   const first = toggleVipMapNumber(entry);
   await toggleVipMapNumber(entry);

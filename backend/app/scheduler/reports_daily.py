@@ -14,6 +14,7 @@
 from __future__ import annotations
 
 import json
+from dataclasses import asdict, is_dataclass
 from typing import Any
 
 from app.core.config_core import get_settings
@@ -43,7 +44,7 @@ async def _write_log(
             await insert_daily_report_log(db, {
                 "t": "daily_report",
                 "title": title,
-                "payload": json.dumps(payload, ensure_ascii=False),
+                "payload": json.dumps(payload, ensure_ascii=False, default=str),
             })
     except Exception:
         logger.info(
@@ -64,18 +65,19 @@ async def run_once() -> dict[str, Any]:
                 f"EFHC Daily Report • "
                 f"{utcnow().date().isoformat()}"
             )
-            await _write_log(db, title=title, payload=report)
+            report_payload = asdict(report) if is_dataclass(report) else report
+            await _write_log(db, title=title, payload=report_payload)
 
             # Отправка в Telegram админу
             msg = (
                 "EFHC Daily Report\n"
-                + json.dumps(report, ensure_ascii=False, default=str)
+                + json.dumps(report_payload, ensure_ascii=False, default=str)
             )
             payload_json = json.dumps(
                 {
                     "source": "reports_daily",
                     "date": utcnow().date().isoformat(),
-                    "summary": report,
+                    "summary": report_payload,
                 },
                 ensure_ascii=False,
                 default=str,

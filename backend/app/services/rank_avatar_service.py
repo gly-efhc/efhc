@@ -19,7 +19,7 @@ def display_rank_avatar(meta: dict | None, identities: list[UserIdentity]) -> Ra
         return RankAvatarOut()
     selected = saved.preference.selection
     if selected.kind == "system" and selected.systemId in AVAILABLE_SYSTEM_AVATARS:
-        return RankAvatarOut(system_id=selected.systemId)
+        return RankAvatarOut.model_validate({"system_id": selected.systemId})
     if selected.kind == "url":
         return RankAvatarOut(kind="photo", src=selected.url, crop=selected.crop)
     if selected.kind == "provider":

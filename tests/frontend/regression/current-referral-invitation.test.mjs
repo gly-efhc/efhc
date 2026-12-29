@@ -1,7 +1,8 @@
+import { loadTestModule } from "../helpers/test-compiler.mjs";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readFileSync } from "node:fs";
-import { invitationPreviewUrl, invitationShareUrl, referralCodeFromLink } from "../../../frontend/src/features/referral-invite/share-plan.ts";
+const { invitationPreviewUrl, invitationShareUrl, referralCodeFromLink } = loadTestModule(new URL("../../../frontend/src/features/referral-invite/share-plan.ts", import.meta.url));
 const read = path => readFileSync(new URL("../../../"+path,import.meta.url),"utf8");
 test("approved 22 invitation editions are identical across native share and browser",()=>{
  const front=JSON.parse(read("frontend/src/features/referral-invite/invitation-copy.json"));

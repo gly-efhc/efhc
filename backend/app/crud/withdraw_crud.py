@@ -446,7 +446,7 @@ async def ensure_idempotency(db: AsyncSession, *, schema: str, k: str, sc: str |
     )
 
 
-async def lock_idempotency(db: AsyncSession, k: str):
+async def lock_idempotency(db: AsyncSession, k: str) -> IdempotencyKey | None:
     stmt = (
         select(IdempotencyKey)
         .where(IdempotencyKey.key == k)

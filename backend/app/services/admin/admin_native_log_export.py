@@ -30,6 +30,7 @@ from app.services.journal_export_delivery import (
     MAX_EXPORT_BYTES,
     ExportTooLarge,
 )
+from app.services.journal_export_quota import ExportClaim
 from app.services.profile_history_download import (
     ProfileExportDownloadStore,
 )
@@ -105,9 +106,9 @@ _BUILD_GATE = asyncio.Semaphore(1)
 _BUILD_TIMEOUT = 900
 _DOWNLOAD_TTL = 120
 class _AdminDownloadStore(ProfileExportDownloadStore):
-    def issue(self, path: Path, filename: str, media_type: str) -> str:
+    def issue(self, path: Path, filename: str, media_type: str, *, claim: ExportClaim | None = None) -> str:
         try:
-            return super().issue(path, filename, media_type)
+            return super().issue(path, filename, media_type, claim=claim)
         except ValueError as exc:
             raise ExportCapacityError("ADMIN_LOG_EXPORT_CAPACITY") from exc
 

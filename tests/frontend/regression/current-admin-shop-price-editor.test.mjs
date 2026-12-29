@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { stripTypeScriptTypes } from "node:module";
+import { compileTestSnippet } from "../helpers/test-compiler.mjs";
 import { runInNewContext } from "node:vm";
 import { test } from "node:test";
 
@@ -11,7 +11,7 @@ const browser = readFileSync(new URL("../../../frontend/src/features/browser-sho
 test("Price editor follows Username, updates one discount and shows real discount", () => {
   assert.match(table, /function priceEditorChanged\(/);
   const code = table.slice(table.indexOf("function decimalInput("), table.indexOf("type Editing ="));
-  const { priceEditorChanged } = runInNewContext(stripTypeScriptTypes(code) + "\n({ priceEditorChanged });");
+  const { priceEditorChanged } = runInNewContext(compileTestSnippet(code) + "\n({ priceEditorChanged });");
   assert.equal(priceEditorChanged("0.35", "0.35", 2), false);
   assert.equal(priceEditorChanged("0.3", "0.30", 2), false);
   assert.equal(priceEditorChanged("0.35", "0.30", 2), true);
@@ -23,7 +23,7 @@ test("Price editor follows Username, updates one discount and shows real discoun
   assert.match(page, /discount_percent: percent/);
   assert.doesNotMatch(table, /Пересчитать 15 цен/);
   const source = browser.slice(browser.indexOf("function referencePriceAmount("), browser.indexOf("function customRateLabel("));
-  const { referencePriceAmount } = runInNewContext(stripTypeScriptTypes(source) + "\n({ referencePriceAmount });", {
+  const { referencePriceAmount } = runInNewContext(compileTestSnippet(source) + "\n({ referencePriceAmount });", {
     isVipAnyItem: () => false, itemType: () => "EFHC_PACKAGE", isCustomEfhcPackage: () => false,
     fixedEfhcPackageSlot: () => true, isPublished: () => true, methodAllowed: () => true,
   });
@@ -45,7 +45,7 @@ test("Price editor follows Username, updates one discount and shows real discoun
   assert.doesNotMatch(table, /Рыночная|Акционная/);
   const vipContext = { isVipAnyItem: () => true, itemType: () => "NFT_VIP", isCustomEfhcPackage: () => false,
     fixedEfhcPackageSlot: () => false, isPublished: () => true, methodAllowed: () => true };
-  const vipReference = runInNewContext(stripTypeScriptTypes(source) + "\n({ referencePriceAmount });", vipContext).referencePriceAmount;
+  const vipReference = runInNewContext(compileTestSnippet(source) + "\n({ referencePriceAmount });", vipContext).referencePriceAmount;
   assert.equal(vipReference({ methods: { EFHC: { price: "750.00000000", reference_price: "800.00000000" } } }, "EFHC"), null);
   assert.doesNotMatch(browser, /linkedGlobalId \? `ID /);
   assert.match(browser, /username \? " · " : ""/);
