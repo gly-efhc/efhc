@@ -140,3 +140,19 @@ test("payout reservation does not invalidate the wallet context; definite pre-di
   assert.match(flow, /error instanceof TonConnectNotDispatchedError/);
   assert.match(sdk, /requireGenesisTransactionNetwork\([\s\S]*?throw new TonConnectNotDispatchedError\(error\);[\s\S]*?tonConnectUI\.sendTransaction\(/);
 });
+
+
+test("payout analytics offers five real ranges and short single-row labels", () => {
+  const page = read("pages/admin/withdrawals/analytics.tsx");
+  const css = read("styles/admin-payout-analytics.module.css");
+  const periods = page.split("const PERIODS = [")[1].split("] as const")[0];
+  assert.deepEqual([...periods.matchAll(/hours: (\d+), bucket: "([^"]+)", label: "([^"]+)", shortLabel: "([^"]+)"/g)].map(m => [+m[1],m[2],m[3],m[4]]), [
+    [24,"hour","24 ч","24 ч"], [168,"day","7 дней","7 д"], [720,"day","30 дней","30 д"],
+    [2160,"day","90 дней","90 д"], [4320,"day","180 дней","180 д"],
+  ]);
+  assert.match(page, /range_hours=\$\{period.hours\}&bucket=\$\{period.bucket\}/);
+  assert.match(page, /aria-label=\{option.label\}/);
+  assert.match(css, /\.periods\s*\{[^}]*repeat\(5,minmax\(0,1fr\)\)/);
+  assert.match(css, /\.shortLabel\s*\{display:none\}/);
+  assert.match(css, /@media\(max-width:560px\)\{[^\n]*\.fullLabel \{display:none\}\.shortLabel \{display:inline\}/);
+});

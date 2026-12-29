@@ -15,7 +15,7 @@ from __future__ import annotations
 from app.deps import AuthContext, get_db, require_admin
 from app.schemas.admin.admin_domain_report_schemas import (AdminDomainReportTrendPoint, AdminBankPolicyOut, AdminDomainReportOut, Bucket, Domain)
 from app.services.admin import admin_domain_report_service as service
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
 router = APIRouter(
@@ -71,11 +71,14 @@ async def reports_panels(
     summary="Read-only withdrawals domain report",
 )
 async def reports_withdrawals(
-    range_hours: int = Query(default=168, ge=1, le=720),
+    range_hours: int = Query(default=168, ge=1, le=4320),
     bucket: Bucket = Query(default="day"),
     db: AsyncSession = Depends(get_db),
     _auth: AuthContext = Depends(require_admin),
 ) -> AdminDomainReportOut:
+    # Preserve the existing hourly bound; extended ranges use UTC daily buckets.
+    if bucket == "hour" and range_hours > 720:
+        raise HTTPException(status_code=422, detail="HOURLY_RANGE_LIMIT")
     return await service.read_withdrawals(db, range_hours=range_hours, bucket=bucket)
 
 
