@@ -1,15 +1,13 @@
+import { compileTestSource } from "../helpers/test-compiler.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import ts from "typescript";
 
 const source = (name) => readFileSync(new URL(name, import.meta.url), "utf8");
 const loadTs = (code, mockRequire = () => {
   throw new Error("Unexpected runtime import in isolated TON Proof test");
 }) => {
-  const js = ts.transpileModule(code, {
-    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
-  }).outputText;
+  const js = compileTestSource(code);
   const mod = { exports: {} };
   new Function("module", "exports", "require", js)(mod, mod.exports, mockRequire);
   return mod.exports;
@@ -115,7 +113,7 @@ test("failed wallet proof preflight and deposit action preserve existing live SD
   const end = layout.indexOf("async function disconnectWalletSession()", begin);
   const code = layout.slice(begin, end);
   const calls = [];
-  const compiled = ts.transpileModule(code, {compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;
+  const compiled = compileTestSource(code, { format: "script" });
   const make = (proof, accountLogin = null, preparing = false, restoring = false) => new Function("scope", `with(scope){${compiled}; return openWalletConnect;}`)({
     accountLogin, accountLoginPreparation:{current:preparing},restoreSettled:!restoring,providerModalOpened:false,
     openProfile:()=>calls.push("wallet-profile"),

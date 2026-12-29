@@ -1,12 +1,10 @@
+import { compileTestSource, runTestCommonJs } from "../helpers/test-compiler.mjs";
 import { fileURLToPath as sourcePathFromUrl } from 'node:url';
 const sourceUrl = new URL('../../../frontend/src/reconstruction/', import.meta.url);
 const sourceDir = sourcePathFromUrl(new URL('.', sourceUrl));
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { createRequire } from "node:module";
-import { execFileSync } from "node:child_process";
-import { join } from "node:path";
 import vm from "node:vm";
 const read = (p) => readFileSync(new URL(p, sourceUrl), "utf8");
 
@@ -43,12 +41,8 @@ test("Back routing removes stale repeated Pages path prefixes", () => {
   assert.match(src, /writeRouteStack\(index >= 0 \? stack\.slice\(0, index \+ 1\) : \[target\]\);\s*return router\.replace\(target, undefined, \{ scroll: false \}\)/);
 });
 test("Pages prefix migration executes the real shared normalizer; release paths remain untouched", () => {
-  const require = createRequire(new URL("../../../frontend/package.json", import.meta.url));
-  let ts;
-  try { ts = require("typescript"); }
-  catch { ts = require(join(execFileSync("npm", ["root", "-g"], {encoding:"utf8"}).trim(), "typescript")); }
-  const js = ts.transpileModule(read("../lib/appBasePath.ts"), {compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText;
-  const load = (env) => { const exports = {}; vm.runInNewContext(js, {exports, process:{env}}); return exports; };
+  const js = compileTestSource(read("../lib/appBasePath.ts"));
+  const load = (env) => runTestCommonJs(js, {process:{env}});
   const pages = load({NEXT_PUBLIC_EFHC_PAGES_PREVIEW:"1", NEXT_PUBLIC_EFHC_BASE_PATH:"/efhc"});
   for (const [input, expected] of [["/efhc/efhc/panels", "/panels"], ["/Test-3/efhc/faq?item=2", "/faq?item=2"], ["/efhc", "/"], ["/efhc-other/panels", "/efhc-other/panels"]]) {
     assert.equal(pages.withoutAppBasePath(input), expected);

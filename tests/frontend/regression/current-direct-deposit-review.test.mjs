@@ -1,13 +1,11 @@
+import { compileTestSource } from "../helpers/test-compiler.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import ts from "typescript";
 
 const file = (name) => readFileSync(new URL(name, import.meta.url), "utf8");
 const source = file("../../../frontend/src/lib/ton/direct-deposit-review.ts");
-const js = ts.transpileModule(source, {
-  compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
-}).outputText;
+const js = compileTestSource(source);
 const mod = { exports: {} };
 new Function("module", "exports", js)(mod, mod.exports);
 const { formatNanoTon, createDirectDepositReview } = mod.exports;
@@ -212,7 +210,7 @@ test("official cancellation re-arms only unsigned preparation; unknown outcome l
   const src = file("../../../frontend/src/components/DepositModal.tsx");
   const start = src.indexOf("const sendPreparedDirectDeposit = useCallback(");
   const end = src.indexOf("async function sendDirectEfhcDeposit()", start);
-  const code = ts.transpileModule(src.slice(start,end), {compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;
+  const code = compileTestSource(src.slice(start,end), { format: "script" });
   const exercise = async (outcome, currentOwner = "0000001001") => {
     const calls = [], state = {}, busy = {current:false};
     const ready = {senderAddress:"owner", ownerGlobalId:"0000001001", amount:"100", tx:{validUntil:Math.floor(Date.now()/1000)+600}};

@@ -1,11 +1,12 @@
+import { compileTestSource, runTestCommonJs } from "../helpers/test-compiler.mjs";
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import {createRequire} from 'node:module';
-const require=createRequire(new URL('../../../frontend/package.json',import.meta.url)),ts=require('typescript');
+const require=createRequire(new URL('../../../frontend/package.json',import.meta.url));
 const file=new URL('../../../frontend/src/lib/appBackNavigation.ts',import.meta.url);
-const js=ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText;
+const js=compileTestSource(fs.readFileSync(file,'utf8'));
 function harness(current='/ranks',stack=['/','/panels','/referrals','/ranks']){
  const saved=new Map([['efhc_app_back_stack_v1',JSON.stringify(stack)]]),listeners={},replaced=[];
  let beforePop,modal=false;
@@ -18,7 +19,7 @@ function harness(current='/ranks',stack=['/','/panels','/referrals','/ranks']){
   if(name==='./telegram')return {getTelegramWebApp:()=>null,telegramBackButtonShow:()=>()=>{}};
   throw new Error(name);
  }};
- vm.runInNewContext(js,context);exports.useAppBackNavigation(router);
+ runTestCommonJs(js,context).useAppBackNavigation(router);
  return {router,window,replaced,modal:()=>{modal=true;},pop(path){window.location.pathname='/efhc'+path;let stopped=false;listeners.popstate({stopImmediatePropagation(){stopped=true;}});return stopped;},allow:()=>beforePop({})};
 }
 test('ordinary browser Back and Forward use their requested history destination',()=>{

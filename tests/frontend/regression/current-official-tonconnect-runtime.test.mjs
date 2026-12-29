@@ -1,3 +1,4 @@
+import { compileTestSource, runTestCommonJs } from "../helpers/test-compiler.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, realpathSync } from "node:fs";
@@ -5,7 +6,6 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { dirname, relative, resolve, sep } from "node:path";
 import vm from "node:vm";
-import ts from "typescript";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../../frontend");
 const get = (name) => readFileSync(resolve(root, name), "utf8");
@@ -214,15 +214,9 @@ test("public Pages manifest identifies its actual hosted app, not a different do
 test("live challenge preflight rejects wrong domain, stale payloads and expiry", () => {
   // Run the actual TypeScript helper, not a duplicate JS interpretation.
   const source = get("src/lib/ton/ton-proof-challenge.ts");
-  const js = ts.transpileModule(source, {
-    compilerOptions: {
-      module: ts.ModuleKind.CommonJS,
-      target: ts.ScriptTarget.ES2020,
-    },
-  }).outputText;
-  const exports = {};
-  vm.runInNewContext(js, { exports }, { timeout: 1000 });
-  const preflight = exports.assertFreshTonProofChallenge;
+  const js = compileTestSource(source, { target: "es2020" });
+  const compiledExports = runTestCommonJs(js, {}, { timeout: 1000 });
+  const preflight = compiledExports.assertFreshTonProofChallenge;
   assert.equal(typeof preflight, "function");
 
   const now = Date.parse("2026-11-12T00:00:00.000Z");
@@ -287,9 +281,7 @@ test("Telegram return routing is configured before the one official provider, wi
   assert.doesNotMatch(provider, /\.restoreConnection\(/);
   assert.match(adapter, /args\.wallet\?\.account\?\.address \|\| ""/);
   assert.doesNotMatch(adapter, /args\.address \|\|/);
-  const compiled = ts.transpileModule(get("src/services/appShell.service.ts"), {
-    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 }
-  }).outputText;
+  const compiled = compileTestSource(get("src/services/appShell.service.ts"));
   const mod = { exports: {} };
   new Function("exports", "module", compiled)(mod.exports, mod);
   const link = mod.exports.resolveTonConnectReturnUrl;

@@ -1,16 +1,11 @@
+import { compileTestSource } from "../helpers/test-compiler.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import ts from "typescript";
 
 function loadTs(path, dependencies) {
   const source = readFileSync(new URL(path, import.meta.url), "utf8");
-  const compiled = ts.transpileModule(source, {
-    compilerOptions: {
-      module: ts.ModuleKind.CommonJS,
-      target: ts.ScriptTarget.ES2022,
-    },
-  }).outputText;
+  const compiled = compileTestSource(source);
   const mod = { exports: {} };
   const dependency = (name) => {
     if (!Object.hasOwn(dependencies, name)) {

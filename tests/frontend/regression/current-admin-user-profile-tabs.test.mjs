@@ -1,3 +1,4 @@
+import { compileTestSource } from "../helpers/test-compiler.mjs";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import test from "node:test";
@@ -38,7 +39,7 @@ test("Recent Global IDs persist per live Admin and only open protected user look
 
 test("Recent Global IDs retain three distinct canonical strings across sessions and isolate administrators",()=>{
  const require=createRequire(process.env.EFHC_FRONTEND_DEPENDENCIES || new URL("../../../frontend/package.json",import.meta.url));
- const ts=require("typescript");
+
  const vmContext=vm.createContext({});
  const files=new Map();
  const root=new URL("../../../frontend/src/",import.meta.url);
@@ -46,9 +47,7 @@ test("Recent Global IDs retain three distinct canonical strings across sessions 
   if(files.has(relativePath))return files.get(relativePath).exports;
   const module={exports:{}};
   files.set(relativePath,module);
-  const js=ts.transpileModule(readFileSync(new URL(relativePath,root),"utf8"),{compilerOptions:{
-   target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,
-  }}).outputText;
+  const js=compileTestSource(readFileSync(new URL(relativePath,root),"utf8"));
   vm.runInContext("(function(require,module,exports){"+js+"\n})",vmContext)(
    name=>{
     if(name==="../types/identity")return load("types/identity.ts");

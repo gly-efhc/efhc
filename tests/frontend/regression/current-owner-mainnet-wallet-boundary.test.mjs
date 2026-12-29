@@ -1,7 +1,7 @@
+import { compileTestSource } from "../helpers/test-compiler.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import ts from "typescript";
 import { createRequire } from "node:module";
 import { Address } from "@ton/core";
 
@@ -11,9 +11,7 @@ const source = readFileSync(
 );
 
 function loadGuard(walletNetwork, dataSource = "demo_backend") {
-  const compiled = ts.transpileModule(source, {
-    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
-  }).outputText;
+  const compiled = compileTestSource(source);
   const mod = { exports: {} };
   const fakeProcess = { env: {
     NEXT_PUBLIC_EFHC_DATA_SOURCE: dataSource,
@@ -122,9 +120,7 @@ test("Jetton send uses the exact wallet network, independent of Genesis TEST dat
   assert.match(builderSource, /network:\s*GENESIS_WALLET_CHAIN/);
   assert.doesNotMatch(builderSource, /network:\s*isGenesisTestRuntime\(\)/);
 
-  const compiled = ts.transpileModule(builderSource, {
-    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
-  }).outputText;
+  const compiled = compileTestSource(builderSource);
   const cell = () => ({
     storeUint() { return this; },
     storeStringTail() { return this; },
@@ -179,9 +175,7 @@ test("direct EFHC deposit reads transfer metadata without monetary POST", () => 
 
 test("wire normalization rejects Testnet chain and test-only destination before signing", () => {
   const normalizeSource = readFileSync(new URL("../../../frontend/src/lib/ton/tonconnect-normalize.ts", import.meta.url), "utf8");
-  const compiled = ts.transpileModule(normalizeSource, {
-    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
-  }).outputText;
+  const compiled = compileTestSource(normalizeSource);
   const mod = { exports: {} };
   new Function("module", "exports", "require", compiled)(mod, mod.exports, createRequire(import.meta.url));
   const account = Address.parseRaw("0:" + "ab".repeat(32));

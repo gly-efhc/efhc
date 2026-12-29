@@ -1,14 +1,15 @@
+import { compileTestSource, runTestCommonJs } from "../helpers/test-compiler.mjs";
 import assert from "node:assert/strict";
 import test from "node:test";
 import {readFileSync} from "node:fs";
 import {createRequire} from "node:module";
 import vm from "node:vm";
 const require=createRequire(process.env.EFHC_FRONTEND_DEPENDENCIES || new URL("../../../frontend/package.json",import.meta.url));
-const ts=require("typescript");
+
 const read=p=>readFileSync(new URL("../../../frontend/src/"+p,import.meta.url),"utf8");
 test("only exact GET log exports wait for file preparation; Bank reports export errors locally",()=>{
- const code=ts.transpileModule(read("demo/request.ts"),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText;
- const ctx={exports:{},URL};vm.runInNewContext(code,ctx);
+ const code=compileTestSource(read("demo/request.ts"));
+ const ctx={exports:{},URL};runTestCommonJs(code,ctx);
  const timeout=ctx.exports.demoRequestTimeoutMs;
  assert.equal(timeout("https://api.example/api/admin/logs/export.csv?scope=bank&rows=100000","GET"),930000);
  assert.equal(timeout("https://api.example/api/admin/logs/export.xlsx?scope=bank&rows=all","GET"),930000);
@@ -25,9 +26,7 @@ test("only exact GET log exports wait for file preparation; Bank reports export 
 });
 
 test("Admin export uses scoped browser tickets or verified Telegram receipts, without native download fallback", async () => {
-  const transpile = path => ts.transpileModule(read(path), {
-    compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS },
-  }).outputText;
+  const transpile = path => compileTestSource(read(path));
   let current = true, cancelled = false, anchorClicks = 0, calls = 0, telegram = true;
   let responseOrigin = "https://api.example";
   const feedback = [];
@@ -36,7 +35,7 @@ test("Admin export uses scoped browser tickets or verified Telegram receipts, wi
   let expectedFilename = "EFHC_bank_global_0000000042_2026-12-25.csv";
   const issuedKeys = new Set();
   const keyModule = { exports: {} };
-  vm.runInNewContext(transpile("lib/idempotency.ts"), keyModule);
+  runTestCommonJs(transpile("lib/idempotency.ts"), keyModule);
   const token = "A".repeat(43);
   const session = { expiresAt: Date.now() + 60_000 };
   const context = {
@@ -92,8 +91,8 @@ test("Admin export uses scoped browser tickets or verified Telegram receipts, wi
     if (path === "../demo/config") return { demoApiOrigin: () => "https://api.example" };
     throw new Error("Unexpected module " + path);
   }};
-  vm.runInNewContext(transpile("lib/preparedFileDownload.ts"), coordinator);
-  vm.runInNewContext(transpile("services/adminLogExport.service.ts"), context);
+  runTestCommonJs(transpile("lib/preparedFileDownload.ts"), coordinator);
+  runTestCommonJs(transpile("services/adminLogExport.service.ts"), context);
   const request = { scope: "bank", format: "csv", rows: "100", global_id: "0000000042" };
   const download = context.exports.downloadNativeAdminLog;
   assert.equal(await download(request), "telegram_sent");
@@ -173,12 +172,12 @@ test("Admin export uses scoped browser tickets or verified Telegram receipts, wi
       if (path === "./transport") return { registerTransport() {} };
       throw new Error(path);
     }};
-  vm.runInNewContext(transpile("data/productionTransport.ts"), rawContext);
+  runTestCommonJs(transpile("data/productionTransport.ts"), rawContext);
   await assert.rejects(rawContext.exports.productionTransport.requestRaw("/admin/logs/export-ticket", "POST", {
     beforeSend: () => false,
   }), /CONFIRMED_OPERATION_CONTEXT_CHANGED/);
   const timeoutContext = { exports: {}, URL };
-  vm.runInNewContext(transpile("demo/request.ts"), timeoutContext);
+  runTestCommonJs(transpile("demo/request.ts"), timeoutContext);
   assert.equal(timeoutContext.exports.demoRequestTimeoutMs("https://api.example/api/admin/logs/export-ticket", "POST"), 930000);
   assert.equal(timeoutContext.exports.demoRequestTimeoutMs("https://api.example/api/admin/logs/export-ticket?delivery=telegram", "POST"), 1040000);
   assert.equal(timeoutContext.exports.demoRequestTimeoutMs("https://api.example/api/profile/history/export-ticket?delivery=telegram", "POST"), 250000);

@@ -29,8 +29,8 @@ test("OWNER stable dependency minimums permit higher releases but not downgrades
     const [major, minor, patch] = floor.split(".").map(Number);
     assert.ok(atLeast([major+1, 0, 0].join("."), floor));
     assert.ok(!atLeast(floor+"-rc.1", floor));
-    if (patch > 0) assert.ok(!atLeast([major,minor,patch-1].join("."),floor));
-    else if (minor > 0) assert.ok(!atLeast([major,minor-1,999].join("."),floor));
-    else if (major > 0) assert.ok(!atLeast([major-1,999,999].join("."),floor));
+    if (patch > 0) assert.ok(!atLeast([major,minor,patch - 1].join("."),floor));
+    else if (minor > 0) assert.ok(!atLeast([major,minor - 1,999].join("."),floor));
+    else if (major > 0) assert.ok(!atLeast([major - 1,999,999].join("."),floor));
   }
 });

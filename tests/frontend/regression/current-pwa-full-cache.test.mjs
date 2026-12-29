@@ -1,3 +1,4 @@
+import { compileTestSource } from "../helpers/test-compiler.mjs";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readFileSync, writeFileSync, mkdirSync, mkdtempSync, rmSync, unlinkSync, copyFileSync } from "node:fs";
@@ -322,7 +323,7 @@ test("Android native splash follows the approved EFHC loading surface", () => {
   // Verify the shared React component against the actual Next deployment profiles.
   // Pages staging must not need to rewrite the component just to set its asset URL.
   const frontendRequire = createRequire(path.join(frontend, "package.json"));
-  const ts = frontendRequire("typescript");
+
   const React = frontendRequire("react");
   const { renderToStaticMarkup } = frontendRequire("react-dom/server");
   const logoPath = "/assets/efhc/canon/efhc_logo_canon.svg";
@@ -336,14 +337,7 @@ test("Android native splash follows the approved EFHC loading surface", () => {
     }, { filename, timeout: 5000 });
     return module.exports;
   };
-  const compile = (source, fileName) => ts.transpileModule(source, {
-    fileName,
-    compilerOptions: {
-      module: ts.ModuleKind.CommonJS,
-      jsx: ts.JsxEmit.React,
-      esModuleInterop: true,
-    },
-  }).outputText;
+  const compile = (source, fileName) => compileTestSource(source, { fileName: fileName });
   const helperCode = compile(read("src/lib/appBasePath.ts"), "appBasePath.ts");
   const splashCode = compile(splash, "SplashScreen.tsx");
   for (const [preview, expectedBase] of [["0", ""], ["1", "/efhc"]]) {

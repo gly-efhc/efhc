@@ -1,7 +1,7 @@
+import { compileTestSource } from "../helpers/test-compiler.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync,readdirSync} from "node:fs";
-import ts from "typescript";
 const src=new URL("../../../frontend/src/",import.meta.url);
 const read=p=>readFileSync(new URL(p,src),"utf8");
 test("no component directly shows or restores a Telegram native Continue button",()=>{
@@ -18,7 +18,7 @@ test("native buttons remain hidden by default and unowned helpers cannot resurre
   const source=read("lib/telegram.ts");
   const start=source.indexOf("let nativeMainButtonOwner:");
   const end=source.indexOf("export function telegramMainButtonOnClick",start);
-  const js=ts.transpileModule(source.slice(start,end),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
+  const js=compileTestSource(source.slice(start,end));
   const calls=[];const button=name=>({isVisible:true,hide(){this.isVisible=false;calls.push(name+":hide")},show(){this.isVisible=true;calls.push(name+":show")}});
   const tg={MainButton:button("main"),SecondaryButton:button("secondary")};
   const mod={exports:{}};

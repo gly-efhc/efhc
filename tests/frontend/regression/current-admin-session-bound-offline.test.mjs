@@ -1,3 +1,4 @@
+import { compileTestSource } from "../helpers/test-compiler.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -7,7 +8,7 @@ import {createRequire} from "node:module";
 import {fileURLToPath,pathToFileURL} from "node:url";
 
 const require=createRequire(process.env.EFHC_FRONTEND_DEPENDENCIES || new URL("../../../frontend/package.json",import.meta.url));
-const ts=require("typescript");
+
 const root=fileURLToPath(new URL("src/",process.env.EFHC_FRONTEND_TEST_ROOT
   ? pathToFileURL(process.env.EFHC_FRONTEND_TEST_ROOT.replace(/\/$/,"")+"/") : new URL("../../../frontend/",import.meta.url)));
 const owner="0000003001";
@@ -26,7 +27,7 @@ function harness(fetch) {
     file=path.resolve(root,file);
     if(modules.has(file))return modules.get(file).exports;
     const m={exports:{}};modules.set(file,m);
-    const src=ts.transpileModule(fs.readFileSync(file,"utf8"),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText;
+    const src=compileTestSource(fs.readFileSync(file,"utf8"));
     vm.runInContext("(function(require,module,exports){"+src+"\n})",context,{filename:file})(
       name=>name.startsWith(".")?load(path.resolve(path.dirname(file),name)):require(name),m,m.exports);
     return m.exports;

@@ -1,3 +1,4 @@
+import { compileTestSource } from "../helpers/test-compiler.mjs";
 /** Behavioral network-contract checks, no deleted browser DEMO engine. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -8,7 +9,7 @@ import {createRequire} from 'node:module';
 import {fileURLToPath, pathToFileURL} from 'node:url';
 
 const require=createRequire(process.env.EFHC_FRONTEND_DEPENDENCIES || new URL('../../../frontend/package.json',import.meta.url));
-const ts=require('typescript');
+
 const root=fileURLToPath(new URL('src/', process.env.EFHC_FRONTEND_TEST_ROOT ? pathToFileURL(process.env.EFHC_FRONTEND_TEST_ROOT.replace(/\/$/, '') + '/') : new URL('../../../frontend/',import.meta.url)));
 function harness({origin='https://demo-api.example.org',auth='Bearer TEST_OPERATOR',onRequest,moduleMocks={},browser=true,scope=auth?'operator':null,documentMock}={}){
  const calls=[];
@@ -37,7 +38,7 @@ function harness({origin='https://demo-api.example.org',auth='Bearer TEST_OPERAT
  // harness still isolates the native API runtime and its network calls.
  const apiSource=fs.readFileSync(path.join(root,'lib/api.ts'),'utf8');
  const scopeCode=apiSource.slice(apiSource.indexOf('export function isScopedShopTransport('),apiSource.indexOf('export class ApiError'));
- const compiledScope=ts.transpileModule(scopeCode.replace(/^export /gm,''),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.None}}).outputText;
+ const compiledScope=compileTestSource(scopeCode.replace(/^export /gm,''), { format: "script" });
  fakeApi.isScopedShopTransport=vm.runInNewContext(compiledScope+'\nisScopedShopTransport',fakeApi);
  const env={NEXT_PUBLIC_EFHC_DEMO_API_ORIGIN:origin,NEXT_PUBLIC_EFHC_DATA_SOURCE:'demo_backend'};
  const mocks={
@@ -70,7 +71,7 @@ function harness({origin='https://demo-api.example.org',auth='Bearer TEST_OPERAT
   if(cache.has(f))return cache.get(f).exports;
   const mod={exports:{}};cache.set(f,mod);
   const src=fs.readFileSync(f,'utf8');
-  const output=ts.transpileModule(src,{fileName:f,compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,esModuleInterop:true}}).outputText;
+  const output=compileTestSource(src, { fileName: f });
   const customRequire=name=>name.startsWith('.')?load(path.relative(root,path.resolve(path.dirname(f),name))):require(name);
   vm.runInContext(`(function(require,module,exports){${output}\n})`,context,{filename:f})(customRequire,mod,mod.exports);
   return mod.exports;

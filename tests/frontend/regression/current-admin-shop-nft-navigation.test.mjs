@@ -1,8 +1,8 @@
+import { compileTestSource } from "../helpers/test-compiler.mjs";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { test } from "node:test";
 import { createRequire } from "node:module";
-import ts from "typescript";
 
 const require = createRequire(import.meta.url);
 const { Address } = require("@ton/core/dist/address/Address");
@@ -53,9 +53,7 @@ test("VIP issuance opens a compact decision without automatic navigation or free
 });
 
 test("public VIP recipient preserves account identity and rejects malformed or wrong-chain references", () => {
-  const compiled = ts.transpileModule(read("lib/ton/publicRecipientAddress.ts"), {
-    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
-  }).outputText;
+  const compiled = compileTestSource(read("lib/ton/publicRecipientAddress.ts"));
   const load = chain => {
     const mod = { exports: {} };
     const localRequire = name => {
