@@ -10,6 +10,7 @@ from app.core.config_core import get_settings
 from app.core.errors_core import (
     NotFoundError,
     TasksError,
+    TelegramTaskActivationError,
     ValidationError,
 )
 from app.core.logging_core import get_logger
@@ -23,8 +24,9 @@ from app.identity.nonfinancial_owner import (
     NonFinancialReadOwner,
     resolve_nonfinancial_read_owner,
 )
-from app.integrations.telegram_bot_api import TelegramAPI
+from app.integrations.telegram_bot_api import TelegramAPI, TelegramTaskBotNotAdminError
 from app.lib.time import utcnow
+from app.services.notification_preferences_service import read_synced_notification_language
 from app.services.transactions_service import (
     credit_user_bonus_from_bank,
     credit_user_bonus_from_bank_nocommit,
@@ -448,6 +450,8 @@ async def complete_task(
         raise ValueError("task is one-time and already completed")
 
     if task_type == "join_channel":
+        if isinstance(meta, dict) and meta.get("audience_language") is not None:
+            raise ValueError("language-scoped Telegram tasks require canonical claim")
         if owner.provider_tg_id is None:
             raise ValueError("tg_provider_required")
         if (
@@ -785,6 +789,29 @@ def _task_admin_dict(obj: Task) -> dict[str, Any]:
     }
 
 
+def _russian_telegram_task(kind: str, meta: Any) -> bool:
+    return kind == "join_channel" and isinstance(meta, dict) and meta.get("audience_language") == "ru"
+
+
+def _configured_telegram_channels(meta: Any) -> list[str]:
+    channels = meta.get("channels") if isinstance(meta, dict) else None
+    return [
+        item.strip() for item in channels if isinstance(item, str) and item.strip()
+    ] if isinstance(channels, list) else []
+
+
+async def _require_telegram_task_activation(meta: Any) -> None:
+    channels = _configured_telegram_channels(meta)
+    if not channels:
+        raise TelegramTaskActivationError("telegram_target_missing")
+    try:
+        await TelegramAPI().require_chat_administrator(chats=channels)
+    except TelegramTaskBotNotAdminError:
+        raise TelegramTaskActivationError("telegram_bot_not_admin") from None
+    except Exception:
+        raise TelegramTaskActivationError("telegram_verification_unavailable") from None
+
+
 async def admin_create_task(
     db: AsyncSession,
     payload: dict[str, Any],
@@ -821,6 +848,8 @@ async def admin_create_task(
         proof_hint=payload.get("proof_hint"),
         meta=payload.get("meta"),
     )
+    if obj.active and _russian_telegram_task(obj.type, obj.meta):
+        await _require_telegram_task_activation(obj.meta)
     crud.stage_admin_task(db, obj)
     await db.commit()
     await crud.refresh_admin_task(db, obj)
@@ -872,6 +901,16 @@ async def admin_update_task(
     t = await crud.read_admin_task_for_update(db, task_id)
     if not t:
         return None
+
+    next_active = bool(payload["is_active"]) if payload.get("is_active") is not None else t.active
+    next_kind = str(payload["kind"]).strip() if payload.get("kind") is not None else t.type
+    next_meta = payload.get("meta", t.meta)
+    if next_active and _russian_telegram_task(next_kind, next_meta) and (
+        not t.active
+        or not _russian_telegram_task(t.type, t.meta)
+        or _configured_telegram_channels(next_meta) != _configured_telegram_channels(t.meta)
+    ):
+        await _require_telegram_task_activation(next_meta)
 
     if "code" in payload and payload["code"] is not None:
         new_code = str(payload["code"]).strip()
@@ -1461,6 +1500,29 @@ class _ClaimResult:
         self.detail = detail
 
 
+async def _verify_telegram_task(
+    *, owner: FinancialWriteOwner, task: Task,
+) -> None:
+    if owner.provider_tg_id is None:
+        raise TasksError("Telegram account is required", details={"reason": "telegram_identity_required"})
+    required = _configured_telegram_channels(task.meta)
+    if not required:
+        raise TasksError("Telegram task target is missing")
+    # No user-provided Telegram subject, chat or proof is ever accepted here.
+    try:
+        checks = await TelegramAPI().batch_is_user_subscribed(
+            tg_id=owner.provider_tg_id, chats=required,
+        )
+    except Exception:
+        # Telegram exceptions may include request details. Do not expose them.
+        raise TasksError("Telegram verification unavailable", details={"reason": "telegram_verification_unavailable"}) from None
+    if len(checks) != len(required) or any(
+        check.chat != chat or not check.subscribed
+        for check, chat in zip(checks, required, strict=True)
+    ):
+        raise TasksError("Telegram membership required", details={"reason": "telegram_membership_required"})
+
+
 async def claim_task_bonus(
     db: AsyncSession,
     *,
@@ -1480,7 +1542,51 @@ async def claim_task_bonus(
             "Task not found", details={"task_id": int(task_id)}
         )
 
+    telegram_task = getattr(task, "type", None) == "join_channel"
+    if telegram_task:
+        meta = task.meta if isinstance(task.meta, dict) else {}
+        audience = meta.get("audience_language")
+        if audience is not None and (
+            audience != "ru"
+            or await read_synced_notification_language(db, global_id=owner.global_id) != "ru"
+        ):
+            raise NotFoundError("Task not found", details={"task_id": int(task_id)})
+
     sub = await crud.read_owner_submission_for_update(db, task_id=task_id, global_id=int(owner.global_id))
+    verified_membership = False
+    if telegram_task and not sub:
+        # Preserve historical one-time rewards; the old runtime used a separate
+        # status journal, and must not acquire a second submission reward.
+        previous = (await crud.user_task_status_runtime(
+            db, {**_task_owner_params(global_id=owner.global_id), "code": task.code},
+        )).fetchone()
+        if previous and previous[1] is not None:
+            raise TasksError("Task already completed")
+        await _verify_telegram_task(owner=owner, task=task)
+        verified_membership = True
+        # Serialize cap/performed_count against other approvals; re-read so an
+        # admin edit while Telegram was responding cannot change the verified target.
+        expected_meta = task.meta
+        expected_reward = task.bonus_efhc
+        locked_task = (await crud.read_task_for_moderation(db, int(task_id))).scalar_one_or_none()
+        if locked_task is None:
+            raise NotFoundError("Task not found")
+        await crud.refresh_admin_task(db, locked_task)
+        if (
+            not locked_task.active or locked_task.type != "join_channel"
+            or locked_task.meta != expected_meta or locked_task.bonus_efhc != expected_reward
+        ):
+            raise TasksError("Task changed during verification")
+        if locked_task.total_limit is not None and locked_task.performed_count >= locked_task.total_limit:
+            raise TasksError("Task total limit reached")
+        task = locked_task
+        sub = await crud.create_submission(
+            db, task_id=task_id, user_global_id=owner.global_id,
+            proof_text="telegram_membership_verified", proof_url=None,
+        )
+        sub.status = "approved"
+        sub.bonus_amount_efhc = task.bonus_efhc
+        task.performed_count += 1
     if not sub:
         raise TasksError(
             "Task not submitted",
@@ -1505,6 +1611,10 @@ async def claim_task_bonus(
             detail="already_paid",
         )
 
+    if telegram_task and not verified_membership:
+        # Older approved-but-unpaid submissions are not proof of membership.
+        await _verify_telegram_task(owner=owner, task=task)
+
     if str(sub.status) not in ("approved", "auto_paid"):
         raise TasksError(
             "Submission is not approved",
@@ -1524,13 +1634,16 @@ async def claim_task_bonus(
             "No bonus for this task", details={"task_id": int(task_id)}
         )
 
+    reward_meta: dict[str, Any] = {"task_id": int(task_id), "submission_id": int(sub.id)}
+    if telegram_task:
+        reward_meta = {**reward_meta, "task_code": task.code}
     tx = await transactions_service.credit_user_bonus_from_bank_nocommit(
         db,
         global_id=owner.global_id,
         amount=reward,
         idempotency_key=str(idempotency_key),
-        reason="task_bonus",
-        meta={"task_id": int(task_id), "submission_id": int(sub.id)},
+        reason=f"task_bonus:{task.code}" if telegram_task else "task_bonus",
+        meta=reward_meta,
     )
     sub.paid = True
     sub.paid_tx_id = (

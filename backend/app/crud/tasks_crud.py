@@ -50,6 +50,7 @@ from app.deps import (
 
 # единые курсоры (id, tie)
 from app.models.ads_models import AdDailyCounter
+from app.models.notification_models import UserNotificationPreference
 from app.models.tasks_models import (
     Task,
     TaskBonusLog,
@@ -840,7 +841,20 @@ async def read_user_task_rows(
                 AdDailyCounter.utc_date == utc_day,
             ),
         )
-        .where(Task.active.is_(True))
+        .where(
+            Task.active.is_(True),
+            sa.or_(
+                Task.type != "join_channel",
+                Task.meta["audience_language"].as_string().is_(None),
+                sa.and_(
+                    Task.meta["audience_language"].as_string() == "ru",
+                    sa.exists().where(
+                        UserNotificationPreference.global_id == int(global_id),
+                        UserNotificationPreference.language == "ru",
+                    ),
+                ),
+            ),
+        )
         .order_by(Task.id.asc())
         .limit(int(limit))
     )

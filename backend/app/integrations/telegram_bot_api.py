@@ -1,11 +1,13 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
 from app.core.config_core import get_settings
-from app.core.logging_core import get_logger
 
-logger = get_logger(__name__)
+if TYPE_CHECKING:
+    from aiogram import Bot
+
 settings = get_settings()
 
 
@@ -15,12 +17,50 @@ class SubscriptionCheck:
     subscribed: bool
 
 
+def _member_status(status: object) -> str:
+    return str(getattr(status, "value", status)).lower()
+
+
+class TelegramTaskBotNotAdminError(RuntimeError):
+    """Current bot cannot authoritatively check membership of the chat."""
+
+
+def _chat_id(chat: str) -> int | str:
+    return int(chat) if chat.lstrip("-").isdigit() else chat
+
+
+def _create_bot() -> Bot:
+    from aiogram import Bot
+    from aiogram.client.session.aiohttp import AiohttpSession
+
+    token = str(getattr(settings, "BOT_TOKEN", "") or "")
+    if not token:
+        raise RuntimeError("BOT_TOKEN is not configured")
+    return Bot(token=token, session=AiohttpSession(timeout=8))
+
+
+async def _require_admin(bot: Bot, chat_id: int | str, bot_id: int) -> None:
+    bot_member = await bot.get_chat_member(chat_id, bot_id)
+    if _member_status(bot_member.status) not in {"creator", "administrator"}:
+        raise TelegramTaskBotNotAdminError("Telegram task bot must be chat administrator")
+
+
 class TelegramAPI:
     """Minimal Telegram API adapter for tasks checks.
 
-    Import-safe runtime adapter. In degraded environments it logs and
-    returns a conservative result only when explicitly used.
+    Import-safe runtime adapter. Only authoritative Telegram responses can
+    establish membership; an unavailable transport never counts as success.
     """
+
+    async def require_chat_administrator(self, *, chats: list[str]) -> None:
+        """Read-only verification for enabling a Telegram task."""
+        bot = _create_bot()
+        try:
+            me = await bot.get_me()
+            for chat in chats:
+                await _require_admin(bot, _chat_id(chat), me.id)
+        finally:
+            await bot.session.close()
 
     async def batch_is_user_subscribed(
         self,
@@ -28,36 +68,18 @@ class TelegramAPI:
         tg_id: int,
         chats: list[str],
     ) -> list[SubscriptionCheck]:
-        try:
-            from aiogram import Bot
-        except Exception as err:
-            logger.warning(
-                "TelegramAPI import unavailable recipient=<redacted>: %s",
-                err,
-            )
-            raise
-
-        token = str(getattr(settings, "BOT_TOKEN", "") or "")
-        if not token:
-            raise RuntimeError("BOT_TOKEN is not configured")
-
-        bot = Bot(token=token)
+        bot = _create_bot()
         results: list[SubscriptionCheck] = []
         try:
+            me = await bot.get_me()
             for chat in chats:
-                member = await bot.get_chat_member(
-                    chat,
-                    tg_id,
+                chat_id = _chat_id(chat)
+                await _require_admin(bot, chat_id, me.id)
+                member = await bot.get_chat_member(chat_id, tg_id)
+                status = _member_status(member.status)
+                subscribed = status in {"creator", "administrator", "member"} or (
+                    status == "restricted" and getattr(member, "is_member", False) is True
                 )
-                status = str(
-                    getattr(member, "status", "") or ""
-                ).lower()
-                subscribed = status in {
-                    "creator",
-                    "administrator",
-                    "member",
-                    "restricted",
-                }
                 results.append(
                     SubscriptionCheck(
                         chat=str(chat),

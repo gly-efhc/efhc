@@ -76,6 +76,7 @@ type FormState = {
   bonusEfhc: string;
   totalLimit: string;
   targetUrl: string;
+  audienceLanguage: string;
   adPrimaryProvider: string;
   adDailyLimit: string;
   legacyTitle: string;
@@ -89,6 +90,7 @@ const EMPTY_FORM: FormState = {
   bonusEfhc: "0.01000000",
   totalLimit: "",
   targetUrl: "",
+  audienceLanguage: "",
   adPrimaryProvider: "",
   adDailyLimit: "10",
   legacyTitle: "",
@@ -180,6 +182,7 @@ function formFromTask(task: AdminTaskEditorItem): FormState {
     bonusEfhc: task.bonus_efhc,
     totalLimit: task.total_limit == null ? "" : String(task.total_limit),
     targetUrl: taskTemplateTarget(task.meta),
+    audienceLanguage: String(task.meta?.audience_language || ""),
     adPrimaryProvider: String(ads.primary_provider || ""),
     adDailyLimit: String(ads.daily_limit ?? 10),
     legacyTitle: task.title || "",
@@ -278,6 +281,7 @@ export function AdminTasksEditorPanel(props: Props) {
         throw new Error("Для Telegram укажите t.me ссылку, @username или числовой chat ID, доступный боту.");
       }
       meta.channels = [chat];
+      if (form.audienceLanguage === "ru") meta.audience_language = "ru";
       meta.automatic = { target_url: target, platform: "telegram" };
       return meta;
     }
@@ -346,7 +350,7 @@ export function AdminTasksEditorPanel(props: Props) {
     }
     const changedConfig = selectedTemplate.advertising
       ? (["adPrimaryProvider", "adDailyLimit"] as const).some(key => form[key] !== original[key])
-      : form.targetUrl !== original.targetUrl;
+      : form.targetUrl !== original.targetUrl || form.audienceLanguage !== original.audienceLanguage;
     if (changedConfig) {
       const configured = buildTemplateMeta(selectedTemplate);
       const existing = task.meta || {};
@@ -359,6 +363,8 @@ export function AdminTasksEditorPanel(props: Props) {
         if (Array.isArray(configured.channels)) {
           const additional = Array.isArray(existing.channels) ? existing.channels.slice(1) : [];
           meta.channels = [...configured.channels, ...additional];
+          if (configured.audience_language === "ru") meta.audience_language = "ru";
+          else delete meta.audience_language;
         }
       }
       // No unrelated metadata migration, title/description rewrite, proof change or activation.
@@ -453,6 +459,15 @@ export function AdminTasksEditorPanel(props: Props) {
                 <span>{selectedTemplate.targetLabel}</span>
                 <input className={fieldClass()} value={form.targetUrl} onChange={(event) => update("targetUrl", event.target.value)} placeholder={selectedTemplate.targetPlaceholder || ""} />
               </label>
+              {selectedTemplate.id === "telegram_join" ? (
+                <label className="grid min-w-0 gap-1">
+                  <span>Язык приложения</span>
+                  <AdminThemedSelect aria-label="Язык приложения" blurBackdrop className={fieldClass()} value={form.audienceLanguage} onChange={(event) => update("audienceLanguage", event.target.value)}>
+                    <option value="">Все языки</option>
+                    <option value="ru">Русский</option>
+                  </AdminThemedSelect>
+                </label>
+              ) : null}
               <label className="grid min-w-0 gap-1">
                 <span>Общий лимит</span>
                 <input className={fieldClass()} inputMode="numeric" value={form.totalLimit} onChange={(event) => update("totalLimit", event.target.value)} placeholder="Без лимита" />

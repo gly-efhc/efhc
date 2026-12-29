@@ -45,3 +45,15 @@ test("unknown, inactive, ambiguous and mismatched records cannot use a base titl
     {meta: {template: {id: "telegram_join"}}}, {meta: {template: {}}},
   ]) assert.equal(api.publicTaskTemplate({...visit, ...change}), null);
 });
+
+test("Russian membership task audience follows selected app language alone", () => {
+  const item = { code: "efhc_group_ru", kind: "join_channel", is_active: true,
+    meta: { template: { id: "telegram_join" }, audience_language: "ru" } };
+  assert.ok(api.publicTaskTemplate(item));
+  assert.equal(api.taskVisibleForLanguage(item, "ru"), true);
+  for (const language of ["uk", "en", "", "unknown", "RU"]) {
+    assert.equal(api.taskVisibleForLanguage(item, language), false);
+  }
+  assert.equal(api.taskVisibleForLanguage({...item, meta: {...item.meta, audience_language: null}}, "en"), true);
+  assert.equal(api.taskVisibleForLanguage({...item, kind: "watch_ad"}, "en"), true);
+});
