@@ -1,4 +1,5 @@
 """Read-only daily earnings reports; never used as proof of an EFHC reward."""
+
 from __future__ import annotations
 
 import re
@@ -12,22 +13,39 @@ from app.contracts.ads_provider_contract import ProviderReportDay
 REPORTING_PROVIDERS = ("admaven", "adexium", "richads")
 
 
-
-def reporting_ready(provider: str, public: dict[str, Any], secret: dict[str, str]) -> bool:
+def reporting_ready(
+    provider: str, public: dict[str, Any], secret: dict[str, str]
+) -> bool:
     if not str(secret.get("api_key", "")).strip():
         return False
     if provider == "admaven":
-        return bool(re.fullmatch(r"[0-9]+(?:\s*,\s*[0-9]+)*", str(public.get("report_tag_ids", "")).strip()))
+        return bool(
+            re.fullmatch(
+                r"[0-9]+(?:\s*,\s*[0-9]+)*",
+                str(public.get("report_tag_ids", "")).strip(),
+            )
+        )
     if provider == "adexium":
-        return bool(re.fullmatch(r"[0-9]+", str(public.get("report_widget_id", "")).strip()))
+        return bool(
+            re.fullmatch(
+                r"[0-9]+",
+                str(public.get("report_widget_id", "")).strip(),
+            )
+        )
     if provider == "richads":
-        return bool(re.fullmatch(r"[0-9]+", str(public.get("ssp_id", "")).strip()))
+        return bool(
+            re.fullmatch(
+                r"[0-9]+", str(public.get("ssp_id", "")).strip()
+            )
+        )
     return False
 
 
 def _rows(payload: Any, provider: str) -> list[Any]:
     if provider == "richads":
-        if not isinstance(payload, dict) or not isinstance(payload.get("response"), dict):
+        if not isinstance(payload, dict) or not isinstance(
+            payload.get("response"), dict
+        ):
             raise ValueError("ADS_REPORT_INVALID_SHAPE")
         payload = payload["response"].get("result")
     elif provider == "admaven" and isinstance(payload, dict):
@@ -39,9 +57,15 @@ def _rows(payload: Any, provider: str) -> list[Any]:
     return payload
 
 
-def _parse(payload: Any, provider: str, start: date, end: date) -> list[ProviderReportDay]:
+def _parse(
+    payload: Any, provider: str, start: date, end: date
+) -> list[ProviderReportDay]:
     keys = {
-        "admaven": ("report_date", "total_impressions", "total_revenue"),
+        "admaven": (
+            "report_date",
+            "total_impressions",
+            "total_revenue",
+        ),
         "adexium": ("id", "impressions", "revenue"),
         "richads": ("name", "impressions", "publisher_profit"),
     }[provider]
@@ -56,10 +80,16 @@ def _parse(payload: Any, provider: str, start: date, end: date) -> list[Provider
             money = Decimal(str(row[keys[2]]))
         except (KeyError, ValueError, InvalidOperation):
             raise ValueError("ADS_REPORT_INVALID_ROW") from None
-        if (not start <= day <= end or day in seen or not count.is_finite()
-                or count < 0 or count != count.to_integral_value()
-                or count > 9_223_372_036_854_775_807 or not money.is_finite()
-                or abs(money) >= Decimal("10000000000000000")):
+        if (
+            not start <= day <= end
+            or day in seen
+            or not count.is_finite()
+            or count < 0
+            or count != count.to_integral_value()
+            or count > 9_223_372_036_854_775_807
+            or not money.is_finite()
+            or abs(money) >= Decimal("10000000000000000")
+        ):
             raise ValueError("ADS_REPORT_INVALID_ROW")
         seen.add(day)
         result.append(ProviderReportDay(day, int(count), money))
@@ -67,10 +97,18 @@ def _parse(payload: Any, provider: str, start: date, end: date) -> list[Provider
 
 
 async def fetch_provider_report(
-    client: httpx.AsyncClient, provider: str, public: dict[str, Any],
-    secret: dict[str, str], start: date, end: date,
+    client: httpx.AsyncClient,
+    provider: str,
+    public: dict[str, Any],
+    secret: dict[str, str],
+    start: date,
+    end: date,
 ) -> list[ProviderReportDay]:
-    if not reporting_ready(provider, public, secret) or end < start or (end-start).days >= 30:
+    if (
+        not reporting_ready(provider, public, secret)
+        or end < start
+        or (end - start).days >= 30
+    ):
         raise ValueError("ADS_REPORT_CONFIG_OR_PERIOD")
     first, last = start.isoformat(), end.isoformat()
     key = secret["api_key"]
@@ -78,10 +116,17 @@ async def fetch_provider_report(
     params: dict[str, str]
     if provider == "admaven":
         url = "https://publishers.ad-maven.com/api/public/reports"
-        tags = ",".join(x.strip() for x in str(public["report_tag_ids"]).split(","))
-        params = {"api_token": key, "from_date": first, "to_date": last,
-                  "group_by": "report_date", "tags": tags,
-                  "columns": "total_impressions,total_revenue"}
+        tags = ",".join(
+            x.strip() for x in str(public["report_tag_ids"]).split(",")
+        )
+        params = {
+            "api_token": key,
+            "from_date": first,
+            "to_date": last,
+            "group_by": "report_date",
+            "tags": tags,
+            "columns": "total_impressions,total_revenue",
+        }
     elif provider == "adexium":
         widget = str(public["report_widget_id"]).strip()
         version = 1  # fixed external API protocol version, not an internal name
@@ -90,10 +135,18 @@ async def fetch_provider_report(
         params = {"startDate": first, "endDate": last, "viewBy": "date"}
     else:
         url = "https://api.admachine.co/api/reports/"
-        params = {"from": first, "to": last, "segment": "day", "output": "json",
-                  "api_key": key, "filter[ssp_id][id][0]": str(public["ssp_id"]).strip()}
+        params = {
+            "from": first,
+            "to": last,
+            "segment": "day",
+            "output": "json",
+            "api_key": key,
+            "filter[ssp_id][id][0]": str(public["ssp_id"]).strip(),
+        }
     try:
-        response = await client.get(url, params=params, headers=headers, follow_redirects=False)
+        response = await client.get(
+            url, params=params, headers=headers, follow_redirects=False
+        )
         if response.status_code != 200:
             raise ValueError("ADS_REPORT_HTTP_ERROR")
         if len(response.content) > 2_000_000:
@@ -106,8 +159,15 @@ async def fetch_provider_report(
 
 
 async def fetch_provider_report_once(
-    provider: str, public: dict[str, Any], secret: dict[str, str],
-    start: date, end: date,
+    provider: str,
+    public: dict[str, Any],
+    secret: dict[str, str],
+    start: date,
+    end: date,
 ) -> list[ProviderReportDay]:
-    async with httpx.AsyncClient(timeout=15.0, follow_redirects=False) as client:
-        return await fetch_provider_report(client, provider, public, secret, start, end)
+    async with httpx.AsyncClient(
+        timeout=15.0, follow_redirects=False
+    ) as client:
+        return await fetch_provider_report(
+            client, provider, public, secret, start, end
+        )

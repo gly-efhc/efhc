@@ -24,11 +24,30 @@ class AdexiumAdapter:
     def is_configured(self, config: ProviderRuntimeConfig) -> bool:
         return bool(config.is_configured())
 
-    def is_eligible(self, config: ProviderRuntimeConfig, context: AdContext, *, surface: str = "miniapp") -> tuple[bool, str | None]:
-        eligible, reason = basic_eligibility(config, context, surface=surface)
-        return bool(eligible), str(reason) if reason is not None else None
+    def is_eligible(
+        self,
+        config: ProviderRuntimeConfig,
+        context: AdContext,
+        *,
+        surface: str = "miniapp",
+    ) -> tuple[bool, str | None]:
+        eligible, reason = basic_eligibility(
+            config, context, surface=surface
+        )
+        return bool(eligible), str(
+            reason
+        ) if reason is not None else None
 
-    async def prepare(self, config: ProviderRuntimeConfig, context: AdContext, *, session_id: str, task_code: str, placement: str | None = None, required_format: str = "rewarded") -> ProviderPreparation:
+    async def prepare(
+        self,
+        config: ProviderRuntimeConfig,
+        context: AdContext,
+        *,
+        session_id: str,
+        task_code: str,
+        placement: str | None = None,
+        required_format: str = "rewarded",
+    ) -> ProviderPreparation:
         _ = context, task_code, required_format
         return ProviderPreparation(
             provider=self.code,
@@ -36,20 +55,39 @@ class AdexiumAdapter:
             public_config={
                 "adapter": "adexium",
                 "format": "interstitial",
-                "widget_id": str(placement or config.public["widget_id"]),
+                "widget_id": str(
+                    placement or config.public["widget_id"]
+                ),
                 "sdk_src": str(config.public["sdk_src"]),
                 "manual_mode": True,
                 "correlation_id": session_id,
             },
         )
 
-    async def verify_callback(self, config: ProviderRuntimeConfig, payload: dict[str, Any], *, session_id: str) -> ProviderVerification:
+    async def verify_callback(
+        self,
+        config: ProviderRuntimeConfig,
+        payload: dict[str, Any],
+        *,
+        session_id: str,
+    ) -> ProviderVerification:
         task_id = str(payload.get("provider_task_id") or "").strip()
         if not task_id or not bool(payload.get("completed", False)):
-            return ProviderVerification(self.code, task_id or f"adexium:{session_id}", False, False)
+            return ProviderVerification(
+                self.code,
+                task_id or f"adexium:{session_id}",
+                False,
+                False,
+            )
         widget = str(config.public["widget_id"])
-        endpoint = f"https://bid.tgads.live/task/check/{widget}/{task_id}"
-        async with httpx.AsyncClient(timeout=httpx.Timeout(float(get_settings().ADS_PROVIDER_TIMEOUT_SEC))) as client:
+        endpoint = (
+            f"https://bid.tgads.live/task/check/{widget}/{task_id}"
+        )
+        async with httpx.AsyncClient(
+            timeout=httpx.Timeout(
+                float(get_settings().ADS_PROVIDER_TIMEOUT_SEC)
+            )
+        ) as client:
             response = await client.get(endpoint)
             response.raise_for_status()
             data = response.json()
@@ -61,7 +99,8 @@ class AdexiumAdapter:
                     data.get("done") is True
                     or data.get("completed") is True
                     or data.get("success") is True
-                    or data.get("status") in {"completed", "done", "success"}
+                    or data.get("status")
+                    in {"completed", "done", "success"}
                 )
             )
         )

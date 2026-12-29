@@ -34,7 +34,12 @@ async def fetch_adsgram_bot_ad(
 ) -> AdsGramBotCreative | None:
     block_id = str(config.public.get("bot_block_id") or "").strip()
     token = str(config.secret.get("bot_token") or "").strip()
-    if not config.enabled or not config.bot_enabled or not block_id or not token:
+    if (
+        not config.enabled
+        or not config.bot_enabled
+        or not block_id
+        or not token
+    ):
         return None
     # AdsGram требует числовую часть идентификатора без префикса bot-.
     numeric_block = block_id.removeprefix("bot-").strip()
@@ -54,14 +59,20 @@ async def fetch_adsgram_bot_ad(
             return None
         response.raise_for_status()
         data = response.json()
-    if not isinstance(data, dict) or not str(data.get("text_html") or "").strip():
+    if (
+        not isinstance(data, dict)
+        or not str(data.get("text_html") or "").strip()
+    ):
         return None
     return AdsGramBotCreative(
         text_html=str(data["text_html"]),
         click_url=str(data.get("click_url") or "").strip() or None,
         button_name=str(data.get("button_name") or "").strip() or None,
         image_url=str(data.get("image_url") or "").strip() or None,
-        button_reward_name=str(data.get("button_reward_name") or "").strip() or None,
+        button_reward_name=str(
+            data.get("button_reward_name") or ""
+        ).strip()
+        or None,
         reward_url=str(data.get("reward_url") or "").strip() or None,
     )
 

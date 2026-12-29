@@ -29,8 +29,12 @@ class AdsGramAdapter:
         *,
         surface: str = "miniapp",
     ) -> tuple[bool, str | None]:
-        eligible, reason = basic_eligibility(config, context, surface=surface)
-        return bool(eligible), str(reason) if reason is not None else None
+        eligible, reason = basic_eligibility(
+            config, context, surface=surface
+        )
+        return bool(eligible), str(
+            reason
+        ) if reason is not None else None
 
     async def prepare(
         self,
@@ -49,7 +53,9 @@ class AdsGramAdapter:
             public_config={
                 "adapter": "adsgram",
                 "format": "rewarded",
-                "block_id": str(placement or config.public["reward_block_id"]),
+                "block_id": str(
+                    placement or config.public["reward_block_id"]
+                ),
                 "debug": bool(context.test_mode),
             },
         )
@@ -64,8 +70,12 @@ class AdsGramAdapter:
         _ = config
         # AdsGram Rewarded SDK разрешает reward после resolved show(). Это
         # LEVEL C: завершение SDK + серверное доказательство EFHC ad_session и владельца.
-        completed = bool(payload.get("done", False)) and not bool(payload.get("error", False))
-        event_id = str(payload.get("event_id") or f"adsgram-client:{session_id}")
+        completed = bool(payload.get("done", False)) and not bool(
+            payload.get("error", False)
+        )
+        event_id = str(
+            payload.get("event_id") or f"adsgram-client:{session_id}"
+        )
         return ProviderVerification(
             provider=self.code,
             provider_event_id=event_id,
