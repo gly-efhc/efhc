@@ -17,10 +17,14 @@ async def count_pending_intents(
 ):
     return await db.execute(
         text(
-            "SELECT count(*) FROM efhc_core.payment_intents "
-            "WHERE global_id = :global_id AND purpose = :purpose "
-            "AND status = 'PENDING' AND (CASE WHEN purpose = 'shop_external' "
-            f"THEN created_at + {CONFIRMATION_INTERVAL_SQL} ELSE expires_at END) > NOW()"
+            
+                'SELECT count(*) FROM efhc_core.payment_intents WHERE '
+                'global_id = :global_id AND purpose = :purpose AND '
+                "status = 'PENDING' AND (CASE WHEN purpose = "
+                "'shop_external' THEN created_at + "
+                f"""{CONFIRMATION_INTERVAL_SQL}"""
+                ' ELSE expires_at END) > NOW()'
+            
         ),
         params,
     )

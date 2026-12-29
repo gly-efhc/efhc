@@ -70,13 +70,20 @@ async def lock_payout_reservation(
 ):
     return await db.execute(
         text(
-            f"""
-                    SELECT id, global_id, amount, status, external_address,
-                           processing_idempotency_key, payout_ref, tx_hash, hold_done, refund_done, cancel_requested_at
-                      FROM {SCHEMA_CORE}.withdraw_requests
-                     WHERE id = :wid
-                     FOR UPDATE
-                    """
+            
+                '\n'
+                '                    SELECT id, global_id, amount, '
+                'status, external_address,\n'
+                '                           '
+                'processing_idempotency_key, payout_ref, tx_hash, '
+                'hold_done, refund_done, cancel_requested_at\n'
+                '                      FROM '
+                f"""{SCHEMA_CORE}"""
+                '.withdraw_requests\n'
+                '                     WHERE id = :wid\n'
+                '                     FOR UPDATE\n'
+                '                    '
+            
         ),
         params,
     )
@@ -113,14 +120,21 @@ async def release_rejected_payout_attempt(
         'only.'
     )
     return await db.execute(
-        text(f"""
-            UPDATE {SCHEMA_CORE}.withdraw_requests
-               SET processing_idempotency_key = NULL, payout_ref = NULL,
-                   updated_at = NOW() AT TIME ZONE 'UTC'
-             WHERE id = :wid AND status = 'PENDING'
-               AND processing_idempotency_key = :ik AND payout_ref = :ref
-               AND tx_hash IS NULL AND hold_done IS TRUE AND refund_done IS FALSE
-        """),
+        text(
+            '\n'
+            '            UPDATE '
+            f"""{SCHEMA_CORE}"""
+            '.withdraw_requests\n'
+            '               SET processing_idempotency_key = NULL, '
+            'payout_ref = NULL,\n'
+            "                   updated_at = NOW() AT TIME ZONE 'UTC'\n"
+            "             WHERE id = :wid AND status = 'PENDING'\n"
+            '               AND processing_idempotency_key = :ik AND '
+            'payout_ref = :ref\n'
+            '               AND tx_hash IS NULL AND hold_done IS TRUE '
+            'AND refund_done IS FALSE\n'
+            '        '
+        ),
         params,
     )
 
@@ -130,12 +144,19 @@ async def read_payout_reservation(
 ):
     return await db.execute(
         text(
-            f"""
-                    SELECT id, amount, status, external_address,
-                           processing_idempotency_key, payout_ref, tx_hash, cancel_requested_at
-                      FROM {SCHEMA_CORE}.withdraw_requests
-                     WHERE id = :wid
-                    """
+            
+                '\n'
+                '                    SELECT id, amount, status, '
+                'external_address,\n'
+                '                           '
+                'processing_idempotency_key, payout_ref, tx_hash, '
+                'cancel_requested_at\n'
+                '                      FROM '
+                f"""{SCHEMA_CORE}"""
+                '.withdraw_requests\n'
+                '                     WHERE id = :wid\n'
+                '                    '
+            
         ),
         params,
     )
@@ -503,14 +524,22 @@ async def read_payout_intent(
     db: AsyncSession, params: dict[str, Any], *, SCHEMA_ADMIN: str
 ):
     return await db.execute(
-        text(f"""
-        SELECT details_json->'meta' AS intent, admin_id, actor_global_id, details_json
-          FROM {SCHEMA_ADMIN}.admin_action_log
-         WHERE action = 'WITHDRAWAL_PAYOUT_ATTEMPT_RESERVED'
-           AND target_type = 'withdrawal' AND target_id = :target_id
-           AND details_json->'meta'->>'idempotency_key' = :ik
-         ORDER BY id DESC LIMIT 2
-    """),
+        text(
+            '\n'
+            "        SELECT details_json->'meta' AS intent, admin_id, "
+            'actor_global_id, details_json\n'
+            '          FROM '
+            f"""{SCHEMA_ADMIN}"""
+            '.admin_action_log\n'
+            "         WHERE action = 'WITHDRAWAL_PAYOUT_ATTEMPT_RESERVE"
+            "D'\n"
+            "           AND target_type = 'withdrawal' AND target_id = "
+            ':target_id\n'
+            "           AND details_json->'meta'->>'idempotency_key' = "
+            ':ik\n'
+            '         ORDER BY id DESC LIMIT 2\n'
+            '    '
+        ),
         params,
     )
 
@@ -544,38 +573,68 @@ async def list_pending_payout_claims(
     SCHEMA_ADMIN: str,
 ):
     return await db.execute(
-        text(f"""
-        SELECT w.id, w.payout_ref FROM {SCHEMA_CORE}.withdraw_requests w
-         WHERE w.status = 'PENDING' AND w.payout_ref IS NOT NULL
-           AND w.processing_idempotency_key IS NOT NULL
-           AND w.refund_done IS FALSE
-           AND w.id > :after_id
-           AND NOT EXISTS (
-                SELECT 1 FROM {SCHEMA_ADMIN}.admin_action_log finished
-                 WHERE finished.action = 'WITHDRAWAL_PAYOUT_RECONCILIATION_EXPIRED'
-                   AND finished.target_type = 'withdrawal' AND finished.target_id = CAST(w.id AS text)
-                   AND finished.details_json->'meta'->>'idempotency_key' = w.processing_idempotency_key
-                   AND (w.cancel_requested_at IS NULL OR finished.created_at >= w.cancel_requested_at))
-           AND (w.tx_hash IS NOT NULL OR w.payout_ref LIKE 'wpr3:%'
-                OR (w.cancel_requested_at IS NOT NULL
-                    AND (w.payout_ref LIKE 'wpr1:%' OR w.payout_ref LIKE 'wpr2:%')
-                    AND ((w.cancel_requested_at >= now() - interval '45 minutes'
-                        AND NOT EXISTS (SELECT 1 FROM efhc_core.app_settings s
-                            WHERE s.key = 'payout.legacy.review.' || w.id::text))
-                        OR EXISTS (SELECT 1 FROM efhc_core.app_settings s
-                            WHERE s.key = 'payout.legacy.review.' || w.id::text
-                              AND CASE WHEN pg_input_is_valid(s.value, 'jsonb')
-                                THEN s.value::jsonb ELSE jsonb_build_object() END
-                                  @> jsonb_build_object('self_payout', true, 'candidate_count', 0,
-                                      'indexed_window_complete', true, 'absence_proven', false))))
-                OR EXISTS (
-                SELECT 1 FROM {SCHEMA_ADMIN}.admin_action_log a
-                 WHERE a.action = 'WITHDRAWAL_PAYOUT_ATTEMPT_RESERVED'
-                   AND a.target_type = 'withdrawal' AND a.target_id = CAST(w.id AS text)
-                   AND a.details_json->'meta'->>'idempotency_key' = w.processing_idempotency_key
-                   AND a.details_json->'meta'->>'query_id' IS NOT NULL))
-         ORDER BY w.id ASC LIMIT :limit
-    """),
+        text(
+            '\n'
+            '        SELECT w.id, w.payout_ref FROM '
+            f"""{SCHEMA_CORE}"""
+            '.withdraw_requests w\n'
+            "         WHERE w.status = 'PENDING' AND w.payout_ref IS "
+            'NOT NULL\n'
+            '           AND w.processing_idempotency_key IS NOT NULL\n'
+            '           AND w.refund_done IS FALSE\n'
+            '           AND w.id > :after_id\n'
+            '           AND NOT EXISTS (\n'
+            '                SELECT 1 FROM '
+            f"""{SCHEMA_ADMIN}"""
+            '.admin_action_log finished\n'
+            '                 WHERE finished.action = '
+            "'WITHDRAWAL_PAYOUT_RECONCILIATION_EXPIRED'\n"
+            '                   AND finished.target_type = '
+            "'withdrawal' AND finished.target_id = CAST(w.id AS text)\n"
+            "                   AND finished.details_json->'meta'->>'id"
+            "empotency_key' = w.processing_idempotency_key\n"
+            '                   AND (w.cancel_requested_at IS NULL OR '
+            'finished.created_at >= w.cancel_requested_at))\n'
+            '           AND (w.tx_hash IS NOT NULL OR w.payout_ref '
+            "LIKE 'wpr3:%'\n"
+            '                OR (w.cancel_requested_at IS NOT NULL\n'
+            "                    AND (w.payout_ref LIKE 'wpr1:%' OR "
+            "w.payout_ref LIKE 'wpr2:%')\n"
+            '                    AND ((w.cancel_requested_at >= now() '
+            "- interval '45 minutes'\n"
+            '                        AND NOT EXISTS (SELECT 1 FROM '
+            'efhc_core.app_settings s\n'
+            '                            WHERE s.key = '
+            "'payout.legacy.review.' || w.id::text))\n"
+            '                        OR EXISTS (SELECT 1 FROM '
+            'efhc_core.app_settings s\n'
+            '                            WHERE s.key = '
+            "'payout.legacy.review.' || w.id::text\n"
+            '                              AND CASE WHEN '
+            "pg_input_is_valid(s.value, 'jsonb')\n"
+            '                                THEN s.value::jsonb ELSE '
+            'jsonb_build_object() END\n'
+            '                                  @> '
+            "jsonb_build_object('self_payout', true, "
+            "'candidate_count', 0,\n"
+            '                                      '
+            "'indexed_window_complete', true, 'absence_proven', "
+            'false))))\n'
+            '                OR EXISTS (\n'
+            '                SELECT 1 FROM '
+            f"""{SCHEMA_ADMIN}"""
+            '.admin_action_log a\n'
+            '                 WHERE a.action = '
+            "'WITHDRAWAL_PAYOUT_ATTEMPT_RESERVED'\n"
+            "                   AND a.target_type = 'withdrawal' AND "
+            'a.target_id = CAST(w.id AS text)\n'
+            "                   AND a.details_json->'meta'->>'idempoten"
+            "cy_key' = w.processing_idempotency_key\n"
+            "                   AND a.details_json->'meta'->>'query_id'"
+            ' IS NOT NULL))\n'
+            '         ORDER BY w.id ASC LIMIT :limit\n'
+            '    '
+        ),
         params,
     )
 

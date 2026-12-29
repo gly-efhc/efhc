@@ -210,7 +210,9 @@ class Settings(BaseSettings):
     )
     ADS_DEFAULT_PROVIDER_ORDER: str = Field(
         default="monetag,adsgram,richads,admaven,adexium",
-        description="Глобальная fallback-очередь коммерческих провайдеров.",
+        description=(
+            'Глобальная fallback-очередь коммерческих провайдеров.'
+        ),
     )
     ADS_SECRETS_ENCRYPTION_KEY: str = Field(
         default="",
@@ -307,7 +309,9 @@ class Settings(BaseSettings):
         default=256,
         ge=1,
         le=10_000,
-        description="Bounded cleanup terminal/expired auth challenge за выдачу",
+        description=(
+            'Bounded cleanup terminal/expired auth challenge за выдачу'
+        ),
     )
     DB_POOL_SIZE: int = Field(
         default=5,
@@ -526,7 +530,9 @@ class Settings(BaseSettings):
     )
     BOT_USERNAME: str = Field(
         default="",
-        description="Public Telegram bot username used in referral links",
+        description=(
+            'Public Telegram bot username used in referral links'
+        ),
     )
 
     @field_validator("BOT_USERNAME", mode="before")
@@ -786,7 +792,9 @@ class Settings(BaseSettings):
     TONCENTER_API_KEY: str = Field(
         default="",
         repr=False,
-        description="Independent TON Center credential; never reuse TonAPI key",
+        description=(
+            'Independent TON Center credential; never reuse TonAPI key'
+        ),
     )
     TON_MAIN_WALLET: str = Field(
         default="",

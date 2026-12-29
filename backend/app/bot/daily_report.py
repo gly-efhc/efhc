@@ -171,7 +171,16 @@ def encode_daily_callback(reference: DailyCallbackRef) -> str:
             "Actual daily report message ID must be positive"
         )
     stamp = f"{end.year:04d}{end.month:02d}{end.day:02d}"
-    payload = f"efhc:daily:1:{reference.action.value}:{stamp}:{reference.revision}:{mid}"
+    payload = (
+        'efhc:daily:1:'
+        f"""{reference.action.value}"""
+        ':'
+        f"""{stamp}"""
+        ':'
+        f"""{reference.revision}"""
+        ':'
+        f"""{mid}"""
+    )
     if len(payload.encode("utf-8")) > _MAX_CALLBACK_BYTES:
         raise ValueError("Daily report callback exceeds Telegram limit")
     return payload
@@ -379,7 +388,14 @@ def render_daily_caption(
                 else "активних"
             )
             active_count = f"{count} {suffix}"
-        referral_line = f"{copy['referrals']}: {_count(total.value)} ({active_count})"
+        referral_line = (
+            f"""{copy['referrals']}"""
+            ': '
+            f"""{_count(total.value)}"""
+            ' ('
+            f"""{active_count}"""
+            ')'
+        )
         if total.source_end is not None and total.source_end < end:
             referral_line += f" · {copy['stale']}"
     else:
@@ -474,7 +490,11 @@ def daily_report_keyboard(
             ],
             [
                 button(
-                    f"{copy['notifications']}: {copy['on'] if enabled else copy['off']}",
+                    (
+                        f"""{copy['notifications']}"""
+                        ': '
+                        f"""{copy['on'] if enabled else copy['off']}"""
+                    ),
                     DailyReportAction.NOTIFICATIONS_OFF
                     if enabled
                     else DailyReportAction.NOTIFICATIONS_ON,
