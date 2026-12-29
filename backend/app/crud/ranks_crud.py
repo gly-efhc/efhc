@@ -40,37 +40,35 @@ _SQL_PAGE_AFTER = text(
 )
 
 _SQL_CONTEXT_FOR_OWNER = text(
-    """
-    WITH owner_rank AS (
-        SELECT global_id,rank_position
-        FROM efhc_core.users
-        WHERE global_id=:global_id
-          AND COALESCE(is_active,true) AND rank_position IS NOT NULL
-    ), neighbors AS (
-        SELECT global_id,rank_position FROM owner_rank
-        UNION ALL
-        SELECT previous.global_id,previous.rank_position FROM owner_rank o
-        CROSS JOIN LATERAL (
-            SELECT u.global_id,u.rank_position FROM efhc_core.users u
-            WHERE COALESCE(u.is_active,true) AND u.rank_position IS NOT NULL
-              AND (u.rank_position,u.global_id)<(o.rank_position,o.global_id)
-            ORDER BY u.rank_position DESC,u.global_id DESC LIMIT :radius
-        ) previous
-        UNION ALL
-        SELECT following.global_id,following.rank_position FROM owner_rank o
-        CROSS JOIN LATERAL (
-            SELECT u.global_id,u.rank_position FROM efhc_core.users u
-            WHERE COALESCE(u.is_active,true) AND u.rank_position IS NOT NULL
-              AND (u.rank_position,u.global_id)>(o.rank_position,o.global_id)
-            ORDER BY u.rank_position,u.global_id LIMIT :radius
-        ) following
-    )
-    SELECT u.global_id,u.username,u.is_vip,
-           COALESCE(u.total_generated_kwh,0),u.rank_position,
-           COALESCE(u.meta->>'temporal_energy_enabled','false')='true'
-    FROM neighbors n JOIN efhc_core.users u USING(global_id)
-    ORDER BY n.rank_position,n.global_id
-    """
+    
+        '\n    WITH owner_rank AS (\n        SELECT '
+        'global_id,rank_position\n        FROM efhc_core.users\n       '
+        ' WHERE global_id=:global_id\n          AND '
+        'COALESCE(is_active,true) AND rank_position IS NOT NULL\n    '
+        '), neighbors AS (\n        SELECT global_id,rank_position '
+        'FROM owner_rank\n        UNION ALL\n        SELECT '
+        'previous.global_id,previous.rank_position FROM owner_rank o\n '
+        '       CROSS JOIN LATERAL (\n            SELECT '
+        'u.global_id,u.rank_position FROM efhc_core.users u\n          '
+        '  WHERE COALESCE(u.is_active,true) AND u.rank_position IS NOT '
+        'NULL\n              AND (u.rank_position,u.global_id)<(o.rank_'
+        'position,o.global_id)\n            ORDER BY u.rank_position '
+        'DESC,u.global_id DESC LIMIT :radius\n        ) previous\n     '
+        '   UNION ALL\n        SELECT following.global_id,following.ran'
+        'k_position FROM owner_rank o\n        CROSS JOIN LATERAL (\n  '
+        '          SELECT u.global_id,u.rank_position FROM '
+        'efhc_core.users u\n            WHERE '
+        'COALESCE(u.is_active,true) AND u.rank_position IS NOT NULL\n  '
+        '            AND (u.rank_position,u.global_id)>(o.rank_position'
+        ',o.global_id)\n            ORDER BY '
+        'u.rank_position,u.global_id LIMIT :radius\n        ) '
+        'following\n    )\n    SELECT u.global_id,u.username,u.is_vip,'
+        '\n           COALESCE(u.total_generated_kwh,0),u.rank_position'
+        ",\n           COALESCE(u.meta->>'temporal_energy_enabled','fal"
+        "se')='true'\n    FROM neighbors n JOIN efhc_core.users u "
+        'USING(global_id)\n    ORDER BY n.rank_position,n.global_id\n  '
+        '  '
+    
 )
 
 
@@ -99,7 +97,10 @@ async def write_current_ranks(db: AsyncSession, snapshot_at):
 async def count_active_users(db: AsyncSession):
     return await db.execute(
         text(
-            "SELECT COUNT(*) FROM efhc_core.users WHERE COALESCE(is_active, true) = true"
+            
+                'SELECT COUNT(*) FROM efhc_core.users WHERE '
+                'COALESCE(is_active, true) = true'
+            
         )
     )
 
@@ -162,7 +163,10 @@ async def read_meta(db: AsyncSession, time_key: str, total_key: str):
 async def read_hourly_claim(db: AsyncSession, key: str):
     return await db.execute(
         text(
-            "SELECT value FROM efhc_core.app_settings WHERE key = :key LIMIT 1"
+            
+                'SELECT value FROM efhc_core.app_settings WHERE key = '
+                ':key LIMIT 1'
+            
         ),
         {"key": key},
     )
@@ -170,8 +174,11 @@ async def read_hourly_claim(db: AsyncSession, key: str):
 
 async def write_setting(db: AsyncSession, key: str, value: str):
     sql = text(
-        "INSERT INTO efhc_core.app_settings (key, value) VALUES (:key, :value) "
-        "ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()"
+        
+            'INSERT INTO efhc_core.app_settings (key, value) VALUES '
+            '(:key, :value) ON CONFLICT (key) DO UPDATE SET value = '
+            'EXCLUDED.value, updated_at = now()'
+        
     )
     return await db.execute(sql, {"key": key, "value": value})
 

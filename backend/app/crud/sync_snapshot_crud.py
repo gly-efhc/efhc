@@ -41,32 +41,31 @@ async def enqueue_resync(
 async def read_profile(db: AsyncSession, *, global_id: int):
     row = await db.execute(
         text(
-            """
-            SELECT
-              u.username,
-              COALESCE(u.is_vip, FALSE) AS is_vip,
-              EXISTS(
-                SELECT 1
-                FROM efhc_core.panels p
-                WHERE p.global_id = u.global_id
-                  AND p.is_active = TRUE
-                  AND COALESCE(p.meta ->> 'protectively_voided', 'false') <> 'true'
-                LIMIT 1
-              ) AS has_activ,
-              COALESCE(u.main_balance, 0) AS main_balance,
-              COALESCE(u.bonus_balance, 0) AS bonus_balance,
-              COALESCE(u.available_kwh, 0) AS available_kwh,
-              COALESCE(u.total_generated_kwh, 0)
-                AS total_generated_kwh,
-              u.global_id,
-              COALESCE(u.meta->>'temporal_energy_enabled','false')='true',
-              np.enabled, np.language, np.revision
-            FROM efhc_core.users u
-            LEFT JOIN efhc_core.user_notification_preferences np
-              ON np.global_id = u.global_id
-            WHERE u.global_id = :global_id
-            LIMIT 1
-            """
+            
+                '\n            SELECT\n              u.username,\n     '
+                '         COALESCE(u.is_vip, FALSE) AS is_vip,\n       '
+                '       EXISTS(\n                SELECT 1\n            '
+                '    FROM efhc_core.panels p\n                WHERE '
+                'p.global_id = u.global_id\n                  AND '
+                'p.is_active = TRUE\n                  AND '
+                "COALESCE(p.meta ->> 'protectively_voided', 'false') "
+                "<> 'true'\n                LIMIT 1\n              ) "
+                'AS has_activ,\n              COALESCE(u.main_balance, '
+                '0) AS main_balance,\n              '
+                'COALESCE(u.bonus_balance, 0) AS bonus_balance,\n      '
+                '        COALESCE(u.available_kwh, 0) AS '
+                'available_kwh,\n              '
+                'COALESCE(u.total_generated_kwh, 0)\n                '
+                'AS total_generated_kwh,\n              u.global_id,\n '
+                "             COALESCE(u.meta->>'temporal_energy_enable"
+                "d','false')='true',\n              np.enabled, "
+                'np.language, np.revision\n            FROM '
+                'efhc_core.users u\n            LEFT JOIN '
+                'efhc_core.user_notification_preferences np\n          '
+                '    ON np.global_id = u.global_id\n            WHERE '
+                'u.global_id = :global_id\n            LIMIT 1\n       '
+                '     '
+            
         ),
         {"global_id": int(global_id)},
     )

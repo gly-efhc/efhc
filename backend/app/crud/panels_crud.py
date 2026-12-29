@@ -88,13 +88,15 @@ async def create_panel(
     lifetime_days: int = PANEL_LIFETIME_DAYS,
     now: datetime | None = None,
 ) -> Panel:
-    """Reject direct creation: it bypasses paid atomic PNL issuance.
-
-    All purchases, including ADMIN actions and batch purchases, must go
-    through services.panels_service.activate_panel with Idempotency-Key.
-    Keeping this compatibility symbol fail-closed prevents legacy callers
-    from creating unnumbered, unpaid records on an existing TEST schema.
-    """
+    (
+        'Reject direct creation: it bypasses paid atomic PNL '
+        'issuance.\n\n    All purchases, including ADMIN actions and '
+        'batch purchases, must go\n    through '
+        'services.panels_service.activate_panel with Idempotency-Key.\n'
+        '    Keeping this compatibility symbol fail-closed prevents '
+        'legacy callers\n    from creating unnumbered, unpaid records '
+        'on an existing TEST schema.\n    '
+    )
     raise RuntimeError(
         "Direct panel creation is forbidden; use canonical paid "
         "panels_service.activate_panel with Idempotency-Key."
@@ -344,7 +346,8 @@ async def force_reset_base_rate_to_canon(
 # • archive — это состояние строки Panel: is_active=false + archived_at;
 #   отдельной таблицы архива нет.
 # • lock_active_panels_for_energy использует SKIP LOCKED между workers.
-# • accrue_generated_kwh изменяет только энергию панели, не EFHC balances.
+# • accrue_generated_kwh изменяет только энергию панели, не EFHC
+# balances.
 # ======================================================================
 
 
@@ -369,13 +372,14 @@ async def count_operational_panels(
 ):
     return await db.execute(
         text(
-            """
-            SELECT COUNT(*)
-            FROM efhc_core.panels
-            WHERE global_id = :global_id
-              AND expires_at > :now_utc
-              AND COALESCE((meta ->> 'protectively_voided')::boolean, FALSE) = FALSE
-            """
+            
+                '\n            SELECT COUNT(*)\n            FROM '
+                'efhc_core.panels\n            WHERE global_id = '
+                ':global_id\n              AND expires_at > :now_utc\n '
+                '             AND COALESCE((meta ->> '
+                "'protectively_voided')::boolean, FALSE) = FALSE\n     "
+                '       '
+            
         ),
         params,
     )
@@ -502,15 +506,15 @@ async def lock_split_panels(db: AsyncSession, *, panel_ids: list[int]):
 async def archive_owner_panel(db: AsyncSession, params: dict[str, Any]):
     return await db.execute(
         text(
-            """
-            UPDATE efhc_core.panels
-            SET is_archived = TRUE,
-                is_active = FALSE,
-                archived_at = :now
-            WHERE id = :panel_id
-              AND global_id = :global_id
-              AND COALESCE((meta ->> 'protectively_voided')::boolean, FALSE) = FALSE
-            """
+            
+                '\n            UPDATE efhc_core.panels\n            '
+                'SET is_archived = TRUE,\n                is_active = '
+                'FALSE,\n                archived_at = :now\n          '
+                '  WHERE id = :panel_id\n              AND global_id = '
+                ':global_id\n              AND COALESCE((meta ->> '
+                "'protectively_voided')::boolean, FALSE) = FALSE\n     "
+                '       '
+            
         ),
         params,
     )
@@ -563,19 +567,20 @@ async def read_panel_page(
 async def read_panel_summary(db: AsyncSession, params: dict[str, Any]):
     return await db.execute(
         text(
-            """
-                SELECT
-                  COUNT(*) FILTER (WHERE expires_at > :now_utc),
-                  COALESCE(SUM(generated_kwh), 0),
-                  MIN(expires_at) FILTER (
-                      WHERE expires_at > :now_utc
-                  ),
-                  (SELECT COALESCE(u.meta->>'temporal_energy_enabled','false')='true'
-                     FROM efhc_core.users u WHERE u.global_id=:global_id)
-                FROM efhc_core.panels
-                WHERE global_id = :global_id
-                  AND COALESCE((meta ->> 'protectively_voided')::boolean, FALSE) = FALSE
-                """
+            
+                '\n                SELECT\n                  COUNT(*) '
+                'FILTER (WHERE expires_at > :now_utc),\n               '
+                '   COALESCE(SUM(generated_kwh), 0),\n                 '
+                ' MIN(expires_at) FILTER (\n                      '
+                'WHERE expires_at > :now_utc\n                  ),\n   '
+                "               (SELECT COALESCE(u.meta->>'temporal_ene"
+                "rgy_enabled','false')='true'\n                     "
+                'FROM efhc_core.users u WHERE u.global_id=:global_id)\n'
+                '                FROM efhc_core.panels\n               '
+                ' WHERE global_id = :global_id\n                  AND '
+                "COALESCE((meta ->> 'protectively_voided')::boolean, "
+                'FALSE) = FALSE\n                '
+            
         ),
         params,
     )
@@ -586,25 +591,21 @@ async def archive_expired_panels(
 ):
     return await db.execute(
         text(
-            """
-            WITH cte AS (
-                SELECT id
-                FROM efhc_core.panels
-                WHERE is_active = TRUE
-                  AND expires_at <= :now
-                  AND COALESCE((meta ->> 'protectively_voided')::boolean, FALSE) = FALSE
-                ORDER BY id
-                LIMIT :lim
-                FOR UPDATE SKIP LOCKED
-            )
-            UPDATE efhc_core.panels AS p
-               SET is_active = FALSE,
-                   is_archived = TRUE,
-                   archived_at = :now
-            FROM cte
-            WHERE p.id = cte.id
-            RETURNING p.id
-            """
+            
+                '\n            WITH cte AS (\n                SELECT '
+                'id\n                FROM efhc_core.panels\n           '
+                '     WHERE is_active = TRUE\n                  AND '
+                'expires_at <= :now\n                  AND '
+                "COALESCE((meta ->> 'protectively_voided')::boolean, "
+                'FALSE) = FALSE\n                ORDER BY id\n         '
+                '       LIMIT :lim\n                FOR UPDATE SKIP '
+                'LOCKED\n            )\n            UPDATE '
+                'efhc_core.panels AS p\n               SET is_active = '
+                'FALSE,\n                   is_archived = TRUE,\n      '
+                '             archived_at = :now\n            FROM '
+                'cte\n            WHERE p.id = cte.id\n            '
+                'RETURNING p.id\n            '
+            
         ),
         params,
     )

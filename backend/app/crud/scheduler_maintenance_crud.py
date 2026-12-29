@@ -218,11 +218,13 @@ async def insert_ton_scheduler_log(
 ):
     return await db.execute(
         text(
-            "INSERT INTO efhc_core.scheduler_task_log "
-            "(task_name, status, error_text, executed_at, duration_sec, "
-            "payload, created_at, updated_at) "
-            "VALUES ('check_ton_inbox', :status, :error_text, NOW(), :dur, "
-            "CAST(:payload AS json), NOW(), NOW())"
+            
+                'INSERT INTO efhc_core.scheduler_task_log (task_name, '
+                'status, error_text, executed_at, duration_sec, '
+                'payload, created_at, updated_at) VALUES '
+                "('check_ton_inbox', :status, :error_text, NOW(), "
+                ':dur, CAST(:payload AS json), NOW(), NOW())'
+            
         ),
         params,
     )
@@ -231,8 +233,10 @@ async def insert_ton_scheduler_log(
 async def read_ton_activity_last_success(db: AsyncSession):
     return await db.execute(
         text(
-            "SELECT value FROM efhc_core.app_settings "
-            "WHERE key = 'scheduler.ton_activity_last_success_at' LIMIT 1"
+            
+                'SELECT value FROM efhc_core.app_settings WHERE key = '
+                "'scheduler.ton_activity_last_success_at' LIMIT 1"
+            
         )
     )
 
@@ -269,14 +273,20 @@ async def compare_set_ton_provider_progress(
     """Atomic insert/CAS; caller owns commit or rollback."""
     if expected is None:
         statement = text(
-            "INSERT INTO efhc_core.app_settings (key, value) VALUES (:key, :value) "
-            "ON CONFLICT (key) DO NOTHING RETURNING key"
+            
+                'INSERT INTO efhc_core.app_settings (key, value) '
+                'VALUES (:key, :value) ON CONFLICT (key) DO NOTHING '
+                'RETURNING key'
+            
         )
         params = {"key": key, "value": value}
     else:
         statement = text(
-            "UPDATE efhc_core.app_settings SET value = :value, updated_at = now() "
-            "WHERE key = :key AND value = :expected RETURNING key"
+            
+                'UPDATE efhc_core.app_settings SET value = :value, '
+                'updated_at = now() WHERE key = :key AND value = '
+                ':expected RETURNING key'
+            
         )
         params = {"key": key, "value": value, "expected": expected}
     result = await db.execute(statement, params)
@@ -286,12 +296,19 @@ async def compare_set_ton_provider_progress(
 async def insert_ton_candidate_diagnostic(
     db: AsyncSession, params: dict[str, Any]
 ):
-    """Existing scheduler log, not a financial inbox/claim or retry source."""
+    (
+        'Existing scheduler log, not a financial inbox/claim or retry '
+        'source.'
+    )
     return await db.execute(
         text(
-            "INSERT INTO efhc_core.scheduler_task_log "
-            "(task_name, status, error_text, executed_at, duration_sec, payload, created_at, updated_at) "
-            "VALUES (:task_name, :status, :error_text, NOW(), :duration, CAST(:payload AS json), NOW(), NOW())"
+            
+                'INSERT INTO efhc_core.scheduler_task_log (task_name, '
+                'status, error_text, executed_at, duration_sec, '
+                'payload, created_at, updated_at) VALUES (:task_name, '
+                ':status, :error_text, NOW(), :duration, CAST(:payload '
+                'AS json), NOW(), NOW())'
+            
         ),
         params,
     )
