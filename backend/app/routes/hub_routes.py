@@ -40,6 +40,7 @@ from app.services.admin.admin_hub_links_service import (
 from app.services.hub_shop_read_service import (
     get_active_intent_truth as _get_active_intent_truth,
 )
+from app.services.hub_reserved_links import RESERVED_HUB_LINKS
 from app.services.hub_support_service import list_active_support_links
 from fastapi import (
     APIRouter,
@@ -59,7 +60,13 @@ async def hub_links(
 ) -> list[HubLinkOut]:
     """Public read-only projection of active non-support Hub links."""
     rows = await admin_list_hub_links(db, active_only=True)
-    return [HubLinkOut.model_validate(row) for row in rows]
+    return [
+        HubLinkOut.model_validate(
+            {**row, "title": RESERVED_HUB_LINKS["efhc_buy"][0]}
+            if row["code"] == "efhc_buy" else row
+        )
+        for row in rows
+    ]
 
 
 @router.get("/support-links", response_model=list[HubSupportLinkOut])

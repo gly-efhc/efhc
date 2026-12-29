@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 RESERVED_HUB_LINKS: dict[str, tuple[str, int]] = {
-    "efhc_buy": ("Магазин", 10),
+    "efhc_buy": ("Shop", 10),
     "vip_getgems": ("EFHC VIP NFT", 20),
     "efhc_ceo": ("CEO EFHC", 30),
     "efhc_admin": ("Админ", 40),

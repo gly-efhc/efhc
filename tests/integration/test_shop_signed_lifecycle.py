@@ -57,7 +57,8 @@ async def test_signed_shop_lifecycle(db_clean,integration_session_factory,monkey
  monkeypatch.setattr(hub_shop_write_service,'new_session',factory)
  monkeypatch.setattr(security_core,'_get_secret_key',lambda:'synthetic-signing-secret-for-isolated-tests-only')
  shop_origin='https://shop-fixture.invalid'
- monkeypatch.setenv('HUB_EFHC_BUY_URL',shop_origin+'/efhc/browser-shop/')
+ monkeypatch.setenv('HUB_EFHC_BUY_URL','')
+ monkeypatch.setenv('FRONTEND_URL',shop_origin+'/efhc/')
  monkeypatch.setattr(watcher,'TON_MAIN_WALLET','0:'+'11'*32)
  from app.domain.finance.ton_assets import USDT_JETTON_MASTER_ADDRESS
  store=PostgresCheckoutStore(factory,resolve_and_lock_financial_write_owner,text,_resolve_type)
@@ -110,7 +111,7 @@ async def test_signed_shop_lifecycle(db_clean,integration_session_factory,monkey
    context=await sessions.authenticate(issued_native.token)
    assert context.global_id==gid
    handoff=await hub_routes.create_efhc_handoff(FinancialReadOwner(global_id=oid,provider_tg_id=None),context)
-   assert urlparse(handoff.redirect_url).path=='/efhc/browser-shop/'
+   assert urlparse(handoff.redirect_url).path=='/efhc/shop/'
    token=parse_qs(urlparse(handoff.redirect_url).fragment)['token'][0]
    grant={'X-EFHC-Handoff':token,'Origin':shop_origin}
    assert (await client.get('/api/shopfront/bootstrap',headers=grant)).status_code==401
@@ -314,7 +315,8 @@ async def test_scoped_shop_insufficient_efhc_is_proven_unpaid(
     monkeypatch.setattr(shopfront_routes, "new_session", factory)
     monkeypatch.setattr(security_core, "_get_secret_key", lambda: "synthetic-signing-secret-for-isolated-tests-only")
     origin = "https://shop-fixture.invalid"
-    monkeypatch.setenv("HUB_EFHC_BUY_URL", origin + "/efhc/browser-shop/")
+    monkeypatch.setenv("HUB_EFHC_BUY_URL", "")
+    monkeypatch.setenv("FRONTEND_URL", origin + "/efhc/")
     sku = "EFHC_VIP_NFT_ANY"
     async with factory() as db:
         owner = (await db.execute(text(
