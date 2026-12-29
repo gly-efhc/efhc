@@ -3,9 +3,11 @@
 #
 # Canonical provider-neutral форматы:
 # 1) Прямой deposit: EFHC:GID:<global_id_10>
-# 2) Историческая маршрутизация пакета: BUY:EFHC:<qty>:GID:<global_id_10>[:OID:<id>]
+# 2) Историческая маршрутизация пакета:
+# BUY:EFHC:<qty>:GID:<global_id_10>[:OID:<id>]
 #    ВАЖНО: qty из этого MEMO не является settlement/reward authority.
-#    Автодоставка package разрешена только через PaymentIntent reconciliation.
+#    Автодоставка package разрешена только через PaymentIntent
+# reconciliation.
 # 3) NFT-заявка: SKU:NFT_VIP|Q:<qty>|GID:<global_id_10>
 #
 # Telegram compatibility форматы допустимы, пока financial

@@ -526,7 +526,7 @@ test("Admin panels display list refreshes on entry without caching lifecycle rea
   try{
     const p="/admin/panels/?global_id="+owner+"&limit=20";
     await request(p,"GET",{},"page");await request(p,"GET",{},"page");assert.equal(calls,2);
-    await request(p+"&dead_only=true","GET",{},"page");assert.equal(calls,3);
+    await request(p+"&is_active=true","GET",{},"page");assert.equal(calls,3);
     await request(p,"GET",{},"display-refresh");assert.equal(calls,4);
     await request(p,"GET");assert.equal(calls,5);
     await client.invalidateQueries({queryKey:["admin-linked"]});await request(p,"GET",{},"page");assert.equal(calls,6);
@@ -550,8 +550,11 @@ test("collapsed technical diagnosis does not request runtime posture until opene
   run(true,()=>calls++);assert.equal(calls,1);
   const panels=read("pages/admin/panels.tsx");
   assert.match(panels,/seenCursors.has\(cursor\)/);
-  assert.match(panels,/searchPanels\(undefined, "operational", remembered, "page"\)/);
-  assert.match(panels,/adminLinkedRequest<PanelItem>\(\{ path: panelPath, method: "GET" \}\)/);
+  assert.match(panels,/searchPanels\(undefined, remembered, "page"\)/);
+  assert.match(panels,/adminApiRequest<PanelsOut>\(`\$\{ADMIN_PANELS_PATH\}\?\$\{params\.toString\(\)\}`, "GET", \{\}, readMode\)/);
+  assert.match(panels,/ADMIN_PANELS_PANEL_ID_PATH\.replace\("\{panel_id\}", panelId\)/);
+  assert.match(panels,/adminApiRequest<PanelsOut \| PanelItem>\(path, "GET"\)/);
+  assert.match(panels,/if \(previous\) void searchPanels\(undefined, previous\.term\)/);
 });
 
 test("Demand-driven page reads respect failures on tab switches and retry after expiry", async () => {

@@ -26,13 +26,19 @@ SHOP_PRICE_LEGACY_PRECISION_INVALID: Final = (
 def normalize_shop_external_price_d2(
     value: Decimal | str | int,
 ) -> Decimal:
-    """Проверить Admin Shop price и вернуть каноническое D2-представление.
-
-    Значения с precision, которую нельзя представить ровно в D2,
-    отклоняются. Silent ROUND_DOWN/ROUND_HALF_* для Admin price запрещён.
-    Ноль разрешён как сохранённая disabled-конфигурация; checkout отдельно
-    требует строго положительную цену.
-    """
+    (
+        'Проверить Admin Shop price и вернуть каноническое '
+        'D2-представление.\n'
+        '\n'
+        '    Значения с precision, которую нельзя представить ровно в '
+        'D2,\n'
+        '    отклоняются. Silent ROUND_DOWN/ROUND_HALF_* для Admin '
+        'price запрещён.\n'
+        '    Ноль разрешён как сохранённая disabled-конфигурация; '
+        'checkout отдельно\n'
+        '    требует строго положительную цену.\n'
+        '    '
+    )
     try:
         amount = Decimal(str(value).strip())
     except (InvalidOperation, ValueError, TypeError) as exc:

@@ -154,14 +154,16 @@ function parseReconcileHours(value: string): number | null {
   return hours >= 1 && hours <= 168 ? hours : null;
 }
 
-type GramReconcileResult = { ok: boolean; processed: number; credited: number; errors: number };
+type GramReconcileResult = { ok: boolean; processed: number; credited: number; errors: number; note?: string };
 
 function reconcileResultMessage(result: GramReconcileResult, lastHours: number): { text: string; ok: boolean } {
   if (!result || typeof result.ok !== "boolean" || ![result.processed, result.credited, result.errors].every((n) => Number.isInteger(n) && n >= 0)) {
     return { text: "Не удалось подтвердить результат обновления.", ok: false };
   }
+  const providerFailed = !result.ok && result.note === "Не удалось получить входящие операции от TON API.";
+  const status = result.ok ? "Обновление завершено" : providerFailed ? "Связь с TON временно недоступна" : "Обновление не завершено";
   return {
-    text: `${result.ok ? "Обновление завершено" : "Обновление не завершено"} · ${lastHours} ч. Обработано: ${result.processed}. Зачислено: ${result.credited}. Ошибок: ${result.errors}.`,
+    text: `${status} · ${lastHours} ч. Обработано: ${result.processed}. Зачислено: ${result.credited}. Ошибок: ${result.errors}.`,
     ok: result.ok,
   };
 }

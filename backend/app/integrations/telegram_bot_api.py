@@ -22,7 +22,10 @@ def _member_status(status: object) -> str:
 
 
 class TelegramTaskBotNotAdminError(RuntimeError):
-    """Current bot cannot authoritatively check membership of the chat."""
+    (
+        'Current bot cannot authoritatively check membership of the '
+        'chat.'
+    )
 
 
 def _chat_id(chat: str) -> int | str:
@@ -39,20 +42,33 @@ def _create_bot() -> Bot:
     return Bot(token=token, session=AiohttpSession(timeout=8))
 
 
-async def _require_admin(bot: Bot, chat_id: int | str, bot_id: int) -> None:
+async def _require_admin(
+    bot: Bot, chat_id: int | str, bot_id: int
+) -> None:
     bot_member = await bot.get_chat_member(chat_id, bot_id)
-    if _member_status(bot_member.status) not in {"creator", "administrator"}:
-        raise TelegramTaskBotNotAdminError("Telegram task bot must be chat administrator")
+    if _member_status(bot_member.status) not in {
+        "creator",
+        "administrator",
+    }:
+        raise TelegramTaskBotNotAdminError(
+            "Telegram task bot must be chat administrator"
+        )
 
 
 class TelegramAPI:
-    """Minimal Telegram API adapter for tasks checks.
+    (
+        'Minimal Telegram API adapter for tasks checks.\n'
+        '\n'
+        '    Import-safe runtime adapter. Only authoritative Telegram '
+        'responses can\n'
+        '    establish membership; an unavailable transport never '
+        'counts as success.\n'
+        '    '
+    )
 
-    Import-safe runtime adapter. Only authoritative Telegram responses can
-    establish membership; an unavailable transport never counts as success.
-    """
-
-    async def require_chat_administrator(self, *, chats: list[str]) -> None:
+    async def require_chat_administrator(
+        self, *, chats: list[str]
+    ) -> None:
         """Read-only verification for enabling a Telegram task."""
         bot = _create_bot()
         try:
@@ -77,8 +93,13 @@ class TelegramAPI:
                 await _require_admin(bot, chat_id, me.id)
                 member = await bot.get_chat_member(chat_id, tg_id)
                 status = _member_status(member.status)
-                subscribed = status in {"creator", "administrator", "member"} or (
-                    status == "restricted" and getattr(member, "is_member", False) is True
+                subscribed = status in {
+                    "creator",
+                    "administrator",
+                    "member",
+                } or (
+                    status == "restricted"
+                    and getattr(member, "is_member", False) is True
                 )
                 results.append(
                     SubscriptionCheck(

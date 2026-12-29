@@ -22,7 +22,11 @@ async def read_latest_withdraw(db: AsyncSession, *, global_id: str):
                 LIMIT 1
                 """
             ),
-            {"global_id": global_id_to_database(parse_global_id(global_id))},
+            {
+                "global_id": global_id_to_database(
+                    parse_global_id(global_id)
+                )
+            },
         )
     ).first()
     return latest_withdraw

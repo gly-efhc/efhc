@@ -7,19 +7,26 @@ from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 
-async def read_energy_snapshot(db: AsyncSession, params: dict[str, Any]):
-    return await db.execute(text(
-        """
+async def read_energy_snapshot(
+    db: AsyncSession, params: dict[str, Any]
+):
+    return await db.execute(
+        text(
+            """
         SELECT COALESCE(total_generated_kwh, 0),
                COALESCE(exchanged_kwh_total, 0),
                COALESCE(meta->>'temporal_energy_enabled','false')='true'
           FROM efhc_core.users
          WHERE global_id = :owner
         """
-    ), params)
+        ),
+        params,
+    )
 
 
-async def read_user_exchange_state(db: AsyncSession, *, global_id: int, for_update: bool):
+async def read_user_exchange_state(
+    db: AsyncSession, *, global_id: int, for_update: bool
+):
     condition = User.global_id == int(global_id)
     stmt = select(
         User.total_generated_kwh,
@@ -34,28 +41,35 @@ async def read_user_exchange_state(db: AsyncSession, *, global_id: int, for_upda
 
 
 async def read_log_marker(db: AsyncSession, params: dict[str, Any]):
-    return await db.execute(text(
+    return await db.execute(
+        text(
             """
             SELECT COALESCE(meta, '{}'::jsonb)
             FROM efhc_core.efhc_transfers_log
             WHERE id = :lid
             """
-        ), params)
+        ),
+        params,
+    )
 
 
 async def read_log_amount(db: AsyncSession, params: dict[str, Any]):
-    return await db.execute(text(
-                """
+    return await db.execute(
+        text(
+            """
                 SELECT COALESCE(amount, 0)
                 FROM efhc_core.efhc_transfers_log
                 WHERE id = :lid
                 """
-            ), params)
+        ),
+        params,
+    )
 
 
 async def read_balances_brief(db: AsyncSession, params: dict[str, Any]):
-    return await db.execute(text(
-        """
+    return await db.execute(
+        text(
+            """
         SELECT COALESCE(main_balance, 0),
                COALESCE(bonus_balance, 0),
                COALESCE(available_kwh, 0),
@@ -64,17 +78,23 @@ async def read_balances_brief(db: AsyncSession, params: dict[str, Any]):
           FROM efhc_core.users
          WHERE global_id = :owner
         """
-    ), params)
+        ),
+        params,
+    )
 
 
 async def sum_available_energy(db: AsyncSession):
-    return await db.execute(text(
+    return await db.execute(
+        text(
             "SELECT COALESCE(SUM(available_kwh),0) FROM efhc_core.users"
-        ))
+        )
+    )
 
 
 async def count_zero_available_users(db: AsyncSession):
-    return await db.execute(text(
+    return await db.execute(
+        text(
             "SELECT COUNT(*) FROM efhc_core.users "
             "WHERE COALESCE(available_kwh,0)=0"
-        ))
+        )
+    )

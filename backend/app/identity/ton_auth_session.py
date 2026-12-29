@@ -131,7 +131,9 @@ def build_ton_auth_session_contract() -> dict[str, object]:
         "referral_transport": {
             "cycle": 1638,
             "normalized_param_accepted": True,
-            "new_account_consumer": "bind_existing_referral_in_transaction",
+            "new_account_consumer": (
+                'bind_existing_referral_in_transaction'
+            ),
         },
         "frontend_transport": {
             "authorization_scheme": "Bearer",

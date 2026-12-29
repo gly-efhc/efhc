@@ -1,5 +1,6 @@
 # backend/app/init.py
-# Совместимая точка входа, сохраняемая как startup compatibility boundary.
+# Совместимая точка входа, сохраняемая как startup compatibility
+# boundary.
 
 from __future__ import annotations
 

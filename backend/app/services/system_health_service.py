@@ -16,5 +16,7 @@ async def watcher_latest(db: AsyncSession):
     return await crud.watcher_latest(db)
 
 
-async def withdraw_columns(db: AsyncSession, *, schema: str) -> set[str]:
+async def withdraw_columns(
+    db: AsyncSession, *, schema: str
+) -> set[str]:
     return await crud.withdraw_columns(db, schema=schema)

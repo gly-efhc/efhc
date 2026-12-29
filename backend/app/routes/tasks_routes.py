@@ -10,15 +10,21 @@ from app.core.logging_core import get_logger
 from app.deps import d8, get_db, make_etag
 from app.identity.auth_context import AuthContext
 from app.identity.auth_dependencies import require_auth_context
+from app.identity.auth_provider import AuthProvider
 from app.identity.nonfinancial_owner import NonFinancialReadOwner
 from app.identity.nonfinancial_read_dependency import (
     get_nonfinancial_read_owner,
 )
+from app.identity.partner_task_attempt import partner_failure
 from app.identity.task_visit_attempt import website_visit_failure
 from app.schemas.tasks_api_schemas import (
     ClaimIn,
     ClaimOut,
     CursorPage,
+    PartnerTaskCallbackIn,
+    PartnerTaskCallbackOut,
+    PartnerTaskStartIn,
+    PartnerTaskStartOut,
     TaskEarningsOut,
     TaskItem,
     UserTaskItem,
@@ -26,10 +32,12 @@ from app.schemas.tasks_api_schemas import (
 )
 from app.services.tasks_service import (
     claim_task_bonus,
+    confirm_partner_task,
     get_task_bonus_earned_total,
     list_tasks_catalog,
     list_user_tasks,
     record_website_visit_redirect,
+    start_partner_task,
 )
 from app.utils.cursor_codec import decode_cursor, encode_cursor
 from fastapi import (
@@ -41,6 +49,7 @@ from fastapi import (
     status,
 )
 from fastapi.responses import HTMLResponse, RedirectResponse
+from pydantic import ValidationError as PydanticValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger(__name__)
@@ -188,7 +197,8 @@ async def _build_user_tasks_page(
                 can_claim=bool(it.get("can_claim", False)),
                 next_available_at=(
                     next_available.isoformat()
-                    if next_available is not None and getattr(
+                    if next_available is not None
+                    and getattr(
                         next_available,
                         "isoformat",
                         None,
@@ -324,8 +334,10 @@ async def get_my_tasks(
     )
 
 
-# The capability is in the URL fragment, never in access-log paths or Referer.
-# GET alone renders a no-write landing page; only its scoped POST issues a 303.
+# The capability is in the URL fragment, never in access-log paths or
+# Referer.
+# GET alone renders a no-write landing page; only its scoped POST issues
+# a 303.
 _VISIT_OPEN_SCRIPT = """
 (() => {
   const ticket = location.hash.slice(1);
@@ -343,8 +355,13 @@ _VISIT_OPEN_SCRIPT = """
   form.submit();
 })();
 """.strip()
-_VISIT_OPEN_SCRIPT_HASH = base64.b64encode(hashlib.sha256(_VISIT_OPEN_SCRIPT.encode()).digest()).decode()
-_VISIT_REDIRECT_HEADERS = {"Cache-Control": "no-store", "Referrer-Policy": "no-referrer"}
+_VISIT_OPEN_SCRIPT_HASH = base64.b64encode(
+    hashlib.sha256(_VISIT_OPEN_SCRIPT.encode()).digest()
+).decode()
+_VISIT_REDIRECT_HEADERS = {
+    "Cache-Control": "no-store",
+    "Referrer-Policy": "no-referrer",
+}
 
 
 @router.get("/visit/open", response_class=HTMLResponse)
@@ -355,32 +372,54 @@ async def open_website_visit() -> HTMLResponse:
         headers={
             **_VISIT_REDIRECT_HEADERS,
             "Content-Security-Policy": (
-                "default-src 'none'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; "
-                f"script-src 'sha256-{_VISIT_OPEN_SCRIPT_HASH}'; form-action 'self' https: http:"
+                
+                    "default-src 'none'; base-uri 'none'; object-src "
+                    "'none'; frame-ancestors 'none'; script-src "
+                    "'sha256-"
+                    f"""{_VISIT_OPEN_SCRIPT_HASH}"""
+                    "'; form-action 'self' https: http:"
+                
             ),
         },
     )
 
 
-@router.post("/visit/redirect", response_class=RedirectResponse, status_code=303)
-async def redirect_website_visit(request: Request, db: Annotated[
-                                                       AsyncSession,
-                                                       Depends(get_db),
-                                                   ]) -> RedirectResponse:
-    # The browser POST has no authority over reward, owner, task or target.
-    # The short-lived signed ticket is the only input; GET/preload never pays.
+@router.post(
+    "/visit/redirect", response_class=RedirectResponse, status_code=303
+)
+async def redirect_website_visit(
+    request: Request,
+    db: Annotated[
+        AsyncSession,
+        Depends(get_db),
+    ],
+) -> RedirectResponse:
+    # The browser POST has no authority over reward, owner, task or
+    # target.
+    # The short-lived signed ticket is the only input; GET/preload never
+    # pays.
     raw = await request.body()
-    if len(raw) > 4096 or request.headers.get("content-type", "").split(";", 1)[0].strip() != "application/x-www-form-urlencoded":
+    if (
+        len(raw) > 4096
+        or request.headers.get("content-type", "")
+        .split(";", 1)[0]
+        .strip()
+        != "application/x-www-form-urlencoded"
+    ):
         raise website_visit_failure()
     try:
-        fields = parse_qs(raw.decode("ascii"), strict_parsing=True, max_num_fields=1)
+        fields = parse_qs(
+            raw.decode("ascii"), strict_parsing=True, max_num_fields=1
+        )
         values = fields.get("ticket", [])
         if len(values) != 1:
             raise ValueError
     except (UnicodeDecodeError, ValueError):
         raise website_visit_failure() from None
     target = await record_website_visit_redirect(db, ticket=values[0])
-    return RedirectResponse(target, status_code=303, headers=_VISIT_REDIRECT_HEADERS)
+    return RedirectResponse(
+        target, status_code=303, headers=_VISIT_REDIRECT_HEADERS
+    )
 
 
 @router.post(
@@ -408,3 +447,82 @@ async def post_claim_my_task(
         idempotency_key=claim_ik,
         visit_context=context,
     )
+
+
+@router.post("/partner/start", response_model=PartnerTaskStartOut)
+async def post_partner_task_start(
+    payload: PartnerTaskStartIn,
+    response: Response,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    owner: Annotated[
+        NonFinancialReadOwner, Depends(get_nonfinancial_read_owner)
+    ],
+    context: Annotated[AuthContext, Depends(require_auth_context)],
+) -> PartnerTaskStartOut:
+    if (
+        context.provider is AuthProvider.MOCK
+        or context.global_id.value != owner.global_id
+        or not context.session_id
+    ):
+        raise partner_failure()
+    result = await start_partner_task(
+        db, global_id=owner.global_id, task_id=int(payload.task_id)
+    )
+    response.headers["Cache-Control"] = "no-store"
+    return PartnerTaskStartOut(**result)
+
+
+@router.post(
+    "/partner/callback",
+    response_model=PartnerTaskCallbackOut,
+    openapi_extra={
+        "requestBody": {
+            "required": True,
+            "content": {
+                "application/json": {
+                    "schema": PartnerTaskCallbackIn.model_json_schema()
+                },
+            },
+        }
+    },
+)
+async def post_partner_task_callback(
+    request: Request,
+    response: Response,
+    db: Annotated[AsyncSession, Depends(get_db)],
+) -> PartnerTaskCallbackOut:
+    # Never reflect untrusted signature/attempt in a generic validation
+    # response.
+    if (
+        request.headers.get("content-type", "").split(";", 1)[0].strip()
+        != "application/json"
+    ):
+        raise partner_failure()
+    length = request.headers.get("content-length")
+    if length is not None and (
+        not length.isdecimal() or len(length) > 4 or int(length) > 4096
+    ):
+        raise partner_failure()
+    raw = bytearray()
+    async for chunk in request.stream():
+        if len(raw) + len(chunk) > 4096:
+            raise partner_failure()
+        raw.extend(chunk)
+    try:
+        payload = PartnerTaskCallbackIn.model_validate_json(raw)
+    except PydanticValidationError:
+        raise partner_failure() from None
+    # No browser/owner identity or monetary fields from partner input.
+    # Only a live stored attempt and its configured Ed25519 signature
+    # can pay.
+    result = await confirm_partner_task(
+        db,
+        token=payload.attempt,
+        partner_id=payload.partner_id,
+        event=payload.event,
+        timestamp=payload.timestamp,
+        telegram_subject=payload.telegram_subject,
+        signature=payload.signature,
+    )
+    response.headers["Cache-Control"] = "no-store"
+    return PartnerTaskCallbackOut(**result)

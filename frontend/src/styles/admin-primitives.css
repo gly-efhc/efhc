@@ -714,3 +714,18 @@ html[data-admin-active-color-theme-id] [data-admin-task-audience] .efhc-admin-th
 html[data-admin-active-color-theme-id] [data-admin-task-audience] .efhc-admin-themed-select-mark {
   text-align:center; font-weight:600;
 }
+
+
+/* ADM incoming EFHC: only the centered GRAM reconciliation dialog. */
+html[data-admin-active-color-theme-id] body > .efhc-modal-overlay[data-modal-surface="admin-centered"]:has([data-admin-gram-reconcile]) {
+  -webkit-backdrop-filter:blur(8px);
+  backdrop-filter:blur(8px);
+}
+html[data-admin-active-color-theme-id] body > .efhc-modal-overlay[data-modal-surface="admin-centered"]:has([data-admin-gram-reconcile]) > .efhc-modal-sheet {
+  border:1px solid var(--efhc-admin-canon-border-strong)!important;
+}
+html[data-admin-active-color-theme-id] body > .efhc-modal-overlay[data-modal-surface="admin-centered"] [data-admin-gram-reconcile] input.efhc-input {
+  border:1px solid var(--efhc-admin-canon-border-strong)!important;
+  outline:none!important;
+  box-shadow:none!important;
+}

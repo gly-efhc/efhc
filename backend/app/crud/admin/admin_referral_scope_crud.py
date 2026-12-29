@@ -19,9 +19,14 @@ def _selected_summary_stats_statement(global_id: int):
 
 
 def _selected_bonus_statement(global_id: int):
-    """Preserve admin_summary bonus semantics, but scope to one owner in SQL."""
+    (
+        'Preserve admin_summary bonus semantics, but scope to one '
+        'owner in SQL.'
+    )
 
-    return select(func.coalesce(func.sum(EfhcTransferLog.amount), 0)).where(
+    return select(
+        func.coalesce(func.sum(EfhcTransferLog.amount), 0)
+    ).where(
         EfhcTransferLog.global_id == int(global_id),
         EfhcTransferLog.direction == "credit",
         EfhcTransferLog.balance_type == "bonus",
@@ -50,7 +55,9 @@ def _selected_logs_statement(
 
 
 async def read_summary_stats(db: AsyncSession, *, owner: int):
-    row = (await db.execute(_selected_summary_stats_statement(owner))).one()
+    row = (
+        await db.execute(_selected_summary_stats_statement(owner))
+    ).one()
     return row
 
 
@@ -61,7 +68,13 @@ async def read_total_bonus(db: AsyncSession, *, owner: int):
     return total_bonus
 
 
-async def read_logs(db: AsyncSession, *, owner: int, after_id: int | None, row_limit: int):
+async def read_logs(
+    db: AsyncSession,
+    *,
+    owner: int,
+    after_id: int | None,
+    row_limit: int,
+):
     rows = (
         await db.execute(
             _selected_logs_statement(

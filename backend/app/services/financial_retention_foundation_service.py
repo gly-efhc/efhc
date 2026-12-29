@@ -40,8 +40,10 @@ SIMPLE_FINANCIAL_HISTORY_TABLES = (
     "ton_inbox_logs",
 )
 
-# Дочерняя запись удаляется раньше родителя, чтобы сохранить существующий FK:
-# Связь FK: withdraw_outcome_events.withdraw_request_id -> withdraw_requests.id.
+# Дочерняя запись удаляется раньше родителя, чтобы сохранить
+# существующий FK:
+# Связь FK: withdraw_outcome_events.withdraw_request_id ->
+# withdraw_requests.id.
 SIMPLE_FINANCIAL_HISTORY_DELETE_ORDER = (
     "withdraw_outcome_events",
     "efhc_transfers_log",
@@ -56,7 +58,10 @@ FINANCIAL_HISTORY_RETENTION_TIMESTAMP = "created_at"
 
 @dataclass(frozen=True, slots=True)
 class SimpleFinancialRetentionPlan:
-    """Чистый план; фактический DELETE реализуется и включается отдельно."""
+    (
+        'Чистый план; фактический DELETE реализуется и включается '
+        'отдельно.'
+    )
 
     cleanup_required: bool
     delete_before: datetime
@@ -75,22 +80,29 @@ def require_utc(value: datetime) -> datetime:
     return value
 
 
-
 def financial_execution_record_eligible(
     operation_at: datetime,
     *,
     now: datetime,
 ) -> bool:
-    """Вернуть True только пока возраст операции строго меньше 180 суток."""
+    (
+        'Вернуть True только пока возраст операции строго меньше 180 '
+        'суток.'
+    )
 
     operation = require_utc(operation_at)
     current = require_utc(now)
-    return operation > current - timedelta(days=FINANCIAL_EXECUTION_DAYS)
+    return operation > current - timedelta(
+        days=FINANCIAL_EXECUTION_DAYS
+    )
+
 
 def financial_history_delete_cutoff(now: datetime) -> datetime:
     """Удалять history с created_at <= now - 370 days."""
 
-    return require_utc(now) - timedelta(days=FINANCIAL_HISTORY_DELETE_AGE_DAYS)
+    return require_utc(now) - timedelta(
+        days=FINANCIAL_HISTORY_DELETE_AGE_DAYS
+    )
 
 
 def financial_history_cleanup_trigger_cutoff(now: datetime) -> datetime:
@@ -117,7 +129,10 @@ def financial_history_cleanup_required(
     *,
     now: datetime,
 ) -> bool:
-    """Определить необходимость уборки по самой старой записи истории."""
+    (
+        'Определить необходимость уборки по самой старой записи '
+        'истории.'
+    )
 
     require_utc(now)
     if oldest_created_at is None:
@@ -145,7 +160,10 @@ def build_simple_financial_retention_plan(
 
 
 def tx_hash_cleanup_cutoff(now: datetime) -> datetime:
-    """Строгая owner-approved граница replay cleanup: age >= 180 days."""
+    (
+        'Строгая owner-approved граница replay cleanup: age >= 180 '
+        'days.'
+    )
 
     return require_utc(now) - timedelta(days=FINANCIAL_EXECUTION_DAYS)
 
@@ -155,7 +173,10 @@ def tx_hash_cleanup_eligible(
     *,
     now: datetime,
 ) -> bool:
-    """Маркер можно очищать только при доверенном возрасте >= 180 суток."""
+    (
+        'Маркер можно очищать только при доверенном возрасте >= 180 '
+        'суток.'
+    )
 
     trusted = require_utc(trusted_operation_at)
     return trusted <= tx_hash_cleanup_cutoff(now)

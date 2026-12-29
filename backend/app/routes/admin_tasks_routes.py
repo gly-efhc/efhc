@@ -60,11 +60,14 @@ router = APIRouter(
     dependencies=[Depends(require_admin)],
 )
 
-force_tasks_sync: Callable[[AsyncSession], Awaitable[dict[str, Any]]] | None
+force_tasks_sync: (
+    Callable[[AsyncSession], Awaitable[dict[str, Any]]] | None
+)
 try:
     from app.services.admin.admin_tasks_service import (
         force_tasks_sync as _force_tasks_sync,
     )
+
     force_tasks_sync = _force_tasks_sync
 except Exception:
     force_tasks_sync = None
@@ -82,13 +85,27 @@ def _etag_payload(payload: dict[str, Any]) -> str:
 TaskCodeChangeBlockedError: Any = RuntimeError
 TaskDeleteBlockedError: Any = RuntimeError
 
-admin_create_task: Callable[[AsyncSession, dict[str, Any]], Awaitable[dict[str, Any]]] | None
-admin_update_task: Callable[[AsyncSession, int, dict[str, Any]], Awaitable[dict[str, Any] | None]] | None
+admin_create_task: (
+    Callable[[AsyncSession, dict[str, Any]], Awaitable[dict[str, Any]]]
+    | None
+)
+admin_update_task: (
+    Callable[
+        [AsyncSession, int, dict[str, Any]],
+        Awaitable[dict[str, Any] | None],
+    ]
+    | None
+)
 admin_delete_task: Callable[[AsyncSession, int], Awaitable[bool]] | None
-admin_get_task: Callable[[AsyncSession, int], Awaitable[dict[str, Any] | None]] | None
+admin_get_task: (
+    Callable[[AsyncSession, int], Awaitable[dict[str, Any] | None]]
+    | None
+)
 admin_list_tasks: Callable[..., Awaitable[dict[str, Any]]] | None
 admin_list_submissions: Callable[..., Awaitable[dict[str, Any]]] | None
-moderate_submission_and_pay: Callable[..., Awaitable[dict[str, Any]]] | None
+moderate_submission_and_pay: (
+    Callable[..., Awaitable[dict[str, Any]]] | None
+)
 
 try:
     from app.services.tasks_service import (  # type: ignore
@@ -162,9 +179,13 @@ async def create_task_admin(
             detail="tasks_service недоступен",
         )
     try:
-        return await task_operations.create_task_admin_operation(db, payload=payload, operation=admin_create_task)
+        return await task_operations.create_task_admin_operation(
+            db, payload=payload, operation=admin_create_task
+        )
     except task_operations.TaskOperationError as exc:
-        raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
+        raise HTTPException(
+            status_code=exc.status_code, detail=exc.detail
+        ) from exc
 
 
 @router.get(
@@ -177,11 +198,11 @@ async def list_tasks_admin(
     cursor: str | None = None,
     q: Annotated[
         str | None,
-        Query(description='Поиск по названию'),
+        Query(description="Поиск по названию"),
     ] = None,
     active: Annotated[
         bool | None,
-        Query(description='Фильтр по активности'),
+        Query(description="Фильтр по активности"),
     ] = None,
     *,
     db: Annotated[AsyncSession, Depends(get_db)],
@@ -227,7 +248,9 @@ async def list_tasks_admin(
     body = PaginatedTasks(items=items, next_cursor=next_cursor)
 
     try:
-        response.headers["ETag"] = _etag_payload(body.model_dump(mode="json"))
+        response.headers["ETag"] = _etag_payload(
+            body.model_dump(mode="json")
+        )
     except Exception:
         logger.warning("ETag compute failed", exc_info=True)
 
@@ -285,9 +308,17 @@ async def update_task_admin(
             detail="tasks_service недоступен",
         )
     try:
-        return await task_operations.update_task_admin_operation(db, task_id=task_id, payload=payload, operation=admin_update_task, blocked_error=TaskCodeChangeBlockedError)
+        return await task_operations.update_task_admin_operation(
+            db,
+            task_id=task_id,
+            payload=payload,
+            operation=admin_update_task,
+            blocked_error=TaskCodeChangeBlockedError,
+        )
     except task_operations.TaskOperationError as exc:
-        raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
+        raise HTTPException(
+            status_code=exc.status_code, detail=exc.detail
+        ) from exc
 
 
 @router.delete(
@@ -299,16 +330,26 @@ async def delete_task_admin(
     db: Annotated[AsyncSession, Depends(get_db)],
     _write_auth: Annotated[Any, Depends(require_admin_write)],
 ) -> None:
-    """Удалить только новое задание без submissions или runtime-истории."""
+    (
+        'Удалить только новое задание без submissions или '
+        'runtime-истории.'
+    )
     if not _TASK_SVC_AVAILABLE or admin_delete_task is None:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="tasks_service недоступен",
         )
     try:
-        return await task_operations.delete_task_admin_operation(db, task_id=task_id, operation=admin_delete_task, blocked_error=TaskDeleteBlockedError)
+        return await task_operations.delete_task_admin_operation(
+            db,
+            task_id=task_id,
+            operation=admin_delete_task,
+            blocked_error=TaskDeleteBlockedError,
+        )
     except task_operations.TaskOperationError as exc:
-        raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
+        raise HTTPException(
+            status_code=exc.status_code, detail=exc.detail
+        ) from exc
 
 
 @router.get(
@@ -322,7 +363,7 @@ async def list_task_submissions_admin(
     cursor: str | None = None,
     status_filter: Annotated[
         str | None,
-        Query(alias='status', description='PENDING/APPROVED/REJECTED'),
+        Query(alias="status", description="PENDING/APPROVED/REJECTED"),
     ] = None,
     *,
     db: Annotated[AsyncSession, Depends(get_db)],
@@ -368,7 +409,9 @@ async def list_task_submissions_admin(
     body = PaginatedSubmissions(items=items, next_cursor=next_cursor)
 
     try:
-        response.headers["ETag"] = _etag_payload(body.model_dump(mode="json"))
+        response.headers["ETag"] = _etag_payload(
+            body.model_dump(mode="json")
+        )
     except Exception:
         logger.warning("ETag compute failed", exc_info=True)
 
@@ -416,7 +459,7 @@ async def moderate_submission_admin(
     payload: SubmissionModerateIn,
     idempotency_key: Annotated[
         str | None,
-        Header(alias='Idempotency-Key'),
+        Header(alias="Idempotency-Key"),
     ] = None,
     *,
     db: Annotated[AsyncSession, Depends(get_db)],

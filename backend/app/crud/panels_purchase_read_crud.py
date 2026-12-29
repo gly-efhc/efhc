@@ -5,7 +5,9 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 
-async def read_created_panel(db: AsyncSession, *, panel_id: int, global_id: int):
+async def read_created_panel(
+    db: AsyncSession, *, panel_id: int, global_id: int
+):
     stmt = select(
         Panel.id,
         Panel.public_id,

@@ -117,12 +117,15 @@ async def shopfront_profile(
             detail="Browser-shop linking is required",
         )
     claims = _decode_shop_operation(
-        handoff_token, origin=request.headers.get("origin"),
+        handoff_token,
+        origin=request.headers.get("origin"),
         allow_scope=bool(request.headers.get("X-EFHC-Handoff")),
     )
     async with new_session() as db:
         global_id = await _resolve_handoff_owner(db, claims)
-        account = await read_shop_profile_account(db, global_id=global_id)
+        account = await read_shop_profile_account(
+            db, global_id=global_id
+        )
         wallets = await wallets_service.list_wallets(
             db, global_id=global_id
         )
@@ -153,24 +156,35 @@ async def shopfront_profile(
             )
             if row.get("ok"):
                 active_payment = PaymentIntentStatusOut(**row)
-        latest_withdraw = await get_latest_withdraw(db, global_id=global_id)
+        latest_withdraw = await get_latest_withdraw(
+            db, global_id=global_id
+        )
         if latest_withdraw:
             latest_withdraw_request_id = int(latest_withdraw[0])
             latest_withdraw_status = str(latest_withdraw[1])
             bundle = await get_withdraw_outcome_bundle(
                 db,
                 request_id=latest_withdraw_request_id,
-                global_id=global_id_to_database(global_id_from_database(latest_withdraw[2])),
+                global_id=global_id_to_database(
+                    global_id_from_database(latest_withdraw[2])
+                ),
             )
             latest_withdraw_outcome = WithdrawOutcomeBundleSchema(
                 request_id=bundle.request_id,
-                global_id=str(global_id_from_database(bundle.global_id)),
+                global_id=str(
+                    global_id_from_database(bundle.global_id)
+                ),
                 outcome_kind=bundle.outcome_kind,
                 locale=bundle.locale,
-                comment=OutcomeCommentSchema.model_validate(bundle.comment, from_attributes=True),
+                comment=OutcomeCommentSchema.model_validate(
+                    bundle.comment, from_attributes=True
+                ),
                 promo=(
-                    OutcomePromoSchema.model_validate(bundle.promo, from_attributes=True)
-                    if bundle.promo is not None else None
+                    OutcomePromoSchema.model_validate(
+                        bundle.promo, from_attributes=True
+                    )
+                    if bundle.promo is not None
+                    else None
                 ),
                 top_zone_enabled=bundle.top_zone_enabled,
                 metadata=bundle.metadata,
@@ -184,23 +198,25 @@ async def shopfront_profile(
         PaymentIntentStatusOut(**row) for row in intent_history_rows
     ]
     order_items = [
-        ShopOrderViewOut.model_validate(dict(
-            id=int(o.id),
-            type=str(o.order_type or "EFHC_PACKAGE"),
-            sku=str(o.sku or "UNKNOWN"),
-            quantity=1,
-            status=str(o.status),
-            global_id=str(global_id_from_database(o.global_id)),
-            tx_hash=o.tx_hash,
-            payment_method=o.payment_method,
-            expected_amount=o.expected_amount,
-            paid_at=o.paid_at,
-            debited_bonus_efhc=None,
-            debited__main__efhc=None,
-            idempotency_key=o.idempotency_key,
-            created_at=o.created_at,
-            updated_at=o.updated_at or o.created_at,
-        ))
+        ShopOrderViewOut.model_validate(
+            dict(
+                id=int(o.id),
+                type=str(o.order_type or "EFHC_PACKAGE"),
+                sku=str(o.sku or "UNKNOWN"),
+                quantity=1,
+                status=str(o.status),
+                global_id=str(global_id_from_database(o.global_id)),
+                tx_hash=o.tx_hash,
+                payment_method=o.payment_method,
+                expected_amount=o.expected_amount,
+                paid_at=o.paid_at,
+                debited_bonus_efhc=None,
+                debited__main__efhc=None,
+                idempotency_key=o.idempotency_key,
+                created_at=o.created_at,
+                updated_at=o.updated_at or o.created_at,
+            )
+        )
         for o in orders
     ]
     wallet_linked = any(
@@ -247,10 +263,15 @@ async def shopfront_access_key(
 
 
 @router.post(
-    "/session/exchange", response_model=ShopfrontSessionOut,
-    summary="Exchange one-time signed HUB handoff for scoped Shop session",
+    "/session/exchange",
+    response_model=ShopfrontSessionOut,
+    summary=(
+        'Exchange one-time signed HUB handoff for scoped Shop session'
+    ),
 )
-async def shopfront_session_exchange(request: Request) -> ShopfrontSessionOut:
+async def shopfront_session_exchange(
+    request: Request,
+) -> ShopfrontSessionOut:
     try:
         result = await exchange_shop_handoff(
             str(request.headers.get("X-EFHC-Handoff") or "").strip(),
@@ -258,40 +279,72 @@ async def shopfront_session_exchange(request: Request) -> ShopfrontSessionOut:
         )
         return ShopfrontSessionOut.model_validate(result)
     except ShopSessionError as exc:
-        raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
+        raise HTTPException(
+            status_code=exc.status_code, detail=exc.detail
+        ) from exc
 
 
 @router.post(
-    "/primary-wallet", status_code=status.HTTP_204_NO_CONTENT,
-    summary="Select an existing verified wallet within scoped Shop session",
+    "/primary-wallet",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary=(
+        'Select an existing verified wallet within scoped Shop session'
+    ),
 )
-async def shopfront_primary_wallet(request: Request, payload: ShopfrontPrimaryWalletIn) -> None:
-    credential = str(request.headers.get("X-EFHC-Handoff") or "").strip()
+async def shopfront_primary_wallet(
+    request: Request, payload: ShopfrontPrimaryWalletIn
+) -> None:
+    credential = str(
+        request.headers.get("X-EFHC-Handoff") or ""
+    ).strip()
     claims = _decode_shop_operation(
-        credential, origin=request.headers.get("origin"), allow_scope=True, require_origin=True,
+        credential,
+        origin=request.headers.get("origin"),
+        allow_scope=True,
+        require_origin=True,
     )
     if not is_shop_session_claims(claims):
-        raise HTTPException(status_code=401, detail="SHOP_SESSION_INVALID")
+        raise HTTPException(
+            status_code=401, detail="SHOP_SESSION_INVALID"
+        )
     async with new_session() as db:
         owner = await _resolve_handoff_owner(db, claims)
-        wallets = await wallets_service.list_wallets(db, global_id=owner)
-        wallet = next((
-            row for row in wallets if str(row.id) == str(payload.wallet_id)
-            and row.is_active and row.proof_verified
-        ), None)
+        wallets = await wallets_service.list_wallets(
+            db, global_id=owner
+        )
+        wallet = next(
+            (
+                row
+                for row in wallets
+                if str(row.id) == str(payload.wallet_id)
+                and row.is_active
+                and row.proof_verified
+            ),
+            None,
+        )
         if wallet is None:
-            raise HTTPException(status_code=409, detail="SHOP_VERIFIED_WALLET_NOT_FOUND")
+            raise HTTPException(
+                status_code=409, detail="SHOP_VERIFIED_WALLET_NOT_FOUND"
+            )
         if wallet.is_primary:
             return
         try:
-            await wallets_service.make_primary(db, global_id=owner, wallet_id=int(payload.wallet_id))
+            await wallets_service.make_primary(
+                db, global_id=owner, wallet_id=int(payload.wallet_id)
+            )
         except ValueError as exc:
-            raise HTTPException(status_code=409, detail="SHOP_VERIFIED_WALLET_NOT_FOUND") from exc
+            raise HTTPException(
+                status_code=409, detail="SHOP_VERIFIED_WALLET_NOT_FOUND"
+            ) from exc
 
 
 @router.post(
-    "/purchase-efhc", response_model=ShopPurchaseByEFHCOut,
-    summary="Purchase a canonical VIP NFT with EFHC using scoped Shop session",
+    "/purchase-efhc",
+    response_model=ShopPurchaseByEFHCOut,
+    summary=(
+        'Purchase a canonical VIP NFT with EFHC using scoped Shop '
+        'session'
+    ),
 )
 async def shopfront_purchase_efhc(
     request: Request,
@@ -300,31 +353,49 @@ async def shopfront_purchase_efhc(
 ) -> ShopPurchaseByEFHCOut:
     claims = _decode_shop_operation(
         str(request.headers.get("X-EFHC-Handoff") or "").strip(),
-        origin=request.headers.get("origin"), allow_scope=True, require_origin=True,
+        origin=request.headers.get("origin"),
+        allow_scope=True,
+        require_origin=True,
     )
     if not is_shop_session_claims(claims):
-        raise HTTPException(status_code=401, detail="SHOP_SESSION_INVALID")
+        raise HTTPException(
+            status_code=401, detail="SHOP_SESSION_INVALID"
+        )
     if payload.quantity != 1 or not (
-        payload.sku in {"EFHC_VIP_NFT_ANY", "EFHC_VIP_NFT"} or
-        re.fullmatch(r"EFHC_VIP_NFT(?:_ANY)?_NUMBER_(?!0000)[0-9]{4}", payload.sku)
+        payload.sku in {"EFHC_VIP_NFT_ANY", "EFHC_VIP_NFT"}
+        or re.fullmatch(
+            r"EFHC_VIP_NFT(?:_ANY)?_NUMBER_(?!0000)[0-9]{4}",
+            payload.sku,
+        )
     ):
-        raise HTTPException(status_code=400, detail="SHOP_VIP_SKU_REQUIRED")
+        raise HTTPException(
+            status_code=400, detail="SHOP_VIP_SKU_REQUIRED"
+        )
     async with new_session() as db:
         owner = await _resolve_handoff_owner(db, claims)
         try:
-            out = await ShopFacade(db).purchase_by_efhc(int(owner), payload, idempotency_key)
+            out = await ShopFacade(db).purchase_by_efhc(
+                int(owner), payload, idempotency_key
+            )
         except InsufficientEfhcFunds as exc:
-            # The canonical debit has not been applied and the order transaction
-            # has rolled back. This exact rejection permits a new Shop attempt.
+            # The canonical debit has not been applied and the order
+            # transaction
+            # has rolled back. This exact rejection permits a new Shop
+            # attempt.
             raise EFHCError(
                 code="insufficient_efhc_balance",
                 message="Insufficient EFHC balance.",
                 http_status=status.HTTP_422_UNPROCESSABLE_CONTENT,
             ) from exc
         except ShopPreparationActiveError as exc:
-            raise HTTPException(status_code=409, detail=str(exc)) from exc
+            raise HTTPException(
+                status_code=409, detail=str(exc)
+            ) from exc
         except IdempotencyPayloadConflictError as exc:
-            raise HTTPException(status_code=409, detail="IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_PAYLOAD") from exc
+            raise HTTPException(
+                status_code=409,
+                detail="IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_PAYLOAD",
+            ) from exc
     return ShopPurchaseByEFHCOut(**out.model_dump())
 
 
@@ -339,7 +410,8 @@ async def shopfront_bootstrap(
 ) -> BrowserShopBootstrapOut:
     handoff_token = _handoff_token_from_request(request, token)
     return await _browser_shop_bootstrap(
-        token=handoff_token, origin=request.headers.get("origin"),
+        token=handoff_token,
+        origin=request.headers.get("origin"),
         allow_scope=bool(request.headers.get("X-EFHC-Handoff")),
     )
 
@@ -351,9 +423,15 @@ async def shopfront_bootstrap(
 )
 async def shopfront_catalog(request: Request) -> BrowserShopCatalogOut:
     # Catalog is public; an optional Shop scope must still be current.
-    credential = str(request.headers.get("X-EFHC-Handoff") or "").strip()
+    credential = str(
+        request.headers.get("X-EFHC-Handoff") or ""
+    ).strip()
     if credential:
-        claims = _decode_shop_operation(credential, origin=request.headers.get("origin"), allow_scope=True)
+        claims = _decode_shop_operation(
+            credential,
+            origin=request.headers.get("origin"),
+            allow_scope=True,
+        )
         if is_shop_session_claims(claims):
             async with new_session() as db:
                 await _resolve_handoff_owner(db, claims)
@@ -366,12 +444,15 @@ async def shopfront_catalog(request: Request) -> BrowserShopCatalogOut:
     summary="Create external shopfront intent",
 )
 async def shopfront_create_intent(
-    request: Request, payload: BrowserShopCreateIntentIn,
+    request: Request,
+    payload: BrowserShopCreateIntentIn,
 ) -> BrowserShopCreateIntentOut:
     header = request.headers.get("X-EFHC-Handoff")
     return await _browser_shop_create_intent(
-        payload=payload, origin=request.headers.get("origin"),
-        credential_header=header, allow_scope=bool(header),
+        payload=payload,
+        origin=request.headers.get("origin"),
+        credential_header=header,
+        allow_scope=bool(header),
     )
 
 
@@ -393,30 +474,45 @@ async def shopfront_intent_status(
         )
     return await _browser_shop_intent_status(
         token=handoff_token,
-        intent_id=int(intent_id), origin=request.headers.get("origin"),
+        intent_id=int(intent_id),
+        origin=request.headers.get("origin"),
         allow_scope=bool(request.headers.get("X-EFHC-Handoff")),
     )
 
 
 @router.post(
-    "/intent-abort", response_model=ShopfrontIntentAbortOut,
-    summary="Recover an exact unpaid Shop intent after known wallet non-dispatch",
+    "/intent-abort",
+    response_model=ShopfrontIntentAbortOut,
+    summary=(
+        'Recover an exact unpaid Shop intent after known wallet '
+        'non-dispatch'
+    ),
 )
 async def shopfront_intent_abort(
-    request: Request, payload: ShopfrontIntentAbortIn,
+    request: Request,
+    payload: ShopfrontIntentAbortIn,
     idempotency_key: Annotated[str, Depends(require_idempotency_key)],
 ) -> ShopfrontIntentAbortOut:
-    credential = str(request.headers.get("X-EFHC-Handoff") or "").strip()
+    credential = str(
+        request.headers.get("X-EFHC-Handoff") or ""
+    ).strip()
     claims = _decode_shop_operation(
-        credential, origin=request.headers.get("origin"), allow_scope=True, require_origin=True,
+        credential,
+        origin=request.headers.get("origin"),
+        allow_scope=True,
+        require_origin=True,
     )
     async with new_session() as db:
         owner = await _resolve_handoff_owner(db, claims)
         recovered = await recover_unpaid_shop_intent(
-            db, global_id=owner, intent_id=int(payload.intent_id),
+            db,
+            global_id=owner,
+            intent_id=int(payload.intent_id),
             wallet_outcome=payload.wallet_outcome,
         )
         if not recovered:
-            raise HTTPException(status_code=409, detail="SHOP_INTENT_NOT_RECOVERABLE")
+            raise HTTPException(
+                status_code=409, detail="SHOP_INTENT_NOT_RECOVERABLE"
+            )
         await db.commit()
     return ShopfrontIntentAbortOut(intent_id=payload.intent_id)

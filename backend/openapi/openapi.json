@@ -965,64 +965,6 @@
         "x-efhc-admin-route": true
       }
     },
-    "/admin/panels/{panel_id}/activate": {
-      "patch": {
-        "tags": [
-          "admin:panels"
-        ],
-        "summary": "Admin panels activate",
-        "operationId": "admin_panels_activate",
-        "responses": {
-          "200": {
-            "description": "OK"
-          }
-        },
-        "x-efhc-ssot-handler": "admin_panels_activate",
-        "x-efhc-ssot-file": "backend/app/routes/admin_panels_routes.py",
-        "x-efhc-ssot-line": "192",
-        "x-efhc-generated-from": "backend route source static scan",
-        "parameters": [
-          {
-            "name": "panel_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "x-efhc-admin-route": true
-      }
-    },
-    "/admin/panels/{panel_id}/deactivate": {
-      "patch": {
-        "tags": [
-          "admin:panels"
-        ],
-        "summary": "Admin panels deactivate",
-        "operationId": "admin_panels_deactivate",
-        "responses": {
-          "200": {
-            "description": "OK"
-          }
-        },
-        "x-efhc-ssot-handler": "admin_panels_deactivate",
-        "x-efhc-ssot-file": "backend/app/routes/admin_panels_routes.py",
-        "x-efhc-ssot-line": "246",
-        "x-efhc-generated-from": "backend route source static scan",
-        "parameters": [
-          {
-            "name": "panel_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "x-efhc-admin-route": true
-      }
-    },
     "/admin/referrals/logs": {
       "get": {
         "tags": [
@@ -2016,35 +1958,6 @@
         "x-efhc-ssot-handler": "admin_users_history",
         "x-efhc-ssot-file": "backend/app/routes/admin_users_routes.py",
         "x-efhc-ssot-line": "410",
-        "x-efhc-generated-from": "backend route source static scan",
-        "parameters": [
-          {
-            "name": "global_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "x-efhc-admin-route": true
-      }
-    },
-    "/admin/users/{global_id}/panels/activate": {
-      "post": {
-        "tags": [
-          "admin:users"
-        ],
-        "summary": "Admin users activate paid panel",
-        "operationId": "admin_users_activate_paid_panel",
-        "responses": {
-          "200": {
-            "description": "OK"
-          }
-        },
-        "x-efhc-ssot-handler": "admin_users_activate_paid_panel",
-        "x-efhc-ssot-file": "backend/app/routes/admin_users_routes.py",
-        "x-efhc-ssot-line": "448",
         "x-efhc-generated-from": "backend route source static scan",
         "parameters": [
           {
@@ -3756,7 +3669,7 @@
         },
         "x-efhc-ssot-handler": "get_tasks_catalog",
         "x-efhc-ssot-file": "backend/app/routes/tasks_routes.py",
-        "x-efhc-ssot-line": "77",
+        "x-efhc-ssot-line": "86",
         "x-efhc-generated-from": "backend route source static scan"
       }
     },
@@ -3774,7 +3687,7 @@
         },
         "x-efhc-ssot-handler": "post_claim_my_task",
         "x-efhc-ssot-file": "backend/app/routes/tasks_routes.py",
-        "x-efhc-ssot-line": "377",
+        "x-efhc-ssot-line": "395",
         "x-efhc-generated-from": "backend route source static scan"
       }
     },
@@ -3792,7 +3705,7 @@
         },
         "x-efhc-ssot-handler": "get_my_task_earnings",
         "x-efhc-ssot-file": "backend/app/routes/tasks_routes.py",
-        "x-efhc-ssot-line": "276",
+        "x-efhc-ssot-line": "286",
         "x-efhc-generated-from": "backend route source static scan"
       }
     },
@@ -3810,8 +3723,78 @@
         },
         "x-efhc-ssot-handler": "get_my_tasks",
         "x-efhc-ssot-file": "backend/app/routes/tasks_routes.py",
-        "x-efhc-ssot-line": "296",
+        "x-efhc-ssot-line": "309",
         "x-efhc-generated-from": "backend route source static scan"
+      }
+    },
+    "/tasks/partner/callback": {
+      "post": {
+        "tags": [
+          "tasks"
+        ],
+        "summary": "Post partner task callback",
+        "operationId": "post_partner_task_callback",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerTaskCallbackOut"
+                }
+              }
+            }
+          }
+        },
+        "x-efhc-ssot-handler": "post_partner_task_callback",
+        "x-efhc-ssot-file": "backend/app/routes/tasks_routes.py",
+        "x-efhc-ssot-line": "437",
+        "x-efhc-generated-from": "backend route source static scan",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PartnerTaskCallbackIn"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tasks/partner/start": {
+      "post": {
+        "tags": [
+          "tasks"
+        ],
+        "summary": "Post partner task start",
+        "operationId": "post_partner_task_start",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerTaskStartOut"
+                }
+              }
+            }
+          }
+        },
+        "x-efhc-ssot-handler": "post_partner_task_start",
+        "x-efhc-ssot-file": "backend/app/routes/tasks_routes.py",
+        "x-efhc-ssot-line": "422",
+        "x-efhc-generated-from": "backend route source static scan",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PartnerTaskStartIn"
+              }
+            }
+          }
+        }
       }
     },
     "/tasks/visit/open": {
@@ -3828,7 +3811,7 @@
         },
         "x-efhc-ssot-handler": "open_website_visit",
         "x-efhc-ssot-file": "backend/app/routes/tasks_routes.py",
-        "x-efhc-ssot-line": "344",
+        "x-efhc-ssot-line": "359",
         "x-efhc-generated-from": "backend route source static scan"
       }
     },
@@ -3846,7 +3829,7 @@
         },
         "x-efhc-ssot-handler": "redirect_website_visit",
         "x-efhc-ssot-file": "backend/app/routes/tasks_routes.py",
-        "x-efhc-ssot-line": "359",
+        "x-efhc-ssot-line": "374",
         "x-efhc-generated-from": "backend route source static scan"
       }
     },
@@ -8675,6 +8658,19 @@
             "type": "string",
             "title": "Url"
           },
+          "canonical_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Canonical Url",
+            "readOnly": true,
+            "default": null
+          },
           "target_kind": {
             "type": "string",
             "title": "Target Kind"
@@ -9571,11 +9567,6 @@
           "generated_kwh": {
             "type": "string",
             "title": "Generated Kwh"
-          },
-          "protectively_voided": {
-            "type": "boolean",
-            "title": "Protectively Voided",
-            "default": false
           },
           "remaining_seconds": {
             "anyOf": [
@@ -15029,6 +15020,114 @@
           "is_vip"
         ],
         "title": "_PatchVipIn"
+      },
+      "PartnerTaskStartIn": {
+        "additionalProperties": false,
+        "properties": {
+          "task_id": {
+            "description": "Положительный PostgreSQL lifetime identifier. Canonical JSON representation — десятичная строка; legacy integer input временно принимается для обратной совместимости.",
+            "examples": [
+              "1"
+            ],
+            "format": "efhc-lifetime-id",
+            "maxLength": 19,
+            "minLength": 1,
+            "pattern": "^[1-9][0-9]{0,18}$",
+            "title": "EFHC Lifetime ID",
+            "type": "string"
+          }
+        },
+        "required": [
+          "task_id"
+        ],
+        "title": "PartnerTaskStartIn",
+        "type": "object"
+      },
+      "PartnerTaskStartOut": {
+        "properties": {
+          "launch_url": {
+            "title": "Launch Url",
+            "type": "string"
+          },
+          "expires_at": {
+            "title": "Expires At",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "launch_url",
+          "expires_at"
+        ],
+        "title": "PartnerTaskStartOut",
+        "type": "object"
+      },
+      "PartnerTaskCallbackIn": {
+        "additionalProperties": false,
+        "properties": {
+          "attempt": {
+            "maxLength": 64,
+            "minLength": 46,
+            "pattern": "^a[1-9][0-9]{0,18}_[A-Za-z0-9_-]{43}$",
+            "title": "Attempt",
+            "type": "string"
+          },
+          "partner_id": {
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "title": "Partner Id",
+            "type": "string"
+          },
+          "event": {
+            "pattern": "^(open_webapp|start_bot)$",
+            "title": "Event",
+            "type": "string"
+          },
+          "timestamp": {
+            "maximum": 9007199254740991,
+            "minimum": 1,
+            "title": "Timestamp",
+            "type": "integer"
+          },
+          "telegram_subject": {
+            "pattern": "^[1-9][0-9]{0,18}$",
+            "title": "Telegram Subject",
+            "type": "string"
+          },
+          "signature": {
+            "pattern": "^[0-9a-f]{128}$",
+            "title": "Signature",
+            "type": "string"
+          }
+        },
+        "required": [
+          "attempt",
+          "partner_id",
+          "event",
+          "timestamp",
+          "telegram_subject",
+          "signature"
+        ],
+        "title": "PartnerTaskCallbackIn",
+        "type": "object"
+      },
+      "PartnerTaskCallbackOut": {
+        "properties": {
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ok",
+          "detail"
+        ],
+        "title": "PartnerTaskCallbackOut",
+        "type": "object"
       }
     },
     "securitySchemes": {

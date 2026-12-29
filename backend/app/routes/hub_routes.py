@@ -39,10 +39,10 @@ from app.services import wallets_service
 from app.services.admin.admin_hub_links_service import (
     admin_list_hub_links,
 )
+from app.services.hub_reserved_links import RESERVED_HUB_LINKS
 from app.services.hub_shop_read_service import (
     get_active_intent_truth as _get_active_intent_truth,
 )
-from app.services.hub_reserved_links import RESERVED_HUB_LINKS
 from app.services.hub_support_service import list_active_support_links
 from fastapi import (
     APIRouter,
@@ -65,7 +65,8 @@ async def hub_links(
     return [
         HubLinkOut.model_validate(
             {**row, "title": RESERVED_HUB_LINKS["efhc_buy"][0]}
-            if row["code"] == "efhc_buy" else row
+            if row["code"] == "efhc_buy"
+            else row
         )
         for row in rows
     ]
@@ -77,33 +78,6 @@ async def hub_support_links(
 ) -> list[HubSupportLinkOut]:
     rows = await list_active_support_links(db)
     return [HubSupportLinkOut.model_validate(row) for row in rows]
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 
 @router.post(
@@ -118,7 +92,9 @@ async def create_efhc_handoff(
     ],
     context: Annotated[AuthContext, Depends(require_auth_context)],
 ) -> HubEfhcHandoffOut:
-    return await create_efhc_handoff_dependency(owner=owner, context=context)
+    return await create_efhc_handoff_dependency(
+        owner=owner, context=context
+    )
 
 
 @router.get(
@@ -185,9 +161,6 @@ async def get_browser_shop_bootstrap(
     return await _browser_shop_bootstrap(token=token)
 
 
-
-
-
 @router.get(
     "/browser-shop-catalog",
     response_model=BrowserShopCatalogOut,
@@ -199,9 +172,6 @@ async def get_browser_shop_catalog() -> BrowserShopCatalogOut:
     return await _browser_shop_catalog()
 
 
-
-
-
 @router.post(
     "/browser-shop-create-intent",
     response_model=BrowserShopCreateIntentOut,
@@ -211,11 +181,11 @@ async def get_browser_shop_catalog() -> BrowserShopCatalogOut:
 async def create_browser_shop_intent(
     payload: BrowserShopCreateIntentIn,
 ) -> BrowserShopCreateIntentOut:
-    """Compatibility alias к canonical shopfront create-intent helper."""
+    (
+        'Compatibility alias к canonical shopfront create-intent '
+        'helper.'
+    )
     return await _browser_shop_create_intent(payload)
-
-
-
 
 
 @router.get(
@@ -228,5 +198,10 @@ async def get_browser_shop_intent_status(
     token: str,
     intent_id: ApiLifetimeId,
 ) -> PaymentIntentStatusOut:
-    """Compatibility alias к canonical shopfront intent-status helper."""
-    return await _browser_shop_intent_status(token=token, intent_id=intent_id)
+    (
+        'Compatibility alias к canonical shopfront intent-status '
+        'helper.'
+    )
+    return await _browser_shop_intent_status(
+        token=token, intent_id=intent_id
+    )

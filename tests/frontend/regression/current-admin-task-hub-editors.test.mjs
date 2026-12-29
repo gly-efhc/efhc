@@ -204,8 +204,11 @@ test("Centered modal layouts never start a drag while bottom sheets keep their e
 });
 
 test("Only approved additional Admin dialogs opt into fixed central placement",()=>{
- const targets=[["frontend/src/features/admin/AdminHubPage.tsx",/<Modal\s+surface="admin-centered"\s+open=\{mode !== null\}/],["frontend/src/pages/admin/panels.tsx",/<Modal surface="admin-centered" open=\{Boolean\(decision\)\}/],["frontend/src/components/admin/AdminConfirmDialog.tsx",/<Modal surface="admin-centered" open=\{props.open\}/],["frontend/src/components/admin/AdminTonInboxHumanPanel.tsx",/<Modal surface="admin-centered" open=\{reconcileOpen\}/],["frontend/src/pages/admin/shop.tsx",/<AdminPromptModal\s+centered\b/],["frontend/src/components/admin/AdminPromptModal.tsx",/surface=\{props.centered \? "admin-centered" : undefined\}/]];
+ const targets=[["frontend/src/features/admin/AdminHubPage.tsx",/<Modal\s+surface="admin-centered"\s+open=\{mode !== null\}/],["frontend/src/components/admin/AdminConfirmDialog.tsx",/<Modal surface="admin-centered" open=\{props.open\}/],["frontend/src/components/admin/AdminTonInboxHumanPanel.tsx",/<Modal surface="admin-centered" open=\{reconcileOpen\}/],["frontend/src/pages/admin/shop.tsx",/<AdminPromptModal\s+centered\b/],["frontend/src/components/admin/AdminPromptModal.tsx",/surface=\{props.centered \? "admin-centered" : undefined\}/]];
  for(const [path,pattern] of targets)assert.match(read(path),pattern,path);
+ const panels=read("frontend/src/pages/admin/panels.tsx");
+ assert.doesNotMatch(panels,/<(?:Modal|AdminPromptModal|AdminConfirmDialog)\b/);
+ assert.doesNotMatch(panels,/ADMIN_PANELS_PANEL_ID_(?:ACTIVATE|DEACTIVATE)_PATH/);
  const css=read("frontend/src/styles/admin-primitives.css");
  const rule=css.split('.efhc-modal-overlay[data-modal-surface="admin-centered"] {')[1]?.split("}")[0];
  assert.ok(rule);assert.match(rule,/align-items:center!important/);assert.doesNotMatch(rule,/backdrop-filter/);

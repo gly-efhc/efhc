@@ -2,8 +2,10 @@ from __future__ import annotations
 
 from typing import Any
 
+from app.contracts.ads_task_policy import AdTaskActivationError
 from app.core.errors_core import TelegramTaskActivationError
 from app.core.logging_core import get_logger
+from app.identity.partner_task_attempt import PartnerTaskActivationError
 from app.identity.task_visit_attempt import WebsiteVisitActivationError
 from app.schemas.admin.admin_tasks_api_schemas import (
     TaskCreate,
@@ -24,12 +26,19 @@ class TaskOperationError(Exception):
         self.detail = detail
 
 
-async def create_task_admin_operation(db: AsyncSession, *, payload: TaskCreate, operation: Any) -> TaskOut:
+async def create_task_admin_operation(
+    db: AsyncSession, *, payload: TaskCreate, operation: Any
+) -> TaskOut:
     try:
         data = payload.model_dump()
         obj = await operation(db, data)
         return TaskOut(**obj)
-    except (TelegramTaskActivationError, WebsiteVisitActivationError):
+    except (
+        TelegramTaskActivationError,
+        WebsiteVisitActivationError,
+        PartnerTaskActivationError,
+        AdTaskActivationError,
+    ):
         await db.rollback()
         raise
     except (HTTPException, TaskOperationError):
@@ -38,7 +47,9 @@ async def create_task_admin_operation(db: AsyncSession, *, payload: TaskCreate, 
         await db.rollback()
         raise TaskOperationError(
             status_code=409,
-            detail="Код задания уже существует или нарушено ограничение БД",
+            detail=(
+                'Код задания уже существует или нарушено ограничение БД'
+            ),
         ) from e
     except ValueError as e:
         await db.rollback()
@@ -54,7 +65,14 @@ async def create_task_admin_operation(db: AsyncSession, *, payload: TaskCreate, 
         ) from e
 
 
-async def update_task_admin_operation(db: AsyncSession, *, task_id: int, payload: TaskUpdate, operation: Any, blocked_error: Any) -> TaskOut:
+async def update_task_admin_operation(
+    db: AsyncSession,
+    *,
+    task_id: int,
+    payload: TaskUpdate,
+    operation: Any,
+    blocked_error: Any,
+) -> TaskOut:
     try:
         patch = payload.model_dump(exclude_unset=True)
         obj = await operation(db, int(task_id), dict(patch))
@@ -64,7 +82,12 @@ async def update_task_admin_operation(db: AsyncSession, *, task_id: int, payload
                 detail="Задание не найдено",
             )
         return TaskOut(**obj)
-    except (TelegramTaskActivationError, WebsiteVisitActivationError):
+    except (
+        TelegramTaskActivationError,
+        WebsiteVisitActivationError,
+        PartnerTaskActivationError,
+        AdTaskActivationError,
+    ):
         await db.rollback()
         raise
     except (HTTPException, TaskOperationError):
@@ -76,8 +99,11 @@ async def update_task_admin_operation(db: AsyncSession, *, task_id: int, payload
             detail={
                 "error": "TASK_CODE_CHANGE_BLOCKED",
                 "message": (
-                    "Нельзя менять code задания после появления истории. "
-                    "Создайте новое задание или сначала деактивируйте текущее."
+                    
+                        'Нельзя менять code задания после появления '
+                        'истории. Создайте новое задание или сначала '
+                        'деактивируйте текущее.'
+                    
                 ),
                 "details": {"blockers": e.blockers},
             },
@@ -86,7 +112,9 @@ async def update_task_admin_operation(db: AsyncSession, *, task_id: int, payload
         await db.rollback()
         raise TaskOperationError(
             status_code=409,
-            detail="Код задания уже существует или нарушено ограничение БД",
+            detail=(
+                'Код задания уже существует или нарушено ограничение БД'
+            ),
         ) from e
     except Exception as e:
         logger.exception("admin_update_task failed: %s", e)
@@ -96,7 +124,13 @@ async def update_task_admin_operation(db: AsyncSession, *, task_id: int, payload
         ) from e
 
 
-async def delete_task_admin_operation(db: AsyncSession, *, task_id: int, operation: Any, blocked_error: Any) -> None:
+async def delete_task_admin_operation(
+    db: AsyncSession,
+    *,
+    task_id: int,
+    operation: Any,
+    blocked_error: Any,
+) -> None:
     try:
         ok = await operation(db, int(task_id))
         if not ok:

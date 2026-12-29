@@ -6,8 +6,11 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 
-async def read_admin_whitelist(db: AsyncSession, params: dict[str, Any]):
-    return await db.execute(text(
+async def read_admin_whitelist(
+    db: AsyncSession, params: dict[str, Any]
+):
+    return await db.execute(
+        text(
             """
 SELECT
     aw.id,
@@ -36,12 +39,15 @@ JOIN efhc_core.users AS u
 WHERE aw.global_id = :global_id
 LIMIT 1
 """
-        ), params)
+        ),
+        params,
+    )
 
 
 async def read_admin_nft_role(db: AsyncSession, params: dict[str, Any]):
-    return await db.execute(text(
-                """
+    return await db.execute(
+        text(
+            """
 SELECT nft.id, ui.global_id, nft.role, nft.nft_id, nft.is_active
 FROM efhc_admin.admin_nft_whitelist AS nft
 JOIN efhc_core.user_identities AS ui
@@ -62,4 +68,6 @@ WHERE ui.global_id = :global_id
 ORDER BY ui.is_primary DESC, ui.verified_at DESC, nft.id ASC
 LIMIT 1
 """
-            ), params)
+        ),
+        params,
+    )

@@ -43,7 +43,9 @@ class TxHashLock(Base):
     )
     tx_hash: Mapped[str] = mapped_column(String(128), nullable=False)
     purpose: Mapped[str] = mapped_column(String(64), nullable=False)
-    intent_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    intent_id: Mapped[int | None] = mapped_column(
+        BigInteger, nullable=True
+    )
     order_id: Mapped[int | None] = mapped_column(
         BigInteger,
         nullable=True,

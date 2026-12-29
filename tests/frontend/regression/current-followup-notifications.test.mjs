@@ -67,8 +67,11 @@ test("Skipping an ad never opens a modal and releases busy state", async () => {
   const fn = source.slice(source.indexOf("const watchAd ="), source.indexOf("const closeAdResult"));
   const noop = () => {};
   const calls = [];
+  const { createOwnerTaskRun } = sourceRuntime().load("lib/tasks/telegramMembershipReturn");
+  const guard = createOwnerTaskRun();
   await runInNewContext(compileTestSnippet(fn + '\nwatchAd({ code: "ad" });'), {
     globalId: "test", customization: {}, lang: "ru",
+    adRun: { current: guard }, currentOwner: { current: "test" },
     hapticMedium: noop,
     setBusyCode: value => calls.push(value), setAdOpen: value => calls.push(value),
     ctx: { settings: {}, toast: assert.fail }, setMessage: value => assert.equal(value, null),
@@ -76,6 +79,9 @@ test("Skipping an ad never opens a modal and releases busy state", async () => {
     adManagerErrorCode: error => error.message,
   });
   assert.deepEqual(calls, [false, "ad", false, null]);
+  const next = guard.start("test", "ad");
+  assert.ok(next, "skipping releases the actual owner/task run guard");
+  guard.finish(next);
   assert.match(source, /actionLabel=\{t\("common.refresh"\)\} onAction=\{refresh\}/);
   assert.match(source, /<EmptyState title=\{t\("tasks.empty_title"\)\}/);
 });

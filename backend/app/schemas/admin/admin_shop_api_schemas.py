@@ -29,7 +29,6 @@ class AdminOrderOut(BaseModel):
     fulfilled_at: str | None = None
 
 
-
 class AdminShopItemOut(BaseModel):
     id: ApiLifetimeId
     code: str
@@ -87,7 +86,9 @@ class AdminShopItemUpsertIn(BaseModel):
 
     @field_validator("price_ton", "price_usdt")
     @classmethod
-    def _shop_external_price_d2(cls, value: Decimal | None) -> Decimal | None:
+    def _shop_external_price_d2(
+        cls, value: Decimal | None
+    ) -> Decimal | None:
         if value is None:
             return None
         normalized: Decimal = normalize_shop_external_price_d2(value)
@@ -105,20 +106,30 @@ class SetPriceIn(BaseModel):
     pay_currencies: list[str] | None = None
     is_active: bool | None = None
     discount_currency: Literal["GRAM", "USDT", "EFHC"] | None = None
-    discount_percent: int | None = Field(default=None, ge=0, le=20, strict=True)
+    discount_percent: int | None = Field(
+        default=None, ge=0, le=20, strict=True
+    )
 
-    @field_validator("price_ton", "price_usdt", "reference_price_ton", "reference_price_usdt")
+    @field_validator(
+        "price_ton",
+        "price_usdt",
+        "reference_price_ton",
+        "reference_price_usdt",
+    )
     @classmethod
-    def _shop_external_price_d2(cls, value: Decimal | None) -> Decimal | None:
+    def _shop_external_price_d2(
+        cls, value: Decimal | None
+    ) -> Decimal | None:
         if value is None:
             return None
         normalized: Decimal = normalize_shop_external_price_d2(value)
         return normalized
 
-
     @field_validator("price_efhc", "reference_price_efhc")
     @classmethod
-    def _shop_internal_price_d8(cls, value: Decimal | None) -> Decimal | None:
+    def _shop_internal_price_d8(
+        cls, value: Decimal | None
+    ) -> Decimal | None:
         if value is None:
             return None
         if not value.is_finite() or value < 0:

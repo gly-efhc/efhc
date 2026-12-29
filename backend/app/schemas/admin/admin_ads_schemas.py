@@ -91,7 +91,9 @@ class SecretDeleteIn(BaseModel):
 
 
 class ProviderTestIn(BaseModel):
-    mode: str = Field(default="configuration", pattern="^(configuration|sdk|request)$")
+    mode: str = Field(
+        default="configuration", pattern="^(configuration|sdk|request)$"
+    )
 
 
 class RevenueOptimizerApplyIn(BaseModel):

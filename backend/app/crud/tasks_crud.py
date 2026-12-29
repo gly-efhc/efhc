@@ -314,7 +314,8 @@ async def create_submission(
             db.add(obj)
             await db.flush()
     except IntegrityError as e:
-        # Expected conflict откатывает только savepoint, не root transaction.
+        # Expected conflict откатывает только savepoint, не root
+        # transaction.
         raise ValueError(
             "Submission create failed: possibly duplicate for this"
             " task/user"
@@ -654,39 +655,56 @@ _SQL_GET_TASK = text(
     """
 )
 
+
 async def list_tasks_runtime(db: AsyncSession, params: dict[str, Any]):
     return await db.execute(_SQL_LIST_TASKS, params)
 
 
-async def user_task_status_runtime(db: AsyncSession, params: dict[str, Any]):
+async def user_task_status_runtime(
+    db: AsyncSession, params: dict[str, Any]
+):
     return await db.execute(_SQL_USER_TASK_STATUS, params)
 
 
-async def user_task_statuses_runtime(db: AsyncSession, params: dict[str, Any]):
+async def user_task_statuses_runtime(
+    db: AsyncSession, params: dict[str, Any]
+):
     return await db.execute(_SQL_USER_TASK_STATUSES, params)
 
 
-async def update_user_task_status_runtime(db: AsyncSession, params: dict[str, Any]):
+async def update_user_task_status_runtime(
+    db: AsyncSession, params: dict[str, Any]
+):
     return await db.execute(_SQL_UPDATE_USER_TASK_STATUS, params)
 
 
-async def insert_user_task_status_runtime(db: AsyncSession, params: dict[str, Any]):
+async def insert_user_task_status_runtime(
+    db: AsyncSession, params: dict[str, Any]
+):
     return await db.execute(_SQL_INSERT_USER_TASK_STATUS, params)
 
 
-async def insert_reward_log_runtime(db: AsyncSession, params: dict[str, Any]):
+async def insert_reward_log_runtime(
+    db: AsyncSession, params: dict[str, Any]
+):
     return await db.execute(_SQL_INSERT_REWARD_LOG, params)
 
 
-async def select_reward_log_by_idk_runtime(db: AsyncSession, params: dict[str, Any]):
+async def select_reward_log_by_idk_runtime(
+    db: AsyncSession, params: dict[str, Any]
+):
     return await db.execute(_SQL_SELECT_REWARD_LOG_BY_IDK, params)
 
 
-async def list_reward_log_runtime(db: AsyncSession, params: dict[str, Any]):
+async def list_reward_log_runtime(
+    db: AsyncSession, params: dict[str, Any]
+):
     return await db.execute(_SQL_LIST_REWARD_LOG, params)
 
 
-async def sum_reward_log_runtime(db: AsyncSession, params: dict[str, Any]):
+async def sum_reward_log_runtime(
+    db: AsyncSession, params: dict[str, Any]
+):
     return await db.execute(_SQL_SUM_REWARD_LOG, params)
 
 
@@ -694,11 +712,15 @@ async def lock_upsert_runtime(db: AsyncSession, params: dict[str, Any]):
     return await db.execute(_SQL_LOCK_UPSERT, params)
 
 
-async def lock_select_for_update_runtime(db: AsyncSession, params: dict[str, Any]):
+async def lock_select_for_update_runtime(
+    db: AsyncSession, params: dict[str, Any]
+):
     return await db.execute(_SQL_LOCK_SELECT_FOR_UPDATE, params)
 
 
-async def lock_set_credited_runtime(db: AsyncSession, params: dict[str, Any]):
+async def lock_set_credited_runtime(
+    db: AsyncSession, params: dict[str, Any]
+):
     return await db.execute(_SQL_LOCK_SET_CREDITED, params)
 
 
@@ -706,14 +728,16 @@ async def get_task_runtime(db: AsyncSession, params: dict[str, Any]):
     return await db.execute(_SQL_GET_TASK, params)
 
 
-async def read_task_history_blockers(db: AsyncSession, *, task_id: int, task_code: str) -> dict[str, int]:
+async def read_task_history_blockers(
+    db: AsyncSession, *, task_id: int, task_code: str
+) -> dict[str, int]:
     checks = {
         "submissions": select(func.count(TaskSubmission.id)).where(
             TaskSubmission.task_id == int(task_id)
         ),
-        "user_status": select(func.count(UserTaskStatus.global_id)).where(
-            UserTaskStatus.task_code == str(task_code)
-        ),
+        "user_status": select(
+            func.count(UserTaskStatus.global_id)
+        ).where(UserTaskStatus.task_code == str(task_code)),
         "bonus_log": select(func.count(TaskBonusLog.id)).where(
             TaskBonusLog.task_code == str(task_code)
         ),
@@ -732,15 +756,20 @@ async def read_admin_task(db: AsyncSession, task_id: int):
     return (await db.execute(stmt)).scalar_one_or_none()
 
 
-async def read_admin_tasks(db: AsyncSession, *, lim: int, after_id: int | None, q: str | None, active: bool | None):
+async def read_admin_tasks(
+    db: AsyncSession,
+    *,
+    lim: int,
+    after_id: int | None,
+    q: str | None,
+    active: bool | None,
+):
     stmt = select(Task).order_by(Task.id.desc()).limit(lim)
     if after_id is not None:
         stmt = stmt.where(Task.id < after_id)
     if q:
         qq = f"%{q.strip()}%"
-        stmt = stmt.where(
-            Task.title.ilike(qq) | Task.code.ilike(qq)
-        )
+        stmt = stmt.where(Task.title.ilike(qq) | Task.code.ilike(qq))
     if active is not None:
         stmt = stmt.where(Task.active.is_(bool(active)))
 
@@ -752,7 +781,14 @@ async def read_admin_task_for_update(db: AsyncSession, task_id: int):
     return (await db.execute(stmt)).scalar_one_or_none()
 
 
-async def read_admin_submissions(db: AsyncSession, *, lim: int, after_id: int | None, task_id: int | None, status: str | None):
+async def read_admin_submissions(
+    db: AsyncSession,
+    *,
+    lim: int,
+    after_id: int | None,
+    task_id: int | None,
+    status: str | None,
+):
     stmt = (
         select(TaskSubmission)
         .order_by(TaskSubmission.id.desc())
@@ -767,7 +803,9 @@ async def read_admin_submissions(db: AsyncSession, *, lim: int, after_id: int | 
     return (await db.execute(stmt)).scalars().all()
 
 
-async def read_submission_for_moderation(db: AsyncSession, submission_id: int):
+async def read_submission_for_moderation(
+    db: AsyncSession, submission_id: int
+):
     stmt = (
         select(TaskSubmission)
         .where(TaskSubmission.id == int(submission_id))
@@ -776,7 +814,9 @@ async def read_submission_for_moderation(db: AsyncSession, submission_id: int):
     return (await db.execute(stmt)).scalar_one_or_none()
 
 
-async def read_catalog_rows(db: AsyncSession, *, after_id: int | None, limit: int):
+async def read_catalog_rows(
+    db: AsyncSession, *, after_id: int | None, limit: int
+):
     q = (
         select(
             Task.id,
@@ -798,7 +838,12 @@ async def read_catalog_rows(db: AsyncSession, *, after_id: int | None, limit: in
 
 
 async def read_user_task_rows(
-    db: AsyncSession, *, global_id: int, after_id: int | None, limit: int, utc_day: date,
+    db: AsyncSession,
+    *,
+    global_id: int,
+    after_id: int | None,
+    limit: int,
+    utc_day: date,
 ):
     sub = aliased(TaskSubmission)
     runtime_status = aliased(UserTaskStatus)
@@ -813,7 +858,9 @@ async def read_user_task_rows(
             Task.code.label("task_code"),
             Task.limit_per_user.label("limit_per_user"),
             Task.meta.label("task_meta"),
-            func.coalesce(AdDailyCounter.successful_views, 0).label("ad_daily_rewarded"),
+            func.coalesce(AdDailyCounter.successful_views, 0).label(
+                "ad_daily_rewarded"
+            ),
             sub.id.label("id"),
             sub.status.label("submission_status"),
             func.coalesce(sub.paid, sa.false()).label("paid"),
@@ -849,26 +896,59 @@ async def read_user_task_rows(
             sa.or_(
                 Task.type != "join_channel",
                 sa.and_(
-                    sa.func.coalesce(sa.cast(Task.meta, JSONB).op("?")("audience_languages"), sa.false()).is_(False),
-                    Task.meta["audience_language"].as_string().is_(None),
+                    sa.func.coalesce(
+                        sa.cast(Task.meta, JSONB).op("?")(
+                            "audience_languages"
+                        ),
+                        sa.false(),
+                    ).is_(False),
+                    Task.meta["audience_language"]
+                    .as_string()
+                    .is_(None),
                 ),
                 sa.and_(
-                    Task.meta["audience_language"].as_string().is_(None),
-                    sa.cast(Task.meta["audience_languages"], JSONB) == func.jsonb_build_array(),
+                    Task.meta["audience_language"]
+                    .as_string()
+                    .is_(None),
+                    sa.cast(Task.meta["audience_languages"], JSONB)
+                    == func.jsonb_build_array(),
                 ),
                 sa.exists().where(
-                    UserNotificationPreference.global_id == int(global_id),
+                    UserNotificationPreference.global_id
+                    == int(global_id),
                     sa.or_(
                         sa.and_(
-                            sa.func.coalesce(sa.cast(Task.meta, JSONB).op("?")("audience_languages"), sa.false()).is_(False),
-                            UserNotificationPreference.language == Task.meta["audience_language"].as_string(),
+                            sa.func.coalesce(
+                                sa.cast(Task.meta, JSONB).op("?")(
+                                    "audience_languages"
+                                ),
+                                sa.false(),
+                            ).is_(False),
+                            UserNotificationPreference.language
+                            == Task.meta[
+                                "audience_language"
+                            ].as_string(),
                         ),
                         sa.and_(
-                            Task.meta["audience_language"].as_string().is_(None),
-                            UserNotificationPreference.language.is_not(None),
-                            func.jsonb_typeof(sa.cast(Task.meta["audience_languages"], JSONB)) == "array",
-                            sa.cast(Task.meta["audience_languages"], JSONB).contains(
-                                func.jsonb_build_array(UserNotificationPreference.language),
+                            Task.meta["audience_language"]
+                            .as_string()
+                            .is_(None),
+                            UserNotificationPreference.language.is_not(
+                                None
+                            ),
+                            func.jsonb_typeof(
+                                sa.cast(
+                                    Task.meta["audience_languages"],
+                                    JSONB,
+                                )
+                            )
+                            == "array",
+                            sa.cast(
+                                Task.meta["audience_languages"], JSONB
+                            ).contains(
+                                func.jsonb_build_array(
+                                    UserNotificationPreference.language
+                                ),
                             ),
                         ),
                     ),
@@ -884,13 +964,49 @@ async def read_user_task_rows(
     return (await db.execute(q)).all()
 
 
-async def has_task_bonus_history(db: AsyncSession, *, global_id: int, task_code: str) -> bool:
-    return bool(await db.scalar(sa.select(sa.exists().where(
-        TaskBonusLog.global_id == int(global_id), TaskBonusLog.task_code == task_code,
-    ))))
+async def has_task_bonus_history(
+    db: AsyncSession, *, global_id: int, task_code: str
+) -> bool:
+    return bool(
+        await db.scalar(
+            sa.select(
+                sa.exists().where(
+                    TaskBonusLog.global_id == int(global_id),
+                    TaskBonusLog.task_code == task_code,
+                )
+            )
+        )
+    )
 
 
-async def read_owner_submission_for_update(db: AsyncSession, *, task_id: int, global_id: int):
+async def read_partner_attempt_owner(
+    db: AsyncSession,
+    submission_id: int,
+):
+    query = (
+        select(
+            TaskSubmission.task_id,
+            TaskSubmission.global_id,
+            TaskSubmission.proof_text,
+            TaskSubmission.proof_url,
+            Task.code,
+            Task.type,
+            Task.meta,
+            Task.bonus_efhc,
+            Task.active,
+            Task.limit_per_user,
+        )
+        .join(Task, Task.id == TaskSubmission.task_id)
+        .where(
+            TaskSubmission.id == int(submission_id),
+        )
+    )
+    return (await db.execute(query)).one_or_none()
+
+
+async def read_owner_submission_for_update(
+    db: AsyncSession, *, task_id: int, global_id: int
+):
     q = (
         select(TaskSubmission)
         .where(
@@ -914,36 +1030,51 @@ async def delete_admin_task_row(db: AsyncSession, obj: Task):
     await db.delete(obj)
 
 
-async def read_user_template_metadata(db: AsyncSession, params: dict[str, Any]):
-    return await db.execute(text(
-                "SELECT meta FROM efhc_core.users "
-                "WHERE global_id = :global_id LIMIT 1"
-            ), params)
+async def read_user_template_metadata(
+    db: AsyncSession, params: dict[str, Any]
+):
+    return await db.execute(
+        text(
+            "SELECT meta FROM efhc_core.users "
+            "WHERE global_id = :global_id LIMIT 1"
+        ),
+        params,
+    )
 
 
-async def read_system_template_content(db: AsyncSession, params: dict[str, Any]):
-    return await db.execute(text(
-                    "SELECT content FROM efhc_core.system_templates "
-                    "WHERE key = :key"
-                ), params)
+async def read_system_template_content(
+    db: AsyncSession, params: dict[str, Any]
+):
+    return await db.execute(
+        text(
+            "SELECT content FROM efhc_core.system_templates "
+            "WHERE key = :key"
+        ),
+        params,
+    )
 
 
-async def read_verified_telegram_subject(db: AsyncSession, params: dict[str, Any]):
-    return await db.execute(text(
-                        "SELECT provider_subject "
-                        "FROM efhc_core.user_identities "
-                        "WHERE global_id = :global_id "
-                        "AND provider = 'telegram' "
-                        "AND provider_tenant = 'default' "
-                        "AND status = 'active' "
-                        "AND is_verified = TRUE LIMIT 1"
-                    ), params)
+async def read_verified_telegram_subject(
+    db: AsyncSession, params: dict[str, Any]
+):
+    return await db.execute(
+        text(
+            "SELECT provider_subject "
+            "FROM efhc_core.user_identities "
+            "WHERE global_id = :global_id "
+            "AND provider = 'telegram' "
+            "AND provider_tenant = 'default' "
+            "AND status = 'active' "
+            "AND is_verified = TRUE LIMIT 1"
+        ),
+        params,
+    )
 
 
 async def read_task_for_moderation(db: AsyncSession, task_id: int):
-    return await db.execute(select(Task)
-            .where(Task.id == int(task_id))
-            .with_for_update())
+    return await db.execute(
+        select(Task).where(Task.id == int(task_id)).with_for_update()
+    )
 
 
 async def get_task_identity_map(db: AsyncSession, task_id: int):

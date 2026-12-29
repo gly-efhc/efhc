@@ -34,14 +34,18 @@ def _norm_upper(value: Any) -> str:
 
 
 def _canonical_master(value: Any) -> str:
-    """Compare raw and friendly TON master addresses by the same chain identity."""
+    (
+        'Compare raw and friendly TON master addresses by the same '
+        'chain identity.'
+    )
     address = str(value or "").strip()
     if not address:
         return ""
     try:
         return canonicalize_ton_address(address)
     except TonAddressError:
-        # Preserve historical non-address test fixture identity semantics.
+        # Preserve historical non-address test fixture identity
+        # semantics.
         return _norm_upper(address)
 
 

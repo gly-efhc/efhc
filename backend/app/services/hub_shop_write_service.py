@@ -66,9 +66,12 @@ async def resolve_handoff_owner(
         if isinstance(raw_global, str):
             canonical_global_id = str(parse_global_id(raw_global))
         else:
-            # Короткая совместимость с уже выданными подписанными токенами
+            # Короткая совместимость с уже выданными подписанными
+            # токенами
             # предыдущего HEAD; новые токены содержат только строку.
-            canonical_global_id = str(global_id_from_database(raw_global))
+            canonical_global_id = str(
+                global_id_from_database(raw_global)
+            )
         global_id_db = global_id_to_database(
             parse_global_id(canonical_global_id)
         )
@@ -88,13 +91,19 @@ async def resolve_handoff_owner(
         try:
             await require_active_shop_source(db, claims)
         except ShopSessionError as exc:
-            raise HubShopUseCaseError(status_code=exc.status_code, detail=exc.detail) from exc
+            raise HubShopUseCaseError(
+                status_code=exc.status_code, detail=exc.detail
+            ) from exc
     return canonical_global_id
 
 
 async def create_browser_shop_order(
-    *, claims: dict, sku: str, pay_method: str,
-    client_nonce: str, order_payload: ShopOrderExternalIn,
+    *,
+    claims: dict,
+    sku: str,
+    pay_method: str,
+    client_nonce: str,
+    order_payload: ShopOrderExternalIn,
 ) -> BrowserShopCreateIntentOut:
     async with new_session() as db:
         global_id = await resolve_handoff_owner(db, claims)
@@ -105,13 +114,20 @@ async def create_browser_shop_order(
         if active_intent is not None:
             raise HubShopUseCaseError(
                 status_code=409,
-                detail="Active intent already exists; resume the current payment path",
+                detail=(
+                    'Active intent already exists; resume the current '
+                    'payment path'
+                ),
             )
 
         svc = ShopFacade(db)
         catalog = await svc.get_catalog(0)
         item = next(
-            (it for it in catalog.items if str(it.sku) == sku and bool(it.active)),
+            (
+                it
+                for it in catalog.items
+                if str(it.sku) == sku and bool(it.active)
+            ),
             None,
         )
         if item is None:
@@ -131,19 +147,26 @@ async def create_browser_shop_order(
                 detail="Selected pay method is not enabled for item",
             )
 
-        wallets = await wallets_service.list_wallets(db, global_id=global_id)
+        wallets = await wallets_service.list_wallets(
+            db, global_id=global_id
+        )
         primary_wallet = next(
             (
                 wallet
                 for wallet in wallets
-                if wallet.is_primary and wallet.is_active and wallet.proof_verified
+                if wallet.is_primary
+                and wallet.is_active
+                and wallet.proof_verified
             ),
             None,
         )
         if primary_wallet is None:
             raise HubShopUseCaseError(
                 status_code=409,
-                detail="Verified primary wallet is required before intent creation",
+                detail=(
+                    'Verified primary wallet is required before intent '
+                    'creation'
+                ),
             )
         payer_wallet_address = str(primary_wallet.wallet_address)
 
@@ -166,23 +189,25 @@ async def create_browser_shop_order(
                 "VIP_NUMBER_NOT_AVAILABLE",
             }
             raise HubShopUseCaseError(
-                status_code=(
-                    409
-                    if conflict
-                    else 400
-                ),
+                status_code=(409 if conflict else 400),
                 detail=detail,
             ) from exc
 
-        pay = getattr(out, "pay", None) or (out.get("pay") if isinstance(out, dict) else None)
-        order = getattr(out, "order", None) or (out.get("order") if isinstance(out, dict) else None)
+        pay = getattr(out, "pay", None) or (
+            out.get("pay") if isinstance(out, dict) else None
+        )
+        order = getattr(out, "order", None) or (
+            out.get("order") if isinstance(out, dict) else None
+        )
         if not pay or not order:
             raise HubShopUseCaseError(
                 status_code=500,
                 detail="External order payload is incomplete",
             )
         asset = str(pay.get("method") or pay_method).upper()
-        external_amount_atomic = str(pay.get("external_amount_atomic") or "").strip()
+        external_amount_atomic = str(
+            pay.get("external_amount_atomic") or ""
+        ).strip()
         external_decimals = int(pay.get("external_decimals") or 0)
         if not external_amount_atomic or external_decimals <= 0:
             raise HubShopUseCaseError(
@@ -207,7 +232,9 @@ async def create_browser_shop_order(
                 efhc_amount_d8=efhc_amount_d8,
             )
         except ShopPreparationActiveError as exc:
-            raise HubShopUseCaseError(status_code=409, detail=str(exc)) from exc
+            raise HubShopUseCaseError(
+                status_code=409, detail=str(exc)
+            ) from exc
         except IdempotencyPayloadConflictError as exc:
             raise HubShopUseCaseError(
                 status_code=409,
@@ -217,7 +244,10 @@ async def create_browser_shop_order(
             if str(exc) == "PENDING_INTENT_LIMIT_REACHED":
                 raise HubShopUseCaseError(
                     status_code=409,
-                    detail="Active intent already exists; resume the current payment path",
+                    detail=(
+                        'Active intent already exists; resume the '
+                        'current payment path'
+                    ),
                 ) from exc
             raise
 
@@ -237,7 +267,9 @@ async def create_browser_shop_order(
             expires_at=intent["confirmation_expires_at"],
         )
         delivery_wallet_address = (
-            payer_wallet_address if item_type.startswith("NFT_VIP") else None
+            payer_wallet_address
+            if item_type.startswith("NFT_VIP")
+            else None
         )
         await bind_order_intent_snapshot(
             db,
@@ -269,7 +301,9 @@ async def create_browser_shop_order(
         memo=str(intent["payload"]),
         to_wallet=to_addr,
         tonconnect_tx=intent.get("tonconnect_tx"),
-        tonconnect_transport_kind=intent.get("tonconnect_transport_kind"),
+        tonconnect_transport_kind=intent.get(
+            "tonconnect_transport_kind"
+        ),
         jetton_master_address=intent.get("jetton_master_address"),
         jetton_decimals=intent.get("jetton_decimals"),
         forward_payload_text=intent.get("forward_payload_text"),
@@ -282,28 +316,56 @@ async def create_browser_shop_order(
 
 
 async def recover_unpaid_shop_intent(
-    db: AsyncSession, *, global_id: str, intent_id: int,
+    db: AsyncSession,
+    *,
+    global_id: str,
+    intent_id: int,
     wallet_outcome: Literal["client_not_dispatched", "user_rejected"],
 ) -> bool:
-    """Recover only the exact unpaid intent; caller owns the transaction.
-
-    A wallet outcome is a client observation, not proof of chain absence.
-    Preserve any observed incoming transaction and the original memo/history;
-    late incoming transfers remain in the existing TON inbox reconciliation.
-    """
+    (
+        'Recover only the exact unpaid intent; caller owns the '
+        'transaction.\n'
+        '\n'
+        '    A wallet outcome is a client observation, not proof of '
+        'chain absence.\n'
+        '    Preserve any observed incoming transaction and the '
+        'original memo/history;\n'
+        '    late incoming transfers remain in the existing TON inbox '
+        'reconciliation.\n'
+        '    '
+    )
     if wallet_outcome not in {"client_not_dispatched", "user_rejected"}:
         return False
     owner = _global_id_db(global_id)
-    params = {"iid": intent_id, "owner": owner, "iid_text": str(intent_id)}
-    intent = (await shop_write_crud.lock_shop_abort_intent(db, params)).mappings().one_or_none()
+    params = {
+        "iid": intent_id,
+        "owner": owner,
+        "iid_text": str(intent_id),
+    }
+    intent = (
+        (await shop_write_crud.lock_shop_abort_intent(db, params))
+        .mappings()
+        .one_or_none()
+    )
     if not intent or intent["external_tx_hash"]:
         return False
-    params.update({"memo": str(intent["payload"]), "key": str(intent["idempotency_key"])})
-    order = (await shop_write_crud.lock_shop_abort_order(db, params)).mappings().one_or_none()
+    params.update(
+        {
+            "memo": str(intent["payload"]),
+            "key": str(intent["idempotency_key"]),
+        }
+    )
+    order = (
+        (await shop_write_crud.lock_shop_abort_order(db, params))
+        .mappings()
+        .one_or_none()
+    )
     if not order or order["tx_hash"] or order["paid_at"]:
         return False
     extra = order["extra"] or {}
-    if intent["status"] == order["status"] == "CANCELED" and extra.get("wallet_abort"):
+    if intent["status"] == order["status"] == "CANCELED" and extra.get(
+        "wallet_abort"
+    ):
         return True
     if intent["status"] != "PENDING" or order["status"] != "PENDING":
         return False
@@ -312,8 +374,13 @@ async def recover_unpaid_shop_intent(
     params.update({"oid": int(order["id"]), "outcome": wallet_outcome})
     await shop_write_crud.cancel_unpaid_shop_intent(db, params)
     if extra.get("vip_number_reserved"):
-        await shop_write_crud.release_exact_shop_vip_reservation(db, {
-            **params, "sku": str(extra.get("sku") or ""),
-            "owner_wire": global_id, "oid_text": str(order["id"]),
-        })
+        await shop_write_crud.release_exact_shop_vip_reservation(
+            db,
+            {
+                **params,
+                "sku": str(extra.get("sku") or ""),
+                "owner_wire": global_id,
+                "oid_text": str(order["id"]),
+            },
+        )
     return True

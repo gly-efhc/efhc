@@ -1,3 +1,4 @@
+import ast
 import re
 import unittest
 from pathlib import Path
@@ -60,3 +61,22 @@ class ApplicationAliasTests(unittest.TestCase):
                 if re.search(rf"\b{re.escape(name)}\b", contents):
                     unexpected.append(f"{path}: {name}")
         self.assertEqual(unexpected, [])
+
+    def test_legacy_app_facade_keeps_single_runtime_owner(self):
+        source = (ROOT / "backend/app/__init__.py").read_text(encoding="utf-8")
+        module = ast.parse(source)
+        functions = [
+            node for node in module.body
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+        ]
+        self.assertEqual([node.name for node in functions], ["create_app"])
+        facade = functions[0]
+        imported = next(node for node in facade.body if isinstance(node, ast.ImportFrom))
+        self.assertEqual((imported.level, imported.module), (1, "main"))
+        self.assertEqual(
+            [(alias.name, alias.asname) for alias in imported.names],
+            [("app", "main_app")],
+        )
+        self.assertIsInstance(facade.body[-1], ast.Return)
+        self.assertEqual(facade.body[-1].value.id, "main_app")
+        self.assertNotIn("from .db import", source)

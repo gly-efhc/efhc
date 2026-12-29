@@ -128,8 +128,12 @@ async def _user_energy_snapshot(
         raise ExchangeValidationError("Пользователь не найден")
     total = d8(record[0])
     exchanged_total = d8(record[1])
-    if len(record)>2 and bool(record[2]):
-        projected = (await project_owner_generation(db, global_ids=[owner], as_of=utcnow()))[owner]
+    if len(record) > 2 and bool(record[2]):
+        projected = (
+            await project_owner_generation(
+                db, global_ids=[owner], as_of=utcnow()
+            )
+        )[owner]
         total = d8(projected.total_generated_kwh)
         exchanged_total = d8(projected.exchanged_kwh_total)
     available = d8(total - exchanged_total)
@@ -245,7 +249,9 @@ async def _read_user_exchange_state(
     global_id: int,
     for_update: bool = False,
 ) -> dict[str, Any]:
-    result = await crud.read_user_exchange_state(db, global_id=global_id, for_update=for_update)
+    result = await crud.read_user_exchange_state(
+        db, global_id=global_id, for_update=for_update
+    )
     record = result.first()
     if not record:
         raise ExchangeValidationError("Пользователь не найден")
@@ -253,7 +259,8 @@ async def _read_user_exchange_state(
         "total_generated_kwh": d8(record[0] or 0),
         "exchanged_kwh_total": d8(record[1] or 0),
         "main_balance": d8(record[2] or 0),
-        "temporal": len(record) > 3 and isinstance(record[3], dict)
+        "temporal": len(record) > 3
+        and isinstance(record[3], dict)
         and record[3].get("temporal_energy_enabled") is True,
     }
 
@@ -416,13 +423,21 @@ async def user_balances_brief(
     if not record:
         raise ExchangeValidationError("Пользователь не найден")
     projected = None
-    if len(record)>4 and bool(record[4]):
-        projected = (await project_owner_generation(db, global_ids=[owner], as_of=utcnow()))[owner]
+    if len(record) > 4 and bool(record[4]):
+        projected = (
+            await project_owner_generation(
+                db, global_ids=[owner], as_of=utcnow()
+            )
+        )[owner]
     return {
         "main_balance": d8(record[0]),
         "bonus_balance": d8(record[1]),
-        "available_kwh": d8(projected.available_kwh if projected else record[2]),
-        "total_generated_kwh": d8(projected.total_generated_kwh if projected else record[3]),
+        "available_kwh": d8(
+            projected.available_kwh if projected else record[2]
+        ),
+        "total_generated_kwh": d8(
+            projected.total_generated_kwh if projected else record[3]
+        ),
     }
 
 

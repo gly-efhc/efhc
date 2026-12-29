@@ -55,12 +55,18 @@ router = APIRouter(prefix="/deposit", tags=["deposit"])
 
 
 def _payments_receiver_address() -> str:
-    """Fail closed before TON signing if direct deposit cannot be watched.
-
-    Receiver and watcher must monitor the same canonical TON owner address.
-    A missing watcher address cannot be replaced by a different payments
-    destination: that would allow sending real EFHC without credit monitoring.
-    """
+    (
+        'Fail closed before TON signing if direct deposit cannot be '
+        'watched.\n'
+        '\n'
+        '    Receiver and watcher must monitor the same canonical TON '
+        'owner address.\n'
+        '    A missing watcher address cannot be replaced by a '
+        'different payments\n'
+        '    destination: that would allow sending real EFHC without '
+        'credit monitoring.\n'
+        '    '
+    )
     settings = get_settings()
     watched = str(settings.TON_MAIN_WALLET or "").strip()
     if not watched:
@@ -69,9 +75,14 @@ def _payments_receiver_address() -> str:
             detail="DIRECT_DEPOSIT_WATCHER_WALLET_NOT_SET",
         )
 
-    receiver = str(settings.PAYMENTS_RECEIVER_ADDRESS or watched).strip()
+    receiver = str(
+        settings.PAYMENTS_RECEIVER_ADDRESS or watched
+    ).strip()
     try:
-        if canonicalize_ton_address(receiver) != canonicalize_ton_address(watched):
+        if (
+            canonicalize_ton_address(receiver)
+            != canonicalize_ton_address(watched)
+        ):
             raise HTTPException(
                 status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
                 detail="DIRECT_DEPOSIT_RECEIVER_WATCHER_MISMATCH",
@@ -118,7 +129,9 @@ async def open_direct_deposit(
         )
 
     settings = get_settings()
-    memo = build_deposit_global_memo(str(global_id_from_database(owner.global_id)))
+    memo = build_deposit_global_memo(
+        str(global_id_from_database(owner.global_id))
+    )
     master = str(settings.EFHC_JETTON_MASTER_ADDRESS or "").strip()
     if not master:
         from fastapi import HTTPException
@@ -144,7 +157,10 @@ async def open_direct_deposit(
 @router.post(
     "/direct-check",
     status_code=status.HTTP_200_OK,
-    summary="Signal successful wallet submission for one optional Watcher pass",
+    summary=(
+        'Signal successful wallet submission for one optional Watcher '
+        'pass'
+    ),
 )
 async def check_direct_deposit(
     submitted: Annotated[Literal[True], Body(embed=True)],
@@ -153,12 +169,18 @@ async def check_direct_deposit(
         Depends(get_financial_read_owner),
     ],
 ) -> dict[str, bool | str]:
-    """Submission is an untrusted wake-up hint, not proof of payment.
-    
-    The explicit body also rejects the retired empty activity/manual requests.
-    No client hash, amount or recipient authorizes settlement.
-    """
-    _ = owner.global_id  # Verified server-side identity, not a client selector.
+    (
+        'Submission is an untrusted wake-up hint, not proof of '
+        'payment.\n'
+        '    \n'
+        '    The explicit body also rejects the retired empty '
+        'activity/manual requests.\n'
+        '    No client hash, amount or recipient authorizes '
+        'settlement.\n'
+        '    '
+    )
+    # Verified server-side identity, not a client selector.
+    _ = owner.global_id
     result = await run_ton_watcher_once(activity_trigger=True)
     if result.get("status") in {"error", "timeout_error"}:
         raise HTTPException(
@@ -183,7 +205,9 @@ async def list_deposit_packages(
 ) -> DepositPackagesOut:
     # Канон: пакеты депозита берём из ORM-таблицы efhc_core.shop_items.
     # Важно: это устраняет зависимость от не-ORM таблиц (efhc_admin.*).
-    return DepositPackagesOut.model_validate({"items": await list_package_items(db)})
+    return DepositPackagesOut.model_validate({(
+        'items'
+    ): await list_package_items(db)})
 
 
 @router.post(

@@ -23,7 +23,9 @@ async def get_active_intent_truth(
     db,
     global_id: str,
 ) -> BrowserShopActiveIntentOut | None:
-    row = await read_active_shop_intent(db, global_id=_global_id_db(global_id))
+    row = await read_active_shop_intent(
+        db, global_id=_global_id_db(global_id)
+    )
     if not row:
         return None
     order_id = row.get("order_id")
@@ -63,5 +65,9 @@ async def get_active_intent_truth(
     )
 
 
-async def is_active_handoff_owner(db: AsyncSession, *, global_id: int) -> bool:
-    return (await read_active_owner(db, global_id=global_id)) is not None
+async def is_active_handoff_owner(
+    db: AsyncSession, *, global_id: int
+) -> bool:
+    return (
+        await read_active_owner(db, global_id=global_id)
+    ) is not None

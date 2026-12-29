@@ -13,6 +13,7 @@ CORE_SCHEMA = canon_schema(
     getattr(_settings, "DB_SCHEMA_CORE", "efhc_core") or "efhc_core"
 )
 
+
 def _trusted_static_sql(query: str) -> TextClause:
     # Здесь используются только статические фрагменты canon_schema()
     # и MetricConfig, выбранные из Literal-ограниченного набора метрик.
@@ -146,7 +147,9 @@ async def read_summary(db: AsyncSession):
     return result
 
 
-async def read_timeseries(db: AsyncSession, *, metric: str, bucket: str, range_hours: int):
+async def read_timeseries(
+    db: AsyncSession, *, metric: str, bucket: str, range_hours: int
+):
     config = METRICS[str(metric)]
     await db.execute(text("SET LOCAL statement_timeout = '750ms'"))
     q = _trusted_static_sql(
@@ -159,8 +162,10 @@ async def read_timeseries(db: AsyncSession, *, metric: str, bucket: str, range_h
         "group by bucket_ts\n"
         "order by bucket_ts asc\n"
     )
-    rows = (await db.execute(
-        q,
-        {"bucket": bucket, "hours": int(range_hours)},
-    )).all()
+    rows = (
+        await db.execute(
+            q,
+            {"bucket": bucket, "hours": int(range_hours)},
+        )
+    ).all()
     return config, rows

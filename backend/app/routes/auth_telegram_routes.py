@@ -134,7 +134,9 @@ async def issue_telegram_auth_session(
             body.referral_start_param if body is not None else None
         )
     except ReferralIngressError:
-        referral_ingress = ReferralIngress(normalized_code=None, supplied=True)
+        referral_ingress = ReferralIngress(
+            normalized_code=None, supplied=True
+        )
 
     try:
         verified = adapter.verify(init_data)
@@ -150,7 +152,9 @@ async def issue_telegram_auth_session(
     try:
         options = {}
         if referral_ingress.normalized_code is not None:
-            options["referral_start_param"] = referral_ingress.normalized_code
+            options["referral_start_param"] = (
+                referral_ingress.normalized_code
+            )
         if body is not None and body.username is not None:
             options["username"] = body.username
         login = await service.login(verified, **options)
@@ -177,7 +181,9 @@ async def issue_telegram_auth_session(
     return TelegramAuthSessionOut(
         global_id=login.account.global_id.display,
         account_outcome=login.account.outcome,
-        tutorial_first_entry=getattr(login.account, "tutorial_first_entry", False),
+        tutorial_first_entry=getattr(
+            login.account, "tutorial_first_entry", False
+        ),
         session=AuthSessionCredentialOut(
             access_token=login.session.token,
             expires_at=login.session.expires_at,
@@ -195,7 +201,9 @@ class TelegramInvitationResponse(BaseModel):
     expires_at: int
 
 
-@router.post("/referral-invitation", response_model=TelegramInvitationResponse)
+@router.post(
+    "/referral-invitation", response_model=TelegramInvitationResponse
+)
 async def prepare_my_telegram_invitation(
     request: TelegramInvitationRequest,
     response: Response,
@@ -203,15 +211,23 @@ async def prepare_my_telegram_invitation(
     context: Annotated[AuthContext, Depends(require_auth_context)],
 ) -> TelegramInvitationResponse:
     if request.locale not in INVITATION_LOCALES:
-        raise HTTPException(status_code=400, detail="Unsupported invitation locale")
+        raise HTTPException(
+            status_code=400, detail="Unsupported invitation locale"
+        )
     response.headers["Cache-Control"] = "no-store"
     try:
         message_id, expires_at = await prepare_telegram_referral_invite(
-            db, context=context, locale=request.locale,
+            db,
+            context=context,
+            locale=request.locale,
         )
     except ReferralInviteUnavailable as exc:
-        raise HTTPException(status_code=503, detail="Invitation unavailable") from exc
-    return TelegramInvitationResponse(message_id=message_id, expires_at=expires_at)
+        raise HTTPException(
+            status_code=503, detail="Invitation unavailable"
+        ) from exc
+    return TelegramInvitationResponse(
+        message_id=message_id, expires_at=expires_at
+    )
 
 
 __all__ = [

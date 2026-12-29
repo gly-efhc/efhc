@@ -163,12 +163,6 @@
     "/admin/panels/{panel_id}": [
       "GET"
     ],
-    "/admin/panels/{panel_id}/activate": [
-      "PATCH"
-    ],
-    "/admin/panels/{panel_id}/deactivate": [
-      "PATCH"
-    ],
     "/admin/referrals/logs": [
       "GET"
     ],
@@ -282,9 +276,6 @@
     ],
     "/admin/users/{global_id}/history": [
       "GET"
-    ],
-    "/admin/users/{global_id}/panels/activate": [
-      "POST"
     ],
     "/admin/users/{global_id}/vip": [
       "PATCH"
@@ -543,6 +534,12 @@
     ],
     "/tasks/my": [
       "GET"
+    ],
+    "/tasks/partner/callback": [
+      "POST"
+    ],
+    "/tasks/partner/start": [
+      "POST"
     ],
     "/tasks/visit/open": [
       "GET"

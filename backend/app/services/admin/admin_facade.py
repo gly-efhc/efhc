@@ -53,12 +53,6 @@ from app.services.admin.admin_notifications import (
     AdminNotification,
 )
 
-# Панели пользователей
-from app.services.admin.admin_panels_service import (
-    AdminPanelsService,
-    PanelToggleRequest,
-)
-
 # RBAC / логи / настройки / нотификации
 from app.services.admin.admin_rbac import (
     RBAC,
@@ -225,8 +219,6 @@ class AdminService:
         )
         return None
 
-
-
     # ------------------------------------------------------------------
     # --- #
     # 3. БАНК EFHC: минт/бёрн/ручные транзакции Банк↔Пользователь
@@ -303,29 +295,6 @@ class AdminService:
             db,
             transfer_log_id=transfer_log_id,
             idempotency_key=idempotency_key,
-            admin=admin,
-        )
-
-    # ------------------------------------------------------------------
-    # --- #
-    # 5. ПАНЕЛИ ПОЛЬЗОВАТЕЛЕЙ
-    # #
-    # ------------------------------------------------------------------
-    # --- #
-
-    @staticmethod
-    async def toggle_user_panel(
-        db: AsyncSession,
-        req: PanelToggleRequest,
-        admin: AdminUser,
-    ) -> Any:
-        """
-        Включение/выключение панелей пользователя (ручная
-        корректировка).
-        """
-        return await AdminPanelsService.toggle_panel(
-            db,
-            req=req,
             admin=admin,
         )
 
@@ -509,11 +478,16 @@ class AdminService:
         idempotency_key: str,
         admin: AdminUser,
     ) -> dict[str, Any]:
-        """Compatibility entrypoint: делегирует бонусное начисление в единый BankService.
-
-        Сохранён для старых callers. Новый Admin UI использует только
-        ``POST /admin/transfer`` и не создаёт параллельную денежную логику.
-        """
+        (
+            'Compatibility entrypoint: делегирует бонусное начисление '
+            'в единый BankService.\n'
+            '\n'
+            '        Сохранён для старых callers. Новый Admin UI '
+            'использует только\n'
+            '        ``POST /admin/transfer`` и не создаёт '
+            'параллельную денежную логику.\n'
+            '        '
+        )
         return cast(
             dict[str, Any],
             await AdminUsersService.credit_bonus_efhc(
@@ -536,11 +510,16 @@ class AdminService:
         idempotency_key: str,
         admin: AdminUser,
     ) -> dict[str, Any]:
-        """Compatibility entrypoint: делегирует основное начисление в единый BankService.
-
-        Сохранён для старых callers. Новый Admin UI использует только
-        ``POST /admin/transfer`` и не создаёт параллельную денежную логику.
-        """
+        (
+            'Compatibility entrypoint: делегирует основное начисление '
+            'в единый BankService.\n'
+            '\n'
+            '        Сохранён для старых callers. Новый Admin UI '
+            'использует только\n'
+            '        ``POST /admin/transfer`` и не создаёт '
+            'параллельную денежную логику.\n'
+            '        '
+        )
         return cast(
             dict[str, Any],
             await AdminUsersService.credit_regular_efhc(
@@ -620,8 +599,6 @@ class AdminService:
             comment_auto_translated=comment_auto_translated,
         )
 
-
-
     @staticmethod
     async def admin_mark_withdraw_paid(
         db: AsyncSession,
@@ -630,31 +607,47 @@ class AdminService:
         *,
         payout_ref: str | None = None,
     ) -> Any:
-        """Compatibility entrypoint, заменён каноническим подтверждением вывода.
-
-        Почему сохранён: старые callers могут ссылаться на имя метода, поэтому
-        fail-closed policy запрещает удалять его без отдельного доказательства.
-        Почему не используется новым UI: финальное состояние выплаты должен
-        устанавливать ``approve_withdrawal()``, где сохранены действующие
-        проверки, идемпотентность и финансовая семантика.
-        """
+        (
+            'Compatibility entrypoint, заменён каноническим '
+            'подтверждением вывода.\n'
+            '\n'
+            '        Почему сохранён: старые callers могут ссылаться '
+            'на имя метода, поэтому\n'
+            '        fail-closed policy запрещает удалять его без '
+            'отдельного доказательства.\n'
+            '        Почему не используется новым UI: финальное '
+            'состояние выплаты должен\n'
+            '        устанавливать ``approve_withdrawal()``, где '
+            'сохранены действующие\n'
+            '        проверки, идемпотентность и финансовая '
+            'семантика.\n'
+            '        '
+        )
         _ = db
         _ = request_id
         _ = admin
         _ = payout_ref
-        raise ValueError("Функция заменена: используйте approve_withdrawal")
+        raise ValueError(
+            "Функция заменена: используйте approve_withdrawal"
+        )
 
     @staticmethod
     async def list_bonus_payouts(
         db: AsyncSession,
         filters: BonusAwardFilters,
     ) -> Any:
-        """Legacy compatibility entrypoint старого ``bonus_awards`` контура.
-
-        Новый Admin UI не использует этот метод: активная история бонусов
-        собирается из заданий, рефералов и банковского ledger. Имя сохранено
-        только для совместимости и не является основанием возвращать dead table.
-        """
+        (
+            'Legacy compatibility entrypoint старого ``bonus_awards`` '
+            'контура.\n'
+            '\n'
+            '        Новый Admin UI не использует этот метод: активная '
+            'история бонусов\n'
+            '        собирается из заданий, рефералов и банковского '
+            'ledger. Имя сохранено\n'
+            '        только для совместимости и не является основанием '
+            'возвращать dead table.\n'
+            '        '
+        )
         return await WithdrawalsService.list_bonus_awards(
             db,
             filters=filters,
@@ -677,7 +670,6 @@ __all__ = [
     "SystemSetting",
     "ALLOWED_SETTINGS",
     "AdminNotification",
-    "PanelToggleRequest",
     "MintBurnRequest",
     "BankUserTransferRequest",
     "BankBalance",

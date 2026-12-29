@@ -28,6 +28,8 @@ export function adminUiError(
 ): UiError {
   // These reasons are emitted only by the authenticated Telegram task activation.
   const payload = (error as { payload?: { error?: string; details?: { reason?: string } } } | null)?.payload;
+  if (payload?.error === "ad_task_activation") return {kind: "validation", i18nKey: "", fallbackText: "Выберите подключённый рекламный сервис, готовый к проверке награды.", retryable: true, severity: "inline"};
+  if (payload?.error === "partner_task_activation") return {kind: "validation", i18nKey: "", fallbackText: "Укажите ссылку HTTPS, идентификатор и публичный ключ Ed25519 партнёра. Подтверждения должны поступать от партнёра.", retryable: true, severity: "inline"};
   if (payload?.error === "website_visit_activation") return {kind: "validation", i18nKey: "", fallbackText: "Укажите корректный HTTP(S) адрес для однократного перехода на сайт.", retryable: true, severity: "inline"};
   const telegramReason = payload?.error === "telegram_task_activation" ? payload.details?.reason : null;
   const telegramFailure = telegramReason ? ({

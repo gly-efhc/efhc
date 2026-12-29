@@ -74,7 +74,9 @@ def _error_detail(
 def _ton_challenge_client_fingerprint(request: Request) -> str:
     """Получить необратимый storage fingerprint transport-клиента."""
 
-    host = request.client.host if request.client is not None else "unknown"
+    host = (
+        request.client.host if request.client is not None else "unknown"
+    )
     material = f"efhc.ton.challenge.client.v1\x00{host}".encode()
     return hashlib.sha256(material).hexdigest()
 
@@ -94,7 +96,9 @@ def get_ton_login_challenge_service(
         rate_limit_max_requests=int(
             settings.TON_AUTH_CHALLENGE_RATE_MAX_REQUESTS
         ),
-        max_outstanding=int(settings.TON_AUTH_CHALLENGE_MAX_OUTSTANDING),
+        max_outstanding=int(
+            settings.TON_AUTH_CHALLENGE_MAX_OUTSTANDING
+        ),
         cleanup_batch=int(settings.TON_AUTH_CHALLENGE_CLEANUP_BATCH),
     )
     return TonLoginChallengeService.from_auth_service(auth_service)
@@ -239,7 +243,9 @@ async def verify_ton_login_proof(
             body.referral_start_param
         )
     except ReferralIngressError:
-        referral_ingress = ReferralIngress(normalized_code=None, supplied=True)
+        referral_ingress = ReferralIngress(
+            normalized_code=None, supplied=True
+        )
 
     try:
         verified = await service.verify(
@@ -269,7 +275,9 @@ async def verify_ton_login_proof(
     try:
         options = {}
         if referral_ingress.normalized_code is not None:
-            options["referral_start_param"] = referral_ingress.normalized_code
+            options["referral_start_param"] = (
+                referral_ingress.normalized_code
+            )
         if body.username is not None:
             options["username"] = body.username
         login = await auth_service.login(verified, **options)

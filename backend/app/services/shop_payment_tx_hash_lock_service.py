@@ -65,23 +65,28 @@ async def claim_tx_hash_settlement(
         server_first_seen_at=server_first_seen_at,
     )
     owner_db = global_id_to_database(parse_global_id(global_id))
-    result = await crud.insert_settlement_claim(db, {
+    result = await crud.insert_settlement_claim(
+        db,
+        {
             "tx_hash": raw_hash,
             "purpose": raw_purpose,
-            "intent_id": (int(intent_id) if intent_id is not None else None),
-            "order_id": (int(order_id) if order_id is not None else None),
+            "intent_id": (
+                int(intent_id) if intent_id is not None else None
+            ),
+            "order_id": (
+                int(order_id) if order_id is not None else None
+            ),
             "global_id": owner_db,
             "trusted_operation_at": time_decision.trusted_operation_at,
             "server_first_seen_at": time_decision.server_first_seen_at,
             "created_at": utcnow(),
-        })
+        },
+    )
     if bool(getattr(result, "rowcount", 0)):
         return TxHashSettlementClaim(acquired=True, same_claim=False)
 
     existing = (
-        (
-            await crud.read_settlement_claim(db, {"tx_hash": raw_hash})
-        )
+        (await crud.read_settlement_claim(db, {"tx_hash": raw_hash}))
         .mappings()
         .first()
     )
@@ -134,12 +139,17 @@ async def acquire_tx_hash_lock(
     server_first_seen_at: datetime | None,
     order_id: int | None = None,
 ) -> bool:
-    """Compatibility helper для PaymentIntent exact-new claim.
-
-    Новый общий runtime, которому нужен direct/admin settlement, использует
-    ``claim_tx_hash_settlement``. Этот helper сохранён, чтобы не ломать
-    PaymentIntent compatibility surface и не создавать вторую реализацию.
-    """
+    (
+        'Compatibility helper для PaymentIntent exact-new claim.\n'
+        '\n'
+        '    Новый общий runtime, которому нужен direct/admin '
+        'settlement, использует\n'
+        '    ``claim_tx_hash_settlement``. Этот helper сохранён, чтобы '
+        'не ломать\n'
+        '    PaymentIntent compatibility surface и не создавать вторую '
+        'реализацию.\n'
+        '    '
+    )
     claim = await claim_tx_hash_settlement(
         db,
         tx_hash=tx_hash,

@@ -27,8 +27,6 @@ def _iso(dt: Any) -> str | None:
 
 
 def _panel_item(panel: Panel) -> PanelItem:
-    meta = dict(panel.meta or {})
-    is_dead = meta.get("protectively_voided") is True
     now = utcnow() if panel.expires_at is not None else None
     remaining_seconds = (
         max(0, int((panel.expires_at - now).total_seconds()))
@@ -53,13 +51,25 @@ def _panel_item(panel: Panel) -> PanelItem:
             d8(panel.base_gen_per_sec or 0)
         ),
         generated_kwh=format_decimal_str(d8(panel.generated_kwh or 0)),
-        protectively_voided=is_dead,
         remaining_seconds=remaining_seconds,
     )
 
 
-async def list_panels(db: AsyncSession, *, global_id: str | None, is_active: bool, limit: int, before_id: int | None, dead_only: bool = False) -> PanelsOut:
-    rows = await crud.list_panels(db, global_id=global_id, is_active=is_active, limit=limit, before_id=before_id, dead_only=dead_only)
+async def list_panels(
+    db: AsyncSession,
+    *,
+    global_id: str | None,
+    is_active: bool,
+    limit: int,
+    before_id: int | None,
+) -> PanelsOut:
+    rows = await crud.list_panels(
+        db,
+        global_id=global_id,
+        is_active=is_active,
+        limit=limit,
+        before_id=before_id,
+    )
     next_cursor: str | None = None
     if len(rows) > limit:
         rows = rows[:limit]
@@ -72,11 +82,15 @@ async def list_panels(db: AsyncSession, *, global_id: str | None, is_active: boo
     )
 
 
-async def get_panel_by_public_id(db: AsyncSession, *, panel_id: str) -> PanelItem | None:
+async def get_panel_by_public_id(
+    db: AsyncSession, *, panel_id: str
+) -> PanelItem | None:
     panel = await crud.find_by_public_id(db, panel_id=panel_id)
     return None if panel is None else _panel_item(panel)
 
 
-async def get_panel_by_internal_id(db: AsyncSession, *, panel_id: int) -> PanelItem | None:
+async def get_panel_by_internal_id(
+    db: AsyncSession, *, panel_id: int
+) -> PanelItem | None:
     panel = await crud.find_by_internal_id(db, panel_id=panel_id)
     return None if panel is None else _panel_item(panel)

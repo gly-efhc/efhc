@@ -1,4 +1,8 @@
-"""Compatibility receipt storage, separate from authoritative webhook dedupe."""
+(
+    'Compatibility receipt storage, separate from authoritative '
+    'webhook dedupe.'
+)
+
 from __future__ import annotations
 
 from datetime import datetime
@@ -13,5 +17,10 @@ ON CONFLICT (update_id) DO NOTHING
 """
 
 
-async def insert_update_receipt(db: AsyncSession, *, update_id: int, received_at: datetime):
-    return await db.execute(text(_TG_UPDATES_LOG_SQL), {"update_id": update_id, "ts": received_at})
+async def insert_update_receipt(
+    db: AsyncSession, *, update_id: int, received_at: datetime
+):
+    return await db.execute(
+        text(_TG_UPDATES_LOG_SQL),
+        {"update_id": update_id, "ts": received_at},
+    )

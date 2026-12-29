@@ -88,16 +88,6 @@ def _etag(payload: dict[str, Any]) -> str:
     return hashlib.sha256(raw).hexdigest()
 
 
-
-
-
-
-
-
-
-
-
-
 router = APIRouter(prefix="/exchange", tags=["exchange"])
 
 
@@ -112,7 +102,9 @@ async def preview(
     fresh: Annotated[
         bool,
         Query(
-            description='Идемпотентно догнать генерацию перед предпросмотром',
+            description=(
+                'Идемпотентно догнать генерацию перед предпросмотром'
+            ),
         ),
     ] = True,
     *,
@@ -239,14 +231,14 @@ async def history(
     ],
     cursor: Annotated[
         str | None,
-        Query(description='Курсор продолжения (из прошлого ответа)'),
+        Query(description="Курсор продолжения (из прошлого ответа)"),
     ] = None,
     limit: Annotated[
         int,
         Query(
             ge=1,
             le=200,
-            description='Сколько записей вернуть (1..200)',
+            description="Сколько записей вернуть (1..200)",
         ),
     ] = 50,
 ) -> ExchangeHistoryOut:
@@ -263,7 +255,13 @@ async def history(
                 detail="Некорректный cursor",
             ) from err
 
-    fetched = await list_exchange_history(db, global_id=int(owner.global_id), limit=limit, ts_lt=ts_lt, id_lt=id_lt)
+    fetched = await list_exchange_history(
+        db,
+        global_id=int(owner.global_id),
+        limit=limit,
+        ts_lt=ts_lt,
+        id_lt=id_lt,
+    )
     has_more = len(fetched) > limit
     items = fetched[:limit]
 

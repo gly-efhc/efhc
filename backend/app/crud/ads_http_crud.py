@@ -1,4 +1,8 @@
-"""Data access for the advertising HTTP use cases; no reward or commit policy."""
+(
+    'Data access for the advertising HTTP use cases; no reward or '
+    'commit policy.'
+)
+
 from __future__ import annotations
 
 from datetime import datetime
@@ -10,17 +14,26 @@ from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 
-async def read_user_language_metadata(db: AsyncSession, *, global_id: int) -> Any:
+async def read_user_language_metadata(
+    db: AsyncSession, *, global_id: int
+) -> Any:
     row = (
         await db.execute(
-            text("SELECT meta FROM efhc_core.users WHERE global_id=:gid LIMIT 1"),
+            text(
+                
+                    'SELECT meta FROM efhc_core.users WHERE '
+                    'global_id=:gid LIMIT 1'
+                
+            ),
             {"gid": global_id},
         )
     ).scalar_one_or_none()
     return row
 
 
-async def find_recent_adsgram_session(db: AsyncSession, *, global_id: int, cutoff: datetime) -> AdSession | None:
+async def find_recent_adsgram_session(
+    db: AsyncSession, *, global_id: int, cutoff: datetime
+) -> AdSession | None:
     session = (
         await db.execute(
             select(AdSession)
@@ -36,20 +49,26 @@ async def find_recent_adsgram_session(db: AsyncSession, *, global_id: int, cutof
     return session
 
 
-async def find_adsgram_reward_signal(db: AsyncSession, *, provider_event_id: str) -> Any:
+async def find_adsgram_reward_signal(
+    db: AsyncSession, *, provider_event_id: str
+) -> Any:
     existing = (
         await db.execute(
-            select(AdEvent.id).where(
+            select(AdEvent.id)
+            .where(
                 AdEvent.provider == "adsgram",
                 AdEvent.provider_event_id == provider_event_id,
                 AdEvent.event_type == "postback_received",
-            ).limit(1)
+            )
+            .limit(1)
         )
     ).scalar_one_or_none()
     return existing
 
 
-def add_adsgram_reward_signal(db: AsyncSession, *, session: AdSession, provider_event_id: str) -> None:
+def add_adsgram_reward_signal(
+    db: AsyncSession, *, session: AdSession, provider_event_id: str
+) -> None:
     db.add(
         AdEvent(
             session_id=session.session_id,
@@ -57,13 +76,20 @@ def add_adsgram_reward_signal(db: AsyncSession, *, session: AdSession, provider_
             task_code=session.task_code,
             event_type="postback_received",
             provider_event_id=provider_event_id,
-            metadata_json={"source": "reward_url", "reward_authority": False},
+            metadata_json={
+                "source": "reward_url",
+                "reward_authority": False,
+            },
         )
     )
 
 
-async def find_ad_task(db: AsyncSession, *, task_code: str) -> Task | None:
+async def find_ad_task(
+    db: AsyncSession, *, task_code: str
+) -> Task | None:
     task = (
-        await db.execute(select(Task).where(Task.code == task_code).limit(1))
+        await db.execute(
+            select(Task).where(Task.code == task_code).limit(1)
+        )
     ).scalar_one_or_none()
     return task

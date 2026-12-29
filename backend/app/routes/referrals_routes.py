@@ -74,7 +74,9 @@ def _item_payload(item: Any) -> dict[str, Any]:
         "username": item.username,
         "joined_at": item.joined_at.astimezone(UTC).isoformat(),
         "is_active": bool(item.is_active),
-        "total_generated_kwh": format(d8(item.total_generated_kwh), "f"),
+        "total_generated_kwh": format(
+            d8(item.total_generated_kwh), "f"
+        ),
         "panels_count": int(item.panels_count),
         "invited_at": item.invited_at.astimezone(UTC).isoformat(),
         "activated_at": (
@@ -99,7 +101,9 @@ async def _stats_response(
     payload = {
         "owner_global_id": f"{int(owner.global_id):010d}",
         "bonus_balance": format(d8(stats.bonus_balance), "f"),
-        "referrals_bonus_total": format(d8(stats.referrals_bonus_total), "f"),
+        "referrals_bonus_total": format(
+            d8(stats.referrals_bonus_total), "f"
+        ),
         "total_referrals": int(stats.total_referrals),
         "active_referrals": int(stats.active_referrals),
         "inactive_referrals": int(stats.inactive_referrals),
@@ -109,22 +113,36 @@ async def _stats_response(
         "next_level_min": stats.next_level_min,
         "refs_to_next": int(stats.refs_to_next),
         "progress": float(stats.progress),
-        "unit_bonus_per_active": format(d8(stats.unit_bonus_per_active), "f"),
+        "unit_bonus_per_active": format(
+            d8(stats.unit_bonus_per_active), "f"
+        ),
         "max_active_for_unit_bonus": int(
             stats.max_active_for_unit_bonus
         ),
         "bonus_asset": stats.bonus_asset,
-        "full_cycle_direct_bonus": format(d8(stats.full_cycle_direct_bonus), "f"),
-        "full_cycle_level_bonus": format(d8(stats.full_cycle_level_bonus), "f"),
-        "full_cycle_total_bonus": format(d8(stats.full_cycle_total_bonus), "f"),
+        "full_cycle_direct_bonus": format(
+            d8(stats.full_cycle_direct_bonus), "f"
+        ),
+        "full_cycle_level_bonus": format(
+            d8(stats.full_cycle_level_bonus), "f"
+        ),
+        "full_cycle_total_bonus": format(
+            d8(stats.full_cycle_total_bonus), "f"
+        ),
         "level_steps": [
             {
                 "level": int(step.level),
                 "required_active": int(step.required_active),
                 "level_bonus": format(d8(step.level_bonus), "f"),
-                "direct_bonus_total": format(d8(step.direct_bonus_total), "f"),
-                "cumulative_level_bonus": format(d8(step.cumulative_level_bonus), "f"),
-                "cumulative_total_reward": format(d8(step.cumulative_total_reward), "f"),
+                "direct_bonus_total": format(
+                    d8(step.direct_bonus_total), "f"
+                ),
+                "cumulative_level_bonus": format(
+                    d8(step.cumulative_level_bonus), "f"
+                ),
+                "cumulative_total_reward": format(
+                    d8(step.cumulative_total_reward), "f"
+                ),
             }
             for step in stats.level_steps
         ],
@@ -133,8 +151,10 @@ async def _stats_response(
     }
     result = ReferralsStatsOut.model_validate(payload)
     # The stats read lazily creates a referral code inside a savepoint.
-    # This route owns the root transaction: persist the code before returning
-    # a link (including a conditional 304), otherwise session close rolls it back.
+    # This route owns the root transaction: persist the code before
+    # returning
+    # a link (including a conditional 304), otherwise session close
+    # rolls it back.
     await db.commit()
     etag = _build_etag(payload)
     if _etag_matches(if_none_match, etag):
@@ -301,10 +321,11 @@ async def get_my_referrals_inactive(
     )
 
 
-
 class ReferralEntryIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    referral_start_param: StrictStr | None = Field(default=None, max_length=128)
+    referral_start_param: StrictStr | None = Field(
+        default=None, max_length=128
+    )
 
 
 @router.post("/entry", status_code=status.HTTP_204_NO_CONTENT)
@@ -313,12 +334,17 @@ async def consume_verified_referral_entry(
     context: Annotated[AuthContext, Depends(require_auth_context)],
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> Response:
-    # Never accept an invitee identifier from the request or a demo identity.
-    if context.provider is AuthProvider.MOCK or context.session_id is None:
+    # Never accept an invitee identifier from the request or a demo
+    # identity.
+    if (
+        context.provider is AuthProvider.MOCK
+        or context.session_id is None
+    ):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN)
     async with db.begin():
         await bind_existing_referral_in_transaction(
-            db, verified_owner=context.global_id,
+            db,
+            verified_owner=context.global_id,
             start_param=body.referral_start_param,
         )
     return Response(

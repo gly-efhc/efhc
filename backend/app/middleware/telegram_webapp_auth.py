@@ -80,7 +80,8 @@ class TelegramWebAppAuthMiddleware(BaseHTTPMiddleware):
                     request.state.tg_id = tg_id
                     request.state.tg_user = parsed.get("user")
             except Exception as e:
-                # Не «роняем» приложение: verified provider-boundary dependency
+                # Не «роняем» приложение: verified provider-boundary
+                # dependency
                 # даст 401 там, где нужно.
                 logger.warning(
                     "Telegram initData validation failed: %s",

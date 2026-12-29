@@ -18,6 +18,7 @@ from typing import Annotated, Any
 
 from app.core.logging_core import get_logger
 from app.deps import get_db, require_admin, require_admin_write
+from app.identity.shopfront_session import trusted_shop_url
 from app.schemas.hub_admin_schemas import (
     HubLinkAdminCreateIn,
     HubLinkAdminOut,
@@ -44,6 +45,7 @@ from app.services.admin.admin_hub_write_service import (
     admin_support_link_update_operation,
     admin_support_links_reorder_operation,
 )
+from app.services.hub_reserved_links import RESERVED_HUB_LINKS
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -59,7 +61,21 @@ async def admin_hub_links_list(
     _auth: Annotated[Any, Depends(require_admin)],
 ) -> list[HubLinkAdminOut]:
     rows = await admin_list_hub_links(db, active_only=active_only)
-    return [HubLinkAdminOut.model_validate(row) for row in rows]
+    # Keep the persisted backend handoff transport intact. Only this
+    # Admin
+    # read projection exposes the configured public Shop destination.
+    return [
+        HubLinkAdminOut.model_validate(
+            {
+                **row,
+                "title": RESERVED_HUB_LINKS["efhc_buy"][0],
+                "canonical_url": trusted_shop_url() or None,
+            }
+            if row["code"] == "efhc_buy"
+            else row
+        )
+        for row in rows
+    ]
 
 
 @router.post("/links", response_model=HubLinkAdminOut)
@@ -69,9 +85,13 @@ async def admin_hub_link_create(
     _auth: Annotated[Any, Depends(require_admin_write)],
 ) -> HubLinkAdminOut:
     try:
-        return await admin_hub_link_create_operation(db, payload=payload)
+        return await admin_hub_link_create_operation(
+            db, payload=payload
+        )
     except AdminHubWriteError as exc:
-        raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
+        raise HTTPException(
+            status_code=exc.status_code, detail=exc.detail
+        ) from exc
 
 
 @router.put("/links/{link_id}", response_model=HubLinkAdminOut)
@@ -82,9 +102,13 @@ async def admin_hub_link_update(
     _auth: Annotated[Any, Depends(require_admin_write)],
 ) -> HubLinkAdminOut:
     try:
-        return await admin_hub_link_update_operation(db, link_id=link_id, payload=payload)
+        return await admin_hub_link_update_operation(
+            db, link_id=link_id, payload=payload
+        )
     except AdminHubWriteError as exc:
-        raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
+        raise HTTPException(
+            status_code=exc.status_code, detail=exc.detail
+        ) from exc
 
 
 @router.post(
@@ -98,9 +122,13 @@ async def admin_hub_link_toggle(
     _auth: Annotated[Any, Depends(require_admin_write)],
 ) -> HubLinkAdminOut:
     try:
-        return await admin_hub_link_toggle_operation(db, link_id=link_id, payload=payload)
+        return await admin_hub_link_toggle_operation(
+            db, link_id=link_id, payload=payload
+        )
     except AdminHubWriteError as exc:
-        raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
+        raise HTTPException(
+            status_code=exc.status_code, detail=exc.detail
+        ) from exc
 
 
 @router.post("/links/reorder", response_model=list[HubLinkAdminOut])
@@ -110,9 +138,13 @@ async def admin_hub_links_reorder(
     _auth: Annotated[Any, Depends(require_admin_write)],
 ) -> list[HubLinkAdminOut]:
     try:
-        return await admin_hub_links_reorder_operation(db, payload=payload)
+        return await admin_hub_links_reorder_operation(
+            db, payload=payload
+        )
     except AdminHubWriteError as exc:
-        raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
+        raise HTTPException(
+            status_code=exc.status_code, detail=exc.detail
+        ) from exc
 
 
 @router.get("/support-links", response_model=list[HubLinkAdminOut])
@@ -133,9 +165,13 @@ async def admin_support_link_create(
     _auth: Annotated[Any, Depends(require_admin_write)],
 ) -> HubLinkAdminOut:
     try:
-        return await admin_support_link_create_operation(db, payload=payload)
+        return await admin_support_link_create_operation(
+            db, payload=payload
+        )
     except AdminHubWriteError as exc:
-        raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
+        raise HTTPException(
+            status_code=exc.status_code, detail=exc.detail
+        ) from exc
 
 
 @router.put(
@@ -149,9 +185,13 @@ async def admin_support_link_update(
     _auth: Annotated[Any, Depends(require_admin_write)],
 ) -> HubLinkAdminOut:
     try:
-        return await admin_support_link_update_operation(db, link_id=link_id, payload=payload)
+        return await admin_support_link_update_operation(
+            db, link_id=link_id, payload=payload
+        )
     except AdminHubWriteError as exc:
-        raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
+        raise HTTPException(
+            status_code=exc.status_code, detail=exc.detail
+        ) from exc
 
 
 @router.post(
@@ -165,9 +205,13 @@ async def admin_support_link_toggle(
     _auth: Annotated[Any, Depends(require_admin_write)],
 ) -> HubLinkAdminOut:
     try:
-        return await admin_support_link_toggle_operation(db, link_id=link_id, payload=payload)
+        return await admin_support_link_toggle_operation(
+            db, link_id=link_id, payload=payload
+        )
     except AdminHubWriteError as exc:
-        raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
+        raise HTTPException(
+            status_code=exc.status_code, detail=exc.detail
+        ) from exc
 
 
 @router.post(
@@ -179,9 +223,13 @@ async def admin_support_links_reorder(
     _auth: Annotated[Any, Depends(require_admin_write)],
 ) -> list[HubLinkAdminOut]:
     try:
-        return await admin_support_links_reorder_operation(db, payload=payload)
+        return await admin_support_links_reorder_operation(
+            db, payload=payload
+        )
     except AdminHubWriteError as exc:
-        raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
+        raise HTTPException(
+            status_code=exc.status_code, detail=exc.detail
+        ) from exc
 
 
 @router.delete("/links/{link_id}", status_code=204)
@@ -193,4 +241,6 @@ async def admin_hub_link_delete(
     try:
         await admin_hub_link_delete_operation(db, link_id=link_id)
     except AdminHubWriteError as exc:
-        raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
+        raise HTTPException(
+            status_code=exc.status_code, detail=exc.detail
+        ) from exc

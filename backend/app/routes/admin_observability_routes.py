@@ -1,6 +1,7 @@
 # backend/app/routes/admin_observability_routes.py
 # =====================================================================
-# Контракты observability для реальных административных дашбордов EFHC Bot.
+# Контракты observability для реальных административных дашбордов EFHC
+# Bot.
 #
 # Канон:
 # - только административные read-only GET endpoints;
@@ -32,6 +33,7 @@ router = APIRouter(
     tags=["admin:observability"],
 )
 
+
 @router.get(
     "/summary",
     response_model=AdminObservabilitySummaryOut,
@@ -50,14 +52,16 @@ async def admin_observability_summary(
     summary="Read-only real time-series for dashboard panels",
 )
 async def admin_observability_timeseries(
-    metric: Annotated[MetricName, Query()] = 'efhc_transfer_count',
-    bucket: Annotated[Bucket, Query()] = 'hour',
+    metric: Annotated[MetricName, Query()] = "efhc_transfer_count",
+    bucket: Annotated[Bucket, Query()] = "hour",
     range_hours: Annotated[int, Query(ge=1, le=720)] = 24,
     *,
     db: Annotated[AsyncSession, Depends(get_db)],
     _auth: Annotated[AuthContext, Depends(require_admin)],
 ) -> AdminObservabilityTimeseriesOut:
-    return await service.read_timeseries(db, metric=metric, bucket=bucket, range_hours=range_hours)
+    return await service.read_timeseries(
+        db, metric=metric, bucket=bucket, range_hours=range_hours
+    )
 
 
 @router.get(
@@ -66,7 +70,7 @@ async def admin_observability_timeseries(
     summary="Отключённый дублирующий поток observability events",
 )
 async def admin_observability_events(
-    _limit: Annotated[int, Query(ge=1, le=100, alias='limit')] = 40,
+    _limit: Annotated[int, Query(ge=1, le=100, alias="limit")] = 40,
     *,
     _auth: Annotated[AuthContext, Depends(require_admin)],
 ) -> AdminObservabilityEventsOut:
@@ -77,7 +81,8 @@ async def admin_observability_events(
     # создавало две конкурирующие ленты одного источника истины. Маршрут
     # сохраняется как compatibility boundary, чтобы внешние consumers
     # получили явный ответ об отключении вместо скрытого удаления API.
-    # Возвращать чтение БД сюда запрещено без нового решения пользователя.
+    # Возвращать чтение БД сюда запрещено без нового решения
+    # пользователя.
     return AdminObservabilityEventsOut()
 
 

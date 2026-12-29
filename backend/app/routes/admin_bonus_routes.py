@@ -1,8 +1,11 @@
-"""Admin API раздела «Бонусы и начисления».
-
-Раздел только читает активные журналы бонусов. Ручное начисление выполняется
-через единый денежный маршрут ``POST /admin/transfer`` и не дублируется здесь.
-"""
+(
+    'Admin API раздела «Бонусы и начисления».\n'
+    '\n'
+    'Раздел только читает активные журналы бонусов. Ручное начисление '
+    'выполняется\n'
+    'через единый денежный маршрут ``POST /admin/transfer`` и не '
+    'дублируется здесь.\n'
+)
 
 from __future__ import annotations
 
@@ -23,7 +26,7 @@ router = APIRouter(prefix="/admin/bonuses", tags=["admin:bonuses"])
 
 @router.get("", response_model=AdminBonusActivity)
 async def admin_bonus_activity(
-    source: Annotated[str, Query(max_length=32)] = 'all',
+    source: Annotated[str, Query(max_length=32)] = "all",
     global_id: Annotated[ApiExternalGlobalId | None, Query()] = None,
     date_from: Annotated[datetime | None, Query()] = None,
     date_to: Annotated[datetime | None, Query()] = None,
@@ -34,13 +37,18 @@ async def admin_bonus_activity(
     _auth: Annotated[Any, Depends(require_admin)],
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> AdminBonusActivity:
-    """Показать реальные бонусы из заданий, рефералов и ручных начислений."""
+    (
+        'Показать реальные бонусы из заданий, рефералов и ручных '
+        'начислений.'
+    )
 
     try:
         return await AdminBonusesService.list_activity(
             db,
             source=source,
-            global_id=(int(global_id) if global_id is not None else None),
+            global_id=(
+                int(global_id) if global_id is not None else None
+            ),
             date_from=date_from,
             date_to=date_to,
             limit=limit,

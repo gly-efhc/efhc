@@ -29,7 +29,11 @@ async def read_active_shop_intent(db: AsyncSession, *, global_id: int):
                             " WHERE pi.global_id = :global_id",
                             "   AND pi.purpose = 'shop_external'",
                             "   AND pi.status = 'PENDING'",
-                            f"   AND pi.created_at + {CONFIRMATION_INTERVAL_SQL} > NOW()",
+                            (
+                                '   AND pi.created_at + '
+                                f"""{CONFIRMATION_INTERVAL_SQL}"""
+                                ' > NOW()'
+                            ),
                             " ORDER BY pi.created_at DESC, pi.id DESC",
                             " LIMIT 1",
                         ]

@@ -54,8 +54,8 @@ async def test_task_policy_enforces_rewarded_daily_upper_bound(
     assert policy.reward_snapshot_efhcb == Decimal("2.50000000")
     assert policy.task_code == task.code
     assert policy.fallback_enabled is False
-    if policy.primary_provider:
-        assert ad_manager._candidate_codes([SimpleNamespace(code="adsgram"), SimpleNamespace(code="monetag")], policy, test_mode=False) == ["adsgram"]
+    candidates = ad_manager._candidate_codes([SimpleNamespace(code="adsgram"), SimpleNamespace(code="monetag")], policy, test_mode=False)
+    assert candidates == (["adsgram"] if policy.primary_provider else [])
 
     counter = SimpleNamespace(successful_views=expected - 1, attempts=0)
     lock = AsyncMock(return_value=counter)
@@ -152,3 +152,16 @@ async def test_adsgram_genesis_test_standard_completion_is_owner_scoped_and_cred
         idempotency_key="ads-session:" + session_id,
     )
     assert counter.successful_views == counter.rewards == 1
+
+
+async def test_unassigned_production_ad_never_selects_another_provider(monkeypatch: pytest.MonkeyPatch) -> None:
+    db = SimpleNamespace()
+    monkeypatch.setattr(ad_manager, "_rate_limit_session_creation", AsyncMock())
+    monkeypatch.setattr(ad_manager, "_load_task_policy", AsyncMock(return_value=SimpleNamespace(primary_provider=None)))
+    attempts = AsyncMock()
+    monkeypatch.setattr(ad_manager, "_record_attempt_and_check_limit", attempts)
+    with pytest.raises(ad_manager.AdManagerError) as rejected:
+        await ad_manager.create_session(db, global_id="0000002001", task_code="fixture",
+                                        context=SimpleNamespace(), test_mode=False)
+    assert rejected.value.code == "NOT_CONFIGURED"
+    attempts.assert_not_awaited()

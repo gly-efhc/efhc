@@ -30,6 +30,22 @@ const FIXED_HUB_TITLES: Record<string, string> = {
   efhc_ceo: "CEO EFHC", efhc_admin: "Админ",
 };
 const isFixedHub = (item: AdminHubLink) => Object.prototype.hasOwnProperty.call(FIXED_HUB_TITLES, item.code);
+const isShopHub = (item: AdminHubLink) => item.code === "efhc_buy";
+const hubDisplayTitle = (item: AdminHubLink) => isFixedHub(item) ? FIXED_HUB_TITLES[item.code] : item.title;
+function hubDisplayUrl(item: AdminHubLink): string {
+  if (!isShopHub(item)) return item.url;
+  // Deployment configuration is the source of truth, never the internal
+  // handoff endpoint or a credential-bearing URL from old display data.
+  const value = item.canonical_url;
+  if (!value) return "";
+  try {
+    const parsed = new URL(value);
+    const local = parsed.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(parsed.hostname);
+    if ((parsed.protocol === "https:" || local) && !parsed.username && !parsed.password &&
+        !parsed.search && !parsed.hash && parsed.pathname.endsWith("/shop/")) return value;
+  } catch { /* A malformed or unavailable projection must not reveal the handoff. */ }
+  return "";
+}
 const fixedHubOrder = (item: AdminHubLink) => ["efhc_buy", "vip_getgems", "efhc_ceo", "efhc_admin"].indexOf(item.code);
 
 
@@ -112,14 +128,15 @@ export default function AdminHubPage() {
     setError(null);
     setRemovePending(null);
     setSelectedId(item.id);
-    setForm({ title: isFixedHub(item) ? FIXED_HUB_TITLES[item.code] : item.title, url: item.url });
+    setForm({ title: hubDisplayTitle(item), url: hubDisplayUrl(item) });
     setMode("edit");
   }
 
-  const formReady = Boolean(form.title.trim() && isAllowedHubUrl(form.url));
+  const selectedShop = Boolean(mode === "edit" && selected && isShopHub(selected));
+  const formReady = Boolean(!selectedShop && form.title.trim() && isAllowedHubUrl(form.url));
 
   async function submit() {
-    if (!formReady) return;
+    if (!formReady || selectedShop) return;
     setBusy(true);
     setError(null);
     try {
@@ -252,11 +269,11 @@ export default function AdminHubPage() {
                   className="efhc-admin-hub-row-main-v252"
                   onClick={() => openEdit(item)}
                   disabled={busy}
-                  aria-label={`Редактировать ${item.title}`}
+                  aria-label={`Редактировать ${hubDisplayTitle(item)}`}
                 >
                   <span className="efhc-admin-hub-row-copy-v252" data-admin-hub-link-copy="true">
-                    <strong>{isFixedHub(item) ? FIXED_HUB_TITLES[item.code] : item.title}{!item.is_active ? " (скрыта)" : ""}</strong>
-                    <small>{item.url}</small>
+                    <strong>{hubDisplayTitle(item)}{!item.is_active ? " (скрыта)" : ""}</strong>
+                    <small>{hubDisplayUrl(item) || "Адрес не настроен"}</small>
                   </span>
                   <span aria-hidden="true" className="efhc-admin-hub-row-chevron-v252">›</span>
                 </button>
@@ -266,7 +283,7 @@ export default function AdminHubPage() {
                     value={index + 1}
                     onChange={(event) => { void moveToPosition(item, Number(event.target.value)); }}
                     disabled={busy || isFixedHub(item) || activeItems.length < 5}
-                    aria-label={`Позиция ссылки ${item.title}`}
+                    aria-label={`Позиция ссылки ${hubDisplayTitle(item)}`}
                   >
                     {activeItems.map((_, optionIndex) => (
                       <option key={optionIndex + 1} value={optionIndex + 1} disabled={!isFixedHub(item) && optionIndex < 4}>
@@ -293,7 +310,7 @@ export default function AdminHubPage() {
         open={mode !== null}
         onClose={() => { if (!busy) { setRemovePending(null); setMode(null); } }}
         closeDisabled={busy}
-        title={removePending ? "Удалить ссылку" : mode === "create" ? "Добавить ссылку" : selected ? `Редактор: ${selected.title}` : "Редактор ссылки"}
+        title={removePending ? "Удалить ссылку" : mode === "create" ? "Добавить ссылку" : selected ? `Редактор: ${hubDisplayTitle(selected)}` : "Редактор ссылки"}
       >
         <div className="grid gap-3" data-admin-hub-editor-modal="v252">
           {removePending ? <AdminConfirmContent description={<>Удалить «{removePending.title}» из HUB?{error ? <p role="alert" data-admin-feedback="error" className="mt-2">{error}</p> : null}</>} confirmLabel="Удалить" busy={busy} onCancel={() => setRemovePending(null)} onConfirm={async () => { await remove(removePending); }} /> : <>
@@ -304,12 +321,12 @@ export default function AdminHubPage() {
           </label>
           <label className="grid gap-1">
             <span className="text-xs text-[color:var(--tg-hint)]">Ссылка</span>
-            <input className="efhc-input" value={form.url} onChange={(event) => setForm((prev) => ({ ...prev, url: event.target.value }))} placeholder="https://… или /раздел" />
+            <input className="efhc-input" readOnly={selectedShop} value={form.url} onChange={(event) => { if (!selectedShop) setForm((prev) => ({ ...prev, url: event.target.value })); }} placeholder={selectedShop ? "Адрес не настроен" : "https://… или /раздел"} />
           </label>
           <div className="flex flex-wrap gap-2">
-            <Button onClick={() => { void submit(); }} disabled={!formReady || busy}>
+            {!selectedShop ? <Button onClick={() => { void submit(); }} disabled={!formReady || busy}>
               {mode === "create" ? "Добавить" : "Сохранить"}
-            </Button>
+            </Button> : null}
             {mode === "edit" && selected && !isFixedHub(selected) ? (
               <Button variant="secondary" onClick={() => { setError(null); setRemovePending(selected); }} disabled={busy}>Удалить</Button>
             ) : null}

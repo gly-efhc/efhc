@@ -30,15 +30,24 @@ async def _release_expired_claim(claim: ExportClaim) -> None:
     from app.services.journal_export_quota import (
         transition_export_claim,
     )
+
     try:
         await transition_export_claim(claim, "pending", "rejected")
     except Exception:
-        logging.getLogger(__name__).warning("Journal export cleanup deferred to recovery")
+        logging.getLogger(__name__).warning(
+            "Journal export cleanup deferred to recovery"
+        )
 
 
 class ProfileExportDownloadStore:
-    def __init__(self, *, ttl: float = 120, max_entries: int = 32,
-                 max_bytes: int = 256 * 1024 * 1024, max_requests: int = 3) -> None:
+    def __init__(
+        self,
+        *,
+        ttl: float = 120,
+        max_entries: int = 32,
+        max_bytes: int = 256 * 1024 * 1024,
+        max_requests: int = 3,
+    ) -> None:
         if max_requests < 1:
             raise ValueError("PROFILE_EXPORT_DOWNLOAD_REQUEST_LIMIT")
         self.max_requests = max_requests
@@ -49,7 +58,9 @@ class ProfileExportDownloadStore:
 
     @staticmethod
     def _key(ticket: str) -> str | None:
-        if not isinstance(ticket, str) or not re.fullmatch(r"[A-Za-z0-9_-]{43}", ticket):
+        if not isinstance(ticket, str) or not re.fullmatch(
+            r"[A-Za-z0-9_-]{43}", ticket
+        ):
             return None
         return hashlib.sha256(ticket.encode("ascii")).hexdigest()
 
@@ -62,11 +73,22 @@ class ProfileExportDownloadStore:
             if entry.claim is not None:
                 asyncio.create_task(_release_expired_claim(entry.claim))
 
-    def issue(self, path: Path, filename: str, media_type: str, *,
-              claim: ExportClaim | None = None) -> str:
+    def issue(
+        self,
+        path: Path,
+        filename: str,
+        media_type: str,
+        *,
+        claim: ExportClaim | None = None,
+    ) -> str:
         size = path.stat().st_size
-        if size <= 0 or len(self._entries) >= self.max_entries or (
-            sum(e.size for e in self._entries.values()) + size > self.max_bytes
+        if (
+            size <= 0
+            or len(self._entries) >= self.max_entries
+            or (
+                sum(e.size for e in self._entries.values()) + size
+                > self.max_bytes
+            )
         ):
             raise ValueError("PROFILE_EXPORT_DOWNLOAD_CAPACITY")
         ticket = secrets.token_urlsafe(32)
@@ -74,8 +96,14 @@ class ProfileExportDownloadStore:
         if key is None or key in self._entries:
             raise RuntimeError("PROFILE_EXPORT_DOWNLOAD_TOKEN")
         loop = asyncio.get_running_loop()
-        entry = ProfileExportGrant(path, filename, media_type, size, time.monotonic() + self.ttl,
-                                   claim=claim)
+        entry = ProfileExportGrant(
+            path,
+            filename,
+            media_type,
+            size,
+            time.monotonic() + self.ttl,
+            claim=claim,
+        )
         entry.timer = loop.call_later(self.ttl, self._discard, key)
         self._entries[key] = entry
         return ticket
@@ -98,8 +126,10 @@ class ProfileExportDownloadStore:
         entry = self.lookup(ticket)
         if entry is None:
             return None
-        # Native clients may fetch once to validate and again to save the file.
-        # All attempts refer to the same immutable export and original expiry.
+        # Native clients may fetch once to validate and again to save
+        # the file.
+        # All attempts refer to the same immutable export and original
+        # expiry.
         entry.requests += 1
         return entry
 

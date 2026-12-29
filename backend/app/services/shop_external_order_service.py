@@ -34,26 +34,44 @@ class ShopExternalError(Exception):
         self.detail = detail
 
 
-async def get_user_balances(db: AsyncSession, *, global_id: int) -> tuple[Decimal, Decimal] | None:
+async def get_user_balances(
+    db: AsyncSession, *, global_id: int
+) -> tuple[Decimal, Decimal] | None:
     rec = await read_balances(db, global_id=global_id)
     return (Decimal(rec[0]), Decimal(rec[1])) if rec else None
 
 
-async def create_external_order(db: AsyncSession, *, owner_global_id: str, payload: ShopOrderExternalIn, idempotency_key: str, svc: ShopContract) -> ShopOrderExternalOut:
-    owner_global_id_db = global_id_to_database(parse_global_id(owner_global_id))
-    wallets = await wallets_service.list_wallets(db, global_id=owner_global_id)
+async def create_external_order(
+    db: AsyncSession,
+    *,
+    owner_global_id: str,
+    payload: ShopOrderExternalIn,
+    idempotency_key: str,
+    svc: ShopContract,
+) -> ShopOrderExternalOut:
+    owner_global_id_db = global_id_to_database(
+        parse_global_id(owner_global_id)
+    )
+    wallets = await wallets_service.list_wallets(
+        db, global_id=owner_global_id
+    )
     primary_wallet = next(
         (
             wallet
             for wallet in wallets
-            if wallet.is_primary and wallet.is_active and wallet.proof_verified
+            if wallet.is_primary
+            and wallet.is_active
+            and wallet.proof_verified
         ),
         None,
     )
     if primary_wallet is None:
         raise ShopExternalError(
             status_code=409,
-            detail="Verified primary wallet is required before external Shop payment",
+            detail=(
+                'Verified primary wallet is required before external '
+                'Shop payment'
+            ),
         )
     payer_wallet_address = str(primary_wallet.wallet_address)
     # Канон: денежные POST — Idempotency-Key.
@@ -70,9 +88,14 @@ async def create_external_order(db: AsyncSession, *, owner_global_id: str, paylo
                 detail="IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_PAYLOAD",
             ) from exc
 
-        # Канон A+B: создаём PaymentIntent и возвращаем tx для TonConnect.
-        pay = getattr(out, "pay", None) or (out.get("pay") if isinstance(out, dict) else None)
-        order = getattr(out, "order", None) or (out.get("order") if isinstance(out, dict) else None)
+        # Канон A+B: создаём PaymentIntent и возвращаем tx для
+        # TonConnect.
+        pay = getattr(out, "pay", None) or (
+            out.get("pay") if isinstance(out, dict) else None
+        )
+        order = getattr(out, "order", None) or (
+            out.get("order") if isinstance(out, dict) else None
+        )
         if not pay or not order:
             raise ShopExternalError(
                 status_code=500,
@@ -80,7 +103,9 @@ async def create_external_order(db: AsyncSession, *, owner_global_id: str, paylo
             )
 
         asset = str(pay.get("method") or "TON").upper()
-        external_amount_atomic = str(pay.get("external_amount_atomic") or "").strip()
+        external_amount_atomic = str(
+            pay.get("external_amount_atomic") or ""
+        ).strip()
         external_decimals = int(pay.get("external_decimals") or 0)
         if not external_amount_atomic or external_decimals <= 0:
             raise ShopExternalError(
@@ -88,7 +113,9 @@ async def create_external_order(db: AsyncSession, *, owner_global_id: str, paylo
                 detail="External atomic payment snapshot is missing",
             )
         to_addr = str(pay.get("to_wallet") or "").strip()
-        order_type = str(order.get("type") or order.get("order_type") or "")
+        order_type = str(
+            order.get("type") or order.get("order_type") or ""
+        )
         efhc_amount_d8 = (
             str(order.get("quantity_efhc") or "0")
             if order_type == "EFHC"
@@ -105,14 +132,17 @@ async def create_external_order(db: AsyncSession, *, owner_global_id: str, paylo
                 efhc_amount_d8=efhc_amount_d8,
             )
         except ShopPreparationActiveError as exc:
-            raise ShopExternalError(status_code=409, detail=str(exc)) from exc
+            raise ShopExternalError(
+                status_code=409, detail=str(exc)
+            ) from exc
         except IdempotencyPayloadConflictError as exc:
             raise ShopExternalError(
                 status_code=409,
                 detail="IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_PAYLOAD",
             ) from exc
 
-        # Привязываем заказ к payload (для watcher match) без новых полей.
+        # Привязываем заказ к payload (для watcher match) без новых
+        # полей.
         try:
             order_id = int(order.get("id") or 0)
         except Exception:
@@ -123,14 +153,16 @@ async def create_external_order(db: AsyncSession, *, owner_global_id: str, paylo
                 detail="External order id is missing.",
             )
         try:
-            reservation = await bind_vip_number_reservation_in_transaction(
-                db,
-                item_code=str(payload.sku),
-                global_id=owner_global_id_db,
-                idempotency_key=client_nonce,
-                order_id=order_id,
-                intent_id=int(intent["intent_id"]),
-                expires_at=intent["confirmation_expires_at"],
+            reservation = (
+                await bind_vip_number_reservation_in_transaction(
+                    db,
+                    item_code=str(payload.sku),
+                    global_id=owner_global_id_db,
+                    idempotency_key=client_nonce,
+                    order_id=order_id,
+                    intent_id=int(intent["intent_id"]),
+                    expires_at=intent["confirmation_expires_at"],
+                )
             )
         except ValueError as exc:
             detail = str(exc)
@@ -140,18 +172,16 @@ async def create_external_order(db: AsyncSession, *, owner_global_id: str, paylo
                 "VIP_NUMBER_NOT_AVAILABLE",
             }
             raise ShopExternalError(
-                status_code=(
-                    409
-                    if conflict
-                    else 400
-                ),
+                status_code=(409 if conflict else 400),
                 detail=detail,
             ) from exc
         delivery_wallet_address = (
             payer_wallet_address if order_type == "NFT" else None
         )
 
-        await bind_order_intent_snapshot(db, params={
+        await bind_order_intent_snapshot(
+            db,
+            params={
                 "m": str(intent["payload"]),
                 "iid": int(intent["intent_id"]),
                 "global_id": owner_global_id,

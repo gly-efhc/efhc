@@ -4,13 +4,15 @@
 #
 # Назначение:
 # - поиск пользователей по global_id (prefix search) для админ-панели;
-# - read-only reverse lookup Global ID по связанному identity/provider identifier;
+# - read-only reverse lookup Global ID по связанному identity/provider
+# identifier;
 # - просмотр карточки пользователя;
 # - безопасные админ-действия (VIP/активность/сброс TON-кошелька).
 #
 # Канон:
 # - Global ID остаётся канонической идентичностью пользователя;
-# - provider identifiers разрешаются только через bounded read-only exact lookup;
+# - provider identifiers разрешаются только через bounded read-only
+# exact lookup;
 # - require_admin для всех ручек;
 # - Idempotency-Key для любых изменений;
 # - запись действия в admin_logs.
@@ -39,7 +41,6 @@ from app.schemas.profile_history_schemas import (
     ProfileHistoryItemOut,
     ProfileHistoryPageOut,
 )
-from app.services import panels_service
 from app.services.admin.admin_users_read_service import (
     get_user_detail,
     resolve_provider_ids,
@@ -87,7 +88,9 @@ def _iso(dt: Any) -> str | None:
     return str(dt)
 
 
-def _wire_history_item(item: ProfileHistoryRecord) -> ProfileHistoryItemOut:
+def _wire_history_item(
+    item: ProfileHistoryRecord,
+) -> ProfileHistoryItemOut:
     return ProfileHistoryItemOut(
         id=item.id,
         source=item.source,
@@ -115,7 +118,7 @@ def _require_idempotency(idem: str | None) -> str:
 
 @router.get("/search", response_model=list[UserItem])
 async def admin_users_search(
-    q: Annotated[str, Query(max_length=64)] = '',
+    q: Annotated[str, Query(max_length=64)] = "",
     limit: Annotated[int, Query(ge=1, le=100)] = 50,
     *,
     ctx: Annotated[Any, Depends(require_admin)],
@@ -134,12 +137,18 @@ async def admin_users_resolve_provider(
     ctx: Annotated[Any, Depends(require_admin)],
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> ProviderIdentityResolveOut:
-    """Разрешить Global ID/username/provider subject/TON wallet в Global ID.
-
-    Один exact-match запрос объединяет канонические identity sources.
-    Provider metadata не раскрывается. При конфликте разных владельцев
-    возвращается 409 вместо выбора произвольного пользователя.
-    """
+    (
+        'Разрешить Global ID/username/provider subject/TON wallet в '
+        'Global ID.\n'
+        '\n'
+        '    Один exact-match запрос объединяет канонические identity '
+        'sources.\n'
+        '    Provider metadata не раскрывается. При конфликте разных '
+        'владельцев\n'
+        '    возвращается 409 вместо выбора произвольного '
+        'пользователя.\n'
+        '    '
+    )
 
     subject = q.strip()
     if not subject:
@@ -152,11 +161,18 @@ async def admin_users_resolve_provider(
     global_id_value: int | None = None
     if len(subject) == 10 and subject.isascii() and subject.isdigit():
         try:
-            global_id_value = global_id_to_database(parse_global_id(subject))
+            global_id_value = global_id_to_database(
+                parse_global_id(subject)
+            )
         except (TypeError, ValueError):
             global_id_value = None
 
-    rows = await resolve_provider_ids(db, subject=subject, username=username, global_id_value=global_id_value)
+    rows = await resolve_provider_ids(
+        db,
+        subject=subject,
+        username=username,
+        global_id_value=global_id_value,
+    )
 
     if not rows:
         raise HTTPException(
@@ -177,7 +193,10 @@ async def admin_users_check_all_vip_nft(
     ctx: Annotated[Any, Depends(require_admin_write)],
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> VipNftBatchOut:
-    """Проверить VIP/NFT для всех пользователей с подключёнными кошельками."""
+    (
+        'Проверить VIP/NFT для всех пользователей с подключёнными '
+        'кошельками.'
+    )
 
     result = await check_all_vip_nft_now(
         db,
@@ -237,40 +256,6 @@ async def admin_users_history(
     )
 
 
-@router.post(
-    "/{global_id}/panels/activate",
-    status_code=status.HTTP_204_NO_CONTENT,
-)
-async def admin_users_activate_paid_panel(
-    global_id: ApiExternalGlobalId,
-    idempotency_key: Annotated[
-        str | None,
-        Header(alias='Idempotency-Key'),
-    ] = None,
-    *,
-    ctx: Annotated[Any, Depends(require_admin_write)],
-    db: Annotated[AsyncSession, Depends(get_db)],
-) -> None:
-    """Активировать одну панель по обычной платной логике пользователя."""
-
-    idem = _require_idempotency(idempotency_key)
-    try:
-        await panels_service.activate_panel(
-            db,
-            global_id=int(global_id),
-            qty=1,
-            idempotency_key=idem,
-            admin_actor_global_id=int(ctx.global_id),
-            admin_reason="Admin активация панели",
-        )
-    except panels_service.PanelPurchaseError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail=str(exc),
-        ) from exc
-    return None
-
-
 @router.post("/{global_id}/vip/check", response_model=VipNftCheckOut)
 async def admin_users_check_vip_nft(
     global_id: ApiExternalGlobalId,
@@ -293,18 +278,24 @@ async def admin_users_set_vip(
     payload: _PatchVipIn,
     idempotency_key: Annotated[
         str | None,
-        Header(alias='Idempotency-Key'),
+        Header(alias="Idempotency-Key"),
     ] = None,
     *,
     ctx: Annotated[Any, Depends(require_admin_write)],
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> UserDetail:
-    """Compatibility route: ручной VIP заменён фактической NFT-проверкой.
-
-    Заглушка ручного переключателя сохранена как API boundary, потому что
-    старые клиенты могут ещё обращаться к этому пути. Значение ``is_vip``
-    намеренно не записывается в БД: VIP определяется только владением NFT.
-    """
+    (
+        'Compatibility route: ручной VIP заменён фактической '
+        'NFT-проверкой.\n'
+        '\n'
+        '    Заглушка ручного переключателя сохранена как API '
+        'boundary, потому что\n'
+        '    старые клиенты могут ещё обращаться к этому пути. '
+        'Значение ``is_vip``\n'
+        '    намеренно не записывается в БД: VIP определяется только '
+        'владением NFT.\n'
+        '    '
+    )
 
     _require_idempotency(idempotency_key)
     _ = payload.is_vip
@@ -322,7 +313,7 @@ async def admin_users_set_active(
     payload: _PatchActiveIn,
     idempotency_key: Annotated[
         str | None,
-        Header(alias='Idempotency-Key'),
+        Header(alias="Idempotency-Key"),
     ] = None,
     *,
     ctx: Annotated[Any, Depends(require_admin_write)],
@@ -332,9 +323,17 @@ async def admin_users_set_active(
     is_active = bool(payload.is_active)
 
     try:
-        return await set_user_active(db, global_id=global_id, is_active=is_active, actor_global_id=int(ctx.global_id), idem=idem)
+        return await set_user_active(
+            db,
+            global_id=global_id,
+            is_active=is_active,
+            actor_global_id=int(ctx.global_id),
+            idem=idem,
+        )
     except AdminUserNotFound as exc:
-        raise HTTPException(status_code=404, detail="user not found") from exc
+        raise HTTPException(
+            status_code=404, detail="user not found"
+        ) from exc
 
 
 @router.post("/{global_id}/wallet/reset", status_code=204)
@@ -342,7 +341,7 @@ async def admin_users_reset_wallet(
     global_id: ApiExternalGlobalId,
     idempotency_key: Annotated[
         str | None,
-        Header(alias='Idempotency-Key'),
+        Header(alias="Idempotency-Key"),
     ] = None,
     *,
     ctx: Annotated[Any, Depends(require_admin_write)],
@@ -351,7 +350,14 @@ async def admin_users_reset_wallet(
     idem = _require_idempotency(idempotency_key)
 
     try:
-        await reset_user_wallet(db, global_id=global_id, actor_global_id=int(ctx.global_id), idem=idem)
+        await reset_user_wallet(
+            db,
+            global_id=global_id,
+            actor_global_id=int(ctx.global_id),
+            idem=idem,
+        )
     except AdminUserNotFound as exc:
-        raise HTTPException(status_code=404, detail="user not found") from exc
+        raise HTTPException(
+            status_code=404, detail="user not found"
+        ) from exc
     return None

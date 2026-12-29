@@ -1,8 +1,9 @@
-"""Общий контракт provider-adapter рекламного mediation EFHC.
-
-Provider-specific код живёт только в ``app.integrations.ads``. AdManager знает
-контракт адаптера, но не SDK/API конкретной рекламной сети.
-"""
+(
+    'Общий контракт provider-adapter рекламного mediation EFHC.\n\n'
+    'Provider-specific код живёт только в ``app.integrations.ads``. '
+    'AdManager знает\nконтракт адаптера, но не SDK/API конкретной '
+    'рекламной сети.\n'
+)
 
 from __future__ import annotations
 

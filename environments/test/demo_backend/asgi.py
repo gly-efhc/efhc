@@ -12,9 +12,12 @@ import re
 import secrets
 import sys
 from contextlib import asynccontextmanager, nullcontext
-from pathlib import Path
 
-from demo_backend.config import DemoConfig, backend_root, prepare_backend_environment
+from demo_backend.config import (
+    DemoConfig,
+    backend_root,
+    prepare_backend_environment,
+)
 from demo_backend.session_store import DemoSessionStore
 
 CONFIG = DemoConfig.from_env()
@@ -25,25 +28,49 @@ if not (_backend_path / "app" / "main.py").is_file():
 if str(_backend_path) not in sys.path:
     sys.path.insert(0, str(_backend_path))
 
-from app.main import app  # noqa: E402
 from app.core.config_core import get_settings  # noqa: E402
 from app.core.database_core import db_session  # noqa: E402
-from demo_backend.auth_adapter import install_demo_auth, authenticate_native_session  # noqa: E402
-from demo_backend.schema import inspect_schema, check_user, assert_completed_genesis  # noqa: E402
-from demo_backend.account_guards import is_safe_synthetic_account  # noqa: E402
-from demo_backend.preview_access import install_preview_admin, test_admin_lease_active, native_test_admin_id  # noqa: E402
-from demo_backend.env_admin import authorized_test_admin, install_admin_role_compatibility  # noqa: E402
-from demo_backend.visual_admin_read import visual_admin_report_allowed  # noqa: E402
-from demo_backend.routes import DemoRoutes  # noqa: E402
-from demo_backend.scheduler import periodic_maintenance  # noqa: E402
-from demo_backend.tonconnect import (install_test_tonconnect_binding, genesis_guest_wallet_route)  # noqa: E402
-from app.routes.auth_telegram_routes import get_telegram_auth_session_service  # noqa: E402
-from demo_backend.telegram_owner_binding import get_demo_telegram_owner_binding_service  # noqa: E402
+from app.identity.auth_errors import (  # noqa: E402
+    AuthSessionNotActive,
+    InvalidAuthRuntimeInput,
+)
+from app.main import app  # noqa: E402
+from app.routes.auth_telegram_routes import (  # noqa: E402
+    get_telegram_auth_session_service,
+)
 from fastapi import Request  # noqa: E402
-from app.identity.auth_errors import AuthSessionNotActive, InvalidAuthRuntimeInput  # noqa: E402
 from fastapi.middleware.cors import CORSMiddleware  # noqa: E402
 from fastapi.responses import JSONResponse  # noqa: E402
-from sqlalchemy import text  # noqa: E402
+
+from demo_backend.account_guards import is_safe_synthetic_account  # noqa: E402
+from demo_backend.auth_adapter import (  # noqa: E402
+    authenticate_native_session,
+    install_demo_auth,
+)
+from demo_backend.env_admin import (  # noqa: E402
+    authorized_test_admin,
+    install_admin_role_compatibility,
+)
+from demo_backend.preview_access import (  # noqa: E402
+    install_preview_admin,
+    native_test_admin_id,
+    test_admin_lease_active,
+)
+from demo_backend.routes import DemoRoutes  # noqa: E402
+from demo_backend.scheduler import periodic_maintenance  # noqa: E402
+from demo_backend.schema import (  # noqa: E402
+    assert_completed_genesis,
+    check_user,
+    inspect_schema,
+)
+from demo_backend.telegram_owner_binding import (  # noqa: E402
+    get_demo_telegram_owner_binding_service,
+)
+from demo_backend.tonconnect import (  # noqa: E402
+    genesis_guest_wallet_route,
+    install_test_tonconnect_binding,
+)
+from demo_backend.visual_admin_read import visual_admin_report_allowed  # noqa: E402
 
 log = logging.getLogger("efhc.demo_backend")
 SESSIONS = DemoSessionStore()
@@ -133,6 +160,8 @@ async def demo_isolation(request: Request, call_next):
         ("GET", "/api/tasks/visit/open"),
         ("POST", "/api/tasks/visit/redirect"),
     }
+    # This exact server-to-server route verifies the configured partner signature.
+    partner_callback = method == "POST" and path == "/api/tasks/partner/callback"
     if origin and origin not in CONFIG.cors_origins and not (
         prepared_export_download and origin == "https://web.telegram.org"
     ) and not website_visit_handoff:
@@ -144,7 +173,10 @@ async def demo_isolation(request: Request, call_next):
     # Only the exact independently verified Shop capability may authorize
     # these Shop routes in an external browser without an unrelated native
     # bearer. Each route revalidates the live native source session and owner.
-    from app.identity.shopfront_session import shop_scope_gateway_allowed
+    from app.identity.shopfront_session import (
+        shop_scope_gateway_allowed,
+    )
+
     if shop_scope_gateway_allowed(
         method, path, str(request.headers.get("X-EFHC-Handoff") or "").strip(), origin,
     ):
@@ -163,7 +195,7 @@ async def demo_isolation(request: Request, call_next):
         supplied = request.headers.get("X-Telegram-Bot-Api-Secret-Token", "")
         if not secrets.compare_digest(supplied.encode("utf-8"), secret.encode("utf-8")):
             return JSONResponse({"detail": "TELEGRAM_WEBHOOK_SECRET_INVALID"}, status_code=401)
-    public = telegram_callback or prepared_export_download or website_visit_handoff or path in {
+    public = telegram_callback or partner_callback or prepared_export_download or website_visit_handoff or path in {
         "/api/staging/login", "/api/staging/guest", "/api/staging/health", "/api/staging/visual-access", "/meta/health_db",
         "/openapi.json", "/docs", "/redoc",
         "/api/auth/ton/challenge", "/api/auth/ton/proof",
@@ -398,8 +430,14 @@ async def _demo_lifespan(app_instance):
         )
         # Genesis TEST fan-out requires explicit approval and a future or current
         # authorized period. Personal TEST remains mutually exclusive.
-        from app.core.scheduler_config import configured_test_preview_request, test_daily_delivery_start_period
-        from app.services.daily_report_delivery import configured_personal_test_owner
+        from app.core.scheduler_config import (
+            configured_test_preview_request,
+            test_daily_delivery_start_period,
+        )
+        from app.services.daily_report_delivery import (
+            configured_personal_test_owner,
+        )
+
         personal_report_owner = (
             configured_personal_test_owner() if CONFIG.genesis_mode else None
         )
@@ -427,7 +465,10 @@ async def _demo_lifespan(app_instance):
         # Previously observed identities are skipped; login supplies future data.
         profile_refresh = None
         if CONFIG.genesis_mode and provider_settings.BOT_TOKEN:
-            from demo_backend.telegram_profile_refresh import refresh_missing_telegram_profiles
+            from demo_backend.telegram_profile_refresh import (
+                refresh_missing_telegram_profiles,
+            )
+
             profile_refresh = asyncio.create_task(refresh_missing_telegram_profiles())
         try:
             yield

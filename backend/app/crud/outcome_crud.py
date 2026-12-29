@@ -6,8 +6,11 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 
-async def write_delivery_status(db: AsyncSession, params: dict[str, Any]):
-    return await db.execute(text(
+async def write_delivery_status(
+    db: AsyncSession, params: dict[str, Any]
+):
+    return await db.execute(
+        text(
             """
             UPDATE efhc_core.withdraw_outcome_events
             SET source_snapshot = jsonb_set(
@@ -19,43 +22,63 @@ async def write_delivery_status(db: AsyncSession, params: dict[str, Any]):
                 updated_at = timezone('utc', now())
             WHERE withdraw_request_id = :request_id
             """
-        ), params)
+        ),
+        params,
+    )
 
 
-async def read_user_language_meta(db: AsyncSession, params: dict[str, Any]):
-    return await db.execute(text(
-                "SELECT u.meta, p.language FROM efhc_core.users u "
-                "LEFT JOIN efhc_core.user_notification_preferences p "
-                "ON p.global_id = u.global_id "
-                "WHERE u.global_id = :global_id LIMIT 1"
-            ), params)
+async def read_user_language_meta(
+    db: AsyncSession, params: dict[str, Any]
+):
+    return await db.execute(
+        text(
+            "SELECT u.meta, p.language FROM efhc_core.users u "
+            "LEFT JOIN efhc_core.user_notification_preferences p "
+            "ON p.global_id = u.global_id "
+            "WHERE u.global_id = :global_id LIMIT 1"
+        ),
+        params,
+    )
 
 
-async def read_outcome_template(db: AsyncSession, params: dict[str, Any]):
-    return await db.execute(text(
-                    "SELECT content FROM efhc_core.system_templates "
-                    "WHERE key = :key LIMIT 1"
-                ), params)
+async def read_outcome_template(
+    db: AsyncSession, params: dict[str, Any]
+):
+    return await db.execute(
+        text(
+            "SELECT content FROM efhc_core.system_templates "
+            "WHERE key = :key LIMIT 1"
+        ),
+        params,
+    )
 
 
-async def read_withdraw_fallback_promo(db: AsyncSession, params: dict[str, Any]):
-    return await db.execute(text(
-                "SELECT id, title, body, cta_label, cta_url "
-                "FROM efhc_core.outcome_fallback_promos "
-                "WHERE domain = 'withdraw_success' "
-                "AND locale IN (:locale, 'ru') "
-                "AND (context = :context OR context IS NULL) "
-                "AND is_active = TRUE "
-                "ORDER BY CASE WHEN locale = :locale "
-                "THEN 0 ELSE 1 END, "
-                "CASE WHEN context = :context "
-                "THEN 0 ELSE 1 END, id ASC "
-                "LIMIT 1"
-            ), params)
+async def read_withdraw_fallback_promo(
+    db: AsyncSession, params: dict[str, Any]
+):
+    return await db.execute(
+        text(
+            "SELECT id, title, body, cta_label, cta_url "
+            "FROM efhc_core.outcome_fallback_promos "
+            "WHERE domain = 'withdraw_success' "
+            "AND locale IN (:locale, 'ru') "
+            "AND (context = :context OR context IS NULL) "
+            "AND is_active = TRUE "
+            "ORDER BY CASE WHEN locale = :locale "
+            "THEN 0 ELSE 1 END, "
+            "CASE WHEN context = :context "
+            "THEN 0 ELSE 1 END, id ASC "
+            "LIMIT 1"
+        ),
+        params,
+    )
 
 
-async def upsert_withdraw_outcome(db: AsyncSession, params: dict[str, Any]):
-    return await db.execute(text(
+async def upsert_withdraw_outcome(
+    db: AsyncSession, params: dict[str, Any]
+):
+    return await db.execute(
+        text(
             """
             INSERT INTO efhc_core.withdraw_outcome_events (
                 withdraw_request_id,
@@ -116,23 +139,33 @@ async def upsert_withdraw_outcome(db: AsyncSession, params: dict[str, Any]):
                 source_snapshot = EXCLUDED.source_snapshot,
                 updated_at = timezone('utc', now())
             """
-        ), params)
+        ),
+        params,
+    )
 
 
-async def read_admin_withdraw_preview(db: AsyncSession, params: dict[str, Any]):
-    return await db.execute(text(
-                """
+async def read_admin_withdraw_preview(
+    db: AsyncSession, params: dict[str, Any]
+):
+    return await db.execute(
+        text(
+            """
                 SELECT id, tg_id, status, global_id
                 FROM efhc_core.withdraw_requests
                 WHERE id = :request_id
                 LIMIT 1
                 """
-            ), params)
+        ),
+        params,
+    )
 
 
-async def read_owner_withdraw_outcome(db: AsyncSession, params: dict[str, Any]):
-    return await db.execute(text(
-        """
+async def read_owner_withdraw_outcome(
+    db: AsyncSession, params: dict[str, Any]
+):
+    return await db.execute(
+        text(
+            """
         SELECT
             wr.id,
             wr.tg_id,
@@ -160,4 +193,6 @@ async def read_owner_withdraw_outcome(db: AsyncSession, params: dict[str, Any]):
           AND wr.global_id = :global_id
         LIMIT 1
         """
-    ), params)
+        ),
+        params,
+    )

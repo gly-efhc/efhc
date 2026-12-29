@@ -25,9 +25,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 
-
-
-
 @router.get(
     "/session",
     response_model=AuthContextResponse,
@@ -47,19 +44,28 @@ async def get_current_auth_session(
 @router.get(
     "/profile-photos",
     response_model=ProfilePhotoSourcesResponse,
-    summary="Получить доступные фотографии из подтверждённых провайдеров аккаунта",
+    summary=(
+        'Получить доступные фотографии из подтверждённых провайдеров '
+        'аккаунта'
+    ),
 )
 async def get_profile_photo_sources(
     response: Response,
     context: Annotated[AuthContext, Depends(require_auth_context)],
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> ProfilePhotoSourcesResponse:
-    """Вернуть только безопасные avatar URL из verified связанных identities.
+    (
+        'Вернуть только безопасные avatar URL из verified связанных '
+        'identities.\n'
+        '\n'
+        '    Provider subjects, auth tokens и полные provider metadata '
+        'наружу не выдаются.\n'
+        '    '
+    )
 
-    Provider subjects, auth tokens и полные provider metadata наружу не выдаются.
-    """
-
-    result = await get_photo_sources(db, global_id=global_id_to_database(context.global_id))
+    result = await get_photo_sources(
+        db, global_id=global_id_to_database(context.global_id)
+    )
 
     response.headers["Cache-Control"] = "no-store"
     response.headers["Pragma"] = "no-cache"
