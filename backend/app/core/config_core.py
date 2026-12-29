@@ -76,13 +76,19 @@ class Settings(BaseSettings):
     ENV: str = Field(default="local", description="local / prod / ci")
     TEMPORAL_ENROLL_GLOBAL_IDS: str = Field(
         default="",
-        description="Explicit staged temporal cutover owner IDs; empty disables enrollment",
+        description=(
+            'Explicit staged temporal cutover owner IDs; empty '
+            'disables enrollment'
+        ),
     )
     TEMPORAL_BASE_ENROLL_BATCH_SIZE: int = Field(
         default=0,
         ge=0,
         le=1000,
-        description="Explicit base cohort cutover batch; zero disables enrollment",
+        description=(
+            'Explicit base cohort cutover batch; zero disables '
+            'enrollment'
+        ),
     )
     LOG_LEVEL: str = Field(
         default="INFO",
@@ -189,7 +195,10 @@ class Settings(BaseSettings):
     )
     ADS_TEST_SDK_REWARD_ENABLED: bool = Field(
         default=False,
-        description="Only isolated Genesis TEST accepts AdsGram SDK reward completion.",
+        description=(
+            'Only isolated Genesis TEST accepts AdsGram SDK reward '
+            'completion.'
+        ),
     )
     ADS_ENABLED: bool = Field(
         default=True,
@@ -205,7 +214,10 @@ class Settings(BaseSettings):
     )
     ADS_SECRETS_ENCRYPTION_KEY: str = Field(
         default="",
-        description="Fernet-ключ шифрования ADS credentials; хранится только в ENV.",
+        description=(
+            'Fernet-ключ шифрования ADS credentials; хранится только в '
+            'ENV.'
+        ),
     )
     ADS_SESSION_RATE_LIMIT_PER_MIN: int = Field(default=20, ge=1)
     ADS_SESSION_TTL_SEC: int = Field(default=900, ge=60, le=86400)
@@ -788,7 +800,10 @@ class Settings(BaseSettings):
 
     @property
     def TON_NFT_COLLECTION(self) -> str:
-        """Read-only compatibility projection of the canonical collection."""
+        (
+            'Read-only compatibility projection of the canonical '
+            'collection.'
+        )
         return ton_assets.EFHC_VIP_NFT_COLLECTION_ADDRESS
 
     TON_ADMIN_NFT_IDS: list[str] = Field(
