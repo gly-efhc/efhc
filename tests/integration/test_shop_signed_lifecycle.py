@@ -124,6 +124,7 @@ async def test_signed_shop_lifecycle(db_clean,integration_session_factory,monkey
    bootstrap=await client.get('/api/shopfront/bootstrap',headers=scope_headers)
    assert bootstrap.status_code==200,bootstrap.text
    assert bootstrap.json()['global_id']==str(gid)
+   assert bootstrap.json()['flow_truth']['browser_shop_path']=='/shop/'
    profile=await client.get('/api/shopfront/profile',headers=scope_headers)
    assert profile.status_code==200,profile.text
    assert profile.json()['global_id']==str(gid)

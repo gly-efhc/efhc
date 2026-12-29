@@ -120,7 +120,7 @@ class BrowserShopFlowTruthOut(EfhcBaseModel):
         "create_intent",
     ]
     blocker_codes: list[str] = Field(default_factory=list)
-    browser_shop_path: str = "/browser-shop"
+    browser_shop_path: str = "/shop/"
     truth_label: Literal["shop_hub_truth_layer"] = (
         "shop_hub_truth_layer"
     )

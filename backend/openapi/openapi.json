@@ -7499,7 +7499,7 @@
           "browser_shop_path": {
             "type": "string",
             "title": "Browser Shop Path",
-            "default": "/browser-shop"
+            "default": "/shop/"
           },
           "truth_label": {
             "type": "string",
