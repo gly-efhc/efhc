@@ -15,12 +15,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.database_core import db_session
 from app.crud import system_health_crud as crud
 from app.schemas.admin.admin_storage_status_schemas import (
+    AdminStorageQuotaOut,
     AdminStorageStatusOut,
     AdminStorageVolumeOut,
     DatabaseGrowthOut,
     StorageLevel,
     StorageSource,
 )
+from app.services.admin import neon_test_quota_adapter as neon_quota
 
 _MAX_BYTES = 2**63 - 1
 _MAX_FILE_BYTES = 4096
@@ -241,6 +243,57 @@ async def observe_database_size(
     return hour
 
 
+async def observe_test_quota(
+    db: AsyncSession, *, now: datetime,
+) -> None:
+    key = neon_quota.configured_key()
+    if key is None:
+        return
+    # Same transaction advisory lock is already held by observer.
+    cached = await crud.read_storage_observations(
+        db, [neon_quota.QUOTA_KEY],
+    )
+    raw = cached.get(neon_quota.QUOTA_KEY, "")
+    try:
+        previous = json.loads(raw)
+        last = datetime.fromisoformat(previous["attempted_at"])
+        if (
+            last.utcoffset() == timedelta(0)
+            and _hour(last) == _hour(now)
+        ):
+            return
+    except (ValueError, TypeError, KeyError):
+        pass
+    sample = await neon_quota.fetch_quota(key)
+    await crud.store_storage_observation(
+        db, key=neon_quota.QUOTA_KEY, value=json.dumps({
+            "attempted_at": datetime.now(UTC).isoformat(),
+            "sample": sample.model_dump_json() if sample else None,
+        }, separators=(",", ":")),
+    )
+
+
+async def _read_test_quota(
+    db: AsyncSession, *, now: datetime,
+) -> AdminStorageQuotaOut | None:
+    if neon_quota.configured_key() is None:
+        return None
+    try:
+        rows = await crud.read_storage_observations(
+            db, [neon_quota.QUOTA_KEY],
+        )
+        cached = json.loads(rows.get(neon_quota.QUOTA_KEY, ""))
+        raw = cached["sample"]
+        if not isinstance(raw, str):
+            return None
+        return neon_quota.read_cached_quota(raw, now=now)
+    except SQLAlchemyError:
+        await db.rollback()
+        return None
+    except (ValueError, TypeError, KeyError):
+        return None
+
+
 async def run_once() -> dict[str, Any]:
     global _next_due_at
     now = datetime.now(UTC)
@@ -249,6 +302,8 @@ async def run_once() -> dict[str, Any]:
     async with db_session() as db:
         async with db.begin():
             sampled = await observe_database_size(db, now=now)
+            if sampled is not None:
+                await observe_test_quota(db, now=now)
     if sampled is None:
         return {"status": "skipped", "reason": "observation_deferred"}
     _next_due_at = datetime.fromtimestamp(
@@ -309,20 +364,26 @@ def observed_growth(
 def database_capacity(
     database_bytes: int | None,
     storage: AdminStorageVolumeOut | None,
+    quota: AdminStorageQuotaOut | None = None,
 ) -> tuple[int | None, int | None, StorageLevel | None]:
     if (
         type(database_bytes) is not int
         or not 0 <= database_bytes <= _MAX_BYTES
-        or storage is None or storage.source != "postgresql_volume"
     ):
         return None, None, None
     # All database storage must fit on the trusted measured filesystem.
     # Inconsistent/multi-volume observations cannot establish capacity.
-    available = int(storage.available_bytes)
+    if storage is not None and storage.source == "postgresql_volume":
+        occupied = int(storage.occupied_bytes)
+        available = int(storage.available_bytes)
+    elif quota is not None and quota.source == "neon_branch_quota":
+        occupied = int(quota.logical_size_bytes)
+        available = int(quota.available_bytes)
+    else:
+        return None, None, None
     capacity = database_bytes + available
     if (
-        database_bytes > int(storage.occupied_bytes)
-        or not 0 < capacity <= _MAX_BYTES
+        database_bytes > occupied or not 0 < capacity <= _MAX_BYTES
     ):
         return None, None, None
     basis_points = database_bytes * 10000 // capacity
@@ -378,8 +439,12 @@ async def read_storage_status(
     postgresql_storage = (
         parse_storage_metric(raw, now=now) if raw is not None else None
     )
+    quota = (
+        await _read_test_quota(db, now=now)
+        if postgresql_storage is None else None
+    )
     capacity, basis_points, level = database_capacity(
-        database_bytes, postgresql_storage
+        database_bytes, postgresql_storage, quota
     )
     growth_24h: DatabaseGrowthOut | None = None
     growth_7d: DatabaseGrowthOut | None = None
@@ -404,8 +469,15 @@ async def read_storage_status(
         ),
         application_storage=application_storage,
         postgresql_storage=postgresql_storage,
+        database_quota=quota,
         database_storage_relation=(
-            "local" if postgresql_storage is not None else "unknown"
+            "local" if postgresql_storage is not None
+            else "external" if quota is not None else "unknown"
+        ),
+        database_capacity_source=(
+            None if capacity is None else
+            "postgresql_volume" if postgresql_storage is not None
+            else "neon_branch_quota"
         ),
         database_capacity_bytes=(
             str(capacity) if capacity is not None else None

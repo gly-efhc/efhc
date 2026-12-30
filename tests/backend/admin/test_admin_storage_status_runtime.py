@@ -9,6 +9,7 @@ from app import deps
 from app.crud import system_health_crud
 from app.routes import admin_observability_routes as routes
 from app.services.admin import admin_storage_status_service as service
+from app.services.admin import neon_test_quota_adapter as quota_adapter
 from fastapi import FastAPI
 from sqlalchemy import text
 
@@ -187,6 +188,8 @@ async def test_storage_status_is_exact_read_only_and_source_bound(
         assert body["database_bytes"] == expected
         assert body["database_storage_relation"] == "unknown"
         assert body["postgresql_storage"] is None
+        assert body["database_quota"] is None
+        assert body["database_capacity_source"] is None
         assert body["application_storage"]["occupied_bytes"] == "9000"
         assert body["database_capacity_bytes"] is None
         assert body["database_level"] is None
@@ -219,4 +222,118 @@ async def test_storage_status_is_exact_read_only_and_source_bound(
         assert body["database_capacity_bytes"] == str(2 * size)
         assert body["database_usage_basis_points"] == 5000
         assert body["database_level"] == "normal"
+        assert body["database_capacity_source"] == "postgresql_volume"
     assert set(app.openapi()["paths"][url]) == {"get"}
+
+
+def test_neon_quota_exact_scope_and_capacity(monkeypatch):
+    now = datetime.now(UTC)
+    names = {
+        "EFHC_TEST_NEON_QUOTA_ENABLED": "1",
+        "EFHC_DEMO_ENABLED": "1",
+        "DEMO_DATASET": "genesis",
+        "ENV": "local",
+        "ALLOW_REAL_FUNDS": "false",
+        "EFHC_TEST_NEON_PROJECT_ID": quota_adapter._PROJECT,
+        "EFHC_TEST_NEON_BRANCH_ID": quota_adapter._BRANCH,
+        "EFHC_TEST_NEON_API_KEY": "synthetic-test-only",
+        "DATABASE_URL": f"postgresql://user@{quota_adapter._HOST}/db",
+        "DEMO_DATABASE_URL": f"postgresql://user@{quota_adapter._HOST}/db",
+    }
+    for name, value in names.items():
+        monkeypatch.setenv(name, value)
+    assert quota_adapter.configured_key() == "synthetic-test-only"
+    for name, wrong in [
+        ("ENV", "prod"),
+        ("EFHC_DEMO_ENABLED", "0"),
+        ("EFHC_TEST_NEON_BRANCH_ID", "wrong"),
+        ("DATABASE_URL", "postgresql://user@invalid.example/db"),
+        ("EFHC_TEST_NEON_API_KEY", ""),
+    ]:
+        with monkeypatch.context() as edit:
+            edit.setenv(name, wrong)
+            assert quota_adapter.configured_key() is None
+    project = {"project": {
+        "id": quota_adapter._PROJECT,
+        "branch_logical_size_limit_bytes": 10000,
+    }}
+    branch = {"branch": {
+        "id": quota_adapter._BRANCH,
+        "project_id": quota_adapter._PROJECT,
+        "logical_size": 9000,
+    }}
+    quota = quota_adapter.parse_provider_quota(
+        project, branch, moment=now,
+    )
+    assert quota is not None and quota.available_bytes == "1000"
+    assert service.database_capacity(5000, None, quota) == (
+        6000, 8333, "warning",
+    )
+    assert service.database_capacity(9001, None, quota) == (
+        None, None, None,
+    )
+    assert service.database_capacity(
+        5000, volume(now), quota
+    ) == (7000, 7142, "normal")
+    assert quota_adapter.read_cached_quota(
+        quota.model_dump_json(), now=now,
+    ) == quota
+    assert quota_adapter.read_cached_quota(
+        quota.model_dump_json(), now=now+timedelta(hours=2),
+    ) is None
+    assert quota_adapter.parse_provider_quota(
+        project, {"branch": {**branch["branch"], "id": "wrong"}},
+        moment=now,
+    ) is None
+    assert quota_adapter.parse_provider_quota(
+        project, {"branch": {**branch["branch"], "logical_size": True}},
+        moment=now,
+    ) is None
+
+
+@pytest.mark.asyncio
+async def test_neon_quota_http_and_durable_hourly_observation(
+    db_session, monkeypatch,
+):
+    now = datetime.now(UTC)
+    calls = []
+
+    def provider(request):
+        assert request.method == "GET"
+        assert request.url.host == "console.neon.tech"
+        assert request.headers["Authorization"] == "Bearer synthetic"
+        calls.append(request.url.path)
+        if request.url.path.endswith(quota_adapter._PROJECT):
+            return httpx.Response(200, json={"project": {
+                "id": quota_adapter._PROJECT,
+                "branch_logical_size_limit_bytes": 10000,
+            }})
+        return httpx.Response(200, json={"branch": {
+            "id": quota_adapter._BRANCH,
+            "project_id": quota_adapter._PROJECT,
+            "logical_size": 9000,
+        }})
+
+    client_type = httpx.AsyncClient
+    monkeypatch.setattr(
+        quota_adapter.httpx, "AsyncClient",
+        lambda **kw: client_type(
+            **kw, transport=httpx.MockTransport(provider),
+        ),
+    )
+    monkeypatch.setattr(
+        quota_adapter, "configured_key", lambda: "synthetic",
+    )
+    await service.observe_test_quota(db_session, now=now)
+    assert len(calls) == 2
+    assert (await service._read_test_quota(
+        db_session, now=datetime.now(UTC)
+    )).available_bytes == "1000"
+    await service.observe_test_quota(db_session, now=now)
+    assert len(calls) == 2
+    monkeypatch.setattr(
+        quota_adapter, "configured_key", lambda: None,
+    )
+    assert await service._read_test_quota(
+        db_session, now=datetime.now(UTC)
+    ) is None
