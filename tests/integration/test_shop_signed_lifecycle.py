@@ -860,9 +860,11 @@ async def test_shop_abort_observed_memo_semantics(
                      efhc_amount_d8,status,idempotency_key,payload,
                      to_address,created_at,expires_at,updated_at)
                 VALUES (:gid,'shop_external','USDT',3,10,'PENDING',
-                    :key,:key,:to,NOW(),NOW()+interval '15 min',NOW())
+                    :key,:placeholder,:to,NOW(),
+                    NOW()+interval '15 min',NOW())
                 RETURNING id
-            """), {"gid": gid, "key": key, "to": "0:"+"11"*32}
+            """), {"gid": gid, "key": key, "placeholder": key,
+                   "to": "0:"+"11"*32}
             )).scalar_one())
             memo = f"EFHC2:shop_external:{iid}:G{owner}:USDT:3000000"
             await db.execute(text(
