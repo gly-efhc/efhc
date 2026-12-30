@@ -108,6 +108,8 @@ export function ShopLayout(
         openProfile: () => undefined,
         openDeposit: () => undefined,
         openWalletConnect: () => undefined,
+        selectNativeWalletSession: () => undefined,
+        retainedWalletAddresses: [],
         openAdminPayoutWallet: async () => { throw new Error("ADMIN_PAYOUT_WALLET_UNAVAILABLE"); },
         openWalletLogin: () => undefined,
         disconnectWalletSession: () => undefined,
