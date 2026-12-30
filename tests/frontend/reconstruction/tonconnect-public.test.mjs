@@ -21,7 +21,8 @@ test("public Pages: official provider and adapter; no shadow compatibility modul
   assert.equal(fs.existsSync(frontend + "src/lib/vendor/tonconnect-ui-react-compat.tsx"), false);
   assert.equal(fs.existsSync(frontend + "src/components/wallet/TonConnectWalletChooser.tsx"), false);
   assert.match(provider, /import\("@tonconnect\/ui-react"\)/);
-  assert.match(provider, /useIsConnectionRestored/);
+  assert.match(provider, /tonConnectUI\.connectionRestored\.then/);
+  assert.match(provider, /canSettleTonConnectRestore/);
   assert.match(adapter, /await ui\.openModal\(\)/);
   assert.match(adapter, /bindVerifiedTonConnectWallet/);
   assert.match(adapter, /ui\.setConnectionNetwork\(GENESIS_WALLET_CHAIN\)/);
