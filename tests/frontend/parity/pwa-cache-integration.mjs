@@ -1199,15 +1199,21 @@ try {
     const owner = "0000000042";
     const foreignOwner = "8000099943";
     const expected = "204.00000000";
-    const saved = await page.evaluate(({owner,foreignOwner,cacheKey,authKey}) => {
+    // Reuse the production identifiers rather than introducing another
+    // version-labelled storage namespace into this test.
+    const demoSessionSource=await readFile(new URL("../../../frontend/src/demo/session.ts",import.meta.url),"utf8");
+    const demoScopeKey=demoSessionSource.match(/\bexport const DEMO_SCOPE_KEY\s*=\s*["']([^"']+)["']/)?.[1];
+    const guestResumeKey=demoSessionSource.match(/\bconst GUEST_RESUME_KEY\s*=\s*["']([^"']+)["']/)?.[1];
+    assert.ok(demoScopeKey&&guestResumeKey,"Demo session storage identifiers must come from production");
+    const saved = await page.evaluate(({owner,foreignOwner,cacheKey,authKey,demoScopeKey,guestResumeKey}) => {
       const ownerKey = "efhc:resolved-display-owner";
-      const entries = [ownerKey,cacheKey,authKey,'efhc.demo.session.scope.v1'];
+      const entries = [ownerKey,cacheKey,authKey,demoScopeKey];
       const previous = Object.fromEntries(entries.map(key => [key,sessionStorage.getItem(key)]));
       const durableKey = cacheKey + ":" + owner;
       const oldDurable = localStorage.getItem(durableKey);
       const foreignDurableKey=cacheKey+':'+foreignOwner;
       const oldForeignDurable=localStorage.getItem(foreignDurableKey);
-      const oldGuestResume=localStorage.getItem('efhc.demo.guest.resume');
+      const oldGuestResume=localStorage.getItem(guestResumeKey);
       const now = Date.now(), stamp = new Date(now).toISOString();
       const expires = new Date(now+86400000).toISOString();
       const snapshot = {
@@ -1244,8 +1250,8 @@ try {
         {key:["panels",owner,"list","active","oldest"],data:{pages:[active],pageParams:[null]},updatedAt},
         {key:["panels",owner,"list","archive","oldest"],data:{pages:[archive],pageParams:[null]},updatedAt},
       ]}));
-      return {previous,oldDurable,durableKey,foreignDurableKey,oldForeignDurable,oldGuestResume,snapshot,active,archive};
-    },{owner,foreignOwner,cacheKey:ownerCacheKey,authKey:authSessionKey});
+      return {previous,oldDurable,durableKey,foreignDurableKey,oldForeignDurable,oldGuestResume,guestResumeKey,snapshot,active,archive};
+    },{owner,foreignOwner,cacheKey:ownerCacheKey,authKey:authSessionKey,demoScopeKey,guestResumeKey});
     const apiReads=[],unexpectedWrites=[];
     let fixtureInstalled=false,foreignPhase=false,foreignSessionReads=0;
     const foreignCredential='synthetic-owner-switch-'+('a'.repeat(40));
@@ -1418,8 +1424,8 @@ try {
         else localStorage.setItem(saved.durableKey,saved.oldDurable);
         if(saved.oldForeignDurable===null)localStorage.removeItem(saved.foreignDurableKey);
         else localStorage.setItem(saved.foreignDurableKey,saved.oldForeignDurable);
-        if(saved.oldGuestResume===null)localStorage.removeItem('efhc.demo.guest.resume');
-        else localStorage.setItem('efhc.demo.guest.resume',saved.oldGuestResume);
+        if(saved.oldGuestResume===null)localStorage.removeItem(saved.guestResumeKey);
+        else localStorage.setItem(saved.guestResumeKey,saved.oldGuestResume);
       },{saved,cacheKey:ownerCacheKey}).catch(()=>undefined);
       if(fixtureInstalled)await page.unroute(apiPattern,routeReadFixture);
       await context.setOffline(false);
