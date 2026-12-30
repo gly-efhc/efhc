@@ -4,7 +4,7 @@
   "cycle": 1842,
   "purpose": "Fail-closed контроль публичных, операционных, фоновых, Admin и compatibility capabilities; следующий GitHub CI должен выявлять их случайное удаление без исполнения production-модулей.",
   "identity_canon": "provider + subject -> global_id -> business runtime",
-  "openapi_path_count": 169,
+  "openapi_path_count": 170,
   "required_openapi_paths": [
     "/admin/access",
     "/admin/ads/dashboard",
@@ -39,6 +39,7 @@
     "/admin/logs/transfers",
     "/admin/observability/events",
     "/admin/observability/health",
+    "/admin/observability/storage",
     "/admin/observability/summary",
     "/admin/observability/timeseries",
     "/admin/panels/",
@@ -838,7 +839,7 @@
     "Не заменяет runtime/integration/CI проверки.",
     "Не разрешает возвращать tg_id как business owner или transition-only migration infrastructure."
   ],
-  "openapi_operation_count": 175,
+  "openapi_operation_count": 176,
   "required_openapi_operations": [
     "DELETE /admin/tasks/{task_id}",
     "DELETE /wallets/{wallet_id}",
@@ -859,6 +860,7 @@
     "GET /admin/logs/transfers",
     "GET /admin/observability/events",
     "GET /admin/observability/health",
+    "GET /admin/observability/storage",
     "GET /admin/observability/summary",
     "GET /admin/observability/timeseries",
     "GET /admin/panels/",
@@ -1235,5 +1237,5 @@
     "POST /hub/browser-shop-create-intent",
     "POST /tg/webhook"
   ],
-  "mounted_http_operation_count": 181
+  "mounted_http_operation_count": 182
 }

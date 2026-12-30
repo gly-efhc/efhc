@@ -3,6 +3,7 @@ import React from "react";
 import { AdminActionGrid } from "../../components/admin/AdminActionGrid";
 import { AdminPage } from "../../components/admin/AdminPage";
 import { AdminSystemHealthDashboardRuntime } from "../../components/admin/AdminSystemHealthDashboardRuntime";
+import { AdminStorageStatusCard } from "../../components/admin/AdminStorageStatusCard";
 import { AdminTechnicalDiagnosticsEvidence } from "../../components/admin/AdminTechnicalDiagnosticsEvidence";
 
 export function AdminSystemDiagnosticsPage(props: { routeScope: "/admin/system" }) {
@@ -16,6 +17,7 @@ export function AdminSystemDiagnosticsPage(props: { routeScope: "/admin/system" 
         data-eam-family="EAM-ADMIN-024"
       >
         <AdminSystemHealthDashboardRuntime refreshRevision={refreshRevision} />
+        <AdminStorageStatusCard refreshRevision={refreshRevision} />
         <AdminActionGrid
           title="Инструменты"
           items={[

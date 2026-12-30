@@ -55,3 +55,10 @@ async def withdraw_columns(
 
 async def ping_scalar(db: AsyncSession):
     return (await db.execute(text("SELECT 1"))).scalar_one_or_none()
+
+
+async def database_size(db: AsyncSession) -> int:
+    result = await db.execute(
+        text("SELECT pg_database_size(current_database())")
+    )
+    return int(result.scalar_one())
