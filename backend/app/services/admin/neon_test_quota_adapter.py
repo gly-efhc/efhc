@@ -17,7 +17,8 @@ _PROJECT = "noisy-lake-52210282"
 _BRANCH = "br-dawn-hill-bj0y46s0"
 _HOST = "ep-proud-queen-bjqoiox6.c-3.eu-west-2.aws.neon.tech"
 _HOSTS = frozenset({_HOST, _HOST.replace(".", "-pooler.", 1)})
-_API = "https://console.neon.tech/api/v2"
+NEON_MANAGEMENT_API_VERSION = 2
+_API = f"https://console.neon.tech/api/v{NEON_MANAGEMENT_API_VERSION}"
 QUOTA_KEY = "scheduler.storage.neon.test_quota"
 _MAX_BYTES = 2**63 - 1
 _MAX_AGE = timedelta(hours=1, minutes=5)

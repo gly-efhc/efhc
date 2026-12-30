@@ -56,7 +56,9 @@ test("database capacity excludes unrelated occupied disk and never derives remot
   const observed = {...local(8000,2000,8000,"warning"),
     growth_24h:growth(24,1000),growth_7d:growth(168,7000),growth_30d:growth(720,6000),
     average_daily_growth_bytes:"200",forecast_to_80_days:0,forecast_to_90_days:5};
-  assert.deepEqual(parseAdminStorageStatus(observed),observed);
+  // sourceRuntime executes the parser in a separate VM realm. Compare the
+  // full structured result without crossing realm-specific prototypes.
+  assert.deepEqual(structuredClone(parseAdminStorageStatus(observed)),observed);
   const shrinking = {...local(8000,2000,8000,"warning"),growth_24h:growth(24,-1024),
     average_daily_growth_bytes:"-1024"};
   assert.equal(parseAdminStorageStatus(shrinking).forecast_to_90_days,null);
@@ -70,7 +72,7 @@ test("database capacity excludes unrelated occupied disk and never derives remot
     database_capacity_source:"neon_branch_quota",database_capacity_bytes:String(1004*MiB),
     database_usage_basis_points:1992,database_level:"normal",growth_24h:growth(24,20*MiB),
     average_daily_growth_bytes:String(20*MiB),forecast_to_80_days:31,forecast_to_90_days:36};
-  assert.deepEqual(parseAdminStorageStatus(quotaSample),quotaSample);
+  assert.deepEqual(structuredClone(parseAdminStorageStatus(quotaSample)),quotaSample);
   for (const bad of [
     {...baseline,database_bytes:1},
     {...baseline,database_usage_basis_points:9500,database_level:"critical"},
