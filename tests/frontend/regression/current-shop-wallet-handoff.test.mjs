@@ -451,3 +451,87 @@ test("unsigned review waits through a transient operation and can reopen after a
   assert.equal(restored[0].item,selection.item);
   assert.deepEqual(discarded,[]);
 });
+
+
+test("unsigned review persists only owner, selection, distinct payer and delivery; expiry never renews",()=>{
+  const stored=new Map(),key="fixture.unsigned";
+  const now=Date.now(), expiresAt=now+60000;
+  const {publicRecipientAddress}=runtime.load("lib/ton/publicRecipientAddress.ts");
+  const bindings={
+    UNSIGNED_REVIEW_KEY:key, UNSIGNED_REVIEW_TTL_MS:15*60*1000,
+    safeSessionRead:k=>stored.get(k)||"",
+    safeShopSku:v=>typeof v==="string"?v:"",
+    validPayMethod:v=>["TON","USDT","EFHC"].includes(v)?v:null,
+    itemType:item=>item.item_type,publicRecipientAddress,
+    window:{sessionStorage:{setItem:(k,v)=>stored.set(k,v),removeItem:k=>stored.delete(k)}},
+  };
+  const code=compileTestSource(slice("function readUnsignedShopReview(","function rememberCheckout("));
+  const {rememberUnsignedShopReview,readUnsignedShopReview}=Function(
+    ...Object.keys(bindings),code+"\nreturn {rememberUnsignedShopReview,readUnsignedShopReview};"
+  )(...Object.values(bindings));
+  const vip={item:{sku:"EFHC_VIP_NFT_NUMBER_1234",item_type:"NFT_VIP_NUMBER"},
+    method:"USDT",vipMode:"selected",vipNumber:"1234"};
+  assert.equal(rememberUnsignedShopReview(OWNER,vip,DELIVERY_OTHER,expiresAt,PAYER),true);
+  const draft=readUnsignedShopReview(OWNER);
+  assert.equal(draft.expiresAt,expiresAt);
+  assert.equal(draft.vipNumber,"1234");
+  assert.equal(draft.method,"USDT");
+  assert.ok(sameTonAddress(draft.payerAddress,PAYER));
+  assert.ok(sameTonAddress(draft.deliveryAddress,DELIVERY_OTHER));
+  assert.notEqual(draft.payerAddress,draft.deliveryAddress);
+  assert.equal(readUnsignedShopReview("0000000002"),null);
+  const raw=JSON.parse(stored.get(key));
+  assert.deepEqual(Object.keys(raw).sort(),[
+    "deliveryAddress","expiresAt","method","owner","payerAddress","sku","vipMode","vipNumber",
+  ].sort());
+  assert.equal(rememberUnsignedShopReview(OWNER,vip,DELIVERY_OTHER,now-1,PAYER),false);
+  assert.equal(rememberUnsignedShopReview(OWNER,vip,DELIVERY_OTHER,expiresAt,"invalid-wallet"),false);
+  stored.set(key,JSON.stringify({...raw,expiresAt:now-1}));
+  assert.equal(readUnsignedShopReview(OWNER),null);
+  stored.set(key,JSON.stringify({...raw,payerAddress:"invalid-wallet"}));
+  assert.equal(readUnsignedShopReview(OWNER),null);
+  // No wallet selection can substitute a delivery address. The same helper
+  // preserves an exact custom package review without carrying delivery data.
+  const custom={item:{sku:"EFHC_PACKAGE_CUSTOM",item_type:"EFHC_PACKAGE"},
+    method:"TON",customEfhcAmountD8:"250.00000000"};
+  assert.equal(rememberUnsignedShopReview(OWNER,custom,"",expiresAt,PAYER),true);
+  const packageDraft=readUnsignedShopReview(OWNER);
+  assert.equal(packageDraft.customAmount,"250.00000000");
+  assert.equal(packageDraft.deliveryAddress,undefined);
+  assert.ok(sameTonAddress(packageDraft.payerAddress,PAYER));
+});
+
+test("recovered retained-payer review waits for verified owner and never dispatches payment",()=>{
+  const restored=[], payers=[], recipients=[], operations=[];
+  const recoveredUnsignedReview={current:false};
+  const item={sku:"EFHC_VIP_NFT_NUMBER_1234",item_type:"NFT_VIP_NUMBER"};
+  const draft={owner:OWNER,sku:item.sku,method:"USDT",expiresAt:Date.now()+60000,
+    vipMode:"selected",vipNumber:"1234",payerAddress:PAYER,deliveryAddress:DELIVERY_OTHER};
+  const code=compileTestSource(slice("  // A new document can recover only unsigned review","  const checkoutOpen"));
+  const render=(verified,activeIntentId,activeStatus)=>{
+    const noop=()=>{};
+    const bindings={recoveredUnsignedReview,activeTab:"shop",verifiedCheckoutOwner:verified,
+      catalogQ:{data:{},isFetching:false},checkout:null,pendingWalletScope:{current:null},
+      deferredWalletAction:{current:null},readUnsignedShopReview:()=>draft,
+      scopedShopOwner:OWNER,busy:false,purchaseBlocked:false,activeIntentId,activeStatus,
+      state:activeIntentId?"pending":"idle",resumeIntent:Boolean(activeIntentId),actionDenied:false,publishedCatalog:[item],
+      discardUnsignedShopReview:()=>operations.push("discard"),isCanonicalCheckout:()=>true,methodAllowed:()=>true,
+      isCustomEfhcPackage:()=>false,itemType:v=>v.item_type,
+      setCheckout:v=>restored.push(v),setPayerChoice:v=>payers.push(v),setDeliveryChoice:v=>recipients.push(v),
+      setCustomEfhcAmount:noop,setSelectedVipNumber:noop,setGlobalMethod:noop,setSelectedSku:noop,
+      rememberCurrencyChoice:noop,documentCurrencyChoice:null,checkoutReviewExpiresAt:{current:0},useEffect:fn=>fn(),
+      payCheckout:()=>operations.push("pay"),performExternalPayment:()=>operations.push("dispatch"),createIntent:{mutateAsync:()=>operations.push("intent")}};
+    Function(...Object.keys(bindings),code)(...Object.values(bindings));
+  };
+  render(false,null,null);
+  render(true,"pending",{status:"PENDING"});
+  assert.deepEqual(restored,[]);
+  assert.deepEqual(operations,[]);
+  render(true,null,null);
+  assert.equal(restored.length,1);
+  assert.deepEqual(payers,[{owner:OWNER,address:PAYER}]);
+  assert.deepEqual(recipients,[{owner:OWNER,address:DELIVERY_OTHER}]);
+  assert.deepEqual(operations,[]);
+  render(true,null,null);
+  assert.equal(restored.length,1);
+});
