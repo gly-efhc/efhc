@@ -1061,9 +1061,10 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
     hasExplicitShopRejection(scopedShopOwner, activeStatus.id));
   useEffect(() => {
     if (!explicitRejectionPending || !activeStatus) return;
-    if (state === "done" || state === "error" || activeStatus.external_tx_hash ||
-        paymentWindowClosed) clearExplicitShopRejection(scopedShopOwner, activeStatus.id);
-  }, [explicitRejectionPending, activeStatus, state, paymentWindowClosed, scopedShopOwner]);
+    if (state === "done" || state === "error" || activeStatus.external_tx_hash) {
+      clearExplicitShopRejection(scopedShopOwner, activeStatus.id);
+    }
+  }, [explicitRejectionPending, activeStatus, state, scopedShopOwner]);
   const pendingTitle = explicitRejectionPending ? "wallet.transaction_rejected" : noticeKey === "portal.browser_shop.intent_not_order"
     ? "history.status_pending"
     : noticeKey ? "common.status" : "portal.browser_shop.awaiting_payment";
