@@ -201,7 +201,9 @@ test("OWNER: no pre-payment balance check, no custom notices, and no automatic s
   assert.doesNotMatch(src,/assertDirectDepositFunds|direct-deposit-funds|resolveSenderJettonBalance|noticeKey|showNotice|dismissedNotice|efhc-direct-deposit_notice-text|efhc-tonconnect-dismiss/);
   assert.match(src,/preparationFailures >= 3/);
   assert.match(src,/\[400, 2000, 5000\]\[preparationFailures\]/);
-  assert.match(src,/if \(isUserRejected\(caught\)\) \{[\s\S]*?setTransactionPhase\("idle"\);\s*return;/);
+  assert.match(src,/caught instanceof WalletUserRejectedError[\s\S]*?caught\.explicitRpcRejection/);
+  assert.match(src,/caught instanceof TonConnectNotDispatchedError/);
+  assert.doesNotMatch(src,/if \(isUserRejected\(caught\)\)/);
   assert.match(src,/setManualStatusRequested\(true\);\s*setTransactionPhase\("error"\)/);
   assert.match(src,/!walletOpened && !manualStatusRequested/);
   assert.match(src,/void sendTransaction\(ready\.tx\)\.then\(/);
@@ -215,18 +217,34 @@ test("official cancellation re-arms only unsigned preparation; unknown outcome l
   const start = src.indexOf("const sendPreparedDirectDeposit = useCallback(");
   const end = src.indexOf("async function sendDirectEfhcDeposit()", start);
   const code = compileTestSource(src.slice(start,end), { format: "script" });
+  class WalletUserRejectedError extends Error {
+    constructor(explicitRpcRejection) {
+      super("USER REJECTED");
+      this.adapterId = "tonconnect";
+      this.explicitRpcRejection = explicitRpcRejection;
+    }
+  }
+  class TonConnectNotDispatchedError extends Error {}
+  class WalletAdapterUnavailableError extends Error {
+    constructor(adapterId) {
+      super("WALLET_ADAPTER_UNAVAILABLE");
+      this.adapterId = adapterId;
+    }
+  }
   const exercise = async (outcome, currentOwner = "0000001001") => {
     const calls = [], state = {}, busy = {current:false};
     const ready = {senderAddress:"owner", ownerGlobalId:"0000001001", amount:"100", tx:{validUntil:Math.floor(Date.now()/1000)+600}};
     const handler = new Function("scope", `with(scope){${code}; return sendPreparedDirectDeposit;}`)({
       useCallback:fn=>fn, verifiedSessionReady:true, sameTonAddress:(a,b)=>a===b,
       globalId:"0000001001", latestOwner:{current:currentOwner}, walletAddress:"owner", amount:"100", creditAmount:"100",
-      sendInProgress:busy, isUserRejected:error=>error.message==="rejected",
+      sendInProgress:busy,
+      isUserRejected:error=>error.message.includes("USER REJECTED"),
+      WalletUserRejectedError, TonConnectNotDispatchedError, WalletAdapterUnavailableError,
       directDepositFailureCode:error=>error.message,
       setPreparedDeposit:value=>{state.prepared=value}, setTransactionPhase:value=>{state.phase=value},
       setPreparationFailures:value=>{state.failures=value}, setWalletOpened:value=>{state.opened=value},
       setManualStatusRequested:value=>{state.unknown=value},
-      sendTransaction:()=>{calls.push("send");return outcome==="signed"?Promise.resolve({boc:"signed"}):Promise.reject(new Error(outcome));},
+      sendTransaction:()=>{calls.push("send");return outcome==="signed"?Promise.resolve({boc:"signed"}):Promise.reject(outcome);},
       recordTonConnectReceipt:()=>{calls.push("receipt");},
       notifyDirectDepositSubmitted:()=>{calls.push("watcher");return Promise.resolve()},
     });
@@ -234,16 +252,31 @@ test("official cancellation re-arms only unsigned preparation; unknown outcome l
     await new Promise(resolve=>setImmediate(resolve));
     return {calls,state,busy:busy.current};
   };
-  const cancelled=await exercise("rejected");
+  const cancelled=await exercise(new WalletUserRejectedError(true));
   assert.deepEqual(cancelled.calls,["send"]);
   assert.equal(cancelled.state.phase,"idle");
   assert.equal(cancelled.state.prepared,null);
   assert.equal(cancelled.state.failures,0);
   assert.equal(cancelled.busy,false);
-  const ambiguous=await exercise("TONCONNECT_OUTCOME_UNKNOWN");
-  assert.deepEqual(ambiguous.calls,["send"]);
-  assert.equal(ambiguous.state.phase,"error");
-  assert.equal(ambiguous.state.unknown,true);
+  for (const error of [new TonConnectNotDispatchedError(), new WalletAdapterUnavailableError("tonconnect")]) {
+    const undispatched=await exercise(error);
+    assert.deepEqual(undispatched.calls,["send"]);
+    assert.equal(undispatched.state.phase,"idle");
+    assert.equal(undispatched.state.unknown,undefined);
+  }
+  for (const error of [
+    new WalletUserRejectedError(false),
+    new Error("USER REJECTED"),
+    new Error("TONCONNECT_OUTCOME_UNKNOWN"),
+    new Error("WALLET_INSUFFICIENT_FUNDS"),
+    new Error("TONCONNECT_BAD_REQUEST"),
+    new Error("TONCONNECT_SESSION_UNAVAILABLE"),
+  ]) {
+    const ambiguous=await exercise(error);
+    assert.deepEqual(ambiguous.calls,["send"]);
+    assert.equal(ambiguous.state.phase,"error");
+    assert.equal(ambiguous.state.unknown,true);
+  }
   const signed=await exercise("signed");
   assert.deepEqual(signed.calls,["send","receipt","watcher"]);
   assert.equal(signed.state.opened,true);
