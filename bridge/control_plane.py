@@ -2,10 +2,12 @@
 from __future__ import annotations
 
 import hmac
+import ipaddress
 import json
 import os
 import re
 import selectors
+import socket
 import stat
 import subprocess
 import time
@@ -333,10 +335,83 @@ def make_handler(config: Config, transport: Transport = ssh_call) -> type[BaseHT
     return Handler
 
 
+def ssh_banner_reachable(host: str) -> bool:
+    # A literal address avoids DNS resolution or address fallback retries.
+    if "%" in host:
+        raise Invalid("configuration invalid")
+    try:
+        address = ipaddress.ip_address(host)
+    except ValueError as exc:
+        raise Invalid("configuration invalid") from exc
+    family = socket.AF_INET if address.version == 4 else socket.AF_INET6
+    deadline = time.monotonic() + 5.0
+    try:
+        with socket.socket(family, socket.SOCK_STREAM) as connection:
+            connection.settimeout(5.0)
+            connection.connect((str(address), 22))
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                return False
+            connection.settimeout(remaining)
+            banner = connection.recv(255)
+            line, separator, _ = banner.partition(b"\n")
+            return bool(separator and line.startswith(b"SSH-2.0-"))
+    except OSError:
+        return False
+
+
+class PreflightHandler(BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.0"
+    server_version = "EFHC-Bridge/1"
+    sys_version = ""
+
+    def setup(self) -> None:
+        self.request.settimeout(10.0)
+        super().setup()
+
+    def log_message(self, _format: str, *_args: Any) -> None:
+        return
+
+    def send_json(self, status: int, data: dict[str, Any]) -> None:
+        body = encode(data)
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Connection", "close")
+        self.end_headers()
+        if self.command != "HEAD":
+            self.wfile.write(body)
+        self.close_connection = True
+
+    def send_error(self, code: int, message: str | None = None,
+                   explain: str | None = None) -> None:
+        self.send_json(code, {"error": "INVALID_HTTP_REQUEST"})
+
+    def do_GET(self) -> None:
+        if self.path == "/health":
+            self.send_json(200, {"status": "ok"})
+        else:
+            self.send_json(404, {"error": "NOT_FOUND"})
+
+    def do_POST(self) -> None:
+        self.send_json(404, {"error": "NOT_FOUND"})
+
+
 def main() -> None:
-    config = Config.from_env()
     port = int(os.environ.get("PORT", "10000"))
     if not 1 <= port <= 65535:
+        raise Invalid("configuration invalid")
+    mode = os.environ.get("BRIDGE_MODE", "normal")
+    if mode == "normal":
+        handler = make_handler(Config.from_env())
+    elif mode == "preflight":
+        host = os.environ.get("BRIDGE_SSH_HOST", "")
+        result = ssh_banner_reachable(host)
+        print("BRIDGE_PREFLIGHT_SSH_REACHABLE" if result else
+              "BRIDGE_PREFLIGHT_SSH_UNREACHABLE", flush=True)
+        handler = PreflightHandler
+    else:
         raise Invalid("configuration invalid")
     # TLS is required at the trusted HTTPS ingress. Never expose this listener directly.
     class QuietHTTPServer(HTTPServer):
@@ -344,7 +419,7 @@ def main() -> None:
             # Exceptions from HTTP clients must not dump request data to process logs.
             return
 
-    with QuietHTTPServer(("0.0.0.0", port), make_handler(config)) as server:
+    with QuietHTTPServer(("0.0.0.0", port), handler) as server:
         server.serve_forever()
 
 
