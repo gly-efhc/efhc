@@ -1,4 +1,4 @@
-import type { AdminStorageGrowth, AdminStorageStatusResponse, AdminStorageVolume } from "./api/generated/adminSeams";
+import type { AdminStorageGrowth, AdminStorageQuota, AdminStorageStatusResponse, AdminStorageVolume } from "./api/generated/adminSeams";
 
 const MAX_BYTES = 9223372036854775807n;
 function invalid(): never { throw new Error("ADMIN_STORAGE_INVALID"); }
@@ -29,6 +29,16 @@ function volume(value: unknown, source: AdminStorageVolume["source"]): AdminStor
   return {source, observed_at: iso(row.observed_at), total_bytes: total,
     occupied_bytes: occupied, available_bytes: available, reserved_bytes: reserved};
 }
+function quota(value: unknown): AdminStorageQuota | null {
+  if (value === null) return null;
+  const row = object(value);
+  if (row.source !== "neon_branch_quota") return invalid();
+  const limit = bytes(row.limit_bytes), logical = bytes(row.logical_size_bytes), available = bytes(row.available_bytes);
+  const remainder = BigInt(limit) - BigInt(logical);
+  if (BigInt(limit) === 0n || BigInt(available) !== (remainder > 0n ? remainder : 0n)) return invalid();
+  return {source:"neon_branch_quota",observed_at:iso(row.observed_at),
+    limit_bytes:limit,logical_size_bytes:logical,available_bytes:available};
+}
 function growth(value: unknown, target: number, observedAt: string,
   databaseBytes: string | null): AdminStorageGrowth | null {
   if (value === null) return null;
@@ -56,15 +66,21 @@ function forecast(size: bigint, capacity: bigint, trend: AdminStorageGrowth | nu
 }
 
 /** All byte values are exact decimal strings; nullable means unobserved,
- * never zero. Pressure uses only a proven database volume's free bytes. */
+ * never zero. Pressure uses only a proven database volume or authorized TEST quota. */
 export function parseAdminStorageStatus(value: unknown): AdminStorageStatusResponse {
   const row = object(value), observed_at = iso(row.observed_at);
   const relation = row.database_storage_relation;
-  if (relation !== "local" && relation !== "unknown") return invalid();
+  if (relation !== "local" && relation !== "external" && relation !== "unknown") return invalid();
   const database_bytes = row.database_bytes === null ? null : bytes(row.database_bytes);
   const application_storage = volume(row.application_storage, "application_filesystem");
   const postgresql_storage = volume(row.postgresql_storage, "postgresql_volume");
-  if ((relation === "local") !== Boolean(postgresql_storage)) return invalid();
+  const database_quota = quota(row.database_quota);
+  if ((relation === "local") !== Boolean(postgresql_storage) ||
+      (relation === "external") !== Boolean(database_quota)) return invalid();
+  if (database_quota) {
+    const ageMs = Date.parse(observed_at) - Date.parse(database_quota.observed_at);
+    if (ageMs < 0 || ageMs > 65 * 60 * 1000) return invalid();
+  }
 
   const growth_24h = growth(row.growth_24h, 86400, observed_at, database_bytes);
   const growth_7d = growth(row.growth_7d, 604800, observed_at, database_bytes);
@@ -75,10 +91,15 @@ export function parseAdminStorageStatus(value: unknown): AdminStorageStatusRespo
   if (row.average_daily_growth_bytes !== average_daily_growth_bytes) return invalid();
 
   const db = database_bytes === null ? null : BigInt(database_bytes);
-  const potential = db !== null && postgresql_storage
-    && db <= BigInt(postgresql_storage.occupied_bytes)
-    ? db + BigInt(postgresql_storage.available_bytes) : null;
+  const candidate = postgresql_storage
+    ? {source:"postgresql_volume" as const, occupied:postgresql_storage.occupied_bytes, available:postgresql_storage.available_bytes}
+    : database_quota
+      ? {source:"neon_branch_quota" as const, occupied:database_quota.logical_size_bytes, available:database_quota.available_bytes}
+      : null;
+  const potential = db !== null && candidate && db <= BigInt(candidate.occupied)
+    ? db + BigInt(candidate.available) : null;
   const capacity = potential !== null && potential > 0n && potential <= MAX_BYTES ? potential : null;
+  const database_capacity_source = capacity === null ? null : candidate?.source ?? null;
   const database_capacity_bytes = capacity === null ? null : String(capacity);
   const database_usage_basis_points = capacity !== null && db !== null
     ? Number(db * 10000n / capacity) : null;
@@ -86,11 +107,11 @@ export function parseAdminStorageStatus(value: unknown): AdminStorageStatusRespo
   const database_level = bp === null ? null : bp >= 9000 ? "critical" : bp >= 8000 ? "warning" : "normal";
   const forecast_to_80_days = db !== null && capacity !== null ? forecast(db,capacity,trend,80n) : null;
   const forecast_to_90_days = db !== null && capacity !== null ? forecast(db,capacity,trend,90n) : null;
-  if (row.database_capacity_bytes !== database_capacity_bytes || row.database_usage_basis_points !== bp
+  if (row.database_capacity_source !== database_capacity_source || row.database_capacity_bytes !== database_capacity_bytes || row.database_usage_basis_points !== bp
       || row.database_level !== database_level || row.forecast_to_80_days !== forecast_to_80_days
       || row.forecast_to_90_days !== forecast_to_90_days) return invalid();
   return {observed_at, database_storage_relation: relation, database_bytes, application_storage,
-    postgresql_storage, database_capacity_bytes, database_usage_basis_points, database_level,
+    postgresql_storage, database_quota, database_capacity_source, database_capacity_bytes, database_usage_basis_points, database_level,
     growth_24h, growth_7d, growth_30d, average_daily_growth_bytes, forecast_to_80_days, forecast_to_90_days};
 }
 

@@ -14,14 +14,14 @@ const volume = (source, occupied, available) => ({
 const baseline = {
   observed_at: ts, database_storage_relation: "unknown", database_bytes: "9007199254740993",
   application_storage: volume("application_filesystem", 9500, 500), postgresql_storage: null,
-  database_capacity_bytes: null, database_usage_basis_points: null, database_level: null,
+  database_quota:null, database_capacity_source:null, database_capacity_bytes: null, database_usage_basis_points: null, database_level: null,
   growth_24h: null, growth_7d: null, growth_30d: null, average_daily_growth_bytes: null,
   forecast_to_80_days: null, forecast_to_90_days: null,
 };
 const local = (size, free, bp, level) => ({
   ...baseline, database_storage_relation: "local", database_bytes: String(size),
   postgresql_storage: volume("postgresql_volume", size + 4000, free),
-  database_capacity_bytes: String(size + free), database_usage_basis_points: bp, database_level: level,
+  database_capacity_source:"postgresql_volume",database_capacity_bytes: String(size + free), database_usage_basis_points: bp, database_level: level,
 });
 const growth = (hours, delta) => ({
   delta_bytes: String(delta), from_observed_at: new Date(Date.parse(ts)-hours*3600000).toISOString(),
@@ -47,9 +47,9 @@ test("database capacity excludes unrelated occupied disk and never derives remot
   const precise = {...baseline, database_storage_relation:"local", database_bytes:"9007199254740993",
     postgresql_storage:{source:"postgresql_volume",observed_at:ts,occupied_bytes:"9007199254744993",
       available_bytes:"9007199254740993",total_bytes:"18014398509485986",reserved_bytes:"0"},
-    database_capacity_bytes:"18014398509481986",database_usage_basis_points:5000,database_level:"normal"};
+    database_capacity_source:"postgresql_volume",database_capacity_bytes:"18014398509481986",database_usage_basis_points:5000,database_level:"normal"};
   assert.equal(parseAdminStorageStatus(precise).database_capacity_bytes,"18014398509481986");
-  const zeroFree = {...local(0,0,null,null),database_capacity_bytes:null};
+  const zeroFree = {...local(0,0,null,null),database_capacity_source:null,database_capacity_bytes:null};
   assert.equal(parseAdminStorageStatus(zeroFree).database_level,null);
   const unknownTrend = {...baseline,growth_24h:growth(25,100),average_daily_growth_bytes:"96"};
   assert.equal(parseAdminStorageStatus(unknownTrend).forecast_to_80_days,null);
@@ -63,6 +63,14 @@ test("database capacity excludes unrelated occupied disk and never derives remot
   assert.equal(formatStorageBytes("0",true),"0 B");
   assert.equal(formatStorageBytes("-1024",true),"−1.0 KiB");
   assert.equal(formatStorageBytes("1024",true),"+1.0 KiB");
+  const MiB=1024*1024;
+  const quotaSample={...baseline,database_storage_relation:"external",database_bytes:String(200*MiB),
+    database_quota:{source:"neon_branch_quota",observed_at:ts,limit_bytes:String(1024*MiB),
+      logical_size_bytes:String(220*MiB),available_bytes:String(804*MiB)},
+    database_capacity_source:"neon_branch_quota",database_capacity_bytes:String(1004*MiB),
+    database_usage_basis_points:1992,database_level:"normal",growth_24h:growth(24,20*MiB),
+    average_daily_growth_bytes:String(20*MiB),forecast_to_80_days:31,forecast_to_90_days:36};
+  assert.deepEqual(parseAdminStorageStatus(quotaSample),quotaSample);
   for (const bad of [
     {...baseline,database_bytes:1},
     {...baseline,database_usage_basis_points:9500,database_level:"critical"},
@@ -74,6 +82,11 @@ test("database capacity excludes unrelated occupied disk and never derives remot
     {...observed,forecast_to_90_days:1},
     {...baseline,postgresql_storage:volume("postgresql_volume",9000,1000)},
     {...baseline,growth_24h:growth(24,1000),average_daily_growth_bytes:"1000",forecast_to_90_days:1},
+    {...quotaSample,database_storage_relation:"unknown"},
+    {...quotaSample,database_capacity_source:"postgresql_volume"},
+    {...quotaSample,database_quota:{...quotaSample.database_quota,available_bytes:"1"}},
+    {...quotaSample,database_quota:{...quotaSample.database_quota,observed_at:"2026-12-29T22:54:00Z"}},
+    {...quotaSample,postgresql_storage:volume("postgresql_volume",9500,500)},
   ]) assert.throws(()=>parseAdminStorageStatus(bad));
 });
 
@@ -89,6 +102,8 @@ test("one storage card uses verified owner display proof, exact server timestamp
   assert.match(card,/До 80%/);
   assert.match(card,/До 90%/);
   assert.match(card,/SSD базы не подтверждён/);
+  assert.match(card,/Квота Neon \(TEST\)/);
+  assert.match(card,/Логическое ограничение, не физический SSD/);
   assert.match(card,/data\.observed_at/);
   assert.match(card,/getAdminDisplayProof\(owner\) === proof/);
   assert.match(card,/proof && snapshot\?\.proof === proof \? snapshot\.data : null/);

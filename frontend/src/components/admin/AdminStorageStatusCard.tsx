@@ -8,7 +8,7 @@ import { getAdminDisplayProof, cachedAdminView } from "../../lib/adminViewState"
 import { formatStorageBytes } from "../../lib/adminStorageStatus";
 import { useAdminLinkedTransport } from "../../queries/useAdminLinkedTransport";
 import { ADMIN_STORAGE_STATUS_PATH, type AdminStorageStatusResponse,
-  type AdminStorageGrowth, type AdminStorageVolume } from "../../lib/api/generated/adminSeams";
+  type AdminStorageGrowth, type AdminStorageQuota, type AdminStorageVolume } from "../../lib/api/generated/adminSeams";
 import { adminSafeLoadError } from "../../lib/adminError";
 
 function utcLabel(value: string): string {
@@ -42,6 +42,16 @@ function DiskRows({data}: {data:AdminStorageVolume|null}) {
     {data ? <small className="efhc-text-muted">Срез SSD: {utcLabel(data.observed_at)}</small> : null}
   </>;
 }
+function QuotaRows({data}: {data:AdminStorageQuota}) {
+  return <div className="grid gap-2 min-w-0 border-t border-[color:var(--tg-hint)]/20 pt-3" data-admin-storage-quota="neon_branch_quota">
+    <strong>Квота Neon (TEST)</strong>
+    <small className="efhc-text-muted">Логическое ограничение, не физический SSD.</small>
+    <Row label="Лимит"><Size value={data.limit_bytes}/></Row>
+    <Row label="Логически занято"><Size value={data.logical_size_bytes}/></Row>
+    <Row label="Доступно по квоте"><Size value={data.available_bytes}/></Row>
+    <small className="efhc-text-muted">Срез квоты: {utcLabel(data.observed_at)}</small>
+  </div>;
+}
 function DatabaseCapacity({data}: {data:AdminStorageStatusResponse}) {
   const bp = data.database_usage_basis_points;
   if (bp === null || data.database_capacity_bytes === null || data.database_level === null) return null;
@@ -51,8 +61,9 @@ function DatabaseCapacity({data}: {data:AdminStorageStatusResponse}) {
     : data.database_level === "warning" ? "text-amber-300" : "efhc-text-muted";
   const progressTone = data.database_level === "critical" ? "bg-red-400"
     : data.database_level === "warning" ? "bg-amber-400" : "bg-[var(--tg-button)]";
-  return <div className="grid gap-2 min-w-0" data-admin-storage-capacity="database">
-    <Row label="Доступная ёмкость базы"><Size value={data.database_capacity_bytes}/></Row>
+  return <div className="grid gap-2 min-w-0" data-admin-storage-capacity="database" data-admin-storage-capacity-source={data.database_capacity_source}>
+    <Row label="Ёмкость базы (всего)"><Size value={data.database_capacity_bytes}/></Row>
+    {data.database_capacity_source === "neon_branch_quota" ? <small className="efhc-text-muted">Расчёт по подтверждённой квоте.</small> : null}
     <div className="flex flex-wrap items-baseline justify-between gap-2">
       <span className="efhc-text-muted">Заполненность ёмкости базы</span>
       <strong><AdminDecimalText value={`${(bp/100).toFixed(2)}%`} /></strong>
@@ -116,9 +127,10 @@ export function AdminStorageStatusCard({refreshRevision}: {refreshRevision: numb
       <div className="grid gap-2 min-w-0 border-t border-[color:var(--tg-hint)]/20 pt-3" data-admin-storage-section="server">
         <strong>SSD сервера</strong>
         <DiskRows data={disk}/>
+        {data?.database_quota ? <QuotaRows data={data.database_quota}/> : null}
         {data && data.database_usage_basis_points !== null
           ? <DatabaseCapacity data={data}/>
-          : <small className="efhc-text-muted">{data?.database_storage_relation === "local"
+          : <small className="efhc-text-muted">{data?.database_storage_relation === "local" || data?.database_quota
             ? "Ёмкость базы не подтверждена. Прогноз недоступен."
             : "SSD базы не подтверждён. Ёмкость базы и прогноз недоступны."}</small>}
       </div>

@@ -85,6 +85,9 @@ export function AdminRetentionPreviewPanel() {
         </div>
         {data.storage.postgresql_storage ? <small className="efhc-text-muted">
           Свободно на диске базы: <Size value={data.storage.postgresql_storage.available_bytes}/>
+        </small> : data.storage.database_quota ? <small className="efhc-text-muted">
+          Доступно по квоте Neon (TEST): <Size value={data.storage.database_quota.available_bytes}/>.
+          Это логическая квота, не физический SSD.
         </small> : data.storage.application_storage ? <small className="efhc-text-muted">
           Свободно на диске приложения: <Size value={data.storage.application_storage.available_bytes}/>.
           SSD базы не подтверждён.

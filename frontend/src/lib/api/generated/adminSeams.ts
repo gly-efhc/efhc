@@ -625,12 +625,21 @@ export type AdminStorageGrowth = {
   to_observed_at: string;
   elapsed_seconds: number;
 };
+export type AdminStorageQuota = {
+  source: "neon_branch_quota";
+  observed_at: string;
+  limit_bytes: string;
+  logical_size_bytes: string;
+  available_bytes: string;
+};
 export type AdminStorageStatusResponse = {
   observed_at: string;
-  database_storage_relation: "local" | "unknown";
+  database_storage_relation: "local" | "external" | "unknown";
   database_bytes: string | null;
   application_storage: AdminStorageVolume | null;
   postgresql_storage: AdminStorageVolume | null;
+  database_quota: AdminStorageQuota | null;
+  database_capacity_source: "postgresql_volume" | "neon_branch_quota" | null;
   database_capacity_bytes: string | null;
   database_usage_basis_points: number | null;
   database_level: "normal" | "warning" | "critical" | null;

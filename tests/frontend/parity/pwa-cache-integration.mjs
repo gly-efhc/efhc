@@ -13,7 +13,7 @@ import { verifyFoundThemeControls, verifyPanelsThemeShape } from "./theme-found-
 import { userNeutralShade, verifySharedUserBackings } from "./user-shared-backings.mjs";
 import { verifyOrdinaryHubAcrossThemes } from "./header-material.mjs";
 import { verifyWithdrawFeedback } from "./withdraw-feedback-placement.mjs";
-import { verifyAdminPanelCardParity } from "./admin-panel-card-parity.mjs";
+import { verifyAdminPanelCardParity, verifyAdminStorageParity } from "./admin-panel-card-parity.mjs";
 
 const { chromium } = createRequire(process.env.EFHC_BROWSER_TOOLS || new URL('../../../frontend/package.json',import.meta.url))("playwright-core");
 const base = localPagesBase();
@@ -136,6 +136,7 @@ const check = async (name,fn) => {
 };
 try {
   await check("OWNER Admin panels match USER PC05 cards across themes and widths",()=>verifyAdminPanelCardParity({browser,base,settingsKey,ownerCacheKey,authSessionKey}));
+  await check("OWNER Admin storage displays truthful local capacity, TEST quota and confirmed stale values",()=>verifyAdminStorageParity({browser,base,settingsKey,ownerCacheKey,authSessionKey}));
   await check("OWNER Withdraw feedback remains stable across three templates",()=>verifyWithdrawFeedback({browser,base,settingsKey,ownerCacheKey}));
   await check("OWNER square USER forms: CT02 preset, individual override and restoration",async()=>{
     const iso=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"block"});
