@@ -696,21 +696,21 @@ async def test_nft_issuance_requires_proven_payment_and_keeps_history(
                     (global_id,type,status,expected_amount,
                      idempotency_key,extra)
                 VALUES (:owner,'NFT',:status,800,:key,
-                    '{"payment_method":"EFHC",
-                    "sku":"EFHC_VIP_NFT","request_quantity":1}')
+                    CAST(:extra AS jsonb))
                 RETURNING id
             """), {"owner": owner, "status": status,
-                   "key": label})).scalar_one())
+                   "key": label, "extra": ('{"payment_method":"EFHC",'
+                    '"sku":"EFHC_VIP_NFT","request_quantity":1}')})).scalar_one())
         for balance, amount in (("bonus", 200), ("main", 600)):
             await db.execute(text("""
                 INSERT INTO efhc_core.efhc_transfers_log
                     (global_id,amount,direction,balance_type,reason,
                      idempotency_key,meta)
                 VALUES (:owner,:amount,'debit',:balance,
-                    'shop:EFHC_VIP_NFT',:key,
-                    '{"item_code":"EFHC_VIP_NFT","qty":1}')
+                    'shop:EFHC_VIP_NFT',:key,CAST(:meta AS jsonb))
             """), {"owner": owner, "amount": amount,
-                   "balance": balance, "key": "proven:" + balance})
+                   "balance": balance, "key": "proven:" + balance,
+                   "meta": '{"item_code":"EFHC_VIP_NFT","qty":1}'})
         page = await service.list_vip_nft_requests(
             db, global_id=owner,
         )

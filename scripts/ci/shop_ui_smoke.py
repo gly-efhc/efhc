@@ -88,9 +88,9 @@ def run_case(browser, label, width, height, mobile=False):
       const source = %s; const keepRestored = %s;
       const deviceInfo = {platform:'chrome',appName:'efhc-ci-wallet',appVersion:'1.0.0',maxProtocolVersion:2,features:['SendTransaction',{name:'SendTransaction',maxMessages:4}]};
       const walletInfo = {name:'EFHC CI Wallet',app_name:'efhc-ci-wallet',image:'https://shop-fixture.invalid/wallet.png',about_url:'https://shop-fixture.invalid/',platforms:['chrome']};
-      const connectEvent = (challenge) => ({event:'connect',id:1,payload:{device:deviceInfo,items:[{name:'ton_addr',address:source,network:'-239',publicKey:'1'.repeat(64),walletStateInit:'synthetic-state-init'},...(challenge ? [{name:'ton_proof',proof:{timestamp:Math.trunc(Date.now()/1000),domain:{lengthBytes:9,value:'127.0.0.1'},signature:'synthetic-fixture-signature',payload:challenge.payload}}] : [])]}});
+      const connectEvent = (challenge) => ({event:'connect',id:1,payload:{device:deviceInfo,items:[{name:'ton_addr',address:source,network:'-239',publicKey:'1'.repeat(64),walletStateInit:'synthetic-state-init'},...(challenge ? [{name:'ton_proof',proof:{timestamp:Math.trunc(Date.now()/1000),domain:{lengthBytes:9,value:'127.0.0.1'},signature:btoa(String.fromCharCode(0).repeat(64)),payload:challenge.payload}}] : [])]}});
 
-      window.__shopWalletSimulation={connections:0,restorations:0,requests:[],rejected:0};
+      window.__shopWalletSimulation={connections:0,restorations:0,disconnects:0,requests:[],rejected:0};
       window.efhcCiWallet={tonconnect:{
         deviceInfo,walletInfo,protocolVersion:2,isWalletBrowser:false,
         connect:async (_version,request) => {
@@ -112,7 +112,7 @@ def run_case(browser, label, width, height, mobile=False):
           if (request.method==='sendTransaction') window.__shopWalletSimulation.rejected++;
           return {id:request.id,error:{code:300,message:'Synthetic refusal; transaction was never signed'}};
         },
-        disconnect:() => { if (keepRestored) localStorage.removeItem('fixture.wallet.connected'); }
+        disconnect:() => { window.__shopWalletSimulation.disconnects++; if (keepRestored) localStorage.removeItem('fixture.wallet.connected'); }
       }};
     })();
    """ % (json.dumps(source),json.dumps(restored_case)))
@@ -180,6 +180,10 @@ def run_case(browser, label, width, height, mobile=False):
      submitted=r.request.post_data_json
      assert raw_address(submitted['address'])==source and submitted['proof']['payload']=='synthetic-shop-proof',submitted
      assert submitted['payload_token']=='synthetic-shop-proof-token-slug'
+     assert submitted['proof']['domain']=={'lengthBytes':9,'value':'127.0.0.1'}
+     # Structurally valid, intentionally non-cryptographic fixture proof. The
+     # real backend cryptographic verifier is covered in the isolated PG lane.
+     assert base64.b64decode(submitted['proof']['signature'],validate=True)==bytes(64)
      assert not issued and not aborted
      fixture_wallets.append(dict(linked_wallet,id='9352',wallet_address=source,is_primary=False))
      body={'wallet_id':'9352','wallet_address':source,'is_connected':True}
@@ -413,7 +417,9 @@ def run_case(browser, label, width, height, mobile=False):
    delivery=checkout.locator('[data-shop-nft-delivery-wallet="true"]')
    expect(delivery).to_be_visible()
    def displayed_address(row):
-    value=row.locator('[data-shop-nft-delivery-choice]').get_attribute('title')
+    address_control=row.locator('[data-shop-nft-delivery-choice], [data-wallet-identity] code[title]')
+    expect(address_control).to_have_count(1)
+    value=address_control.get_attribute('title')
     assert value is not None,row.inner_text()
     return raw_address(value)
    assert displayed_address(delivery)==beneficiary_wallet
@@ -450,7 +456,7 @@ def run_case(browser, label, width, height, mobile=False):
     expect(checkout).to_be_visible(timeout=15000)
     expect(checkout.get_by_role('button').last).to_be_enabled(timeout=15000)
    bridge=page.evaluate("() => window.__shopWalletSimulation")
-   assert bridge['connections']==1 and bridge['rejected']==1 and len(bridge['requests'])==1,bridge
+   assert bridge['connections']==1 and bridge['disconnects']==0 and bridge['rejected']==1 and len(bridge['requests'])==1,bridge
    tx=json.loads(bridge['requests'][0]['params'][0])
    assert tx['network']=='-239' and len(tx['messages'])==1 and tx['messages'][0]['amount']=='2000000000',tx
    # Production normalizes raw addresses to friendly TON representation.
@@ -491,7 +497,7 @@ def run_case(browser, label, width, height, mobile=False):
     page.wait_for_function("() => window.__shopWalletSimulation.rejected === 1",timeout=20000)
     expect(checkout).to_be_visible(timeout=15000)
     second=page.evaluate("() => window.__shopWalletSimulation")
-    assert second['connections']==0 and second['restorations']==1 and len(second['requests'])==1,second
+    assert second['connections']==0 and second['restorations']==1 and second['disconnects']==0 and len(second['requests'])==1,second
     assert issued and aborted and abort_attempts==1,requests
     report['restored_wallet_no_reconnect']='PASS'
    report['synthetic_wallet_connect_dispatch_and_refusal']='PASS'
@@ -516,6 +522,12 @@ def run_case(browser, label, width, height, mobile=False):
   report['status']='PASS'
  except Exception as e:
   report.update(status='FAIL',error=f'{type(e).__name__}: {e}',requests=requests,pageerrors=errors,registry_requests=registry_requests)
+  if payment_case or reload_review_case:
+   try:
+    report['wallet_counts']=page.evaluate("() => { const {connections,restorations,disconnects,rejected,requests}=window.__shopWalletSimulation; return {connections,restorations,disconnects,rejected,rpc_count:requests.length}; }")
+    report['checkout_error']=page.locator('#checkoutError').inner_text(timeout=500) if page.locator('#checkoutError').count() else None
+   except Exception:
+    pass
  finally:
   context.close()
  return report
