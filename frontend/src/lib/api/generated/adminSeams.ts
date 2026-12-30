@@ -612,21 +612,34 @@ export type AdminObservabilityEventsResponse = {
 
 
 export type AdminStorageVolume = {
-  source: "render_application" | "postgresql_volume";
+  source: "application_filesystem" | "postgresql_volume";
   observed_at: string;
   total_bytes: string;
   occupied_bytes: string;
   available_bytes: string;
   reserved_bytes: string;
-  usage_basis_points: number;
-  level: "normal" | "warning" | "critical";
+};
+export type AdminStorageGrowth = {
+  delta_bytes: string;
+  from_observed_at: string;
+  to_observed_at: string;
+  elapsed_seconds: number;
 };
 export type AdminStorageStatusResponse = {
   observed_at: string;
-  runtime_kind: "render" | "non_render";
+  database_storage_relation: "local" | "unknown";
   database_bytes: string | null;
-  render_application: AdminStorageVolume | null;
+  application_storage: AdminStorageVolume | null;
   postgresql_storage: AdminStorageVolume | null;
+  database_capacity_bytes: string | null;
+  database_usage_basis_points: number | null;
+  database_level: "normal" | "warning" | "critical" | null;
+  growth_24h: AdminStorageGrowth | null;
+  growth_7d: AdminStorageGrowth | null;
+  growth_30d: AdminStorageGrowth | null;
+  average_daily_growth_bytes: string | null;
+  forecast_to_80_days: number | null;
+  forecast_to_90_days: number | null;
 };
 
 export type RetentionHistoryTable = {

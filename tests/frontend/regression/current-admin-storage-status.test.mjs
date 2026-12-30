@@ -44,6 +44,15 @@ test("database capacity excludes unrelated occupied disk and never derives remot
     assert.equal(parsed.database_level,level);
     assert.equal(parsed.database_usage_basis_points,bp);
   }
+  const precise = {...baseline, database_storage_relation:"local", database_bytes:"9007199254740993",
+    postgresql_storage:{source:"postgresql_volume",observed_at:ts,occupied_bytes:"9007199254744993",
+      available_bytes:"9007199254740993",total_bytes:"18014398509485986",reserved_bytes:"0"},
+    database_capacity_bytes:"18014398509481986",database_usage_basis_points:5000,database_level:"normal"};
+  assert.equal(parseAdminStorageStatus(precise).database_capacity_bytes,"18014398509481986");
+  const zeroFree = {...local(0,0,null,null),database_capacity_bytes:null};
+  assert.equal(parseAdminStorageStatus(zeroFree).database_level,null);
+  const unknownTrend = {...baseline,growth_24h:growth(25,100),average_daily_growth_bytes:"96"};
+  assert.equal(parseAdminStorageStatus(unknownTrend).forecast_to_80_days,null);
   const observed = {...local(8000,2000,8000,"warning"),
     growth_24h:growth(24,1000),growth_7d:growth(168,7000),growth_30d:growth(720,6000),
     average_daily_growth_bytes:"200",forecast_to_80_days:0,forecast_to_90_days:5};
@@ -82,6 +91,10 @@ test("one storage card uses verified owner display proof, exact server timestamp
   assert.match(card,/SSD базы не подтверждён/);
   assert.match(card,/data\.observed_at/);
   assert.match(card,/getAdminDisplayProof\(owner\) === proof/);
+  assert.match(card,/proof && snapshot\?\.proof === proof \? snapshot\.data : null/);
+  assert.match(card,/setSnapshot\(previous => previous\?\.proof === proof \? previous : null\)/);
+  assert.match(card,/cachedAdminView\(owner\) === "readonly"/);
+  assert.doesNotMatch(card,/Date\.now\(\)|new Date\(\)(?!\.)/);
   assert.match(card,/ADMIN_STORAGE_STATUS_PATH[\s\S]*?"GET", \{\}, refreshRevision \? "display-refresh" : "page"/);
   assert.doesNotMatch(card,/Render|SSD PostgreSQL|setInterval\(|["'](?:POST|PUT|PATCH|DELETE)["']/);
   assert.match(card,/return \(\) => \{ active = false; \}/);
