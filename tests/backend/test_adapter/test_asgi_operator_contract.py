@@ -26,7 +26,7 @@ def test_asgi_route_registration_and_tonconnect_proof_payload_offline():
         "DEMO_INITIAL_GLOBAL_ID": "0000000002",
         "SECRET_KEY": "EFHC-smoke-only-secret-0123456789-not-for-prod",
         "ENV": "local",
-        "FRONTEND_URL": "https://gly-efhc.github.io/efhc/",
+        "FRONTEND_URL": "https://gly-efhc.github.io",
         "HUB_EFHC_BUY_URL": "",
         "ALLOW_REAL_FUNDS": "false",
         "RUN_EMBEDDED_TON_AGENT": "false",
