@@ -580,5 +580,69 @@ class BootstrapDiagnoseTest(unittest.TestCase):
                     control.bootstrap_ssh_read(["/usr/bin/ssh", "synthetic"])
 
 
+
+class BootstrapPrepareTests(unittest.TestCase):
+    OWNER = "SHA256:" + "A" * 43
+    PIN = "SHA256:" + "B" * 43
+    HOST = "192.0.2.1"
+
+    def test_prepare_status_response_is_strict(self):
+        for value in ("NOT_STARTED", "PENDING", "RUNNING", "FAILED",
+                      "RECONCILE_REQUIRED", "SUCCEEDED 29.1.3 v2.41.0"):
+            self.assertEqual(control.validate_prepare_reply((value + "\n").encode()), value)
+        for raw in (b"", b"SUCCEEDED arbitrary secret\n", b"PENDING\nextra\n",
+                    b"FAILED \x1b[1m\n", b"SUCCEEDED 1.2 v2.0\nanything\n"):
+            with self.assertRaises(Invalid):
+                control.validate_prepare_reply(raw)
+
+    def test_prepare_reuses_pinned_identity_and_only_fixed_commands(self):
+        identity = MagicMock()
+        identity.return_value.__enter__.return_value = "/tmp/fixture-key"
+        with patch.object(control, "verified_bootstrap_identity", identity), \
+             patch.object(control, "scan_host_key", return_value=(
+                 self.PIN, b"ssh-ed25519 fixture\n")), \
+             patch.object(control, "bootstrap_ssh_read", return_value=b"PENDING\n") as ssh, \
+             patch.object(control.tempfile, "NamedTemporaryFile") as tf, \
+             patch.object(control.os, "fchmod"):
+            tf.return_value.__enter__.return_value.name = "/tmp/fixture-hosts"
+            for mode, expected in (
+                    ("bootstrap-prepare", control.BOOTSTRAP_PREPARE_COMMAND),
+                    ("bootstrap-prepare-status", control.BOOTSTRAP_PREPARE_STATUS_COMMAND)):
+                self.assertEqual(control.bootstrap_prepare(self.OWNER, self.HOST, self.PIN, mode),
+                                 "BRIDGE_BOOTSTRAP_PREPARE_STATUS PENDING")
+                argv = ssh.call_args.args[0]
+                self.assertEqual(argv[-1], expected)
+                self.assertIn("StrictHostKeyChecking=yes", argv)
+                self.assertIn("root@" + self.HOST, argv)
+            with self.assertRaises(Invalid):
+                control.bootstrap_prepare(self.OWNER, self.HOST, self.PIN, "arbitrary")
+            self.assertEqual(ssh.call_count, 2)
+
+    def test_prepare_mismatched_pin_prevents_any_remote_command(self):
+        identity = MagicMock()
+        with patch.object(control, "verified_bootstrap_identity", identity), \
+             patch.object(control, "scan_host_key", return_value=(
+                 self.OWNER, b"ssh-ed25519 fixture\n")), \
+             patch.object(control, "bootstrap_ssh_read") as ssh:
+            self.assertEqual(control.bootstrap_prepare(
+                self.OWNER, self.HOST, self.PIN, "bootstrap-prepare"),
+                "BRIDGE_BOOTSTRAP_PREPARE_FAILED HOST_PIN_MISMATCH")
+            ssh.assert_not_called()
+
+    def test_fixed_job_and_status_shell_parse(self):
+        for body in (control._PREPARE_JOB, control._PREPARE_START,
+                     control._PREPARE_COMMON + "\nread_state\n",
+                     control.BOOTSTRAP_PREPARE_COMMAND,
+                     control.BOOTSTRAP_PREPARE_STATUS_COMMAND):
+            result = subprocess.run(["/bin/bash", "-n"], input=body, text=True,
+                                    capture_output=True, check=False)
+            self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("1591c34516128f9dbbcbe8a5578bfee15fa9fc0d", control._PREPARE_JOB)
+        self.assertIn("sha256sum -c --strict", control._PREPARE_JOB)
+        self.assertNotIn("--initialize-backup-key", control._PREPARE_JOB)
+        self.assertIn("--expand-environment=no", control._PREPARE_START)
+        self.assertNotIn("systemd-run", control.BOOTSTRAP_PREPARE_STATUS_COMMAND)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -731,6 +731,204 @@ def bootstrap_diagnose(expected: str, host: str,
         return failure("TEMP_FILE_FAILED")
 
 
+
+# Explicit one-shot host preparation; no request input or operator-provided command.
+# The operation ID and installer source are immutable, with a separate status read.
+_PREPARE_COMMON = r"""
+set -eu
+PATH=/usr/sbin:/usr/bin:/sbin:/bin
+LC_ALL=C
+export PATH LC_ALL
+umask 077
+state=/var/lib/efhc-bootstrap-host-prepare-v1
+unit=efhc-bootstrap-host-prepare-v1.service
+write_state() {
+    tmp=$(mktemp "$state/.status.XXXXXXXX")
+    printf '%s\n' "$1" > "$tmp"
+    sync -d "$tmp"
+    mv -T -- "$tmp" "$state/status"
+    sync -f "$state"
+}
+clean_baseline() {
+    [ ! -e /opt/efhc ] && [ ! -L /opt/efhc ] &&
+        ! command -v docker >/dev/null 2>&1 &&
+        [ ! -e /var/lib/docker ] && [ ! -L /var/lib/docker ]
+}
+read_state() {
+    if [ ! -e "$state" ] && [ ! -L "$state" ]; then
+        printf '%s\n' NOT_STARTED
+        return
+    fi
+    if [ ! -d "$state" ] || [ -L "$state" ] ||
+        [ "$(stat -c '%u:%a' "$state")" != 0:700 ] ||
+        [ ! -f "$state/status" ] || [ -L "$state/status" ] ||
+        [ "$(stat -c '%u:%a' "$state/status")" != 0:600 ]; then
+        printf '%s\n' RECONCILE_REQUIRED
+        return
+    fi
+    # Read a bounded record only; the bridge validates the exact response.
+    if [ "$(stat -c '%s' "$state/status")" -gt 256 ]; then
+        printf '%s\n' RECONCILE_REQUIRED
+        return
+    fi
+    status=$(cat "$state/status")
+    case "$status" in
+        PENDING|RUNNING)
+            case "$(systemctl show "$unit" --property=ActiveState --value 2>/dev/null || true)" in
+                activating|active) printf '%s\n' "$status";;
+                *) printf '%s\n' RECONCILE_REQUIRED;;
+            esac;;
+        FAILED|RECONCILE_REQUIRED|SUCCEEDED\ *) printf '%s\n' "$status";;
+        *) printf '%s\n' RECONCILE_REQUIRED;;
+    esac
+}
+"""
+
+_PREPARE_JOB = _PREPARE_COMMON + r"""
+exec 9>"$state/job.lock"
+flock -n 9 || exit 1
+[ "$(cat "$state/status")" = PENDING ] || exit 1
+write_state RUNNING
+scratch=
+result=FAILED
+finish() {
+    code=$?
+    trap - EXIT
+    if [ -n "$scratch" ]; then rm -rf -- "$scratch"; fi
+    if [ "$code" -ne 0 ]; then write_state "$result"; fi
+    exit "$code"
+}
+trap finish EXIT
+clean_baseline
+scratch=$(mktemp -d "$state/download.XXXXXXXX")
+cd "$scratch"
+base=https://raw.githubusercontent.com/gly-efhc/efhc/1591c34516128f9dbbcbe8a5578bfee15fa9fc0d/scripts/release
+for name in install_server.sh runtime.sh managed.sh; do
+    if command -v curl >/dev/null 2>&1; then
+        curl --disable --fail --silent --show-error --proto '=https' \
+            --connect-timeout 10 --max-time 60 --max-filesize 65536 \
+            "$base/$name" --output "$name"
+    else
+        /usr/bin/python3 -I - "$base/$name" "$name" <<'PY'
+import pathlib
+import sys
+import urllib.request
+with urllib.request.urlopen(sys.argv[1], timeout=15) as response:
+    if response.geturl() != sys.argv[1]:
+        raise ValueError("unexpected URL")
+    data = response.read(65537)
+    if len(data) > 65536:
+        raise ValueError("oversize download")
+    pathlib.Path(sys.argv[2]).write_bytes(data)
+PY
+    fi
+done
+sha256sum -c --strict <<'HASHES'
+8b79ceac285b3ea5c48d54fffd2a4555ec8ee441f36b97a670d84b519051efae  install_server.sh
+f6b5734531dd7b9cb45439685646c2b178fa621a56644d3d814e0e5253a2699a  runtime.sh
+c451becd8fb2c88ad30d0a0caa31afddd015c140821e99c6905d1a282824164e  managed.sh
+HASHES
+clean_baseline
+# Installation may partially modify packages; failure requires operator review.
+result=RECONCILE_REQUIRED
+env -i PATH="$PATH" LC_ALL=C HOME=/root DEBIAN_FRONTEND=noninteractive \
+    /bin/bash "$scratch/install_server.sh"
+docker_version=$(docker --version | awk '{gsub(/,/, "", $3); print $3}')
+compose_version=$(docker compose version --short)
+[[ "$docker_version" =~ ^[0-9][A-Za-z0-9.+-]{0,63}$ ]]
+[[ "$compose_version" =~ ^v?[0-9][A-Za-z0-9.+-]{0,63}$ ]]
+[ ! -e /opt/efhc/shared/backup.key ] && [ ! -L /opt/efhc/shared/backup.key ]
+[ ! -e /opt/efhc/current ] && [ ! -L /opt/efhc/current ]
+cd /
+rm -rf -- "$scratch"
+scratch=
+write_state "SUCCEEDED $docker_version $compose_version"
+"""
+
+_PREPARE_START = _PREPARE_COMMON + r"""
+# mkdir is the exclusive operation claim; an interrupted launch is never replayed.
+if [ -e "$state" ] || [ -L "$state" ]; then
+    read_state
+    exit
+fi
+if ! clean_baseline; then
+    printf '%s\n' RECONCILE_REQUIRED
+    exit
+fi
+if ! mkdir -m 700 -- "$state"; then
+    read_state
+    exit
+fi
+write_state PENDING
+if ! systemd-run --quiet --no-block --expand-environment=no --unit="$unit" \
+    --property=Type=oneshot --property=RemainAfterExit=yes \
+    --property=TimeoutStartSec=30min \
+    --property=StandardOutput=null --property=StandardError=null \
+    /bin/bash -c """ + shlex.quote(_PREPARE_JOB) + r""" >/dev/null 2>&1; then
+    printf '%s\n' RECONCILE_REQUIRED
+    exit
+fi
+printf '%s\n' PENDING
+"""
+
+BOOTSTRAP_PREPARE_COMMAND = "/bin/bash -c " + shlex.quote(_PREPARE_START)
+BOOTSTRAP_PREPARE_STATUS_COMMAND = "/bin/bash -c " + shlex.quote(
+    _PREPARE_COMMON + "\nread_state\n")
+
+
+def validate_prepare_reply(raw: bytes) -> str:
+    # The SSH output is never passed through to logs verbatim.
+    try:
+        status = raw.decode("ascii")
+    except UnicodeError as exc:
+        raise Invalid("invalid preparation status") from exc
+    if status in {name + "\n" for name in (
+            "NOT_STARTED", "PENDING", "RUNNING", "FAILED", "RECONCILE_REQUIRED")}:
+        return status.strip()
+    if re.fullmatch(r"SUCCEEDED [0-9][A-Za-z0-9.+-]{0,63} "
+                    r"v?[0-9][A-Za-z0-9.+-]{0,63}\n", status, re.ASCII):
+        return status.strip()
+    raise Invalid("invalid preparation status")
+
+
+def bootstrap_prepare(expected: str, host: str, host_pin: str,
+                      mode: str) -> str:
+    if not match(FINGERPRINT, expected) or not match(FINGERPRINT, host_pin) or "%" in host:
+        raise Invalid("configuration invalid")
+    commands = {"bootstrap-prepare": BOOTSTRAP_PREPARE_COMMAND,
+                "bootstrap-prepare-status": BOOTSTRAP_PREPARE_STATUS_COMMAND}
+    if mode not in commands:
+        raise Invalid("configuration invalid")
+    try:
+        address = str(ipaddress.ip_address(host))
+    except ValueError as exc:
+        raise Invalid("configuration invalid") from exc
+    try:
+        with verified_bootstrap_identity(expected) as identity:
+            candidate = scan_host_key(address)
+            if candidate is None:
+                return "BRIDGE_BOOTSTRAP_PREPARE_FAILED HOST_SCAN_UNAVAILABLE"
+            observed, public = candidate
+            if not hmac.compare_digest(observed, host_pin):
+                return "BRIDGE_BOOTSTRAP_PREPARE_FAILED HOST_PIN_MISMATCH"
+            with tempfile.NamedTemporaryFile(prefix="efhc-known-hosts-", mode="w+b") as known:
+                os.fchmod(known.fileno(), 0o600)
+                known.write(address.encode("ascii") + b" " + public)
+                known.flush()
+                argv = bootstrap_ssh_argv(address, identity, known.name)
+                argv[-1] = commands[mode]
+                reply = bootstrap_ssh_read(argv)
+        return "BRIDGE_BOOTSTRAP_PREPARE_STATUS " + validate_prepare_reply(reply)
+    except BootstrapKeyError as exc:
+        return "BRIDGE_BOOTSTRAP_PREPARE_FAILED KEY_" + str(exc)
+    except BootstrapSSHError as exc:
+        return "BRIDGE_BOOTSTRAP_PREPARE_UNKNOWN " + str(exc)
+    except Invalid:
+        return "BRIDGE_BOOTSTRAP_PREPARE_UNKNOWN RESPONSE_INVALID"
+    except OSError:
+        return "BRIDGE_BOOTSTRAP_PREPARE_UNKNOWN TEMP_FILE_FAILED"
+
+
 class PreflightHandler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.0"
     server_version = "EFHC-Bridge/1"
@@ -800,6 +998,13 @@ def main() -> None:
             os.environ.get("BRIDGE_BOOTSTRAP_HOST_FINGERPRINT", ""))
         print(marker + (" " + encode(inventory).decode("ascii") if inventory is not None else ""),
               flush=True)
+        handler = PreflightHandler
+    elif mode in {"bootstrap-prepare", "bootstrap-prepare-status"}:
+        print(bootstrap_prepare(
+            os.environ.get("BRIDGE_BOOTSTRAP_PUBLIC_FINGERPRINT", ""),
+            os.environ.get("BRIDGE_SSH_HOST", ""),
+            os.environ.get("BRIDGE_BOOTSTRAP_HOST_FINGERPRINT", ""),
+            mode), flush=True)
         handler = PreflightHandler
     else:
         raise Invalid("configuration invalid")
