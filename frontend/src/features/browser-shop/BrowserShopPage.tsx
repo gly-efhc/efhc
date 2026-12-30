@@ -976,7 +976,7 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
   const deliveryWalletAddress = chosenDeliveryWallet ? publicRecipientAddress(chosenDeliveryWallet.wallet_address) || "" : "";
   const paymentWalletAddress = walletSession?.adapterId === "tonconnect" ? walletSession.address : "";
   const paymentWalletChain = (walletSession?.raw as { account?: { chain?: unknown } } | null)?.account?.chain;
-  const latestPrepaymentPayer = useRef({ owner: scopedShopOwner, walletAddress: paymentWalletAddress, walletChain: paymentWalletChain, walletRaw: walletSession?.raw, deliveryWalletAddress, token, tab: activeTab, verifiedCheckoutOwner });
+  const latestPrepaymentPayer = useRef({ owner: scopedShopOwner, walletAddress: paymentWalletAddress, walletChain: paymentWalletChain, walletRaw: walletSession?.raw, deliveryWalletAddress, token, tab: activeTab as ShopPageView, verifiedCheckoutOwner });
   latestPrepaymentPayer.current = { owner: scopedShopOwner, walletAddress: paymentWalletAddress, walletChain: paymentWalletChain, walletRaw: walletSession?.raw, deliveryWalletAddress, token, tab: activeTab, verifiedCheckoutOwner };
   useEffect(() => {
     if (!SHOP_PREPAYMENT_ENABLED || !scopedShopOwner || !prepayment.session?.refs.intent_id ||
@@ -1758,7 +1758,7 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
     // A prior unresolved payment blocks all new Pay actions, but it does
     // not invalidate unsigned review. Wait for authoritative terminal state.
     if (busy || purchaseBlocked || actionDenied || resumeIntent ||
-        state === "checking" || state === "pending" || state === "done" ||
+        state === "done" ||
         (activeIntentId && !activeStatus)) return;
     recoveredUnsignedReview.current = true;
     const item = publishedCatalog.find(candidate => candidate.sku === draft.sku);
