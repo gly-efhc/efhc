@@ -60,9 +60,10 @@ export function buildShopWalletBoot(options: {
     local: options.local, bindings,
   };
   const hint = options.request;
-  const requested = hint && hint !== "discover" && hint.owner === initial.owner ? hint : null;
+  const requested = hint && hint !== "discover" && hint.owner === initial.owner
+    && hint.shopRevision === initial.revision ? hint : null;
   const launch = requested || durableWalletLaunch(registryOptions);
-  if (!launch || launch.address === null) return null; // new-wallet checkout is still the existing proof flow
+  if (!launch || (launch.address === null && !requested)) return null;
   const storage = authorizeNativeWalletLaunch(launch, registryOptions);
   if (storage === null) return null;
   const connector = storage === undefined ? null : new TonConnect({ manifestUrl: options.manifestUrl, storage });
@@ -71,7 +72,7 @@ export function buildShopWalletBoot(options: {
     async recordObserved(observed) {
       const live = options.currentScope();
       if (!validShopWalletScope(live) || live.owner !== launch.owner || observed.slotId !== launch.slotId
-        || observed.address !== launch.address || observed.chain !== "-239" || !observed.connected) return false;
+        || (launch.address !== null && observed.address !== launch.address) || observed.chain !== "-239" || !observed.connected) return false;
       const sameObservation = () => {
         const actual = options.currentObservation();
         return Boolean(actual?.connected && actual.address === observed.address && actual.chain === "-239");
@@ -87,7 +88,8 @@ export function buildShopWalletBoot(options: {
         await registry.recordVerified(observed);
         await registry.select(observed);
         if (!exact()) return false;
-        writeNativeWalletLaunch(options.session, launch);
+        writeNativeWalletLaunch(options.session, { owner: launch.owner, slotId: launch.slotId,
+          address: observed.address, mode: "active", shopRevision: live.revision });
         return true;
       } catch { return false; }
     },
