@@ -89,7 +89,7 @@ export function DepositModal(props: {
   open: boolean;
   onClose: () => void;
   walletConnectionPhase: WalletConnectionPhase;
-  onRequestWallet: () => Promise<void>;
+  onRequestWallet: (mode: "binding" | "execution_fallback") => Promise<void>;
 }) {
   const t = useT();
   const authSession = useAuthSessionController();
@@ -136,8 +136,8 @@ export function DepositModal(props: {
   );
   const verifiedSessionReady = Boolean(walletSession && connectedVerifiedWallet);
   const walletConnectionPending = !restoreSettled || openingWallet || modalOpened
-    || props.walletConnectionPhase === "verifying"
-    || (!walletsMe.data && walletsMe.isFetching);
+    || props.walletConnectionPhase === "restoring" || props.walletConnectionPhase === "verifying"
+    || (!verifiedSessionReady && walletsMe.isFetching);
   // The button owns both connection and payment intents. Only the latter
   // requires a verified primary wallet and a fresh unsigned transaction.
   const transferActionEnabled = Boolean(props.open && globalId && amountValid
@@ -368,7 +368,9 @@ export function DepositModal(props: {
       walletRequestInProgress.current = true;
       setOpeningWallet(true);
       try {
-        await props.onRequestWallet();
+        const hasVerifiedPrimary = walletsMe.data.wallets.some(wallet =>
+          wallet.is_primary && wallet.is_active && wallet.proof_verified === true);
+        await props.onRequestWallet(hasVerifiedPrimary ? "execution_fallback" : "binding");
       } finally {
         walletRequestInProgress.current = false;
         setOpeningWallet(false);

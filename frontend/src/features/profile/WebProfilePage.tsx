@@ -484,10 +484,10 @@ export default function WebProfilePage(props: Props) {
         >
           <AccountProviders
             hasVerifiedWallet={wallets.some((wallet) => wallet.is_active && wallet.proof_verified === true)}
-            walletStatusPending={walletsQ.isLoading}
+            walletStatusPending={walletsQ.isFetching || (!walletsQ.data && !walletsQ.isError)}
             walletStatusUnavailable={Boolean(walletsError)}
             walletActionPending={ctx.walletSessionRestoring
-              || ctx.walletConnectionPhase === "connecting" || ctx.walletConnectionPhase === "verifying"}
+              || ctx.walletConnectionPhase === "restoring" || ctx.walletConnectionPhase === "connecting" || ctx.walletConnectionPhase === "verifying"}
             onOpenWallet={() => setTab("wallet")}
             onLoginWallet={ctx.openWalletLogin}
             onConnectWallet={() => {
@@ -507,7 +507,7 @@ export default function WebProfilePage(props: Props) {
         >
             <ProfileWalletSection
               wallets={wallets}
-              walletsLoading={walletsQ.isFetching}
+              walletsLoading={walletsQ.isFetching || (Boolean(globalId) && !walletsQ.data && !walletsQ.isError)}
               walletsError={walletsError}
               walletHint={ctx.walletHint}
               sessionConnected={ctx.walletSessionConnected}

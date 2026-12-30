@@ -60,6 +60,8 @@ const TOKEN_KEY = "efhc.browserShop.token.v1"; // legacy, removed from storage
 const SCOPE_TOKEN_KEY = "efhc.browserShop.scoped-session";
 const SKU_KEY = "efhc.browserShop.sku.v1";
 const METHOD_KEY = "efhc.browserShop.method.v1";
+const UNSIGNED_REVIEW_KEY = "efhc.browserShop.unsigned-review";
+const UNSIGNED_REVIEW_TTL_MS = 15 * 60 * 1000;
 const VIP_NUMBER_PAGE = 100;
 const ORDERS_PAGE = 20;
 const VIP_0000_IMAGE = "/assets/efhc/efhc_vip_nft_0000.jpg";
@@ -92,10 +94,14 @@ type CheckoutSelection = {
   vipNumber?: string;
   customEfhcAmountD8?: string;
 };
+type PayerReplacement = {
+  owner: string; token: string; tab: ShopPageView; selection: CheckoutSelection;
+  address: string; chain: unknown; walletRaw: unknown;
+};
 type PendingWalletScope = {
   token: string; owner: string; tab: ShopPageView;
   selection: CheckoutSelection | null; execute: boolean; deliveryWalletAddress: string;
-  initialAddress: string; sawDisconnect: boolean; sawModalOpened: boolean; opening: boolean;
+  initialAddress: string; sawDisconnect: boolean; sawModalOpened: boolean; opening: boolean; expiresAt: number;
 };
 // Opt-in for a compatible server only; existing builds keep the current checkout.
 const SHOP_PREPAYMENT_ENABLED = process.env.NEXT_PUBLIC_EFHC_SHOP_PREPAYMENT === "1";
@@ -156,6 +162,49 @@ function readInitialContext(): InitialContext {
     sku: safeShopSku(params.get("sku") || safeSessionRead(SKU_KEY)),
     method: choice || "TON",
   };
+}
+
+type UnsignedShopReview = {
+  owner: string; sku: string; method: PayMethod; expiresAt: number;
+  vipMode?: VipMode; vipNumber?: string; customAmount?: string; deliveryAddress?: string;
+};
+
+// A review is presentation only. Never store a payment command, signed
+// transaction, payer secret or handoff credential in this recovery record.
+function readUnsignedShopReview(owner: string): UnsignedShopReview | null {
+  try {
+    const raw = safeSessionRead(UNSIGNED_REVIEW_KEY);
+    if (!raw) return null;
+    const draft = JSON.parse(raw) as UnsignedShopReview;
+    const now = Date.now();
+    if (draft.owner !== owner || safeShopSku(draft.sku) !== draft.sku ||
+        !validPayMethod(draft.method) || draft.method === "EFHC" ||
+        !Number.isFinite(draft.expiresAt) || draft.expiresAt <= now ||
+        draft.expiresAt > now + UNSIGNED_REVIEW_TTL_MS ||
+        (draft.vipMode !== undefined && draft.vipMode !== "any" && draft.vipMode !== "selected") ||
+        (draft.deliveryAddress !== undefined && typeof draft.deliveryAddress !== "string") ||
+        (draft.customAmount !== undefined && typeof draft.customAmount !== "string")) return null;
+    return draft;
+  } catch { return null; }
+}
+function rememberUnsignedShopReview(owner: string, selection: CheckoutSelection,
+  deliveryAddress: string, expiresAt: number) {
+  if (!/^\d{10}$/.test(owner) || !Number.isFinite(expiresAt) || expiresAt <= Date.now()) return;
+  try {
+    const draft: UnsignedShopReview = {
+      owner, sku: selection.item.sku, method: selection.method, expiresAt,
+      vipMode: selection.vipMode, vipNumber: selection.vipNumber,
+      customAmount: selection.customEfhcAmountD8,
+      deliveryAddress: itemType(selection.item) !== "EFHC_PACKAGE" ? deliveryAddress : undefined,
+    };
+    window.sessionStorage.setItem(UNSIGNED_REVIEW_KEY, JSON.stringify(draft));
+  } catch { /* No browser storage: the same-document flow still works. */ }
+}
+function discardUnsignedShopReview(owner: string) {
+  try {
+    const raw = safeSessionRead(UNSIGNED_REVIEW_KEY);
+    if (raw && JSON.parse(raw).owner === owner) window.sessionStorage.removeItem(UNSIGNED_REVIEW_KEY);
+  } catch { /* Review cannot authorize any operation. */ }
 }
 
 function rememberCheckout(token: string, sku: string, method: PayMethod) {
@@ -594,6 +643,9 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
   const [efhcVipPurchased, setEfhcVipPurchased] = useState(false);
   const [confirmedOrderId, setConfirmedOrderId] = useState("");
   const [checkout, setCheckout] = useState<CheckoutSelection | null>(null);
+  const [payerReplacementPending, setPayerReplacementPending] = useState<PayerReplacement | null>(null);
+  const checkoutReviewExpiresAt = useRef(0);
+  const recoveredUnsignedReview = useRef(false);
   const deferredWalletAction = useRef<{ kind: "pay" | "chooser"; selection: CheckoutSelection | null; token: string; owner: string; tab: ShopPageView; expiresAt: number } | null>(null);
   const [walletRestoreWaiting, setWalletRestoreWaiting] = useState(false);
   const [deliveryChoice, setDeliveryChoice] = useState<{ owner: string; address: string } | null>(null);
@@ -688,7 +740,9 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
         // credential. Its server-side payment and durable markers stay intact.
         setActiveIntentId(null);
         setCreatedExpiresAt("");
+        discardUnsignedShopReview(lastScopedShopOwner.current);
         setCheckout(null);
+        setPayerReplacementPending(null);
         setSelectedOrder(null);
         setConfirmedOrderId("");
         setReservedVipNumber("");
@@ -922,8 +976,8 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
   const deliveryWalletAddress = chosenDeliveryWallet ? publicRecipientAddress(chosenDeliveryWallet.wallet_address) || "" : "";
   const paymentWalletAddress = walletSession?.adapterId === "tonconnect" ? walletSession.address : "";
   const paymentWalletChain = (walletSession?.raw as { account?: { chain?: unknown } } | null)?.account?.chain;
-  const latestPrepaymentPayer = useRef({ owner: scopedShopOwner, walletAddress: paymentWalletAddress, walletChain: paymentWalletChain, deliveryWalletAddress, token, tab: activeTab, verifiedCheckoutOwner });
-  latestPrepaymentPayer.current = { owner: scopedShopOwner, walletAddress: paymentWalletAddress, walletChain: paymentWalletChain, deliveryWalletAddress, token, tab: activeTab, verifiedCheckoutOwner };
+  const latestPrepaymentPayer = useRef({ owner: scopedShopOwner, walletAddress: paymentWalletAddress, walletChain: paymentWalletChain, walletRaw: walletSession?.raw, deliveryWalletAddress, token, tab: activeTab, verifiedCheckoutOwner });
+  latestPrepaymentPayer.current = { owner: scopedShopOwner, walletAddress: paymentWalletAddress, walletChain: paymentWalletChain, walletRaw: walletSession?.raw, deliveryWalletAddress, token, tab: activeTab, verifiedCheckoutOwner };
   useEffect(() => {
     if (!SHOP_PREPAYMENT_ENABLED || !scopedShopOwner || !prepayment.session?.refs.intent_id ||
         ["terminal_unpaid", "canceled"].includes(prepayment.session.authoritative)) return;
@@ -996,10 +1050,14 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
   const walletTransportReady = restoreSettled && !walletModalOpened;
   const paymentSessionReady = Boolean(walletTransportReady && paymentWalletAddress);
 
+  function sameWalletScope(scope: PendingWalletScope) {
+    const latest = latestPrepaymentPayer.current;
+    return pendingWalletScope.current === scope && scope.token === latest.token &&
+      scope.tab === latest.tab && (!latest.owner || scope.owner === latest.owner);
+  }
   function stillWalletScope(scope: PendingWalletScope) {
     const latest = latestPrepaymentPayer.current;
-    return pendingWalletScope.current === scope && latest.verifiedCheckoutOwner &&
-      scope.token === latest.token && scope.owner === latest.owner && scope.tab === latest.tab;
+    return sameWalletScope(scope) && latest.verifiedCheckoutOwner && scope.owner === latest.owner;
   }
   function clearWalletScope(scope: PendingWalletScope) {
     if (pendingWalletScope.current !== scope) return false;
@@ -1009,22 +1067,31 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
   }
   useEffect(() => subscribeTonConnectConnectionEnd((end, connectedAddress) => {
     const scope = pendingWalletScope.current;
-    if (!scope || !stillWalletScope(scope)) return;
-    const address = connectedAddress ?? latestPrepaymentPayer.current.walletAddress;
+    if (!scope || !sameWalletScope(scope)) return;
+    const latest = latestPrepaymentPayer.current;
+    const address = connectedAddress ?? latest.walletAddress;
     // Cancellation can be published while a newly connected SDK account is
     // already present. Let the settled account effect consume that action.
     if (end === "cancelled" && address &&
         (!scope.initialAddress || scope.sawDisconnect || !sameTonAddress(address, scope.initialAddress))) return;
     if (!clearWalletScope(scope)) return;
-    setCheckout(scope.selection);
-    setWalletTxPhase("idle");
-    if (end === "failed") setLocalError(t("wallet.connection_failed"));
+    if (latest.verifiedCheckoutOwner && latest.owner === scope.owner) {
+      setCheckout(scope.selection);
+      setWalletTxPhase("idle");
+      if (end === "failed") setLocalError(t("wallet.connection_failed"));
+    } else {
+      // The SDK outcome ends in-memory consent even during transient auth
+      // errors. A later verified same-owner visit can restore review only.
+      recoveredUnsignedReview.current = false;
+    }
   }), [token, scopedShopOwner, activeTab, t]);
 
   useEffect(() => {
     const scope = pendingWalletScope.current;
     if (!scope) return;
-    if (!stillWalletScope(scope)) { clearWalletScope(scope); return; }
+    if (!sameWalletScope(scope)) { clearWalletScope(scope); recoveredUnsignedReview.current = false; return; }
+    // A refetch failure is not a new Global ID or a rejected wallet action.
+    if (!stillWalletScope(scope)) return;
     if (!paymentWalletAddress) scope.sawDisconnect = true;
     if (walletModalOpened) scope.sawModalOpened = true;
     if (scope.opening || !paymentSessionReady ||
@@ -1033,7 +1100,8 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
     if (!clearWalletScope(scope)) return;
     // Explicit Pay resumes exactly once after the official modal settles.
     // Explicit change/choose returns to review without becoming payment consent.
-    if (scope.execute && scope.selection && !SHOP_PREPAYMENT_ENABLED) {
+    if (scope.execute && scope.selection && Date.now() < scope.expiresAt && !SHOP_PREPAYMENT_ENABLED) {
+      discardUnsignedShopReview(scope.owner);
       void performExternalPayment(scope.selection, paymentWalletAddress, scope.deliveryWalletAddress);
     } else setCheckout(scope.selection);
   }, [pendingWalletConnection, paymentSessionReady, paymentWalletAddress, walletModalOpened, token, scopedShopOwner, activeTab, verifiedCheckoutOwner]);
@@ -1043,11 +1111,12 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
     if (!scope) return;
     const timeout = window.setTimeout(() => {
       if (!clearWalletScope(scope)) return;
+      // Expired unsigned consent is not a rejection by the wallet.
+      // Return to review, never disconnect or auto-dispatch from a timer.
       if (!stillOwner(scope)) return;
       setCheckout(scope.selection);
-      setWalletTxPhase("error");
-      setLocalError(t("wallet.connection_failed"));
-    }, 90_000);
+      setWalletTxPhase("idle");
+    }, Math.max(0, scope.expiresAt - Date.now()));
     return () => window.clearTimeout(timeout);
   }, [pendingWalletConnection, t]);
   function stillOwner(scope: PendingWalletScope) {
@@ -1124,16 +1193,25 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
     // create/abort an order, or treat dismissal as a financial outcome.
     const scope = pendingWalletScope.current;
     if (scope && clearWalletScope(scope)) {
+      if (!restoreCheckout) discardUnsignedShopReview(scope.owner);
       setCheckout(restoreCheckout ? scope.selection : null);
+      setPayerReplacementPending(null);
       setWalletTxPhase("idle");
       return;
     }
-    if (!restoreCheckout) { setCheckout(null); setWalletChooserOpen(false); setDeliveryChoice(null); }
+    if (!restoreCheckout) {
+      discardUnsignedShopReview(scopedShopOwner);
+      setCheckout(null); setWalletChooserOpen(false); setDeliveryChoice(null);
+      setPayerReplacementPending(null);
+    }
   }
   function openCheckout(selection: CheckoutSelection) {
     if (busy || pendingWalletConnection || purchaseBlocked || !isCanonicalCheckout(selection) || !methodAllowed(selection.item, selection.method)) return;
     // The numbered VIP picker is page-local until the existing payment/handoff action.
     if (selection.vipMode !== "selected") setSelectedSku(selection.item.sku);
+    discardUnsignedShopReview(scopedShopOwner);
+    checkoutReviewExpiresAt.current = Date.now() + UNSIGNED_REVIEW_TTL_MS;
+    setPayerReplacementPending(null);
     setDeliveryChoice(null); setWalletChooserOpen(false);
     setGlobalMethod(selection.method); setCheckout(selection); setLocalError(""); setLocalNotice("");
   }
@@ -1193,20 +1271,43 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
     setLocalError("");
   }
 
-  async function openWalletChooser(selection: CheckoutSelection | null) {
-    if (!verifiedCheckoutOwner || !token) { setLocalError(t("portal.browser_shop.wallet_sync_detail")); return; }
-    if (pendingWalletScope.current || deferredWalletAction.current || paymentFlight.current) return;
-    if (!walletTransportReady) { deferWalletAction("chooser", selection); return; }
-    await openPaymentConnection(selection, false);
+  async function openWalletChooser(selection: CheckoutSelection | null, replaceConfirmed = false) {
+    if (!verifiedCheckoutOwner || !token || !selection) return;
+    if (pendingWalletScope.current || deferredWalletAction.current || paymentFlight.current || !walletTransportReady) return;
+    if (paymentWalletAddress && !replaceConfirmed) {
+      const latest = latestPrepaymentPayer.current;
+      if (!latest.verifiedCheckoutOwner || latest.owner !== scopedShopOwner ||
+          !sameTonAddress(latest.walletAddress, paymentWalletAddress)) return;
+      setPayerReplacementPending({
+        owner:latest.owner, token:latest.token, tab:latest.tab, selection,
+        address:latest.walletAddress, chain:latest.walletChain, walletRaw:latest.walletRaw,
+      });
+      return;
+    }
+    const replacement = replaceConfirmed ? payerReplacementPending : null;
+    setPayerReplacementPending(null);
+    await openPaymentConnection(selection, false, replacement ?? undefined);
   }
 
-  async function openPaymentConnection(selection: CheckoutSelection | null, execute: boolean) {
+  async function openPaymentConnection(selection: CheckoutSelection | null, execute: boolean, replacement?: PayerReplacement) {
     if (!walletTransportReady || !verifiedCheckoutOwner || pendingWalletScope.current) return;
+    if (!execute && (paymentWalletAddress || replacement)) {
+      const latest = latestPrepaymentPayer.current;
+      if (!replacement || !latest.verifiedCheckoutOwner ||
+          replacement.selection !== selection || replacement.owner !== latest.owner ||
+          replacement.token !== latest.token || replacement.tab !== latest.tab ||
+          replacement.chain !== latest.walletChain || replacement.walletRaw !== latest.walletRaw ||
+          !sameTonAddress(replacement.address, latest.walletAddress) ||
+          !sameTonAddress(latest.walletAddress, paymentWalletAddress)) return;
+    }
+    const expiresAt = checkoutReviewExpiresAt.current;
+    if (!selection || expiresAt <= Date.now()) { setCheckout(selection); return; }
     const scope: PendingWalletScope = {
       token, owner: scopedShopOwner, tab: activeTab,
       selection, execute, deliveryWalletAddress, initialAddress: paymentWalletAddress,
-      sawDisconnect: !paymentWalletAddress, sawModalOpened: false, opening: true,
+      sawDisconnect: !paymentWalletAddress, sawModalOpened: false, opening: true, expiresAt,
     };
+    rememberUnsignedShopReview(scope.owner, selection, scope.deliveryWalletAddress, expiresAt);
     pendingWalletScope.current = scope;
     setPendingWalletConnection(true);
     setLocalError("");
@@ -1553,6 +1654,7 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
     if (!token) { await linkWebAccount(selection); return; }
     if (!walletTransportReady) return;
     if (paymentSessionReady) {
+      discardUnsignedShopReview(scopedShopOwner);
       await performExternalPayment(selection, paymentWalletAddress, deliveryWalletAddress);
       return;
     }
@@ -1560,12 +1662,21 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
   }
   function deferWalletAction(kind: "pay" | "chooser", selection: CheckoutSelection | null) {
     if (!verifiedCheckoutOwner || !scopedShopOwner || deferredWalletAction.current) return;
-    deferredWalletAction.current = { kind, selection, token, owner: scopedShopOwner, tab: activeTab, expiresAt: Date.now() + 90_000 };
+    const expiresAt = checkoutReviewExpiresAt.current;
+    if (!selection || expiresAt <= Date.now()) return;
+    rememberUnsignedShopReview(scopedShopOwner, selection, deliveryWalletAddress, expiresAt);
+    deferredWalletAction.current = { kind, selection, token, owner: scopedShopOwner, tab: activeTab, expiresAt };
     setWalletRestoreWaiting(true);
   }
   async function payCheckout() {
     if (!checkout || walletChooserOpen || pendingWalletScope.current || pendingWalletConnection || deferredWalletAction.current || checkoutFlight.current || paymentFlight.current || readOnlyShopSession || paymentDenied || paymentRecoveryRequired || catalogLoadError || !shopReadReady || (token && !verifiedCheckoutOwner)) return;
     if (!isCanonicalCheckout(checkout) || !methodAllowed(checkout.item, checkout.method)) return;
+    if (payerReplacementPending && paymentWalletAddress) return;
+    if (checkoutReviewExpiresAt.current <= Date.now()) {
+      discardUnsignedShopReview(scopedShopOwner);
+      setCheckout(null);
+      return;
+    }
     checkoutFlight.current = true;
     try {
       if (SHOP_PREPAYMENT_ENABLED) {
@@ -1633,6 +1744,45 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
   const canChooseVipNumber = selectedVipAvailable && !busy && !purchaseBlocked;
   const canBuySelectedVip = Boolean(canChooseVipNumber && selectedVipEntry && methodAllowed(selectedVipEntry.item, globalMethod));
   const canPromptVipSelection = canChooseVipNumber && !canBuySelectedVip && vipNumberItems.some(({ item }) => methodAllowed(item, globalMethod));
+  // A new document can recover only unsigned review, not suspended Pay
+  // consent. Re-read the current catalog/owner; the next Pay must be explicit.
+  useEffect(() => {
+    if (recoveredUnsignedReview.current || activeTab !== "shop" ||
+        !verifiedCheckoutOwner || !catalogQ.data || catalogQ.isFetching) return;
+    if (checkout || pendingWalletScope.current || deferredWalletAction.current) {
+      recoveredUnsignedReview.current = true;
+      return;
+    }
+    const draft = readUnsignedShopReview(scopedShopOwner);
+    if (!draft) { recoveredUnsignedReview.current = true; return; }
+    // A prior unresolved payment blocks all new Pay actions, but it does
+    // not invalidate unsigned review. Wait for authoritative terminal state.
+    if (busy || purchaseBlocked || actionDenied || resumeIntent ||
+        state === "checking" || state === "pending" || state === "done" ||
+        (activeIntentId && !activeStatus)) return;
+    recoveredUnsignedReview.current = true;
+    const item = publishedCatalog.find(candidate => candidate.sku === draft.sku);
+    if (!item) { discardUnsignedShopReview(scopedShopOwner); return; }
+    const restored: CheckoutSelection = {item, method:draft.method,
+      vipMode:draft.vipMode, vipNumber:draft.vipNumber, customEfhcAmountD8:draft.customAmount};
+    if (!isCanonicalCheckout(restored) || !methodAllowed(item, restored.method) ||
+        (isCustomEfhcPackage(item) && (!draft.customAmount ||
+          customEfhcAmountD8(draft.customAmount.split(".")[0]) !== draft.customAmount))) {
+      discardUnsignedShopReview(scopedShopOwner);
+      return;
+    }
+    checkoutReviewExpiresAt.current = draft.expiresAt;
+    if (draft.customAmount) setCustomEfhcAmount(draft.customAmount.split(".")[0]);
+    if (draft.vipNumber) setSelectedVipNumber(draft.vipNumber);
+    if (itemType(item) !== "EFHC_PACKAGE" && draft.deliveryAddress) {
+      // A revoked address stays invalid; don't silently choose another recipient.
+      setDeliveryChoice({owner:scopedShopOwner, address:draft.deliveryAddress});
+    }
+    documentCurrencyChoice = draft.method;
+    rememberCurrencyChoice(draft.method);
+    setGlobalMethod(draft.method); setSelectedSku(draft.sku); setCheckout(restored);
+  }, [activeTab, verifiedCheckoutOwner, scopedShopOwner, catalogQ.data, catalogQ.isFetching,
+    publishedCatalog, busy, purchaseBlocked, actionDenied, resumeIntent, state, activeIntentId, activeStatus, checkout]);
   const checkoutOpen = Boolean(checkout);
   const currencySelectionLocked = checkoutOpen || createIntent.isPending || purchaseEfhc.isPending || walletTxPhase === "signing" || state === "checking" || state === "pending" || resumeIntent || Boolean(pendingWalletConnection) || walletRestoreWaiting || prepaymentPending || prepaymentFenced || Boolean(activeIntentId && !activeStatus);
 
@@ -1955,12 +2105,15 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
 
         {loading ? <LoadingIndicator /> : null}
         {activeTab === "shop" ? <section className="efhc-shop-landing_account" data-account-linked={accountLinked ? "true" : "false"} data-browser-shop-profile={accountLinked ? "connected" : "guest"} data-profile-global-id={linkedGlobalId || "none"} data-wallet-linked={walletLinked ? "true" : "false"}>
-          <div className="efhc-shop-landing_account-copy"><span>{accountLinked ? t("portal.browser_shop.linked") : t("portal.browser_shop.guest")}</span><strong>{username}{linkedGlobalId ? `${username ? " · " : ""}Global ID ${linkedGlobalId}` : ""}</strong><small>EFHCm {mainBalance}</small></div>
+          <div className="efhc-shop-landing_account-copy"><span>{accountLinked ? t("portal.browser_shop.linked") : t("portal.browser_shop.guest")}</span><strong>{username}{linkedGlobalId ? `${username ? " · " : ""}Global ID ${linkedGlobalId}` : ""}</strong><small>EFHCm {mainBalance}</small>
+          {deliveryWallets.length ? <div data-shop-account-linked-wallets="true" style={{display:"grid",gap:".25rem",minWidth:0}}>
+            <small>{t("wallet.linked_wallets")}</small>
+            {deliveryWallets.map((wallet, index) => <div key={String(wallet.id)}><small>{wallet.is_primary ? t("portal.browser_shop.primary_wallet") : `${t("portal.browser_shop.additional_wallet")} ${index + 1}`}</small><small style={{overflowWrap:"anywhere"}}>{publicRecipientAddress(wallet.wallet_address)}</small></div>)}
+          </div> : null}</div>
           <div className="efhc-shop-landing_account-actions">
             {!accountLinked ? <Button onClick={openWebProfile}>{t("portal.browser_shop.login_or_create_profile")}</Button> : null}
             {accountLinked && !token ? <Button onClick={() => void linkWebAccount()} disabled={accessKey.isPending}>{t("portal.browser_shop.connect_web_profile")}</Button> : null}
-            {token && !walletLinked ? <Button onClick={syncWallet}>{t("portal.browser_shop.open_sync")}</Button> : null}
-            <Button variant="secondary" onClick={() => openWalletChooser(null)} disabled={walletRestoreWaiting || pendingWalletConnection || walletTxPhase === "signing"} data-shop-payment-wallet-choice="official-tonconnect">{walletRestoreWaiting ? t("wallet.connection_waiting") : paymentWalletAddress ? t("portal.browser_shop.change_wallet") : t("portal.browser_shop.choose_wallet")}</Button>
+
           </div>
         </section> : null}
 
@@ -2034,8 +2187,7 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
             <div className="efhc-shop-profile-actions">
               <Button onClick={openWebProfile}>{t(accountLinked ? "portal.browser_shop.open_web_profile" : "portal.browser_shop.login_or_create_profile")}</Button>
               {accountLinked && !token ? <Button onClick={() => void linkWebAccount()} disabled={accessKey.isPending}>{t("portal.browser_shop.connect_web_profile")}</Button> : null}
-              {token && !walletLinked ? <Button onClick={syncWallet}>{t("portal.browser_shop.open_sync")}</Button> : null}
-              <Button variant="secondary" onClick={() => openWalletChooser(null)} disabled={walletRestoreWaiting || pendingWalletConnection || walletTxPhase === "signing"}>{walletRestoreWaiting ? t("wallet.connection_waiting") : paymentWalletAddress ? t("portal.browser_shop.change_wallet") : t("portal.browser_shop.choose_wallet")}</Button>
+
             </div>
           </section>
           <section className="efhc-shop-account-panel" aria-labelledby="ordersTitle"><header><h2 id="ordersTitle">{t("portal.browser_shop.nav_orders")}</h2><p>{t("portal.browser_shop.orders_detail")}</p></header><div className="efhc-shop-order-list">{paidOrders.slice(0, ordersVisibleCount).map((order) => { const vipMatch = String(order.sku || "").match(/_NUMBER_(\d{4})$/); const vipAny = /VIP.*(?:ANY|NFT)$/i.test(String(order.sku || "")); return <article key={String(order.id)} data-order-detail="true" data-order-detail-id={String(order.id)} tabIndex={0} role="button" onClick={(event) => openOrderDetail(order, event.currentTarget)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); openOrderDetail(order, event.currentTarget); } }}><div><strong>#{String(order.id)}{orderProductLabel(order.sku) ? ` · ${orderProductLabel(order.sku)}` : ""}</strong><small>{vipMatch ? `VIP NFT #${vipMatch[1]}` : vipAny ? t("portal.browser_shop.vip_number_admin_assigns") : new Date(order.created_at).toLocaleString(portugueseLocale ?? undefined)}</small></div><span>{orderStatusLabel(order.status, t)}</span></article>; })}{!paidOrders.length ? <p className="efhc-shop-catalog-empty">{t("portal.browser_shop.orders_empty")}</p> : null}</div>{ordersVisibleCount < paidOrders.length ? <div className="efhc-shop-profile-actions"><Button variant="secondary" onClick={() => setOrdersVisibleCount((count) => count + ORDERS_PAGE)}>{t("portal.browser_shop.show_more_20")}</Button></div> : null}</section>
@@ -2043,7 +2195,7 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
 
       </div>
 
-      {checkout ? <div ref={checkoutBackdropRef} className="efhc-shop-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !busy) cancelPendingWalletConnection(false); }}><section ref={checkoutDialogRef} className="efhc-shop-checkout-modal" role="dialog" aria-modal="true" aria-labelledby="checkoutTitle" aria-describedby={localError ? "checkoutSummary checkoutError" : localNotice ? "checkoutSummary checkoutNotice" : "checkoutSummary"} tabIndex={-1}><button ref={checkoutCloseButtonRef} className="efhc-shop-modal-close" type="button" disabled={busy} onClick={() => cancelPendingWalletConnection(false)} aria-label={t("portal.browser_shop.close")}>×</button><span>EFHC · {t("portal.browser_shop.checkout_label")}</span>{isCustomEfhcPackage(checkout.item) ? <label className="efhc-shop-exchange-title" id="checkoutTitle"><span>{t("portal.browser_shop.custom_exchange_title")}</span><input disabled={SHOP_PREPAYMENT_ENABLED && (prepared || prepaymentFenced || prepaymentPending)} data-shop-checkout-initial-focus inputMode="numeric" pattern="[0-9]*" value={customEfhcAmount} onChange={(event) => updateCustomExchangeAmount(event.target.value)} placeholder={t("portal.browser_shop.custom_amount_placeholder")} aria-label={t("portal.browser_shop.custom_amount_aria")} /></label> : <h2 id="checkoutTitle">{checkout.vipMode === "selected" ? `EFHC VIP NFT #${checkout.vipNumber}` : localized(checkout.item, "title", checkout.item.title)}</h2>}<div className="efhc-shop-checkout-summary" id="checkoutSummary">{isCustomEfhcPackage(checkout.item) ? <><div><small>{t("portal.browser_shop.custom_rate_label")}</small><strong>{customRateLabel(checkout.item, checkout.method)}</strong></div><div data-exchange-total="true"><small>{t("portal.browser_shop.custom_total_label")}</small><strong>{authoritativeAmountLabel ?? checkoutPriceLabel(checkout)}</strong></div></> : <div><small>{t("portal.browser_shop.price_label")}</small><strong>{authoritativeAmountLabel ?? checkoutPriceLabel(checkout)}</strong></div>}<div><small>{t("portal.browser_shop.profile_label")}</small><strong data-notification={!linkedGlobalId || undefined}>{linkedGlobalId ? `Global ID ${linkedGlobalId}` : t("portal.browser_shop.login_required")}</strong></div>{checkout.vipMode ? <div><small>{t("portal.browser_shop.delivery_label")}</small><strong>{checkout.vipMode === "selected" ? `${t("portal.browser_shop.number_prefix")} ${checkout.vipNumber}` : t("portal.browser_shop.vip_any_title")}</strong></div> : null}{itemType(checkout.item) !== "EFHC_PACKAGE" ? <div data-shop-nft-delivery-wallet="true"><small>{t("portal.browser_shop.delivery_label")} · {t("wallet.title")}</small>{deliveryWallets.length ? <Button variant="secondary" onClick={openDeliveryWalletChooser} disabled={busy || pendingWalletConnection || prepaymentPending || prepaymentFenced} data-shop-nft-delivery-choice="true" style={{ overflowWrap: "anywhere", minWidth: 0 }}>{deliveryWalletAddress || t("portal.browser_shop.choose_wallet")}</Button> : <strong className="is-wallet" style={{ overflowWrap: "anywhere" }}>{t("portal.browser_shop.not_connected")}</strong>}</div> : null}{checkout.method !== "EFHC" ? <div data-shop-payment-payer-wallet="true"><small>{t("portal.browser_shop.payment_wallet_label")}</small><strong className="is-wallet" style={{ overflowWrap: "anywhere" }}>{paymentWalletAddress ? publicRecipientAddress(paymentWalletAddress) || "—" : t("portal.browser_shop.choose_ton_wallet")}</strong></div> : <div><small>{t("portal.browser_shop.debit_label")}</small><strong>EFHCb → EFHCm</strong></div>}</div>{localError ? <section id="checkoutError" className="efhc-shop-landing_notice is-error efhc-shop-checkout-error" role="alert"><div><strong>{t("common.error")}</strong><p>{localError}</p></div></section> : null}{localNotice && !localError ? <section id="checkoutNotice" className="efhc-shop-landing_notice" role="status"><strong>{localNotice}</strong></section> : null}{checkout.method !== "EFHC" ? <BrowserShopPreSignChecklist asset={checkout.method} amount={authoritativeAmountLabel ?? checkoutPriceLabel(checkout)} ready={verifiedCheckoutOwner && paymentSessionReady && !busy && !purchaseBlocked} /> : null}{checkout.method !== "EFHC" && paymentWalletAddress ? <Button variant="secondary" onClick={() => openWalletChooser(checkout)} disabled={walletRestoreWaiting}>{t("portal.browser_shop.change_wallet")}</Button> : null}{paymentRecoveryRequired ? <Button variant="secondary" disabled={bootstrapQ.isFetching} onClick={() => void refreshPaymentRecovery()}>{t("common.refresh")}</Button> : null}{SHOP_PREPAYMENT_ENABLED && prepared && !prepaymentFenced ? <Button variant="secondary" disabled={prepaymentPending} onClick={() => void cancelPreparedCheckout()}>{t("common.cancel")}</Button> : null}{SHOP_PREPAYMENT_ENABLED && prepayment.session && (!prepared || prepaymentFenced) && !prepaymentFinished ? <Button variant="secondary" disabled={prepaymentPending} onClick={() => { void prepayment.run("status").catch(() => setLocalError(t("portal.browser_shop.active_intent_error"))); }}>{t("common.refresh")}</Button> : null}<Button onClick={() => void payCheckout()} disabled={busy || purchaseBlocked || walletRestoreWaiting || Boolean(pendingWalletConnection) || !isCanonicalCheckout(checkout) || (SHOP_PREPAYMENT_ENABLED && (prepaymentPending || prepaymentFenced || reviewPresentForAnotherSelection || (!!token && !scopedShopOwner))) || !methodAllowed(checkout.item, checkout.method) || (isCustomEfhcPackage(checkout.item) && !checkout.customEfhcAmountD8)}>{t(walletRestoreWaiting || pendingWalletConnection ? "wallet.connection_waiting" : SHOP_PREPAYMENT_ENABLED && !prepared ? "onboarding.next" : "portal.browser_shop.pay_button")}</Button></section></div> : null}
+      {checkout ? <div ref={checkoutBackdropRef} className="efhc-shop-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !busy) cancelPendingWalletConnection(false); }}><section ref={checkoutDialogRef} className="efhc-shop-checkout-modal" role="dialog" aria-modal="true" aria-labelledby="checkoutTitle" aria-describedby={localError ? "checkoutSummary checkoutError" : localNotice ? "checkoutSummary checkoutNotice" : "checkoutSummary"} tabIndex={-1}><button ref={checkoutCloseButtonRef} className="efhc-shop-modal-close" type="button" disabled={busy} onClick={() => cancelPendingWalletConnection(false)} aria-label={t("portal.browser_shop.close")}>×</button><span>EFHC · {t("portal.browser_shop.checkout_label")}</span>{isCustomEfhcPackage(checkout.item) ? <label className="efhc-shop-exchange-title" id="checkoutTitle"><span>{t("portal.browser_shop.custom_exchange_title")}</span><input disabled={SHOP_PREPAYMENT_ENABLED && (prepared || prepaymentFenced || prepaymentPending)} data-shop-checkout-initial-focus inputMode="numeric" pattern="[0-9]*" value={customEfhcAmount} onChange={(event) => updateCustomExchangeAmount(event.target.value)} placeholder={t("portal.browser_shop.custom_amount_placeholder")} aria-label={t("portal.browser_shop.custom_amount_aria")} /></label> : <h2 id="checkoutTitle">{checkout.vipMode === "selected" ? `EFHC VIP NFT #${checkout.vipNumber}` : localized(checkout.item, "title", checkout.item.title)}</h2>}<div className="efhc-shop-checkout-summary" id="checkoutSummary">{isCustomEfhcPackage(checkout.item) ? <><div><small>{t("portal.browser_shop.custom_rate_label")}</small><strong>{customRateLabel(checkout.item, checkout.method)}</strong></div><div data-exchange-total="true"><small>{t("portal.browser_shop.custom_total_label")}</small><strong>{authoritativeAmountLabel ?? checkoutPriceLabel(checkout)}</strong></div></> : <div><small>{t("portal.browser_shop.price_label")}</small><strong>{authoritativeAmountLabel ?? checkoutPriceLabel(checkout)}</strong></div>}<div><small>{t("portal.browser_shop.profile_label")}</small><strong data-notification={!linkedGlobalId || undefined}>{linkedGlobalId ? `Global ID ${linkedGlobalId}` : t("portal.browser_shop.login_required")}</strong></div>{checkout.vipMode ? <div><small>{t("portal.browser_shop.delivery_label")}</small><strong>{checkout.vipMode === "selected" ? `${t("portal.browser_shop.number_prefix")} ${checkout.vipNumber}` : t("portal.browser_shop.vip_any_title")}</strong></div> : null}{itemType(checkout.item) !== "EFHC_PACKAGE" ? <div data-shop-nft-delivery-wallet="true"><small>{t("portal.browser_shop.delivery_label")} · {t("wallet.title")}</small>{deliveryWallets.length ? <Button variant="secondary" onClick={openDeliveryWalletChooser} disabled={busy || pendingWalletConnection || prepaymentPending || prepaymentFenced} data-shop-nft-delivery-choice="true" style={{ overflowWrap: "anywhere", minWidth: 0 }}>{deliveryWalletAddress || t("portal.browser_shop.choose_wallet")}</Button> : <><strong className="is-wallet" style={{ overflowWrap: "anywhere" }}>{t("portal.browser_shop.not_connected")}</strong>{verifiedCheckoutOwner && bootstrap?.wallet_sync_url ? <Button variant="secondary" onClick={syncWallet}>{t("portal.browser_shop.open_sync")}</Button> : null}</>}</div> : null}{checkout.method !== "EFHC" ? <div data-shop-payment-payer-wallet="true"><small>{t("portal.browser_shop.payment_wallet_label")}</small><strong className="is-wallet" style={{ overflowWrap: "anywhere" }}>{paymentWalletAddress ? publicRecipientAddress(paymentWalletAddress) || "—" : t("portal.browser_shop.choose_ton_wallet")}</strong></div> : <div><small>{t("portal.browser_shop.debit_label")}</small><strong>EFHCb → EFHCm</strong></div>}</div>{localError ? <section id="checkoutError" className="efhc-shop-landing_notice is-error efhc-shop-checkout-error" role="alert"><div><strong>{t("common.error")}</strong><p>{localError}</p></div></section> : null}{localNotice && !localError ? <section id="checkoutNotice" className="efhc-shop-landing_notice" role="status"><strong>{localNotice}</strong></section> : null}{checkout.method !== "EFHC" ? <BrowserShopPreSignChecklist asset={checkout.method} amount={authoritativeAmountLabel ?? checkoutPriceLabel(checkout)} ready={verifiedCheckoutOwner && paymentSessionReady && !busy && !purchaseBlocked} /> : null}{checkout.method !== "EFHC" && paymentWalletAddress ? payerReplacementPending ? <div data-shop-confirm-payer-replacement="true"><Button variant="secondary" onClick={() => openWalletChooser(checkout, true)} disabled={!walletTransportReady}>{t("wallet.disconnect_session")}</Button><Button variant="secondary" onClick={() => setPayerReplacementPending(null)}>{t("common.cancel")}</Button></div> : <Button variant="secondary" onClick={() => openWalletChooser(checkout)} disabled={!walletTransportReady || walletRestoreWaiting}>{t("portal.browser_shop.change_wallet")}</Button> : null}{paymentRecoveryRequired ? <Button variant="secondary" disabled={bootstrapQ.isFetching} onClick={() => void refreshPaymentRecovery()}>{t("common.refresh")}</Button> : null}{SHOP_PREPAYMENT_ENABLED && prepared && !prepaymentFenced ? <Button variant="secondary" disabled={prepaymentPending} onClick={() => void cancelPreparedCheckout()}>{t("common.cancel")}</Button> : null}{SHOP_PREPAYMENT_ENABLED && prepayment.session && (!prepared || prepaymentFenced) && !prepaymentFinished ? <Button variant="secondary" disabled={prepaymentPending} onClick={() => { void prepayment.run("status").catch(() => setLocalError(t("portal.browser_shop.active_intent_error"))); }}>{t("common.refresh")}</Button> : null}<Button onClick={() => void payCheckout()} disabled={busy || purchaseBlocked || Boolean(payerReplacementPending && paymentWalletAddress) || walletRestoreWaiting || Boolean(pendingWalletConnection) || !isCanonicalCheckout(checkout) || (SHOP_PREPAYMENT_ENABLED && (prepaymentPending || prepaymentFenced || reviewPresentForAnotherSelection || (!!token && !scopedShopOwner))) || !methodAllowed(checkout.item, checkout.method) || (isCustomEfhcPackage(checkout.item) && !checkout.customEfhcAmountD8)}>{t(walletRestoreWaiting || pendingWalletConnection ? "wallet.connection_waiting" : SHOP_PREPAYMENT_ENABLED && !prepared ? "onboarding.next" : "portal.browser_shop.pay_button")}</Button></section></div> : null}
       {walletChooserOpen && checkout && verifiedCheckoutOwner && itemType(checkout.item) !== "EFHC_PACKAGE" ? <div ref={walletChooserBackdropRef} className="efhc-shop-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) closeWalletChooser(); }}><section ref={walletChooserDialogRef} className="efhc-shop-wallet-modal" data-shop-nft-delivery-wallet-picker="true" role="dialog" aria-modal="true" aria-labelledby="walletChooserTitle" tabIndex={-1}><button ref={walletChooserCloseButtonRef} className="efhc-shop-modal-close" type="button" onClick={closeWalletChooser} aria-label={t("portal.browser_shop.close")}>×</button><span>EFHC</span><h2 id="walletChooserTitle">{t("portal.browser_shop.wallet_address_chooser_title")}</h2><div className="efhc-shop-wallet-list">{deliveryWallets.map((wallet, index) => <button key={String(wallet.id)} type="button" data-linked-wallet-id={String(wallet.id)} data-active={String(sameTonAddress(wallet.wallet_address, deliveryWalletAddress))} aria-pressed={sameTonAddress(wallet.wallet_address, deliveryWalletAddress)} onClick={() => chooseDeliveryWallet(wallet.wallet_address)}><span>{String(index + 1)}</span><strong>{wallet.is_primary ? t("portal.browser_shop.primary_wallet") : `${t("portal.browser_shop.additional_wallet")} ${index + 1}`}</strong><small>{publicRecipientAddress(wallet.wallet_address) || "—"}</small></button>)}</div></section></div> : null}
 
       {selectedOrder ? <div ref={orderDetailBackdropRef} className="efhc-shop-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) closeOrderDetail(); }}><section ref={orderDetailDialogRef} className="efhc-shop-order-modal" role="dialog" aria-modal="true" aria-labelledby="orderDetailTitle" tabIndex={-1}><button ref={orderDetailCloseButtonRef} className="efhc-shop-modal-close" type="button" onClick={closeOrderDetail} aria-label={t("portal.browser_shop.close")}>×</button><span>EFHC · {t("portal.browser_shop.order_details_title")}</span><h2 id="orderDetailTitle">{t("portal.browser_shop.order_id_label")} #{String(selectedOrder.id)}</h2>{orderProductLabel(selectedOrder.sku) ? <p className="efhc-shop-order-product">{orderProductLabel(selectedOrder.sku)}</p> : null}<div className="efhc-shop-order-detail-grid"><div><small>{t("portal.browser_shop.order_id_label")}</small><strong>{String(selectedOrder.id)}</strong></div><div><small>{t("portal.browser_shop.status_label")}</small><strong>{orderStatusLabel(selectedOrder.status, t)}</strong></div><div><small>Global ID</small><strong>{selectedOrder.global_id}</strong></div><div><small>{t("portal.browser_shop.payment_method_title")}</small><strong>{displayCoinSymbol(selectedOrder.payment_method) || "—"}</strong></div><div><small>{t("portal.browser_shop.price_label")}</small><strong>{selectedOrder.expected_amount || "—"}</strong></div><div><small>{t("portal.browser_shop.paid_at_label")}</small><strong>{selectedOrder.paid_at ? new Date(selectedOrder.paid_at).toLocaleString(portugueseLocale ?? undefined) : "—"}</strong></div>{selectedOrder.tx_hash ? <div><small>{t("portal.browser_shop.tx_hash_label")}</small><code>{selectedOrder.tx_hash}</code></div> : null}<div><small>{t("portal.browser_shop.created_label")}</small><strong>{new Date(selectedOrder.created_at).toLocaleString(portugueseLocale ?? undefined)}</strong></div><div><small>{t("portal.browser_shop.updated_label")}</small><strong>{new Date(selectedOrder.updated_at).toLocaleString(portugueseLocale ?? undefined)}</strong></div></div>{selectedOrder.type === "NFT" && ["APPROVED", "FULFILLED", "ISSUED", "REJECTED"].includes(selectedOrder.status) ? <p className="efhc-shop-landing_notice">{t(selectedOrder.status === "REJECTED" ? "portal.browser_shop.vip_delivery_rejected" : "portal.browser_shop.vip_delivery_issued")}</p> : null}</section></div> : null}

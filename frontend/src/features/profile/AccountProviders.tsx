@@ -75,16 +75,16 @@ export function AccountProviders(props: Props): React.JSX.Element {
         <div className={styles.providerRow} data-provider-row="ton-connect">
           <div className={`min-w-0 ${styles.providerCopy}`}>
             <div className="font-semibold">TON Connect</div>
-            <p className="text-xs efhc-text-muted2" data-notification={!props.hasVerifiedWallet && !props.walletStatusPending && props.walletStatusUnavailable || undefined} data-provider="ton-connect" data-provider-state={props.hasVerifiedWallet ? "verified" : "unverified"}>
-              {props.hasVerifiedWallet ? t("wallet.state_bound") : props.walletStatusPending
-                ? t("wallet.connection_waiting") : props.walletStatusUnavailable
+            <p className="text-xs efhc-text-muted2" data-notification={!props.hasVerifiedWallet && !props.walletStatusPending && props.walletStatusUnavailable || undefined} data-provider="ton-connect" data-provider-state={props.hasVerifiedWallet ? "verified" : isLinked && props.walletStatusPending ? "pending" : isLinked && props.walletStatusUnavailable ? "unavailable" : "unverified"}>
+              {props.hasVerifiedWallet ? t("wallet.state_bound") : isLinked && props.walletStatusPending
+                ? t("wallet.connection_waiting") : isLinked && props.walletStatusUnavailable
                   ? t("wallet.error_title") : t("wallet.state_not_connected")}
             </p>
           </div>
           <Button type="button" variant="secondary" className={providerActionClass}
             data-provider-open-wallet="official-ton-connect"
             data-provider-action={!isLinked ? "connect" : props.hasVerifiedWallet ? "view" : "bind"}
-            disabled={providersPending || props.walletActionPending}
+            disabled={providersPending || props.walletActionPending || (isLinked && !props.hasVerifiedWallet && (props.walletStatusPending || props.walletStatusUnavailable))}
             onClick={!isLinked ? props.onLoginWallet : props.hasVerifiedWallet ? props.onOpenWallet : props.onConnectWallet}>
             {isLinked && props.hasVerifiedWallet ? t("wallet.title") : connectLabel}
           </Button>

@@ -29,6 +29,7 @@ async function exchange(previousOwner, nextOwner, staleGrant = false) {
   const context = {
     incomingHandoff: "new-grant", pendingHandoff, lastScopedShopOwner,
     deferredWalletAction: { current: {} }, pendingWalletScope: { current: {} },
+    discardUnsignedShopReview: owner => signals.push({discardedOwner: owner}),
     ORDERS_PAGE: 20,
     window: { sessionStorage: { setItem: (key, value) => stored.set(key, value) } },
     SCOPE_TOKEN_KEY: "scope", useEffect: fn => fn(),
@@ -42,7 +43,7 @@ async function exchange(previousOwner, nextOwner, staleGrant = false) {
     "reservedVipNumber", "selectedVipNumber", "customEfhcAmount", "selectedSku", "token",
     "incomingHandoff", "localError", "localNotice", "handoffErrorKey", "deniedPaymentCredential",
     "paymentRecoveryRequired", "efhcVipPurchased", "walletTxPhase", "pendingWalletConnection", "deliveryChoice", "walletChooserOpen",
-    "walletRestoreWaiting", "ordersVisibleCount",
+    "walletRestoreWaiting", "ordersVisibleCount", "payerReplacementPending",
     "vipSearch",
   ]) {
     context["set" + name[0].toUpperCase() + name.slice(1)] = value => {
@@ -71,7 +72,7 @@ test("new verified Shop owner cannot inherit a prior owner's intent, checkout, h
   assert.equal(changed.values.confirmedOrderId, "");
   assert.equal(changed.values.reservedVipNumber, "");
   assert.equal(changed.lastScopedShopOwner.current, "0000000124");
-  assert.deepEqual(changed.signals, [{ token: "new-scope", activeIntentId: null }]);
+  assert.deepEqual(changed.signals, [{discardedOwner:"0000000123"}, { token: "new-scope", activeIntentId: null }]);
   const stale = await exchange("0000000123", "0000000124", true);
   assert.equal(stale.values.activeIntentId, "91");
   assert.equal(stale.stored.size, 0);
