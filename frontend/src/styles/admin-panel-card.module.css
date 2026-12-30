@@ -96,9 +96,9 @@
 }
 .searchCount {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: .65rem;
+  align-items: baseline;
+  justify-content: flex-start;
+  gap: .35rem;
   margin-top: .65rem;
   min-width: 0;
   font-size: .875rem;

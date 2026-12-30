@@ -246,7 +246,7 @@ export default function AdminHubPage() {
     <AdminPage title="Центр ссылок HUB" compactNavigation backHref="/admin" onRefresh={() => load()} refreshBusy={loading || busy}>
       <div
         className="space-y-4"
-        data-admin-hub-surface="shop-style-list-modal-v252"
+        data-admin-hub-surface="shop-style-list-modal"
         data-admin-hub-fields="title-url-only"
         data-admin-hub-position-control="number-in-list"
         data-admin-hub-empty-slots="forbidden"

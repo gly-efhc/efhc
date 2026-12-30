@@ -471,7 +471,7 @@ export function AdminTasksEditorPanel(props: Props) {
   }
 
   return (
-    <div className="grid gap-3 min-w-0" data-admin-task-editor="minimal-v368" data-eam-family="EAM-ADMIN-018">
+    <div className="grid gap-3 min-w-0" data-admin-task-editor="minimal-task-editor" data-eam-family="EAM-ADMIN-018">
       {legacyTask ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 min-w-0" data-admin-task-template-fields>
           <label className="grid min-w-0 gap-1 sm:col-span-2">

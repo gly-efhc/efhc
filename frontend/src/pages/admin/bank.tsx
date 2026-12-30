@@ -384,7 +384,7 @@ export default function AdminBankPage() {
       <AdminSectionCard title="Логи Банка" actions={owner && adminAccess === "allowed" ? (
         <Button variant="secondary" onClick={() => setFunctionsOwner(owner)}>Функции</Button>
       ) : undefined}>
-        <div className="efhc-admin-export-controls efhc-admin-export-controls-v445 efhc-admin-bank-log-export efhc-admin-bank-log-export-v445" data-admin-bank-log-export="json-csv-xlsx-v445">
+        <div className="efhc-admin-export-controls efhc-admin-export-controls-v445 efhc-admin-bank-log-export efhc-admin-bank-log-export-v445" data-admin-bank-log-export="server-json-csv-xlsx">
           <AdminThemedSelect
             className="efhc-admin-export-rows efhc-admin-export-rows-v445"
             value={exportRows}

@@ -12,7 +12,7 @@ export function AdminSystemDiagnosticsPage(props: { routeScope: "/admin/system" 
     <AdminPage title="Система и диагностика" compactNavigation backHref="/admin" onRefresh={() => setRefreshRevision(value => value + 1)}>
       <div
         className="space-y-4"
-        data-admin-system-simple="v192"
+        data-admin-system-simple="simple"
         data-admin-system-route={props.routeScope}
         data-eam-family="EAM-ADMIN-024"
       >
