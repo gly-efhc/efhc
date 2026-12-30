@@ -105,3 +105,60 @@ def test_proof_lookup_never_falls_back_to_testnet(monkeypatch: pytest.MonkeyPatc
         TON_API_FALLBACK_URLS="https://testnet.toncenter.com/api/v" + "2,https://toncenter.com/api/v" + "2",
     ))
     assert service._candidate_api_bases() == ["https://tonapi.io/v" + "2", "https://toncenter.com/api/v" + "2"]
+
+
+@pytest.mark.asyncio
+async def test_shop_proof_capability_cannot_cross_source_or_native_route(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    now = datetime(2026, 7, 20, 12, 0, tzinfo=UTC)
+    monkeypatch.setattr(service, "_utcnow", lambda: now)
+    monkeypatch.setattr(service, "_get_secret_key", lambda: "unit-secret")
+    scope = "a" * 64
+    issued = service.issue_payload(
+        tg_id=1001, host="shop.example", shop_scope=scope,
+    )
+    assert issued.domain == "shop.example"
+    private_key = Ed25519PrivateKey.generate()
+    public_key = private_key.public_key().public_bytes(
+        encoding=serialization.Encoding.Raw,
+        format=serialization.PublicFormat.Raw,
+    )
+    address = "0:" + "11" * 32
+    timestamp = int(now.timestamp())
+    message = service.build_ton_proof_message(
+        address=service.parse_ton_address(address),
+        domain=issued.domain, timestamp=timestamp,
+        payload=issued.payload,
+    )
+
+    async def resolve_public_key(**_kwargs):
+        return public_key, "unit_resolved_key"
+
+    monkeypatch.setattr(service, "_resolve_public_key", resolve_public_key)
+    args = {
+        "tg_id": 1001, "host": "shop.example", "address": address,
+        "payload_token": issued.payload_token,
+        "proof": {
+            "timestamp": timestamp,
+            "domain": {"lengthBytes": len(issued.domain),
+                       "value": issued.domain},
+            "signature": base64.b64encode(
+                private_key.sign(message)
+            ).decode("ascii"),
+            "payload": issued.payload,
+            "state_init": None,
+        },
+        "public_key": public_key.hex(),
+        "network": "-239",
+    }
+    for wrong in (None, "b" * 64):
+        with pytest.raises(service.TonProofInvalid, match="SCOPE_MISMATCH"):
+            await service.check_proof(**args, shop_scope=wrong)
+    native = service.issue_payload(tg_id=1001, host="efhc.app")
+    with pytest.raises(service.TonProofInvalid, match="SCOPE_MISMATCH"):
+        await service.check_proof(
+            **{**args, "payload_token": native.payload_token}, shop_scope=scope
+        )
+    result = await service.check_proof(**args, shop_scope=scope)
+    assert result.cryptographically_verified
