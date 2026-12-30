@@ -33,6 +33,7 @@ def run_case(browser, label, width, height, mobile=False):
  # official TonConnect SDK talks to an injected wallet API, not a mocked page.
  payment_case=label.startswith('desktop-payment-rejected')
  retry_case=label.endswith('-retry')
+ restored_case=label=='desktop-payment-rejected-restored'
  source='0:'+('1'*64); recipient='0:'+('2'*64); beneficiary_wallet='0:'+('4'*64)
  def raw_address(address):
   if ':' in address:
@@ -84,29 +85,36 @@ def run_case(browser, label, width, height, mobile=False):
    # Even on unexpected methods this transport cannot sign or broadcast.
    context.add_init_script("""
     (() => {
-      const source = %s;
+      const source = %s; const keepRestored = %s;
       const deviceInfo = {platform:'chrome',appName:'efhc-ci-wallet',appVersion:'1.0.0',maxProtocolVersion:2,features:['SendTransaction',{name:'SendTransaction',maxMessages:4}]};
       const walletInfo = {name:'EFHC CI Wallet',app_name:'efhc-ci-wallet',image:'https://shop-fixture.invalid/wallet.png',about_url:'https://shop-fixture.invalid/',platforms:['chrome']};
       const connectEvent = () => ({event:'connect',id:1,payload:{device:deviceInfo,items:[{name:'ton_addr',address:source,network:'-239',publicKey:'1'.repeat(64),walletStateInit:''}]}});
-      window.__shopWalletSimulation={connections:0,requests:[],rejected:0};
+      window.__shopWalletSimulation={connections:0,restorations:0,requests:[],rejected:0};
       window.efhcCiWallet={tonconnect:{
         deviceInfo,walletInfo,protocolVersion:2,isWalletBrowser:false,
         connect:async (_version,request) => {
           window.__shopWalletSimulation.connections++;
           if (!request.items.some(x=>x.name==='ton_addr')) throw new Error('Missing address request');
+          if (keepRestored) localStorage.setItem('fixture.wallet.connected','true');
           return connectEvent();
         },
-        restoreConnection:async () => ({event:'connect_error',id:0,payload:{code:100,message:'No restored session'}}),
+        restoreConnection:async () => {
+          if (keepRestored && localStorage.getItem('fixture.wallet.connected')==='true') {
+            window.__shopWalletSimulation.restorations++;
+            return connectEvent();
+          }
+          return {event:'connect_error',id:0,payload:{code:100,message:'No restored session'}};
+        },
         listen:() => () => {},
         send:async (request) => {
           window.__shopWalletSimulation.requests.push(request);
           if (request.method==='sendTransaction') window.__shopWalletSimulation.rejected++;
           return {id:request.id,error:{code:300,message:'Synthetic refusal; transaction was never signed'}};
         },
-        disconnect:() => {}
+        disconnect:() => { if (keepRestored) localStorage.removeItem('fixture.wallet.connected'); }
       }};
     })();
-   """ % json.dumps(source))
+   """ % (json.dumps(source),json.dumps(restored_case)))
   if native_owner_change:
    # This is a previous browser-native display owner, NOT the signed Shop owner.
    # The real native guest reauthentication must not remount scoped Shop checkout.
@@ -435,6 +443,30 @@ def run_case(browser, label, width, height, mobile=False):
     expect(payer).to_be_visible()
     assert displayed_address(payer)==source
     assert issued and aborted, requests
+   if restored_case:
+    assert issued and aborted
+    # Deliberate new purchase only after exact prior rejection/abort. Keep
+    # the wallet's simulated SDK storage, not the old payment command.
+    first_intent=intent_id
+    intent_id='8352';order_id='8353'
+    assert intent_id!=first_intent
+    issued=aborted=False;abort_attempts=0
+    page.reload(wait_until='domcontentloaded')
+    page.wait_for_function("() => window.__shopWalletSimulation.restorations === 1",timeout=20000)
+    expect(anyvip).to_be_enabled(timeout=15000)
+    anyvip.click()
+    expect(checkout).to_be_visible()
+    expect(checkout.locator('[data-shop-payment-payer-wallet="true"]')).to_be_visible()
+    assert displayed_address(checkout.locator('[data-shop-payment-payer-wallet="true"]'))==source
+    second_pay=checkout.get_by_role('button').last
+    expect(second_pay).to_be_enabled(timeout=15000)
+    second_pay.click()
+    page.wait_for_function("() => window.__shopWalletSimulation.rejected === 1",timeout=20000)
+    expect(checkout).to_be_visible(timeout=15000)
+    second=page.evaluate("() => window.__shopWalletSimulation")
+    assert second['connections']==0 and second['restorations']==1 and len(second['requests'])==1,second
+    assert issued and aborted and abort_attempts==1,requests
+    report['restored_wallet_no_reconnect']='PASS'
    report['synthetic_wallet_connect_dispatch_and_refusal']='PASS'
    report['wallet_rpc_count']=len(bridge['requests'])
   page.screenshot(path=str(report_dir/f'shop-ui-{label}.png'),full_page=True)
@@ -443,6 +475,7 @@ def run_case(browser, label, width, height, mobile=False):
   writes=[x for x in requests if x['method']!='GET']
   expected_writes=['session/exchange','create-intent','intent-abort'] if payment_case else ['session/exchange']
   if retry_case: expected_writes.append('intent-abort')
+  if restored_case: expected_writes.extend(['create-intent','intent-abort'])
   assert exchanged and [x['url'].split('/shopfront/')[-1] for x in writes]==expected_writes,requests
   assert all(x['method']=='POST' and not x['native_bearer'] and not x['csrf'] for x in writes),requests
   assert all(x['scoped'] for x in writes[1:]),requests
@@ -468,6 +501,7 @@ try:
     ('android-viewport',412,820,True),
     ('desktop-payment-rejected',1440,1000,False),
     ('desktop-payment-rejected-retry',1440,1000,False),
+    ('desktop-payment-rejected-restored',1440,1000,False),
     ('mobile-review-reload',390,820,True),
     ('wallet-picker-dark-320-single',320,820,True),
     ('wallet-picker-dark-390-multi',390,820,True),
@@ -482,7 +516,7 @@ except Exception as e:
  result['error']=str(e)
 finally:
  httpd.shutdown();httpd.server_close()
- result['status']='PASS' if (len(result['cases'])==8 and
+ result['status']='PASS' if (len(result['cases'])==10 and
   all(c['status']=='PASS' for c in result['cases'].values())) else 'FAIL'
  (report_dir/'shop-ui.json').write_text(json.dumps(result,ensure_ascii=False,indent=2))
  print(json.dumps(result,ensure_ascii=False))

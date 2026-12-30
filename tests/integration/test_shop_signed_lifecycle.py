@@ -574,6 +574,17 @@ async def test_signed_package_without_wallet_binding(
         db.add(identity)
         await db.flush()
         identity_id = identity.id
+        # Fixed packages derive live prices from the canonical custom rate.
+        await db.execute(text(
+            "INSERT INTO efhc_core.shop_items "
+            "(sku,title,quantity_efhc,is_active,extra,created_at,"
+            "updated_at) VALUES('EFHC_PACKAGE_CUSTOM','Rate',1,TRUE,"
+            "CAST(:extra AS jsonb),NOW(),NOW())"
+        ), {"extra": json.dumps({
+            "item_type": "EFHC_PACKAGE", "price_ton": "0.20",
+            "price_usdt": "0.30", "pay_currencies": ["TON", "USDT"],
+            "status": "live",
+        })})
         await db.execute(text(
             "INSERT INTO efhc_core.shop_items "
             "(sku,title,quantity_efhc,is_active,extra,created_at,"

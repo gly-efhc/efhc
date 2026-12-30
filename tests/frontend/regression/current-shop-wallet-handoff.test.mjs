@@ -122,7 +122,19 @@ test("changing an existing payer reconnects through the official SDK without bec
   const {openPaymentConnection}=Function(...Object.keys(bindings),code+"\nreturn {openPaymentConnection};")(...Object.values(bindings));
   await openPaymentConnection(selection,false);
   assert.deepEqual(order,[], "replacement must not disconnect before confirmation");
-  await openPaymentConnection(selection,false,true);
+  const replacement={token:TOKEN,owner:OWNER,tab:"shop",selection,
+    address:PRIMARY,chain:"-239",walletRaw:undefined};
+  for(const stale of [
+    {...replacement,address:PAYER},
+    {...replacement,owner:"0000000002"},
+    {...replacement,token:"superseded"},
+    {...replacement,tab:"profile"},
+    {...replacement,selection:{...selection}},
+    {...replacement,chain:"-3"},
+    {...replacement,walletRaw:{}},
+  ]) await openPaymentConnection(selection,false,stale);
+  assert.deepEqual(order,[], "stale confirmation cannot disconnect a different wallet");
+  await openPaymentConnection(selection,false,replacement);
   assert.deepEqual(order,["disconnect","official"]);
   assert.equal(scope.current.execute,false);
 });
@@ -369,4 +381,31 @@ test("temporarily unavailable owner verification cannot discard a live payment-o
   assert.deepEqual(f.resumed,[]);
   f.render({address:PAYER});
   assert.deepEqual(f.resumed,[[selection,PAYER,""]]);
+});
+
+test("unsigned review waits through a transient operation and can reopen after an old terminal status",()=>{
+  const recoveredUnsignedReview={current:false}, discarded=[], restored=[];
+  const draft={owner:OWNER,sku:selection.item.sku,method:"TON",expiresAt:Date.now()+60000};
+  const code=compileTestSource(slice("  // A new document can recover only unsigned review","  const checkoutOpen"));
+  const render=(busy,state,activeStatus)=>{
+    const noop=()=>{};
+    const bindings={recoveredUnsignedReview,activeTab:"shop",verifiedCheckoutOwner:true,
+      catalogQ:{data:{},isFetching:false},checkout:null,pendingWalletScope:{current:null},
+      deferredWalletAction:{current:null},readUnsignedShopReview:()=>draft,
+      scopedShopOwner:OWNER,busy,purchaseBlocked:false,activeIntentId:activeStatus?"old":null,activeStatus,
+      state,resumeIntent:false,actionDenied:false,publishedCatalog:[selection.item],
+      discardUnsignedShopReview:()=>discarded.push(true),isCanonicalCheckout:()=>true,methodAllowed:()=>true,
+      isCustomEfhcPackage:()=>false,itemType:()=>selection.item.item_type,
+      setCheckout:v=>restored.push(v),setCustomEfhcAmount:noop,setSelectedVipNumber:noop,
+      setGlobalMethod:noop,setSelectedSku:noop,rememberCurrencyChoice:noop,
+      documentCurrencyChoice:null,checkoutReviewExpiresAt:{current:0},useEffect:fn=>fn()};
+    Function(...Object.keys(bindings),code)(...Object.values(bindings));
+  };
+  render(true,"checking",{status:"PENDING"});
+  assert.equal(recoveredUnsignedReview.current,false);
+  assert.deepEqual(discarded,[]);
+  render(false,"error",{status:"EXPIRED"});
+  assert.equal(restored.length,1);
+  assert.equal(restored[0].item,selection.item);
+  assert.deepEqual(discarded,[]);
 });

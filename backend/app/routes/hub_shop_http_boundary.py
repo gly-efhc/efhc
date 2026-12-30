@@ -159,7 +159,7 @@ def _build_flow_truth(
             return_path = "browser_shop"
 
     if not require_handoff and handoff_configured and not wallet_linked:
-        # Shop identity owns the purchase; payment transport is independent.
+        # Shop identity owns the purchase, not the payment transport.
         # NFT delivery is checked only when that item is purchased.
         readiness = {
             "wallet_ready": False,
