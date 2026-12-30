@@ -347,6 +347,9 @@ async def test_signed_shop_lifecycle(db_clean,integration_session_factory,monkey
   async with factory() as db:
    before=(await db.execute(text('SELECT status,tx_hash,extra FROM efhc_core.shop_orders WHERE id=:id'),{'id':row['id']})).one()
    claims=(await db.execute(text('SELECT count(*) FROM efhc_core.tx_hash_locks WHERE tx_hash=:hash'),{'hash':current.tx_hash})).scalar_one()
+  from app.crud.admin.admin_vip_nft_crud import has_nft_order_payment_proof
+  async with factory() as db:
+   assert await has_nft_order_payment_proof(db, int(row['id']))
   assert before[0]=='PAID_PENDING_MANUAL'
   assert before[1]==current.tx_hash
   assert claims==1
