@@ -224,7 +224,7 @@ async def test_signed_shop_lifecycle(db_clean,integration_session_factory,monkey
    inventory=await client.get("/api/shopfront/catalog",headers=scoped[0])
    assert inventory.status_code==200,inventory.text
    assert sku not in {item["sku"] for item in inventory.json()["items"]}
-   abort_payload={"intent_id":actual_intent,"wallet_outcome":"client_not_dispatched"}
+   abort_payload={"intent_id":actual_intent,"wallet_outcome":"user_rejected" if asset=="TON" else "client_not_dispatched"}
    abort_headers={**scoped[0],"Idempotency-Key":uid+"-scoped-abort"}
    foreign_abort=await client.post("/api/shopfront/intent-abort",json=abort_payload,headers={**scoped[1],"Idempotency-Key":uid+"-foreign-abort"})
    assert foreign_abort.status_code==409,foreign_abort.text
@@ -350,6 +350,13 @@ async def test_signed_shop_lifecycle(db_clean,integration_session_factory,monkey
   assert before[0]=='PAID_PENDING_MANUAL'
   assert before[1]==current.tx_hash
   assert claims==1
+  from app.services.hub_shop_write_service import recover_unpaid_shop_intent
+  async with factory() as db:
+   assert not await recover_unpaid_shop_intent(
+    db,global_id=str(global_id_from_database(owners[0])),
+    intent_id=row["intent_id"],wallet_outcome="user_rejected",
+   )
+   await db.rollback()
   async with factory() as db:
    await watcher.process_incoming_tx(db,current)
    await db.commit()

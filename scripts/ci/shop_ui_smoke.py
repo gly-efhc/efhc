@@ -30,7 +30,8 @@ def run_case(browser, label, width, height, mobile=False):
                       label=='desktop-payment-rejected')
  # This additional rendered case is entirely synthetic. The browser's actual
  # official TonConnect SDK talks to an injected wallet API, not a mocked page.
- payment_case=label=='desktop-payment-rejected'
+ payment_case=label.startswith('desktop-payment-rejected')
+ retry_case=label.endswith('-retry')
  source='0:'+('1'*64); recipient='0:'+('2'*64); beneficiary_wallet='0:'+('4'*64)
  def raw_address(address):
   if ':' in address:
@@ -57,6 +58,7 @@ def run_case(browser, label, width, height, mobile=False):
   if payment_case or picker_case else profile
  )
  issued=aborted=False
+ abort_attempts=0
  native_owner="8000007353"
  guest_token="synthetic-native-guest-token-"+("a"*32)
  report={'viewport':f'{width}x{height}','route':'/efhc/shop/','synthetic':True}
@@ -106,7 +108,7 @@ def run_case(browser, label, width, height, mobile=False):
    'Access-Control-Allow-Headers':'Authorization, Content-Type, X-EFHC-Test-CSRF',
   }
   def route(r):
-   nonlocal exchanged,delayed_guest,issued,aborted
+   nonlocal exchanged,delayed_guest,issued,aborted,abort_attempts
    u=r.request.url;method=r.request.method
    path=urlsplit(u).path
    if native_owner_change and path in ('/api/auth/session','/api/staging/guest'):
@@ -158,6 +160,9 @@ def run_case(browser, label, width, height, mobile=False):
       body=dict(global_id=profile['global_id'],intent_id=intent_id,order_id=order_id,item_type='NFT_VIP',pay_method='TON',payer_wallet=source,delivery_wallet=beneficiary_wallet,amount='2.00',external_amount_atomic='2000000000',external_decimals=9,external_amount_display='2.00',memo='synthetic-ci',to_wallet=recipient,expires_at=expires,tonconnect_tx=dict(validUntil=int((now+timedelta(minutes=10)).timestamp()),network='-239',messages=[dict(address=recipient,amount='2000000000')]))
      else:
       assert issued and not aborted and request=={'intent_id':intent_id,'wallet_outcome':'user_rejected'},request
+      abort_attempts+=1
+      if retry_case and abort_attempts==1:
+       return r.fulfill(status=401,content_type='application/json',body=json.dumps({'detail':'DEMO_SESSION_REQUIRED'}),headers=cors)
       aborted=True
       body=dict(ok=True,intent_id=intent_id,status='CANCELED')
     elif method=='GET':
@@ -165,9 +170,12 @@ def run_case(browser, label, width, height, mobile=False):
       return r.fulfill(status=401,content_type='application/json',body=json.dumps({'detail':'SHOP_SESSION_INVALID'}),headers=cors)
      if path.endswith('/shopfront/catalog'):body={'items':items+([dict(common,sku='EFHC_PACKAGE_10',title='EFHC 10',item_type='EFHC_PACKAGE',quantity_efhc='10.00000000',sort_order=10)] if picker_case else [])}
      elif path.endswith('/shopfront/profile'):body=case_profile
-     elif path.endswith('/shopfront/bootstrap'):body=case_bootstrap
+     elif path.endswith('/shopfront/bootstrap'):
+      body=dict(case_bootstrap)
+      if issued and not aborted:
+       body['active_payment']=dict(id=intent_id,purpose='SHOP',asset='TON',amount_asset_d8='200000000',status='PENDING',payload='synthetic-ci',to_address=recipient,created_at=now.isoformat(),expires_at=expires)
      elif payment_case and path.endswith('/shopfront/intent-status') and issued:
-      body=dict(id=intent_id,purpose='SHOP',asset='TON',amount_asset_d8='200000000',status='CANCELED' if aborted else 'CREATED',payload='synthetic-ci',to_address=recipient,created_at=now.isoformat(),expires_at=expires)
+      body=dict(id=intent_id,purpose='SHOP',asset='TON',amount_asset_d8='200000000',status='CANCELED' if aborted else 'PENDING',payload='synthetic-ci',to_address=recipient,created_at=now.isoformat(),expires_at=expires)
      else:return r.abort()
     else:return r.abort()
     return r.fulfill(status=200,content_type='application/json',body=json.dumps(body),headers=cors)
@@ -353,11 +361,16 @@ def run_case(browser, label, width, height, mobile=False):
    if extension.count() and extension.first.is_visible(): extension.first.click()
    page.wait_for_function("() => window.__shopWalletSimulation.connections === 1",timeout=15000)
    page.wait_for_function("() => window.__shopWalletSimulation.rejected === 1",timeout=20000)
-   # SDK rejection must restore exactly the same checkout, without a second
-   # payment gesture or a forged signed BOC. Observe server abort acknowledgement.
-   page.wait_for_function("() => document.querySelector('[aria-labelledby=checkoutTitle]') !== null",timeout=15000)
-   expect(checkout).to_be_visible(timeout=15000)
-   expect(checkout.get_by_role('button').last).to_be_enabled(timeout=15000)
+   # Immediate acknowledgement restores the checkout. The retry case proves
+   # the exact refusal survives a real reload after the first HTTP 401.
+   if retry_case:
+    notice=page.locator('[data-shop-rejected-intent="true"]')
+    expect(notice).to_be_visible(timeout=15000)
+    assert abort_attempts==1 and not aborted, requests
+   else:
+    page.wait_for_function("() => document.querySelector('[aria-labelledby=checkoutTitle]') !== null",timeout=15000)
+    expect(checkout).to_be_visible(timeout=15000)
+    expect(checkout.get_by_role('button').last).to_be_enabled(timeout=15000)
    bridge=page.evaluate("() => window.__shopWalletSimulation")
    assert bridge['connections']==1 and bridge['rejected']==1 and len(bridge['requests'])==1,bridge
    tx=json.loads(bridge['requests'][0]['params'][0])
@@ -365,11 +378,20 @@ def run_case(browser, label, width, height, mobile=False):
    # Production normalizes raw addresses to friendly TON representation.
    assert raw_address(tx['messages'][0]['address'])==recipient,tx
    assert raw_address(tx['from'])==source and raw_address(tx['from'])!=beneficiary_wallet,tx
-   assert displayed_address(delivery)==beneficiary_wallet,'delivery address changed with payer'
-   payer=checkout.locator('[data-shop-payment-payer-wallet="true"]')
-   expect(payer).to_be_visible()
-   assert displayed_address(payer)==source
-   assert issued and aborted, requests
+   if retry_case:
+    page.reload(wait_until='domcontentloaded')
+    expect(notice).to_be_visible(timeout=15000)
+    notice.get_by_role('button').click()
+    expect(notice).to_have_count(0,timeout=15000)
+    assert abort_attempts==2 and issued and aborted, requests
+    assert page.evaluate("() => window.__shopWalletSimulation.requests.length")==0
+    report['explicit_refusal_retry_after_reload']='PASS'
+   else:
+    assert displayed_address(delivery)==beneficiary_wallet,'delivery address changed with payer'
+    payer=checkout.locator('[data-shop-payment-payer-wallet="true"]')
+    expect(payer).to_be_visible()
+    assert displayed_address(payer)==source
+    assert issued and aborted, requests
    report['synthetic_wallet_connect_dispatch_and_refusal']='PASS'
    report['wallet_rpc_count']=len(bridge['requests'])
   page.screenshot(path=str(report_dir/f'shop-ui-{label}.png'),full_page=True)
@@ -377,6 +399,7 @@ def run_case(browser, label, width, height, mobile=False):
   # picker must never create an intent, prepayment or purchase.
   writes=[x for x in requests if x['method']!='GET']
   expected_writes=['session/exchange','create-intent','intent-abort'] if payment_case else ['session/exchange']
+  if retry_case: expected_writes.append('intent-abort')
   assert exchanged and [x['url'].split('/shopfront/')[-1] for x in writes]==expected_writes,requests
   assert all(x['method']=='POST' and not x['native_bearer'] and not x['csrf'] for x in writes),requests
   assert all(x['scoped'] for x in writes[1:]),requests
@@ -401,6 +424,7 @@ try:
     ('desktop',1440,1000,False),
     ('android-viewport',412,820,True),
     ('desktop-payment-rejected',1440,1000,False),
+    ('desktop-payment-rejected-retry',1440,1000,False),
     ('wallet-picker-dark-320-single',320,820,True),
     ('wallet-picker-dark-390-multi',390,820,True),
     ('wallet-picker-light-320-multi',320,820,True),
@@ -414,7 +438,7 @@ except Exception as e:
  result['error']=str(e)
 finally:
  httpd.shutdown();httpd.server_close()
- result['status']='PASS' if (len(result['cases'])==7 and
+ result['status']='PASS' if (len(result['cases'])==8 and
   all(c['status']=='PASS' for c in result['cases'].values())) else 'FAIL'
  (report_dir/'shop-ui.json').write_text(json.dumps(result,ensure_ascii=False,indent=2))
  print(json.dumps(result,ensure_ascii=False))

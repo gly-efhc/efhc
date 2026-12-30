@@ -290,6 +290,27 @@ function clearInternalPurchaseAttempt(owner: string, sku: string, idempotencyKey
     if (previous?.sku === sku && previous.idempotencyKey === idempotencyKey) storage.removeItem(key);
   } catch { /* keep the marker to avoid a second debit */ }
 }
+// Persist only an official, explicit wallet refusal, scoped to the exact
+// beneficiary and issued intent. No receipt, credential or generic error.
+const explicitShopRejections = new Set<string>();
+function explicitShopRejectionKey(owner: string, intentId: DbId): string {
+  return "efhc.browserShop.refused:" + owner + ":" + intentId;
+}
+function rememberExplicitShopRejection(owner: string, intentId: DbId): void {
+  const key = explicitShopRejectionKey(owner, intentId);
+  explicitShopRejections.add(key);
+  try { window.sessionStorage.setItem(key, "1"); } catch { /* same-document fallback */ }
+}
+function hasExplicitShopRejection(owner: string, intentId: DbId): boolean {
+  const key = explicitShopRejectionKey(owner, intentId);
+  if (explicitShopRejections.has(key)) return true;
+  try { return window.sessionStorage.getItem(key) === "1"; } catch { return false; }
+}
+function clearExplicitShopRejection(owner: string, intentId: DbId): void {
+  const key = explicitShopRejectionKey(owner, intentId);
+  explicitShopRejections.delete(key);
+  try { window.sessionStorage.removeItem(key); } catch { /* no-op */ }
+}
 function normalizedCustomEfhcWhole(value: unknown): string | null {
   const raw = String(value ?? "").trim();
   if (!/^\d+$/.test(raw)) return null;
@@ -560,6 +581,7 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
   const [globalMethod, setGlobalMethod] = useState<PayMethod>("TON");
   const [shopContextRestored, setShopContextRestored] = useState(false);
   const [activeIntentId, setActiveIntentId] = useState<DbId | null>(null);
+  const [acknowledgedAbort, setAcknowledgedAbort] = useState<{ owner: string; id: DbId } | null>(null);
   const [createdExpiresAt, setCreatedExpiresAt] = useState("");
   const [localError, setLocalError] = useState("");
   const [localNotice, setLocalNotice] = useState("");
@@ -759,7 +781,10 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
   const resumeIntent = flowTruth?.next_step === "resume_intent";
   const actionDenied = Boolean(flowTruth?.action_denied);
   const canonicalCenter = flowTruth?.canonical_center || "web_profile";
-  const activeStatus = statusQ.data || bootstrap?.active_payment || null;
+  const rawActiveStatus = statusQ.data || bootstrap?.active_payment || null;
+  const activeStatus = acknowledgedAbort && acknowledgedAbort.owner === bootstrap?.global_id &&
+    acknowledgedAbort.id === rawActiveStatus?.id &&
+    paymentUiState(rawActiveStatus, false) === "checking" ? null : rawActiveStatus;
   const state = paymentUiState(activeStatus, createIntent.isPending);
   const paidOrders = useMemo(
     () => (profileQ.data?.orders || []).filter(isPaidOrder).sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at)),
@@ -824,8 +849,10 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
 
   useEffect(() => {
     if (!bootstrap?.active_payment || activeIntentId) return;
+    if (acknowledgedAbort && acknowledgedAbort.owner === bootstrap.global_id &&
+        acknowledgedAbort.id === bootstrap.active_payment.id) return;
     setActiveIntentId(bootstrap.active_payment.id);
-  }, [activeIntentId, bootstrap?.active_payment]);
+  }, [activeIntentId, bootstrap?.active_payment, bootstrap?.global_id, acknowledgedAbort]);
   useEffect(() => {
     // Next static-route hydration can restore its initial query after the first
     // render. Synchronize technical checkout metadata only after that router
@@ -1030,7 +1057,14 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
   }
 
   const terminalNotice = !checkout && state === "error" && noticeKey ? t(noticeKey) : "";
-  const pendingTitle = noticeKey === "portal.browser_shop.intent_not_order"
+  const explicitRejectionPending = Boolean(verifiedCheckoutOwner && activeStatus &&
+    hasExplicitShopRejection(scopedShopOwner, activeStatus.id));
+  useEffect(() => {
+    if (!explicitRejectionPending || !activeStatus) return;
+    if (state === "done" || state === "error" || activeStatus.external_tx_hash ||
+        paymentWindowClosed) clearExplicitShopRejection(scopedShopOwner, activeStatus.id);
+  }, [explicitRejectionPending, activeStatus, state, paymentWindowClosed, scopedShopOwner]);
+  const pendingTitle = explicitRejectionPending ? "wallet.transaction_rejected" : noticeKey === "portal.browser_shop.intent_not_order"
     ? "history.status_pending"
     : noticeKey ? "common.status" : "portal.browser_shop.awaiting_payment";
   const pendingIntentVisible = Boolean(activeStatus && !["done", "error"].includes(state));
@@ -1297,9 +1331,12 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
         setWalletTxPhase("signed");
       }
     } catch (caught) {
-      if (!samePaymentScope()) return;
       const explicitRefusal = caught instanceof WalletUserRejectedError &&
         caught.adapterId === "tonconnect" && caught.explicitRpcRejection;
+      if (explicitRefusal && walletDispatchStarted && issuedIntentId) {
+        rememberExplicitShopRejection(paymentScope.owner, issuedIntentId);
+      }
+      if (!samePaymentScope()) return;
       const knownNonDispatch = !walletDispatchStarted ||
         caught instanceof TonConnectNotDispatchedError ||
         (caught instanceof WalletAdapterUnavailableError && caught.adapterId === "tonconnect");
@@ -1307,7 +1344,9 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
         try {
           await abortBrowserShopIntent(token, issuedIntentId,
             explicitRefusal ? "user_rejected" : "client_not_dispatched");
+          clearExplicitShopRejection(paymentScope.owner, issuedIntentId);
           if (!samePaymentScope()) return;
+          setAcknowledgedAbort({ owner: paymentScope.owner, id: issuedIntentId });
           if (SHOP_PREPAYMENT_ENABLED) await prepayment.run("status").catch(() => null);
           if (!samePaymentScope()) return;
           setActiveIntentId(null);
@@ -1353,6 +1392,53 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
           setPaymentRecoveryRequired(true);
         }
       }
+    } finally {
+      paymentFlight.current = false;
+    }
+  }
+
+  async function refreshPendingIntent() {
+    const id = activeIntentId;
+    const owner = scopedShopOwner;
+    if (!id || !owner || !token || !verifiedCheckoutOwner ||
+        !hasExplicitShopRejection(owner, id)) {
+      await statusQ.refetch();
+      return;
+    }
+    if (paymentFlight.current) return;
+    paymentFlight.current = true;
+    const sameScope = () => latestPrepaymentPayer.current.owner === owner &&
+      latestPrepaymentPayer.current.token === token &&
+      latestPrepaymentPayer.current.verifiedCheckoutOwner;
+    try {
+      const fresh = await statusQ.refetch({ cancelRefetch: false });
+      if (!sameScope() || fresh.error || fresh.data?.id !== id) return;
+      const current = fresh.data;
+      if (paymentUiState(current, false) !== "checking" || current.external_tx_hash ||
+          Date.parse(current.expires_at) <= Date.now()) {
+        clearExplicitShopRejection(owner, id);
+        return;
+      }
+      if (current.status !== "PENDING" || !Number.isFinite(Date.parse(current.expires_at))) return;
+      // Retry only cancellation, never the wallet dispatch or payment creation.
+      // The signed endpoint independently rejects paid/foreign/inbox-evidenced
+      // intents and handles an already committed abort idempotently.
+      await abortBrowserShopIntent(token, id, "user_rejected");
+      clearExplicitShopRejection(owner, id);
+      if (!sameScope()) return;
+      setAcknowledgedAbort({ owner, id });
+      if (SHOP_PREPAYMENT_ENABLED) await prepayment.run("status").catch(() => null);
+      if (!sameScope()) return;
+      setActiveIntentId(null);
+      setCreatedExpiresAt("");
+      setReservedVipNumber("");
+      setWalletTxPhase("idle");
+      setLocalError("");
+      await bootstrapQ.refetch({ cancelRefetch: false });
+      if (sameScope()) void catalogQ.refetch({ cancelRefetch: false });
+    } catch {
+      // Preserve the exact refusal on failed acknowledgement; a later
+      // deliberate refresh may retry against a new authoritative status.
     } finally {
       paymentFlight.current = false;
     }
@@ -1880,7 +1966,7 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
         <div className="efhc-shop-landing_status-stack" aria-live="polite">
           {pendingWalletConnection && !checkout && !walletModalOpened ? <section className="efhc-shop-landing_notice" role="status"><strong>{t("wallet.connection_waiting")}</strong><Button variant="secondary" onClick={() => cancelPendingWalletConnection(true)}>{t("common.cancel")}</Button></section> : null}
           {paymentRecoveryRequired && !checkout ? <section className="efhc-shop-landing_notice" role="status"><strong>{t("portal.browser_shop.active_intent_error")}</strong><Button onClick={() => void refreshPaymentRecovery()} disabled={bootstrapQ.isFetching}>{t("common.refresh")}</Button></section> : null}
-          {pendingIntentVisible ? <section className="efhc-shop-landing_notice"><div><strong>{t(pendingTitle)}</strong><p>{noticeKey ? t(noticeKey) : <>{ttl ? `${ttl}. ` : ""}{t("portal.browser_shop.intent_not_order")}</>}</p></div>{activeIntentId ? <Button variant="secondary" onClick={() => void statusQ.refetch()} disabled={statusQ.isFetching}>{t("common.refresh")}</Button> : null}</section> : null}
+          {pendingIntentVisible ? <section className="efhc-shop-landing_notice" data-shop-rejected-intent={explicitRejectionPending || undefined}><div><strong>{t(pendingTitle)}</strong><p>{explicitRejectionPending ? t("portal.browser_shop.active_intent_error") : noticeKey ? t(noticeKey) : <>{ttl ? `${ttl}. ` : ""}{t("portal.browser_shop.intent_not_order")}</>}</p></div>{activeIntentId ? <Button variant="secondary" onClick={() => void refreshPendingIntent()} disabled={statusQ.isFetching}>{t("common.refresh")}</Button> : null}</section> : null}
           {nftPaymentConfirmed ? <section className="efhc-shop-landing_notice is-success"><div><strong>{t("portal.browser_shop.nft_waiting_delivery_short")}</strong><p>{reservedVipNumber ? `VIP NFT #${reservedVipNumber}. ` : ""}{t("portal.browser_shop.nft_waiting_delivery")}</p></div></section> : null}
           {confirmedOrderId ? <section className="efhc-shop-landing_notice is-success" data-browser-shop-confirmed-order-id={confirmedOrderId}><div><strong>{t("portal.browser_shop.order_id_title")}</strong><p>#{confirmedOrderId}</p></div><Button variant="secondary" onClick={() => void copyConfirmedOrderId()}>{t("portal.browser_shop.copy_order_id")}</Button></section> : null}
           {walletTxPhase === "signing" ? <section className="efhc-shop-landing_notice"><div><strong>{t("wallet.transaction_signing")}</strong><p>{t("wallet.transaction_signing_detail")}</p></div></section> : null}

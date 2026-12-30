@@ -353,6 +353,7 @@ def shop_scope_gateway_allowed(
             ("GET", "/api/shopfront/catalog"),
             ("GET", "/api/shopfront/intent-status"),
             ("POST", "/api/shopfront/create-intent"),
+            ("POST", "/api/shopfront/intent-abort"),
             ("POST", "/api/shopfront/primary-wallet"),
             ("POST", "/api/shopfront/purchase-efhc"),
         }
