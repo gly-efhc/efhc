@@ -105,6 +105,8 @@ export const ADMIN_OBSERVABILITY_EVENTS_PATH =
   "/admin/observability/events" as const;
 export const ADMIN_OBSERVABILITY_HEALTH_PATH =
   "/admin/observability/health" as const;
+export const ADMIN_STORAGE_STATUS_PATH =
+  "/admin/observability/storage" as const;
 export const ADMIN_OBSERVABILITY_SUMMARY_PATH =
   "/admin/observability/summary" as const;
 export const ADMIN_OBSERVABILITY_TIMESERIES_PATH =
@@ -569,3 +571,21 @@ export type AdminObservabilityEventsResponse = {
   items: AdminObservabilityEvent[];
 };
 
+
+export type AdminStorageVolume = {
+  source: "render_application" | "postgresql_volume";
+  observed_at: string;
+  total_bytes: string;
+  occupied_bytes: string;
+  available_bytes: string;
+  reserved_bytes: string;
+  usage_basis_points: number;
+  level: "normal" | "warning" | "critical";
+};
+export type AdminStorageStatusResponse = {
+  observed_at: string;
+  runtime_kind: "render" | "non_render";
+  database_bytes: string | null;
+  render_application: AdminStorageVolume | null;
+  postgresql_storage: AdminStorageVolume | null;
+};

@@ -4268,6 +4268,32 @@
         ],
         "x-efhc-money-surface": true
       }
+    },
+    "/admin/observability/storage": {
+      "get": {
+        "tags": [
+          "admin:observability"
+        ],
+        "summary": "Admin observability storage",
+        "operationId": "admin_observability_storage",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminStorageStatusOut"
+                }
+              }
+            }
+          }
+        },
+        "x-efhc-ssot-handler": "admin_observability_storage",
+        "x-efhc-ssot-file": "backend/app/routes/admin_observability_routes.py",
+        "x-efhc-ssot-line": "109",
+        "x-efhc-generated-from": "backend route source static scan",
+        "x-efhc-admin-route": true
+      }
     }
   },
   "components": {
@@ -15591,6 +15617,128 @@
           "is_vip"
         ],
         "title": "_PatchVipIn"
+      },
+      "AdminStorageVolumeOut": {
+        "properties": {
+          "source": {
+            "type": "string",
+            "enum": [
+              "render_application",
+              "postgresql_volume"
+            ],
+            "title": "Source"
+          },
+          "observed_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Observed At"
+          },
+          "total_bytes": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]{0,18})$",
+            "title": "Total Bytes"
+          },
+          "occupied_bytes": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]{0,18})$",
+            "title": "Occupied Bytes"
+          },
+          "available_bytes": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]{0,18})$",
+            "title": "Available Bytes"
+          },
+          "reserved_bytes": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]{0,18})$",
+            "title": "Reserved Bytes"
+          },
+          "usage_basis_points": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000,
+            "title": "Usage Basis Points"
+          },
+          "level": {
+            "type": "string",
+            "enum": [
+              "normal",
+              "warning",
+              "critical"
+            ],
+            "title": "Level"
+          }
+        },
+        "type": "object",
+        "required": [
+          "source",
+          "observed_at",
+          "total_bytes",
+          "occupied_bytes",
+          "available_bytes",
+          "reserved_bytes",
+          "usage_basis_points",
+          "level"
+        ],
+        "title": "AdminStorageVolumeOut"
+      },
+      "AdminStorageStatusOut": {
+        "properties": {
+          "observed_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Observed At"
+          },
+          "runtime_kind": {
+            "type": "string",
+            "enum": [
+              "render",
+              "non_render"
+            ],
+            "title": "Runtime Kind"
+          },
+          "database_bytes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(0|[1-9][0-9]{0,18})$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Database Bytes"
+          },
+          "render_application": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AdminStorageVolumeOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "postgresql_storage": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AdminStorageVolumeOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "observed_at",
+          "runtime_kind",
+          "database_bytes",
+          "render_application",
+          "postgresql_storage"
+        ],
+        "title": "AdminStorageStatusOut"
       }
     },
     "securitySchemes": {

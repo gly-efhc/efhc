@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-30T00:25:00Z",
+  "generated_at": "2026-12-30T00:33:59Z",
   "mode": "backend-route-source-derived-snapshot",
   "source": "backend/app/routes/*.py static route decorators",
   "ssot": "docs/SSOT/ssot_pack/SSOT_ROUTES.csv",
-  "path_count": 183,
-  "operation_count": 190,
-  "schema_count": 198,
+  "path_count": 184,
+  "operation_count": 191,
+  "schema_count": 200,
   "runtime_live_export": "not_claimed_in_this_environment",
-  "note": "Static source-derived snapshot: Shop canonical paths, Admin HUB display, website visit and signed partner task routes; retired three ADMIN manual panel operations and legacy PanelItem status field. Retired ADMIN manual order fulfillment. Shopfront external intent includes explicit payer; NFT checkout selects a verified owner-linked recipient for external or internal payment. Live FastAPI export remains separate. Added Admin economic report read-only period and Pydantic response schema; runtime export remains separate."
+  "note": "Static source-derived snapshot: Shop canonical paths, Admin HUB display, website visit and signed partner task routes; retired three ADMIN manual panel operations and legacy PanelItem status field. Retired ADMIN manual order fulfillment. Shopfront external intent includes explicit payer; NFT checkout selects a verified owner-linked recipient for external or internal payment. Live FastAPI export remains separate. Added Admin economic report read-only period and Pydantic response schema; runtime export remains separate. Added Admin read-only source-separated storage status."
 }
