@@ -75,3 +75,32 @@ test("an actual provider restore effect waits through an SDK timeout and resumes
   assert.equal(unsubscribed, true);
   assert.equal(events.size, 0);
 });
+
+test("an account login challenge cannot disconnect a replacement wallet arriving during the request", async () => {
+  const provider = readFileSync(resolve(root, "src/lib/wallet-provider/WalletProvider.tsx"), "utf8");
+  const start = provider.indexOf("  const beginTonAccountLogin = useCallback(");
+  const end = provider.indexOf("  const beginAdminPayoutConnection =", start);
+  assert.ok(start >= 0 && end > start);
+  const code = compileTestSource(provider.slice(start, end), { format: "script" });
+  const first = {}, replacement = {};
+  let resolveChallenge, disconnected = 0, opened = 0;
+  const sdk = {
+    connected: true, connector: { wallet: first },
+    disconnect: async () => { disconnected++; sdk.connected = false; sdk.connector.wallet = null; },
+    setConnectionNetwork() {}, setConnectRequestParameters() {},
+    openModal: async () => { opened++; },
+  };
+  const begin = new Function("useCallback", "tonConnectUI", "restoreSettled",
+    "requestTonAccountLoginChallenge", "setActiveAdapterId", "storeAdapter",
+    "GENESIS_WALLET_CHAIN", "WalletAdapterUnavailableError", code + "\nreturn beginTonAccountLogin;")(
+    callback => callback, sdk, true, () => new Promise(resolve => { resolveChallenge = resolve; }),
+    () => {}, () => {}, "-239", Error,
+  );
+  const request = begin(() => true);
+  sdk.connector.wallet = replacement;
+  resolveChallenge({ payload: "fixture" });
+  await assert.rejects(request, /AUTH_SESSION_REPLACED/);
+  assert.equal(disconnected, 0);
+  assert.equal(opened, 0);
+  assert.equal(sdk.connector.wallet, replacement);
+});

@@ -493,7 +493,7 @@ function WalletProviderRuntime(
     if (!stillCurrent() || tonConnectUI.connector.wallet !== approvedWallet ||
         tonConnectUI.connected !== approvedConnected) throw new Error("AUTH_SESSION_REPLACED");
     if (approvedConnected) await tonConnectUI.disconnect();
-    if (!stillCurrent()) throw new Error("AUTH_SESSION_REPLACED");
+    if (!stillCurrent() || tonConnectUI.connected) throw new Error("AUTH_SESSION_REPLACED");
     setActiveAdapterId("tonconnect");
     storeAdapter("tonconnect");
     tonConnectUI.setConnectionNetwork(GENESIS_WALLET_CHAIN);
