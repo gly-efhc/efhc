@@ -113,7 +113,8 @@ test("one official client-only provider preserves EFHC protected shell during SS
   assert.match(src, /ssr:\s*false/);
   assert.match(src, /DISCONNECTED_WALLET_CONTEXT/);
   assert.match(src, /OfficialTonConnectProvider/);
-  assert.match(src, /useIsConnectionRestored/);
+  assert.match(src, /tonConnectUI\.connectionRestored\.then/);
+  assert.match(src, /canSettleTonConnectRestore/);
 });
 
 test("connect uses the official UI modal without the former custom chooser", () => {

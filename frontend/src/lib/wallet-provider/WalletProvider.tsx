@@ -10,7 +10,6 @@ import React, {
 } from "react";
 import {
   TonConnectUIProvider,
-  useIsConnectionRestored,
   useTonAddress,
   useTonConnectUI,
   useTonWallet,
@@ -22,6 +21,7 @@ import { OFFICIAL_WALLET_ROOT_ID } from "./officialOverlay";
 import type { Lang } from "../i18n";
 import { isTonConnectUserRejected, tonConnectLanguage, tonConnectTheme } from "../tonconnect";
 import { observeTonConnectLifecycle, publishTonConnectConnectionEnd } from "./tonConnectLifecycle";
+import { canSettleTonConnectRestore } from "./tonConnectRestoreGate";
 import { requestTonAccountLoginChallenge, type TonAccountLoginChallenge } from "../ton-auth";
 import {
   createNativeGramWalletAdapter,
@@ -225,26 +225,71 @@ function TonConnectRuntimeBridge(props: {
   const [tonConnectUI, setTonConnectOptions] = useTonConnectUI();
   const tonWallet = useTonWallet();
   const tonAddress = useTonAddress();
-  const restored = useIsConnectionRestored();
-  const [restoreFailed, setRestoreFailed] = useState(false);
-  const restoreSettled = restored || restoreFailed;
+  const [restoreSettled, setRestoreSettled] = useState(false);
   const [modalOpened, setModalOpened] = useState(false);
   const [singleModalOpened, setSingleModalOpened] = useState(false);
 
-  // Inspect only the official SDK's result; never log or copy transport keys,
-  // wallet addresses, raw errors or payment data. Restoration belongs to the
-  // single official provider, not to a page or to an extra connect attempt.
+  // The SDK can resolve its initial wait while its HTTP bridge is still
+  // restoring. Only the SDK owns its connection and storage. Do not create
+  // another connection, disconnect or copy transport secrets to recover it.
   useEffect(() => {
     let active = true;
-    void tonConnectUI.connectionRestored.then((restored) => {
-      if (active) console.info("EFHC_TONCONNECT_RESTORE", restored ? "restored" : "disconnected");
-    }, () => {
-      if (active) {
-        setRestoreFailed(true);
-        console.info("EFHC_TONCONNECT_RESTORE", "error");
+    let initialFinished = false;
+    let finished = false;
+    let probing = false;
+    let timer: number | null = null;
+    setRestoreSettled(false);
+    const markReady = () => {
+      if (!active || finished) return;
+      finished = true;
+      if (timer !== null) window.clearTimeout(timer);
+      timer = null;
+      setRestoreSettled(true);
+      console.info("EFHC_TONCONNECT_RESTORE", tonConnectUI.connected ? "restored" : "disconnected");
+    };
+    const probe = async () => {
+      if (!active || finished || !initialFinished || probing ||
+          document.visibilityState === "hidden") return;
+      probing = true;
+      try {
+        const settled = await canSettleTonConnectRestore({
+          isConnected: () => tonConnectUI.connected,
+          getSessionId: () => tonConnectUI.connector.getSessionId(),
+        });
+        if (!active || finished) return;
+        if (settled) {
+          markReady();
+        } else if (timer === null) {
+          // Recheck only while an unresolved SDK session remains visible,
+          // at a bounded cadence; the SDK itself performs bridge recovery.
+          timer = window.setTimeout(() => { timer = null; void probe(); }, 60_000);
+        }
+      } finally {
+        probing = false;
       }
+    };
+    const finishInitialWait = (restored: boolean) => {
+      if (!active) return;
+      initialFinished = true;
+      if (restored || tonConnectUI.connected) markReady();
+      else void probe();
+    };
+    const unsubscribe = tonConnectUI.onStatusChange((wallet) => {
+      if (!initialFinished) return;
+      if (wallet) markReady();
+      else void probe();
     });
-    return () => { active = false; };
+    const recheckVisible = () => { void probe(); };
+    document.addEventListener("visibilitychange", recheckVisible);
+    window.addEventListener("online", recheckVisible);
+    void tonConnectUI.connectionRestored.then(finishInitialWait, () => finishInitialWait(false));
+    return () => {
+      active = false;
+      unsubscribe();
+      if (timer !== null) window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", recheckVisible);
+      window.removeEventListener("online", recheckVisible);
+    };
   }, [tonConnectUI]);
 
   useEffect(() => {
@@ -442,9 +487,12 @@ function WalletProviderRuntime(
     }
     // Account login uses its own server challenge, not a binding challenge.
     // Obtain proof parameters before explicitly replacing an existing SDK connection.
+    const approvedWallet = tonConnectUI.connector.wallet;
+    const approvedConnected = tonConnectUI.connected;
     const challenge = await requestTonAccountLoginChallenge();
-    if (!stillCurrent()) throw new Error("AUTH_SESSION_REPLACED");
-    if (tonConnectUI.connected) await tonConnectUI.disconnect();
+    if (!stillCurrent() || tonConnectUI.connector.wallet !== approvedWallet ||
+        tonConnectUI.connected !== approvedConnected) throw new Error("AUTH_SESSION_REPLACED");
+    if (approvedConnected) await tonConnectUI.disconnect();
     if (!stillCurrent()) throw new Error("AUTH_SESSION_REPLACED");
     setActiveAdapterId("tonconnect");
     storeAdapter("tonconnect");
@@ -483,7 +531,7 @@ function WalletProviderRuntime(
       const target = wallet?.adapterId
         ? adapterMap.get(wallet.adapterId)
         : activeAdapter;
-      if (!target?.getSnapshot().available) {
+      if (!target?.getSnapshot().available || !target.getSnapshot().restoreSettled) {
         throw new WalletAdapterUnavailableError(
           wallet?.adapterId || activeAdapter.id,
         );
