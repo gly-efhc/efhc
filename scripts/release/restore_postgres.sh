@@ -41,6 +41,16 @@ export EFHC_ENV_FILE="$scratch/payload/release.env"
 release_config "$identity"
 existing="$(database_volumes)"
 [[ -z "$existing" ]] || fail 'Recovery requires a new PostgreSQL volume.'
+storage_monitor=false
+if grep -Fq 'target: /run/efhc-storage' "$root/docker-compose.yml"; then
+  [[ -x "$root/scripts/release/install_storage_timer.sh" ]] ||
+    fail 'Storage-enabled release is missing its host installer.'
+  profile="$(python3 "$root/scripts/release/deployment_preflight.py" --profile "$EFHC_ENV_FILE")"
+  if [[ "$profile" == production ]]; then
+    "$root/scripts/release/install_storage_timer.sh" --prepare "$project"
+    storage_monitor=true
+  fi
+fi
 
 retained_package "$package" "$package.sha256"
 install -m 600 -- "$env_file" "$selected_env"
@@ -66,4 +76,8 @@ if ! start_existing_database_runtime || ! verify_https; then
   fail 'Recovered database retained. Application services stopped after failed validation.'
 fi
 activate_release "$target"
+if "$storage_monitor"; then
+  "$target/scripts/release/install_storage_timer.sh" --enable "$project" ||
+    printf '[EFHC] Application recovered; storage timer unavailable.\n' >&2
+fi
 printf '[EFHC] Recovered full release %s from an encrypted backup.\n' "$target_version"

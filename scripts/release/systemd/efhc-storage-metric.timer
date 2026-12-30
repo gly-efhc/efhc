@@ -1,0 +1,10 @@
+[Unit]
+Description=Refresh EFHC PostgreSQL storage observation
+
+[Timer]
+OnBootSec=30s
+OnUnitActiveSec=2min
+AccuracySec=15s
+
+[Install]
+WantedBy=timers.target
