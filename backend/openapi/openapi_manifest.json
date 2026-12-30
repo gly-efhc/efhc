@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-30T21:17:21.411Z",
+  "generated_at": "2026-12-30T21:47:48.305Z",
   "mode": "backend-route-source-derived-snapshot",
   "source": "backend/app/routes/*.py static route decorators",
   "ssot": "docs/SSOT/ssot_pack/SSOT_ROUTES.csv",
   "path_count": 188,
   "operation_count": 195,
-  "schema_count": 206,
+  "schema_count": 205,
   "runtime_live_export": "not_claimed_in_this_environment",
-  "note": "Static source-derived snapshot: Shop canonical paths, Admin HUB display, website visit and signed partner task routes; retired three ADMIN manual panel operations and legacy PanelItem status field. Retired ADMIN manual order fulfillment. Shopfront external intent includes explicit payer; NFT checkout selects a verified owner-linked recipient for external or internal payment. Live FastAPI export remains separate. Added Admin economic report read-only period and Pydantic response schema; runtime export remains separate. Added Admin read-only source-separated storage status. Added immutable monthly read report and archived-through history coverage. Added read-only emergency retention inventory, no cleanup operation. Added exact owner-scoped Shop wallet proof and bind operations; reused native wallet proof/connect schemas. Static snapshot delta only; runtime proof remains separate. Universal database growth/forecast and TEST-only Neon branch quota source separated from physical SSD; Pydantic model projection, runtime export remains separate."
+  "note": "Static source-derived snapshot: Shop canonical paths, Admin HUB display, website visit and signed partner task routes; retired three ADMIN manual panel operations and legacy PanelItem status field. Retired ADMIN manual order fulfillment. Shopfront external intent includes explicit payer; NFT checkout selects a verified owner-linked recipient for external or internal payment. Live FastAPI export remains separate. Added Admin economic report read-only period and Pydantic response schema; runtime export remains separate. Added Admin read-only source-separated storage status. Added immutable monthly read report and archived-through history coverage. Added read-only emergency retention inventory, no cleanup operation. Added exact owner-scoped Shop wallet proof and bind operations; reused native wallet proof/connect schemas. Static snapshot delta only; runtime proof remains separate. Universal database growth and forecasts; explicit isolated TEST 50 GB fixture separate from physical SSD. No vendor quota or API credential. Pydantic model projection, runtime export remains separate."
 }

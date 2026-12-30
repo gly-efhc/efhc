@@ -35,21 +35,21 @@ export async function verifyAdminPanelCardParity({browser, base, settingsKey, ow
     to_observed_at:storageTs,elapsed_seconds:hours*3600});
   const storageFixture=mode=>{
     const unknown={observed_at:storageTs,database_storage_relation:"unknown",database_bytes:null,
-      application_storage:null,postgresql_storage:null,database_quota:null,
+      application_storage:null,postgresql_storage:null,
       database_capacity_source:null,database_capacity_bytes:null,
       database_usage_basis_points:null,database_level:null,growth_24h:null,growth_7d:null,growth_30d:null,
       average_daily_growth_bytes:null,forecast_to_80_days:null,forecast_to_90_days:null};
     if(mode==="empty")return unknown;
     const app=storageVolume("application_filesystem",95_000_000_000,5_000_000_000);
     if(mode==="external")return {...unknown,database_bytes:"203022336",application_storage:app};
-    if(mode==="quota"){
-      const MiB=1024*1024;
-      return {...unknown,database_storage_relation:"external",database_bytes:String(200*MiB),application_storage:app,
-        database_quota:{source:"neon_branch_quota",observed_at:storageTs,limit_bytes:String(1024*MiB),
-          logical_size_bytes:String(220*MiB),available_bytes:String(804*MiB)},
-        database_capacity_source:"neon_branch_quota",database_capacity_bytes:String(1004*MiB),
-        database_usage_basis_points:1992,database_level:"normal",growth_24h:storageGrowth(24,20*MiB),
-        average_daily_growth_bytes:String(20*MiB),forecast_to_80_days:31,forecast_to_90_days:36};
+    if(mode==="test" || mode==="test-full"){
+      const size=mode==="test-full"?51_000_000_000:40_000_000_000;
+      const capacity=Math.max(50_000_000_000,size);
+      return {...unknown,database_bytes:String(size),application_storage:app,
+        database_capacity_source:"test_fixture",database_capacity_bytes:String(capacity),
+        database_usage_basis_points:size>=capacity?10000:8000,database_level:size>=capacity?"critical":"warning",
+        growth_24h:storageGrowth(24,100_000_000),average_daily_growth_bytes:"100000000",
+        forecast_to_80_days:0,forecast_to_90_days:size>=capacity?0:50};
     }
     const capacity=10_000_000_000;
     const bp=mode==="warning"?8000:mode==="critical"?9000:7999;
@@ -376,7 +376,8 @@ export async function verifyAdminPanelCardParity({browser, base, settingsKey, ow
     await preview.getByText("Разрешено очистить",{exact:true}).waitFor();
     assert.match(await preview.innerText(),/Не подсчитано/);
     assert.match(await preview.innerText(),/Заполненность ёмкости базы/);
-    assert.match(await preview.innerText(),/SSD базы не подтверждён/);
+    assert.match(await preview.innerText(),/Свободно на диске приложения/);
+    assert.match(await preview.innerText(),/Заполненность ёмкости базы\s+Недоступно/);
     assert.match(await preview.innerText(),/Разрешено очистить\s+0/);
     assert.equal(retentionCalls.retention,1);
     for(const width of [320,390,1280]){
@@ -440,18 +441,26 @@ export async function verifyAdminPanelCardParity({browser, base, settingsKey, ow
     await waitLevel(9000,"critical");
     assert.match(await screen.innerText(),/До 90%\s+Достигнут/);
     await refresh("external");
-    await screen.getByText("SSD базы не подтверждён. Ёмкость базы и прогноз недоступны.",{exact:true}).waitFor();
+    await screen.locator('[data-admin-storage-capacity="unavailable"]').waitFor();
+    assert.match(await screen.innerText(),/Ёмкость базы \(всего\)\s+—/);
+    assert.match(await screen.innerText(),/До 90%\s+—/);
     assert.equal(await progress.count(),0);
     assert.equal(await screen.locator("[data-storage-level]").count(),0,"unrelated full app filesystem has no database warning");
     assert.match(await screen.innerText(),/Свободно\s+4\.6 GiB/);
-    await refresh("quota");
-    await screen.getByText("Квота Neon (TEST)",{exact:true}).waitFor();
-    await waitLevel(1992,"normal");
-    assert.equal(await screen.locator('[data-admin-storage-capacity="database"]').getAttribute("data-admin-storage-capacity-source"),"neon_branch_quota");
-    assert.match(await screen.innerText(),/Логическое ограничение, не физический SSD/);
-    assert.match(await screen.innerText(),/Доступно по квоте\s+804\.0 MiB/);
-    assert.match(await screen.innerText(),/До 80%\s+≈ 31 дн\./);
-    assert.match(await screen.innerText(),/До 90%\s+≈ 36 дн\./);
+    await refresh("test");
+    await screen.locator('[data-admin-storage-test="true"]').waitFor();
+    await waitLevel(8000,"warning");
+    assert.equal(await screen.locator('[data-admin-storage-capacity="database"]').getAttribute("data-admin-storage-capacity-source"),"test_fixture");
+    assert.match(await screen.innerText(),/Всего\s+50\.0 GB/);
+    assert.match(await screen.innerText(),/Занято\s+40\.0 GB/);
+    assert.match(await screen.innerText(),/Свободно\s+10\.0 GB/);
+    assert.doesNotMatch(await screen.innerText(),/4\.6 GiB|Neon|Квота/);
+    assert.match(await screen.innerText(),/До 80%\s+Достигнут/);
+    assert.match(await screen.innerText(),/До 90%\s+≈ 50 дн\./);
+    await refresh("test-full");
+    await waitLevel(10000,"critical");
+    assert.match(await screen.innerText(),/Свободно\s+0 B/);
+    assert.match(await screen.innerText(),/До 90%\s+Достигнут/);
     await refresh("empty");
     await page.waitForFunction(()=>document.querySelector('[data-admin-storage-section="database"] strong:last-child')?.textContent?.trim()==="—");
     assert.equal(await progress.count(),0);
@@ -460,12 +469,12 @@ export async function verifyAdminPanelCardParity({browser, base, settingsKey, ow
     await screen.getByText("Обновление…",{exact:true}).waitFor({state:"hidden"});
     const confirmed=await screen.innerText();
     await refresh("unavailable");
-    await screen.getByText("Показан последний подтверждённый срез.",{exact:true}).waitFor();
+    await screen.getByText("Последний подтверждённый срез",{exact:true}).waitFor();
     await waitLevel(8000,"warning");
     const stale=await screen.innerText();
     assert.ok(stale.includes(confirmed),"same verified owner retains last confirmed server sample on transport outage");
     assert.deepEqual(storageCalls.writes,[]);
-    console.log("ADMIN_STORAGE_READONLY_PARITY_PASS local=below80,80,90 external=unknown quota=confirmed empty=unknown stale=confirmed widths=320,390,1280 no_write=true");
+    console.log("ADMIN_STORAGE_READONLY_PARITY_PASS local=below80,80,90 external=unknown TEST=50GB,full empty=unknown stale=confirmed widths=320,390,1280 no_write=true");
   } finally { await system.close(); }
   }
 

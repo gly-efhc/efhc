@@ -136,7 +136,7 @@ const check = async (name,fn) => {
 };
 try {
   await check("OWNER Admin panels match USER PC05 cards across themes and widths",()=>verifyAdminPanelCardParity({browser,base,settingsKey,ownerCacheKey,authSessionKey}));
-  await check("OWNER Admin storage displays truthful local capacity, TEST quota and confirmed stale values",()=>verifyAdminStorageParity({browser,base,settingsKey,ownerCacheKey,authSessionKey}));
+  await check("OWNER Admin storage displays truthful local capacity, TEST fixture and confirmed stale values",()=>verifyAdminStorageParity({browser,base,settingsKey,ownerCacheKey,authSessionKey}));
   await check("OWNER Withdraw feedback remains stable across three templates",()=>verifyWithdrawFeedback({browser,base,settingsKey,ownerCacheKey}));
   await check("OWNER square USER forms: CT02 preset, individual override and restoration",async()=>{
     const iso=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"block"});
@@ -1195,56 +1195,227 @@ try {
     }
   });
   await check("verified same-tab owner restores last read-only snapshot offline on reload", async () => {
-    // A real same-tab reload retains the signed-session-derived display owner.
-    // A different tab does not inherit that marker (tested above). This fixture
-    // is local test data, never a real user, network response or credential.
+    // The same-tab owner marker permits cached display only; it is not auth.
+    // Seed production-shaped synthetic snapshots, never a real user's data.
     const owner = "0000000042";
+    const foreignOwner = "8000099943";
     const expected = "204.00000000";
-    const saved = await page.evaluate(({owner,cacheKey}) => {
+    // Reuse the production identifiers rather than introducing another
+    // version-labelled storage namespace into this test.
+    const demoSessionSource=await readFile(new URL("../../../frontend/src/demo/session.ts",import.meta.url),"utf8");
+    const demoScopeKey=demoSessionSource.match(/\bexport const DEMO_SCOPE_KEY\s*=\s*["']([^"']+)["']/)?.[1];
+    const guestResumeKey=demoSessionSource.match(/\bconst GUEST_RESUME_KEY\s*=\s*["']([^"']+)["']/)?.[1];
+    assert.ok(demoScopeKey&&guestResumeKey,"Demo session storage identifiers must come from production");
+    const saved = await page.evaluate(({owner,foreignOwner,cacheKey,authKey,demoScopeKey,guestResumeKey}) => {
       const ownerKey = "efhc:resolved-display-owner";
-      const entries = [ownerKey,cacheKey];
+      const entries = [ownerKey,cacheKey,authKey,demoScopeKey];
       const previous = Object.fromEntries(entries.map(key => [key,sessionStorage.getItem(key)]));
       const durableKey = cacheKey + ":" + owner;
       const oldDurable = localStorage.getItem(durableKey);
+      const foreignDurableKey=cacheKey+':'+foreignOwner;
+      const oldForeignDurable=localStorage.getItem(foreignDurableKey);
+      const oldGuestResume=localStorage.getItem(guestResumeKey);
+      const now = Date.now(), stamp = new Date(now).toISOString();
+      const expires = new Date(now+86400000).toISOString();
       const snapshot = {
         profile:{
-          global_id:owner,username:"Offline Owner",is_vip:false,has_activ:false,
+          global_id:owner,username:"Offline Owner",is_vip:false,has_activ:true,
           main_balance:"200.00000000",bonus_balance:"4.00000000",
           available_kwh:"12.00000000",total_generated_kwh:"6.00000000",
-          gen_per_sec_base:"0.00000000",gen_per_sec_vip:"0.00000000",
+          gen_per_sec_base:"0.00000692",gen_per_sec_vip:"0.00000741",
         },
-        panels:{active_count:2,total_generated_by_panels:"0.00000000",nearest_expire_at:null},
+        panels:{active_count:2,total_generated_by_panels:"6.00000000",nearest_expire_at:expires},
         exchange_preview:{ok:true,available_kwh:"12.00000000",
           max_exchangeable_kwh:"12.00000000",rate_kwh_to_efhc:"1.00000000",detail:""},
-        meta:{server_now_iso:"2026-11-08T00:00:00Z",gen_per_sec_effective:"0.00000000",
+        meta:{server_now_iso:stamp,gen_per_sec_effective:"0.00001384",
           next_scheduler_eta_sec:0,fallback_task_id:null},
       };
+      const panel=(id,public_id,generated_kwh,is_active)=>({
+        id,public_id,generated_kwh,is_active,base_gen_per_sec:"0.00000692",
+        activated_at:new Date(now-86400000).toISOString(),
+        expires_at:is_active?expires:stamp,remaining_seconds:is_active?86400:0,
+      });
+      const active={items:[
+        panel("731","PNL-00990731","1.23456789",true),
+        panel("732","PNL-00990732","2.34567890",true),
+      ],next_cursor:null,server_now_utc:stamp};
+      const archive={items:[panel("733","PNL-00990733","2.41975321",false)],
+        next_cursor:null,server_now_utc:stamp};
+      const updatedAt=now-16*60000; // read due at next page entry, never expired merely by age
       sessionStorage.setItem(ownerKey,JSON.stringify({global_id:owner,principal:"browser"}));
       sessionStorage.setItem(cacheKey,JSON.stringify({owner,entries:[]}));
       localStorage.setItem(durableKey,JSON.stringify({owner,entries:[
-        {key:["syncSnapshot",owner],data:snapshot,updatedAt:Date.now()-2000},
+        {key:["syncSnapshot",owner],data:snapshot,updatedAt},
+        {key:["exchangePreview",owner],data:snapshot.exchange_preview,updatedAt},
+        {key:["panels",owner,"summary"],data:snapshot.panels,updatedAt},
+        {key:["panels",owner,"list","active","oldest"],data:{pages:[active],pageParams:[null]},updatedAt},
+        {key:["panels",owner,"list","archive","oldest"],data:{pages:[archive],pageParams:[null]},updatedAt},
       ]}));
-      return {previous,oldDurable,durableKey};
-    },{owner,cacheKey:ownerCacheKey});
+      return {previous,oldDurable,durableKey,foreignDurableKey,oldForeignDurable,oldGuestResume,guestResumeKey,snapshot,active,archive};
+    },{owner,foreignOwner,cacheKey:ownerCacheKey,authKey:authSessionKey,demoScopeKey,guestResumeKey});
+    const apiReads=[],unexpectedWrites=[];
+    let fixtureInstalled=false,foreignPhase=false,foreignSessionReads=0;
+    const foreignCredential='synthetic-owner-switch-'+('a'.repeat(40));
+    const apiPattern="**/api/**";
+    const routeReadFixture=async route=>{
+      const req=route.request(), url=new URL(req.url()), method=req.method();
+      const headers={"access-control-allow-origin":origin,"access-control-allow-credentials":"true",
+        "access-control-allow-methods":"GET, POST, OPTIONS",
+        "access-control-allow-headers":"Authorization, Content-Type, X-EFHC-Test-CSRF, X-Request-ID, Idempotency-Key"};
+      if(method==="OPTIONS")return route.fulfill({status:204,headers});
+      const routeName=url.pathname;
+      // The foreign transition uses the real guest/auth-session application
+      // flow on synthetic responses. No display-owner marker is fabricated.
+      if(foreignPhase&&method==='POST'&&routeName==='/api/staging/guest')
+        return route.fulfill({status:200,contentType:'application/json',headers,body:JSON.stringify({
+          ok:true,global_id:foreignOwner,csrf:'synthetic-csrf',mode:'neon-test',scope:'guest',
+          demo_bearer_token:foreignCredential,expires_at_epoch:Math.floor(Date.now()/1000)+900,
+          guest_resume_token:'synthetic-resume-'+('b'.repeat(32)),
+        })});
+      if(foreignPhase&&method==='GET'&&routeName==='/api/auth/session'){
+        const authorization=req.headers().authorization;
+        if(!authorization)return route.fulfill({status:503,contentType:'application/json',headers,body:JSON.stringify({detail:'ISOLATED_AUTH_REQUIRED'})});
+        assert.equal(authorization,'Bearer '+foreignCredential,'Foreign session must be proved by the issued local fixture credential');
+        foreignSessionReads++;
+        return route.fulfill({status:200,contentType:'application/json',headers,body:JSON.stringify({global_id:foreignOwner,provider:'guest',roles:[]})});
+      }
+      // This is the real read transport against a local response fixture,
+      // even sync/me is a read contract despite using POST. No authentication
+      // grant is supplied, all commands and other network writes are denied.
+      const freshStamp=new Date().toISOString();
+      const fresh={
+        ...saved.snapshot,
+        profile:{...saved.snapshot.profile,total_generated_kwh:"19.00000000",available_kwh:"14.00000000"},
+        panels:{...saved.snapshot.panels,active_count:3,total_generated_by_panels:"19.00000000"},
+        exchange_preview:{...saved.snapshot.exchange_preview,available_kwh:"14.00000000",max_exchangeable_kwh:"14.00000000"},
+        meta:{...saved.snapshot.meta,server_now_iso:freshStamp,gen_per_sec_effective:"0.00002076"},
+      };
+      let body=null;
+      if(method==="POST"&&routeName==="/api/sync/me")body=fresh;
+      if(method==="GET"&&routeName==="/api/exchange/preview")body=fresh.exchange_preview;
+      if(method==="GET"&&routeName==="/api/user/me/panels-summary")body=fresh.panels;
+      if(method==="GET"&&routeName==="/api/panels/active")body={
+        ...saved.active,server_now_utc:freshStamp,items:[...saved.active.items,
+          {...saved.active.items[0],id:"734",public_id:"PNL-00990734",generated_kwh:"3.00000000"}],
+      };
+      if(method==="GET"&&routeName==="/api/panels/archive")body=saved.archive;
+      if(body!==null&&!foreignPhase) {
+        apiReads.push(method+" "+routeName);
+        return route.fulfill({status:200,contentType:"application/json",headers,body:JSON.stringify(body)});
+      }
+      // Guest lease/login attempts are transport bootstrap, not finance;
+      // explicitly refuse them instead of letting the test reach a server.
+      if(method!=="GET"&&!["/api/staging/guest","/api/auth/telegram/session","/api/sync/me"].includes(routeName))
+        unexpectedWrites.push(method+" "+routeName);
+      return route.fulfill({status:503,contentType:"application/json",headers,body:JSON.stringify({detail:"ISOLATED_READ_FIXTURE_ONLY"})});
+    };
+    const energyValues=async(count,rate,available,lifetimeFloor)=>{
+      await page.waitForFunction(({count,rate,available,lifetimeFloor})=>{
+        const text=(selector)=>document.querySelector(selector)?.textContent?.trim();
+        const total=text(".efhc-energy-stage_value");
+        return text('[data-energy-chip="active-panels"] strong')===count &&
+          text('[data-energy-chip="generation-rate"] strong')===rate &&
+          text('[data-energy-chip="available-kwh"] strong')===available &&
+          total&&/^\d+\.\d{8}$/.test(total)&&Number(total)>=lifetimeFloor&&Number(total)<lifetimeFloor+0.2;
+      },{count,rate,available,lifetimeFloor},{timeout:18000});
+    };
+    const panelRow=async(id,min,exact=false)=>{
+      const row=page.locator('[data-panel-identity="'+id+'"]');
+      await row.waitFor({state:"visible",timeout:18000});
+      const value=await row.locator('[data-panel-card-field="generated-kwh"] .font-semibold [data-portfolio-fit-text]').textContent();
+      assert.match(value,/^\d+\.\d{8}$/);
+      assert.ok(exact?Number(value)===min:Number(value)>=min&&Number(value)<min+0.2,"Cached panel generation must not disappear or become zero: "+id+" "+value);
+    };
     await context.setOffline(true);
     try {
+      await page.goto(base,{waitUntil:"domcontentloaded",timeout:30000});
       await page.reload({waitUntil:"domcontentloaded",timeout:30000});
       await page.locator('[data-header-balance-value="204.00000000"]').first()
         .waitFor({state:"attached",timeout:12000});
-      const state = await page.evaluate(({owner,expected,authKey}) => ({
+      const state = await page.evaluate(({authKey}) => ({
         owner:JSON.parse(sessionStorage.getItem("efhc:resolved-display-owner")||"null")?.global_id,
-        displayed:document.querySelector('[data-balance-scope="global-header"]')?.getAttribute("data-header-balance-density"),
         balance:document.querySelector("[data-header-balance-value]")?.getAttribute("data-header-balance-value"),
         shell:document.querySelector("#__next")?.innerHTML.length||0,
-        // This is a read-only cached display. No signed write is authorized.
+        controlled:Boolean(navigator.serviceWorker.controller),
         authToken:sessionStorage.getItem(authKey),
-      }),{owner,expected,authKey:authSessionKey});
-      assert.equal(state.owner,owner);
-      assert.equal(state.balance,expected);
-      assert.ok(state.shell>100);
-      assert.equal(state.authToken,null);
-    } finally {
+      }),{authKey:authSessionKey});
+      assert.equal(state.owner,owner);assert.equal(state.balance,expected);
+      assert.ok(state.shell>100);assert.equal(state.controlled,true);assert.equal(state.authToken,null);
+      await energyValues("2","0.00001384","12.00000000",6);
+      console.log("PWA_ENERGY_NONZERO_OFFLINE_RELOAD_PASS");
+      await page.goto(base+"panels/",{waitUntil:"domcontentloaded",timeout:30000});
+      await page.waitForFunction(()=>{
+        const hero=document.querySelector('[data-panels-hero-source="panelsHero"]');
+        const values=hero&&[...hero.querySelectorAll(".panels-stat-value, .efhc-game-stat_value")].map(node=>node.textContent.trim());
+        return values?.join("|")==="2|0.00000692 kWh/s|0.00001384 kWh/s";
+      },null,{timeout:18000});
+      await page.goto(base+"panels/portfolio/",{waitUntil:"domcontentloaded",timeout:30000});
+      await panelRow("PNL-00990731",1.23456789);await panelRow("PNL-00990732",2.34567890);
+      assert.equal(await page.locator('[data-panel-card="active"]').count(),2);
+      await page.locator('[data-panels-tab-button="archive"]').click();
+      await panelRow("PNL-00990733",2.41975321,true);
+      assert.equal(await page.locator('[data-panel-card="archive"]').count(),1);
+      console.log("PWA_PANEL_NONZERO_ACTIVE_ARCHIVE_OFFLINE_PASS");
+
+      // A deliberate online page entry is the existing Smart Refresh contract;
+      // do not invent automatic refresh polling on a reconnect event.
+      await page.route(apiPattern,routeReadFixture);fixtureInstalled=true;
       await context.setOffline(false);
+      await page.goto(base,{waitUntil:"domcontentloaded",timeout:30000});
+      await energyValues("3","0.00002076","14.00000000",19);
+      assert.ok(apiReads.includes("POST /api/sync/me"),"New snapshot must come from a real intercepted read");
+      await page.goto(base+"panels/portfolio/",{waitUntil:"domcontentloaded",timeout:30000});
+      await panelRow("PNL-00990734",3);
+      assert.equal(await page.locator('[data-panel-card="active"]').count(),3);
+      assert.ok(apiReads.includes("GET /api/panels/active"),"New panel must come from a real intercepted read");
+      assert.deepEqual(unexpectedWrites,[],"Reconnection cannot replay any money command");
+      console.log("PWA_ENERGY_PANEL_RECONNECT_NEW_READ_PASS",JSON.stringify({reads:[...new Set(apiReads)],unexpectedWrites}));
+
+      // Let the real AuthSessionProvider accept a synthetic, server-shaped
+      // foreign Global ID; explicitly refuse B's financial/display reads.
+      // Waiting on only a manually changed marker cannot prove authority.
+      foreignPhase=true;
+      await page.goto(base,{waitUntil:"domcontentloaded",timeout:30000});
+      const waitForeignAuthority=()=>page.waitForFunction(({cacheKey,authKey,foreignOwner,foreignCredential})=>{
+        const marker=JSON.parse(sessionStorage.getItem("efhc:resolved-display-owner")||"null");
+        const cache=JSON.parse(sessionStorage.getItem(cacheKey)||"null");
+        const auth=JSON.parse(sessionStorage.getItem(authKey)||"null");
+        return marker?.global_id===foreignOwner&&marker.principal==="browser"&&!marker.pending&&
+          auth?.access_token===foreignCredential&&cache?.owner===foreignOwner&&
+          cache.entries.every(entry=>entry.key[1]===foreignOwner);
+      },{cacheKey:ownerCacheKey,authKey:authSessionKey,foreignOwner,foreignCredential},{timeout:18000});
+      const unknownAfterAuthority=async phase=>{
+        await waitForeignAuthority();
+        await page.locator(".efhc-energy-stage_value").waitFor({state:"visible",timeout:12000});
+        await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+        const unknown=await page.evaluate(({cacheKey})=>({
+          owner:JSON.parse(sessionStorage.getItem("efhc:resolved-display-owner")||"null")?.global_id,
+          cachedOwner:JSON.parse(sessionStorage.getItem(cacheKey)||"null")?.owner,
+          total:document.querySelector(".efhc-energy-stage_value")?.textContent?.trim()??null,
+          count:document.querySelector('[data-energy-chip="active-panels"] strong')?.textContent?.trim()??null,
+          rate:document.querySelector('[data-energy-chip="generation-rate"] strong')?.textContent?.trim()??null,
+        }),{cacheKey:ownerCacheKey});
+        console.log("PWA_FOREIGN_OWNER_VERIFIED_DISPLAY",JSON.stringify({phase,unknown,foreignSessionReads}));
+        assert.equal(unknown.owner,foreignOwner);assert.equal(unknown.cachedOwner,foreignOwner);
+        assert.notEqual(unknown.rate,"0.00002076");assert.notEqual(unknown.count,"3");
+        assert.ok(!(Number(unknown.total)>=19),"Foreign owner must not inherit the prior lifetime generation");
+        return unknown;
+      };
+      assert.ok(await waitForeignAuthority(),"Foreign fixture auth and owner resolution must complete");
+      assert.ok(foreignSessionReads>0,"The actual auth/session authority must be queried");
+      await unknownAfterAuthority("online owner transition");
+      await context.setOffline(true);
+      await page.reload({waitUntil:"domcontentloaded",timeout:30000});
+      const unknown=await unknownAfterAuthority("offline reload");
+      await page.goto(base+"panels/portfolio/",{waitUntil:"domcontentloaded",timeout:30000});
+      await page.locator("#panelsPortfolioPage").waitFor({state:"visible",timeout:12000});
+      await waitForeignAuthority();
+      await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+      assert.equal(await page.locator('[data-panel-identity^="PNL-0099073"]').count(),0,"Foreign owner cannot inherit panel rows");
+      assert.deepEqual(unexpectedWrites,[],"Foreign owner restoration must not issue money commands");
+      console.log("PWA_FOREIGN_OWNER_CACHE_ISOLATED_PASS",JSON.stringify({unknownDisplay:unknown,foreignSessionReads}));
+    } finally {
+      await context.setOffline(true);
       await page.evaluate(({saved,cacheKey}) => {
         for(const [key,value] of Object.entries(saved.previous)) {
           if(value===null)sessionStorage.removeItem(key);
@@ -1252,7 +1423,13 @@ try {
         }
         if(saved.oldDurable===null)localStorage.removeItem(saved.durableKey);
         else localStorage.setItem(saved.durableKey,saved.oldDurable);
+        if(saved.oldForeignDurable===null)localStorage.removeItem(saved.foreignDurableKey);
+        else localStorage.setItem(saved.foreignDurableKey,saved.oldForeignDurable);
+        if(saved.oldGuestResume===null)localStorage.removeItem(saved.guestResumeKey);
+        else localStorage.setItem(saved.guestResumeKey,saved.oldGuestResume);
       },{saved,cacheKey:ownerCacheKey}).catch(()=>undefined);
+      if(fixtureInstalled)await page.unroute(apiPattern,routeReadFixture);
+      await context.setOffline(false);
       await page.reload({waitUntil:"domcontentloaded",timeout:30000});
     }
   });

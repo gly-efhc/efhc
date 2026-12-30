@@ -28,23 +28,14 @@ class DatabaseGrowthOut(BaseModel):
     elapsed_seconds: int = Field(gt=0)
 
 
-class AdminStorageQuotaOut(BaseModel):
-    source: Literal["neon_branch_quota"]
-    observed_at: datetime
-    limit_bytes: ByteValue
-    logical_size_bytes: ByteValue
-    available_bytes: ByteValue
-
-
 class AdminStorageStatusOut(BaseModel):
     observed_at: datetime
     database_bytes: ByteValue | None
     application_storage: AdminStorageVolumeOut | None
     postgresql_storage: AdminStorageVolumeOut | None
-    database_quota: AdminStorageQuotaOut | None
-    database_storage_relation: Literal["local", "external", "unknown"]
+    database_storage_relation: Literal["local", "unknown"]
     database_capacity_source: Literal[
-        "postgresql_volume", "neon_branch_quota"
+        "postgresql_volume", "test_fixture"
     ] | None
     database_capacity_bytes: ByteValue | None
     database_usage_basis_points: Annotated[int, Field(

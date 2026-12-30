@@ -17,7 +17,7 @@ test("emergency preview preserves exact bytes, zero eligibility and unknown ages
     cleanup_available: false, safe_eligible_count: "0", safe_eligible_bytes: "0",
     reason: "archival_contract_required",
     storage: {observed_at: ts, database_storage_relation: "unknown", database_bytes: "9007199254740993",
-      application_storage: null, postgresql_storage: null, database_quota:null,
+      application_storage: null, postgresql_storage: null,
       database_capacity_source:null,database_capacity_bytes: null,
       database_usage_basis_points: null, database_level: null,
       growth_24h: null, growth_7d: null, growth_30d: null, average_daily_growth_bytes: null,
