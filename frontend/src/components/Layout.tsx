@@ -351,6 +351,15 @@ export function Layout(
   const [registrationError, setRegistrationError] = useState(false);
   const sessionConnected = Boolean(walletSession);
   const walletsMe = useProfileWallets(sessionConnected);
+  const bindingTruthKnown = Boolean(walletsMe.data) && !walletsMe.isFetching && !walletsMe.isError;
+  const currentWalletAction = useRef({
+    owner: globalId, route: router.asPath, address: walletSession?.address ?? null,
+    adapter: activeAdapterId, restored: restoreSettled, modalOpened: providerModalOpened,
+  });
+  currentWalletAction.current = {
+    owner: globalId, route: router.asPath, address: walletSession?.address ?? null,
+    adapter: activeAdapterId, restored: restoreSettled, modalOpened: providerModalOpened,
+  };
   const walletLookup = useRef(0);
   useEffect(() => () => { walletLookup.current++; }, [globalId, walletSession, router.asPath]);
   const boundSessionWallet = useMemo(
@@ -485,12 +494,19 @@ export function Layout(
       setWalletHint(t("wallet.session_restored"));
       return;
     }
-    // A connected wallet is not an authenticated, verified account wallet.
-    // Keep wallet discovery available while the server proof is unavailable.
+    // A temporary read gap is not evidence that an existing account binding
+    // needs a new proof or a replacement SDK session.
+    if (!bindingTruthKnown) {
+      setConnectionPhase("restoring");
+      setWalletHint(t("wallet.connection_waiting"));
+      return;
+    }
+    // A payment-only transport may legitimately be different from every
+    // account binding. Keep it connected; only explicit binding requests proof.
     setConnectionPhase("connected");
     setProofAccepted(false);
-    setWalletHint(t("wallet.restore_requires_proof"));
-  }, [hasBoundWallet, restoreSettled, t, walletSession]);
+    setWalletHint(t("wallet.session_connected"));
+  }, [bindingTruthKnown, hasBoundWallet, restoreSettled, t, walletSession]);
 
   useEffect(() => {
     setWalletModalOpened(providerModalOpened);
@@ -522,14 +538,14 @@ export function Layout(
   useEffect(() => {
     if (accountLogin || accountLoginPreparation.current || transientAdminPayout.current) return;
     if (!globalId || !restoreSettled || !walletSession || hasBoundWallet
-      || proofState || activeAdapterId !== "tonconnect") return;
+      || proofState || !bindingTruthKnown || activeAdapterId !== "tonconnect") return;
     const recovered = loadPendingTonProof(
       browserTonProofStorage(), String(globalId), window.location.hostname,
     );
     if (!recovered) return;
     setProofState(recovered);
     setWalletHint(t("wallet.proof_verifying"));
-  }, [accountLogin, activeAdapterId, globalId, hasBoundWallet, proofState, restoreSettled, t, walletSession]);
+  }, [accountLogin, activeAdapterId, bindingTruthKnown, globalId, hasBoundWallet, proofState, restoreSettled, t, walletSession]);
 
   // Acquire TON Proof only for the explicit wallet connection action below.
   // Background refreshes while a wallet is connecting would replace its
@@ -542,7 +558,7 @@ export function Layout(
       || !walletSession
       || !proofState
       || hasBoundWallet
-      || walletsMe.isLoading
+      || !bindingTruthKnown
     ) {
       return;
     }
@@ -599,13 +615,13 @@ export function Layout(
     accountLogin,
     activeAdapterId,
     bindWallet,
+    bindingTruthKnown,
     hasBoundWallet,
     proofState,
     props.telegramProviderId,
     qc,
     t,
     walletSession,
-    walletsMe.isLoading,
   ]);
 
   useEffect(() => {
@@ -737,10 +753,36 @@ export function Layout(
     hapticTap(props.settings.haptics_enabled);
   };
 
+  function captureWalletActionScope() {
+    const snapshot = currentWalletAction.current;
+    const revision = getAuthSessionRevision();
+    const authorization = getAuthAuthorizationHeader();
+    const stillCurrent = () => getAuthSessionRevision() === revision
+      && getAuthAuthorizationHeader() === authorization
+      && currentWalletAction.current.owner === snapshot.owner
+      && currentWalletAction.current.route === snapshot.route;
+    const sameTransport = () => stillCurrent()
+      && currentWalletAction.current.restored
+      && !currentWalletAction.current.modalOpened
+      && currentWalletAction.current.adapter === snapshot.adapter
+      && currentWalletAction.current.address === snapshot.address;
+    return { authorization, stillCurrent, sameTransport };
+  }
+
+  async function confirmWalletReplacement(scope: ReturnType<typeof captureWalletActionScope>) {
+    if (!scope.sameTransport()) return false;
+    const label = t("portal.browser_shop.change_wallet");
+    // Deliberate replacement is mandatory even when optional financial
+    // confirmations are disabled. Do not alter the SDK before this decision.
+    const approved = await confirmOperation(label, t("wallet.disconnect_session"), label);
+    return approved && scope.sameTransport();
+  }
+
   // An explicit account login is separate from a signed-in user's wallet binding.
   async function openWalletLogin(name?: string) {
     if (accountLoginPreparation.current || authSession.status === "authenticating"
-      || authSession.status === "restoring" || getTelegramInitData()) return;
+      || authSession.status === "restoring" || getTelegramInitData()
+      || !restoreSettled || providerModalOpened) return;
     // Existing native sessions must use the binding path, never switch account here.
     if (authSession.context && ["telegram", "ton"].includes(authSession.context.provider)) return;
     if (connectionPhase === "connecting" || connectionPhase === "verifying") return;
@@ -748,9 +790,12 @@ export function Layout(
     const endRevision = connectionEndRevision.current;
     const revision = getAuthSessionRevision();
     const authorization = getAuthAuthorizationHeader();
-    const stillCurrent = () => getAuthSessionRevision() === revision
-      && getAuthAuthorizationHeader() === authorization && !getTelegramInitData();
+    const scope = captureWalletActionScope();
+    const stillCurrent = () => scope.stillCurrent() && !getTelegramInitData();
     try {
+      if (!scope.sameTransport()) return;
+      if (walletSession && !await confirmWalletReplacement(scope)) return;
+      if (!stillCurrent() || !scope.sameTransport()) return;
       setProofState(null);
       clearPendingTonProof(browserTonProofStorage());
       bindingAttemptRef.current = "";
@@ -856,13 +901,19 @@ export function Layout(
   async function openAdminPayoutWallet(replace = false) {
     const authorization = getAuthAuthorizationHeader();
     const route = currentAdminPayoutContext.current.route;
+    const scope = captureWalletActionScope();
     const stillCurrent = () => Boolean(authorization && getAuthAuthorizationHeader() === authorization
-      && currentAdminPayoutContext.current.allowed
+      && scope.stillCurrent() && currentAdminPayoutContext.current.allowed
       && currentAdminPayoutContext.current.route === route);
     if (!props.isAdmin || authSession.status !== "authenticated" || !authSession.context
       || authSession.context.global_id !== globalId || !stillCurrent()
       || accountLogin || accountLoginPreparation.current || connectionPhase === "verifying") {
       throw new Error("ADMIN_PAYOUT_WALLET_UNAVAILABLE");
+    }
+    if (!scope.sameTransport()) throw new Error("ADMIN_PAYOUT_WALLET_UNAVAILABLE");
+    if (replace && activeAdapterId === "tonconnect" && walletSession) {
+      if (!await confirmWalletReplacement(scope)) return;
+      if (!stillCurrent() || !scope.sameTransport()) return;
     }
     transientAdminPayout.current = true;
     // An explicit payout transport must not consume a stale binding challenge.
@@ -919,19 +970,31 @@ export function Layout(
     }
     // A deposit is not permission to disconnect a live wallet session.
     if (walletSession && !allowSessionReplacement) {
-      setWalletHint(t("wallet.restore_requires_proof"));
-      if (showNotices) toast(t("wallet.restore_requires_proof"), "info");
+      setWalletHint(t("wallet.primary_mismatch"));
+      toast(t("wallet.primary_mismatch"), "info");
       return;
     }
     // Only an explicitly selected execution fallback may skip TON Proof.
     const bindingMode = mode !== "execution_fallback";
+    const scope = captureWalletActionScope();
+    if (!scope.sameTransport()) return;
+    const bindingKnown = () => {
+      const state = qc.getQueryState(queryKeys.profile.wallets(globalId));
+      return state?.status === "success" && state.fetchStatus === "idle" && Boolean(state.data);
+    };
+    if (bindingMode && !bindingKnown()) {
+      setWalletHint(t("wallet.connection_waiting"));
+      return;
+    }
+    if (walletSession && bindingMode && !await confirmWalletReplacement(scope)) return;
+    if (!scope.sameTransport() || (bindingMode && !bindingKnown())) return;
     reconcileTelegramNativeButtons();
     setWalletModalOpened(true);
     setConnectionPhase("connecting");
     setWalletHint(t("wallet.connection_waiting"));
     // Acquire and validate a fresh challenge BEFORE any destructive SDK
     // session replacement. A failed preflight must preserve the live wallet.
-    const authorization = getAuthAuthorizationHeader();
+    const authorization = scope.authorization;
     const prepared = bindingMode
       ? await prepareProof().catch(() => null)
       : null;
@@ -943,7 +1006,7 @@ export function Layout(
       if (showNotices) toast(t("wallet.connection_failed"), "error");
       return;
     }
-    if (!authorization || getAuthAuthorizationHeader() !== authorization) {
+    if (!authorization || !scope.sameTransport() || (bindingMode && !bindingKnown())) {
       setWalletModalOpened(false);
       reconcileTelegramNativeButtons();
       setConnectionPhase("error");
@@ -967,13 +1030,19 @@ export function Layout(
       bindingAttemptRef.current = "";
       setProofAccepted(false);
     }
-    if (getAuthAuthorizationHeader() !== authorization) {
+    if (!scope.stillCurrent()) {
       setWalletModalOpened(false);
       setConnectionPhase("error");
       reconcileTelegramNativeButtons();
       return;
     }
     setProofState(prepared);
+    if (!bindingMode) {
+      // Existing verified primary needs transport only. Never consume an
+      // old proof challenge if the customer picks a different payer.
+      transientAdminPayout.current = true;
+      clearPendingTonProof(browserTonProofStorage());
+    }
     if (bindingMode) {
       savePendingTonProof(
         browserTonProofStorage(), String(globalId || ""),
@@ -988,7 +1057,8 @@ export function Layout(
         ? t("wallet.restore_requires_proof")
         : t("wallet.connection_ready"));
     try {
-      await connectWallet();
+      if (bindingMode) await connectWallet();
+      else await beginAdminPayoutConnection(scope.stillCurrent);
       // openModal resolves when opened, not when a wallet is connected.
       // React hooks + backend TON Proof determine connection state.
     } catch (error) {
@@ -1073,7 +1143,7 @@ export function Layout(
         openDeposit,
         openWalletConnect: (mode) => {
           // A generic connect action is not permission to replace a verified live transport.
-          if (mode === undefined && restoreSettled && walletConnected) {
+          if (mode === undefined && restoreSettled && walletSession) {
             openProfile("wallet");
             return;
           }
@@ -1357,7 +1427,7 @@ export function Layout(
           open={depositOpen}
           onClose={() => setDepositOpen(false)}
           walletConnectionPhase={connectionPhase}
-          onRequestWallet={() => openWalletConnect("binding", true, false)}
+          onRequestWallet={(mode) => openWalletConnect(mode, false, false)}
         />
       </FrontendShellRoot>
     </LayoutContext.Provider>

@@ -152,8 +152,8 @@ test("additional verified wallet connection replaces only the active transport s
   assert.match(layout, /const bindingMode = mode !== "execution_fallback";/);
   assert.match(layout, /if \(walletSession && bindingMode\) \{/);
   assert.match(profile, /onClick=\{\(\) => props\.onConnect\("binding"\)\}/);
-  assert.match(profile, /liveSessionWallet \? t\("portal\.browser_shop\.change_wallet"\)/);
-  assert.match(layout, /if \(mode === undefined && restoreSettled && walletConnected\) \{[\s\S]*?openProfile\("wallet"\);\s*return;/);
+  assert.match(profile, /props\.sessionConnected \? t\("portal\.browser_shop\.change_wallet"\)/);
+  assert.match(layout, /if \(mode === undefined && restoreSettled && walletSession\) \{[\s\S]*?openProfile\("wallet"\);\s*return;/);
   assert.match(layout, /await disconnectWallet\(\)/);
   assert.match(layout, /setProofState\(null\)/);
   assert.match(layout, /const prepared = bindingMode\s*\? await prepareProof\(\)/);
