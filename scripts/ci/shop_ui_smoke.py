@@ -1,5 +1,5 @@
 import functools,http.server,json,pathlib,threading,os,tempfile,re,base64
-from playwright.sync_api import sync_playwright, expect
+from playwright.sync_api import sync_playwright, expect, TimeoutError as PlaywrightTimeoutError
 from datetime import datetime, timedelta, timezone
 from urllib.parse import urlsplit
 root=pathlib.Path(tempfile.mkdtemp(prefix='shop-ui-'))
@@ -529,6 +529,30 @@ def run_case(browser, label, width, height, mobile=False):
     add=payment_wallets.locator(':scope > button')
     expect(add).to_have_count(1)
     expect(add).to_be_enabled(timeout=15000)
+    # Official TonConnect UI keeps this modal visible until the user closes
+    # it. Prove the modal owns the pointer, then perform the real accessible
+    # close action; never bypass SDK overlays or force an underlying click.
+    def close_official_refusal():
+     action=page.locator('#efhc-wallet-overlay-root [data-tc-actions-modal-container="true"]')
+     expect(action.locator('[data-tc-transaction-canceled-modal="true"]')).to_be_visible(timeout=15000)
+     close=action.get_by_role('button',name='Close',exact=True)
+     expect(close).to_have_count(1)
+     expect(close).to_be_visible()
+     close.click()
+     expect(action).to_be_hidden(timeout=10000)
+    refusal=page.locator('#efhc-wallet-overlay-root [data-tc-transaction-canceled-modal="true"]')
+    expect(refusal).to_be_visible(timeout=15000)
+    try:
+     add.click(trial=True,timeout=1000)
+    except PlaywrightTimeoutError as e:
+     assert 'intercepts pointer events' in str(e),str(e)
+    else:
+     raise AssertionError('Official refusal overlay did not block the underlying Add action')
+    expect(refusal).to_be_visible()
+    assert [x['url'].split('/shopfront/')[-1] for x in requests if x['method']=='POST']==first_writes,requests
+    close_official_refusal()
+    assert [x['url'].split('/shopfront/')[-1] for x in requests if x['method']=='POST']==first_writes,requests
+    report['official_refusal_acknowledged_without_overlay_bypass']='PASS'
     first_intent=intent_id
     intent_id='8352';order_id='8353'
     assert intent_id!=first_intent
@@ -570,6 +594,7 @@ def run_case(browser, label, width, height, mobile=False):
     assert issued and aborted and abort_attempts==1,requests
     assert page.evaluate("() => Number(localStorage.getItem('fixture.wallet.rpc_count') || 0)")==2
     assert page.evaluate("() => Number(localStorage.getItem('fixture.wallet.disconnect_count') || 0)")==0
+    close_official_refusal()
     report['retained_explicit_pay_exact_previous_address']='PASS'
    report['synthetic_wallet_connect_dispatch_and_refusal']='PASS'
    report['scoped_proof_before_payment']='PASS'
