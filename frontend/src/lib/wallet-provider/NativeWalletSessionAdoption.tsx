@@ -3,6 +3,7 @@ import { useAuthSessionController } from "../../auth/AuthSessionProvider";
 import { isDemoGuestSession } from "../../demo/session";
 import { getAuthAuthorizationHeader, getAuthSessionRevision } from "../auth-session";
 import { getProfileWallets, type WalletsMeOut } from "../../services/profile.service";
+import { useNativeWalletBootstrap } from "./nativeWalletBootstrapContext";
 import { useWalletProvider } from "./WalletProvider";
 import { adoptLegacyOfficialSession, observedLegacyWallet } from "./walletSessionAdoption";
 
@@ -14,16 +15,19 @@ import { adoptLegacyOfficialSession, observedLegacyWallet } from "./walletSessio
 export function NativeWalletSessionAdoption({ enabled }: { enabled: boolean }) {
   const auth = useAuthSessionController();
   const wallet = useWalletProvider();
+  const bootstrap = useNativeWalletBootstrap();
   const revision = getAuthSessionRevision();
   const globalId = auth.status === "authenticated" ? auth.context?.global_id ?? "" : "";
   const eligible = Boolean(enabled && globalId && wallet.restoreSettled
     && wallet.activeAdapterId === "tonconnect" && !isDemoGuestSession());
-  const observed = eligible ? observedLegacyWallet(wallet.session?.raw) : null;
+  const legacy = eligible ? observedLegacyWallet(wallet.session?.raw) : null;
+  const observed = legacy && bootstrap.ready ? { ...legacy, slotId: bootstrap.ready.launch.slotId } : legacy;
   const current = useRef({ eligible, globalId, revision, observed });
   current.current = { eligible, globalId, revision, observed };
 
   useEffect(() => {
     if (!eligible || !observed || typeof window === "undefined") return;
+    if (bootstrap.ready) { void bootstrap.ready.recordObserved(observed); return; }
     const authorization = getAuthAuthorizationHeader();
     if (!authorization) return;
     const scope = { globalId, revision: String(revision) };
@@ -51,7 +55,7 @@ export function NativeWalletSessionAdoption({ enabled }: { enabled: boolean }) {
     return () => controller.abort();
   // Follow only authoritative owner/session changes, not incidental renders.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [eligible, globalId, revision, observed?.address]);
+  }, [eligible, globalId, revision, observed?.address, observed?.slotId, bootstrap.ready]);
 
   return null;
 }
