@@ -59,7 +59,7 @@ function flow({ execute=true, prepared=false, initialAddress="", desiredAddress=
       performExternalPayment:async (...args)=>{resumed.push(args);},
       deliveryWallets:unlinked?[]:[{wallet_address:PAYER},{wallet_address:PRIMARY}],
       proofEnvelope:()=>({wallet_app:"fixture"}), bindShopPaymentWallet:async()=>{bound.push(address);if(bindFails)throw new Error("uncertain");return {wallet_address:address};},
-      profileQ:{refetch:async()=>{}},stillOwner:()=>true,setPayerChoice:()=>{},
+      profileQ:{refetch:async()=>({data:{global_id:OWNER,wallets:[{wallet_address:address,is_active:true,proof_verified:true}]}})},stillOwner:()=>true,setPayerChoice:()=>{},
     };
     Function(...Object.keys(bindings),effectsCode)(...Object.values(bindings));
   }
@@ -146,6 +146,12 @@ test("selected address must match actual SDK account; fresh proof must bind befo
   assert.deepEqual(uncertain.bound,[PAYER]);
   assert.deepEqual(uncertain.resumed,[]);
   assert.deepEqual(uncertain.reopened,[selection]);
+  const added=flow({unlinked:true,execute:false});
+  added.render({address:PAYER});
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.deepEqual(added.bound,[PAYER]);
+  assert.deepEqual(added.resumed,[],"new supplemental connection is never payment consent");
+  assert.deepEqual(added.reopened,[selection]);
 });
 
 const paymentCode=compileTestSource([
@@ -177,7 +183,7 @@ async function payment({preparedMode=false,echo=PAYER,recipientOwner=OWNER,
     checkoutFlight:{current:false},paymentFlight:{current:false},readOnlyShopSession:false,paymentDenied:false,
     paymentRecoveryRequired:false,catalogLoadError:null,shopReadReady:true,verifiedCheckoutOwner:Boolean(token),
     scopedShopOwner:OWNER,token,activeTab:"shop",activeIntentId:null,activeStatus:null,resumeIntent:false,
-    actionDenied:false,state:"idle",walletTransportReady:true,paymentSessionReady:true,paymentWalletAddress:PAYER,deliveryWalletAddress,
+    actionDenied:false,state:"idle",walletTransportReady:true,paymentSessionReady:true,paymentWalletAddress:PAYER,deliveryWalletAddress,signedScopeFresh:false,
     nativeShopOwnerReady:true,latestPrepaymentPayer,chosenDeliveryWallet:deliveryWalletAddress?{is_primary:deliveryWalletAddress===PRIMARY}:undefined,SHOP_PREPAYMENT_ENABLED:preparedMode,prepared:true,
     prepaymentPending:false,prepaymentFenced:false,reviewPresentForAnotherSelection:false,sameTonAddress,
     normalizeTonConnectTx,requireGenesisWalletNetwork,WalletUserRejectedError,WalletAdapterUnavailableError,
@@ -510,14 +516,14 @@ test("recovered retained-payer review waits for verified owner and never dispatc
   const recoveredUnsignedReview={current:false};
   const item={sku:"EFHC_VIP_NFT_NUMBER_1234",item_type:"NFT_VIP_NUMBER"};
   const draft={owner:OWNER,sku:item.sku,method:"USDT",expiresAt:Date.now()+60000,
-    vipMode:"selected",vipNumber:"1234",payerAddress:PAYER,deliveryAddress:DELIVERY_OTHER};
+    vipMode:"selected",vipNumber:"1234",payerAddress:PAYER,deliveryAddress:DELIVERY_OTHER,scopeRevision:"a".repeat(64)};
   const code=compileTestSource(slice("  // A new document can recover only unsigned review","  const checkoutOpen"));
-  const render=(verified,activeIntentId,activeStatus)=>{
+  const render=(verified,activeIntentId,activeStatus,revision="a".repeat(64))=>{
     const noop=()=>{};
     const bindings={recoveredUnsignedReview,activeTab:"shop",verifiedCheckoutOwner:verified,
       catalogQ:{data:{},isFetching:false},checkout:null,pendingWalletScope:{current:null},
       deferredWalletAction:{current:null},readUnsignedShopReview:()=>draft,
-      scopedShopOwner:OWNER,busy:false,purchaseBlocked:false,activeIntentId,activeStatus,
+      scopedShopOwner:OWNER,busy:false,purchaseBlocked:false,activeIntentId,activeStatus,shopScopeRevision:revision,
       state:activeIntentId?"pending":"idle",resumeIntent:Boolean(activeIntentId),actionDenied:false,publishedCatalog:[item],
       discardUnsignedShopReview:()=>operations.push("discard"),isCanonicalCheckout:()=>true,methodAllowed:()=>true,
       isCustomEfhcPackage:()=>false,itemType:v=>v.item_type,
@@ -528,6 +534,7 @@ test("recovered retained-payer review waits for verified owner and never dispatc
     Function(...Object.keys(bindings),code)(...Object.values(bindings));
   };
   render(false,null,null);
+  render(true,null,null,"");
   render(true,"pending",{status:"PENDING"});
   assert.deepEqual(restored,[]);
   assert.deepEqual(operations,[]);
@@ -538,4 +545,116 @@ test("recovered retained-payer review waits for verified owner and never dispatc
   assert.deepEqual(operations,[]);
   render(true,null,null);
   assert.equal(restored.length,1);
+  recoveredUnsignedReview.current=false;
+  render(true,null,null,"b".repeat(64));
+  assert.equal(restored.length,1,"new signed grant cannot recover prior switch review");
+  assert.deepEqual(operations,["discard"]);
+});
+
+test("retained selection requires fresh signed owner, definitive payment state and a durable review before reload",async()=>{
+  const code=compileTestSource(slice("async function switchRetainedCheckoutPayer(","async function payCheckout("));
+  for (const mode of ["switch","active","unavailable","pending","status-unknown","owner","revoked","storage","expired","scope-changed","no-revision","disconnected","add","add-denied"]) {
+    const selected={...selection,item:{...selection.item,item_type:"NFT_VIP"}};
+    const operations=[];
+    const latestRetainedCheckout={current:{selection:selected,owner:OWNER,token:TOKEN,tab:"shop",blocked:false}};
+    const record=name=>(...args)=>operations.push([name,...args]);
+    const bindings={
+      scopedShopOwner:OWNER,token:TOKEN,activeTab:"shop",checkoutReviewExpiresAt:{current:Date.now()+(mode==="expired"?-1:60000)},
+      latestRetainedCheckout,paymentFlight:{current:false},pendingWalletScope:{current:null},
+      bootstrapQ:{refetch:async()=>{
+        operations.push(["bootstrap"]);
+        if(mode==="scope-changed") latestRetainedCheckout.current.token="renewed-token";
+        return {data:{global_id:mode==="owner"?"0000000002":OWNER,active_payment:mode==="pending"?{id:"old"}:null}};
+      }},
+      profileQ:{refetch:async()=>({data:{global_id:OWNER,wallets:[{wallet_address:PAYER,is_active:true,proof_verified:mode!=="revoked"}]}})},
+      activeIntentId:mode==="status-unknown"?"old":null,statusQ:{refetch:async()=>({data:{id:"old",status:"PENDING"}})},
+      sameTonAddress,deliveryWalletAddress:DELIVERY_OTHER,shopScopeRevision:mode==="no-revision"?"":"a".repeat(64),
+      rememberUnsignedShopReview:(...args)=>{operations.push(["checkpoint",...args]);return mode!=="storage";},
+      selectRetainedWalletSession:async chosen=>{
+        operations.push(["select",chosen.owner,chosen.address,chosen.stillCurrent()]);
+        return mode==="active"?"active":mode==="unavailable"||mode==="disconnected"?"unavailable":"switch_reload_required";
+      },
+      requestShopWalletAddition:async chosen=>{
+        operations.push(["add",chosen.owner,chosen.stillCurrent()]);
+        return mode==="add"?"reload_required":"unavailable";
+      },
+      rememberCheckout:record("unsigned-url"),window:{location:{reload:record("reload")}},
+      paymentWalletAddress:mode==="disconnected"?"":PRIMARY,
+      latestPrepaymentPayer:{current:{walletAddress:mode==="disconnected"?"":PRIMARY}},
+      openPaymentConnection:record("official-connect"),setLocalError:record("error"),t:k=>k,
+    };
+    const switchPayer=Function(...Object.keys(bindings),code+"\nreturn switchRetainedCheckoutPayer;")(...Object.values(bindings));
+    await switchPayer(selected,mode.startsWith("add")?"":PAYER);
+    const names=operations.map(operation=>operation[0]);
+    if(mode==="switch"){
+      assert.deepEqual(names,["bootstrap","checkpoint","select","unsigned-url","reload"]);
+      assert.equal(operations[1][3],DELIVERY_OTHER,"NFT delivery is independent of retained payer");
+      assert.equal(operations[1][5],PAYER);
+      assert.equal(operations[1][6],"a".repeat(64));
+      assert.deepEqual(operations[2],["select",OWNER,PAYER,true]);
+    }else if(mode==="add"){
+      assert.deepEqual(names,["bootstrap","checkpoint","add","unsigned-url","reload"]);
+      assert.equal(operations[1][5],"","new slot has no guessed payer");
+      assert.equal(operations[1][3],DELIVERY_OTHER);
+      assert.deepEqual(operations[2],["add",OWNER,true]);
+    }else{
+      assert.ok(!names.includes("reload"),mode);
+      if(["pending","status-unknown","owner","revoked","storage","expired","scope-changed","no-revision"].includes(mode)) assert.ok(!names.includes("select"),mode);
+      if(mode==="disconnected") assert.ok(names.includes("official-connect"));
+      else assert.ok(!names.includes("official-connect"),mode);
+    }
+  }
+});
+
+test("Shop official provider waits for both fresh signed query identities and the exact signed revision",()=>{
+  assert.match(source,/bootstrapQ\.isFetchedAfterMount && profileQ\.isFetchedAfterMount/);
+  assert.match(source,/bootstrapQ\.data\?\.global_id === scopedShopOwner && profileQ\.data\?\.global_id === scopedShopOwner/);
+  assert.match(source,/window\.crypto\.subtle\.digest\("SHA-256", new TextEncoder\(\)\.encode\(token\)\)/);
+  assert.match(source,/authorizeShopWalletScope\(\{ owner: scopedShopOwner, revision, verifiedAddresses, stillCurrent \}\)/);
+  assert.match(source,/draft\.scopeRevision !== shopScopeRevision/);
+});
+
+test("explicit Add never treats wallet connection as Pay consent",async()=>{
+  const code=compileTestSource(slice("async function openWalletChooser(","function chooseStoredPaymentWallet("));
+  for(const mode of ["existing","empty","stale"]){
+    const operations=[];
+    const record=name=>(...args)=>operations.push([name,...args]);
+    const bindings={
+      verifiedCheckoutOwner:true,token:TOKEN,scopedShopOwner:OWNER,
+      checkoutFlight:{current:false},walletTransportReady:true,paymentFlight:{current:false},
+      pendingWalletScope:{current:null},checkoutReviewExpiresAt:{current:Date.now()+60000},
+      latestRetainedCheckout:{current:{owner:OWNER,token:TOKEN,tab:"shop",selection,
+        blocked:mode==="stale"}},activeTab:"shop",shopScopeRevision:"a".repeat(64),
+      paymentWalletAddress:mode==="existing"?PRIMARY:"",
+      setPayerChoice:record("choice"),switchRetainedCheckoutPayer:record("prepare-add"),
+      consumeShopWalletAddition:chosen=>{operations.push(["consume-add",chosen.owner,chosen.stillCurrent()]);return true;},
+      openPaymentConnection:record("official-connect"),executePayment:record("forbidden-pay"),disconnectWallet:record("forbidden-disconnect"),
+    };
+    const open=Function(...Object.keys(bindings),code+"\nreturn openWalletChooser;")(...Object.values(bindings));
+    await open(selection);
+    if(mode==="existing") assert.deepEqual(operations,[["choice",null],["prepare-add",selection,""]]);
+    if(mode==="empty") assert.deepEqual(operations,[["choice",null],["consume-add",OWNER,true],["official-connect",selection,false,"","a".repeat(64)]]);
+    if(mode==="stale") assert.deepEqual(operations,[]);
+  }
+});
+
+test("newly verified linked payer becomes an active official session before creating a financial intent",async()=>{
+  const code=compileTestSource(slice("async function confirmCurrentLinkedPayer(","async function payCheckout("));
+  for(const mode of ["active","unavailable","changed"]){
+    const addresses=JSON.stringify([PRIMARY,PAYER]);
+    const scopeAuthority={current:{owner:OWNER,token:TOKEN,fresh:true,verifiedAddressesKey:addresses}};
+    const operations=[];
+    const bindings={scopedShopOwner:OWNER,token:TOKEN,checkoutReviewExpiresAt:{current:Date.now()+60000},
+      scopeAuthority,verifiedAddressesKey:addresses,activeTab:"shop",shopScopeRevision:"a".repeat(64),
+      latestRetainedCheckout:{current:{selection,tab:"shop",blocked:false}},latestPrepaymentPayer:{current:{walletAddress:PAYER}},
+      sameTonAddress,authorizeShopWalletScope:async scope=>{operations.push(["authorize",scope.owner,scope.revision,scope.verifiedAddresses]);
+        if(mode==="changed") scopeAuthority.current.token="changed";},
+      selectRetainedWalletSession:async chosen=>{operations.push(["record-active",chosen.owner,chosen.address]);return mode==="active"?"active":"unavailable";},
+    };
+    const confirm=Function(...Object.keys(bindings),code+"\nreturn confirmCurrentLinkedPayer;")(...Object.values(bindings));
+    assert.equal(await confirm(selection,PAYER),mode==="active");
+    assert.deepEqual(operations[0],["authorize",OWNER,"a".repeat(64),[PRIMARY,PAYER]]);
+    if(mode==="changed")assert.equal(operations.length,1);
+    else assert.deepEqual(operations[1],["record-active",OWNER,PAYER]);
+  }
 });

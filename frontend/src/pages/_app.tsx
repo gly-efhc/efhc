@@ -547,6 +547,7 @@ function GameApplication({ Component, pageProps }: AppProps) {
       <WalletProvider
         manifestUrl={tcManifestUrl}
         nativeScopedWalletEnabled={!isBrowserShop && !isAdminRoute}
+        shopScopedWalletEnabled={isBrowserShop}
         returnUrl={tcReturnUrl}
         restoreConnection={
           // GitHub Pages is now a real wallet-integration TEST surface.
