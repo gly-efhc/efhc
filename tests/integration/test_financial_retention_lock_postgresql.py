@@ -3,7 +3,8 @@ from __future__ import annotations
 
 import asyncio
 from contextlib import asynccontextmanager
-from unittest.mock import AsyncMock
+from datetime import UTC, datetime
+from unittest.mock import AsyncMock, sentinel
 
 import pytest
 from sqlalchemy import text
@@ -93,3 +94,37 @@ async def test_historical_session_lock_blocks_new_transaction_lock(
         finally:
             released = await old.execute(text("SELECT pg_advisory_unlock(:key)"), params)
             assert released.scalar_one() is True
+
+
+async def test_daily_retention_preserves_independent_cleanups(
+    monkeypatch,
+):
+    current = datetime(2027, 1, 1, tzinfo=UTC)
+    expiry = AsyncMock(return_value=2)
+    replay = AsyncMock(return_value=(3, 4))
+    history_delete = AsyncMock(
+        side_effect=AssertionError("Automatic history DELETE forbidden")
+    )
+    monkeypatch.setattr(
+        service, "expire_stale_pending_withdrawals", expiry
+    )
+    monkeypatch.setattr(
+        service, "cleanup_replay_and_idempotency_bounded", replay
+    )
+    monkeypatch.setattr(
+        service, "delete_financial_history_bounded", history_delete
+    )
+    stats = await service.run_simple_financial_retention(
+        sentinel.db, now=current
+    )
+    history_delete.assert_not_awaited()
+    expiry.assert_awaited_once_with(sentinel.db, now=current)
+    replay.assert_awaited_once_with(sentinel.db, now=current)
+    assert stats.cleanup_triggered is False
+    assert stats.history_deleted == {
+        table: 0
+        for table in service.SIMPLE_FINANCIAL_HISTORY_DELETE_ORDER
+    }
+    assert stats.expired_withdrawals == 2
+    assert stats.tx_hash_locks_deleted == 3
+    assert stats.idempotency_keys_deleted == 4

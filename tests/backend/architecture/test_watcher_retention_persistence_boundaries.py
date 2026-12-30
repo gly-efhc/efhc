@@ -31,3 +31,25 @@ def test_retention_scheduler_is_only_a_service_adapter():
     assert not [node for node in ast.walk(tree)
                 if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
                 and node.func.attr in {"execute", "connect", "commit", "rollback"}]
+
+
+def test_daily_retention_cannot_call_history_delete():
+    source = ROOT / "services" / "financial_retention_service.py"
+    tree = ast.parse(source.read_text(encoding="utf-8"))
+    routine = next(
+        node for node in tree.body
+        if isinstance(node, ast.AsyncFunctionDef)
+        and node.name == "run_simple_financial_retention"
+    )
+    calls = {
+        node.func.id
+        for node in ast.walk(routine)
+        if isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Name)
+    }
+    assert "expire_stale_pending_withdrawals" in calls
+    assert "cleanup_replay_and_idempotency_bounded" in calls
+    assert not calls.intersection({
+        "delete_financial_history_bounded", "_delete_history_batch",
+        "delete_history_batch",
+    })
