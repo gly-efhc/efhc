@@ -517,6 +517,8 @@ export default function WebProfilePage(props: Props) {
               connectionPhase={ctx.walletConnectionPhase}
               availableWallets={ctx.availableWallets}
               onConnect={ctx.openWalletConnect}
+              retainedWalletAddresses={ctx.retainedWalletAddresses}
+              onSelectSession={ctx.selectNativeWalletSession}
               onDisconnectSession={ctx.disconnectWalletSession}
               onMakePrimary={(id) => {
                 void walletActions.mutateAsync({
