@@ -20,7 +20,7 @@ async function exchange(previousOwner, nextOwner, staleGrant = false) {
     activeIntentId: "91", createdExpiresAt: "previous-expiry", selectedOrder: { id: "77" },
     checkout: { item: { sku: "old-sku" } }, confirmedOrderId: "77", reservedVipNumber: "0123",
     paymentRecoveryRequired: true, selectedSku: "old-sku", token: "",
-    pendingWalletConnection: true, deliveryChoice: {owner: previousOwner,address:"old-choice"}, walletChooserOpen: true,
+    pendingWalletConnection: true, payerChoice: {owner:previousOwner,address:"old-payer"}, deliveryChoice: {owner: previousOwner,address:"old-choice"}, walletChooserOpen: true,
   };
   const stored = new Map();
   const lastScopedShopOwner = { current: previousOwner };
@@ -30,6 +30,7 @@ async function exchange(previousOwner, nextOwner, staleGrant = false) {
     incomingHandoff: "new-grant", pendingHandoff, lastScopedShopOwner,
     deferredWalletAction: { current: {} }, pendingWalletScope: { current: {} },
     discardUnsignedShopReview: owner => signals.push({discardedOwner: owner}),
+    shopRequestErrorKey: error => { throw error; },
     ORDERS_PAGE: 20,
     window: { sessionStorage: { setItem: (key, value) => stored.set(key, value) } },
     SCOPE_TOKEN_KEY: "scope", useEffect: fn => fn(),
@@ -43,7 +44,7 @@ async function exchange(previousOwner, nextOwner, staleGrant = false) {
     "reservedVipNumber", "selectedVipNumber", "customEfhcAmount", "selectedSku", "token",
     "incomingHandoff", "localError", "localNotice", "handoffErrorKey", "deniedPaymentCredential",
     "paymentRecoveryRequired", "efhcVipPurchased", "walletTxPhase", "pendingWalletConnection", "deliveryChoice", "walletChooserOpen",
-    "walletRestoreWaiting", "ordersVisibleCount", "payerReplacementPending",
+    "walletRestoreWaiting", "ordersVisibleCount", "payerChoice",
     "vipSearch",
   ]) {
     context["set" + name[0].toUpperCase() + name.slice(1)] = value => {
@@ -67,6 +68,7 @@ test("new verified Shop owner cannot inherit a prior owner's intent, checkout, h
   assert.equal(changed.values.pendingWalletConnection, false);
   assert.equal(changed.pendingWalletScope.current, null);
   assert.equal(changed.values.deliveryChoice, null);
+  assert.equal(changed.values.payerChoice, null);
   assert.equal(changed.values.walletChooserOpen, false);
   assert.equal(changed.values.paymentRecoveryRequired, false);
   assert.equal(changed.values.confirmedOrderId, "");

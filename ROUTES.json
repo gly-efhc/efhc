@@ -606,6 +606,12 @@
     ],
     "/shopfront/intent-abort": [
       "POST"
+    ],
+    "/shopfront/wallet-proof": [
+      "POST"
+    ],
+    "/shopfront/wallet-bind": [
+      "POST"
     ]
   },
   "test_adapter": {

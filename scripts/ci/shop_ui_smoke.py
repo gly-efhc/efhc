@@ -173,17 +173,17 @@ def run_case(browser, label, width, height, mobile=False):
      exchanged=True
      body={'token':scope,'global_id':profile['global_id'],'expires_at':(datetime.now(timezone.utc)+timedelta(minutes=15)).isoformat()}
     elif (payment_case or reload_review_case) and method=='POST' and path.endswith('/shopfront/wallet-proof'):
-    assert exchanged and supplied==scope and not native_bearer and not csrf
-    body={'ton_proof_payload':'synthetic-shop-proof','payload_token':'synthetic-shop-proof-token-slug','domain':'127.0.0.1','expires_at':expires}
-   elif payment_case and method=='POST' and path.endswith('/shopfront/wallet-bind'):
-    assert exchanged and supplied==scope and not native_bearer and not csrf
-    submitted=r.request.post_data_json
-    assert raw_address(submitted['address'])==source and submitted['proof']['payload']=='synthetic-shop-proof',submitted
-    assert submitted['payload_token']=='synthetic-shop-proof-token-slug'
-    assert not issued and not aborted
-    fixture_wallets.append(dict(linked_wallet,id='9352',wallet_address=source,is_primary=False))
-    body={'wallet_id':'9352','wallet_address':source,'is_connected':True}
-   elif payment_case and method=='POST' and path.endswith(('/shopfront/create-intent','/shopfront/intent-abort')):
+     assert exchanged and supplied==scope and not native_bearer and not csrf
+     body={'ton_proof_payload':'synthetic-shop-proof','payload_token':'synthetic-shop-proof-token-slug','domain':'127.0.0.1','expires_at':expires}
+    elif payment_case and method=='POST' and path.endswith('/shopfront/wallet-bind'):
+     assert exchanged and supplied==scope and not native_bearer and not csrf
+     submitted=r.request.post_data_json
+     assert raw_address(submitted['address'])==source and submitted['proof']['payload']=='synthetic-shop-proof',submitted
+     assert submitted['payload_token']=='synthetic-shop-proof-token-slug'
+     assert not issued and not aborted
+     fixture_wallets.append(dict(linked_wallet,id='9352',wallet_address=source,is_primary=False))
+     body={'wallet_id':'9352','wallet_address':source,'is_connected':True}
+    elif payment_case and method=='POST' and path.endswith(('/shopfront/create-intent','/shopfront/intent-abort')):
      assert exchanged and supplied==scope and not native_bearer and not csrf
      request=r.request.post_data_json
      if path.endswith('/create-intent'):
