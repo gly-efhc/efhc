@@ -42,13 +42,13 @@ function PanelMapRow(props: {
 }) {
   const percent = percentParts(props.value, props.total);
   return (
-    <div className="efhc-admin-panels-map-v188_row" data-series={props.tone}>
-      <div className="efhc-admin-panels-map-v188_copy">
+    <div className="efhc-admin-panels-map_row efhc-admin-panels-map-v188_row" data-series={props.tone}>
+      <div className="efhc-admin-panels-map_copy">
         <strong>{props.label}</strong>
         <span><AdminDecimalText value={props.value.toString()} /></span>
       </div>
-      <div className="efhc-admin-panels-map-v188_indicator">
-        <div className="efhc-admin-panels-map-v188_track" data-admin-progress-track="panel-map" aria-hidden="true">
+      <div className="efhc-admin-panels-map_indicator">
+        <div className="efhc-admin-panels-map_track efhc-admin-panels-map-v188_track" data-admin-progress-track="panel-map" aria-hidden="true">
           <span style={{ width: percent.width }} />
         </div>
         <b><AdminDecimalText value={percent.label} /></b>
@@ -105,7 +105,7 @@ export function AdminPanelsObligationsRuntime({ refreshRevision = 0 }: { refresh
       <AdminSectionCard
         title="Карта Панелей"
       >
-        <div className="efhc-admin-panels-map-v188" data-eam-family="EAM-ADMIN-019">
+        <div className="efhc-admin-panels-map" data-eam-family="EAM-ADMIN-019">
           <PanelMapRow
             label="Всего панелей"
             value={model.total}

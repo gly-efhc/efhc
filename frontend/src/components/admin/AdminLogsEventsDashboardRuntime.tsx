@@ -510,7 +510,7 @@ export function AdminLogsEventsDashboardRuntime({
         <Button
           variant="secondary"
           className={filterApplyPressed ? "is-pressed" : ""}
-          data-admin-log-filter-apply-v440
+          data-admin-log-filter-apply
           aria-pressed={filterApplyPressed}
           onClick={applyPendingFilters}
         >Применить фильтры</Button>

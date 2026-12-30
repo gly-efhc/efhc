@@ -323,8 +323,8 @@
 .efhc-admin-shell[data-admin-page-marker="ADM-02"] :is(
   h1,
   .efhc-admin-section-card,
-  .efhc-admin-bank-integrity-v153,
-  .efhc-admin-bank-map-v154
+  :is(.efhc-admin-bank-integrity-v153,.efhc-admin-bank-integrity),
+  :is(.efhc-admin-bank-map-v154,.efhc-admin-bank-map)
 ) {
   color:var(--efhc-admin-canon-text);
 }
@@ -345,12 +345,12 @@
 .efhc-admin-shell[data-admin-page-marker="ADM-02"] :is(
   .efhc-text-muted,
   .efhc-text-muted2,
-  .efhc-admin-bank-integrity-v153_side > span,
-  .efhc-admin-bank-integrity-v153_side > small,
-  .efhc-admin-bank-integrity-v153_total > span,
-  .efhc-admin-bank-integrity-v153_total > small,
-  .efhc-admin-bank-map-v154_copy > span,
-  .efhc-admin-bank-map-v179_amount-fraction
+  :is(.efhc-admin-bank-integrity-v153_side,.efhc-admin-bank-integrity_side) > span,
+  :is(.efhc-admin-bank-integrity-v153_side,.efhc-admin-bank-integrity_side) > small,
+  :is(.efhc-admin-bank-integrity-v153_total,.efhc-admin-bank-integrity_total) > span,
+  :is(.efhc-admin-bank-integrity-v153_total,.efhc-admin-bank-integrity_total) > small,
+  :is(.efhc-admin-bank-map-v154_copy,.efhc-admin-bank-map_copy) > span,
+  :is(.efhc-admin-bank-map-v179_amount-fraction,.efhc-admin-bank-map_amount-fraction)
 ),
 .efhc-admin-shell[data-admin-page-marker="ADM-04"] :is(
   .efhc-text-muted,
@@ -371,7 +371,7 @@
   box-shadow:var(--efhc-admin-canon-shadow);
 }
 
-.efhc-admin-shell[data-admin-page-marker="ADM-02"] .efhc-admin-bank-integrity-v153_side {
+.efhc-admin-shell[data-admin-page-marker="ADM-02"] :is(.efhc-admin-bank-integrity-v153_side,.efhc-admin-bank-integrity_side) {
   background:var(--efhc-admin-canon-inset);
   color:var(--efhc-admin-canon-text);
 }
@@ -389,8 +389,8 @@
 
 .efhc-independent-shell[data-interface-app-mode="admin"] #adminBankPage[data-admin-page-marker="ADM-02"] .admin-bank-v153-ratio,
 .efhc-independent-shell[data-interface-app-mode="admin"] #adminBankPage[data-admin-page-marker="ADM-02"] .admin-bank-map-v154-track,
-.efhc-admin-shell[data-admin-page-marker="ADM-02"] .efhc-admin-bank-integrity-v153_ratio,
-.efhc-admin-shell[data-admin-page-marker="ADM-02"] .efhc-admin-bank-map-v154_track {
+.efhc-admin-shell[data-admin-page-marker="ADM-02"] :is(.efhc-admin-bank-integrity-v153_ratio,.efhc-admin-bank-integrity_ratio),
+.efhc-admin-shell[data-admin-page-marker="ADM-02"] :is(.efhc-admin-bank-map-v154_track,.efhc-admin-bank-map_track) {
   border-color:var(--efhc-admin-canon-border);
   background:var(--efhc-admin-canon-canvas);
 }
@@ -824,7 +824,7 @@
   background-color:var(--efhc-admin-canon-page);
 }
 
-.efhc-admin-shell[data-admin-page-marker="ADM-04"] .efhc-admin-bank-map-v154_toggles input,
+.efhc-admin-shell[data-admin-page-marker="ADM-04"] :is(.efhc-admin-bank-map-v154_toggles,.efhc-admin-bank-map_toggles) input,
 .efhc-independent-shell[data-interface-app-mode="admin"] #adminBonusesPage[data-admin-page-marker="ADM-04"] .admin-bank-map-v154-toggles input,
 .efhc-admin-shell[data-admin-page-marker="ADM-06"] [data-admin-task-editor] input[type="checkbox"],
 .efhc-admin-shell[data-admin-page-marker="ADM-07"] .efhc-admin-reports-export_toggle input {
@@ -881,17 +881,17 @@
   .admin-panel-row-v188:not(.admin-panel-dead-v183),
   .admin-panel-row-v188-metric
 ),
-.efhc-admin-shell[data-admin-page-marker="ADM-02"] .efhc-admin-bank-integrity-v153_total:not([data-integrity-ok="false"]) {
+.efhc-admin-shell[data-admin-page-marker="ADM-02"] :is(.efhc-admin-bank-integrity-v153_total,.efhc-admin-bank-integrity_total):not([data-integrity-ok="false"]) {
   background:var(--efhc-admin-canon-inset);
 }
 
-.efhc-admin-shell[data-admin-page-marker="ADM-09"] .efhc-admin-panels-map-v188_track,
+.efhc-admin-shell[data-admin-page-marker="ADM-09"] :is(.efhc-admin-panels-map-v188_track,.efhc-admin-panels-map_track),
 .efhc-independent-shell[data-interface-app-mode="admin"] #adminDetailPage[data-admin-page-marker="ADM-09"] .admin-panels-map-v188-track {
   border-color:var(--efhc-admin-canon-border);
   background:var(--efhc-admin-canon-inset);
 }
 
-.efhc-admin-shell[data-admin-page-marker="ADM-09"] .efhc-admin-panels-map-v188_row:not([data-series="archive"]) .efhc-admin-panels-map-v188_track > span,
+.efhc-admin-shell[data-admin-page-marker="ADM-09"] :is(.efhc-admin-panels-map-v188_row,.efhc-admin-panels-map_row):not([data-series="archive"]) :is(.efhc-admin-panels-map-v188_track,.efhc-admin-panels-map_track) > span,
 .efhc-independent-shell[data-interface-app-mode="admin"] #adminDetailPage[data-admin-page-marker="ADM-09"] .admin-panels-map-v188-row:not([data-series="archive"]) .admin-panels-map-v188-track > span {
   background:var(--efhc-admin-canon-accent);
 }
@@ -936,7 +936,7 @@
    Material migration only. Paid-only queue/FIFO, full delivery-wallet authority, audit/export and terminal
    semantics are protected. Waiting neon-green audit outline and destructive rejection remain semantic exceptions. */
 .efhc-admin-shell[data-admin-page-marker="ADM-05"] .efhc-admin-shop-product-row-v235:hover,
-.efhc-admin-shell[data-admin-page-marker="ADM-10"] .efhc-admin-hub-row-main-v252:hover,
+.efhc-admin-shell[data-admin-page-marker="ADM-10"] :is(.efhc-admin-hub-row-main-v252,.efhc-admin-hub-row-main):hover,
 .efhc-independent-shell[data-interface-app-mode="admin"] #adminDetailPage[data-admin-page-marker="ADM-10"] .admin-hub-v252-main:hover,
 .efhc-admin-shell[data-admin-page-marker="ADM-11"] .efhc-admin-vip-nft-issuance-list button.efhc-admin-compact-operation-row:not([data-tone="neon"]):hover,
 .efhc-admin-shell[data-admin-page-marker="ADM-11"] .efhc-admin-vip-nft-issuance-list .efhc-admin-compact-operation-row:not([data-tone="neon"])[data-active="true"] {
@@ -1133,7 +1133,7 @@
 .efhc-admin-shell[data-admin-page-marker="ADM-06"] [data-admin-task-template-picker] button[data-selected="true"],
 .efhc-independent-shell[data-interface-app-mode="admin"] #adminDetailPage[data-admin-page-marker="ADM-06"] .admin-task-row-v161[data-active="true"],
 .efhc-independent-shell[data-interface-app-mode="admin"] #adminDetailPage[data-admin-page-marker="ADM-06"] .admin-tasks-v161-list button[data-active="true"],
-.efhc-admin-shell[data-admin-page-marker="ADM-13"] .efhc-admin-ads-provider-cards .efhc-admin-ads-provider-row-active-v354,
+.efhc-admin-shell[data-admin-page-marker="ADM-13"] .efhc-admin-ads-provider-cards :is(.efhc-admin-ads-provider-row-active-v354,.efhc-admin-ads-provider-row-active),
 .efhc-independent-shell[data-interface-app-mode="admin"] #adminDetailPage[data-admin-page-marker="ADM-13"] .admin-ads-provider-cards-v354 .admin-compact-operation-row-v156[data-active="true"] {
   border-color:var(--efhc-admin-canon-border-strong);
   background:var(--efhc-admin-canon-active);
@@ -1217,7 +1217,7 @@
 }
 
 /* EAM-ADMIN-017: preserve the physical v355 VIP DOM. Existing top-level windows use Chrome; existing summary cards keep their identity and only rearrange content internally. */
-.efhc-admin-shell[data-admin-page-marker="ADM-02"] .efhc-admin-bank-map-v179_amount-whole,
+.efhc-admin-shell[data-admin-page-marker="ADM-02"] :is(.efhc-admin-bank-map-v179_amount-whole,.efhc-admin-bank-map_amount-whole),
 .efhc-independent-shell[data-interface-app-mode="admin"] #adminBankPage[data-admin-page-marker="ADM-02"] :is(
   .source-card-title,
   .admin-bank-v153-side > strong,
@@ -1670,7 +1670,7 @@
   select
 ),
 .efhc-independent-shell[data-interface-app-mode="admin"] #adminDetailPage[data-admin-page-marker="ADM-06"] .admin-task-row-v161 .source-pill.active,
-.efhc-admin-shell[data-admin-page-marker="ADM-10"] :is(.efhc-admin-hub-position-v252 select,.efhc-btn-secondary),
+.efhc-admin-shell[data-admin-page-marker="ADM-10"] :is(:is(.efhc-admin-hub-position-v252,.efhc-admin-hub-position) select,.efhc-btn-secondary),
 .efhc-independent-shell[data-interface-app-mode="admin"] #adminDetailPage[data-admin-page-marker="ADM-10"] :is(.source-button:not(.danger),select,input),
 .efhc-admin-shell[data-admin-page-marker="ADM-11"] :is(
   [data-admin-vip-search-panel="v211"] .efhc-input,
@@ -1804,7 +1804,7 @@
   .admin-task-fields-v161 textarea
 ),
 .efhc-admin-shell[data-admin-page-marker="ADM-08"] [data-admin-referrals-search-result="v207"] > div,
-.efhc-admin-shell[data-admin-page-marker="ADM-13"] [data-admin-ads-summary-layout="theme03-violet-v354"] .efhc-admin-ads-summary-secondary-v354,
+.efhc-admin-shell[data-admin-page-marker="ADM-13"] [data-admin-ads-summary-layout="theme03-violet-v354"] :is(.efhc-admin-ads-summary-secondary-v354,.efhc-admin-ads-summary-secondary),
 .efhc-independent-shell[data-interface-app-mode="admin"] #adminDetailPage[data-admin-page-marker="ADM-13"] .admin-ads-provider-cards-v354 .admin-compact-operation-row-v156,
 .efhc-independent-shell[data-interface-app-mode="admin"] #adminDetailPage[data-admin-route="/admin/system"] .admin-system-health-cards-v354 .admin-compact-operation-row-v156,
 .efhc-independent-shell[data-interface-app-mode="admin"] #adminDetailPage[data-admin-route="/admin/diagnostics"] .admin-system-health-cards-v354 .admin-compact-operation-row-v156,
@@ -1901,7 +1901,7 @@
 .efhc-independent-shell[data-interface-app-mode="admin"] #adminDetailPage[data-admin-page-marker="ADM-08"] .source-muted,
 .efhc-admin-shell[data-admin-page-marker="ADM-09"] :is(.efhc-text-muted,.efhc-text-muted2),
 .efhc-independent-shell[data-interface-app-mode="admin"] #adminDetailPage[data-admin-page-marker="ADM-09"] .source-muted,
-.efhc-admin-shell[data-admin-page-marker="ADM-10"] :is(.efhc-admin-hub-row-copy-v252 small,.efhc-admin-hub-row-chevron-v252,.efhc-admin-hub-position-v252>span,.efhc-text-muted),
+.efhc-admin-shell[data-admin-page-marker="ADM-10"] :is(:is(.efhc-admin-hub-row-copy-v252,.efhc-admin-hub-row-copy) small,:is(.efhc-admin-hub-row-chevron-v252,.efhc-admin-hub-row-chevron),:is(.efhc-admin-hub-position-v252,.efhc-admin-hub-position)>span,.efhc-text-muted),
 .efhc-independent-shell[data-interface-app-mode="admin"] #adminDetailPage[data-admin-page-marker="ADM-10"] :is(.admin-hub-v252-copy small,.admin-hub-v252-chevron,.admin-hub-v252-position>span,.source-muted),
 .efhc-admin-shell[data-admin-page-marker="ADM-11"] :is(.efhc-text-muted,.efhc-text-muted2),
 .efhc-independent-shell[data-interface-app-mode="admin"] #adminDetailPage[data-admin-page-marker="ADM-11"] .source-muted,
@@ -1954,12 +1954,12 @@
 ),
 .efhc-independent-shell[data-interface-app-mode="admin"] #adminDetailPage[data-admin-page-marker="ADM-08"] .admin-panels-map-v188-row,
 .efhc-admin-shell[data-admin-page-marker="ADM-09"] :is(
-  .efhc-admin-panels-map-v188_row,
+  :is(.efhc-admin-panels-map-v188_row,.efhc-admin-panels-map_row),
   [data-admin-panels-result-line="v190"],
-  .efhc-admin-panel-row-v188,
+  :is(.efhc-admin-panel-row-v188,.efhc-admin-panel-row),
   .efhc-admin-panel-row-v188_metric
 ),
-.efhc-admin-shell[data-admin-page-marker="ADM-10"] :is(.efhc-admin-hub-row-main-v252,.efhc-admin-hub-position-v252),
+.efhc-admin-shell[data-admin-page-marker="ADM-10"] :is(:is(.efhc-admin-hub-row-main-v252,.efhc-admin-hub-row-main),:is(.efhc-admin-hub-position-v252,.efhc-admin-hub-position)),
 .efhc-modal-overlay:has([data-admin-hub-editor-modal="v252"]) :is(.efhc-modal-header,.efhc-input,.efhc-btn-secondary),
 .efhc-independent-shell[data-interface-app-mode="admin"] #adminDetailPage[data-admin-page-marker="ADM-10"] :is(.admin-hub-v252-main,.admin-hub-v252-position),
 .efhc-admin-shell[data-admin-page-marker="ADM-11"] [data-admin-vip-nft-map="v211-top-summary"] > div,
@@ -2070,7 +2070,7 @@
   box-shadow:var(--efhc-admin-canon-shadow);
 }
 
-.efhc-admin-shell[data-admin-page-marker="ADM-13"] .efhc-admin-ads-provider-cards .efhc-admin-ads-provider-row-active-v354,
+.efhc-admin-shell[data-admin-page-marker="ADM-13"] .efhc-admin-ads-provider-cards :is(.efhc-admin-ads-provider-row-active-v354,.efhc-admin-ads-provider-row-active),
 .efhc-independent-shell[data-interface-app-mode="admin"] #adminDetailPage[data-admin-page-marker="ADM-13"] .admin-ads-provider-cards-v354 .admin-compact-operation-row-v156[data-active="true"] {
   border-color:var(--efhc-admin-canon-border-strong);
   background:var(--efhc-admin-canon-inset);
@@ -2682,7 +2682,7 @@
 .efhc-independent-shell[data-interface-app-mode="admin"] #adminPage[data-admin-page-marker="ADM-00"] .admin-reference-stats {
   row-gap:.48rem;
 }
-.efhc-independent-shell[data-interface-app-mode="admin"] #adminPage[data-admin-page-marker="ADM-00"] .admin-home-bank-charts-v218 {
+.efhc-independent-shell[data-interface-app-mode="admin"] #adminPage[data-admin-page-marker="ADM-00"] :is(.admin-home-bank-charts-v218,.admin-home-bank-charts) {
   margin-block:0;
 }
 
@@ -2767,7 +2767,7 @@
   color:var(--efhc-admin-canon-text);
   box-shadow:none;
 }
-.efhc-admin-shell[data-admin-page-marker="ADM-03"] .efhc-admin-withdrawals-global-id-label-v439 {
+.efhc-admin-shell[data-admin-page-marker="ADM-03"] :is(.efhc-admin-withdrawals-global-id-label-v439,.efhc-admin-withdrawals-global-id-label) {
   color:var(--efhc-admin-canon-text);
   font-size:.78rem;
   font-weight:700;
@@ -2795,14 +2795,14 @@
 .efhc-admin-shell[data-admin-page-marker="ADM-03"] [data-admin-withdraw-global-search-scope="v439"] :is(.efhc-btn-primary,.efhc-btn-secondary):hover {
   background:var(--efhc-admin-canon-active);
 }
-.efhc-admin-shell[data-admin-page-marker="ADM-03"] .efhc-admin-withdrawals-export-v439 {
+.efhc-admin-shell[data-admin-page-marker="ADM-03"] :is(.efhc-admin-withdrawals-export-v439,.efhc-admin-withdrawals-export) {
   display:grid;
   grid-template-columns:repeat(4,minmax(0,1fr));
   gap:.35rem;
   width:100%;
   min-width:0;
 }
-.efhc-admin-shell[data-admin-page-marker="ADM-03"] .efhc-admin-withdrawals-export-v439 > button {
+.efhc-admin-shell[data-admin-page-marker="ADM-03"] :is(.efhc-admin-withdrawals-export-v439,.efhc-admin-withdrawals-export) > button {
   width:100%;
   min-width:0;
   min-height:1.6rem;
@@ -2814,7 +2814,7 @@
   white-space:nowrap;
   line-height:1;
 }
-.efhc-admin-shell[data-admin-page-marker="ADM-03"] .efhc-admin-withdrawals-export-v439 > button:hover {
+.efhc-admin-shell[data-admin-page-marker="ADM-03"] :is(.efhc-admin-withdrawals-export-v439,.efhc-admin-withdrawals-export) > button:hover {
   background:var(--efhc-admin-canon-active);
 }
 
@@ -2823,7 +2823,7 @@
    ADM-07 only: Global-ID wrappers are structural (no nested card material); controls retain
    black-violet Theme03. Reports export is four equal responsive columns. Journal title and
    filter apply action share one header row; apply feedback is a transient violet pressed state. */
-.efhc-admin-shell[data-admin-page-marker="ADM-07"] .efhc-admin-reports-global-id-v440 {
+.efhc-admin-shell[data-admin-page-marker="ADM-07"] :is(.efhc-admin-reports-global-id-v440,.efhc-admin-reports-global-id) {
   display:grid;
   gap:.65rem;
   border:0;
@@ -2833,7 +2833,7 @@
   color:var(--efhc-admin-canon-text);
   box-shadow:none;
 }
-.efhc-admin-shell[data-admin-page-marker="ADM-07"] .efhc-admin-reports-global-id-label-v440 {
+.efhc-admin-shell[data-admin-page-marker="ADM-07"] :is(.efhc-admin-reports-global-id-label-v440,.efhc-admin-reports-global-id-label) {
   color:var(--efhc-admin-canon-text);
   font-size:.78rem;
   font-weight:700;
@@ -2964,16 +2964,16 @@
 .efhc-admin-shell[data-admin-page-marker="ADM-09"] [data-admin-panels-global-search-scope="v442"] :is(.efhc-btn-primary,.efhc-btn-secondary):hover {
   background:var(--efhc-admin-canon-active);
 }
-.efhc-admin-shell[data-admin-page-marker="ADM-09"] .efhc-admin-panels-export-v442,
-.efhc-admin-shell[data-admin-page-marker="ADM-12"] .efhc-admin-deposits-export-v442 {
+.efhc-admin-shell[data-admin-page-marker="ADM-09"] :is(.efhc-admin-panels-export-v442,.efhc-admin-panels-export),
+.efhc-admin-shell[data-admin-page-marker="ADM-12"] :is(.efhc-admin-deposits-export-v442,.efhc-admin-deposits-export) {
   display:grid;
   gap:.45rem;
   width:100%;
   min-width:0;
 }
-.efhc-admin-shell[data-admin-page-marker="ADM-09"] .efhc-admin-panels-export-strip-v442,
-.efhc-admin-shell[data-admin-page-marker="ADM-11"] .efhc-admin-vip-export-v442,
-.efhc-admin-shell[data-admin-page-marker="ADM-12"] .efhc-admin-deposits-export-strip-v442 {
+.efhc-admin-shell[data-admin-page-marker="ADM-09"] :is(.efhc-admin-panels-export-strip-v442,.efhc-admin-panels-export-strip),
+.efhc-admin-shell[data-admin-page-marker="ADM-11"] :is(.efhc-admin-vip-export-v442,.efhc-admin-vip-export),
+.efhc-admin-shell[data-admin-page-marker="ADM-12"] :is(.efhc-admin-deposits-export-strip-v442,.efhc-admin-deposits-export-strip) {
   display:grid;
   grid-template-columns:repeat(4,minmax(0,1fr));
   gap:.35rem;
@@ -2982,9 +2982,9 @@
   max-width:none;
   overflow:visible;
 }
-.efhc-admin-shell[data-admin-page-marker="ADM-09"] .efhc-admin-panels-export-strip-v442 > button,
-.efhc-admin-shell[data-admin-page-marker="ADM-11"] .efhc-admin-vip-export-v442 > button,
-.efhc-admin-shell[data-admin-page-marker="ADM-12"] .efhc-admin-deposits-export-strip-v442 > button {
+.efhc-admin-shell[data-admin-page-marker="ADM-09"] :is(.efhc-admin-panels-export-strip-v442,.efhc-admin-panels-export-strip) > button,
+.efhc-admin-shell[data-admin-page-marker="ADM-11"] :is(.efhc-admin-vip-export-v442,.efhc-admin-vip-export) > button,
+.efhc-admin-shell[data-admin-page-marker="ADM-12"] :is(.efhc-admin-deposits-export-strip-v442,.efhc-admin-deposits-export-strip) > button {
   width:100%;
   min-width:0;
   min-height:1.9rem;
@@ -2996,9 +2996,9 @@
   white-space:nowrap;
   line-height:1.05;
 }
-.efhc-admin-shell[data-admin-page-marker="ADM-09"] .efhc-admin-panels-export-strip-v442 > button:hover,
-.efhc-admin-shell[data-admin-page-marker="ADM-11"] .efhc-admin-vip-export-v442 > button:hover,
-.efhc-admin-shell[data-admin-page-marker="ADM-12"] .efhc-admin-deposits-export-strip-v442 > button:hover {
+.efhc-admin-shell[data-admin-page-marker="ADM-09"] :is(.efhc-admin-panels-export-strip-v442,.efhc-admin-panels-export-strip) > button:hover,
+.efhc-admin-shell[data-admin-page-marker="ADM-11"] :is(.efhc-admin-vip-export-v442,.efhc-admin-vip-export) > button:hover,
+.efhc-admin-shell[data-admin-page-marker="ADM-12"] :is(.efhc-admin-deposits-export-strip-v442,.efhc-admin-deposits-export-strip) > button:hover {
   background:var(--efhc-admin-canon-active);
 }
 
@@ -3032,17 +3032,17 @@
   max-width:none;
   min-width:0;
 }
-.efhc-admin-shell[data-admin-page-marker="ADM-05"] .efhc-admin-orders-log-export-v443 {
+.efhc-admin-shell[data-admin-page-marker="ADM-05"] :is(.efhc-admin-orders-log-export-v443,.efhc-admin-orders-log-export) {
   display:grid;
   grid-template-columns:minmax(0,1fr);
   gap:.45rem;
   width:100%;
   min-width:0;
 }
-.efhc-admin-shell[data-admin-page-marker="ADM-05"] .efhc-admin-orders-log-export-v443 > label {
+.efhc-admin-shell[data-admin-page-marker="ADM-05"] :is(.efhc-admin-orders-log-export-v443,.efhc-admin-orders-log-export) > label {
   justify-self:start;
 }
-.efhc-admin-shell[data-admin-page-marker="ADM-05"] .efhc-admin-orders-export-strip-v443 {
+.efhc-admin-shell[data-admin-page-marker="ADM-05"] :is(.efhc-admin-orders-export-strip-v443,.efhc-admin-orders-export-strip) {
   display:grid;
   grid-template-columns:repeat(3,minmax(0,1fr));
   gap:.35rem;
@@ -3051,7 +3051,7 @@
   max-width:none;
   overflow:visible;
 }
-.efhc-admin-shell[data-admin-page-marker="ADM-05"] .efhc-admin-orders-export-strip-v443 > button {
+.efhc-admin-shell[data-admin-page-marker="ADM-05"] :is(.efhc-admin-orders-export-strip-v443,.efhc-admin-orders-export-strip) > button {
   width:100%;
   min-width:0;
   min-height:1.9rem;
@@ -3083,7 +3083,7 @@
   color:var(--efhc-admin-canon-text);
   box-shadow:none;
 }
-.efhc-admin-shell[data-admin-page-marker="ADM-02"] .efhc-admin-bank-export-strip-v444 {
+.efhc-admin-shell[data-admin-page-marker="ADM-02"] :is(.efhc-admin-bank-export-strip-v444,.efhc-admin-bank-export-strip) {
   display:grid;
   grid-template-columns:repeat(3,minmax(0,1fr));
   gap:.35rem;
@@ -3092,7 +3092,7 @@
   max-width:none;
   overflow:visible;
 }
-.efhc-admin-shell[data-admin-page-marker="ADM-02"] .efhc-admin-bank-export-strip-v444 > button {
+.efhc-admin-shell[data-admin-page-marker="ADM-02"] :is(.efhc-admin-bank-export-strip-v444,.efhc-admin-bank-export-strip) > button {
   width:100%;
   min-width:0;
   min-height:1.9rem;
@@ -3112,7 +3112,7 @@
   [data-admin-page-marker="ADM-05"],
   [data-admin-page-marker="ADM-09"],
   [data-admin-page-marker="ADM-12"]
-) .efhc-admin-export-controls-v445 {
+) :is(.efhc-admin-export-controls-v445,.efhc-admin-export-controls) {
   display:grid;
   grid-template-columns:minmax(5.75rem,7.5rem) minmax(0,1fr);
   align-items:end;
@@ -3125,7 +3125,7 @@
   [data-admin-page-marker="ADM-05"],
   [data-admin-page-marker="ADM-09"],
   [data-admin-page-marker="ADM-12"]
-) .efhc-admin-export-rows-v445 {
+) :is(.efhc-admin-export-rows-v445,.efhc-admin-export-rows) {
   width:100%;
   min-width:0;
   min-height:1.9rem;
@@ -3137,7 +3137,7 @@
   color:var(--efhc-admin-canon-text);
   box-shadow:none;
 }
-.efhc-admin-shell[data-admin-page-marker="ADM-02"] .efhc-admin-bank-log-export-v445 {
+.efhc-admin-shell[data-admin-page-marker="ADM-02"] :is(.efhc-admin-bank-log-export-v445,.efhc-admin-bank-log-export) {
   margin-top:.65rem;
 }
 @media (max-width:520px) {
@@ -3146,7 +3146,7 @@
     [data-admin-page-marker="ADM-05"],
     [data-admin-page-marker="ADM-09"],
     [data-admin-page-marker="ADM-12"]
-  ) .efhc-admin-export-controls-v445 {
+  ) :is(.efhc-admin-export-controls-v445,.efhc-admin-export-controls) {
     grid-template-columns:minmax(0,1fr);
   }
   .efhc-admin-shell :is(
@@ -3154,7 +3154,7 @@
     [data-admin-page-marker="ADM-05"],
     [data-admin-page-marker="ADM-09"],
     [data-admin-page-marker="ADM-12"]
-  ) .efhc-admin-export-rows-v445 {
+  ) :is(.efhc-admin-export-rows-v445,.efhc-admin-export-rows) {
     width:min(100%,7.5rem);
   }
 }

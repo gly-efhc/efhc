@@ -285,7 +285,7 @@ export default function AdminBankPage() {
         subtitle="Резерв + Оборот = 100%"
         actions={
           <span
-            className={`efhc-admin-bank-integrity-status-v177 ${
+            className={`efhc-admin-bank-integrity-status ${
               integrityReady ? (integrityOk ? "is-ok" : "is-error") : "is-pending"
             }`}
             data-status={integrityReady && !integrityOk ? "bank-integrity-error" : undefined}
@@ -294,14 +294,14 @@ export default function AdminBankPage() {
           </span>
         }
       >
-        <div className="efhc-admin-bank-integrity-v153" data-eam-family="EAM-ADMIN-011">
-          <div className="efhc-admin-bank-integrity-v153_columns">
-            <div className="efhc-admin-bank-integrity-v153_side" data-side="reserve">
+        <div className="efhc-admin-bank-integrity efhc-admin-bank-integrity-v153" data-eam-family="EAM-ADMIN-011">
+          <div className="efhc-admin-bank-integrity_columns">
+            <div className="efhc-admin-bank-integrity_side efhc-admin-bank-integrity-v153_side" data-side="reserve">
               <span>Резерв Банка</span>
               <strong data-admin-bank-exact-amount="true" ref={fitAdminLabel} data-admin-bank-amount="exact"><em data-admin-bank-exact-part="whole">{integrityReady ? reserveAmount.whole : "—"}</em><em data-admin-bank-exact-part="fraction">{integrityReady ? reserveAmount.fraction : ""}</em> EFHC</strong>
               <b>{integrityReady ? percentTextFromSnapshot(reservePercentRaw, 2) : "—"}</b>
             </div>
-            <div className="efhc-admin-bank-integrity-v153_side" data-side="circulation">
+            <div className="efhc-admin-bank-integrity_side efhc-admin-bank-integrity-v153_side" data-side="circulation">
               <span>В обороте</span>
               <strong data-admin-bank-exact-amount="true" ref={fitAdminLabel} data-admin-bank-amount="exact"><em data-admin-bank-exact-part="whole">{integrityReady ? circulationAmount.whole : "—"}</em><em data-admin-bank-exact-part="fraction">{integrityReady ? circulationAmount.fraction : ""}</em> EFHC</strong>
               <b>{integrityReady ? percentTextFromSnapshot(circulationPercentRaw, 2) : "—"}</b>
@@ -309,18 +309,18 @@ export default function AdminBankPage() {
             </div>
           </div>
 
-          <div className="efhc-admin-bank-integrity-v153_ratio" data-admin-progress-track="bank-ratio" aria-label="Соотношение резерва Банка и EFHC в обороте">
+          <div className="efhc-admin-bank-integrity_ratio efhc-admin-bank-integrity-v153_ratio" data-admin-progress-track="bank-ratio" aria-label="Соотношение резерва Банка и EFHC в обороте">
             <span
-              className="efhc-admin-bank-integrity-v153_ratio-reserve" data-admin-progress-segment="reserve"
+              className="efhc-admin-bank-integrity_ratio-reserve" data-admin-progress-segment="reserve"
               style={{ width: percentWidthFromSnapshot(reservePercentRaw) }}
             />
             <span
-              className="efhc-admin-bank-integrity-v153_ratio-circulation" data-admin-progress-segment="circulation"
+              className="efhc-admin-bank-integrity_ratio-circulation" data-admin-progress-segment="circulation"
               style={{ width: percentWidthFromSnapshot(circulationPercentRaw) }}
             />
           </div>
 
-          <div className="efhc-admin-bank-integrity-v153_total" data-integrity-ok={integrityOk ? "true" : "false"}>
+          <div className="efhc-admin-bank-integrity_total efhc-admin-bank-integrity-v153_total" data-integrity-ok={integrityOk ? "true" : "false"}>
             <span>Итого</span>
             <strong>{totalPercentDisplay}</strong>
             <small>
@@ -335,8 +335,8 @@ export default function AdminBankPage() {
       </AdminSectionCard>
 
       <AdminSectionCard title="Балансовая карта">
-        <div className="efhc-admin-bank-map-v154" data-eam-family="EAM-ADMIN-014">
-          <div className="efhc-admin-bank-map-v154_toggles" data-admin-map-toggles="neutral" aria-label="Показатели балансовой карты">
+        <div className="efhc-admin-bank-map efhc-admin-bank-map-v154" data-eam-family="EAM-ADMIN-014">
+          <div className="efhc-admin-bank-map_toggles efhc-admin-bank-map-v154_toggles" data-admin-map-toggles="neutral" aria-label="Показатели балансовой карты">
             {bankMapRows.map((row) => (
               <label key={row.key}>
                 <input
@@ -351,22 +351,22 @@ export default function AdminBankPage() {
               </label>
             ))}
           </div>
-          <div className="efhc-admin-bank-map-v154_rows">
+          <div className="efhc-admin-bank-map_rows">
             {bankMapRows.some((row) => bankMapVisible[row.key]) ? (
               bankMapRows.filter((row) => bankMapVisible[row.key]).map((row) => {
                 const amount = amountParts(row.value);
                 return (
-                  <div className="efhc-admin-bank-map-v154_row" data-series={row.key} key={row.key}>
-                    <div className="efhc-admin-bank-map-v154_copy">
+                  <div className="efhc-admin-bank-map_row" data-series={row.key} key={row.key}>
+                    <div className="efhc-admin-bank-map_copy efhc-admin-bank-map-v154_copy">
                       <strong>{row.label}</strong>
-                      <span className="efhc-admin-bank-map-v179_amount">
-                        <em className="efhc-admin-bank-map-v179_amount-whole" data-admin-bank-exact-part="whole">{integrityReady ? amount.whole : "—"}</em>
-                        <em className="efhc-admin-bank-map-v179_amount-fraction">{integrityReady ? amount.fraction : ""}</em>{" "}
+                      <span className="efhc-admin-bank-map_amount">
+                        <em className="efhc-admin-bank-map_amount-whole efhc-admin-bank-map-v179_amount-whole" data-admin-bank-exact-part="whole">{integrityReady ? amount.whole : "—"}</em>
+                        <em className="efhc-admin-bank-map_amount-fraction efhc-admin-bank-map-v179_amount-fraction">{integrityReady ? amount.fraction : ""}</em>{" "}
                         {row.unit}
                       </span>
                     </div>
-                    <div className="efhc-admin-bank-map-v180_indicator">
-                      <div className="efhc-admin-bank-map-v154_track" data-admin-progress-track="bank-map" aria-hidden="true">
+                    <div className="efhc-admin-bank-map_indicator">
+                      <div className="efhc-admin-bank-map_track efhc-admin-bank-map-v154_track" data-admin-progress-track="bank-map" aria-hidden="true">
                         <span style={{ width: percentWidthFromSnapshot(row.percent) }} />
                       </div>
                       <b>{integrityReady ? percentTextFromSnapshot(row.percent, 2) : "—"}</b>
@@ -384,9 +384,9 @@ export default function AdminBankPage() {
       <AdminSectionCard title="Логи Банка" actions={owner && adminAccess === "allowed" ? (
         <Button variant="secondary" onClick={() => setFunctionsOwner(owner)}>Функции</Button>
       ) : undefined}>
-        <div className="efhc-admin-export-controls-v445 efhc-admin-bank-log-export-v445" data-admin-bank-log-export="json-csv-xlsx-v445">
+        <div className="efhc-admin-export-controls efhc-admin-export-controls-v445 efhc-admin-bank-log-export efhc-admin-bank-log-export-v445" data-admin-bank-log-export="json-csv-xlsx-v445">
           <AdminThemedSelect
-            className="efhc-admin-export-rows-v445"
+            className="efhc-admin-export-rows efhc-admin-export-rows-v445"
             value={exportRows}
             onChange={(event) => setExportRows(event.target.value as AdminLogExportRows)}
             disabled={Boolean(exporting)}
@@ -398,7 +398,7 @@ export default function AdminBankPage() {
             <option value="1000000">1 000 000</option>
             <option value="all">Все</option>
           </AdminThemedSelect>
-          <div className="efhc-admin-bank-export-strip-v444">
+          <div className="efhc-admin-bank-export-strip efhc-admin-bank-export-strip-v444">
             <Button variant="secondary" onClick={() => void exportBankLogs("json")} disabled={Boolean(exporting)} aria-busy={exporting === "json"}>JSON</Button>
             <Button variant="secondary" onClick={() => void exportBankLogs("csv")} disabled={Boolean(exporting)} aria-busy={exporting === "csv"}>CSV</Button>
             <Button variant="secondary" onClick={() => void exportBankLogs("xlsx")} disabled={Boolean(exporting)} aria-busy={exporting === "xlsx"}>XLSX</Button>

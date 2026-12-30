@@ -386,10 +386,10 @@ export default function AdminAdsPage() {
               <div
                 key={String(label)}
                 data-admin-ads-metric="true"
-                className="efhc-admin-ads-summary-secondary-v354 grid gap-1 rounded-xl border border-[color:var(--efhc-admin-canon-border)] px-3 py-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center"
+                className="efhc-admin-ads-summary-secondary efhc-admin-ads-summary-secondary-v354 grid gap-1 rounded-xl border border-[color:var(--efhc-admin-canon-border)] px-3 py-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center"
               >
                 <div><strong className="text-sm">{label}</strong><div className="text-xs efhc-text-muted">{note}</div></div>
-                <strong className="efhc-admin-ads-summary-value-v354 text-sm tabular-nums sm:text-right"><AdminDecimalText value={value} /></strong>
+                <strong className="efhc-admin-ads-summary-value text-sm tabular-nums sm:text-right"><AdminDecimalText value={value} /></strong>
               </div>
             ))}
           </div>
@@ -405,7 +405,7 @@ export default function AdminAdsPage() {
                   title={provider.title}
                   subtitle={`${provider.enabled ? "Включён" : "Выключен"} · ${provider.is_configured ? "настроен" : "нужна настройка"}`}
                   onClick={() => openProvider(provider)}
-                  className={`efhc-admin-ads-provider-row ${selected?.code === provider.code ? "efhc-admin-ads-provider-row-active-v354" : ""}`}
+                  className={`efhc-admin-ads-provider-row ${selected?.code === provider.code ? "efhc-admin-ads-provider-row-active efhc-admin-ads-provider-row-active-v354" : ""}`}
                   rightSlot={<span className="text-xs efhc-text-muted">{healthLabel(provider.health)}</span>}
                 />
               ))}
