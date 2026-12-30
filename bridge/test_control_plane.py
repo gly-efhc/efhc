@@ -8,6 +8,7 @@ import stat
 import subprocess
 import socket
 import unittest
+from pathlib import Path
 from unittest.mock import MagicMock, Mock, mock_open, patch
 
 from bridge import control_plane as control
@@ -257,7 +258,8 @@ class PreflightTest(unittest.TestCase):
 class BootstrapCheckTest(unittest.TestCase):
     MATCH = "SHA256:" + "a" * 43
     OTHER = "SHA256:" + "b" * 43
-    PRIVATE = b"synthetic-private-fixture"
+    PRIVATE = (b"-----BEGIN OPENSSH PRIVATE KEY-----\n"
+               b"synthetic-private-fixture\n-----END OPENSSH PRIVATE KEY-----\n")
     PUBLIC = b"ssh-rsa synthetic-public-fixture\n"
 
     def check(self, expected=None, *, error=None, raw=None):
@@ -281,7 +283,8 @@ class BootstrapCheckTest(unittest.TestCase):
             temporary.assert_called_once()
             chmod.assert_called_once_with(19, 0o600)
             target.write.assert_called_once_with(
-                self.PRIVATE if raw is None else raw)
+                self.PRIVATE if raw is None else raw.replace(b"\r\n", b"\n") +
+                (b"" if raw.endswith(b"\n") else b"\n"))
             target.flush.assert_called_once()
             temporary.return_value.__exit__.assert_called_once()
             first = commands.call_args_list[0]
@@ -306,7 +309,13 @@ class BootstrapCheckTest(unittest.TestCase):
         self.assertEqual(self.check(), "BRIDGE_BOOTSTRAP_KEY_MATCH")
         self.assertEqual(self.check(self.OTHER), "BRIDGE_BOOTSTRAP_KEY_MISMATCH")
         self.assertEqual(self.check(error=subprocess.CalledProcessError(1, ["fixture"])),
-                         "BRIDGE_BOOTSTRAP_KEY_UNAVAILABLE")
+                         "BRIDGE_BOOTSTRAP_KEY_UNAVAILABLE KEYGEN_FAILED")
+        self.assertEqual(self.check(error=subprocess.TimeoutExpired(["fixture"], 5)),
+                         "BRIDGE_BOOTSTRAP_KEY_UNAVAILABLE INTERRUPTED_OR_ENCRYPTED")
+        self.assertEqual(self.check(error=FileNotFoundError("private path")),
+                         "BRIDGE_BOOTSTRAP_KEY_UNAVAILABLE KEYGEN_TOOL_MISSING")
+        self.assertEqual(self.check(raw=self.PRIVATE.rstrip(b"\n").replace(b"\n", b"\r\n")),
+                         "BRIDGE_BOOTSTRAP_KEY_MATCH")
 
     def test_invalid_expected_and_missing_secret_fail_closed(self):
         with patch("pathlib.Path.open") as source, \
@@ -318,8 +327,58 @@ class BootstrapCheckTest(unittest.TestCase):
         with patch("pathlib.Path.open", side_effect=FileNotFoundError("private path")), \
              patch("bridge.control_plane.subprocess.run") as commands:
             self.assertEqual(control.bootstrap_key_check(self.MATCH),
-                             "BRIDGE_BOOTSTRAP_KEY_UNAVAILABLE")
+                             "BRIDGE_BOOTSTRAP_KEY_UNAVAILABLE FILE_MISSING")
             commands.assert_not_called()
+
+
+    def test_bootstrap_safe_source_and_format_reasons(self):
+        cases = (
+            (b"", "EMPTY"),
+            (b"x" * (64 * 1024 + 1), "TOO_LARGE"),
+            (b"ssh-rsa fixture\n", "FORMAT_PUBLIC"),
+            (b"-----BEGIN PUBLIC KEY-----\nfixture\n", "FORMAT_PUBLIC"),
+            (b"unrecognized fixture\n", "FORMAT_UNKNOWN"),
+            (b"-----BEGIN OPENSSH PRIVATE KEY-----\nfixture\n", "FORMAT_INCOMPLETE"),
+            (b"-----BEGIN ENCRYPTED PRIVATE KEY-----\nfixture\n", "INTERRUPTED_OR_ENCRYPTED"),
+        )
+        for raw, reason in cases:
+            with self.subTest(reason=reason), \
+                 patch("pathlib.Path.open", mock_open(read_data=raw)), \
+                 patch("bridge.control_plane.os.fstat",
+                       return_value=Mock(st_mode=stat.S_IFREG | 0o400)), \
+                 patch("bridge.control_plane.subprocess.run") as commands, \
+                 patch("bridge.control_plane.tempfile.NamedTemporaryFile") as temp:
+                self.assertEqual(control.bootstrap_key_check(self.MATCH),
+                                 "BRIDGE_BOOTSTRAP_KEY_UNAVAILABLE " + reason)
+                commands.assert_not_called()
+                temp.assert_not_called()
+        with patch("pathlib.Path.open", mock_open(read_data=self.PRIVATE)), \
+             patch("bridge.control_plane.os.fstat",
+                   return_value=Mock(st_mode=stat.S_IFIFO)), \
+             patch("bridge.control_plane.subprocess.run") as commands:
+            self.assertEqual(control.bootstrap_key_check(self.MATCH),
+                             "BRIDGE_BOOTSTRAP_KEY_UNAVAILABLE NOT_REGULAR")
+            commands.assert_not_called()
+
+    def test_bootstrap_exact_fallback_only_on_missing_primary(self):
+        source = mock_open(read_data=b"ssh-rsa fixture\n")
+        primary = Path("/etc/secrets/efhc-bootstrap-key")
+        native = Path("/opt/render/project/src/efhc-bootstrap-key")
+        with patch.object(Path, "open", autospec=True,
+                          side_effect=[FileNotFoundError(), source.return_value]) as read, \
+             patch("bridge.control_plane.os.fstat",
+                   return_value=Mock(st_mode=stat.S_IFREG | 0o400)), \
+             patch("bridge.control_plane.subprocess.run") as commands:
+            self.assertEqual(control.bootstrap_key_check(self.MATCH),
+                             "BRIDGE_BOOTSTRAP_KEY_UNAVAILABLE FORMAT_PUBLIC")
+            self.assertEqual([c.args for c in read.call_args_list],
+                             [(primary, "rb"), (native, "rb")])
+            commands.assert_not_called()
+        with patch.object(Path, "open", autospec=True,
+                          side_effect=PermissionError("private path")) as read:
+            self.assertEqual(control.bootstrap_key_check(self.MATCH),
+                             "BRIDGE_BOOTSTRAP_KEY_UNAVAILABLE FILE_READ_FAILED")
+            self.assertEqual([c.args for c in read.call_args_list], [(primary, "rb")])
 
     def test_bootstrap_host_scan_only_unverified_fingerprint(self):
         candidate = Mock(stdout=b"192.0.2.1 ssh-ed25519 fixture\n")

@@ -362,6 +362,7 @@ def ssh_banner_reachable(host: str) -> bool:
 
 
 BOOTSTRAP_SECRET = Path("/etc/secrets/efhc-bootstrap-key")
+BOOTSTRAP_NATIVE_SECRET = Path("/opt/render/project/src/efhc-bootstrap-key")
 MAX_BOOTSTRAP_KEY = 64 * 1024
 MAX_PUBLIC_KEY = 16 * 1024
 FINGERPRINT = re.compile(r"SHA256:[A-Za-z0-9+/]{43}", re.ASCII)
@@ -388,32 +389,93 @@ def public_fingerprint(public: bytes) -> str | None:
 def bootstrap_key_check(expected: str) -> str:
     if not match(FINGERPRINT, expected):
         raise Invalid("configuration invalid")
-    unavailable = "BRIDGE_BOOTSTRAP_KEY_UNAVAILABLE"
+
+    def unavailable(reason: str) -> str:
+        return "BRIDGE_BOOTSTRAP_KEY_UNAVAILABLE " + reason
+
+    # Read only the two documented locations of this specific native secret.
+    # Fall back only on absence, never on an unreadable or invalid primary.
+    for path in (BOOTSTRAP_SECRET, BOOTSTRAP_NATIVE_SECRET):
+        try:
+            source = path.open("rb")
+        except FileNotFoundError:
+            continue
+        except IsADirectoryError:
+            return unavailable("NOT_REGULAR")
+        except OSError:
+            return unavailable("FILE_READ_FAILED")
+        try:
+            with source:
+                if not stat.S_ISREG(os.fstat(source.fileno()).st_mode):
+                    return unavailable("NOT_REGULAR")
+                raw = source.read(MAX_BOOTSTRAP_KEY + 1)
+        except OSError:
+            return unavailable("FILE_READ_FAILED")
+        break
+    else:
+        return unavailable("FILE_MISSING")
+
+    if not raw:
+        return unavailable("EMPTY")
+    if len(raw) > MAX_BOOTSTRAP_KEY:
+        return unavailable("TOO_LARGE")
+    # Normalize only the private temporary copy, not the mounted secret.
+    raw = raw.replace(b"\r\n", b"\n")
+    if b"\r" in raw:
+        return unavailable("FORMAT_UNKNOWN")
+    raw = raw if raw.endswith(b"\n") else raw + b"\n"
+    first = raw.partition(b"\n")[0]
+    if (first.startswith((b"ssh-rsa ", b"ssh-ed25519 ", b"ssh-dss ",
+                          b"ecdsa-sha2-", b"sk-")) or
+            first in {b"-----BEGIN PUBLIC KEY-----", b"-----BEGIN RSA PUBLIC KEY-----",
+                      b"---- BEGIN SSH2 PUBLIC KEY ----"}):
+        return unavailable("FORMAT_PUBLIC")
+    if first == b"-----BEGIN ENCRYPTED PRIVATE KEY-----":
+        return unavailable("INTERRUPTED_OR_ENCRYPTED")
+    if first.startswith(b"PuTTY-User-Key-File-"):
+        return unavailable("FORMAT_UNSUPPORTED")
+    private_armor = {
+        b"-----BEGIN OPENSSH PRIVATE KEY-----": b"-----END OPENSSH PRIVATE KEY-----",
+        b"-----BEGIN RSA PRIVATE KEY-----": b"-----END RSA PRIVATE KEY-----",
+        b"-----BEGIN EC PRIVATE KEY-----": b"-----END EC PRIVATE KEY-----",
+        b"-----BEGIN DSA PRIVATE KEY-----": b"-----END DSA PRIVATE KEY-----",
+        b"-----BEGIN PRIVATE KEY-----": b"-----END PRIVATE KEY-----",
+    }
+    footer = private_armor.get(first)
+    if footer is None:
+        return unavailable("FORMAT_UNKNOWN")
+    lines = raw.rstrip(b"\n").split(b"\n")
+    if len(lines) < 3 or lines[-1] != footer:
+        return unavailable("FORMAT_INCOMPLETE")
+
     try:
-        with BOOTSTRAP_SECRET.open("rb") as source:
-            if not stat.S_ISREG(os.fstat(source.fileno()).st_mode):
-                return unavailable
-            raw = source.read(MAX_BOOTSTRAP_KEY + 1)
-        if not 0 < len(raw) <= MAX_BOOTSTRAP_KEY:
-            return unavailable
         with tempfile.NamedTemporaryFile(prefix="efhc-bootstrap-", mode="w+b") as target:
             # NamedTemporaryFile is exclusive; enforce owner-only permissions explicitly.
             os.fchmod(target.fileno(), 0o600)
             target.write(raw)
             target.flush()
-            result = subprocess.run(["/usr/bin/ssh-keygen", "-y", "-P", "",
-                                     "-f", target.name], stdin=subprocess.DEVNULL,
-                                    stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
-                                    timeout=5, check=True, env=KEY_COMMAND_ENV)
-            observed = public_fingerprint(result.stdout)
-    except (OSError, ValueError, subprocess.SubprocessError):
-        return unavailable
+            try:
+                result = subprocess.run(["/usr/bin/ssh-keygen", "-y", "-P", "",
+                                         "-f", target.name], stdin=subprocess.DEVNULL,
+                                        stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                                        timeout=5, check=True, env=KEY_COMMAND_ENV)
+            except subprocess.TimeoutExpired:
+                return unavailable("INTERRUPTED_OR_ENCRYPTED")
+            except FileNotFoundError:
+                return unavailable("KEYGEN_TOOL_MISSING")
+            except (OSError, ValueError, subprocess.SubprocessError):
+                return unavailable("KEYGEN_FAILED")
+            try:
+                observed = public_fingerprint(result.stdout)
+            except (OSError, ValueError, subprocess.SubprocessError):
+                return unavailable("FINGERPRINT_FAILED")
+    except OSError:
+        return unavailable("TEMP_COPY_FAILED")
     if observed is None:
-        return unavailable
+        return unavailable("FINGERPRINT_FAILED")
     if hmac.compare_digest(observed, expected):
         return "BRIDGE_BOOTSTRAP_KEY_MATCH"
     return "BRIDGE_BOOTSTRAP_KEY_MISMATCH"
-
 
 def observed_host_fingerprint(host: str) -> str | None:
     # Candidate only; this transport does not authenticate the server.
