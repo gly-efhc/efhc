@@ -6,7 +6,7 @@ import { getAuthAuthorizationHeader, getAuthSessionRevision } from "../auth-sess
 import { getProfileWallets, type WalletsMeOut } from "../../services/profile.service";
 import { useNativeWalletBootstrap } from "./nativeWalletBootstrapContext";
 import {
-  authorizeNativeWalletLaunch, createNativeWalletRegistry, verifiedNativeWalletAddresses, writeNativeWalletLaunch,
+  authorizeNativeWalletLaunch, createNativeWalletRegistry, durableWalletLaunch, verifiedNativeWalletAddresses, writeNativeWalletLaunch,
 } from "./nativeWalletSessionLaunch";
 
 /**
@@ -24,7 +24,8 @@ export function NativeWalletBootstrapBridge({ manifestUrl }: { manifestUrl: stri
   latest.current = { owner, revision, status: auth.status };
 
   useEffect(() => {
-    const request = bootstrap.request;
+    const hint = bootstrap.request;
+    if (bootstrap.shopEnabled) return; // signed Shop authority arrives from the page scope API
     if (bootstrap.ready?.connector) {
       // A changed fully settled native identity cannot inherit the live
       // connector of another Global ID. Only the document is re-entered.
@@ -32,9 +33,9 @@ export function NativeWalletBootstrapBridge({ manifestUrl }: { manifestUrl: stri
         || auth.status === "anonymous") window.location.reload();
       return;
     }
-    if (!request || bootstrap.ready) return;
+    if (!hint || bootstrap.ready) return;
     if (auth.status === "restoring" || auth.status === "authenticating") return;
-    if (!owner || owner !== request.owner || isDemoGuestSession()) {
+    if (!owner || isDemoGuestSession()) {
       bootstrap.resolve(null);
       return;
     }
@@ -56,13 +57,17 @@ export function NativeWalletBootstrapBridge({ manifestUrl }: { manifestUrl: stri
         scope, currentScope: () => stillCurrent() ? scope : null,
         local: window.localStorage, bindings: addresses,
       };
+      const requested = hint !== "discover" && hint.owner === owner ? hint : null;
+      // Recency is a restore candidate, never a claim of availability.
+      const request = requested || durableWalletLaunch(options);
+      if (!request) { bootstrap.resolve(null); return; }
       const storage = authorizeNativeWalletLaunch(request, options);
       if (storage === null) { bootstrap.resolve(null); return; }
       const connector = storage === undefined ? null : new TonConnect({
         manifestUrl, storage,
       });
       bootstrap.resolve({
-        launch: request, connector, stillCurrent,
+        kind: "native", launch: request, connector, stillCurrent,
         async recordObserved(observed) {
           if (!stillCurrent() || observed.slotId !== request.slotId
             || (request.address !== null && request.address !== observed.address)) return false;
@@ -99,7 +104,7 @@ export function NativeWalletBootstrapBridge({ manifestUrl }: { manifestUrl: stri
       if (!controller.signal.aborted) bootstrap.resolve(null);
     });
     return () => controller.abort();
-  }, [auth.status, owner, revision, manifestUrl, bootstrap.request, bootstrap.ready, bootstrap.resolve]);
+  }, [auth.status, owner, revision, manifestUrl, bootstrap.request, bootstrap.ready, bootstrap.resolve, bootstrap.shopEnabled]);
 
   return null;
 }
