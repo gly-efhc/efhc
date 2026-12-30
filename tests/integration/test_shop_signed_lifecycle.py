@@ -877,7 +877,7 @@ async def test_shop_abort_observed_memo_semantics(
                 VALUES (:gid,'NFT','PENDING',:memo,:key,
                     jsonb_build_object('intent_id',CAST(:iid AS text)))
                 RETURNING id
-            """), {"gid": gid,"key": key,"iid": iid,"memo": memo}
+            """), {"gid": gid,"key": key,"iid": str(iid),"memo": memo}
             )).scalar_one())
             variants = [
                 "JETTON_TRANSFER|FORWARD_PAYLOAD=" + memo + "1",
