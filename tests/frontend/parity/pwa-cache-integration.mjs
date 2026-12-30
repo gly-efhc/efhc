@@ -1199,12 +1199,15 @@ try {
     const owner = "0000000042";
     const foreignOwner = "8000099943";
     const expected = "204.00000000";
-    const saved = await page.evaluate(({owner,cacheKey}) => {
+    const saved = await page.evaluate(({owner,foreignOwner,cacheKey,authKey}) => {
       const ownerKey = "efhc:resolved-display-owner";
-      const entries = [ownerKey,cacheKey];
+      const entries = [ownerKey,cacheKey,authKey,'efhc.demo.session.scope.v1'];
       const previous = Object.fromEntries(entries.map(key => [key,sessionStorage.getItem(key)]));
       const durableKey = cacheKey + ":" + owner;
       const oldDurable = localStorage.getItem(durableKey);
+      const foreignDurableKey=cacheKey+':'+foreignOwner;
+      const oldForeignDurable=localStorage.getItem(foreignDurableKey);
+      const oldGuestResume=localStorage.getItem('efhc.demo.guest.resume');
       const now = Date.now(), stamp = new Date(now).toISOString();
       const expires = new Date(now+86400000).toISOString();
       const snapshot = {
@@ -1241,10 +1244,11 @@ try {
         {key:["panels",owner,"list","active","oldest"],data:{pages:[active],pageParams:[null]},updatedAt},
         {key:["panels",owner,"list","archive","oldest"],data:{pages:[archive],pageParams:[null]},updatedAt},
       ]}));
-      return {previous,oldDurable,durableKey,snapshot,active,archive};
-    },{owner,cacheKey:ownerCacheKey});
+      return {previous,oldDurable,durableKey,foreignDurableKey,oldForeignDurable,oldGuestResume,snapshot,active,archive};
+    },{owner,foreignOwner,cacheKey:ownerCacheKey,authKey:authSessionKey});
     const apiReads=[],unexpectedWrites=[];
-    let fixtureInstalled=false;
+    let fixtureInstalled=false,foreignPhase=false,foreignSessionReads=0;
+    const foreignCredential='synthetic-owner-switch-'+('a'.repeat(40));
     const apiPattern="**/api/**";
     const routeReadFixture=async route=>{
       const req=route.request(), url=new URL(req.url()), method=req.method();
@@ -1252,6 +1256,22 @@ try {
         "access-control-allow-methods":"GET, POST, OPTIONS",
         "access-control-allow-headers":"Authorization, Content-Type, X-EFHC-Test-CSRF, X-Request-ID, Idempotency-Key"};
       if(method==="OPTIONS")return route.fulfill({status:204,headers});
+      const routeName=url.pathname;
+      // The foreign transition uses the real guest/auth-session application
+      // flow on synthetic responses. No display-owner marker is fabricated.
+      if(foreignPhase&&method==='POST'&&routeName==='/api/staging/guest')
+        return route.fulfill({status:200,contentType:'application/json',headers,body:JSON.stringify({
+          ok:true,global_id:foreignOwner,csrf:'synthetic-csrf',mode:'neon-test',scope:'guest',
+          demo_bearer_token:foreignCredential,expires_at_epoch:Math.floor(Date.now()/1000)+900,
+          guest_resume_token:'synthetic-resume-'+('b'.repeat(32)),
+        })});
+      if(foreignPhase&&method==='GET'&&routeName==='/api/auth/session'){
+        const authorization=req.headers().authorization;
+        if(!authorization)return route.fulfill({status:503,contentType:'application/json',headers,body:JSON.stringify({detail:'ISOLATED_AUTH_REQUIRED'})});
+        assert.equal(authorization,'Bearer '+foreignCredential,'Foreign session must be proved by the issued local fixture credential');
+        foreignSessionReads++;
+        return route.fulfill({status:200,contentType:'application/json',headers,body:JSON.stringify({global_id:foreignOwner,provider:'guest',roles:[]})});
+      }
       // This is the real read transport against a local response fixture,
       // even sync/me is a read contract despite using POST. No authentication
       // grant is supplied, all commands and other network writes are denied.
@@ -1263,7 +1283,6 @@ try {
         exchange_preview:{...saved.snapshot.exchange_preview,available_kwh:"14.00000000",max_exchangeable_kwh:"14.00000000"},
         meta:{...saved.snapshot.meta,server_now_iso:freshStamp,gen_per_sec_effective:"0.00002076"},
       };
-      const routeName=url.pathname;
       let body=null;
       if(method==="POST"&&routeName==="/api/sync/me")body=fresh;
       if(method==="GET"&&routeName==="/api/exchange/preview")body=fresh.exchange_preview;
@@ -1273,13 +1292,13 @@ try {
           {...saved.active.items[0],id:"734",public_id:"PNL-00990734",generated_kwh:"3.00000000"}],
       };
       if(method==="GET"&&routeName==="/api/panels/archive")body=saved.archive;
-      if(body!==null) {
+      if(body!==null&&!foreignPhase) {
         apiReads.push(method+" "+routeName);
         return route.fulfill({status:200,contentType:"application/json",headers,body:JSON.stringify(body)});
       }
       // Guest lease/login attempts are transport bootstrap, not finance;
       // explicitly refuse them instead of letting the test reach a server.
-      if(method!=="GET"&&!["/api/staging/guest","/api/auth/telegram/session"].includes(routeName))
+      if(method!=="GET"&&!["/api/staging/guest","/api/auth/telegram/session","/api/sync/me"].includes(routeName))
         unexpectedWrites.push(method+" "+routeName);
       return route.fulfill({status:503,contentType:"application/json",headers,body:JSON.stringify({detail:"ISOLATED_READ_FIXTURE_ONLY"})});
     };
@@ -1345,34 +1364,51 @@ try {
       assert.deepEqual(unexpectedWrites,[],"Reconnection cannot replay any money command");
       console.log("PWA_ENERGY_PANEL_RECONNECT_NEW_READ_PASS",JSON.stringify({reads:[...new Set(apiReads)],unexpectedWrites}));
 
-      // A different verified display-owner marker cannot inherit A's values.
-      // Do not grant a server credential or create a B snapshot in this test.
-      await page.evaluate(id=>sessionStorage.setItem("efhc:resolved-display-owner",
-        JSON.stringify({global_id:id,principal:"browser"})),foreignOwner);
-      await context.setOffline(true);
+      // Let the real AuthSessionProvider accept a synthetic, server-shaped
+      // foreign Global ID; explicitly refuse B's financial/display reads.
+      // Waiting on only a manually changed marker cannot prove authority.
+      foreignPhase=true;
       await page.goto(base,{waitUntil:"domcontentloaded",timeout:30000});
-      await page.waitForFunction(({cacheKey,foreignOwner})=>
-        JSON.parse(sessionStorage.getItem(cacheKey)||"null")?.owner===foreignOwner,
-        {cacheKey:ownerCacheKey,foreignOwner},{timeout:18000});
-      await page.locator(".efhc-energy-stage_value").waitFor({state:"visible",timeout:12000});
-      await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
-      const unknown=await page.evaluate(()=>({
-        total:document.querySelector(".efhc-energy-stage_value")?.textContent?.trim()??null,
-        count:document.querySelector('[data-energy-chip="active-panels"] strong')?.textContent?.trim()??null,
-        rate:document.querySelector('[data-energy-chip="generation-rate"] strong')?.textContent?.trim()??null,
-      }));
-      assert.notEqual(unknown.rate,"0.00002076");assert.notEqual(unknown.count,"3");
+      const waitForeignAuthority=()=>page.waitForFunction(({cacheKey,authKey,foreignOwner,foreignCredential})=>{
+        const marker=JSON.parse(sessionStorage.getItem("efhc:resolved-display-owner")||"null");
+        const cache=JSON.parse(sessionStorage.getItem(cacheKey)||"null");
+        const auth=JSON.parse(sessionStorage.getItem(authKey)||"null");
+        return marker?.global_id===foreignOwner&&marker.principal==="browser"&&!marker.pending&&
+          auth?.access_token===foreignCredential&&cache?.owner===foreignOwner&&
+          cache.entries.every(entry=>entry.key[1]===foreignOwner);
+      },{cacheKey:ownerCacheKey,authKey:authSessionKey,foreignOwner,foreignCredential},{timeout:18000});
+      const unknownAfterAuthority=async phase=>{
+        await waitForeignAuthority();
+        await page.locator(".efhc-energy-stage_value").waitFor({state:"visible",timeout:12000});
+        await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+        const unknown=await page.evaluate(({cacheKey})=>({
+          owner:JSON.parse(sessionStorage.getItem("efhc:resolved-display-owner")||"null")?.global_id,
+          cachedOwner:JSON.parse(sessionStorage.getItem(cacheKey)||"null")?.owner,
+          total:document.querySelector(".efhc-energy-stage_value")?.textContent?.trim()??null,
+          count:document.querySelector('[data-energy-chip="active-panels"] strong')?.textContent?.trim()??null,
+          rate:document.querySelector('[data-energy-chip="generation-rate"] strong')?.textContent?.trim()??null,
+        }),{cacheKey:ownerCacheKey});
+        console.log("PWA_FOREIGN_OWNER_VERIFIED_DISPLAY",JSON.stringify({phase,unknown,foreignSessionReads}));
+        assert.equal(unknown.owner,foreignOwner);assert.equal(unknown.cachedOwner,foreignOwner);
+        assert.notEqual(unknown.rate,"0.00002076");assert.notEqual(unknown.count,"3");
+        assert.ok(!(Number(unknown.total)>=19),"Foreign owner must not inherit the prior lifetime generation");
+        return unknown;
+      };
+      assert.ok(await waitForeignAuthority(),"Foreign fixture auth and owner resolution must complete");
+      assert.ok(foreignSessionReads>0,"The actual auth/session authority must be queried");
+      await unknownAfterAuthority("online owner transition");
+      await context.setOffline(true);
+      await page.reload({waitUntil:"domcontentloaded",timeout:30000});
+      const unknown=await unknownAfterAuthority("offline reload");
       await page.goto(base+"panels/portfolio/",{waitUntil:"domcontentloaded",timeout:30000});
       await page.locator("#panelsPortfolioPage").waitFor({state:"visible",timeout:12000});
-      await page.waitForFunction(({cacheKey,foreignOwner})=>
-        JSON.parse(sessionStorage.getItem(cacheKey)||"null")?.owner===foreignOwner,
-        {cacheKey:ownerCacheKey,foreignOwner},{timeout:12000});
+      await waitForeignAuthority();
       await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
       assert.equal(await page.locator('[data-panel-identity^="PNL-0099073"]').count(),0,"Foreign owner cannot inherit panel rows");
-      console.log("PWA_FOREIGN_OWNER_CACHE_ISOLATED_PASS",JSON.stringify({unknownDisplay:unknown}));
+      assert.deepEqual(unexpectedWrites,[],"Foreign owner restoration must not issue money commands");
+      console.log("PWA_FOREIGN_OWNER_CACHE_ISOLATED_PASS",JSON.stringify({unknownDisplay:unknown,foreignSessionReads}));
     } finally {
-      if(fixtureInstalled)await page.unroute(apiPattern,routeReadFixture);
-      await context.setOffline(false);
+      await context.setOffline(true);
       await page.evaluate(({saved,cacheKey}) => {
         for(const [key,value] of Object.entries(saved.previous)) {
           if(value===null)sessionStorage.removeItem(key);
@@ -1380,7 +1416,13 @@ try {
         }
         if(saved.oldDurable===null)localStorage.removeItem(saved.durableKey);
         else localStorage.setItem(saved.durableKey,saved.oldDurable);
+        if(saved.oldForeignDurable===null)localStorage.removeItem(saved.foreignDurableKey);
+        else localStorage.setItem(saved.foreignDurableKey,saved.oldForeignDurable);
+        if(saved.oldGuestResume===null)localStorage.removeItem('efhc.demo.guest.resume');
+        else localStorage.setItem('efhc.demo.guest.resume',saved.oldGuestResume);
       },{saved,cacheKey:ownerCacheKey}).catch(()=>undefined);
+      if(fixtureInstalled)await page.unroute(apiPattern,routeReadFixture);
+      await context.setOffline(false);
       await page.reload({waitUntil:"domcontentloaded",timeout:30000});
     }
   });
