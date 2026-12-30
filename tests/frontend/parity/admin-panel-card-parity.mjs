@@ -154,11 +154,13 @@ export async function verifyAdminPanelCardParity({browser, base, settingsKey, ow
     if(legacy.replace(/-v\d+/g,"")===semantic&&/^(?:efhc-admin-|admin-home-bank-charts)/.test(semantic))identityPairs.set(semantic,legacy);
   }
   assert.equal(identityPairs.size,35);
+  const markerNames=["data-admin-search-geometry","data-admin-panels-log-export","data-admin-reports-global-id-scope"];
   const verifyIdentityMaterial=async page=>{
-    const result=await page.evaluate(pairs=>{
+    const result=await page.evaluate(({pairs,markerNames})=>{
       const aliases=new Map(pairs);
       const targets=[...document.querySelectorAll("[class]")].filter(node=>[...node.classList].some(name=>aliases.has(name)));
-      const related=[...new Set(targets.flatMap(node=>[node,...node.querySelectorAll("*")]))];
+      const markers=markerNames.flatMap(name=>[...document.querySelectorAll("["+name+"]")].map(node=>[node,name,node.getAttribute(name)]));
+      const related=[...new Set([...targets,...markers.map(([node])=>node)].flatMap(node=>[node,...node.querySelectorAll("*")]))];
       const props=["display","position","gridTemplateColumns","flexDirection","gap","padding","margin","fontSize","fontWeight","color","backgroundColor","backgroundImage","borderTopWidth","borderTopColor","borderRadius","boxShadow"];
       const read=()=>related.map(node=>{
         const style=getComputedStyle(node),rect=node.getBoundingClientRect();
@@ -166,16 +168,24 @@ export async function verifyAdminPanelCardParity({browser, base, settingsKey, ow
       });
       const snapshots=targets.map(node=>[node,node.getAttribute("class")]);
       const before=read();
+      const difference=after=>before.findIndex((row,index)=>row.some((value,column)=>value!==after[index]?.[column]));
+      let aliasDifference,markerDifference;
       try{
         for(const node of targets)for(const name of [...node.classList])if(aliases.has(name)){
           node.classList.remove(name);node.classList.add(aliases.get(name));
         }
-        const after=read();
-        return {count:targets.length,difference:before.findIndex((row,index)=>row.some((value,column)=>value!==after[index]?.[column]))};
+        aliasDifference=difference(read());
       }finally{for(const [node,original] of snapshots)node.setAttribute("class",original);}
-    },[...identityPairs]);
+      try{
+        for(const [node,name] of markers)node.setAttribute(name,"efhc-neutral-marker-probe");
+        markerDifference=difference(read());
+      }finally{for(const [node,name,original] of markers)node.setAttribute(name,original);}
+      return {count:targets.length,markerCount:markers.length,aliasDifference,markerDifference};
+    },{pairs:[...identityPairs],markerNames});
     assert.ok(result.count>0,"semantic Admin DOM is absent");
-    assert.equal(result.difference,-1,"legacy-only identity changed computed material or geometry");
+    assert.ok(result.markerCount>0,"semantic Admin marker DOM is absent");
+    assert.equal(result.aliasDifference,-1,"legacy-only identity changed computed material or geometry");
+    assert.equal(result.markerDifference,-1,"neutral marker changed computed material or geometry");
   };
   let identityVerified=0;
   let verified=0;
@@ -335,6 +345,7 @@ export async function verifyAdminPanelCardParity({browser, base, settingsKey, ow
     console.log("ADMIN_RETENTION_READONLY_PREVIEW_PASS widths=320,390,1280 no_write=true");
     assert.equal(identityVerified,23);
     console.log("ADMIN_SEMANTIC_IDENTITY_MATERIAL_PASS cases=23 themes=10 no_write=true");
+    console.log("ADMIN_SEMANTIC_MARKER_MATERIAL_PASS cases=23 themes=10 no_write=true");
   } finally { await reports.close(); }
 
 }

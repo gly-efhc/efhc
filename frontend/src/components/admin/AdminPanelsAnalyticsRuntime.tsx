@@ -127,7 +127,7 @@ export function AdminPanelsAnalyticsRuntime() {
   return (
     <section
       className="space-y-4"
-      data-admin-panels-analytics="v174.32"
+      data-admin-panels-analytics="panel-analytics-overview"
       data-admin-panels-analytics-source="admin-reports-panels"
       data-admin-panels-analytics-synthetic={"false"}
     >

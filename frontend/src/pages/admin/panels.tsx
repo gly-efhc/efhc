@@ -306,7 +306,7 @@ export default function AdminPanelsPage() {
           className="grid grid-cols-2 gap-2 min-w-0" data-admin-panels-flat-form
           data-eam-family="EAM-ADMIN-021"
           data-admin-selected-global-id={selectedGlobalId || "none"}
-          data-admin-search-geometry="v425-v430"
+          data-admin-search-geometry="global-id-compact-search"
           data-admin-panels-global-search-scope="v442"
           onSubmit={(event) => void searchPanels(event)}
           style={{ gridTemplateColumns: "repeat(2,minmax(0,1fr))", gap: ".45rem" }}
@@ -354,7 +354,7 @@ export default function AdminPanelsPage() {
       <AdminSectionCard
         title="Логи Панелей"
       >
-        <div className="efhc-admin-export-controls efhc-admin-export-controls-v445 efhc-admin-panels-export efhc-admin-panels-export-v442" data-admin-panels-log-export="json-csv-txt-xlsx-v445" data-admin-panels-export-transport="server-log-export">
+        <div className="efhc-admin-export-controls efhc-admin-export-controls-v445 efhc-admin-panels-export efhc-admin-panels-export-v442" data-admin-panels-log-export="json-csv-txt-xlsx" data-admin-panels-export-transport="server-log-export">
           <AdminThemedSelect className="efhc-admin-export-rows efhc-admin-export-rows-v445" value={exportRows} onChange={(event) => setExportRows(event.target.value as AdminLogExportRows)} disabled={Boolean(exporting)} aria-label="Строк экспорта">
             <option value="100">100</option>
             <option value="1000">1 000</option>

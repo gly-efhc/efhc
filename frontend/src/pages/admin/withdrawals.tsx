@@ -949,7 +949,7 @@ function AdminWithdrawalsContent({ investigation }: { investigation?: Withdrawal
         <div
           className="grid grid-cols-2 items-end"
           data-admin-selected-global-id={selectedGlobalId || "none"}
-          data-admin-search-geometry="v425-v431"
+          data-admin-search-geometry="global-id-history-search"
           data-admin-withdraw-global-search-scope="v439"
           style={{ gridTemplateColumns: "repeat(2,minmax(0,1fr))", gap: ".45rem" }}
         >
@@ -997,7 +997,7 @@ function AdminWithdrawalsContent({ investigation }: { investigation?: Withdrawal
         </div>
         <div
           className="efhc-admin-withdrawals-export efhc-admin-withdrawals-export-v439"
-          data-admin-withdrawals-log-export="json-csv-txt-xlsx-v439"
+          data-admin-withdrawals-log-export="json-csv-txt-xlsx"
         >
           {(["json", "csv", "txt", "xlsx"] as WithdrawalExportFormat[]).map((format) => (
             <Button
@@ -1082,7 +1082,7 @@ function AdminWithdrawalsContent({ investigation }: { investigation?: Withdrawal
         title={selected ? `Заявка #${selected.id}` : "Заявка на выплату"}
       >
         {selected ? (
-          <div className={`grid gap-3 ${styles.decision}`} data-withdraw-decision-modal="v186">
+          <div className={`grid gap-3 ${styles.decision}`} data-withdraw-decision-modal="withdraw-decision">
             {([
               ["Global ID", adminGlobalIdValue(selected.global_id)],
               ["Сумма к оплате", `${formatD8ToHuman(selected.amount_efhc)} EFHCm`],
@@ -1103,7 +1103,7 @@ function AdminWithdrawalsContent({ investigation }: { investigation?: Withdrawal
             {String(selected.status).toUpperCase() === "PENDING" && (selected.payout_pending_confirmation || serverReservedIds[String(selected.id)]) ? <p role="status">Ожидает подтверждения</p> : null}
             {error ? <p role="alert" data-admin-feedback="error">{error}</p> : null}
             {walletRouteNotice ? <p role="status" data-admin-feedback="notice">{walletRouteNotice}</p> : null}
-            <div className="grid gap-2" data-withdraw-primary-actions="v403">
+            <div className="grid gap-2" data-withdraw-primary-actions="primary-actions">
               <Button
                 onClick={() => void payWithWallet(selected)}
                 disabled={String(selected.status).toUpperCase() !== "PENDING" || loading || payingId !== null || Boolean(pendingWalletPayout.current) || selected.payout_pending_confirmation || Boolean(serverReservedIds[String(selected.id)])}
