@@ -190,6 +190,9 @@
     "/admin/reports/panels": [
       "GET"
     ],
+    "/admin/reports/retention-preview": [
+      "GET"
+    ],
     "/admin/reports/users": [
       "GET"
     ],

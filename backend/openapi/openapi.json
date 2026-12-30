@@ -1017,7 +1017,7 @@
         },
         "x-efhc-ssot-handler": "reports_bank",
         "x-efhc-ssot-file": "backend/app/routes/admin_reports_routes.py",
-        "x-efhc-ssot-line": "61",
+        "x-efhc-ssot-line": "65",
         "x-efhc-generated-from": "backend route source static scan",
         "x-efhc-admin-route": true
       }
@@ -1036,7 +1036,7 @@
         },
         "x-efhc-ssot-handler": "reports_deposits",
         "x-efhc-ssot-file": "backend/app/routes/admin_reports_routes.py",
-        "x-efhc-ssot-line": "118",
+        "x-efhc-ssot-line": "122",
         "x-efhc-generated-from": "backend route source static scan",
         "x-efhc-admin-route": true
       }
@@ -1079,7 +1079,7 @@
         ],
         "x-efhc-ssot-handler": "reports_economy",
         "x-efhc-ssot-file": "backend/app/routes/admin_reports_routes.py",
-        "x-efhc-ssot-line": "135",
+        "x-efhc-ssot-line": "139",
         "x-efhc-generated-from": "backend route source static scan",
         "x-efhc-admin-route": true
       }
@@ -1124,7 +1124,7 @@
         ],
         "x-efhc-ssot-handler": "reports_economy_monthly",
         "x-efhc-ssot-file": "backend/app/routes/admin_reports_routes.py",
-        "x-efhc-ssot-line": "149",
+        "x-efhc-ssot-line": "153",
         "x-efhc-generated-from": "backend route source static scan",
         "x-efhc-admin-route": true
       }
@@ -1162,7 +1162,33 @@
         },
         "x-efhc-ssot-handler": "reports_panels",
         "x-efhc-ssot-file": "backend/app/routes/admin_reports_routes.py",
-        "x-efhc-ssot-line": "78",
+        "x-efhc-ssot-line": "82",
+        "x-efhc-generated-from": "backend route source static scan",
+        "x-efhc-admin-route": true
+      }
+    },
+    "/admin/reports/retention-preview": {
+      "get": {
+        "tags": [
+          "admin-reports"
+        ],
+        "summary": "Reports retention preview",
+        "operationId": "reports_retention_preview",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminRetentionPreviewOut"
+                }
+              }
+            }
+          }
+        },
+        "x-efhc-ssot-handler": "reports_retention_preview",
+        "x-efhc-ssot-file": "backend/app/routes/admin_reports_routes.py",
+        "x-efhc-ssot-line": "173",
         "x-efhc-generated-from": "backend route source static scan",
         "x-efhc-admin-route": true
       }
@@ -1181,7 +1207,7 @@
         },
         "x-efhc-ssot-handler": "reports_users",
         "x-efhc-ssot-file": "backend/app/routes/admin_reports_routes.py",
-        "x-efhc-ssot-line": "44",
+        "x-efhc-ssot-line": "48",
         "x-efhc-generated-from": "backend route source static scan",
         "x-efhc-admin-route": true
       }
@@ -1200,7 +1226,7 @@
         },
         "x-efhc-ssot-handler": "reports_withdrawals",
         "x-efhc-ssot-file": "backend/app/routes/admin_reports_routes.py",
-        "x-efhc-ssot-line": "95",
+        "x-efhc-ssot-line": "99",
         "x-efhc-generated-from": "backend route source static scan",
         "x-efhc-admin-route": true
       }
@@ -16119,6 +16145,176 @@
           "next_before"
         ],
         "title": "AdminEconomyMonthlyOut",
+        "type": "object"
+      },
+      "RetentionHistoryTableOut": {
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "heap_bytes": {
+            "anyOf": [
+              {
+                "pattern": "^(0|[1-9][0-9]{0,18})$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Heap Bytes"
+          },
+          "table_bytes": {
+            "anyOf": [
+              {
+                "pattern": "^(0|[1-9][0-9]{0,18})$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Table Bytes"
+          },
+          "indexes_bytes": {
+            "anyOf": [
+              {
+                "pattern": "^(0|[1-9][0-9]{0,18})$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Indexes Bytes"
+          },
+          "toast_bytes": {
+            "anyOf": [
+              {
+                "pattern": "^(0|[1-9][0-9]{0,18})$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Toast Bytes"
+          },
+          "total_bytes": {
+            "anyOf": [
+              {
+                "pattern": "^(0|[1-9][0-9]{0,18})$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Bytes"
+          },
+          "age_candidate_count": {
+            "anyOf": [
+              {
+                "pattern": "^(0|[1-9][0-9]{0,18})$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Age Candidate Count"
+          },
+          "age_count_state": {
+            "enum": [
+              "exact",
+              "bounded",
+              "unavailable"
+            ],
+            "title": "Age Count State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "heap_bytes",
+          "table_bytes",
+          "indexes_bytes",
+          "toast_bytes",
+          "total_bytes",
+          "age_candidate_count",
+          "age_count_state"
+        ],
+        "title": "RetentionHistoryTableOut",
+        "type": "object"
+      },
+      "AdminRetentionPreviewOut": {
+        "properties": {
+          "observed_at": {
+            "format": "date-time",
+            "title": "Observed At",
+            "type": "string"
+          },
+          "cutoff_at": {
+            "format": "date-time",
+            "title": "Cutoff At",
+            "type": "string"
+          },
+          "minimum_age_days": {
+            "const": 370,
+            "title": "Minimum Age Days",
+            "type": "integer"
+          },
+          "age_count_limit": {
+            "maximum": 100000,
+            "minimum": 1,
+            "title": "Age Count Limit",
+            "type": "integer"
+          },
+          "cleanup_available": {
+            "const": false,
+            "title": "Cleanup Available",
+            "type": "boolean"
+          },
+          "safe_eligible_count": {
+            "const": "0",
+            "title": "Safe Eligible Count",
+            "type": "string"
+          },
+          "safe_eligible_bytes": {
+            "const": "0",
+            "title": "Safe Eligible Bytes",
+            "type": "string"
+          },
+          "reason": {
+            "const": "archival_contract_required",
+            "title": "Reason",
+            "type": "string"
+          },
+          "storage": {
+            "$ref": "#/components/schemas/AdminStorageStatusOut"
+          },
+          "tables": {
+            "items": {
+              "$ref": "#/components/schemas/RetentionHistoryTableOut"
+            },
+            "title": "Tables",
+            "type": "array"
+          }
+        },
+        "required": [
+          "observed_at",
+          "cutoff_at",
+          "minimum_age_days",
+          "age_count_limit",
+          "cleanup_available",
+          "safe_eligible_count",
+          "safe_eligible_bytes",
+          "reason",
+          "storage",
+          "tables"
+        ],
+        "title": "AdminRetentionPreviewOut",
         "type": "object"
       }
     },

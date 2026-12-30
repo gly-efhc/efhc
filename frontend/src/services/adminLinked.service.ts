@@ -7,8 +7,9 @@ import {
   type ApiRequestOptions,
   type HttpMethod,
 } from "../lib/api";
-import { ADMIN_REPORTS_ECONOMY_PATH, ADMIN_REPORTS_ECONOMY_MONTHLY_PATH, ADMIN_STORAGE_STATUS_PATH } from "../lib/api/generated/adminSeams";
+import { ADMIN_REPORTS_ECONOMY_PATH, ADMIN_REPORTS_ECONOMY_MONTHLY_PATH, ADMIN_STORAGE_STATUS_PATH, ADMIN_RETENTION_PREVIEW_PATH } from "../lib/api/generated/adminSeams";
 import { parseAdminStorageStatus } from "../lib/adminStorageStatus";
+import { parseAdminRetentionPreview } from "../lib/adminRetentionPreview";
 import {
   parseAdminEconomyResponse,
   parseAdminEconomyMonthlyResponse,
@@ -51,6 +52,7 @@ function parseAdminLinkedResponse(
   if (method === "GET" && clean === ADMIN_REPORTS_ECONOMY_PATH) return parseAdminEconomyResponse(value);
   if (method === "GET" && clean === ADMIN_REPORTS_ECONOMY_MONTHLY_PATH) return parseAdminEconomyMonthlyResponse(value);
   if (method === "GET" && clean === ADMIN_STORAGE_STATUS_PATH) return parseAdminStorageStatus(value);
+  if (method === "GET" && clean === ADMIN_RETENTION_PREVIEW_PATH) return parseAdminRetentionPreview(value);
 
   if (method === "GET" && clean === "/admin/bank/balance") {
     return parseAdminBankBalanceResponse(value);

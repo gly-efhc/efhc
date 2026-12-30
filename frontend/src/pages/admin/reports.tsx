@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { AdminPage } from "../../components/admin/AdminPage";
+import { AdminRetentionPreviewPanel } from "../../components/admin/AdminRetentionPreviewPanel";
 import { AdminStatCard } from "../../components/admin/AdminStatCard";
 import { AdminLogsEventsDashboardRuntime } from "../../components/admin/AdminLogsEventsDashboardRuntime";
 import { Button } from "../../components/ui/Button";
@@ -150,6 +151,7 @@ export default function AdminReportsPage() {
           exportScopeConfirmed={Boolean(selectedGlobalId && globalIdInput.trim() === String(selectedGlobalId))}
         />
       </section>
+      <AdminRetentionPreviewPanel />
 
     </AdminPage>
   );

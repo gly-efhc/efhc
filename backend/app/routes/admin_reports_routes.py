@@ -27,12 +27,16 @@ from app.schemas.admin.admin_economy_report_schemas import (
     AdminEconomyReportOut,
     EconomyPeriod,
 )
+from app.schemas.admin.admin_retention_preview_schemas import (
+    AdminRetentionPreviewOut,
+)
 from app.services.admin import admin_domain_report_service as service
 from app.services.admin import admin_economy_monthly_read_service
 from app.services.admin import (
     admin_economy_report_service as economy_service,
 )
-from fastapi import APIRouter, Depends, HTTPException, Query
+from app.services.admin import admin_retention_preview_service
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
 router = APIRouter(
@@ -164,3 +168,17 @@ async def reports_economy_monthly(
     return await admin_economy_monthly_read_service.read_months(
         db, before=before
     )
+
+
+@router.get(
+    "/retention-preview",
+    response_model=AdminRetentionPreviewOut,
+    summary="Read-only emergency financial history inventory",
+)
+async def reports_retention_preview(
+    response: Response,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    _auth: Annotated[AuthContext, Depends(require_admin)],
+) -> AdminRetentionPreviewOut:
+    response.headers["Cache-Control"] = "private, no-store"
+    return await admin_retention_preview_service.read_preview(db)

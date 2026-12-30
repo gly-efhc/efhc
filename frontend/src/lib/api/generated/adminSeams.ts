@@ -131,6 +131,8 @@ export const ADMIN_REPORTS_OVERVIEW_PATH =
   "/admin/reports/overview" as const;
 export const ADMIN_REPORTS_PANELS_PATH =
   "/admin/reports/panels" as const;
+export const ADMIN_RETENTION_PREVIEW_PATH =
+  "/admin/reports/retention-preview" as const;
 export const ADMIN_REPORTS_USERS_PATH =
   "/admin/reports/users" as const;
 export const ADMIN_REPORTS_WITHDRAWALS_PATH =
@@ -625,4 +627,28 @@ export type AdminStorageStatusResponse = {
   database_bytes: string | null;
   render_application: AdminStorageVolume | null;
   postgresql_storage: AdminStorageVolume | null;
+};
+
+export type RetentionHistoryTable = {
+  name: "efhc_transfers_log" | "payment_intents" | "shop_orders" |
+    "withdraw_requests" | "withdraw_outcome_events" | "ton_inbox_logs";
+  heap_bytes: string | null;
+  table_bytes: string | null;
+  indexes_bytes: string | null;
+  toast_bytes: string | null;
+  total_bytes: string | null;
+  age_candidate_count: string | null;
+  age_count_state: "exact" | "bounded" | "unavailable";
+};
+export type AdminRetentionPreviewResponse = {
+  observed_at: string;
+  cutoff_at: string;
+  minimum_age_days: 370;
+  age_count_limit: number;
+  cleanup_available: false;
+  safe_eligible_count: "0";
+  safe_eligible_bytes: "0";
+  reason: "archival_contract_required";
+  storage: AdminStorageStatusResponse;
+  tables: RetentionHistoryTable[];
 };
