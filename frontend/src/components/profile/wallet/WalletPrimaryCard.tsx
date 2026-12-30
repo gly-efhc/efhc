@@ -11,6 +11,7 @@ type Props = {
   wallet: WalletListItemModel | null;
   sessionOwned: boolean;
   walletRegistry?: readonly WalletView[];
+  onSelectSession?: () => void;
   onRemove?: (id: DbId) => void;
   hapticsEnabled?: boolean;
 };
@@ -35,6 +36,7 @@ export function WalletPrimaryCard(props: Props) {
         >
           {t("wallet.primary_badge")}
         </WalletCardAction>
+        {props.onSelectSession ? <WalletCardAction sizeLabel={t("wallet.primary_badge")} onClick={props.onSelectSession}>{t("portal.browser_shop.change_wallet")}</WalletCardAction> : null}
         {props.onRemove ? (
           <WalletCardAction
             sizeLabel={t("wallet.primary_badge")}
