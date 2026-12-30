@@ -8,9 +8,12 @@ import { useT } from "../hooks/useT";
 import { useProfileWallets } from "../queries/useProfile";
 import {
   useWalletProvider,
+  WalletAdapterUnavailableError,
+  WalletUserRejectedError,
   type WalletTransactionPhase,
   type WalletConnectionPhase,
 } from "../lib/wallet-provider";
+import { TonConnectNotDispatchedError } from "../lib/tonconnect";
 import { recordTonConnectReceipt } from "../lib/wallet-provider/tonConnectReceipt";
 import { sameTonAddress } from "../lib/wallet-provider/primaryWalletRouting";
 import { notifyDirectDepositSubmitted } from "../services/directDeposit.service";
@@ -103,7 +106,6 @@ export function DepositModal(props: {
     restoreSettled,
     modalOpened,
     sendTransaction,
-    isUserRejected,
   } = useWalletProvider();
   const walletsMe = useProfileWallets(props.open);
   const [amount, setAmount] = useState("100.00000000");
@@ -322,23 +324,20 @@ export function DepositModal(props: {
     }).catch((caught: unknown) => {
       if (String(latestOwner.current || "") !== ready.ownerGlobalId) return;
       setPreparedDeposit(null);
-      if (isUserRejected(caught)) {
-        // Confirmed cancellation: silently re-prepare, require a new click.
+      if (caught instanceof WalletUserRejectedError
+          && caught.adapterId === "tonconnect" && caught.explicitRpcRejection) {
+        // Exact SDK cancellation: re-prepare, require a new click.
         setPreparationFailures(0);
         setTransactionPhase("idle");
         return;
       }
       const diagnostic = directDepositFailureCode(caught) || "TONCONNECT_OUTCOME_UNKNOWN";
       console.warn("EFHC_DIRECT_DEPOSIT_SEND", diagnostic);
-      // Explicit non-submission errors can recover the unsigned request.
-      if (diagnostic === "WALLET_INSUFFICIENT_FUNDS"
-        || diagnostic === "EFHC_JETTON_INSUFFICIENT_FUNDS"
-        || diagnostic === "GRAM_INSUFFICIENT_FUNDS"
-        || diagnostic === "TONCONNECT_BAD_REQUEST"
-        || diagnostic === "TONCONNECT_SESSION_UNAVAILABLE"
-        || diagnostic === "TONCONNECT_METHOD_UNSUPPORTED"
-        || diagnostic === "TON_MAINNET_WALLET_REQUIRED"
-        || diagnostic === "TON_MAINNET_TRANSACTION_REQUIRED") {
+      // Only errors proven to precede SDK invocation may re-arm.
+      // Generic message/code classification is diagnostic, not proof.
+      if (caught instanceof TonConnectNotDispatchedError
+          || (caught instanceof WalletAdapterUnavailableError
+              && caught.adapterId === "tonconnect")) {
         setPreparationFailures(0);
         setTransactionPhase("idle");
         return;
@@ -350,7 +349,7 @@ export function DepositModal(props: {
     }).finally(() => {
       sendInProgress.current = false;
     });
-  }, [amount, creditAmount, globalId, isUserRejected, verifiedSessionReady, sendTransaction, walletAddress]);
+  }, [amount, creditAmount, globalId, verifiedSessionReady, sendTransaction, walletAddress]);
 
   async function sendDirectEfhcDeposit() {
     if (!transferActionEnabled || sendInProgress.current || walletRequestInProgress.current) return;
