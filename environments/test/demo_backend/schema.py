@@ -16,7 +16,7 @@ REQUIRED_TABLES = {
         "ad_provider_claims", "ad_provider_configs", "ad_provider_daily_metrics",
         "ad_provider_reports",
         "ad_sessions", "ads", "alembic_version", "app_settings", "auth_challenges",
-        "auth_sessions", "bank_balance", "bank_metrics_snapshot", "efhc_transfers_log",
+        "auth_sessions", "bank_balance", "bank_metrics_snapshot", "economy_monthly_snapshot", "efhc_transfers_log",
         "hub_links", "outcome_fallback_promos", "panels", "payment_intents",
         "processed_external_events", "referral_bonus_ledger", "referral_codes",
         "referral_links", "scheduler_task_log", "shop_items", "shop_orders",
