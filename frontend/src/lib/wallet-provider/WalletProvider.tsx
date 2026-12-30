@@ -18,7 +18,7 @@ import {
 
 import type { TonConnectUI } from "@tonconnect/ui";
 import { NativeWalletBootstrapContext, useNativeWalletBootstrap, type NativeWalletBoot, type WalletBootRequest, type VerifiedShopWalletScope, type RetainedWalletSelection, type RetainedWalletSelectionResult } from "./nativeWalletBootstrapContext";
-import { readNativeWalletLaunch, createNativeWalletRegistry, canonicalNativeWalletAddress, requestNativeSelectWallet } from "./nativeWalletSessionLaunch";
+import { readNativeWalletLaunch, createNativeWalletRegistry, canonicalNativeWalletAddress, requestNativeSelectWallet, requestNativeAddWallet, writeNativeWalletLaunch } from "./nativeWalletSessionLaunch";
 import { observedLegacyWallet } from "./walletSessionAdoption";
 import { validShopWalletScope, shopVerifiedAddresses, buildShopWalletBoot } from "./shopWalletSessionScope";
 import { GENESIS_WALLET_CHAIN, requireGenesisWalletNetwork } from "../ton/testnet-guard";
@@ -300,17 +300,66 @@ export function WalletProvider(props: WalletProviderProps) {
     try {
       return await requestNativeSelectWallet({
         scope, currentScope, bindings: shopVerifiedAddresses(live),
-        local: window.localStorage, session: window.sessionStorage, address,
+        local: window.localStorage, session: window.sessionStorage, address, shopRevision: live.revision,
       }) && currentScope() ? "switch_reload_required" : "unavailable";
     } catch { return "unavailable"; }
   }, [currentShopObservation, recordShopObservation]);
+  const requestShopWalletAddition = useCallback(async (
+    selection: Omit<RetainedWalletSelection, "address">,
+  ): Promise<"reload_required" | "unavailable"> => {
+    const live = shopScope.current;
+    const state = publicState.current;
+    const actual = currentShopObservation();
+    if (!state.shopEnabled || state.dispatches > 0 || !actual
+      || !state.tonRuntime?.restoreSettled || !validShopWalletScope(live)
+      || live.owner !== selection.owner || !selection.stillCurrent()
+      || !shopVerifiedAddresses(live).has(actual.address)) return "unavailable";
+    const scope = { globalId: live.owner, revision: live.revision };
+    const currentScope = () => {
+      const now = shopScope.current;
+      const latest = currentShopObservation();
+      return validShopWalletScope(now) && now.owner === scope.globalId
+        && now.revision === scope.revision && selection.stillCurrent()
+        && latest?.address === actual.address && latest.slotId === actual.slotId
+        && shopVerifiedAddresses(now).has(actual.address) ? scope : null;
+    };
+    try {
+      return await requestNativeAddWallet({
+        scope, currentScope, bindings: shopVerifiedAddresses(live),
+        currentWallet: actual, shopRevision: live.revision,
+        local: window.localStorage, session: window.sessionStorage,
+      }) && currentScope() ? "reload_required" : "unavailable";
+    } catch { return "unavailable"; }
+  }, [currentShopObservation]);
+  const consumeShopWalletAddition = useCallback((
+    selection: Omit<RetainedWalletSelection, "address">,
+  ): boolean => {
+    const live = shopScope.current;
+    const state = publicState.current;
+    const selected = state.boot;
+    if (!state.shopEnabled || state.dispatches > 0 || !validShopWalletScope(live)
+      || live.owner !== selection.owner || !selection.stillCurrent()
+      || selected?.kind !== "shop" || !selected.connector || !selected.stillCurrent()
+      || !state.tonRuntime?.restoreSettled || selected.connector.connected
+      || state.tonRuntime.tonWallet) return false;
+    try {
+      const marker = readNativeWalletLaunch(window.sessionStorage);
+      if (!marker || marker.mode !== "add" || marker.address !== null
+        || marker.owner !== live.owner || marker.shopRevision !== live.revision
+        || marker.slotId !== selected.launch.slotId) return false;
+      writeNativeWalletLaunch(window.sessionStorage, { ...marker, mode: "pending" });
+      return true;
+    } catch { return false; }
+  }, []);
   const context = useMemo(() => ({
     request, ready: boot ?? null, resolve,
     nativeEnabled: Boolean(props.nativeScopedWalletEnabled),
     shopEnabled: Boolean(props.shopScopedWalletEnabled),
+    shopRevision: shopScope.current?.revision ?? null,
     onScopedDispatch, authorizeShopWalletScope, selectRetainedWalletSession,
+    requestShopWalletAddition, consumeShopWalletAddition,
   }), [request, boot, resolve, props.nativeScopedWalletEnabled, props.shopScopedWalletEnabled,
-    onScopedDispatch, authorizeShopWalletScope, selectRetainedWalletSession]);
+    onScopedDispatch, authorizeShopWalletScope, selectRetainedWalletSession, requestShopWalletAddition, consumeShopWalletAddition, shopScopeRevision]);
   // The application subtree is always mounted. Only the official browser
   // UI sibling waits for hydration and a resolved, verified owner selection.
   const hydrated = clientHydrated && request !== undefined && (request === null || boot !== undefined);
@@ -547,11 +596,12 @@ function WalletProviderRuntime(
       const selected = readNativeWalletLaunch(window.sessionStorage);
       if (!selected || selected.mode !== "active"
         || selected.owner !== scoped.launch.owner || selected.slotId !== scoped.launch.slotId
-        || selected.address !== tonConnectUI?.connector.account?.address) {
+        || selected.address !== tonConnectUI?.connector.account?.address
+        || (scoped.kind === "shop" && selected.shopRevision !== scopedContext.shopRevision)) {
         throw new WalletAdapterUnavailableError("tonconnect");
       }
     }
-  }, [scopedBoot, scopedEnabled, tonConnectUI]);
+  }, [scopedBoot, scopedEnabled, scopedContext.shopRevision, tonConnectUI]);
   const [adapterRevision, setAdapterRevision] = useState(0);
   const [activeAdapterId, setActiveAdapterId] =
     useState<WalletAdapterId>(
@@ -690,7 +740,16 @@ function WalletProviderRuntime(
   }, [tonConnectUI, restoreSettled, assertScopedAuthority]);
 
   const beginShopPaymentConnection = useCallback(async (stillCurrent: () => boolean, proofPayload: string | null, wallet?: WalletView) => {
-    assertScopedAuthority(true);
+    assertScopedAuthority();
+    if (scopedBoot?.connector) {
+      const marker = readNativeWalletLaunch(window.sessionStorage);
+      if (scopedBoot.kind !== "shop" || !proofPayload || !marker || marker.mode !== "pending"
+        || marker.address !== null || marker.owner !== scopedBoot.launch.owner
+        || marker.slotId !== scopedBoot.launch.slotId || marker.shopRevision !== scopedBoot.launch.shopRevision
+        || marker.shopRevision !== scopedContext.shopRevision) {
+        throw new WalletAdapterUnavailableError("tonconnect");
+      }
+    }
     if (!tonConnectUI || !restoreSettled || !stillCurrent() || tonConnectUI.connected) {
       throw new WalletAdapterUnavailableError("tonconnect");
     }
@@ -706,7 +765,7 @@ function WalletProviderRuntime(
       tonConnectUI.setConnectRequestParameters(null);
       throw error;
     }
-  }, [tonConnectUI, restoreSettled, assertScopedAuthority]);
+  }, [tonConnectUI, restoreSettled, assertScopedAuthority, scopedBoot, scopedContext.shopRevision]);
 
   const connect = useCallback(
     async (wallet?: WalletView) => {
