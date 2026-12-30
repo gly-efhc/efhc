@@ -95,7 +95,7 @@ test("Store copy never bypasses the handoff owner guard or initiates a payment",
     slice("function itemType(", "function safeShopSku(") +
     slice("function positiveFixedPoint(", "function methodLabel(");
   const owners = slice("const scopedShopOwner", "const accountLinked") +
-    slice("const nativeShopOwnerReady", "const latestPrepaymentPayer");
+    slice("const nativeShopOwnerReady", "// Transport selection is authorized");
   const vip = {
     item_type: "NFT_VIP", sku: "EFHC_VIP_NFT_ANY", status: "live",
     methods: { EFHC: { price: "100.00000000" }, TON: { price: "2.00" } },

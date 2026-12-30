@@ -440,7 +440,7 @@ test("unsigned review waits through a transient operation and can reopen after a
     const bindings={recoveredUnsignedReview,activeTab:"shop",verifiedCheckoutOwner:true,
       catalogQ:{data:{},isFetching:false},checkout:null,pendingWalletScope:{current:null},
       deferredWalletAction:{current:null},readUnsignedShopReview:()=>draft,
-      scopedShopOwner:OWNER,busy,purchaseBlocked:false,activeIntentId:activeStatus?"old":null,activeStatus,
+      scopedShopOwner:OWNER,busy,purchaseBlocked:false,activeIntentId:activeStatus?"old":null,activeStatus,shopScopeRevision:"",
       state,resumeIntent:false,actionDenied:false,publishedCatalog:[selection.item],
       discardUnsignedShopReview:()=>discarded.push(true),isCanonicalCheckout:()=>true,methodAllowed:()=>true,
       isCustomEfhcPackage:()=>false,itemType:()=>selection.item.item_type,
