@@ -136,7 +136,7 @@ const check = async (name,fn) => {
 };
 try {
   await check("OWNER Admin panels match USER PC05 cards across themes and widths",()=>verifyAdminPanelCardParity({browser,base,settingsKey,ownerCacheKey,authSessionKey}));
-  await check("OWNER Admin storage displays truthful local capacity, TEST quota and confirmed stale values",()=>verifyAdminStorageParity({browser,base,settingsKey,ownerCacheKey,authSessionKey}));
+  await check("OWNER Admin storage displays truthful local capacity, TEST fixture and confirmed stale values",()=>verifyAdminStorageParity({browser,base,settingsKey,ownerCacheKey,authSessionKey}));
   await check("OWNER Withdraw feedback remains stable across three templates",()=>verifyWithdrawFeedback({browser,base,settingsKey,ownerCacheKey}));
   await check("OWNER square USER forms: CT02 preset, individual override and restoration",async()=>{
     const iso=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"block"});

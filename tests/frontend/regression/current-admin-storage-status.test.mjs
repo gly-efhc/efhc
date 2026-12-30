@@ -14,7 +14,7 @@ const volume = (source, occupied, available) => ({
 const baseline = {
   observed_at: ts, database_storage_relation: "unknown", database_bytes: "9007199254740993",
   application_storage: volume("application_filesystem", 9500, 500), postgresql_storage: null,
-  database_quota:null, database_capacity_source:null, database_capacity_bytes: null, database_usage_basis_points: null, database_level: null,
+  database_capacity_source:null, database_capacity_bytes: null, database_usage_basis_points: null, database_level: null,
   growth_24h: null, growth_7d: null, growth_30d: null, average_daily_growth_bytes: null,
   forecast_to_80_days: null, forecast_to_90_days: null,
 };
@@ -65,14 +65,16 @@ test("database capacity excludes unrelated occupied disk and never derives remot
   assert.equal(formatStorageBytes("0",true),"0 B");
   assert.equal(formatStorageBytes("-1024",true),"−1.0 KiB");
   assert.equal(formatStorageBytes("1024",true),"+1.0 KiB");
-  const MiB=1024*1024;
-  const quotaSample={...baseline,database_storage_relation:"external",database_bytes:String(200*MiB),
-    database_quota:{source:"neon_branch_quota",observed_at:ts,limit_bytes:String(1024*MiB),
-      logical_size_bytes:String(220*MiB),available_bytes:String(804*MiB)},
-    database_capacity_source:"neon_branch_quota",database_capacity_bytes:String(1004*MiB),
-    database_usage_basis_points:1992,database_level:"normal",growth_24h:growth(24,20*MiB),
-    average_daily_growth_bytes:String(20*MiB),forecast_to_80_days:31,forecast_to_90_days:36};
-  assert.deepEqual(structuredClone(parseAdminStorageStatus(quotaSample)),quotaSample);
+  const testSample={...baseline,database_bytes:"40000000000",
+    database_capacity_source:"test_fixture",database_capacity_bytes:"50000000000",
+    database_usage_basis_points:8000,database_level:"warning",growth_24h:growth(24,100000000),
+    average_daily_growth_bytes:"100000000",forecast_to_80_days:0,forecast_to_90_days:50};
+  assert.deepEqual(structuredClone(parseAdminStorageStatus(testSample)),testSample);
+  const overCapacity={...baseline,database_bytes:"51000000000",
+    database_capacity_source:"test_fixture",database_capacity_bytes:"51000000000",
+    database_usage_basis_points:10000,database_level:"critical"};
+  assert.deepEqual(structuredClone(parseAdminStorageStatus(overCapacity)),overCapacity);
+  assert.equal(formatStorageBytes("50000000000",false,true),"50.0 GB");
   for (const bad of [
     {...baseline,database_bytes:1},
     {...baseline,database_usage_basis_points:9500,database_level:"critical"},
@@ -84,11 +86,12 @@ test("database capacity excludes unrelated occupied disk and never derives remot
     {...observed,forecast_to_90_days:1},
     {...baseline,postgresql_storage:volume("postgresql_volume",9000,1000)},
     {...baseline,growth_24h:growth(24,1000),average_daily_growth_bytes:"1000",forecast_to_90_days:1},
-    {...quotaSample,database_storage_relation:"unknown"},
-    {...quotaSample,database_capacity_source:"postgresql_volume"},
-    {...quotaSample,database_quota:{...quotaSample.database_quota,available_bytes:"1"}},
-    {...quotaSample,database_quota:{...quotaSample.database_quota,observed_at:"2026-12-29T22:54:00Z"}},
-    {...quotaSample,postgresql_storage:volume("postgresql_volume",9500,500)},
+    {...testSample,database_storage_relation:"local"},
+    {...testSample,database_capacity_source:"postgresql_volume"},
+    {...testSample,database_capacity_bytes:"49999999999"},
+    {...testSample,database_bytes:null},
+    {...testSample,postgresql_storage:volume("postgresql_volume",9500,500)},
+    {...overCapacity,database_capacity_bytes:"50000000000"},
   ]) assert.throws(()=>parseAdminStorageStatus(bad));
 });
 
@@ -100,12 +103,13 @@ test("one storage card uses verified owner display proof, exact server timestamp
   assert.match(card,/Рост за 7 дней/);
   assert.match(card,/Рост за 30 дней/);
   assert.match(card,/Среднесуточный рост/);
-  assert.match(card,/data\.database_usage_basis_points/);
+  assert.match(card,/data\?\.database_usage_basis_points/);
   assert.match(card,/До 80%/);
   assert.match(card,/До 90%/);
-  assert.match(card,/SSD базы не подтверждён/);
-  assert.match(card,/Квота Neon \(TEST\)/);
-  assert.match(card,/Логическое ограничение, не физический SSD/);
+  assert.match(card,/data-admin-storage-capacity="unavailable"/);
+  assert.match(card,/data-admin-storage-test="true"/);
+  assert.match(card,/database_capacity_source==="test_fixture"/);
+  assert.doesNotMatch(card,/Neon|Квота|не подтверждён|ближайшие подтверждённые замеры/);
   assert.match(card,/data\.observed_at/);
   assert.match(card,/getAdminDisplayProof\(owner\) === proof/);
   assert.match(card,/proof && snapshot\?\.proof === proof \? snapshot\.data : null/);

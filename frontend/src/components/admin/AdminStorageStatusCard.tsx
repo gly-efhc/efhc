@@ -8,15 +8,15 @@ import { getAdminDisplayProof, cachedAdminView } from "../../lib/adminViewState"
 import { formatStorageBytes } from "../../lib/adminStorageStatus";
 import { useAdminLinkedTransport } from "../../queries/useAdminLinkedTransport";
 import { ADMIN_STORAGE_STATUS_PATH, type AdminStorageStatusResponse,
-  type AdminStorageGrowth, type AdminStorageQuota, type AdminStorageVolume } from "../../lib/api/generated/adminSeams";
+  type AdminStorageGrowth, type AdminStorageVolume } from "../../lib/api/generated/adminSeams";
 import { adminSafeLoadError } from "../../lib/adminError";
 
 function utcLabel(value: string): string {
   return new Date(value).toLocaleString("ru-RU", {timeZone:"UTC"}) + " UTC";
 }
-function Size({value, signed = false}: {value: string | null; signed?: boolean}) {
+function Size({value, signed = false, decimal = false}: {value: string | null; signed?: boolean; decimal?:boolean}) {
   return <span ref={fitAdminLabel} title={value === null ? undefined : `${value} B`}>
-    {value === null ? "—" : <AdminDecimalText value={formatStorageBytes(value,signed)} />}
+    {value === null ? "—" : <AdminDecimalText value={formatStorageBytes(value,signed,decimal)} />}
   </span>;
 }
 function Row({label, children}: React.PropsWithChildren<{label:string}>) {
@@ -42,19 +42,25 @@ function DiskRows({data}: {data:AdminStorageVolume|null}) {
     {data ? <small className="efhc-text-muted">Срез SSD: {utcLabel(data.observed_at)}</small> : null}
   </>;
 }
-function QuotaRows({data}: {data:AdminStorageQuota}) {
-  return <div className="grid gap-2 min-w-0 border-t border-[color:var(--tg-hint)]/20 pt-3" data-admin-storage-quota="neon_branch_quota">
-    <strong>Квота Neon (TEST)</strong>
-    <small className="efhc-text-muted">Логическое ограничение, не физический SSD.</small>
-    <Row label="Лимит"><Size value={data.limit_bytes}/></Row>
-    <Row label="Логически занято"><Size value={data.logical_size_bytes}/></Row>
-    <Row label="Доступно по квоте"><Size value={data.available_bytes}/></Row>
-    <small className="efhc-text-muted">Срез квоты: {utcLabel(data.observed_at)}</small>
-  </div>;
+function TestDiskRows({data}: {data:AdminStorageStatusResponse}) {
+  const size = data.database_bytes, capacity = data.database_capacity_bytes;
+  const free = size !== null && capacity !== null ? String(BigInt(capacity)-BigInt(size)) : null;
+  return <>
+    <Row label="Всего"><Size value={capacity} decimal/></Row>
+    <Row label="Занято"><Size value={size} decimal/></Row>
+    <Row label="Свободно"><Size value={free} decimal/></Row>
+  </>;
 }
-function DatabaseCapacity({data}: {data:AdminStorageStatusResponse}) {
-  const bp = data.database_usage_basis_points;
-  if (bp === null || data.database_capacity_bytes === null || data.database_level === null) return null;
+function DatabaseCapacity({data}: {data:AdminStorageStatusResponse|null}) {
+  const bp = data?.database_usage_basis_points ?? null;
+  if (!data || bp === null || data.database_capacity_bytes === null || data.database_level === null) {
+    return <div className="grid gap-2 min-w-0" data-admin-storage-capacity="unavailable">
+      <Row label="Ёмкость базы (всего)">—</Row>
+      <Row label="Заполненность ёмкости базы">—</Row>
+      <Forecast label="До 80%" value={null} reached={false}/>
+      <Forecast label="До 90%" value={null} reached={false}/>
+    </div>;
+  }
   const label = data.database_level === "critical" ? "Критический уровень"
     : data.database_level === "warning" ? "Предупреждение" : "Норма";
   const tone = data.database_level === "critical" ? "text-red-300"
@@ -62,8 +68,7 @@ function DatabaseCapacity({data}: {data:AdminStorageStatusResponse}) {
   const progressTone = data.database_level === "critical" ? "bg-red-400"
     : data.database_level === "warning" ? "bg-amber-400" : "bg-[var(--tg-button)]";
   return <div className="grid gap-2 min-w-0" data-admin-storage-capacity="database" data-admin-storage-capacity-source={data.database_capacity_source}>
-    <Row label="Ёмкость базы (всего)"><Size value={data.database_capacity_bytes}/></Row>
-    {data.database_capacity_source === "neon_branch_quota" ? <small className="efhc-text-muted">Расчёт по подтверждённой квоте.</small> : null}
+    <Row label="Ёмкость базы (всего)"><Size value={data.database_capacity_bytes} decimal={data.database_capacity_source==="test_fixture"}/></Row>
     <div className="flex flex-wrap items-baseline justify-between gap-2">
       <span className="efhc-text-muted">Заполненность ёмкости базы</span>
       <strong><AdminDecimalText value={`${(bp/100).toFixed(2)}%`} /></strong>
@@ -74,7 +79,6 @@ function DatabaseCapacity({data}: {data:AdminStorageStatusResponse}) {
     </div>
     <div className="flex flex-wrap justify-between gap-2 text-xs">
       <span className={tone} data-storage-level={data.database_level}>{label}</span>
-      <span className="efhc-text-muted">80% — предупреждение · 90% — критический</span>
     </div>
     <Forecast label="До 80%" value={data.forecast_to_80_days} reached={bp>=8000}/>
     <Forecast label="До 90%" value={data.forecast_to_90_days} reached={bp>=9000}/>
@@ -107,12 +111,11 @@ export function AdminStorageStatusCard({refreshRevision}: {refreshRevision: numb
   const data = proof && snapshot?.proof === proof ? snapshot.data : null;
   const disk = data?.postgresql_storage ?? data?.application_storage ?? null;
   const stale = data && (error || cachedAdminView(owner) === "readonly");
-  const trendPeriod = data?.growth_30d ? "30 дней" : data?.growth_7d ? "7 дней" : data?.growth_24h ? "24 ч" : null;
   return <AdminSectionCard title="Хранилище данных">
     <div className="grid gap-4 min-w-0" data-admin-storage-status="true">
       {loading ? <small role="status" className="efhc-text-muted">{data ? "Обновление…" : "Проверка…"}</small> : null}
       {error && proof ? <p role="alert">{error}</p> : null}
-      {stale ? <small className="efhc-text-muted">Показан последний подтверждённый срез.</small> : null}
+      {stale ? <small className="efhc-text-muted">Последний подтверждённый срез</small> : null}
       <div className="grid gap-2 min-w-0" data-admin-storage-section="database">
         <div className="flex items-baseline justify-between gap-3 min-w-0">
           <strong>PostgreSQL</strong><strong className="text-right"><Size value={data?.database_bytes ?? null}/></strong>
@@ -121,18 +124,15 @@ export function AdminStorageStatusCard({refreshRevision}: {refreshRevision: numb
         <Growth label="Рост за 7 дней" data={data?.growth_7d ?? null}/>
         <Growth label="Рост за 30 дней" data={data?.growth_30d ?? null}/>
         <Row label="Среднесуточный рост"><Size value={data?.average_daily_growth_bytes ?? null} signed /></Row>
-        {trendPeriod ? <small className="efhc-text-muted">Среднее за {trendPeriod}; ближайшие подтверждённые замеры.</small> : null}
         {data ? <small className="efhc-text-muted">Срез базы: {utcLabel(data.observed_at)}</small> : null}
       </div>
       <div className="grid gap-2 min-w-0 border-t border-[color:var(--tg-hint)]/20 pt-3" data-admin-storage-section="server">
-        <strong>SSD сервера</strong>
-        <DiskRows data={disk}/>
-        {data?.database_quota ? <QuotaRows data={data.database_quota}/> : null}
-        {data && data.database_usage_basis_points !== null
-          ? <DatabaseCapacity data={data}/>
-          : <small className="efhc-text-muted">{data?.database_storage_relation === "local" || data?.database_quota
-            ? "Ёмкость базы не подтверждена. Прогноз недоступен."
-            : "SSD базы не подтверждён. Ёмкость базы и прогноз недоступны."}</small>}
+        <div className="flex items-center justify-between gap-2">
+          <strong>SSD сервера</strong>
+          {data?.database_capacity_source==="test_fixture" ? <small data-admin-storage-test="true" className="efhc-text-muted">TEST</small> : null}
+        </div>
+        {data?.database_capacity_source==="test_fixture" ? <TestDiskRows data={data}/> : <DiskRows data={disk}/>}
+        <DatabaseCapacity data={data}/>
       </div>
     </div>
   </AdminSectionCard>;
