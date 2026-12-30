@@ -26,12 +26,17 @@ def test_asgi_route_registration_and_tonconnect_proof_payload_offline():
         "DEMO_INITIAL_GLOBAL_ID": "0000000002",
         "SECRET_KEY": "EFHC-smoke-only-secret-0123456789-not-for-prod",
         "ENV": "local",
+        "FRONTEND_URL": "https://gly-efhc.github.io/efhc/",
+        "HUB_EFHC_BUY_URL": "",
         "ALLOW_REAL_FUNDS": "false",
         "RUN_EMBEDDED_TON_AGENT": "false",
     }
     script = r'''
 import asyncio
+import uuid
+from datetime import timedelta
 import httpx
+from app.core.security_core import create_jwt_token
 from demo_backend.asgi import app, SESSIONS
 import demo_backend.asgi as demo_asgi
 from contextlib import asynccontextmanager
@@ -137,6 +142,35 @@ async def main():
                 assert downloaded.headers["cache-control"] == "no-store" or downloaded.headers["cache-control"] == "private, no-store"
             finally:
                 admin_logs_routes.DOWNLOADS.release(token)
+        # Exact signed Shop cancellation must reach the actual handler.
+        # Invalid JSON deliberately prevents database access in this smoke.
+        grant = create_jwt_token(
+            "shop_session",
+            expires_delta=timedelta(minutes=10),
+            extra={
+                "kind": "shop_session", "aud": "efhc_shopfront",
+                "global_id": "0000000002",
+                "source_session_id": str(uuid.uuid4()),
+                "source_provider": "telegram",
+                "shop_origin": "https://gly-efhc.github.io",
+            },
+        )
+        shop_headers = {
+            "X-EFHC-Handoff": grant,
+            "Origin": "https://gly-efhc.github.io",
+            "Idempotency-Key": "isolated-shop-rejection",
+        }
+        abort_path = "/api/shopfront/intent-abort"
+        forwarded = await client.post(abort_path, headers=shop_headers, json={})
+        assert forwarded.status_code == 422, forwarded.text
+        assert (await client.get(abort_path, headers=shop_headers)).status_code == 401
+        assert (await client.post(abort_path, json={})).status_code == 401
+        assert (await client.post(abort_path, headers={**shop_headers,
+            "X-EFHC-Handoff": "forged"}, json={})).status_code == 401
+        assert (await client.post(abort_path, headers={**shop_headers,
+            "Origin": "https://untrusted.example"}, json={})).status_code == 403
+        assert (await client.get("/api/admin/reports/overview",
+            headers=shop_headers)).status_code == 401
         protected = SESSIONS.issue("0000000088")
         denied = await client.get("/api/auth/session", headers={"Authorization": "Bearer " + protected.token})
         assert denied.status_code == 403, denied.text
