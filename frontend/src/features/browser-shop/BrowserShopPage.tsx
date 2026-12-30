@@ -47,6 +47,7 @@ import type { DbId } from "../../types/db-id";
 import { dbIdSchema } from "../../lib/api/db-id";
 import {
   useWalletProvider,
+  useWalletSessionScope,
   subscribeTonConnectConnectionEnd,
   WalletAdapterUnavailableError, WalletUserRejectedError,
   type WalletTransactionPhase,
@@ -169,6 +170,7 @@ type UnsignedShopReview = {
   owner: string; sku: string; method: PayMethod; expiresAt: number;
   vipMode?: VipMode; vipNumber?: string; customAmount?: string; deliveryAddress?: string;
   payerAddress?: string;
+  scopeRevision?: string;
 };
 
 // A review is presentation only. Never store a payment command, signed
@@ -186,16 +188,18 @@ function readUnsignedShopReview(owner: string): UnsignedShopReview | null {
         (draft.vipMode !== undefined && draft.vipMode !== "any" && draft.vipMode !== "selected") ||
         (draft.deliveryAddress !== undefined && typeof draft.deliveryAddress !== "string") ||
         (draft.payerAddress !== undefined && (typeof draft.payerAddress !== "string" || !publicRecipientAddress(draft.payerAddress))) ||
+        (draft.scopeRevision !== undefined && !/^[a-f0-9]{64}$/.test(draft.scopeRevision)) ||
         (draft.customAmount !== undefined && typeof draft.customAmount !== "string")) return null;
     return draft;
   } catch { return null; }
 }
 function rememberUnsignedShopReview(owner: string, selection: CheckoutSelection,
-  deliveryAddress: string, expiresAt: number, desiredPayerAddress = ""): boolean {
+  deliveryAddress: string, expiresAt: number, desiredPayerAddress = "", scopeRevision = ""): boolean {
   const now = Date.now();
   if (!/^\d{10}$/.test(owner) || !Number.isFinite(expiresAt) || expiresAt <= now || expiresAt > now + UNSIGNED_REVIEW_TTL_MS) return false;
   const payerAddress = desiredPayerAddress ? publicRecipientAddress(desiredPayerAddress) : null;
   if (desiredPayerAddress && !payerAddress) return false;
+  if (scopeRevision && !/^[a-f0-9]{64}$/.test(scopeRevision)) return false;
   try {
     const draft: UnsignedShopReview = {
       owner, sku: selection.item.sku, method: selection.method, expiresAt,
@@ -203,6 +207,7 @@ function rememberUnsignedShopReview(owner: string, selection: CheckoutSelection,
       customAmount: selection.customEfhcAmountD8,
       deliveryAddress: itemType(selection.item) !== "EFHC_PACKAGE" ? deliveryAddress : undefined,
       ...(payerAddress ? {payerAddress} : {}),
+      ...(scopeRevision ? {scopeRevision} : {}),
     };
     window.sessionStorage.setItem(UNSIGNED_REVIEW_KEY, JSON.stringify(draft));
     return true;
@@ -607,6 +612,7 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
     sendTransaction,
     isUserRejected,
   } = useWalletProvider();
+  const { authorizeShopWalletScope, selectRetainedWalletSession } = useWalletSessionScope();
   const [walletRegistry, setWalletRegistry] = useState<WalletView[]>([]);
   const walletRegistryReady = useRef(false);
   useEffect(() => {
@@ -996,6 +1002,61 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
   const deliveryWalletAddress = chosenDeliveryWallet ? publicRecipientAddress(chosenDeliveryWallet.wallet_address) || "" : "";
   const paymentWalletAddress = walletSession?.adapterId === "tonconnect" ? walletSession.address : "";
   const paymentWalletChain = (walletSession?.raw as { account?: { chain?: unknown } } | null)?.account?.chain;
+  // Transport selection is authorized by fresh signed Shop responses, never
+  // a native guest, a persisted owner hint or a visual-proof fixture.
+  const signedScopeFresh = verifiedCheckoutOwner && !visualProof &&
+    bootstrapQ.isFetchedAfterMount && profileQ.isFetchedAfterMount &&
+    bootstrapQ.data?.global_id === scopedShopOwner && profileQ.data?.global_id === scopedShopOwner;
+  const [signedScopeRevision, setSignedScopeRevision] = useState<{ token: string; revision: string } | null>(null);
+  const shopScopeRevision = signedScopeRevision?.token === token ? signedScopeRevision.revision : "";
+  const scopeAuthority = useRef({ token, owner: scopedShopOwner, fresh: signedScopeFresh });
+  scopeAuthority.current = { token, owner: scopedShopOwner, fresh: signedScopeFresh };
+  const verifiedAddressesKey = JSON.stringify(deliveryWallets.map(wallet => wallet.wallet_address).sort());
+  useEffect(() => {
+    if (!shopContextRestored || incomingHandoff) return;
+    const deniedScope = accountLoadError instanceof ApiError &&
+      [401, 403].includes(accountLoadError.status);
+    const mismatchedScope = bootstrapQ.isFetchedAfterMount && profileQ.isFetchedAfterMount &&
+      bootstrapQ.data && profileQ.data && bootstrapQ.data.global_id !== profileQ.data.global_id;
+    if (!token || visualProof || deniedScope || mismatchedScope) {
+      void authorizeShopWalletScope(null);
+      return;
+    }
+    if (!signedScopeFresh || bootstrapQ.isFetching || profileQ.isFetching) return;
+    const stillCurrent = () => {
+      const live = scopeAuthority.current;
+      return live.fresh && live.token === token && live.owner === scopedShopOwner;
+    };
+    let relevant = true;
+    // The digest binds the one-shot selection to this exact signed session.
+    // Neither the provider nor its durable registry receives the bearer.
+    const establish = async () => {
+      try {
+        const bytes = await window.crypto.subtle.digest("SHA-256", new TextEncoder().encode(token));
+        const revision = Array.from(new Uint8Array(bytes), byte => byte.toString(16).padStart(2, "0")).join("");
+        if (!relevant || !stillCurrent()) return;
+        const verifiedAddresses = JSON.parse(verifiedAddressesKey) as string[];
+        await authorizeShopWalletScope({ owner: scopedShopOwner, revision, verifiedAddresses, stillCurrent });
+        if (relevant && stillCurrent()) setSignedScopeRevision(old =>
+          old?.token === token && old.revision === revision ? old : { token, revision });
+      } catch {
+        if (relevant && stillCurrent()) void authorizeShopWalletScope(null);
+      }
+    };
+    void establish();
+    return () => { relevant = false; };
+  }, [shopContextRestored, incomingHandoff, token, scopedShopOwner, visualProof,
+    accountLoadError, paymentDenied, signedScopeFresh, bootstrapQ.isFetching,
+    profileQ.isFetching, bootstrapQ.isFetchedAfterMount, profileQ.isFetchedAfterMount,
+    bootstrapQ.data?.global_id, profileQ.data?.global_id, verifiedAddressesKey, authorizeShopWalletScope]);
+  const latestRetainedCheckout = useRef({ selection: checkout, owner: scopedShopOwner, token, tab: activeTab,
+    blocked: Boolean(!signedScopeFresh || incomingHandoff || paymentRecoveryRequired || paymentFlight.current ||
+      pendingWalletConnection || pendingWalletScope.current || prepaymentPending || prepaymentFenced ||
+      resumeIntent || actionDenied || state === "checking" || state === "pending" || walletChooserOpen) });
+  latestRetainedCheckout.current = { selection: checkout, owner: scopedShopOwner, token, tab: activeTab,
+    blocked: Boolean(!signedScopeFresh || incomingHandoff || paymentRecoveryRequired || paymentFlight.current ||
+      pendingWalletConnection || pendingWalletScope.current || prepaymentPending || prepaymentFenced ||
+      resumeIntent || actionDenied || state === "checking" || state === "pending" || walletChooserOpen) };
   const latestPrepaymentPayer = useRef({ owner: scopedShopOwner, walletAddress: paymentWalletAddress, walletChain: paymentWalletChain, walletRaw: walletSession?.raw, deliveryWalletAddress, token, tab: activeTab as ShopPageView, verifiedCheckoutOwner });
   latestPrepaymentPayer.current = { owner: scopedShopOwner, walletAddress: paymentWalletAddress, walletChain: paymentWalletChain, walletRaw: walletSession?.raw, deliveryWalletAddress, token, tab: activeTab, verifiedCheckoutOwner };
   useEffect(() => {
@@ -1711,6 +1772,62 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
     deferredWalletAction.current = { selection, token, owner: scopedShopOwner, tab: activeTab, expiresAt, desiredAddress };
     setWalletRestoreWaiting(true);
   }
+  async function switchRetainedCheckoutPayer(selection: CheckoutSelection, desiredAddress: string) {
+    const owner = scopedShopOwner;
+    const expiresAt = checkoutReviewExpiresAt.current;
+    const stillCurrent = () => {
+      const live = latestRetainedCheckout.current;
+      return !live.blocked && live.owner === owner && live.token === token &&
+        live.tab === activeTab && live.selection === selection && Date.now() < expiresAt &&
+        !paymentFlight.current && !pendingWalletScope.current;
+    };
+    if (!stillCurrent()) return;
+    try {
+      const [freshBootstrap, freshProfile] = await Promise.all([
+        bootstrapQ.refetch({ cancelRefetch: false }), profileQ.refetch({ cancelRefetch: false }),
+      ]);
+      const selected = freshProfile.data?.wallets.some(wallet => wallet.is_active && wallet.proof_verified &&
+        sameTonAddress(wallet.wallet_address, desiredAddress));
+      if (!stillCurrent()) return;
+      if (freshBootstrap.error || freshProfile.error ||
+          freshBootstrap.data?.global_id !== owner || freshProfile.data?.global_id !== owner ||
+          freshBootstrap.data.active_payment || !selected) {
+        setLocalError(t("portal.browser_shop.active_intent_error")); return;
+      }
+      if (activeIntentId) {
+        const freshStatus = await statusQ.refetch({ cancelRefetch: false });
+        if (!stillCurrent()) return;
+        if (freshStatus.error || freshStatus.data?.id !== activeIntentId ||
+            !["EXPIRED", "CANCELED", "FAILED", "CONFIRMED"].includes(String(freshStatus.data.status).toUpperCase())) {
+          setLocalError(t("portal.browser_shop.active_intent_error")); return;
+        }
+      }
+      if (!shopScopeRevision || !rememberUnsignedShopReview(owner, selection, deliveryWalletAddress, expiresAt, desiredAddress, shopScopeRevision)) {
+        setLocalError(t("portal.browser_shop.active_intent_error")); return;
+      }
+      const result = await selectRetainedWalletSession({ owner, address: desiredAddress, stillCurrent });
+      if (!stillCurrent()) return;
+      if (result === "switch_reload_required") {
+        rememberCheckout(token, selection.item.sku, selection.method);
+        window.location.reload();
+        return;
+      }
+      if (result === "active") {
+        // An actual restored address may have arrived while the server reads
+        // ran. Present review; no dispatch under stale captured SDK state.
+        return;
+      }
+      // No retained match in a settled disconnected transport: preserve the
+      // existing explicit official connection path for this exact saved payer.
+      if (!paymentWalletAddress && !latestPrepaymentPayer.current.walletAddress) {
+        await openPaymentConnection(selection, true, desiredAddress);
+        return;
+      }
+      setLocalError(t("portal.browser_shop.payer_account_mismatch"));
+    } catch {
+      if (stillCurrent()) setLocalError(t("portal.browser_shop.active_intent_error"));
+    }
+  }
   async function payCheckout(desiredAddress = payerChoice?.owner === scopedShopOwner ? payerChoice.address : "") {
     if (!checkout || walletChooserOpen || pendingWalletScope.current || pendingWalletConnection || deferredWalletAction.current || checkoutFlight.current || paymentFlight.current || readOnlyShopSession || paymentDenied || paymentRecoveryRequired || catalogLoadError || !shopReadReady || (token && !verifiedCheckoutOwner)) return;
     if (!isCanonicalCheckout(checkout) || !methodAllowed(checkout.item, checkout.method)) return;
@@ -1734,6 +1851,11 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
       }
       if (checkout.method !== "EFHC" && token && !walletTransportReady) {
         deferWalletAction(checkout, desiredAddress);
+        return;
+      }
+      if (checkout.method !== "EFHC" && desiredAddress &&
+          !sameTonAddress(desiredAddress, paymentWalletAddress)) {
+        await switchRetainedCheckoutPayer(checkout, desiredAddress);
         return;
       }
       await executePayment(checkout, desiredAddress);
@@ -1796,6 +1918,14 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
     }
     const draft = readUnsignedShopReview(scopedShopOwner);
     if (!draft) { recoveredUnsignedReview.current = true; return; }
+    if (draft.scopeRevision) {
+      if (!shopScopeRevision) return;
+      if (draft.scopeRevision !== shopScopeRevision) {
+        discardUnsignedShopReview(scopedShopOwner);
+        recoveredUnsignedReview.current = true;
+        return;
+      }
+    }
     // A prior unresolved payment blocks all new Pay actions, but it does
     // not invalidate unsigned review. Wait for authoritative terminal state.
     if (busy || purchaseBlocked || actionDenied || resumeIntent ||
@@ -1828,7 +1958,7 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
     rememberCurrencyChoice(draft.method);
     setGlobalMethod(draft.method); setSelectedSku(draft.sku); setCheckout(restored);
   }, [activeTab, verifiedCheckoutOwner, scopedShopOwner, catalogQ.data, catalogQ.isFetching,
-    publishedCatalog, busy, purchaseBlocked, actionDenied, resumeIntent, state, activeIntentId, activeStatus, checkout]);
+    publishedCatalog, busy, purchaseBlocked, actionDenied, resumeIntent, state, activeIntentId, activeStatus, checkout, shopScopeRevision]);
   const checkoutOpen = Boolean(checkout);
   const currencySelectionLocked = checkoutOpen || createIntent.isPending || purchaseEfhc.isPending || walletTxPhase === "signing" || state === "checking" || state === "pending" || resumeIntent || Boolean(pendingWalletConnection) || walletRestoreWaiting || prepaymentPending || prepaymentFenced || Boolean(activeIntentId && !activeStatus);
 

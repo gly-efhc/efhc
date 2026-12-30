@@ -517,7 +517,7 @@ test("recovered retained-payer review waits for verified owner and never dispatc
     const bindings={recoveredUnsignedReview,activeTab:"shop",verifiedCheckoutOwner:verified,
       catalogQ:{data:{},isFetching:false},checkout:null,pendingWalletScope:{current:null},
       deferredWalletAction:{current:null},readUnsignedShopReview:()=>draft,
-      scopedShopOwner:OWNER,busy:false,purchaseBlocked:false,activeIntentId,activeStatus,
+      scopedShopOwner:OWNER,busy:false,purchaseBlocked:false,activeIntentId,activeStatus,shopScopeRevision:"",
       state:activeIntentId?"pending":"idle",resumeIntent:Boolean(activeIntentId),actionDenied:false,publishedCatalog:[item],
       discardUnsignedShopReview:()=>operations.push("discard"),isCanonicalCheckout:()=>true,methodAllowed:()=>true,
       isCustomEfhcPackage:()=>false,itemType:v=>v.item_type,
@@ -538,4 +538,58 @@ test("recovered retained-payer review waits for verified owner and never dispatc
   assert.deepEqual(operations,[]);
   render(true,null,null);
   assert.equal(restored.length,1);
+});
+
+test("retained selection requires fresh signed owner, definitive payment state and a durable review before reload",async()=>{
+  const code=compileTestSource(slice("async function switchRetainedCheckoutPayer(","async function payCheckout("));
+  for (const mode of ["switch","active","unavailable","pending","status-unknown","owner","revoked","storage","expired","scope-changed","no-revision","disconnected"]) {
+    const selected={...selection,item:{...selection.item,item_type:"NFT_VIP"}};
+    const operations=[];
+    const latestRetainedCheckout={current:{selection:selected,owner:OWNER,token:TOKEN,tab:"shop",blocked:false}};
+    const record=name=>(...args)=>operations.push([name,...args]);
+    const bindings={
+      scopedShopOwner:OWNER,token:TOKEN,activeTab:"shop",checkoutReviewExpiresAt:{current:Date.now()+(mode==="expired"?-1:60000)},
+      latestRetainedCheckout,paymentFlight:{current:false},pendingWalletScope:{current:null},
+      bootstrapQ:{refetch:async()=>{
+        operations.push(["bootstrap"]);
+        if(mode==="scope-changed") latestRetainedCheckout.current.token="renewed-token";
+        return {data:{global_id:mode==="owner"?"0000000002":OWNER,active_payment:mode==="pending"?{id:"old"}:null}};
+      }},
+      profileQ:{refetch:async()=>({data:{global_id:OWNER,wallets:[{wallet_address:PAYER,is_active:true,proof_verified:mode!=="revoked"}]}})},
+      activeIntentId:mode==="status-unknown"?"old":null,statusQ:{refetch:async()=>({data:{id:"old",status:"PENDING"}})},
+      sameTonAddress,deliveryWalletAddress:DELIVERY_OTHER,shopScopeRevision:mode==="no-revision"?"":"a".repeat(64),
+      rememberUnsignedShopReview:(...args)=>{operations.push(["checkpoint",...args]);return mode!=="storage";},
+      selectRetainedWalletSession:async chosen=>{
+        operations.push(["select",chosen.owner,chosen.address,chosen.stillCurrent()]);
+        return mode==="active"?"active":mode==="unavailable"||mode==="disconnected"?"unavailable":"switch_reload_required";
+      },
+      rememberCheckout:record("unsigned-url"),window:{location:{reload:record("reload")}},
+      paymentWalletAddress:mode==="disconnected"?"":PRIMARY,
+      latestPrepaymentPayer:{current:{walletAddress:mode==="disconnected"?"":PRIMARY}},
+      openPaymentConnection:record("official-connect"),setLocalError:record("error"),t:k=>k,
+    };
+    const switchPayer=Function(...Object.keys(bindings),code+"\nreturn switchRetainedCheckoutPayer;")(...Object.values(bindings));
+    await switchPayer(selected,PAYER);
+    const names=operations.map(operation=>operation[0]);
+    if(mode==="switch"){
+      assert.deepEqual(names,["bootstrap","checkpoint","select","unsigned-url","reload"]);
+      assert.equal(operations[1][3],DELIVERY_OTHER,"NFT delivery is independent of retained payer");
+      assert.equal(operations[1][5],PAYER);
+      assert.equal(operations[1][6],"a".repeat(64));
+      assert.deepEqual(operations[2],["select",OWNER,PAYER,true]);
+    }else{
+      assert.ok(!names.includes("reload"),mode);
+      if(["pending","status-unknown","owner","revoked","storage","expired","scope-changed","no-revision"].includes(mode)) assert.ok(!names.includes("select"),mode);
+      if(mode==="disconnected") assert.ok(names.includes("official-connect"));
+      else assert.ok(!names.includes("official-connect"),mode);
+    }
+  }
+});
+
+test("Shop official provider waits for both fresh signed query identities and the exact signed revision",()=>{
+  assert.match(source,/bootstrapQ\.isFetchedAfterMount && profileQ\.isFetchedAfterMount/);
+  assert.match(source,/bootstrapQ\.data\?\.global_id === scopedShopOwner && profileQ\.data\?\.global_id === scopedShopOwner/);
+  assert.match(source,/window\.crypto\.subtle\.digest\("SHA-256", new TextEncoder\(\)\.encode\(token\)\)/);
+  assert.match(source,/authorizeShopWalletScope\(\{ owner: scopedShopOwner, revision, verifiedAddresses, stillCurrent \}\)/);
+  assert.match(source,/draft\.scopeRevision !== shopScopeRevision/);
 });
