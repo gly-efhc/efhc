@@ -103,3 +103,54 @@ test("public scope API available before SDK mount; page opts in and switch is re
   assert.match(selector, /"switch_reload_required"/);
   assert.doesNotMatch(selector, /sendTransaction\(|\.disconnect\(|location\.reload\(/);
 });
+
+test("signed Shop Add writes exact-scope empty slot without replacing legacy; stale grant cannot activate pending hint", async () => {
+  const local = memory(), session = memory();
+  const revision = "a".repeat(64);
+  const authority = { globalId: OWNER, revision };
+  const options = {
+    scope: authority, currentScope: () => authority, local, session,
+    bindings: new Set([raw(1)]), exclusive: async (_, action) => action(),
+  };
+  local.values.set("legacy-sdk-key-fixture", "keep");
+  assert.equal(await launch.requestNativeAddWallet({
+    ...options, currentWallet: observation("legacy", 1), shopRevision: revision,
+  }), true);
+  const hint = launch.readNativeWalletLaunch(session);
+  assert.equal(hint.mode, "add");
+  assert.equal(hint.address, null);
+  assert.equal(hint.shopRevision, revision);
+  assert.notEqual(hint.slotId, "legacy");
+  const emptyStorage = launch.authorizeNativeWalletLaunch(hint, options);
+  assert.ok(emptyStorage);
+  assert.equal(await emptyStorage.getItem("legacy-sdk-key-fixture"), null);
+  assert.equal(local.values.get("legacy-sdk-key-fixture"), "keep");
+  const live = { owner: OWNER, revision: "b".repeat(64), verifiedAddresses: [raw(1)], stillCurrent: () => true };
+  const boot = shop.buildShopWalletBoot({
+    scope: live, currentScope: () => live, request: hint,
+    manifestUrl: "https://fixture.invalid/tonconnect-manifest.json",
+    local, session, currentObservation: () => null,
+  });
+  assert.equal(boot.launch.slotId, "legacy", "stale signed hint ignored; only independently verified durable recency");
+  assert.equal(boot.connector, null);
+  assert.equal(launch.createNativeWalletRegistry(options).list().length, 2);
+  assert.equal(local.values.get("legacy-sdk-key-fixture"), "keep");
+});
+
+test("public Shop Add consumes only exact signed one-shot marker; official proof connect does not authorize payment", () => {
+  const provider = readFileSync(new URL("../../../frontend/src/lib/wallet-provider/WalletProvider.tsx", import.meta.url), "utf8");
+  const begin = provider.slice(provider.indexOf("const beginShopPaymentConnection = useCallback"),
+    provider.indexOf("const connect = useCallback"));
+  assert.match(begin, /assertScopedAuthority\(\)/);
+  assert.match(begin, /marker\.mode !== "pending"/);
+  assert.match(begin, /!proofPayload/);
+  assert.match(begin, /marker\.shopRevision !== scopedContext\.shopRevision/);
+  assert.doesNotMatch(begin, /\.disconnect\(|sendTransaction\(/);
+  const add = provider.slice(provider.indexOf("const requestShopWalletAddition ="),
+    provider.indexOf("const context = useMemo"));
+  assert.match(add, /currentWallet: actual, shopRevision: live\.revision/);
+  assert.match(add, /marker\.shopRevision !== live\.revision/);
+  assert.match(add, /marker\.mode !== "add"/);
+  assert.match(add, /mode: "pending"/);
+  assert.doesNotMatch(add, /sendTransaction\(|\.disconnect\(|location\.reload\(/);
+});
