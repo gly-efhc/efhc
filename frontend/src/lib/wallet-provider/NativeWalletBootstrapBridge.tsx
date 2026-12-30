@@ -28,8 +28,8 @@ export function NativeWalletBootstrapBridge({ manifestUrl }: { manifestUrl: stri
     if (bootstrap.ready?.connector) {
       // A changed fully settled native identity cannot inherit the live
       // connector of another Global ID. Only the document is re-entered.
-      if ((auth.status === "authenticated" || auth.status === "anonymous" || auth.status === "error")
-        && !bootstrap.ready.stillCurrent()) window.location.reload();
+      if ((auth.status === "authenticated" && owner !== bootstrap.ready.launch.owner)
+        || auth.status === "anonymous") window.location.reload();
       return;
     }
     if (!request || bootstrap.ready) return;
@@ -45,12 +45,12 @@ export function NativeWalletBootstrapBridge({ manifestUrl }: { manifestUrl: stri
     const stillCurrent = () => {
       const current = latest.current;
       return current.owner === owner && current.status === "authenticated"
-        && current.revision === revision && getAuthSessionRevision() === revision
-        && getAuthAuthorizationHeader() === authorization;
+        && Boolean(getAuthAuthorizationHeader());
     };
     void getProfileWallets<WalletsMeOut>(controller.signal).then(result => {
       if (controller.signal.aborted) return;
-      if (!stillCurrent()) { bootstrap.resolve(null); return; }
+      if (!stillCurrent() || getAuthSessionRevision() !== revision
+        || getAuthAuthorizationHeader() !== authorization) { bootstrap.resolve(null); return; }
       const addresses = verifiedNativeWalletAddresses(result.wallets);
       const options = {
         scope, currentScope: () => stillCurrent() ? scope : null,
@@ -66,18 +66,28 @@ export function NativeWalletBootstrapBridge({ manifestUrl }: { manifestUrl: stri
         async recordObserved(observed) {
           if (!stillCurrent() || observed.slotId !== request.slotId
             || (request.address !== null && request.address !== observed.address)) return false;
+          const sameWallet = () => !connector || (connector.connected
+            && connector.account?.address === observed.address
+            && connector.account?.chain === "-239");
+          if (!sameWallet()) return false;
+          const proofRevision = getAuthSessionRevision();
+          const proofAuthorization = getAuthAuthorizationHeader();
           try {
             const fresh = await getProfileWallets<WalletsMeOut>();
-            if (!stillCurrent()) return false;
+            if (!stillCurrent() || !sameWallet() || getAuthSessionRevision() !== proofRevision
+              || getAuthAuthorizationHeader() !== proofAuthorization) return false;
             const verified = verifiedNativeWalletAddresses(fresh.wallets);
             if (!verified.has(observed.address)) return false;
             addresses.clear();
             for (const address of verified) addresses.add(address);
-            const registry = createNativeWalletRegistry(options);
+            const registry = createNativeWalletRegistry({ ...options, currentScope: () =>
+              stillCurrent() && sameWallet() && getAuthSessionRevision() === proofRevision
+                && getAuthAuthorizationHeader() === proofAuthorization ? scope : null,
+            });
             await registry.recordVerified(observed);
-            if (!stillCurrent()) return false;
+            if (!stillCurrent() || !sameWallet()) return false;
             await registry.select(observed);
-            if (!stillCurrent()) return false;
+            if (!stillCurrent() || !sameWallet()) return false;
             writeNativeWalletLaunch(window.sessionStorage, {
               owner, slotId: request.slotId, address: observed.address, mode: "active",
             });
