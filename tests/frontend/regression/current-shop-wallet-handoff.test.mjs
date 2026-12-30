@@ -137,7 +137,7 @@ const paymentCode=compileTestSource([
 
 async function payment({preparedMode=false,echo=PAYER,recipientOwner=OWNER,
   replaceOwner=false,replaceWallet=false,replaceDelivery=false,chain="-239",token=TOKEN,
-  vip=false,deliveryWalletAddress=PRIMARY,deliveryEcho=PRIMARY}={}) {
+  vip=false,deliveryWalletAddress=PRIMARY,deliveryEcho=PRIMARY,abortFails=false,explicitRejection=true}={}) {
   const selected=vip?{item:{sku:"EFHC_VIP_NFT_ANY",item_type:"NFT_VIP",status:"live",methods:{TON:{price:"10.00"}}},method:"TON",vipMode:"any"}:selection;
   const calls=[], noop=()=>{}, latestPrepaymentPayer={current:{owner:OWNER,token,tab:"shop",
     verifiedCheckoutOwner:Boolean(token),walletAddress:PAYER,walletChain:chain,deliveryWalletAddress}};
@@ -161,8 +161,9 @@ async function payment({preparedMode=false,echo=PAYER,recipientOwner=OWNER,
       if(replaceWallet)latestPrepaymentPayer.current.walletAddress=PRIMARY;
       if(replaceDelivery)latestPrepaymentPayer.current.deliveryWalletAddress=MERCHANT;
       return response;}},
-    sendTransaction:async tx=>{calls.push(["wallet",tx]);throw new WalletUserRejectedError("tonconnect",true);},
-    abortBrowserShopIntent:async (...args)=>{calls.push(["abort",...args]);},
+    sendTransaction:async tx=>{calls.push(["wallet",tx]);throw new WalletUserRejectedError("tonconnect",explicitRejection);},
+    abortBrowserShopIntent:async (...args)=>{calls.push(["abort",...args]);if(abortFails)throw new Error("401");},
+    rememberExplicitShopRejection:record("remember-rejection"),clearExplicitShopRejection:record("clear-rejection"),setAcknowledgedAbort:noop,
     bootstrapQ:{refetch:async()=>{}},catalogQ:{refetch:async()=>{}},
     setSelectedSku:noop,rememberCheckout:noop,setLocalError:record("error"),setLocalNotice:noop,setWalletTxPhase:noop,
     setEfhcVipPurchased:noop,setConfirmedOrderId:noop,setCheckout:noop,setActiveIntentId:noop,setCreatedExpiresAt:noop,
@@ -192,6 +193,16 @@ test("explicit Pay with a connected unlinked payer issues a single intent and on
   assert.equal(wallet[0][1].network,"-239");
   assert.equal(wallet[0][1].messages[0].amount,"10000000000");
   assert.deepEqual(calls.filter(([name])=>name==="abort"),[["abort",TOKEN,"1","user_rejected"]]);
+});
+
+test("durable refusal is recorded before an abort failure, never for an ambiguous SDK error",async()=>{
+  const calls=await payment({abortFails:true});
+  assert.deepEqual(calls.filter(([name])=>name==="remember-rejection"),[["remember-rejection",OWNER,"1"]]);
+  assert.ok(calls.findIndex(([name])=>name==="remember-rejection")<calls.findIndex(([name])=>name==="abort"));
+  assert.equal(calls.filter(([name])=>name==="clear-rejection").length,0);
+  assert.equal(calls.filter(([name])=>name==="wallet").length,1);
+  const unknown=await payment({explicitRejection:false});
+  assert.equal(unknown.filter(([name])=>name==="remember-rejection"||name==="abort").length,0);
 });
 
 test("foreign payer echo or changed wallet stops before SDK dispatch and aborts exact unpaid intent",async()=>{
@@ -311,5 +322,39 @@ test("internal VIP purchase keeps selected linked delivery and requires matching
     assert.equal(calls.filter(([name])=>name==="confirm").length,matches?1:0);
     assert.equal(calls.filter(([name])=>name==="recover-read").length,matches?0:1);
     assert.equal(calls.filter(([name])=>name==="navigate").length,matches?1:0);
+  }
+});
+
+test("refresh retries only the same explicitly rejected pending intent, never dispatching payment", async()=>{
+  const code=compileTestSource(slice("async function refreshPendingIntent(", "async function refreshPaymentRecovery("));
+  const base={id:"1",status:"PENDING",expires_at:"2099-01-01",external_tx_hash:null};
+  for (const scenario of [
+    {same:true,marked:true,status:base,expectAbort:true},
+    {same:true,marked:false,status:base},
+    {same:true,marked:true,status:{...base,id:"2"}},
+    {same:true,marked:true,status:{...base,status:"CONFIRMED"},cleared:true},
+    {same:true,marked:true,status:{...base,status:"CANCELED"},cleared:true},
+    {same:true,marked:true,status:{...base,external_tx_hash:"synthetic-observed"},cleared:true},
+    {same:true,marked:true,status:{...base,expires_at:"2000-01-01"},cleared:true},
+    {same:false,marked:true,status:base},
+    {same:true,marked:true,status:base,abortFails:true,expectAbort:true}
+  ]) {
+    const calls=[],noop=()=>{};
+    const bindings={activeIntentId:"1",scopedShopOwner:OWNER,token:TOKEN,verifiedCheckoutOwner:true,
+      hasExplicitShopRejection:()=>scenario.marked,paymentFlight:{current:false},
+      latestPrepaymentPayer:{current:{owner:scenario.same?OWNER:"0000000002",token:TOKEN,verifiedCheckoutOwner:true}},
+      statusQ:{refetch:async()=>({data:scenario.status})},
+      paymentUiState:status=>["CONFIRMED","CANCELED"].includes(status.status)?"done":"checking",
+      clearExplicitShopRejection:(...args)=>calls.push(["clear",...args]),
+      abortBrowserShopIntent:async(...args)=>{calls.push(["abort",...args]);if(scenario.abortFails)throw new Error("401");},
+      SHOP_PREPAYMENT_ENABLED:false,setAcknowledgedAbort:noop,
+      prepayment:{run:async()=>{}},setActiveIntentId:noop,setCreatedExpiresAt:noop,
+      setReservedVipNumber:noop,setWalletTxPhase:noop,setLocalError:noop,
+      bootstrapQ:{refetch:async()=>{}},catalogQ:{refetch:async()=>{}},
+    };
+    const refresh=Function(...Object.keys(bindings),code+"\nreturn refreshPendingIntent;")(...Object.values(bindings));
+    await refresh();
+    assert.deepEqual(calls.filter(([name])=>name==="abort"),scenario.expectAbort?[["abort",TOKEN,"1","user_rejected"]]:[]);
+    assert.equal(calls.filter(([name])=>name==="clear").length,scenario.cleared||scenario.expectAbort&&!scenario.abortFails?1:0);
   }
 });
