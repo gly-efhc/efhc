@@ -1017,7 +1017,7 @@
         },
         "x-efhc-ssot-handler": "reports_bank",
         "x-efhc-ssot-file": "backend/app/routes/admin_reports_routes.py",
-        "x-efhc-ssot-line": "208",
+        "x-efhc-ssot-line": "61",
         "x-efhc-generated-from": "backend route source static scan",
         "x-efhc-admin-route": true
       }
@@ -1036,7 +1036,7 @@
         },
         "x-efhc-ssot-handler": "reports_deposits",
         "x-efhc-ssot-file": "backend/app/routes/admin_reports_routes.py",
-        "x-efhc-ssot-line": "416",
+        "x-efhc-ssot-line": "118",
         "x-efhc-generated-from": "backend route source static scan",
         "x-efhc-admin-route": true
       }
@@ -1079,7 +1079,52 @@
         ],
         "x-efhc-ssot-handler": "reports_economy",
         "x-efhc-ssot-file": "backend/app/routes/admin_reports_routes.py",
-        "x-efhc-ssot-line": "128",
+        "x-efhc-ssot-line": "135",
+        "x-efhc-generated-from": "backend route source static scan",
+        "x-efhc-admin-route": true
+      }
+    },
+    "/admin/reports/economy/monthly": {
+      "get": {
+        "tags": [
+          "admin-reports"
+        ],
+        "summary": "Reports economy monthly",
+        "operationId": "reports_economy_monthly",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminEconomyMonthlyOut"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "before",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            }
+          }
+        ],
+        "x-efhc-ssot-handler": "reports_economy_monthly",
+        "x-efhc-ssot-file": "backend/app/routes/admin_reports_routes.py",
+        "x-efhc-ssot-line": "149",
         "x-efhc-generated-from": "backend route source static scan",
         "x-efhc-admin-route": true
       }
@@ -1117,7 +1162,7 @@
         },
         "x-efhc-ssot-handler": "reports_panels",
         "x-efhc-ssot-file": "backend/app/routes/admin_reports_routes.py",
-        "x-efhc-ssot-line": "279",
+        "x-efhc-ssot-line": "78",
         "x-efhc-generated-from": "backend route source static scan",
         "x-efhc-admin-route": true
       }
@@ -1136,7 +1181,7 @@
         },
         "x-efhc-ssot-handler": "reports_users",
         "x-efhc-ssot-file": "backend/app/routes/admin_reports_routes.py",
-        "x-efhc-ssot-line": "148",
+        "x-efhc-ssot-line": "44",
         "x-efhc-generated-from": "backend route source static scan",
         "x-efhc-admin-route": true
       }
@@ -1155,7 +1200,7 @@
         },
         "x-efhc-ssot-handler": "reports_withdrawals",
         "x-efhc-ssot-file": "backend/app/routes/admin_reports_routes.py",
-        "x-efhc-ssot-line": "364",
+        "x-efhc-ssot-line": "95",
         "x-efhc-generated-from": "backend route source static scan",
         "x-efhc-admin-route": true
       }
@@ -5009,6 +5054,18 @@
           },
           "snapshot": {
             "$ref": "#/components/schemas/EconomySnapshot"
+          },
+          "history_archived_through": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "History Archived Through"
           }
         },
         "required": [
@@ -15739,6 +15796,330 @@
           "postgresql_storage"
         ],
         "title": "AdminStorageStatusOut"
+      },
+      "EconomyClosedMonth": {
+        "properties": {
+          "month_start": {
+            "title": "Month Start",
+            "type": "string"
+          },
+          "period_end": {
+            "title": "Period End",
+            "type": "string"
+          },
+          "computed_at": {
+            "title": "Computed At",
+            "type": "string"
+          },
+          "external_proof_coverage": {
+            "enum": [
+              "retained_verified",
+              "expired_possible"
+            ],
+            "title": "External Proof Coverage",
+            "type": "string"
+          },
+          "gram_paid": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gram Paid"
+          },
+          "gram_legacy_paid": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gram Legacy Paid"
+          },
+          "usdt_paid": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Usdt Paid"
+          },
+          "efhc_paid": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Efhc Paid"
+          },
+          "gram_received": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gram Received"
+          },
+          "usdt_received": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Usdt Received"
+          },
+          "efhc_received": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Efhc Received"
+          },
+          "receipts_total": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Receipts Total"
+          },
+          "vip_gram_paid": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vip Gram Paid"
+          },
+          "vip_gram_legacy_paid": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vip Gram Legacy Paid"
+          },
+          "vip_usdt_paid": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vip Usdt Paid"
+          },
+          "vip_efhc_paid": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vip Efhc Paid"
+          },
+          "withdrawals_paid": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Withdrawals Paid"
+          },
+          "generation_credited": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Generation Credited"
+          },
+          "bonus_awarded": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bonus Awarded"
+          },
+          "stock_reserve": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stock Reserve"
+          },
+          "stock_users_main": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stock Users Main"
+          },
+          "stock_users_bonus": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stock Users Bonus"
+          },
+          "stock_circulation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stock Circulation"
+          },
+          "stock_generated_kwh": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stock Generated Kwh"
+          },
+          "stock_pending_kwh": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stock Pending Kwh"
+          },
+          "stock_pending_held": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stock Pending Held"
+          }
+        },
+        "required": [
+          "month_start",
+          "period_end",
+          "computed_at",
+          "external_proof_coverage",
+          "gram_paid",
+          "gram_legacy_paid",
+          "usdt_paid",
+          "efhc_paid",
+          "gram_received",
+          "usdt_received",
+          "efhc_received",
+          "receipts_total",
+          "vip_gram_paid",
+          "vip_gram_legacy_paid",
+          "vip_usdt_paid",
+          "vip_efhc_paid",
+          "withdrawals_paid",
+          "generation_credited",
+          "bonus_awarded",
+          "stock_reserve",
+          "stock_users_main",
+          "stock_users_bonus",
+          "stock_circulation",
+          "stock_generated_kwh",
+          "stock_pending_kwh",
+          "stock_pending_held"
+        ],
+        "title": "EconomyClosedMonth",
+        "type": "object"
+      },
+      "AdminEconomyMonthlyOut": {
+        "properties": {
+          "months": {
+            "items": {
+              "$ref": "#/components/schemas/EconomyClosedMonth"
+            },
+            "title": "Months",
+            "type": "array"
+          },
+          "next_before": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Before"
+          }
+        },
+        "required": [
+          "months",
+          "next_before"
+        ],
+        "title": "AdminEconomyMonthlyOut",
+        "type": "object"
       }
     },
     "securitySchemes": {

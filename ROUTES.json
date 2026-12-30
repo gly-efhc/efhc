@@ -181,6 +181,9 @@
     "/admin/reports/economy": [
       "GET"
     ],
+    "/admin/reports/economy/monthly": [
+      "GET"
+    ],
     "/admin/reports/overview": [
       "GET"
     ],

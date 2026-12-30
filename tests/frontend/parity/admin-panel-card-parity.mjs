@@ -59,6 +59,15 @@ export async function verifyAdminPanelCardParity({browser, base, settingsKey, ow
             bonuses:{awarded_efhcb:amount,outstanding_efhcb:null},snapshot:{as_of:"2026-12-30T00:20:00Z",
               bank_reserve_efhc:"-0.00000001",users_main_efhc:amount,users_bonus_efhc:null,circulation_efhc:amount}}});
         }
+        if(economyCalls && role==="admin" && /\/api\/admin\/reports\/economy\/monthly$/.test(api)){
+          economyCalls.months++;
+          const values={gram_paid:null,gram_legacy_paid:null,usdt_paid:null,efhc_paid:null,gram_received:null,usdt_received:null,efhc_received:null,receipts_total:null,vip_gram_paid:null,vip_gram_legacy_paid:null,vip_usdt_paid:null,vip_efhc_paid:null,withdrawals_paid:null,generation_credited:null,bonus_awarded:null,stock_reserve:null,stock_users_main:null,stock_users_bonus:null,stock_circulation:null,stock_generated_kwh:null,stock_pending_kwh:null,stock_pending_held:null};
+          const month=(month_start,period_end)=>({...values,month_start,period_end,
+            computed_at:period_end+"T00:05:00Z",external_proof_coverage:"expired_possible",
+            gram_paid:"0.000000001",generation_credited:"900719925474099299.12345678",
+            vip_usdt_paid:"1.234567"});
+          return r.fulfill({status:200,headers,json:{months:[month("2026-11-01","2026-12-01"),month("2026-10-01","2026-11-01")],next_before:null}});
+        }
         if(role==="admin"&&/\/api\/admin\/panels$/.test(api))return r.fulfill({status:200,headers,json:{ok:true,items:[active,archive],next_cursor:null}});
         if(role==="user"&&/\/api\/panels\/active$/.test(api))return r.fulfill({status:200,headers,json:pageData(active)});
         if(role==="user"&&/\/api\/panels\/archive$/.test(api))return r.fulfill({status:200,headers,json:pageData(archive)});
@@ -179,7 +188,7 @@ export async function verifyAdminPanelCardParity({browser, base, settingsKey, ow
   // The same protected Admin fixture covers the new read-only economic page.
   // Synthetic responses include D9, D6, huge D8, true zero, absent data, and
   // a signed Bank snapshot. No live API request, polling, wallet or mutation.
-  const calls={periods:[],overview:0,writes:[]};
+  const calls={periods:[],months:0,overview:0,writes:[]};
   const economy=await fixture("CT-03","admin","/admin/economy",calls);
   try {
     const page=await economy.newPage();
@@ -189,6 +198,14 @@ export async function verifyAdminPanelCardParity({browser, base, settingsKey, ow
     const current=screen.locator('[data-admin-economy-current="true"]');
     await flow.waitFor({state:"visible",timeout:25000});
     await current.waitFor({state:"visible"});
+    const monthly=screen.locator('[data-admin-economy-monthly="true"]');
+    await monthly.locator("table").waitFor({state:"visible"});
+    assert.equal(calls.months,1);
+    assert.match(await monthly.innerText(),/900719925474099299\.12345678/);
+    assert.match(await monthly.innerText(),/Часть исторических подтверждений/);
+    assert.ok(await monthly.locator('[aria-label="Нет подтверждённых данных"]').count()>0);
+    await monthly.getByLabel("Закрытый месяц").selectOption("2026-10-01");
+    assert.equal(calls.months,1,"month selection reads cached page");
     assert.deepEqual(calls.periods,["all"],"single first economy GET");
     assert.equal(calls.overview,0,"no redundant overview");
     const currentText=await current.textContent();
@@ -215,15 +232,18 @@ export async function verifyAdminPanelCardParity({browser, base, settingsKey, ow
           tables:node.querySelectorAll("table").length};
       });
       assert.ok(fit.screen&&fit.all&&fit.text,JSON.stringify({width,fit}));
-      assert.equal(fit.tables,5);
+      assert.equal(fit.tables,6);
     }
     await screen.getByRole("button",{name:"24 ч",exact:true}).click();
     await flow.waitFor({state:"visible"});
     assert.deepEqual(calls.periods,["all","24h"]);
+    assert.equal(calls.months,1,"changing rolling period does not re-read monthly archive");
     assert.equal(await current.textContent(),currentText,"period does not filter current snapshot");
     await page.locator('[data-admin-page-refresh="true"]').click();
     await flow.waitFor({state:"visible"});
     assert.deepEqual(calls.periods,["all","24h","24h"]);
+    await monthly.locator("table").waitFor({state:"visible"});
+    assert.equal(calls.months,2);
     assert.equal(calls.overview,0);
     assert.deepEqual(calls.writes,[]);
     console.log("ADMIN_ECONOMY_READONLY_PARITY_PASS widths=320,390,1280 no_write=true");

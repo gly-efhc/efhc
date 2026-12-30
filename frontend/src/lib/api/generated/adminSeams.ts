@@ -125,6 +125,8 @@ export const ADMIN_REPORTS_DEPOSITS_PATH =
   "/admin/reports/deposits" as const;
 export const ADMIN_REPORTS_ECONOMY_PATH =
   "/admin/reports/economy" as const;
+export const ADMIN_REPORTS_ECONOMY_MONTHLY_PATH =
+  "/admin/reports/economy/monthly" as const;
 export const ADMIN_REPORTS_OVERVIEW_PATH =
   "/admin/reports/overview" as const;
 export const ADMIN_REPORTS_PANELS_PATH =
@@ -470,6 +472,7 @@ export type AdminEconomyResponse = {
   as_of: string;
   period_start: string | null;
   history_scope: "retained_verified";
+  history_archived_through?: string | null;
   receipts: (AdminEconomyIncomeRow & { efhc_received: string | null })[];
   receipts_total_efhc_received: string | null;
   vip_income: AdminEconomyIncomeRow[];
@@ -478,6 +481,40 @@ export type AdminEconomyResponse = {
   bonuses: { awarded_efhcb: string; outstanding_efhcb: string | null };
   snapshot: { as_of: string | null; bank_reserve_efhc: string | null;
     users_main_efhc: string | null; users_bonus_efhc: string | null; circulation_efhc: string | null };
+};
+
+export type AdminEconomyClosedMonth = {
+  month_start: string;
+  period_end: string;
+  computed_at: string;
+  external_proof_coverage: "retained_verified" | "expired_possible";
+  gram_paid: string | null;
+  gram_legacy_paid: string | null;
+  usdt_paid: string | null;
+  efhc_paid: string | null;
+  gram_received: string | null;
+  usdt_received: string | null;
+  efhc_received: string | null;
+  receipts_total: string | null;
+  vip_gram_paid: string | null;
+  vip_gram_legacy_paid: string | null;
+  vip_usdt_paid: string | null;
+  vip_efhc_paid: string | null;
+  withdrawals_paid: string | null;
+  generation_credited: string | null;
+  bonus_awarded: string | null;
+  stock_reserve: string | null;
+  stock_users_main: string | null;
+  stock_users_bonus: string | null;
+  stock_circulation: string | null;
+  stock_generated_kwh: string | null;
+  stock_pending_kwh: string | null;
+  stock_pending_held: string | null;
+};
+
+export type AdminEconomyMonthlyResponse = {
+  months: AdminEconomyClosedMonth[];
+  next_before: string | null;
 };
 
 export type AdminPayoutAnalyticsPoint = {

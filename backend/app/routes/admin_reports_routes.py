@@ -12,6 +12,7 @@
 
 from __future__ import annotations
 
+from datetime import date
 from typing import Annotated
 
 from app.deps import AuthContext, get_db, require_admin
@@ -19,12 +20,18 @@ from app.schemas.admin.admin_domain_report_schemas import (
     AdminDomainReportOut,
     Bucket,
 )
+from app.schemas.admin.admin_economy_monthly_read_schemas import (
+    AdminEconomyMonthlyOut,
+)
 from app.schemas.admin.admin_economy_report_schemas import (
     AdminEconomyReportOut,
     EconomyPeriod,
 )
 from app.services.admin import admin_domain_report_service as service
-from app.services.admin import admin_economy_report_service as economy_service
+from app.services.admin import admin_economy_monthly_read_service
+from app.services.admin import (
+    admin_economy_report_service as economy_service,
+)
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -137,3 +144,23 @@ async def reports_economy(
     _auth: Annotated[AuthContext, Depends(require_admin)],
 ) -> AdminEconomyReportOut:
     return await economy_service.read_economy(db, period=period)
+
+
+@router.get(
+    "/economy/monthly",
+    response_model=AdminEconomyMonthlyOut,
+    summary="Read-only immutable monthly economic history",
+)
+async def reports_economy_monthly(
+    before: Annotated[date | None, Query()] = None,
+    *,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    _auth: Annotated[AuthContext, Depends(require_admin)],
+) -> AdminEconomyMonthlyOut:
+    if before is not None and before.day != 1:
+        raise HTTPException(
+            status_code=422, detail="MONTH_CURSOR_INVALID"
+        )
+    return await admin_economy_monthly_read_service.read_months(
+        db, before=before
+    )

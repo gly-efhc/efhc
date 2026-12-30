@@ -132,3 +132,17 @@ async def earliest_retained_economic_record(
         WHERE source_at <= statement_timestamp()
     """))
     return cast(datetime | None, row.scalar_one())
+
+
+async def list_closed_months(
+    db: AsyncSession, *, before: date | None, limit: int
+) -> list[EconomyMonthlySnapshot]:
+    stmt = (
+        select(EconomyMonthlySnapshot)
+        .where(EconomyMonthlySnapshot.state == "closed")
+        .order_by(EconomyMonthlySnapshot.month_start.desc())
+        .limit(limit)
+    )
+    if before is not None:
+        stmt = stmt.where(EconomyMonthlySnapshot.month_start < before)
+    return list((await db.execute(stmt)).scalars())

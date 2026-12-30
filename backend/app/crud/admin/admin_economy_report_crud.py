@@ -9,19 +9,77 @@ from app.crud.shop_crud import _ADMIN_PAID_PROOF
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-# One statement gives flows and the pre-existing singleton snapshot a
-# consistent upper bound. Only this GET runs the aggregation; no scheduler,
-# new table or Bank snapshot refresh. Existing paid proof remains the single
-# authority for Shop settlement. Historical retained rows alone are counted.
+# The all-history read combines sealed monthly flows and the disjoint
+# confirmation-time interval in one statement. Current stock remains
+# the pre-existing singleton; no scheduler or writes from this GET.
+# Existing paid proof remains the authority for live settlement.
 _SQL = text(
     """
-WITH bounds AS (
+WITH sealed AS (
+    SELECT count(*) AS month_count,
+           max(period_end)::timestamp AT TIME ZONE 'UTC'
+               AS through_at,
+           CASE WHEN count(gram_paid_d9)=count(*)
+                THEN coalesce(sum(gram_paid_d9),0)
+                     *0.000000001::numeric END AS gram_paid,
+           CASE WHEN count(gram_legacy_paid_d8)=count(*)
+                THEN coalesce(sum(gram_legacy_paid_d8),0)
+                     *0.00000001::numeric END AS gram_legacy,
+           coalesce(sum(usdt_paid_d6),0)
+               *0.000001::numeric AS usdt_paid,
+           CASE WHEN count(efhc_paid_d8)=count(*)
+                THEN coalesce(sum(efhc_paid_d8),0)
+                     *0.00000001::numeric END AS efhc_paid,
+           CASE WHEN count(gram_received_d8)=count(*)
+                THEN coalesce(sum(gram_received_d8),0)
+                     *0.00000001::numeric END AS gram_received,
+           CASE WHEN count(usdt_received_d8)=count(*)
+                THEN coalesce(sum(usdt_received_d8),0)
+                     *0.00000001::numeric END AS usdt_received,
+           CASE WHEN count(efhc_received_d8)=count(*)
+                THEN coalesce(sum(efhc_received_d8),0)
+                     *0.00000001::numeric END AS efhc_received,
+           CASE WHEN count(receipts_total_efhc_d8)=count(*)
+                THEN coalesce(sum(receipts_total_efhc_d8),0)
+                     *0.00000001::numeric END AS receipts_total,
+           CASE WHEN count(vip_gram_paid_d9)=count(*)
+                THEN coalesce(sum(vip_gram_paid_d9),0)
+                     *0.000000001::numeric END AS vip_gram,
+           CASE WHEN count(vip_gram_legacy_paid_d8)=count(*)
+                THEN coalesce(sum(vip_gram_legacy_paid_d8),0)
+                     *0.00000001::numeric END AS vip_gram_legacy,
+           coalesce(sum(vip_usdt_paid_d6),0)
+               *0.000001::numeric AS vip_usdt,
+           CASE WHEN count(vip_efhc_paid_d8)=count(*)
+                THEN coalesce(sum(vip_efhc_paid_d8),0)
+                     *0.00000001::numeric END AS vip_efhc,
+           CASE WHEN count(withdrawals_paid_d8)=count(*)
+                THEN coalesce(sum(withdrawals_paid_d8),0)
+                     *0.00000001::numeric END AS paid_efhc,
+           CASE WHEN count(generation_credited_d8)=count(*)
+                THEN coalesce(sum(generation_credited_d8),0)
+                     *0.00000001::numeric END AS generation_credited,
+           CASE WHEN count(bonus_awarded_d8)=count(*)
+                THEN coalesce(sum(bonus_awarded_d8),0)
+                     *0.00000001::numeric END AS bonuses_awarded,
+           count(*) FILTER (WHERE usdt_paid_d6 IS NULL)
+               AS usdt_invalid_precision,
+           count(*) FILTER (WHERE vip_usdt_paid_d6 IS NULL)
+               AS vip_usdt_invalid_precision
+      FROM efhc_core.economy_monthly_snapshot
+     WHERE state='closed' AND CAST(:include_closed AS boolean)
+),
+bounds AS (
     SELECT statement_timestamp() AS as_of,
-           coalesce(CAST(:period_start AS timestamptz),
+           coalesce(s.through_at, CAST(:period_start AS timestamptz),
                statement_timestamp() -
-                 make_interval(hours => CAST(:hours AS integer))) AS period_start,
-           CAST(:period_end AS timestamptz) AS period_end,
-           CAST(:confirmation_time AS boolean) AS confirmation_time
+                 make_interval(hours => CAST(:hours AS integer)))
+               AS period_start,
+           CASE WHEN s.month_count>0 THEN statement_timestamp()
+                ELSE CAST(:period_end AS timestamptz) END AS period_end,
+           CAST(:confirmation_time AS boolean) OR s.month_count>0
+               AS confirmation_time
+      FROM sealed s
 ),
 paid_shop AS (
     SELECT o.id, o.type, o.global_id, o.quantity_efhc, o.extra,
@@ -315,11 +373,34 @@ monthly_proof_gaps AS (
           AND o.paid_at IS NULL) AS unassigned_confirmation_count
       FROM bounds b
 )
-SELECT b.as_of, b.period_start, r.*, v.*, w.*, l.*, g.*,
+SELECT b.as_of, b.period_start,
+       z.through_at AS history_archived_through,
+       r.gram_paid+z.gram_paid AS gram_paid,
+       r.gram_legacy+z.gram_legacy AS gram_legacy,
+       r.usdt_paid+z.usdt_paid AS usdt_paid,
+       r.efhc_paid+z.efhc_paid AS efhc_paid,
+       r.gram_received+z.gram_received AS gram_received,
+       r.usdt_received+z.usdt_received AS usdt_received,
+       r.efhc_received+z.efhc_received AS efhc_received,
+       r.receipts_total+z.receipts_total AS receipts_total,
+       v.vip_gram+z.vip_gram AS vip_gram,
+       v.vip_gram_legacy+z.vip_gram_legacy AS vip_gram_legacy,
+       v.vip_usdt+z.vip_usdt AS vip_usdt,
+       v.vip_efhc+z.vip_efhc AS vip_efhc,
+       w.paid_efhc+z.paid_efhc AS paid_efhc,
+       l.generation_credited+z.generation_credited
+           AS generation_credited,
+       l.bonuses_awarded+z.bonuses_awarded AS bonuses_awarded,
+       r.usdt_invalid_precision+z.usdt_invalid_precision
+           AS usdt_invalid_precision,
+       v.vip_usdt_invalid_precision+z.vip_usdt_invalid_precision
+           AS vip_usdt_invalid_precision,
+       w.pending_held_efhc, g.*,
        s.updated_at AS snapshot_as_of, s.reserve_efhc_d8,
        s.users_main_efhc_d8, s.users_bonus_efhc_d8,
        s.circulation_efhc_d8, s.generated_kwh_d8, s.pending_kwh_d8
   FROM bounds b
+ CROSS JOIN sealed z
  CROSS JOIN receipt_totals r
  CROSS JOIN vip_totals v
  CROSS JOIN withdrawal_totals w
@@ -337,7 +418,8 @@ async def read_economy_source(
     await db.execute(text("SET LOCAL statement_timeout = '3000ms'"))
     return (await db.execute(
         _SQL, {"hours": hours, "period_start": None,
-               "period_end": None, "confirmation_time": False}
+               "period_end": None, "confirmation_time": False,
+               "include_closed": hours is None}
     )).mappings().one()
 
 
@@ -349,5 +431,6 @@ async def read_monthly_economy_source(
     return (await db.execute(
         _SQL,
         {"hours": None, "period_start": period_start,
-         "period_end": period_end, "confirmation_time": True},
+         "period_end": period_end, "confirmation_time": True,
+         "include_closed": False},
     )).mappings().one()

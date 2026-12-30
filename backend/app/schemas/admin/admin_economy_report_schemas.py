@@ -50,6 +50,7 @@ class AdminEconomyReportOut(BaseModel):
     as_of: str
     period_start: str | None
     history_scope: Literal["retained_verified"] = "retained_verified"
+    history_archived_through: str | None = None
     receipts: list[EconomyReceipt]
     receipts_total_efhc_received: str | None
     vip_income: list[EconomyVipIncome]
