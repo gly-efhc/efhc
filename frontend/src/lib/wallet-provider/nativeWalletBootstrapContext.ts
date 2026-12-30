@@ -28,26 +28,32 @@ type NativeWalletBootstrap = {
   ready: NativeWalletBoot | null;
   nativeEnabled: boolean;
   shopEnabled: boolean;
+  shopRevision: string | null;
   resolve(value: NativeWalletBoot | null): void;
   onScopedDispatch(delta: number): void;
   authorizeShopWalletScope(scope: VerifiedShopWalletScope | null): Promise<void>;
   selectRetainedWalletSession(selection: RetainedWalletSelection): Promise<RetainedWalletSelectionResult>;
+  requestShopWalletAddition(selection: Omit<RetainedWalletSelection, "address">): Promise<"reload_required" | "unavailable">;
+  consumeShopWalletAddition(selection: Omit<RetainedWalletSelection, "address">): boolean;
 };
 export const NativeWalletBootstrapContext = createContext<NativeWalletBootstrap>({
   request: null,
   ready: null,
   nativeEnabled: false,
   shopEnabled: false,
+  shopRevision: null,
   resolve: () => undefined,
   onScopedDispatch: () => undefined,
   authorizeShopWalletScope: async () => undefined,
   selectRetainedWalletSession: async () => "unavailable",
+  requestShopWalletAddition: async () => "unavailable",
+  consumeShopWalletAddition: () => false,
 });
 export function useNativeWalletBootstrap() {
   return useContext(NativeWalletBootstrapContext);
 }
 /** Public scope API is available before official UI hydration. */
 export function useWalletSessionScope() {
-  const { authorizeShopWalletScope, selectRetainedWalletSession } = useNativeWalletBootstrap();
-  return { authorizeShopWalletScope, selectRetainedWalletSession };
+  const { authorizeShopWalletScope, selectRetainedWalletSession, requestShopWalletAddition, consumeShopWalletAddition } = useNativeWalletBootstrap();
+  return { authorizeShopWalletScope, selectRetainedWalletSession, requestShopWalletAddition, consumeShopWalletAddition };
 }
