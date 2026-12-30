@@ -3,14 +3,11 @@
     '\nУтверждённая владельцем модель:\n- первичное признание внешней '
     'операции: < 10 суток по OWNER 12.11.2026;\n- 180 суток в '
     'retention/withdrawal cleanup — отдельная существующая политика, '
-    'не срок первичного признания;\n- история хранится до возраста 370 '
-    'суток;\n- массовая уборка истории начинается только при '
-    'накоплении >= 400 суток;\n- статус жизненного цикла не продлевает '
-    'историю после границы хранения;\n- удаление выполняется '
-    'ограниченными батчами и не меняет BANK/balances;\n- старый '
-    'PENDING withdrawal сначала автоматически отменяется с '
-    'каноническим\n  возвратом холда, поэтому удаление истории не '
-    'уничтожает денежное обязательство.\n'
+    'не срок первичного признания;\n- автоматическое удаление '
+    'финансовой истории отключено; минимум 370 суток сохранён '
+    'для будущего ручного аварийного режима OWNER;\n- старый '
+    'PENDING withdrawal по прежней независимой политике отменяется '
+    'с каноническим возвратом холда.\n'
 )
 
 from __future__ import annotations
@@ -200,8 +197,8 @@ async def delete_financial_history_bounded(
     max_batches_per_table: int = DEFAULT_HISTORY_MAX_BATCHES_PER_TABLE,
 ) -> tuple[bool, dict[str, int]]:
     (
-        'Удалить историю старше 370 суток только после trigger >=400 '
-        'суток.'
+        'Historical bounded deletion primitive, not scheduled. '
+        'Future emergency execution requires separate OWNER approval.'
     )
 
     current = require_utc(now)
@@ -300,17 +297,16 @@ async def run_simple_financial_retention(
     *,
     now: datetime,
 ) -> RetentionRunStats:
-    """Один ограниченный безопасный проход production-ретенции."""
+    """Daily maintenance excluding financial-history deletion."""
 
     current = require_utc(now)
     expired = await expire_stale_pending_withdrawals(db, now=current)
-    (
-        cleanup_triggered,
-        history_deleted,
-    ) = await delete_financial_history_bounded(
-        db,
-        now=current,
-    )
+    # OWNER: six-table history is retained indefinitely by default.
+    # A separately approved emergency procedure is not a daily job.
+    cleanup_triggered = False
+    history_deleted = {
+        table: 0 for table in SIMPLE_FINANCIAL_HISTORY_DELETE_ORDER
+    }
     (
         tx_deleted,
         idem_deleted,
