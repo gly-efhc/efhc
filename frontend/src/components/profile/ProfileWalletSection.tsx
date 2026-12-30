@@ -29,6 +29,8 @@ type Props = {
   connectionPhase: WalletConnectionPhase;
   availableWallets?: readonly WalletView[];
   onConnect: (mode?: "binding") => void;
+  retainedWalletAddresses?: readonly string[];
+  onSelectSession?: (address: string) => void;
   onDisconnectSession: () => void;
   onMakePrimary: (id: DbId) => void;
   onRemove: (id: DbId) => void;
@@ -64,6 +66,10 @@ export function ProfileWalletSection(props: Props) {
     [props.sessionConnected, props.sessionWalletAddress, serverBoundWallets],
   );
   const liveSessionWalletId = liveSessionWallet?.id ?? null;
+  const selectSession = (wallet: WalletListItemModel | null) => wallet && wallet.id !== liveSessionWalletId
+    && !props.sessionRestoring && props.connectionPhase !== "connecting" && props.connectionPhase !== "verifying"
+    && props.retainedWalletAddresses?.some(address => sameTonAddress(address, wallet.wallet_address))
+    && props.onSelectSession ? () => props.onSelectSession?.(wallet.wallet_address) : undefined;
   const walletSurface = useInterfaceVariantSurface<HTMLDivElement>("WG");
 
   return (
@@ -128,6 +134,7 @@ export function ProfileWalletSection(props: Props) {
           wallet={serverPrimaryWallet}
           walletRegistry={props.availableWallets}
           sessionOwned={Boolean(serverPrimaryWallet && serverPrimaryWallet.id === liveSessionWalletId)}
+          onSelectSession={selectSession(serverPrimaryWallet)}
           onRemove={props.onRemove}
           hapticsEnabled={props.hapticsEnabled}
         />
@@ -137,6 +144,7 @@ export function ProfileWalletSection(props: Props) {
             wallet={wallet}
             walletRegistry={props.availableWallets}
             sessionOwned={wallet.id === liveSessionWalletId}
+            onSelectSession={selectSession(wallet)}
             onMakePrimary={props.onMakePrimary}
             onRemove={props.onRemove}
             hapticsEnabled={props.hapticsEnabled}

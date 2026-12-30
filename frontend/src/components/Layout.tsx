@@ -61,7 +61,11 @@ import {
   loadPendingTonProof,
   savePendingTonProof,
 } from "../lib/ton/ton-proof-handoff";
-import { isDemoBackendMode } from "../demo/session";
+import { isDemoBackendMode, isDemoGuestSession } from "../demo/session";
+import { getProfileWallets, type WalletsMeOut } from "../services/profile.service";
+import { useNativeWalletBootstrap } from "../lib/wallet-provider/nativeWalletBootstrapContext";
+import { observedLegacyWallet } from "../lib/wallet-provider/walletSessionAdoption";
+import { createNativeWalletRegistry, canonicalNativeWalletAddress, verifiedNativeWalletAddresses, requestNativeAddWallet, requestNativeSelectWallet, writeNativeWalletLaunch } from "../lib/wallet-provider/nativeWalletSessionLaunch";
 
 export type LayoutContextValue = {
   lang: Lang;
@@ -93,6 +97,8 @@ export type LayoutContextValue = {
   openProfile: (section?: "wallet" | "history") => void;
   openDeposit: () => void;
   openWalletConnect: (mode?: "binding" | "execution_fallback") => void;
+  selectNativeWalletSession: (address: string) => void;
+  retainedWalletAddresses: readonly string[];
   openAdminPayoutWallet: () => Promise<void>;
   openWalletLogin: () => void;
   disconnectWalletSession: () => void;
@@ -158,6 +164,8 @@ export const LayoutContext = React.createContext<LayoutContextValue>({
   openProfile: () => undefined,
   openDeposit: () => undefined,
   openWalletConnect: () => undefined,
+  selectNativeWalletSession: () => undefined,
+  retainedWalletAddresses: [],
   openAdminPayoutWallet: async () => { throw new Error("ADMIN_PAYOUT_WALLET_UNAVAILABLE"); },
   openWalletLogin: () => undefined,
   disconnectWalletSession: () => undefined,
@@ -339,6 +347,9 @@ export function Layout(
     disconnect: disconnectWallet,
     isUserRejected,
   } = useWalletProvider();
+  const nativeBoot = useNativeWalletBootstrap();
+  const nativeAddStarted = useRef(false);
+  const nativeWalletNavigation = useRef(false);
   const [accountLogin, setAccountLogin] = useState<{
     challenge: TonAccountLoginChallenge; username?: string; revision: number; authorization: string | null;
   } | null>(null);
@@ -597,6 +608,8 @@ export function Layout(
         setWalletModalOpened(false);
         reconcileTelegramNativeButtons();
         setProofAccepted(true);
+        const connected = observedLegacyWallet(walletSession?.raw);
+        if (connected && nativeBoot.ready) void nativeBoot.ready.recordObserved({ ...connected, slotId: nativeBoot.ready.launch.slotId });
         setConnectionPhase("connected");
         setWalletHint(t("wallet.proof_received"));
         toast(t("wallet.proof_received"), "success");
@@ -615,6 +628,7 @@ export function Layout(
     accountLogin,
     activeAdapterId,
     bindWallet,
+    nativeBoot.ready,
     bindingTruthKnown,
     hasBoundWallet,
     proofState,
@@ -958,6 +972,48 @@ export function Layout(
     }
   }
 
+  async function nativeScopeOptions() {
+    if (!globalId || authSession.status !== "authenticated" || authSession.context?.global_id !== globalId
+      || props.isAdmin || isDemoGuestSession() || router.pathname !== "/web-profile") return null;
+    const revision = getAuthSessionRevision();
+    const authorization = getAuthAuthorizationHeader();
+    if (!authorization) return null;
+    const scope = { globalId: String(globalId), revision: String(revision) };
+    const walletAction = captureWalletActionScope();
+    const currentScope = () => getAuthSessionRevision() === revision
+      && getAuthAuthorizationHeader() === authorization && walletAction.sameTransport() ? scope : null;
+    const profile = await getProfileWallets<WalletsMeOut>();
+    if (!currentScope()) return null;
+    return { scope, currentScope, bindings: verifiedNativeWalletAddresses(profile.wallets),
+      local: window.localStorage, session: window.sessionStorage };
+  }
+
+  async function selectNativeWalletSession(address: string) {
+    if (nativeWalletNavigation.current || providerModalOpened || !restoreSettled
+      || accountLogin || connectionPhase === "verifying" || connectionPhase === "connecting") return;
+    const canonical = canonicalNativeWalletAddress(address);
+    if (!canonical || sameTonAddress(canonical, walletSession?.address)) return;
+    nativeWalletNavigation.current = true;
+    try {
+      const options = await nativeScopeOptions();
+      if (options && await requestNativeSelectWallet({ ...options, address: canonical })
+        && options.currentScope()) { window.location.reload(); return; }
+      toast(t("wallet.connection_failed"), "info");
+    } catch { toast(t("wallet.connection_failed"), "error"); }
+    finally { nativeWalletNavigation.current = false; }
+  }
+
+  const retainedWalletAddresses = useMemo(() => {
+    if (!globalId || authSession.status !== "authenticated" || authSession.context?.global_id !== globalId
+      || props.isAdmin || isDemoGuestSession() || typeof window === "undefined" || !bindingTruthKnown) return [];
+    try {
+      const scope = { globalId: String(globalId), revision: String(getAuthSessionRevision()) };
+      const bindings = verifiedNativeWalletAddresses(walletsMe.data?.wallets ?? []);
+      const registry = createNativeWalletRegistry({ scope, currentScope: () => scope, bindings, local: window.localStorage });
+      return registry.list().flatMap(slot => slot.address && bindings.has(slot.address) ? [slot.address] : []);
+    } catch { return []; }
+  }, [globalId, authSession.status, authSession.context?.global_id, props.isAdmin, bindingTruthKnown, walletsMe.data]);
+
   async function openWalletConnect(mode: "binding" | "execution_fallback" = "binding", allowSessionReplacement = true, showNotices = allowSessionReplacement) {
     if (accountLogin || accountLoginPreparation.current || providerModalOpened) return;
     if (!restoreSettled) { openProfile("wallet"); return; }
@@ -985,6 +1041,23 @@ export function Layout(
     };
     if (bindingMode && !bindingKnown()) {
       setWalletHint(t("wallet.connection_waiting"));
+      return;
+    }
+    // The explicit native Wallet Add action reserves a new SDK storage slot
+    // and reloads this document. Never disconnect the existing session.
+    if (walletSession && bindingMode && allowSessionReplacement && router.pathname === "/web-profile"
+      && !props.isAdmin && !isDemoGuestSession() && activeAdapterId === "tonconnect") {
+      if (nativeWalletNavigation.current) return;
+      nativeWalletNavigation.current = true;
+      try {
+        const options = await nativeScopeOptions();
+        const current = observedLegacyWallet(walletSession.raw);
+        if (options && current && await requestNativeAddWallet({
+          ...options, currentWallet: { ...current, slotId: nativeBoot.ready?.launch.slotId ?? current.slotId },
+        }) && options.currentScope()) { window.location.reload(); return; }
+        if (showNotices) toast(t("wallet.connection_failed"), "error");
+      } catch { if (showNotices) toast(t("wallet.connection_failed"), "error"); }
+      finally { nativeWalletNavigation.current = false; }
       return;
     }
     if (walletSession && bindingMode && !await confirmWalletReplacement(scope)) return;
@@ -1074,6 +1147,20 @@ export function Layout(
     }
   }
 
+  // Explicit Add survives the deliberate document boundary as a one-shot
+  // connection chooser intent. It never sends a transaction.
+  useEffect(() => {
+    const launch = nativeBoot.ready?.launch;
+    if (!launch || launch.mode !== "add" || nativeAddStarted.current
+      || router.pathname !== "/web-profile" || !restoreSettled || walletSession
+      || !bindingTruthKnown || providerModalOpened || !nativeBoot.ready?.stillCurrent()) return;
+    nativeAddStarted.current = true;
+    try { writeNativeWalletLaunch(window.sessionStorage, { ...launch, mode: "pending" }); }
+    catch { return; }
+    void openWalletConnect("binding", false, true);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [nativeBoot.ready, router.pathname, restoreSettled, walletSession, bindingTruthKnown, providerModalOpened]);
+
   function openHeaderWallet() {
     const request = ++walletLookup.current;
     if (!globalId || walletSession || walletsMe.isFetching || walletsMe.isError) {
@@ -1150,6 +1237,8 @@ export function Layout(
           }
           void openWalletConnect(mode);
         },
+        selectNativeWalletSession,
+        retainedWalletAddresses,
         openAdminPayoutWallet,
         openWalletLogin: () => { void openWalletLogin(); },
         disconnectWalletSession: () => {

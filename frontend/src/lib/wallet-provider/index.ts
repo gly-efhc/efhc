@@ -14,3 +14,6 @@ export type {
 export * from "./types";
 
 export { subscribeTonConnectConnectionEnd, tonConnectLifecycleSnapshot } from "./tonConnectLifecycle";
+
+export { useWalletSessionScope } from "./nativeWalletBootstrapContext";
+export type { VerifiedShopWalletScope, RetainedWalletSelection, RetainedWalletSelectionResult } from "./nativeWalletBootstrapContext";

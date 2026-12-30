@@ -21,6 +21,7 @@ type Props = {
   wallet: WalletListItemModel;
   sessionOwned: boolean;
   walletRegistry?: readonly WalletView[];
+  onSelectSession?: () => void;
   onMakePrimary: (id: DbId) => void;
   onRemove: (id: DbId) => void;
   hapticsEnabled: boolean;
@@ -38,6 +39,7 @@ export function WalletListItem(props: Props) {
       data-wallet-session-owned={props.sessionOwned ? "true" : "false"}
     >
       <div className="efhc-wallet-item_actions standalone-wallet-actions">
+        {props.onSelectSession ? <WalletCardAction sizeLabel={t("wallet.primary_badge")} onClick={props.onSelectSession}>{t("portal.browser_shop.change_wallet")}</WalletCardAction> : null}
         <WalletCardAction
           sizeLabel={t("wallet.primary_badge")}
           disabled={!wallet.is_active || wallet.is_primary}

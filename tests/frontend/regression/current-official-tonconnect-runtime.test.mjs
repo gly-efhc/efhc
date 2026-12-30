@@ -241,13 +241,15 @@ test("live challenge preflight rejects wrong domain, stale payloads and expiry",
   assert.match(get("src/lib/tonconnect.ts"), /assertFreshTonProofChallenge\(out, window\.location\.hostname\)/);
 });
 
-test("Browser Shop payment uses only the settled official TonConnect session, without binding or automatic primary selection", () => {
+test("Browser Shop payment uses only the settled official TonConnect session, without forced binding or automatic primary selection", () => {
   const src = get("src/features/browser-shop/BrowserShopPage.tsx");
   assert.match(src, /const walletTransportReady = restoreSettled && !walletModalOpened/);
   assert.match(src, /walletSession\?\.adapterId === "tonconnect" \? walletSession\.address/);
   assert.match(src, /const paymentSessionReady = Boolean\(walletTransportReady && paymentWalletAddress\)/);
   const chooser = src.split("async function openWalletChooser")[1].split("async function performExternalPayment")[0];
-  assert.match(chooser, /if \(!verifiedCheckoutOwner \|\| !token \|\| !selection\) return;/);
+  assert.match(chooser, /if \(!verifiedCheckoutOwner \|\| !token \|\| !selection \|\| checkoutFlight\.current \|\|\s*!walletTransportReady \|\| paymentFlight\.current \|\| pendingWalletScope\.current\) return;/);
+  assert.match(chooser, /if \(!stillCurrent\(\)\) return;/);
+  assert.match(chooser, /consumeShopWalletAddition\(\{ owner: scopedShopOwner, stillCurrent \}\);\s*if \(stillCurrent\(\)\) await openPaymentConnection\(selection, false, "", shopScopeRevision\)/);
   assert.match(chooser, /if \(!walletTransportReady \|\| !verifiedCheckoutOwner \|\| pendingWalletScope\.current \|\| paymentWalletAddress\) return;/);
   assert.match(chooser, /requestShopWalletProof\(scope\.token\)/);
   assert.doesNotMatch(chooser, /disconnectWallet/);

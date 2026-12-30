@@ -95,6 +95,8 @@ import {
   getUserSkin,
 } from "../lib/skins";
 import { WalletProvider } from "../lib/wallet-provider";
+import { NativeWalletBootstrapBridge } from "../lib/wallet-provider/NativeWalletBootstrapBridge";
+import { NativeWalletSessionAdoption } from "../lib/wallet-provider/NativeWalletSessionAdoption";
 import { emitRuntimeProgress } from "../lib/runtimeProgress";
 import { recordWebVital } from "../services/webVitals.service";
 import {
@@ -544,6 +546,8 @@ function GameApplication({ Component, pageProps }: AppProps) {
       ) : null}
       <WalletProvider
         manifestUrl={tcManifestUrl}
+        nativeScopedWalletEnabled={!isBrowserShop && !isAdminRoute}
+        shopScopedWalletEnabled={isBrowserShop}
         returnUrl={tcReturnUrl}
         restoreConnection={
           // GitHub Pages is now a real wallet-integration TEST surface.
@@ -560,6 +564,8 @@ function GameApplication({ Component, pageProps }: AppProps) {
       >
         <QueryClientProvider client={queryClient}>
           <AuthSessionProvider>
+            <NativeWalletBootstrapBridge manifestUrl={tcManifestUrl} />
+            <NativeWalletSessionAdoption enabled={!isBrowserShop && !isAdminRoute} />
             {/* A new native browser guest must not remount the independently
                 signed Shop checkout. Native USER/Admin owner resets stay intact. */}
             <InterfaceCustomizationProvider

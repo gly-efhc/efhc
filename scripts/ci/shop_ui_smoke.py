@@ -1,5 +1,5 @@
 import functools,http.server,json,pathlib,threading,os,tempfile,re,base64
-from playwright.sync_api import sync_playwright, expect
+from playwright.sync_api import sync_playwright, expect, TimeoutError as PlaywrightTimeoutError
 from datetime import datetime, timedelta, timezone
 from urllib.parse import urlsplit
 root=pathlib.Path(tempfile.mkdtemp(prefix='shop-ui-'))
@@ -34,6 +34,7 @@ def run_case(browser, label, width, height, mobile=False):
  payment_case=label.startswith('desktop-payment-rejected')
  retry_case=label.endswith('-retry')
  restored_case=label=='desktop-payment-rejected-restored'
+ retained_case=label=='desktop-payment-rejected-retained-selection'
  source='0:'+('1'*64); recipient='0:'+('2'*64); beneficiary_wallet='0:'+('4'*64)
  def raw_address(address):
   if ':' in address:
@@ -109,13 +110,18 @@ def run_case(browser, label, width, height, mobile=False):
         listen:() => () => {},
         send:async (request) => {
           window.__shopWalletSimulation.requests.push(request);
+          localStorage.setItem('fixture.wallet.rpc_count',String(Number(localStorage.getItem('fixture.wallet.rpc_count') || 0)+1));
           if (request.method==='sendTransaction') window.__shopWalletSimulation.rejected++;
           return {id:request.id,error:{code:300,message:'Synthetic refusal; transaction was never signed'}};
         },
-        disconnect:() => { window.__shopWalletSimulation.disconnects++; if (keepRestored) localStorage.removeItem('fixture.wallet.connected'); }
+        disconnect:() => {
+          window.__shopWalletSimulation.disconnects++;
+          localStorage.setItem('fixture.wallet.disconnect_count',String(Number(localStorage.getItem('fixture.wallet.disconnect_count') || 0)+1));
+          if (keepRestored) localStorage.removeItem('fixture.wallet.connected');
+        }
       }};
     })();
-   """ % (json.dumps(source),json.dumps(restored_case)))
+   """ % (json.dumps(source),json.dumps(restored_case or retained_case)))
   if native_owner_change:
    # This is a previous browser-native display owner, NOT the signed Shop owner.
    # The real native guest reauthentication must not remount scoped Shop checkout.
@@ -500,6 +506,96 @@ def run_case(browser, label, width, height, mobile=False):
     assert second['connections']==0 and second['restorations']==1 and second['disconnects']==0 and len(second['requests'])==1,second
     assert issued and aborted and abort_attempts==1,requests
     report['restored_wallet_no_reconnect']='PASS'
+   if retained_case:
+    # A real scoped provider-driven Add creates a new, empty connector slot.
+    # Do not inject a registry or fake another transport. The old official
+    # injected connection remains available through its actual SDK storage.
+    assert issued and aborted and abort_attempts==1,requests
+    old_title=checkout.locator('#checkoutTitle').inner_text()
+    first_writes=[x['url'].split('/shopfront/')[-1] for x in requests if x['method']=='POST']
+    assert first_writes==['session/exchange','wallet-proof','wallet-bind','create-intent','intent-abort'],requests
+    def assert_unsigned_checkpoint():
+     expect(checkout).to_be_visible(timeout=20000)
+     expect(checkout.locator('#checkoutTitle')).to_have_text(old_title)
+     assert displayed_address(checkout.locator('[data-shop-nft-delivery-wallet="true"]'))==beneficiary_wallet
+     expect(checkout.get_by_role('button').last).to_be_enabled(timeout=15000)
+     # Let pending UI effects settle; no new payment or proof is consented.
+     page.evaluate("() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))")
+     assert [x['url'].split('/shopfront/')[-1] for x in requests if x['method']=='POST']==first_writes,requests
+     assert page.evaluate("() => Number(localStorage.getItem('fixture.wallet.rpc_count') || 0)")==1
+     assert page.evaluate("() => Number(localStorage.getItem('fixture.wallet.disconnect_count') || 0)")==0
+     assert page.evaluate("() => window.__shopWalletSimulation.requests.length")==0
+    payment_wallets=checkout.locator('[data-shop-payment-wallets="true"]')
+    add=payment_wallets.locator(':scope > button')
+    expect(add).to_have_count(1)
+    expect(add).to_be_enabled(timeout=15000)
+    # Official TonConnect UI keeps this modal visible until the user closes
+    # it. Prove the modal owns the pointer, then perform the real accessible
+    # close action; never bypass SDK overlays or force an underlying click.
+    def close_official_refusal():
+     action=page.locator('#efhc-wallet-overlay-root [data-tc-actions-modal-container="true"]')
+     expect(action.locator('[data-tc-transaction-canceled-modal="true"]')).to_be_visible(timeout=15000)
+     close=action.get_by_role('button',name='Close',exact=True)
+     expect(close).to_have_count(1)
+     expect(close).to_be_visible()
+     close.click()
+     expect(action).to_be_hidden(timeout=10000)
+    refusal=page.locator('#efhc-wallet-overlay-root [data-tc-transaction-canceled-modal="true"]')
+    expect(refusal).to_be_visible(timeout=15000)
+    try:
+     add.click(trial=True,timeout=1000)
+    except PlaywrightTimeoutError as e:
+     assert 'intercepts pointer events' in str(e),str(e)
+    else:
+     raise AssertionError('Official refusal overlay did not block the underlying Add action')
+    expect(refusal).to_be_visible()
+    assert [x['url'].split('/shopfront/')[-1] for x in requests if x['method']=='POST']==first_writes,requests
+    close_official_refusal()
+    assert [x['url'].split('/shopfront/')[-1] for x in requests if x['method']=='POST']==first_writes,requests
+    report['official_refusal_acknowledged_without_overlay_bypass']='PASS'
+    first_intent=intent_id
+    intent_id='8352';order_id='8353'
+    assert intent_id!=first_intent
+    issued=aborted=False;abort_attempts=0
+    with page.expect_navigation(wait_until='domcontentloaded',timeout=20000):
+     add.click()
+    assert_unsigned_checkpoint()
+    expect(checkout.locator('[data-shop-payment-payer-wallet="true"] [data-wallet-identity]')).to_have_count(0)
+    empty=page.evaluate("() => window.__shopWalletSimulation")
+    assert empty['connections']==0 and empty['restorations']==0 and empty['disconnects']==0,empty
+    report['retained_add_empty_slot_unsigned_review']='PASS'
+    # Choose the prior recorded payer. Its slot selection reloads the actual
+    # provider; this click is not replayable payment consent in the new document.
+    stored=payment_wallets.locator('[data-wallet-identity]')
+    prior=[row for row in stored.all() if raw_address(row.locator('code[title]').get_attribute('title'))==source]
+    assert len(prior)==1,'verified payer missing after Add'
+    select=prior[0].locator('button[aria-pressed]')
+    expect(select).to_be_enabled(timeout=15000)
+    with page.expect_navigation(wait_until='domcontentloaded',timeout=20000):
+     select.click()
+    page.wait_for_function("() => window.__shopWalletSimulation.restorations === 1",timeout=20000)
+    assert_unsigned_checkpoint()
+    assert displayed_address(checkout.locator('[data-shop-payment-payer-wallet="true"]'))==source
+    expect(payment_wallets.locator('[data-wallet-identity] button[aria-pressed="true"]')).to_have_count(1)
+    assert raw_address(payment_wallets.locator('[data-wallet-identity] button[aria-pressed="true"] code[title]').get_attribute('title'))==source
+    selected_before_pay=page.evaluate("() => window.__shopWalletSimulation")
+    assert selected_before_pay['connections']==0 and selected_before_pay['restorations']==1 and selected_before_pay['disconnects']==0,selected_before_pay
+    assert not issued and not aborted,requests
+    report['retained_saved_selection_restores_unsigned_payer']='PASS'
+    checkout.get_by_role('button').last.click()
+    page.wait_for_function("() => window.__shopWalletSimulation.rejected === 1",timeout=20000)
+    expect(checkout).to_be_visible(timeout=15000)
+    expect(checkout.get_by_role('button').last).to_be_enabled(timeout=15000)
+    second=page.evaluate("() => window.__shopWalletSimulation")
+    assert second['connections']==0 and second['restorations']==1 and second['disconnects']==0 and len(second['requests'])==1,second
+    second_tx=json.loads(second['requests'][0]['params'][0])
+    assert raw_address(second_tx['from'])==source and raw_address(second_tx['messages'][0]['address'])==recipient,second_tx
+    assert second_tx['network']=='-239' and second_tx['messages'][0]['amount']=='2000000000',second_tx
+    assert issued and aborted and abort_attempts==1,requests
+    assert page.evaluate("() => Number(localStorage.getItem('fixture.wallet.rpc_count') || 0)")==2
+    assert page.evaluate("() => Number(localStorage.getItem('fixture.wallet.disconnect_count') || 0)")==0
+    close_official_refusal()
+    report['retained_explicit_pay_exact_previous_address']='PASS'
    report['synthetic_wallet_connect_dispatch_and_refusal']='PASS'
    report['scoped_proof_before_payment']='PASS'
    report['wallet_rpc_count']=len(bridge['requests'])
@@ -510,7 +606,7 @@ def run_case(browser, label, width, height, mobile=False):
   expected_writes=['session/exchange','wallet-proof','wallet-bind','create-intent','intent-abort'] if payment_case else ['session/exchange']
   if reload_review_case: expected_writes.append('wallet-proof')
   if retry_case: expected_writes.append('intent-abort')
-  if restored_case: expected_writes.extend(['create-intent','intent-abort'])
+  if restored_case or retained_case: expected_writes.extend(['create-intent','intent-abort'])
   assert exchanged and [x['url'].split('/shopfront/')[-1] for x in writes]==expected_writes,requests
   assert all(x['method']=='POST' and not x['native_bearer'] and not x['csrf'] for x in writes),requests
   assert all(x['scoped'] for x in writes[1:]),requests
@@ -543,6 +639,7 @@ try:
     ('desktop-payment-rejected',1440,1000,False),
     ('desktop-payment-rejected-retry',1440,1000,False),
     ('desktop-payment-rejected-restored',1440,1000,False),
+    ('desktop-payment-rejected-retained-selection',1440,1000,False),
     ('mobile-review-reload',390,820,True),
     ('wallet-picker-dark-320-single',320,820,True),
     ('wallet-picker-dark-390-multi',390,820,True),
@@ -557,7 +654,7 @@ except Exception as e:
  result['error']=str(e)
 finally:
  httpd.shutdown();httpd.server_close()
- result['status']='PASS' if (len(result['cases'])==10 and
+ result['status']='PASS' if (len(result['cases'])==11 and
   all(c['status']=='PASS' for c in result['cases'].values())) else 'FAIL'
  (report_dir/'shop-ui.json').write_text(json.dumps(result,ensure_ascii=False,indent=2))
  print(json.dumps(result,ensure_ascii=False))
