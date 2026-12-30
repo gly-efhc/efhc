@@ -26,7 +26,8 @@ def run_case(browser, label, width, height, mobile=False):
  exchanged=False
  delayed_guest=None
  picker_case=label.startswith('wallet-picker-')
- native_owner_change=(mobile and not picker_case or
+ reload_review_case=label=='mobile-review-reload'
+ native_owner_change=(mobile and not picker_case and not reload_review_case or
                       label=='desktop-payment-rejected')
  # This additional rendered case is entirely synthetic. The browser's actual
  # official TonConnect SDK talks to an injected wallet API, not a mocked page.
@@ -51,11 +52,11 @@ def run_case(browser, label, width, height, mobile=False):
  case_bootstrap=(
   dict(bootstrap, wallet_linked=True, active_wallet_address=beneficiary_wallet,
        wallets=fixture_wallets)
-  if payment_case or picker_case else bootstrap
+  if payment_case or picker_case or reload_review_case else bootstrap
  )
  case_profile=(
   dict(profile, wallets=fixture_wallets)
-  if payment_case or picker_case else profile
+  if payment_case or picker_case or reload_review_case else profile
  )
  issued=aborted=False
  abort_attempts=0
@@ -64,7 +65,7 @@ def run_case(browser, label, width, height, mobile=False):
  report={'viewport':f'{width}x{height}','route':'/efhc/shop/','synthetic':True}
  context=browser.new_context(viewport={'width':width,'height':height},is_mobile=mobile,has_touch=mobile,service_workers='block')
  try:
-  if payment_case:
+  if payment_case or reload_review_case:
    # The public SDK registry and native JS bridge are the only wallet doubles.
    # Even on unexpected methods this transport cannot sign or broadcast.
    context.add_init_script("""
@@ -126,7 +127,7 @@ def run_case(browser, label, width, height, mobile=False):
       'global_id':native_owner,'provider':'guest','roles':[],
      }),headers=native_cors)
     return r.abort()
-   if payment_case and path.rsplit('/',1)[-1].startswith('wallets-') and path.endswith('.json'):
+   if (payment_case or reload_review_case) and path.rsplit('/',1)[-1].startswith('wallets-') and path.endswith('.json'):
     # Observe only host/path, never tokens. Recognize the official current
     # registry and its upstream GitHub-hosted distribution.
     host=urlsplit(u).hostname
@@ -203,6 +204,12 @@ def run_case(browser, label, width, height, mobile=False):
   expect(currency).to_be_visible()
   assert currency.evaluate("(el) => el.getBoundingClientRect().width > 0")
   report['render']='PASS';report['vip_elements']='PASS'
+  expect(page.locator('[data-shop-payment-wallet-choice]')).to_have_count(0)
+  if payment_case or picker_case or reload_review_case:
+   linked=page.locator('[data-shop-account-linked-wallets]')
+   expect(linked).to_be_visible(timeout=15000)
+   assert raw_address(re.search(r'(?:[UE]Q[A-Za-z0-9_-]{46}|-?\d+:[0-9a-fA-F]{64})',linked.inner_text()).group(0))==beneficiary_wallet
+
   if picker_case:
    # Verify a regular package offers payment but no NFT delivery selector.
    theme='light' if '-light-' in label else 'dark'
@@ -329,6 +336,18 @@ def run_case(browser, label, width, height, mobile=False):
    expect(checkout).to_be_visible(timeout=5000)
    expect(page.locator('[data-profile-global-id="8000007351"]')).to_be_visible(timeout=15000)
    report['scoped_checkout_survives_native_owner_change']='PASS'
+  if reload_review_case:
+   pay=checkout.get_by_role('button').last
+   expect(pay).to_be_enabled(timeout=15000)
+   pay.click()
+   official=page.locator('#efhc-wallet-overlay-root').get_by_role('dialog')
+   expect(official).to_be_visible(timeout=15000)
+   page.reload(wait_until='domcontentloaded')
+   expect(checkout).to_be_visible(timeout=20000)
+   expect(checkout.locator('[data-shop-nft-delivery-wallet]')).to_be_visible()
+   assert not issued and not aborted
+   assert page.evaluate("() => window.__shopWalletSimulation.requests.length")==0
+   report['unsigned_mobile_review_recovery']='PASS'
   if payment_case:
    # Pay from the rendered checkout itself. This is the last Button in the
    # production checkout dialog; close/change-wallet controls are separate.
@@ -425,6 +444,7 @@ try:
     ('android-viewport',412,820,True),
     ('desktop-payment-rejected',1440,1000,False),
     ('desktop-payment-rejected-retry',1440,1000,False),
+    ('mobile-review-reload',390,820,True),
     ('wallet-picker-dark-320-single',320,820,True),
     ('wallet-picker-dark-390-multi',390,820,True),
     ('wallet-picker-light-320-multi',320,820,True),

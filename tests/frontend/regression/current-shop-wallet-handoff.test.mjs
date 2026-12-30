@@ -121,6 +121,8 @@ test("changing an existing payer reconnects through the official SDK without bec
   };
   const {openPaymentConnection}=Function(...Object.keys(bindings),code+"\nreturn {openPaymentConnection};")(...Object.values(bindings));
   await openPaymentConnection(selection,false);
+  assert.deepEqual(order,[], "replacement must not disconnect before confirmation");
+  await openPaymentConnection(selection,false,true);
   assert.deepEqual(order,["disconnect","official"]);
   assert.equal(scope.current.execute,false);
 });
@@ -357,4 +359,14 @@ test("refresh retries only the same explicitly rejected pending intent, never di
     assert.deepEqual(calls.filter(([name])=>name==="abort"),scenario.expectAbort?[["abort",TOKEN,"1","user_rejected"]]:[]);
     assert.equal(calls.filter(([name])=>name==="clear").length,scenario.cleared||scenario.expectAbort&&!scenario.abortFails?1:0);
   }
+});
+
+test("temporarily unavailable owner verification cannot discard a live payment-only connection",()=>{
+  const f=flow();
+  f.render({address:PAYER,modalOpened:true});
+  f.render({address:PAYER,verified:false});
+  assert.equal(f.pending(),true);
+  assert.deepEqual(f.resumed,[]);
+  f.render({address:PAYER});
+  assert.deepEqual(f.resumed,[[selection,PAYER,""]]);
 });
