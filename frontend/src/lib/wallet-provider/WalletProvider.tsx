@@ -16,6 +16,8 @@ import {
 } from "@tonconnect/ui-react";
 
 import type { TonConnectUI } from "@tonconnect/ui";
+import { NativeWalletBootstrapContext, type NativeWalletBoot } from "./nativeWalletBootstrapContext";
+import { readNativeWalletLaunch, type NativeWalletLaunch } from "./nativeWalletSessionLaunch";
 import { GENESIS_WALLET_CHAIN, requireGenesisWalletNetwork } from "../ton/testnet-guard";
 import { OFFICIAL_WALLET_ROOT_ID } from "./officialOverlay";
 import type { Lang } from "../i18n";
@@ -115,6 +117,7 @@ type WalletProviderValue = {
 
 type WalletProviderProps = React.PropsWithChildren<{
   manifestUrl: string;
+  nativeScopedWalletEnabled?: boolean;
   returnUrl?: string;
   restoreConnection?: boolean;
   language: Lang;
@@ -178,14 +181,40 @@ type TonConnectRuntimeSnapshot = {
 export function WalletProvider(props: WalletProviderProps) {
   const [hydrated, setHydrated] = useState(false);
   const [tonRuntime, setTonRuntime] = useState<TonConnectRuntimeSnapshot | null>(null);
-  useEffect(() => setHydrated(true), []);
+  const [request, setRequest] = useState<NativeWalletLaunch | null | undefined>(undefined);
+  const [boot, setBoot] = useState<NativeWalletBoot | null | undefined>(undefined);
+  const [dispatches, setDispatches] = useState(0);
+  const onScopedDispatch = useCallback((delta: number) => setDispatches(count => Math.max(0, count + delta)), []);
+  const resolve = useCallback((value: NativeWalletBoot | null) => {
+    setBoot(previous => previous === undefined ? value : previous);
+  }, []);
+  useEffect(() => {
+    let selected: NativeWalletLaunch | null = null;
+    try {
+      if (props.nativeScopedWalletEnabled) selected = readNativeWalletLaunch(window.sessionStorage);
+    } catch { /* preserve default official startup */ }
+    setRequest(selected);
+    setHydrated(true);
+  // The official UI singleton is selected once per document, not on navigation.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => {
+    if (boot?.connector && !props.nativeScopedWalletEnabled && dispatches === 0) {
+      // ADMIN/Shop require their existing independent default transport;
+      // a document boundary is the official singleton's lifetime boundary.
+      window.location.reload();
+    }
+  }, [boot, props.nativeScopedWalletEnabled, dispatches]);
+  const context = useMemo(() => ({ request, ready: boot ?? null, resolve }), [request, boot, resolve]);
+  const bootstrapReady = request !== undefined && (request === null || boot !== undefined);
 
   return (
-    <WalletProviderRuntime runtime={tonRuntime}>
+    <NativeWalletBootstrapContext.Provider value={context}>
+    <WalletProviderRuntime runtime={tonRuntime} scopedBoot={boot ?? null} nativeScopeEnabled={Boolean(props.nativeScopedWalletEnabled)} onScopedDispatch={onScopedDispatch}>
       {props.children}
-      {hydrated ? (
+      {hydrated && bootstrapReady ? (
         <OfficialTonConnectProvider
-          manifestUrl={props.manifestUrl}
+          {...(boot?.connector ? { connector: boot.connector } : { manifestUrl: props.manifestUrl })}
           widgetRootId={OFFICIAL_WALLET_ROOT_ID}
           enableAndroidBackHandler={false}
           restoreConnection={props.restoreConnection}
@@ -213,6 +242,7 @@ export function WalletProvider(props: WalletProviderProps) {
         </OfficialTonConnectProvider>
       ) : null}
     </WalletProviderRuntime>
+    </NativeWalletBootstrapContext.Provider>
   );
 }
 
@@ -390,6 +420,9 @@ function TonConnectRuntimeBridge(props: {
 function WalletProviderRuntime(
   props: React.PropsWithChildren<{
     runtime: TonConnectRuntimeSnapshot | null;
+    scopedBoot: NativeWalletBoot | null;
+    nativeScopeEnabled: boolean;
+    onScopedDispatch(delta: number): void;
   }>,
 ) {
   const tonConnectUI = props.runtime?.tonConnectUI ?? null;
@@ -397,6 +430,21 @@ function WalletProviderRuntime(
   const tonAddress = props.runtime?.tonAddress ?? "";
   const restoreSettled = props.runtime?.restoreSettled ?? false;
   const tonModalOpened = props.runtime?.modalOpened ?? false;
+  const assertScopedAuthority = useCallback((financial = false) => {
+    const scoped = props.scopedBoot;
+    if (!scoped?.connector) return;
+    if (!props.nativeScopeEnabled || !scoped.stillCurrent()) {
+      throw new WalletAdapterUnavailableError("tonconnect");
+    }
+    if (financial) {
+      const selected = readNativeWalletLaunch(window.sessionStorage);
+      if (!selected || selected.mode !== "active"
+        || selected.owner !== scoped.launch.owner || selected.slotId !== scoped.launch.slotId
+        || selected.address !== tonConnectUI?.connector.account?.address) {
+        throw new WalletAdapterUnavailableError("tonconnect");
+      }
+    }
+  }, [props.scopedBoot, props.nativeScopeEnabled, tonConnectUI]);
   const [adapterRevision, setAdapterRevision] = useState(0);
   const [activeAdapterId, setActiveAdapterId] =
     useState<WalletAdapterId>(
@@ -484,10 +532,11 @@ function WalletProviderRuntime(
     [activeAdapter, adapterMap],
   );
   const prepareProof = useCallback(
-    () => activeAdapter.prepareProof(),
-    [activeAdapter],
+    () => { assertScopedAuthority(); return activeAdapter.prepareProof(); },
+    [activeAdapter, assertScopedAuthority],
   );
   const beginTonAccountLogin = useCallback(async (stillCurrent: () => boolean) => {
+    assertScopedAuthority();
     if (!tonConnectUI || !restoreSettled || !stillCurrent()) {
       throw new WalletAdapterUnavailableError("tonconnect");
     }
@@ -511,9 +560,10 @@ function WalletProviderRuntime(
       throw error;
     }
     return challenge;
-  }, [tonConnectUI, restoreSettled]);
+  }, [tonConnectUI, restoreSettled, assertScopedAuthority]);
 
   const beginAdminPayoutConnection = useCallback(async (stillCurrent: () => boolean) => {
+    assertScopedAuthority(true);
     if (!tonConnectUI || !restoreSettled || !stillCurrent()) {
       throw new WalletAdapterUnavailableError("tonconnect");
     }
@@ -530,9 +580,10 @@ function WalletProviderRuntime(
     tonConnectUI.setConnectionNetwork(GENESIS_WALLET_CHAIN);
     if (!stillCurrent()) throw new Error("AUTH_SESSION_REPLACED");
     await tonConnectUI.openModal();
-  }, [tonConnectUI, restoreSettled]);
+  }, [tonConnectUI, restoreSettled, assertScopedAuthority]);
 
   const beginShopPaymentConnection = useCallback(async (stillCurrent: () => boolean, proofPayload: string | null, wallet?: WalletView) => {
+    assertScopedAuthority(true);
     if (!tonConnectUI || !restoreSettled || !stillCurrent() || tonConnectUI.connected) {
       throw new WalletAdapterUnavailableError("tonconnect");
     }
@@ -548,10 +599,11 @@ function WalletProviderRuntime(
       tonConnectUI.setConnectRequestParameters(null);
       throw error;
     }
-  }, [tonConnectUI, restoreSettled]);
+  }, [tonConnectUI, restoreSettled, assertScopedAuthority]);
 
   const connect = useCallback(
     async (wallet?: WalletView) => {
+      assertScopedAuthority();
       const target = wallet?.adapterId
         ? adapterMap.get(wallet.adapterId)
         : activeAdapter;
@@ -566,32 +618,41 @@ function WalletProviderRuntime(
       }
       await target.connect(wallet);
     },
-    [activeAdapter, activeAdapterId, adapterMap],
+    [activeAdapter, activeAdapterId, adapterMap, assertScopedAuthority],
   );
   const bindWallet = useCallback(
-    (proofState: PreparedWalletProof | null) => (
-      activeAdapter.bindWallet(proofState)
-    ),
-    [activeAdapter],
+    (proofState: PreparedWalletProof | null) => {
+      assertScopedAuthority();
+      return activeAdapter.bindWallet(proofState);
+    },
+    [activeAdapter, assertScopedAuthority],
   );
   const disconnect = useCallback(
-    () => activeAdapter.disconnect(),
-    [activeAdapter],
+    () => { assertScopedAuthority(); return activeAdapter.disconnect(); },
+    [activeAdapter, assertScopedAuthority],
   );
   const sendTransaction = useCallback(
-    (tx: TonWalletTransaction) => activeAdapter.sendTransaction(tx),
-    [activeAdapter],
+    async (tx: TonWalletTransaction) => {
+      assertScopedAuthority(true);
+      const scoped = Boolean(props.scopedBoot?.connector);
+      if (scoped) props.onScopedDispatch(1);
+      try { return await activeAdapter.sendTransaction(tx); }
+      finally { if (scoped) props.onScopedDispatch(-1); }
+    },
+    [activeAdapter, assertScopedAuthority, props.scopedBoot, props.onScopedDispatch],
   );
   // Optional official signing methods remain opt-in. No existing payment
   // or login calls these methods automatically; no relay is introduced.
   const requestTonDataSignature = useCallback(async (payload: Parameters<TonConnectUI["signData"]>[0], embedded = false) => {
+    assertScopedAuthority(true);
     if (!tonConnectUI) throw new WalletAdapterUnavailableError("tonconnect");
     return signTonData(tonConnectUI, payload, embedded);
-  }, [tonConnectUI]);
+  }, [tonConnectUI, assertScopedAuthority]);
   const requestTonMessageSignature = useCallback(async (payload: Parameters<TonConnectUI["signMessage"]>[0], embedded = false) => {
+    assertScopedAuthority(true);
     if (!tonConnectUI) throw new WalletAdapterUnavailableError("tonconnect");
     return signTonMessage(tonConnectUI, payload, embedded);
-  }, [tonConnectUI]);
+  }, [tonConnectUI, assertScopedAuthority]);
   const isUserRejected = useCallback(
     (error: unknown) => activeAdapter.isUserRejected(error),
     [activeAdapter],
