@@ -151,6 +151,9 @@
     "/admin/observability/health": [
       "GET"
     ],
+    "/admin/observability/storage": [
+      "GET"
+    ],
     "/admin/observability/summary": [
       "GET"
     ],

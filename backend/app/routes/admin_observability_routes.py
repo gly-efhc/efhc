@@ -24,8 +24,12 @@ from app.schemas.admin.admin_observability_schemas import (
     Bucket,
     MetricName,
 )
+from app.schemas.admin.admin_storage_status_schemas import (
+    AdminStorageStatusOut,
+)
 from app.services.admin import admin_observability_service as service
-from fastapi import APIRouter, Depends, Query
+from app.services.admin import admin_storage_status_service
+from fastapi import APIRouter, Depends, Query, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
 router = APIRouter(
@@ -95,3 +99,17 @@ async def admin_observability_health(
     _auth: Annotated[AuthContext, Depends(require_admin)],
 ) -> AdminObservabilityHealthOut:
     return await service.read_health()
+
+
+@router.get(
+    "/storage",
+    response_model=AdminStorageStatusOut,
+    summary="Read-only database and storage status",
+)
+async def admin_observability_storage(
+    response: Response,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    _auth: Annotated[AuthContext, Depends(require_admin)],
+) -> AdminStorageStatusOut:
+    response.headers["Cache-Control"] = "private, no-store"
+    return await admin_storage_status_service.read_storage_status(db)
