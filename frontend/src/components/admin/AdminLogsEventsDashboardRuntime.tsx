@@ -555,7 +555,7 @@ export function AdminLogsEventsDashboardRuntime({
             time: new Date(event.createdAt).toLocaleString("ru-RU"),
           }))} />
         ) : !error ? (
-          <div data-admin-feedback="notice" data-admin-logs-list-mode="selected-global-id-v431">
+          <div data-admin-feedback="notice" data-admin-logs-list-mode="selected-global-id">
             {selectedScopeProven ? `Для Global ID ${selectedGlobalId} событий по текущим фильтрам не найдено.` : "Сервер не подтвердил выбранный Global ID."}
           </div>
         ) : null

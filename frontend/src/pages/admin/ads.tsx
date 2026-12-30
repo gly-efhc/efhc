@@ -371,14 +371,14 @@ export default function AdminAdsPage() {
 
   return (
     <AdminPage title={selected?.title || t("admin.ads")} compactNavigation backHref={selectedCode ? "/admin/ads" : "/admin"} onRefresh={() => load()} refreshBusy={loading || Boolean(busyAction)}>
-      <div className="space-y-4" data-eam-family="EAM-ADMIN-023" data-admin-ads-surface="tasks-simple-v192" data-admin-ads-owner-correction="v354">
+      <div className="space-y-4" data-eam-family="EAM-ADMIN-023" data-admin-ads-surface="tasks-simple" data-admin-ads-owner-correction="owner-layout">
         {errorMessage ? <TelegramEmptyState notification title="Не удалось обновить данные рекламных сервисов." detail={errorMessage} /> : null}
         {message ? <TelegramInfoBlock title="Результат">{message}</TelegramInfoBlock> : null}
 
         {!selectedCode ? <AdminSectionCard
           title="Карта рекламы"
         >
-          <div className="grid grid-cols-2 gap-2" data-admin-ads-map="v192" data-admin-ads-period-metrics="v387">
+          <div className="grid grid-cols-2 gap-2" data-admin-ads-map="provider-metrics" data-admin-ads-period-metrics="selected-period">
             {[
               ["Успешных просмотров", String(periodViews), periodLabel],
               ["Доход", revenueLabel, periodLabel],
@@ -397,7 +397,7 @@ export default function AdminAdsPage() {
 
         <AdminSectionCard title={selectedCode ? "Подключение сервиса" : "Рекламные сервисы"}>
           <div className="grid gap-4">
-            {!selectedCode ? <div className="efhc-admin-ads-provider-cards space-y-2" data-admin-ads-position-layout="withdrawal-cards-v354">
+            {!selectedCode ? <div className="efhc-admin-ads-provider-cards space-y-2" data-admin-ads-position-layout="withdrawal-cards">
               {providers.filter(provider => provider.code !== "builtin_timer").map((provider) => (
                 <TelegramSectionRow
                   key={provider.code}
@@ -456,7 +456,7 @@ export default function AdminAdsPage() {
           onToggle={event => {
             if (event.currentTarget.open) void loadOptimizer("page").catch(error => setErrorMessage(adminSafeLoadError(error, t)));
           }}
-          className="efhc-admin-ads-analytics-card rounded-3xl border border-[color:var(--tg-hint)]/20 p-4" data-admin-ads-analytics="collapsed-v192">
+          className="efhc-admin-ads-analytics-card rounded-3xl border border-[color:var(--tg-hint)]/20 p-4" data-admin-ads-analytics="collapsed">
           <summary className="cursor-pointer text-sm font-semibold">Статистика и оптимизация рекламы</summary>
           <div className="mt-4 space-y-4">
             <Card title="Период статистики">

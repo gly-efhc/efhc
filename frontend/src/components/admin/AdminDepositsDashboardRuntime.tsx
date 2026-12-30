@@ -147,7 +147,7 @@ export function AdminDepositsDashboardRuntime(
   return (
     <section
       className="efhc-admin-deposits-dashboard-runtime"
-      data-admin-deposits-dashboard-runtime="human-v2"
+      data-admin-deposits-dashboard-runtime="human-readable"
       data-admin-deposits-no-synthetic="true"
     >
       <AdminDashboardToolbar

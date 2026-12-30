@@ -397,7 +397,7 @@ export function AdminTonInboxHumanPanel({ refreshRevision = 0 }: { refreshRevisi
   }
 
   return (
-    <section className="space-y-4" data-admin-ton-inbox-human="true" data-admin-deposit-layout="kpi-search-logs-operations-v418">
+    <section className="space-y-4" data-admin-ton-inbox-human="true" data-admin-deposit-layout="kpi-search-logs-operations">
       <Button variant="secondary" className="w-full" onClick={() => { setReconcileMessage(null); setReconcileOpen(true); }} disabled={reconcileBusy}>
         Обновить входящие GRAM
       </Button>
@@ -421,7 +421,7 @@ export function AdminTonInboxHumanPanel({ refreshRevision = 0 }: { refreshRevisi
       <AdminSectionCard
         title="Прямые пополнения EFHC"
       >
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-2 xl:grid-cols-4" data-admin-efhc-deposits-summary="v394">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-2 xl:grid-cols-4" data-admin-efhc-deposits-summary="direct-payments-summary">
           <AdminKpiCard instanceId="deposits-summary-shown" eamFamily="EAM-ADMIN-022" visualPrimitive="ADMIN_SUMMARY_KPI" label="Всего операций" value={(summaryLoading && !summary) || summary?.credited_efhc_operations_count == null ? "—" : String(summary.credited_efhc_operations_count).replace(/\B(?=(\d{3})+(?!\d))/g, " ")} tone="neutral" />
           <AdminKpiCard instanceId="deposits-summary-attention" eamFamily="EAM-ADMIN-022" visualPrimitive="ADMIN_SUMMARY_KPI" label="Всего EFHC" value={summaryAmount(summary?.credited_efhc_total)} decimal tone="neutral" />
           <AdminKpiCard instanceId="deposits-summary-next" eamFamily="EAM-ADMIN-022" visualPrimitive="ADMIN_SUMMARY_KPI" label="30 дней" value={summaryAmount(summary?.credited_efhc_30d)} decimal tone="neutral" />
@@ -433,7 +433,7 @@ export function AdminTonInboxHumanPanel({ refreshRevision = 0 }: { refreshRevisi
         className="grid w-full min-w-0 grid-cols-2 items-end"
         data-admin-deposit-search="universal-global-id-or-ton"
         data-admin-selected-global-id={selectedGlobalId || "none"}
-        data-admin-search-geometry="v425-v430"
+        data-admin-search-geometry="global-id-compact-search"
         data-admin-global-id-search-canon="v435"
         style={{ gridTemplateColumns: "repeat(2,minmax(0,1fr))", gap: ".45rem" }}
       >
@@ -497,7 +497,7 @@ export function AdminTonInboxHumanPanel({ refreshRevision = 0 }: { refreshRevisi
       <AdminSectionCard title="Логи входящих EFHC">
         <div
           className="efhc-admin-export-controls efhc-admin-export-controls-v445 efhc-admin-deposits-export efhc-admin-deposits-export-v442"
-          data-admin-direct-deposit-log-export="json-csv-txt-xlsx-v445"
+          data-admin-direct-deposit-log-export="json-csv-txt-xlsx"
           data-admin-direct-deposit-export-transport="GET /admin/efhc-deposits/inbox paginated"
         >
           <AdminThemedSelect className="efhc-admin-export-rows efhc-admin-export-rows-v445" value={exportRows} onChange={(event) => setExportRows(event.target.value as AdminLogExportRows)} disabled={Boolean(exporting)} aria-label="Строк экспорта"><option value="100">100</option><option value="1000">1 000</option><option value="100000">100 000</option><option value="1000000">1 000 000</option><option value="all">Все</option></AdminThemedSelect>

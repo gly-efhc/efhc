@@ -121,9 +121,9 @@ export default function AdminReferralsPage() {
       compactNavigation
       backHref="/admin"
     >
-      <div className="space-y-4" data-admin-referrals-surface="global-id-stats-export-v207">
+      <div className="space-y-4" data-admin-referrals-surface="global-id-stats-export">
         <AdminSectionCard title="Статистика по Global ID">
-          <div className="grid grid-cols-2 items-end" data-admin-selected-global-id={selectedGlobalId || "none"} data-admin-search-geometry="v425-v430" data-admin-global-id-search-canon="v435" style={{ gridTemplateColumns: "repeat(2,minmax(0,1fr))", gap: ".45rem" }}>
+          <div className="grid grid-cols-2 items-end" data-admin-selected-global-id={selectedGlobalId || "none"} data-admin-search-geometry="global-id-compact-search" data-admin-global-id-search-canon="v435" style={{ gridTemplateColumns: "repeat(2,minmax(0,1fr))", gap: ".45rem" }}>
             <input
               className="efhc-input col-span-2 w-full"
               inputMode="numeric"
@@ -170,7 +170,7 @@ export default function AdminReferralsPage() {
               <div className="grid gap-1 py-3 sm:grid-cols-[minmax(0,1fr)_auto]"><strong>Реферальный уровень</strong><b><span data-i18n-fixed-token="Lvl">Lvl</span> {result ? referralLevelForActive(Number(result.active_count || 0)) : "—"}</b></div>
               <div className="grid gap-1 py-3 sm:grid-cols-[minmax(0,1fr)_auto]"><strong>Получил бонусов</strong><b className="tabular-nums">{result?.total_bonus_efhc || "—"} EFHCb</b></div>
             </div>
-            <div className="mt-3 grid grid-cols-4 gap-2" data-admin-referrals-export-strip="equal-width-v451">
+            <div className="mt-3 grid grid-cols-4 gap-2" data-admin-referrals-export-strip="equal-width">
               {(["json", "csv", "txt", "xlsx"] as const).map((format) => (
                 <Button
                   key={format}
@@ -179,7 +179,7 @@ export default function AdminReferralsPage() {
                   disabled={Boolean(exporting) || !result || !searchedId || result.inviter_global_id !== searchedId || String(selectedGlobalId || "") !== searchedId || input.trim() !== searchedId}
                   aria-busy={exporting === format}
                   onClick={() => void exportSelected(format)}
-                  data-admin-referrals-single-user-export={`server-scoped-owner-proof-v451-${format}`}
+                  data-admin-referrals-single-user-export={`server-scoped-owner-proof-${format}`}
                 >
                   {format.toUpperCase()}
                 </Button>

@@ -884,7 +884,7 @@ export default function AdminShopPage() {
             <AdminSectionCard
               title="Карта EFHC VIP NFT · 0001–9999"
             >
-              <div className="efhc-admin-vip-number-map" data-admin-vip-number-map="0001-9999" data-admin-shop-vip-map-page="v231">
+              <div className="efhc-admin-vip-number-map" data-admin-vip-number-map="0001-9999" data-admin-shop-vip-map-page="vip-number-map">
                 {selectedGlobalId ? (
                   <p role="status" data-notification={scopedVipMap?.failed || undefined} data-admin-feedback="notice">
                     Global ID {selectedGlobalId} · {
@@ -976,7 +976,7 @@ export default function AdminShopPage() {
               <div
                 className="grid grid-cols-2 items-end"
                 data-admin-orders-search-mode="universal"
-                data-admin-search-geometry="v425-v430"
+                data-admin-search-geometry="global-id-compact-search"
                 data-admin-global-id-search-canon="v435"
                 style={{ gridTemplateColumns: "repeat(2,minmax(0,1fr))", gap: ".45rem", border: 0, padding: 0, background: "transparent", boxShadow: "none" }}
               >
@@ -1077,7 +1077,7 @@ export default function AdminShopPage() {
           <AdminSectionCard
             title="Логи заказов"
           >
-            <div className="efhc-admin-export-controls efhc-admin-export-controls-v445 efhc-admin-orders-log-export efhc-admin-orders-log-export-v443" data-admin-shop-orders-log-export="json-csv-xlsx-paid-only-v445" data-admin-orders-export-scope={orderExportTarget?.scope || "unavailable"}>
+            <div className="efhc-admin-export-controls efhc-admin-export-controls-v445 efhc-admin-orders-log-export efhc-admin-orders-log-export-v443" data-admin-shop-orders-log-export="json-csv-xlsx-paid-only" data-admin-orders-export-scope={orderExportTarget?.scope || "unavailable"}>
               <AdminThemedSelect className="efhc-admin-export-rows efhc-admin-export-rows-v445" value={orderExportTarget?.scope === "user_orders" ? "all" : ordersExportRows} onChange={(event) => setOrdersExportRows(event.target.value as AdminLogExportRows)} disabled={Boolean(ordersExporting) || !orderExportTarget || orderExportTarget.scope === "user_orders"} aria-label="Строк экспорта"><option value="100">100</option><option value="1000">1 000</option><option value="100000">100 000</option><option value="1000000">1 000 000</option><option value="all">Все</option></AdminThemedSelect>
               <div className="efhc-admin-log-export-strip efhc-admin-orders-export-strip efhc-admin-orders-export-strip-v443">
                 <Button variant="secondary" disabled={Boolean(ordersExporting) || !orderExportTarget} onClick={() => void exportPaidOrders("json")} aria-busy={ordersExporting === "json"}>JSON</Button>

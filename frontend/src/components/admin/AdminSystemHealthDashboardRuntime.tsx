@@ -122,17 +122,17 @@ export function AdminSystemHealthDashboardRuntime({ refreshRevision = 0 }: { ref
   const overall = snapshot.loading ? "Проверяем…" : problemCount ? "Нужно проверить" : unknownCount ? "Данных недостаточно" : "Можно работать";
 
   return (
-    <div className="space-y-4" data-admin-system-health-dashboard-runtime="simple-v192" data-admin-system-owner-correction="v354">
+    <div className="space-y-4" data-admin-system-health-dashboard-runtime="simple-system-health" data-admin-system-owner-correction="owner-layout">
       <AdminSectionCard
         title="Карта состояния"
         subtitle="Четыре проверки, которые отвечают на вопрос: можно ли сейчас безопасно работать в Admin."
         actions={<Button variant="secondary" onClick={refresh} disabled={snapshot.loading}>{snapshot.loading ? "Проверка…" : "Проверить снова"}</Button>}
       >
-        <div className="mb-3 flex items-center justify-between gap-3 rounded-xl border px-3 py-2" data-admin-system-overall-summary data-admin-primitive="inset" data-owner-highlight="theme03-violet-v352">
+        <div className="mb-3 flex items-center justify-between gap-3 rounded-xl border px-3 py-2" data-admin-system-overall-summary data-admin-primitive="inset" data-owner-highlight="theme-highlight">
           <span className="text-sm efhc-text-muted">Итог</span>
           <strong>{overall}</strong>
         </div>
-        <div className="efhc-admin-system-health-cards space-y-2" data-admin-primitive="list" data-admin-system-card-layout="withdrawal-positions-v354">
+        <div className="efhc-admin-system-health-cards space-y-2" data-admin-primitive="list" data-admin-system-card-layout="withdrawal-card-layout">
           {rows.map((row) => (
             <TelegramSectionRow
               key={row.key}

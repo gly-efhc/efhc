@@ -96,13 +96,13 @@ export default function AdminReportsPage() {
 
       <div
         className="efhc-admin-reports-global-id efhc-admin-reports-global-id-v440"
-        data-admin-reports-global-id-scope="v440"
+        data-admin-reports-global-id-scope="global-id-reports"
       >
         <div className="efhc-admin-reports-global-id-label efhc-admin-reports-global-id-label-v440">Global ID</div>
         <div
           className="grid grid-cols-2 items-end"
           data-admin-selected-global-id={selectedGlobalId || "none"}
-          data-admin-search-geometry="v425-v431"
+          data-admin-search-geometry="global-id-history-search"
           data-admin-reports-global-search-scope="v440"
           style={{ gridTemplateColumns: "repeat(2,minmax(0,1fr))", columnGap: ".45rem", rowGap: "1rem" }}
         >

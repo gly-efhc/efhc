@@ -476,7 +476,7 @@ export function AdminVipNftRequestsPanel({ refreshRevision = 0 }: { refreshRevis
       data-admin-vip-page-size="20"
       data-admin-vip-search="global-id-order-id-ton-wallet"
       data-admin-selected-global-id={selectedGlobalId || "none"}
-      data-admin-vip-audit-export="json-csv-txt-xlsx-v442"
+      data-admin-vip-audit-export="json-csv-txt-xlsx"
       data-admin-vip-auto-open-next="false"
       data-admin-vip-unpaid-orders="nonexistent"
       data-admin-vip-search-mode="partial-substring"
@@ -498,7 +498,7 @@ export function AdminVipNftRequestsPanel({ refreshRevision = 0 }: { refreshRevis
       </div>
 
       <section className="space-y-3" aria-label="Поиск и экспорт заявок VIP NFT">
-        <div className="grid grid-cols-2 items-end" data-admin-vip-search-panel="compact" data-admin-search-geometry="v425-v430" style={{ gridTemplateColumns: "repeat(2,minmax(0,1fr))", gap: ".45rem" }}>
+        <div className="grid grid-cols-2 items-end" data-admin-vip-search-panel="compact" data-admin-search-geometry="global-id-compact-search" style={{ gridTemplateColumns: "repeat(2,minmax(0,1fr))", gap: ".45rem" }}>
           <label className={`${styles.searchLabel} col-span-2`} htmlFor="vipIssuanceSearch">Поиск заявки</label>
           <input
             id="vipIssuanceSearch"
@@ -538,7 +538,7 @@ export function AdminVipNftRequestsPanel({ refreshRevision = 0 }: { refreshRevis
 
         <div
           className="efhc-admin-vip-export efhc-admin-vip-export-v442"
-          data-admin-vip-audit-download="v442"
+          data-admin-vip-audit-download="filtered-audit-download"
           data-admin-vip-export-transport="GET /admin/shop/nft-requests paginated"
         >
           {(["json", "csv", "txt", "xlsx"] as ExportFormat[]).map((format) => (
@@ -584,7 +584,7 @@ export function AdminVipNftRequestsPanel({ refreshRevision = 0 }: { refreshRevis
         </div>
 
         {items.length ? (
-          <div className={styles.queue} data-admin-vip-request-list="fifo-oldest-first-v211">
+          <div className={styles.queue} data-admin-vip-request-list="fifo-oldest-first">
             <AdminCompactOperationList
               className="efhc-admin-withdrawal-payout-list"
               rows={requestWindow.visibleItems.map((item) => ({
@@ -664,7 +664,7 @@ export function AdminVipNftRequestsPanel({ refreshRevision = 0 }: { refreshRevis
             </dl>
 
             {selected.nft_delivery?.reason || selected.nft_delivery?.delivery_tx_hash || selected.nft_delivery?.decided_at ? (
-              <dl className={styles.details} data-admin-vip-terminal-audit="read-only-v211">
+              <dl className={styles.details} data-admin-vip-terminal-audit="read-only-terminal-audit">
                 <div><dt>Решение администратора</dt><dd>{selected.nft_delivery?.reason || "—"}</dd></div>
                 <div><dt>Решено</dt><dd>{humanDate(selected.nft_delivery?.decided_at)}</dd></div>
                 <div><dt>Выполнено</dt><dd>{humanDate(selected.fulfilled_at)}</dd></div>

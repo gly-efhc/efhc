@@ -117,7 +117,7 @@ export function AdminGlobalIdHistoryLookup() {
       status={error ? "error" : loading ? "loading" : searchedId ? "success" : "empty"}
       source="GET /admin/users/{global_id}/history"
     >
-      <div className="grid grid-cols-2 items-end" data-admin-selected-global-id={selectedGlobalId || "none"} data-admin-search-geometry="v425-v430" style={{ gridTemplateColumns: "repeat(2,minmax(0,1fr))", gap: ".45rem" }}>
+      <div className="grid grid-cols-2 items-end" data-admin-selected-global-id={selectedGlobalId || "none"} data-admin-search-geometry="global-id-compact-search" style={{ gridTemplateColumns: "repeat(2,minmax(0,1fr))", gap: ".45rem" }}>
         <input
           className="efhc-input col-span-2 w-full"
           inputMode="numeric"
