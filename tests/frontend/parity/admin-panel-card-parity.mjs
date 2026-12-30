@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 
 // Local static build only. No live credentials, external request, or write.
 export async function verifyAdminPanelCardParity({browser, base, settingsKey, ownerCacheKey, authSessionKey}) {
@@ -144,6 +145,39 @@ export async function verifyAdminPanelCardParity({browser, base, settingsKey, ow
       controls:card.querySelectorAll("button,a,input").length,
     };
   });
+  // Same loaded styles, state and content; only swap semantic classes for
+  // their transitional names to prove equal computed cascade and geometry.
+  const identityCss=["globals.css","admin-theme03-canon.css"].map(name=>
+    readFileSync(new URL("../../../frontend/src/styles/"+name,import.meta.url),"utf8")).join("\n");
+  const identityPairs=new Map();
+  for(const [,legacy,semantic] of identityCss.matchAll(/:is\(\.([\w-]+),\.([\w-]+)\)/g)){
+    if(legacy.replace(/-v\d+/g,"")===semantic&&/^(?:efhc-admin-|admin-home-bank-charts)/.test(semantic))identityPairs.set(semantic,legacy);
+  }
+  assert.equal(identityPairs.size,35);
+  const verifyIdentityMaterial=async page=>{
+    const result=await page.evaluate(pairs=>{
+      const aliases=new Map(pairs);
+      const targets=[...document.querySelectorAll("[class]")].filter(node=>[...node.classList].some(name=>aliases.has(name)));
+      const related=[...new Set(targets.flatMap(node=>[node,...node.querySelectorAll("*")]))];
+      const props=["display","position","gridTemplateColumns","flexDirection","gap","padding","margin","fontSize","fontWeight","color","backgroundColor","backgroundImage","borderTopWidth","borderTopColor","borderRadius","boxShadow"];
+      const read=()=>related.map(node=>{
+        const style=getComputedStyle(node),rect=node.getBoundingClientRect();
+        return [...props.map(key=>style[key]),...["x","y","width","height"].map(key=>Math.round(rect[key]*100)/100)];
+      });
+      const snapshots=targets.map(node=>[node,node.getAttribute("class")]);
+      const before=read();
+      try{
+        for(const node of targets)for(const name of [...node.classList])if(aliases.has(name)){
+          node.classList.remove(name);node.classList.add(aliases.get(name));
+        }
+        const after=read();
+        return {count:targets.length,difference:before.findIndex((row,index)=>row.some((value,column)=>value!==after[index]?.[column]))};
+      }finally{for(const [node,original] of snapshots)node.setAttribute("class",original);}
+    },[...identityPairs]);
+    assert.ok(result.count>0,"semantic Admin DOM is absent");
+    assert.equal(result.difference,-1,"legacy-only identity changed computed material or geometry");
+  };
+  let identityVerified=0;
   let verified=0;
   for(let i=1;i<=10;i++){
     const ct="CT-"+String(i).padStart(2,"0");
@@ -168,6 +202,8 @@ export async function verifyAdminPanelCardParity({browser, base, settingsKey, ow
           const [label,value]=n.children;return [label.textContent,value.textContent,label.getBoundingClientRect().left<value.getBoundingClientRect().left,getComputedStyle(n).borderTopWidth];
         });
         assert.deepEqual(count,["Найдено","2",true,"0px"]);
+        await verifyIdentityMaterial(a);
+        identityVerified++;
         for(const status of ["active","archive"]){
           await u.locator(`[data-panels-tab-button="${status}"]`).click();
           const userCard=surface.locator(`[data-panel-card="${status}"]`).first();
@@ -284,12 +320,16 @@ export async function verifyAdminPanelCardParity({browser, base, settingsKey, ow
       await page.setViewportSize({width,height:844});
       await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
       assert.ok(await preview.evaluate(node=>node.scrollWidth<=node.clientWidth+1));
+      await verifyIdentityMaterial(page);
+      identityVerified++;
     }
     assert.equal(await preview.getByRole("button").count(),0,"no purge controls");
     await page.getByRole("button",{name:"Закрыть",exact:true}).last().click();
     assert.equal(await preview.count(),0);
     assert.deepEqual(retentionCalls.writes,[]);
     console.log("ADMIN_RETENTION_READONLY_PREVIEW_PASS widths=320,390,1280 no_write=true");
+    assert.equal(identityVerified,23);
+    console.log("ADMIN_SEMANTIC_IDENTITY_MATERIAL_PASS cases=23 themes=10 no_write=true");
   } finally { await reports.close(); }
 
 }

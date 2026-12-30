@@ -537,7 +537,7 @@ export function AdminVipNftRequestsPanel({ refreshRevision = 0 }: { refreshRevis
         </div>
 
         <div
-          className="efhc-admin-vip-export-v442"
+          className="efhc-admin-vip-export efhc-admin-vip-export-v442"
           data-admin-vip-audit-download="v442"
           data-admin-vip-export-transport="GET /admin/shop/nft-requests paginated"
         >

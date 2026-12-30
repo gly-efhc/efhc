@@ -261,23 +261,23 @@ export default function AdminHubPage() {
         >
           {!mode && error ? <TelegramInfoBlock title="Статус раздела">{error}</TelegramInfoBlock> : null}
 
-          <div className="efhc-admin-hub-list-v252" data-admin-hub-active-list="true">
+          <div className="efhc-admin-hub-list" data-admin-hub-active-list="true">
             {activeItems.map((item, index) => (
-              <div className="efhc-admin-hub-row-v252" data-admin-hub-link-card="true" key={String(item.id)}>
+              <div className="efhc-admin-hub-row" data-admin-hub-link-card="true" key={String(item.id)}>
                 <button
                   type="button"
-                  className="efhc-admin-hub-row-main-v252"
+                  className="efhc-admin-hub-row-main efhc-admin-hub-row-main-v252"
                   onClick={() => openEdit(item)}
                   disabled={busy}
                   aria-label={`Редактировать ${hubDisplayTitle(item)}`}
                 >
-                  <span className="efhc-admin-hub-row-copy-v252" data-admin-hub-link-copy="true">
+                  <span className="efhc-admin-hub-row-copy efhc-admin-hub-row-copy-v252" data-admin-hub-link-copy="true">
                     <strong>{hubDisplayTitle(item)}{!item.is_active ? " (скрыта)" : ""}</strong>
                     <small>{hubDisplayUrl(item) || "Адрес не настроен"}</small>
                   </span>
-                  <span aria-hidden="true" className="efhc-admin-hub-row-chevron-v252">›</span>
+                  <span aria-hidden="true" className="efhc-admin-hub-row-chevron efhc-admin-hub-row-chevron-v252">›</span>
                 </button>
-                <label className="efhc-admin-hub-position-v252" data-admin-hub-position-field="true">
+                <label className="efhc-admin-hub-position efhc-admin-hub-position-v252" data-admin-hub-position-field="true">
                   <span>Позиция</span>
                   <AdminThemedSelect
                     value={index + 1}

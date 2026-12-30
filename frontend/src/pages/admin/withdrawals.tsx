@@ -942,7 +942,7 @@ function AdminWithdrawalsContent({ investigation }: { investigation?: Withdrawal
       <Button variant="secondary" className="w-full" onClick={() => void router.push("/admin/withdrawals/analytics")}>Аналитика</Button>
 
       <section
-        className="efhc-admin-withdrawals-tools-v439"
+        className="efhc-admin-withdrawals-tools"
         data-admin-withdrawals-global-id-log-scope="v439"
         aria-label="Поиск Global ID и экспорт журнала выплат"
       >
@@ -954,13 +954,13 @@ function AdminWithdrawalsContent({ investigation }: { investigation?: Withdrawal
           style={{ gridTemplateColumns: "repeat(2,minmax(0,1fr))", gap: ".45rem" }}
         >
           <label
-            className="efhc-admin-withdrawals-global-id-label-v439 col-span-2"
-            htmlFor="adminWithdrawGlobalIdV439"
+            className="efhc-admin-withdrawals-global-id-label efhc-admin-withdrawals-global-id-label-v439 col-span-2"
+            htmlFor="adminWithdrawGlobalId"
           >
             Global ID
           </label>
           <input
-            id="adminWithdrawGlobalIdV439"
+            id="adminWithdrawGlobalId"
             className="efhc-input col-span-2 w-full"
             inputMode="numeric"
             maxLength={10}
@@ -996,7 +996,7 @@ function AdminWithdrawalsContent({ investigation }: { investigation?: Withdrawal
           </Button>
         </div>
         <div
-          className="efhc-admin-withdrawals-export-v439"
+          className="efhc-admin-withdrawals-export efhc-admin-withdrawals-export-v439"
           data-admin-withdrawals-log-export="json-csv-txt-xlsx-v439"
         >
           {(["json", "csv", "txt", "xlsx"] as WithdrawalExportFormat[]).map((format) => (

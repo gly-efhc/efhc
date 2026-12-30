@@ -95,10 +95,10 @@ export default function AdminReportsPage() {
       </div> : null}
 
       <div
-        className="efhc-admin-reports-global-id-v440"
+        className="efhc-admin-reports-global-id efhc-admin-reports-global-id-v440"
         data-admin-reports-global-id-scope="v440"
       >
-        <div className="efhc-admin-reports-global-id-label-v440">Global ID</div>
+        <div className="efhc-admin-reports-global-id-label efhc-admin-reports-global-id-label-v440">Global ID</div>
         <div
           className="grid grid-cols-2 items-end"
           data-admin-selected-global-id={selectedGlobalId || "none"}

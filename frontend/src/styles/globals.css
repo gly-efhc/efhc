@@ -19704,52 +19704,52 @@ html body .efhc-referrals-shell .efhc-referrals-share-grid button[data-referral-
 
 /* FRONTEND_v153 — owner-approved Bank integrity: reserve vs circulation, total must equal 100%. */
 [data-status="bank-integrity-error"]{background:rgba(248,113,113,.16)!important;color:#fca5a5!important}
-.efhc-admin-bank-integrity-v153_side{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"label percent" "value percent" "note note";gap:.12rem .55rem;min-width:0;padding:.72rem .78rem;border:1px solid rgba(148,163,184,.18);border-radius:.74rem;background:rgba(15,23,42,.56)}
-.efhc-admin-bank-integrity-v153_side>span{grid-area:label;color:var(--tg-hint);font-size:.7rem}
-.efhc-admin-bank-integrity-v153_side>strong{grid-area:value;min-width:0;overflow-wrap:anywhere;font-size:.94rem;font-variant-numeric:tabular-nums}
-.efhc-admin-bank-integrity-v153_side>b{grid-area:percent;align-self:center;font-size:1rem;font-variant-numeric:tabular-nums;white-space:nowrap}
-.efhc-admin-bank-integrity-v153_side>small{grid-area:note;color:var(--tg-hint);font-size:.66rem}
-.efhc-admin-bank-integrity-v153_ratio{display:flex;width:100%;height:.72rem;overflow:hidden;border:1px solid rgba(148,163,184,.16);border-radius:999px;background:rgba(148,163,184,.10)}
-.efhc-admin-bank-integrity-v153_ratio>span{display:block;height:100%;transition:width .18s ease}
-.efhc-admin-bank-integrity-v153_ratio-reserve{background:var(--efhc-admin-canon-accent)}
-.efhc-admin-bank-integrity-v153_ratio-circulation{background:rgba(88,199,180,.76)}
-.efhc-admin-bank-integrity-v153_total{display:grid;grid-template-columns:auto auto minmax(0,1fr);align-items:baseline;gap:.45rem;padding:.48rem .62rem;border:1px solid rgba(52,211,153,.28);border-radius:.64rem;background:rgba(15,23,42,.42)}
-.efhc-admin-bank-integrity-v153_total>strong{font-size:.88rem;font-variant-numeric:tabular-nums}
-.efhc-admin-bank-integrity-v153_total>small{min-width:0;color:var(--tg-hint);font-size:.68rem;text-align:right}
-.efhc-admin-bank-integrity-v153_total[data-integrity-ok="false"]{border-color:rgba(248,113,113,.42);background:rgba(127,29,29,.12)}
+:is(.efhc-admin-bank-integrity-v153_side,.efhc-admin-bank-integrity_side){display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"label percent" "value percent" "note note";gap:.12rem .55rem;min-width:0;padding:.72rem .78rem;border:1px solid rgba(148,163,184,.18);border-radius:.74rem;background:rgba(15,23,42,.56)}
+:is(.efhc-admin-bank-integrity-v153_side,.efhc-admin-bank-integrity_side)>span{grid-area:label;color:var(--tg-hint);font-size:.7rem}
+:is(.efhc-admin-bank-integrity-v153_side,.efhc-admin-bank-integrity_side)>strong{grid-area:value;min-width:0;overflow-wrap:anywhere;font-size:.94rem;font-variant-numeric:tabular-nums}
+:is(.efhc-admin-bank-integrity-v153_side,.efhc-admin-bank-integrity_side)>b{grid-area:percent;align-self:center;font-size:1rem;font-variant-numeric:tabular-nums;white-space:nowrap}
+:is(.efhc-admin-bank-integrity-v153_side,.efhc-admin-bank-integrity_side)>small{grid-area:note;color:var(--tg-hint);font-size:.66rem}
+:is(.efhc-admin-bank-integrity-v153_ratio,.efhc-admin-bank-integrity_ratio){display:flex;width:100%;height:.72rem;overflow:hidden;border:1px solid rgba(148,163,184,.16);border-radius:999px;background:rgba(148,163,184,.10)}
+:is(.efhc-admin-bank-integrity-v153_ratio,.efhc-admin-bank-integrity_ratio)>span{display:block;height:100%;transition:width .18s ease}
+.efhc-admin-bank-integrity_ratio-reserve{background:var(--efhc-admin-canon-accent)}
+.efhc-admin-bank-integrity_ratio-circulation{background:rgba(88,199,180,.76)}
+:is(.efhc-admin-bank-integrity-v153_total,.efhc-admin-bank-integrity_total){display:grid;grid-template-columns:auto auto minmax(0,1fr);align-items:baseline;gap:.45rem;padding:.48rem .62rem;border:1px solid rgba(52,211,153,.28);border-radius:.64rem;background:rgba(15,23,42,.42)}
+:is(.efhc-admin-bank-integrity-v153_total,.efhc-admin-bank-integrity_total)>strong{font-size:.88rem;font-variant-numeric:tabular-nums}
+:is(.efhc-admin-bank-integrity-v153_total,.efhc-admin-bank-integrity_total)>small{min-width:0;color:var(--tg-hint);font-size:.68rem;text-align:right}
+:is(.efhc-admin-bank-integrity-v153_total,.efhc-admin-bank-integrity_total)[data-integrity-ok="false"]{border-color:rgba(248,113,113,.42);background:rgba(127,29,29,.12)}
 @media(max-width:640px){
   .efhc-admin-ui-action-table_row,
 .efhc-admin-shell .efhc-bonuses-kpi-grid,
 .efhc-admin-shell .efhc-bonuses-filter-grid,
 .efhc-admin-shop-guide-v150{grid-template-columns:1fr}
-  .efhc-admin-bank-integrity-v153_total{grid-template-columns:auto auto;gap:.25rem .45rem}
-  .efhc-admin-bank-integrity-v153_total>small{grid-column:1/-1;text-align:left}
+  :is(.efhc-admin-bank-integrity-v153_total,.efhc-admin-bank-integrity_total){grid-template-columns:auto auto;gap:.25rem .45rem}
+  :is(.efhc-admin-bank-integrity-v153_total,.efhc-admin-bank-integrity_total)>small{grid-column:1/-1;text-align:left}
 }
 
 /* FRONTEND_v177 — quiet Bank integrity status: text-only success/error signal. */
-.efhc-admin-shell .efhc-admin-bank-integrity-status-v177{display:inline-flex;align-items:center;min-height:1.35rem;padding:.08rem .12rem;border:0;background:transparent;font-size:.72rem;font-weight:800;line-height:1;letter-spacing:.01em;font-variant-numeric:tabular-nums;white-space:nowrap}
-.efhc-admin-shell .efhc-admin-bank-integrity-status-v177.is-ok{color:#58c7b4}
-.efhc-admin-shell .efhc-admin-bank-integrity-status-v177.is-error{color:#f87171}
-.efhc-admin-shell .efhc-admin-bank-integrity-status-v177.is-pending{color:var(--tg-hint);font-weight:700}
+.efhc-admin-shell .efhc-admin-bank-integrity-status{display:inline-flex;align-items:center;min-height:1.35rem;padding:.08rem .12rem;border:0;background:transparent;font-size:.72rem;font-weight:800;line-height:1;letter-spacing:.01em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.efhc-admin-shell .efhc-admin-bank-integrity-status.is-ok{color:#58c7b4}
+.efhc-admin-shell .efhc-admin-bank-integrity-status.is-error{color:#f87171}
+.efhc-admin-shell .efhc-admin-bank-integrity-status.is-pending{color:var(--tg-hint);font-weight:700}
 
 /* FRONTEND_v154 — owner-restored Bank balance map + always-open Admin Users profile data. */
-.efhc-admin-shell .efhc-admin-bank-map-v154_toggles{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:.14rem;align-items:center;width:100%;min-width:0}
-.efhc-admin-shell .efhc-admin-bank-map-v154_toggles label{display:flex;align-items:center;justify-content:center;width:100%;min-width:0;min-height:1.55rem;cursor:pointer}
-.efhc-admin-shell .efhc-admin-bank-map-v154_toggles input{width:.72rem;height:.72rem;margin:0;accent-color:#64748b;opacity:.24;cursor:pointer;filter:grayscale(1);transition:opacity .15s ease}.efhc-admin-shell .efhc-admin-bank-map-v154_toggles label:hover input,.efhc-admin-shell .efhc-admin-bank-map-v154_toggles input:focus-visible{opacity:.48}
-.efhc-admin-shell .efhc-admin-bank-map-v154_rows{display:grid;gap:.48rem;min-width:0}
-.efhc-admin-shell .efhc-admin-bank-map-v179_amount em{font-style:normal}
-.efhc-admin-shell .efhc-admin-bank-map-v179_amount-whole{color:var(--tg-text-color);font-weight:800}
-.efhc-admin-shell .efhc-admin-bank-map-v179_amount-fraction{color:var(--tg-hint);font-weight:500}
+.efhc-admin-shell :is(.efhc-admin-bank-map-v154_toggles,.efhc-admin-bank-map_toggles){display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:.14rem;align-items:center;width:100%;min-width:0}
+.efhc-admin-shell :is(.efhc-admin-bank-map-v154_toggles,.efhc-admin-bank-map_toggles) label{display:flex;align-items:center;justify-content:center;width:100%;min-width:0;min-height:1.55rem;cursor:pointer}
+.efhc-admin-shell :is(.efhc-admin-bank-map-v154_toggles,.efhc-admin-bank-map_toggles) input{width:.72rem;height:.72rem;margin:0;accent-color:#64748b;opacity:.24;cursor:pointer;filter:grayscale(1);transition:opacity .15s ease}.efhc-admin-shell :is(.efhc-admin-bank-map-v154_toggles,.efhc-admin-bank-map_toggles) label:hover input,.efhc-admin-shell :is(.efhc-admin-bank-map-v154_toggles,.efhc-admin-bank-map_toggles) input:focus-visible{opacity:.48}
+.efhc-admin-shell .efhc-admin-bank-map_rows{display:grid;gap:.48rem;min-width:0}
+.efhc-admin-shell .efhc-admin-bank-map_amount em{font-style:normal}
+.efhc-admin-shell :is(.efhc-admin-bank-map-v179_amount-whole,.efhc-admin-bank-map_amount-whole){color:var(--tg-text-color);font-weight:800}
+.efhc-admin-shell :is(.efhc-admin-bank-map-v179_amount-fraction,.efhc-admin-bank-map_amount-fraction){color:var(--tg-hint);font-weight:500}
 .efhc-admin-shell [data-admin-bank-amount="exact"] em{font-style:normal}
 .efhc-admin-shell [data-admin-bank-exact-part="whole"]{color:var(--tg-text-color);font-weight:800}
 .efhc-admin-shell [data-admin-bank-exact-part="fraction"]{color:var(--tg-hint);font-weight:500}
-.efhc-admin-shell .efhc-admin-bank-map-v180_indicator>b{min-width:3.4rem;color:var(--tg-text-color);font-size:.69rem;font-weight:850;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.efhc-admin-shell .efhc-admin-bank-map_indicator>b{min-width:3.4rem;color:var(--tg-text-color);font-size:.69rem;font-weight:850;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 /* FRONTEND_v180 — Bank Balance Map category colors: system blue, user green, generation gold. */
 .efhc-admin-shell .efhc-admin-user-profile-data-static strong{text-align:right;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 @media(max-width:420px){
-  .efhc-admin-shell .efhc-admin-bank-map-v154_copy span{text-align:right}
-  .efhc-admin-shell .efhc-admin-bank-map-v154_toggles{gap:.08rem}
-  .efhc-admin-shell .efhc-admin-bank-map-v154_toggles input{width:.66rem;height:.66rem}
+  .efhc-admin-shell :is(.efhc-admin-bank-map-v154_copy,.efhc-admin-bank-map_copy) span{text-align:right}
+  .efhc-admin-shell :is(.efhc-admin-bank-map-v154_toggles,.efhc-admin-bank-map_toggles){gap:.08rem}
+  .efhc-admin-shell :is(.efhc-admin-bank-map-v154_toggles,.efhc-admin-bank-map_toggles) input{width:.66rem;height:.66rem}
 }
 
 /* FRONTEND_v156 — EAM-ADMIN-006 canonical compact operation list, derived from approved Bank ledger density. */
@@ -19966,25 +19966,25 @@ html body .efhc-referrals-shell .efhc-referrals-share-grid button[data-referral-
 
 
 /* FRONTEND_v170 — Admin Panels owner redesign in accepted Bank composition language. */
-.efhc-admin-bank-integrity-v153,
-.efhc-admin-shell .efhc-admin-bank-map-v154,
+:is(.efhc-admin-bank-integrity-v153,.efhc-admin-bank-integrity),
+.efhc-admin-shell :is(.efhc-admin-bank-map-v154,.efhc-admin-bank-map),
 .efhc-admin-shell .efhc-admin-panels-summary-v170{display:grid;gap:.62rem;min-width:0}
-.efhc-admin-bank-integrity-v153_columns,
+.efhc-admin-bank-integrity_columns,
 .efhc-admin-shell .efhc-admin-panels-summary-v170_grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.55rem;min-width:0}
 @media(max-width:640px){
-  .efhc-admin-bank-integrity-v153_columns{grid-template-columns:1fr}
+  .efhc-admin-bank-integrity_columns{grid-template-columns:1fr}
 }
 .efhc-admin-shell .efhc-admin-panels-summary-v170_cell{display:grid;grid-template-columns:minmax(0,1fr);gap:.14rem;min-width:0;padding:.72rem .78rem;border:1px solid rgba(148,163,184,.18);border-radius:.74rem;background:rgba(15,23,42,.56)}
-.efhc-admin-bank-integrity-v153_total>span,
+:is(.efhc-admin-bank-integrity-v153_total,.efhc-admin-bank-integrity_total)>span,
 .efhc-admin-shell .efhc-admin-panels-summary-v170_cell>span{color:var(--tg-hint);font-size:.7rem}
 .efhc-admin-shell .efhc-admin-panels-summary-v170_cell>strong{min-width:0;overflow-wrap:anywhere;font-size:.94rem;font-variant-numeric:tabular-nums lining-nums}
 .efhc-admin-shell .efhc-admin-panels-summary-v170_cell>small{color:var(--tg-hint);font-size:.66rem;line-height:1.4}
 .efhc-admin-shell .efhc-admin-panels-summary-v170_cell[data-tone="active"]{border-color:rgba(88,199,180,.3)}
 .efhc-admin-shell .efhc-admin-panels-summary-v170_cell[data-tone="archive"]{border-color:rgba(148,163,184,.24)}
 .efhc-admin-shell .efhc-admin-panels-summary-v170_cell[data-tone="obligation"]{border-color:rgba(229,191,88,.34)}
-.efhc-admin-bank-integrity-v153_side[data-side="circulation"],
+:is(.efhc-admin-bank-integrity-v153_side,.efhc-admin-bank-integrity_side)[data-side="circulation"],
 .efhc-admin-shell .efhc-admin-panels-summary-v170_cell[data-tone="converted"]{border-color:rgba(88,199,180,.28)}
-.efhc-admin-bank-integrity-v153_side[data-side="reserve"],
+:is(.efhc-admin-bank-integrity-v153_side,.efhc-admin-bank-integrity_side)[data-side="reserve"],
 .efhc-admin-shell .efhc-admin-panels-summary-v170_cell[data-tone="spent"],
 .efhc-admin-shell .efhc-admin-panels-summary-v170_cell[data-tone="generated"]{border-color:var(--efhc-admin-canon-border)}
 .efhc-admin-shell .efhc-bonuses-chart-list,
@@ -19994,13 +19994,13 @@ html body .efhc-referrals-shell .efhc-referrals-share-grid button[data-referral-
 .efhc-admin-shell .efhc-admin-panels-map-v170_title strong{font-size:.74rem}
 .efhc-admin-shell .efhc-admin-panels-map-v170_title span{color:var(--tg-hint);font-size:.67rem;line-height:1.42}
 .efhc-admin-bank-ledger-v153,
-.efhc-admin-shell .efhc-admin-bank-map-v154_row,
+.efhc-admin-shell .efhc-admin-bank-map_row,
 .efhc-admin-shell .efhc-admin-compact-operation-list,
 .efhc-admin-shell .efhc-admin-panels-map-v170_row{display:grid;gap:.24rem;min-width:0}
 .efhc-admin-shell .efhc-admin-panels-map-v170_copy{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.5rem;align-items:baseline;min-width:0;font-variant-numeric:tabular-nums}
-.efhc-admin-shell .efhc-admin-bank-map-v154_copy strong,
+.efhc-admin-shell :is(.efhc-admin-bank-map-v154_copy,.efhc-admin-bank-map_copy) strong,
 .efhc-admin-shell .efhc-admin-panels-map-v170_copy strong{min-width:0;font-size:.72rem}
-.efhc-admin-shell .efhc-admin-bank-map-v154_copy span,
+.efhc-admin-shell :is(.efhc-admin-bank-map-v154_copy,.efhc-admin-bank-map_copy) span,
 .efhc-admin-shell .efhc-admin-panels-map-v170_copy span{min-width:0;overflow-wrap:anywhere;color:var(--tg-hint);font-size:.69rem;text-align:right}
 .efhc-admin-shell .efhc-admin-panels-contract-v170{padding:.58rem .65rem;border:1px solid rgba(229,191,88,.28);border-radius:.64rem;background:rgba(120,83,10,.12);color:var(--tg-hint);font-size:.69rem;line-height:1.42}
 .efhc-admin-shell .efhc-admin-panels-search-v170{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.55rem;align-items:end;margin-bottom:.65rem}
@@ -20020,42 +20020,42 @@ html body .efhc-referrals-shell .efhc-referrals-share-grid button[data-referral-
 .efhc-admin-shell .efhc-bonuses-bank-map-toggles input:checked{border-color:var(--efhc-admin-canon-accent);background:var(--accent);box-shadow:inset 0 0 0 2px rgba(8,13,22,.9);opacity:.9}
 .efhc-admin-shell .efhc-bonuses-source-toggle input:focus-visible,
 .efhc-admin-shell .efhc-bonuses-bank-map-toggles input:focus-visible{outline:2px solid rgba(139,185,255,.95);outline-offset:2px}
-.efhc-admin-shell .efhc-admin-bank-map-v154_copy,
+.efhc-admin-shell :is(.efhc-admin-bank-map-v154_copy,.efhc-admin-bank-map_copy),
 .efhc-admin-shell .efhc-bonuses-bank-map-copy{display:grid;grid-template-columns:minmax(8.8rem,1fr) minmax(0,1.2fr);gap:.5rem;align-items:baseline;min-width:0;font-variant-numeric:tabular-nums}
 .efhc-admin-shell .efhc-bonuses-bank-map-copy span{min-width:0;color:var(--tg-hint);font-size:.69rem;text-align:right;overflow-wrap:anywhere}
 .efhc-admin-shell .efhc-bonuses-bank-map-indicator>b{min-width:3.6rem;color:var(--tg-text-color);font-size:.69rem;font-weight:850;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
-.efhc-admin-shell .efhc-admin-bank-map-v154_track>span,
+.efhc-admin-shell :is(.efhc-admin-bank-map-v154_track,.efhc-admin-bank-map_track)>span,
 .efhc-admin-shell .efhc-admin-panels-map-v170_track>span,
 .efhc-admin-shell .efhc-bonuses-bank-map-track>span{display:block;height:100%;min-width:2px;border-radius:inherit;background:var(--accent)}
-.efhc-admin-shell .efhc-admin-bank-map-v154_row[data-series="reserve"] .efhc-admin-bank-map-v180_indicator>b,
-.efhc-admin-shell .efhc-admin-bank-map-v154_row[data-series="panel-new-obligations"] .efhc-admin-bank-map-v180_indicator>b,
-.efhc-admin-shell .efhc-admin-bank-map-v154_row[data-series="actual"] .efhc-admin-bank-map-v180_indicator>b,
-.efhc-admin-shell .efhc-admin-bank-map-v154_row[data-series="panel-obligations"] .efhc-admin-bank-map-v180_indicator>b,
+.efhc-admin-shell .efhc-admin-bank-map_row[data-series="reserve"] .efhc-admin-bank-map_indicator>b,
+.efhc-admin-shell .efhc-admin-bank-map_row[data-series="panel-new-obligations"] .efhc-admin-bank-map_indicator>b,
+.efhc-admin-shell .efhc-admin-bank-map_row[data-series="actual"] .efhc-admin-bank-map_indicator>b,
+.efhc-admin-shell .efhc-admin-bank-map_row[data-series="panel-obligations"] .efhc-admin-bank-map_indicator>b,
 .efhc-admin-shell .efhc-bonuses-bank-map-row.is-tasks .efhc-bonuses-bank-map-indicator>b{color:var(--accent)}
-.efhc-admin-shell .efhc-admin-bank-map-v154_row[data-series="circulation"] .efhc-admin-bank-map-v154_track>span,
-.efhc-admin-shell .efhc-admin-bank-map-v154_row[data-series="main"] .efhc-admin-bank-map-v154_track>span,
-.efhc-admin-shell .efhc-admin-bank-map-v154_row[data-series="bonus"] .efhc-admin-bank-map-v154_track>span,
-.efhc-admin-shell .efhc-admin-bank-map-v154_row[data-series="panel-spend"] .efhc-admin-bank-map-v154_track>span,
+.efhc-admin-shell .efhc-admin-bank-map_row[data-series="circulation"] :is(.efhc-admin-bank-map-v154_track,.efhc-admin-bank-map_track)>span,
+.efhc-admin-shell .efhc-admin-bank-map_row[data-series="main"] :is(.efhc-admin-bank-map-v154_track,.efhc-admin-bank-map_track)>span,
+.efhc-admin-shell .efhc-admin-bank-map_row[data-series="bonus"] :is(.efhc-admin-bank-map-v154_track,.efhc-admin-bank-map_track)>span,
+.efhc-admin-shell .efhc-admin-bank-map_row[data-series="panel-spend"] :is(.efhc-admin-bank-map-v154_track,.efhc-admin-bank-map_track)>span,
 .efhc-admin-shell .efhc-admin-panels-map-v170_row[data-series="converted"] .efhc-admin-panels-map-v170_track>span,
 .efhc-admin-shell .efhc-bonuses-bank-map-row.is-referrals .efhc-bonuses-bank-map-track>span{background:var(--accent2)}
-.efhc-admin-shell .efhc-admin-bank-map-v154_row[data-series="circulation"] .efhc-admin-bank-map-v180_indicator>b,
-.efhc-admin-shell .efhc-admin-bank-map-v154_row[data-series="main"] .efhc-admin-bank-map-v180_indicator>b,
-.efhc-admin-shell .efhc-admin-bank-map-v154_row[data-series="bonus"] .efhc-admin-bank-map-v180_indicator>b,
-.efhc-admin-shell .efhc-admin-bank-map-v154_row[data-series="panel-spend"] .efhc-admin-bank-map-v180_indicator>b,
+.efhc-admin-shell .efhc-admin-bank-map_row[data-series="circulation"] .efhc-admin-bank-map_indicator>b,
+.efhc-admin-shell .efhc-admin-bank-map_row[data-series="main"] .efhc-admin-bank-map_indicator>b,
+.efhc-admin-shell .efhc-admin-bank-map_row[data-series="bonus"] .efhc-admin-bank-map_indicator>b,
+.efhc-admin-shell .efhc-admin-bank-map_row[data-series="panel-spend"] .efhc-admin-bank-map_indicator>b,
 .efhc-admin-shell .efhc-bonuses-bank-map-row.is-referrals .efhc-bonuses-bank-map-indicator>b{color:var(--accent2)}
-.efhc-admin-shell .efhc-admin-bank-map-v154_row[data-series="panel-generated"] .efhc-admin-bank-map-v154_track>span,
-.efhc-admin-shell .efhc-admin-bank-map-v154_row[data-series="panel-converted"] .efhc-admin-bank-map-v154_track>span,
-.efhc-admin-shell .efhc-admin-bank-map-v154_row[data-series="panel-pending-conversion"] .efhc-admin-bank-map-v154_track>span,
+.efhc-admin-shell .efhc-admin-bank-map_row[data-series="panel-generated"] :is(.efhc-admin-bank-map-v154_track,.efhc-admin-bank-map_track)>span,
+.efhc-admin-shell .efhc-admin-bank-map_row[data-series="panel-converted"] :is(.efhc-admin-bank-map-v154_track,.efhc-admin-bank-map_track)>span,
+.efhc-admin-shell .efhc-admin-bank-map_row[data-series="panel-pending-conversion"] :is(.efhc-admin-bank-map-v154_track,.efhc-admin-bank-map_track)>span,
 .efhc-admin-shell .efhc-admin-panels-map-v170_row[data-series="obligation"] .efhc-admin-panels-map-v170_track>span,
 .efhc-admin-shell .efhc-bonuses-bank-map-row.is-manual .efhc-bonuses-bank-map-track>span{background:var(--gold)}
-.efhc-admin-shell .efhc-admin-bank-map-v154_row[data-series="panel-generated"] .efhc-admin-bank-map-v180_indicator>b,
-.efhc-admin-shell .efhc-admin-bank-map-v154_row[data-series="panel-converted"] .efhc-admin-bank-map-v180_indicator>b,
-.efhc-admin-shell .efhc-admin-bank-map-v154_row[data-series="panel-pending-conversion"] .efhc-admin-bank-map-v180_indicator>b,
+.efhc-admin-shell .efhc-admin-bank-map_row[data-series="panel-generated"] .efhc-admin-bank-map_indicator>b,
+.efhc-admin-shell .efhc-admin-bank-map_row[data-series="panel-converted"] .efhc-admin-bank-map_indicator>b,
+.efhc-admin-shell .efhc-admin-bank-map_row[data-series="panel-pending-conversion"] .efhc-admin-bank-map_indicator>b,
 .efhc-admin-shell .efhc-bonuses-bank-map-row.is-manual .efhc-bonuses-bank-map-indicator>b{color:var(--gold)}
-.efhc-admin-shell .efhc-admin-bank-map-v154_row[data-series="reserve"] .efhc-admin-bank-map-v154_track>span,
-.efhc-admin-shell .efhc-admin-bank-map-v154_row[data-series="panel-new-obligations"] .efhc-admin-bank-map-v154_track>span,
-.efhc-admin-shell .efhc-admin-bank-map-v154_row[data-series="actual"] .efhc-admin-bank-map-v154_track>span,
-.efhc-admin-shell .efhc-admin-bank-map-v154_row[data-series="panel-obligations"] .efhc-admin-bank-map-v154_track>span,
+.efhc-admin-shell .efhc-admin-bank-map_row[data-series="reserve"] :is(.efhc-admin-bank-map-v154_track,.efhc-admin-bank-map_track)>span,
+.efhc-admin-shell .efhc-admin-bank-map_row[data-series="panel-new-obligations"] :is(.efhc-admin-bank-map-v154_track,.efhc-admin-bank-map_track)>span,
+.efhc-admin-shell .efhc-admin-bank-map_row[data-series="actual"] :is(.efhc-admin-bank-map-v154_track,.efhc-admin-bank-map_track)>span,
+.efhc-admin-shell .efhc-admin-bank-map_row[data-series="panel-obligations"] :is(.efhc-admin-bank-map-v154_track,.efhc-admin-bank-map_track)>span,
 .efhc-admin-shell .efhc-admin-panels-map-v170_row[data-series="generated"] .efhc-admin-panels-map-v170_track>span,
 .efhc-admin-shell .efhc-bonuses-bank-map-row.is-tasks .efhc-bonuses-bank-map-track>span,
 .efhc-admin-shell .efhc-bonuses-bank-map-row.is-total .efhc-bonuses-bank-map-track>span{background:var(--accent)}
@@ -20067,11 +20067,11 @@ html body .efhc-referrals-shell .efhc-referrals-share-grid button[data-referral-
 .efhc-admin-shell .efhc-bonuses-filter-grid .efhc-input{min-height:2.2rem;padding:.42rem .58rem;font-size:.76rem}
 .efhc-admin-shell .efhc-bonuses-list-actions{margin-top:.55rem}
 @media(max-width:420px){
-  .efhc-admin-shell .efhc-admin-bank-map-v154_copy,
+  .efhc-admin-shell :is(.efhc-admin-bank-map-v154_copy,.efhc-admin-bank-map_copy),
 .efhc-admin-shell .efhc-bonuses-bank-map-copy{grid-template-columns:minmax(0,1fr) minmax(7.2rem,auto);gap:.18rem .45rem}
-  .efhc-admin-shell .efhc-admin-bank-map-v180_indicator,
+  .efhc-admin-shell .efhc-admin-bank-map_indicator,
 .efhc-admin-shell .efhc-bonuses-bank-map-indicator{gap:.38rem}
-  .efhc-admin-shell .efhc-admin-bank-map-v180_indicator>b,
+  .efhc-admin-shell .efhc-admin-bank-map_indicator>b,
 .efhc-admin-shell .efhc-bonuses-bank-map-indicator>b{min-width:3.2rem}
   .efhc-admin-shell .efhc-bonuses-bank-map-row>small{text-align:left}
   .efhc-admin-shell .efhc-bonuses-bank-map-toggles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.1rem .42rem}
@@ -20081,33 +20081,33 @@ html body .efhc-referrals-shell .efhc-referrals-share-grid button[data-referral-
 
 /* FRONTEND_v188 — owner-directed compact Admin Panels composition derived from accepted Admin Bank density. */
 .efhc-admin-shell .efhc-bonuses-bank-map-row,
-.efhc-admin-shell .efhc-admin-panels-map-v188_row{display:grid;gap:.2rem;min-width:0;padding:.08rem 0 .34rem;border-bottom:1px solid rgba(148,163,184,.10)}
+.efhc-admin-shell :is(.efhc-admin-panels-map-v188_row,.efhc-admin-panels-map_row){display:grid;gap:.2rem;min-width:0;padding:.08rem 0 .34rem;border-bottom:1px solid rgba(148,163,184,.10)}
 .efhc-admin-shell .efhc-bonuses-bank-map-row:last-child,
-.efhc-admin-shell .efhc-admin-panels-map-v188_row:last-child{border-bottom:0;padding-bottom:0}
-.efhc-admin-shell .efhc-admin-panels-map-v188_copy{display:grid;grid-template-columns:minmax(8.8rem,1fr) auto;gap:.5rem;align-items:baseline;min-width:0;font-variant-numeric:tabular-nums}
+.efhc-admin-shell :is(.efhc-admin-panels-map-v188_row,.efhc-admin-panels-map_row):last-child{border-bottom:0;padding-bottom:0}
+.efhc-admin-shell .efhc-admin-panels-map_copy{display:grid;grid-template-columns:minmax(8.8rem,1fr) auto;gap:.5rem;align-items:baseline;min-width:0;font-variant-numeric:tabular-nums}
 .efhc-admin-shell .efhc-bonuses-bank-map-copy strong,
-.efhc-admin-shell .efhc-admin-panels-map-v188_copy strong{min-width:0;font-size:.72rem;overflow-wrap:anywhere}
-.efhc-admin-shell .efhc-admin-panels-map-v188_copy span{color:var(--tg-hint);font-size:.72rem;font-weight:850;text-align:right}
-.efhc-admin-shell .efhc-admin-panels-map-v188_indicator>b{min-width:3.4rem;font-size:.69rem;font-weight:850;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
-.efhc-admin-shell .efhc-admin-bank-map-v154_track,
+.efhc-admin-shell .efhc-admin-panels-map_copy strong{min-width:0;font-size:.72rem;overflow-wrap:anywhere}
+.efhc-admin-shell .efhc-admin-panels-map_copy span{color:var(--tg-hint);font-size:.72rem;font-weight:850;text-align:right}
+.efhc-admin-shell .efhc-admin-panels-map_indicator>b{min-width:3.4rem;font-size:.69rem;font-weight:850;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.efhc-admin-shell :is(.efhc-admin-bank-map-v154_track,.efhc-admin-bank-map_track),
 .efhc-admin-shell .efhc-admin-panels-map-v170_track,
 .efhc-admin-shell .efhc-bonuses-bank-map-track,
-.efhc-admin-shell .efhc-admin-panels-map-v188_track{height:.5rem;overflow:hidden;border:1px solid rgba(148,163,184,.12);border-radius:999px;background:rgba(148,163,184,.09)}
-.efhc-admin-shell .efhc-admin-panels-map-v188_track>span{display:block;height:100%;min-width:2px;border-radius:inherit;background:var(--accent2)}
-.efhc-admin-shell .efhc-admin-panels-map-v188_row[data-series="archive"] .efhc-admin-panels-map-v188_track>span{background:rgba(148,163,184,.62)}
-.efhc-admin-shell .efhc-admin-panels-map-v188_row>small{color:var(--tg-hint);font-size:.64rem;line-height:1.25;text-align:right}
+.efhc-admin-shell :is(.efhc-admin-panels-map-v188_track,.efhc-admin-panels-map_track){height:.5rem;overflow:hidden;border:1px solid rgba(148,163,184,.12);border-radius:999px;background:rgba(148,163,184,.09)}
+.efhc-admin-shell :is(.efhc-admin-panels-map-v188_track,.efhc-admin-panels-map_track)>span{display:block;height:100%;min-width:2px;border-radius:inherit;background:var(--accent2)}
+.efhc-admin-shell :is(.efhc-admin-panels-map-v188_row,.efhc-admin-panels-map_row)[data-series="archive"] :is(.efhc-admin-panels-map-v188_track,.efhc-admin-panels-map_track)>span{background:rgba(148,163,184,.62)}
+.efhc-admin-shell :is(.efhc-admin-panels-map-v188_row,.efhc-admin-panels-map_row)>small{color:var(--tg-hint);font-size:.64rem;line-height:1.25;text-align:right}
 .efhc-admin-shell .efhc-admin-panels-control-v188{display:grid;grid-template-columns:auto minmax(0,1fr);gap:.48rem;align-items:end;margin-bottom:.48rem}
 .efhc-admin-shell .efhc-admin-panels-control-v188 .efhc-admin-panels-search-v170{grid-template-columns:minmax(0,1fr) auto;gap:.42rem;margin:0}
 .efhc-admin-shell .efhc-admin-panels-control-v188 .efhc-admin-panels-search-v170 label{gap:.18rem;font-size:.66rem}
 .efhc-admin-shell .efhc-admin-panels-control-v188 .efhc-admin-panels-search-v170 input{min-height:2.2rem;padding:.42rem .58rem;border-radius:.62rem;font-size:.76rem}
 .efhc-admin-shell .efhc-admin-panels-control-v188 .efhc-admin-panels-search-v170 button{min-height:2.2rem;padding:.38rem .62rem;font-size:.72rem}
 .efhc-admin-shell .efhc-bonuses-bank-map-rows,
-.efhc-admin-shell .efhc-admin-panels-map-v188,
-.efhc-admin-shell .efhc-admin-panels-results-v188{display:grid;gap:.46rem;min-width:0}
-.efhc-admin-shell .efhc-admin-panel-row-v188{display:grid;gap:.34rem;min-width:0;margin:0!important;padding:.58rem .64rem;border:1px solid rgba(148,163,184,.16);border-radius:.7rem;background:rgba(15,23,42,.42)}
-.efhc-admin-shell .efhc-admin-bank-map-v180_indicator,
+.efhc-admin-shell .efhc-admin-panels-map,
+.efhc-admin-shell .efhc-admin-panels-results{display:grid;gap:.46rem;min-width:0}
+.efhc-admin-shell :is(.efhc-admin-panel-row-v188,.efhc-admin-panel-row){display:grid;gap:.34rem;min-width:0;margin:0!important;padding:.58rem .64rem;border:1px solid rgba(148,163,184,.16);border-radius:.7rem;background:rgba(15,23,42,.42)}
+.efhc-admin-shell .efhc-admin-bank-map_indicator,
 .efhc-admin-shell .efhc-bonuses-bank-map-indicator,
-.efhc-admin-shell .efhc-admin-panels-map-v188_indicator,
+.efhc-admin-shell .efhc-admin-panels-map_indicator,
 .efhc-admin-shell .efhc-admin-panel-row-v188_head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.5rem;align-items:center;min-width:0}
 .efhc-admin-shell .efhc-admin-panel-row-v188_head>div{display:grid;gap:.08rem;min-width:0}
 .efhc-admin-shell .efhc-admin-panel-row-v188_head strong{min-width:0;font-size:.76rem;overflow-wrap:anywhere}
@@ -20127,10 +20127,10 @@ html body .efhc-referrals-shell .efhc-referrals-share-grid button[data-referral-
   .efhc-admin-shell .efhc-admin-panels-control-v188{grid-template-columns:1fr}
 }
 @media(max-width:390px){
-  .efhc-admin-shell .efhc-admin-panels-map-v188_copy{grid-template-columns:minmax(0,1fr) auto;gap:.3rem}
+  .efhc-admin-shell .efhc-admin-panels-map_copy{grid-template-columns:minmax(0,1fr) auto;gap:.3rem}
   .efhc-admin-shell .efhc-bonuses-mobile-head strong,
 .efhc-admin-shell .efhc-admin-panels-map-v170_copy span,
-.efhc-admin-shell .efhc-admin-panels-map-v188_row>small{text-align:left}
+.efhc-admin-shell :is(.efhc-admin-panels-map-v188_row,.efhc-admin-panels-map_row)>small{text-align:left}
   .efhc-admin-shell .efhc-admin-panel-row-v188_metric{grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr);gap:.3rem}
   .efhc-admin-shell .efhc-admin-panels-summary-v170_grid,
 .efhc-admin-shell .efhc-admin-panels-search-v170,
@@ -20646,12 +20646,12 @@ html body .efhc-referrals-shell .efhc-referrals-share-grid button[data-referral-
 
 /* FRONTEND_v252 / cycle 0094 — Admin Hub mirrors Shop list→modal UX; position is edited in-list. */
 .efhc-admin-shop-product-list-v235,
-.efhc-admin-hub-list-v252{display:grid;gap:.45rem}
-.efhc-admin-hub-row-v252{display:grid;grid-template-columns:minmax(0,1fr) 5.6rem;align-items:stretch;gap:.5rem;width:100%}
-.efhc-admin-hub-row-main-v252{display:flex;align-items:center;justify-content:space-between;gap:.85rem;width:100%;min-height:4.7rem;border:1px solid color-mix(in srgb,var(--tg-hint) 20%,transparent);border-radius:.9rem;background:var(--tg-bg);color:var(--tg-text);padding:.7rem .8rem;text-align:left;cursor:pointer;transition:border-color .15s ease,background .15s ease,transform .15s ease}
+.efhc-admin-hub-list{display:grid;gap:.45rem}
+.efhc-admin-hub-row{display:grid;grid-template-columns:minmax(0,1fr) 5.6rem;align-items:stretch;gap:.5rem;width:100%}
+:is(.efhc-admin-hub-row-main-v252,.efhc-admin-hub-row-main){display:flex;align-items:center;justify-content:space-between;gap:.85rem;width:100%;min-height:4.7rem;border:1px solid color-mix(in srgb,var(--tg-hint) 20%,transparent);border-radius:.9rem;background:var(--tg-bg);color:var(--tg-text);padding:.7rem .8rem;text-align:left;cursor:pointer;transition:border-color .15s ease,background .15s ease,transform .15s ease}
 .efhc-admin-shop-product-row-v235:hover,
-.efhc-admin-hub-row-main-v252:hover{border-color:color-mix(in srgb,var(--tg-link) 55%,var(--tg-hint));background:var(--tg-secondary-bg);transform:translateY(-1px)}
-.efhc-admin-hub-row-copy-v252{display:grid;gap:.14rem;min-width:0}.efhc-admin-users-dashboard-runtime .efhc-admin-ui-flow-map_node,
+:is(.efhc-admin-hub-row-main-v252,.efhc-admin-hub-row-main):hover{border-color:color-mix(in srgb,var(--tg-link) 55%,var(--tg-hint));background:var(--tg-secondary-bg);transform:translateY(-1px)}
+:is(.efhc-admin-hub-row-copy-v252,.efhc-admin-hub-row-copy){display:grid;gap:.14rem;min-width:0}.efhc-admin-users-dashboard-runtime .efhc-admin-ui-flow-map_node,
 .efhc-admin-deposits-dashboard-runtime .efhc-admin-ui-flow-map_node,
 .efhc-admin-withdrawals-dashboard-runtime .efhc-admin-ui-flow-map_node,
 .efhc-admin-panels-dashboard-runtime .efhc-admin-ui-flow-map_node,
@@ -20663,10 +20663,10 @@ html body .efhc-referrals-shell .efhc-referrals-share-grid button[data-referral-
 .efhc-admin-posture-evidence dd,
 .efhc-admin-bank-ledger-v153 strong,
 .efhc-admin-shell .efhc-admin-compact-operation_operation,
-.efhc-admin-hub-row-copy-v252 strong{overflow-wrap:anywhere}.efhc-admin-hub-row-copy-v252 small{color:var(--tg-hint);font-size:.72rem;line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.efhc-admin-hub-row-chevron-v252{color:var(--tg-hint);font-size:1.45rem;line-height:1}
-.efhc-admin-hub-position-v252{display:grid;align-content:center;gap:.22rem;min-height:4.7rem;border:1px solid color-mix(in srgb,var(--tg-hint) 20%,transparent);border-radius:.9rem;background:var(--tg-bg);padding:.5rem}.efhc-admin-hub-position-v252>span{color:var(--tg-hint);font-size:.6rem;text-align:center}.efhc-admin-hub-position-v252 select{width:100%;min-height:2.1rem;border:1px solid color-mix(in srgb,var(--tg-hint) 24%,transparent);border-radius:.62rem;background:var(--tg-secondary-bg);color:var(--tg-text);font:inherit;font-size:.76rem;font-weight:800;text-align:center;padding:.3rem}
-@media(max-width:520px){.efhc-admin-hub-row-v252{grid-template-columns:minmax(0,1fr) 4.8rem}.efhc-admin-hub-row-main-v252,.efhc-admin-hub-position-v252{min-height:4.25rem}.efhc-admin-hub-row-copy-v252 small{max-width:62vw}.efhc-admin-hub-position-v252{padding:.4rem}}
+:is(.efhc-admin-hub-row-copy-v252,.efhc-admin-hub-row-copy) strong{overflow-wrap:anywhere}:is(.efhc-admin-hub-row-copy-v252,.efhc-admin-hub-row-copy) small{color:var(--tg-hint);font-size:.72rem;line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+:is(.efhc-admin-hub-row-chevron-v252,.efhc-admin-hub-row-chevron){color:var(--tg-hint);font-size:1.45rem;line-height:1}
+:is(.efhc-admin-hub-position-v252,.efhc-admin-hub-position){display:grid;align-content:center;gap:.22rem;min-height:4.7rem;border:1px solid color-mix(in srgb,var(--tg-hint) 20%,transparent);border-radius:.9rem;background:var(--tg-bg);padding:.5rem}:is(.efhc-admin-hub-position-v252,.efhc-admin-hub-position)>span{color:var(--tg-hint);font-size:.6rem;text-align:center}:is(.efhc-admin-hub-position-v252,.efhc-admin-hub-position) select{width:100%;min-height:2.1rem;border:1px solid color-mix(in srgb,var(--tg-hint) 24%,transparent);border-radius:.62rem;background:var(--tg-secondary-bg);color:var(--tg-text);font:inherit;font-size:.76rem;font-weight:800;text-align:center;padding:.3rem}
+@media(max-width:520px){.efhc-admin-hub-row{grid-template-columns:minmax(0,1fr) 4.8rem}:is(.efhc-admin-hub-row-main-v252,.efhc-admin-hub-row-main),:is(.efhc-admin-hub-position-v252,.efhc-admin-hub-position){min-height:4.25rem}:is(.efhc-admin-hub-row-copy-v252,.efhc-admin-hub-row-copy) small{max-width:62vw}:is(.efhc-admin-hub-position-v252,.efhc-admin-hub-position){padding:.4rem}}
 
 
 /* OWNER cycle 0109: v260 tabs geometry restored; direction control lives below tabs beside the explanatory text. */

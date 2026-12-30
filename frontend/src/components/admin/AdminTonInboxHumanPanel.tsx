@@ -431,7 +431,7 @@ export function AdminTonInboxHumanPanel({ refreshRevision = 0 }: { refreshRevisi
 
       <div
         className="grid w-full min-w-0 grid-cols-2 items-end"
-        data-admin-deposit-search-v418="universal-global-id-or-ton"
+        data-admin-deposit-search="universal-global-id-or-ton"
         data-admin-selected-global-id={selectedGlobalId || "none"}
         data-admin-search-geometry="v425-v430"
         data-admin-global-id-search-canon="v435"
@@ -496,12 +496,12 @@ export function AdminTonInboxHumanPanel({ refreshRevision = 0 }: { refreshRevisi
 
       <AdminSectionCard title="Логи входящих EFHC">
         <div
-          className="efhc-admin-export-controls-v445 efhc-admin-deposits-export-v442"
+          className="efhc-admin-export-controls efhc-admin-export-controls-v445 efhc-admin-deposits-export efhc-admin-deposits-export-v442"
           data-admin-direct-deposit-log-export="json-csv-txt-xlsx-v445"
           data-admin-direct-deposit-export-transport="GET /admin/efhc-deposits/inbox paginated"
         >
-          <AdminThemedSelect className="efhc-admin-export-rows-v445" value={exportRows} onChange={(event) => setExportRows(event.target.value as AdminLogExportRows)} disabled={Boolean(exporting)} aria-label="Строк экспорта"><option value="100">100</option><option value="1000">1 000</option><option value="100000">100 000</option><option value="1000000">1 000 000</option><option value="all">Все</option></AdminThemedSelect>
-          <div className="efhc-admin-deposits-export-strip-v442">
+          <AdminThemedSelect className="efhc-admin-export-rows efhc-admin-export-rows-v445" value={exportRows} onChange={(event) => setExportRows(event.target.value as AdminLogExportRows)} disabled={Boolean(exporting)} aria-label="Строк экспорта"><option value="100">100</option><option value="1000">1 000</option><option value="100000">100 000</option><option value="1000000">1 000 000</option><option value="all">Все</option></AdminThemedSelect>
+          <div className="efhc-admin-deposits-export-strip efhc-admin-deposits-export-strip-v442">
             {(["json", "csv", "txt", "xlsx"] as AdminLogExportFormat[]).map((format) => (
               <Button
                 key={format}

@@ -107,7 +107,7 @@ const AdminPanelCard = React.memo(function AdminPanelCard({ panel, nowMs }: { pa
     ? `${"8".repeat(String(Math.floor(remaining / 86400)).length)}д 88ч 88м 88с`
     : countdown;
   return (
-    <article className={`${styles.tile} efhc-admin-panel-row-v188`}
+    <article className={`${styles.tile} efhc-admin-panel-row efhc-admin-panel-row-v188`}
       data-admin-panel-search-card={String(panel.id)}
       data-panel-card={active ? "active" : "archive"}
       data-admin-panel-template="PC-05"
@@ -155,7 +155,7 @@ function AdminPanelResults({ results }: { results: PanelDisplayItem[] }) {
   // records are fixed history and never receive the countdown tick.
   const nowMs = Math.floor(tick / 1000) * 1000;
   return (
-    <div className={`${styles.results} efhc-admin-panels-results-v188`} data-admin-panel-search-results="real-panel-cards">
+    <div className={`${styles.results} efhc-admin-panels-results`} data-admin-panel-search-results="real-panel-cards">
       {results.map(panel => (
         <AdminPanelCard key={String(panel.id)} panel={panel} nowMs={panel.is_active ? nowMs : 0} />
       ))}
@@ -354,15 +354,15 @@ export default function AdminPanelsPage() {
       <AdminSectionCard
         title="Логи Панелей"
       >
-        <div className="efhc-admin-export-controls-v445 efhc-admin-panels-export-v442" data-admin-panels-log-export="json-csv-txt-xlsx-v445" data-admin-panels-export-transport="server-log-export">
-          <AdminThemedSelect className="efhc-admin-export-rows-v445" value={exportRows} onChange={(event) => setExportRows(event.target.value as AdminLogExportRows)} disabled={Boolean(exporting)} aria-label="Строк экспорта">
+        <div className="efhc-admin-export-controls efhc-admin-export-controls-v445 efhc-admin-panels-export efhc-admin-panels-export-v442" data-admin-panels-log-export="json-csv-txt-xlsx-v445" data-admin-panels-export-transport="server-log-export">
+          <AdminThemedSelect className="efhc-admin-export-rows efhc-admin-export-rows-v445" value={exportRows} onChange={(event) => setExportRows(event.target.value as AdminLogExportRows)} disabled={Boolean(exporting)} aria-label="Строк экспорта">
             <option value="100">100</option>
             <option value="1000">1 000</option>
             <option value="100000">100 000</option>
             <option value="1000000">1 000 000</option>
             <option value="all">Все</option>
           </AdminThemedSelect>
-          <div className="efhc-admin-panels-export-strip-v442">
+          <div className="efhc-admin-panels-export-strip efhc-admin-panels-export-strip-v442">
             {(["json", "csv", "txt", "xlsx"] as AdminLogExportFormat[]).map((format) => (
               <Button
                 key={format}
