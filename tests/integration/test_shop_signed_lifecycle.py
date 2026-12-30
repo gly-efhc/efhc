@@ -811,6 +811,10 @@ async def test_scoped_wallet_proof_adds_only_verified_additional_binding(
             **headers, "Idempotency-Key": key}, json=payload)
         assert again.status_code == 200, again.text
         assert again.json() == bound.json()
+        wrong_address = await client.post(bind_path, headers={
+            **headers, "Idempotency-Key": key},
+            json=await signed_payload("0:" + "55" * 32))
+        assert wrong_address.status_code == 409, wrong_address.text
         replay = await client.post(bind_path, headers={
             **headers, "Idempotency-Key": uuid.uuid4().hex}, json=payload)
         assert replay.status_code == 409, replay.text
@@ -831,3 +835,80 @@ async def test_scoped_wallet_proof_adds_only_verified_additional_binding(
                 (owners[0], additional, False, True, True),
                 (owners[1], foreign, True, True, True),
             ]
+
+
+@pytest.mark.asyncio
+async def test_shop_abort_observed_memo_semantics(
+    db_clean, integration_session_factory,
+):
+    """A wrapped chain receipt fences cancellation of its own intent."""
+    from app.services.hub_shop_write_service import (
+        recover_unpaid_shop_intent,
+    )
+
+    async with integration_session_factory() as db:
+        gid = int((await db.execute(text(
+            "INSERT INTO efhc_core.users DEFAULT VALUES "
+            "RETURNING global_id"
+        ))).scalar_one())
+        owner = str(global_id_from_database(gid))
+        for n in range(2):
+            key = f"synthetic-abort-{n}"
+            iid = int((await db.execute(text("""
+                INSERT INTO efhc_core.payment_intents
+                    (global_id,purpose,asset,amount_asset_d8,
+                     efhc_amount_d8,status,idempotency_key,payload,
+                     to_address,created_at,expires_at,updated_at)
+                VALUES (:gid,'shop_external','USDT',3,10,'PENDING',
+                    :key,:key,:to,NOW(),NOW()+interval '15 min',NOW())
+                RETURNING id
+            """), {"gid": gid, "key": key, "to": "0:"+"11"*32}
+            )).scalar_one())
+            memo = f"EFHC2:shop_external:{iid}:G{owner}:USDT:3000000"
+            await db.execute(text(
+                "UPDATE efhc_core.payment_intents SET payload=:memo "
+                "WHERE id=:iid"
+            ), {"memo": memo, "iid": iid})
+            oid = int((await db.execute(text("""
+                INSERT INTO efhc_core.shop_orders
+                    (global_id,type,status,memo,idempotency_key,extra)
+                VALUES (:gid,'NFT','PENDING',:memo,:key,
+                    jsonb_build_object('intent_id',CAST(:iid AS text)))
+                RETURNING id
+            """), {"gid": gid,"key": key,"iid": iid,"memo": memo}
+            )).scalar_one())
+            variants = [
+                "JETTON_TRANSFER|FORWARD_PAYLOAD=" + memo + "1",
+                "unknown receipt",
+            ]
+            if n == 0:
+                variants.append(
+                    "JETTON_TRANSFER_NOTIFICATION|FORWARD_PAYLOAD=" + memo
+                )
+            for idx, received in enumerate(variants):
+                tx = hashlib.sha256(
+                    f"cancel-memo-{n}-{idx}".encode()
+                ).hexdigest()
+                await db.execute(text("""
+                    INSERT INTO efhc_core.ton_inbox_logs
+                        (tx_hash,from_address,to_address,amount,memo,
+                         status,created_at,updated_at)
+                    VALUES (:tx,:sender,:recipient,0,:memo,
+                        'pending_manual',NOW(),NOW())
+                """), {"tx": tx, "sender": "0:"+"22"*32,
+                       "recipient": "0:"+"11"*32, "memo": received})
+            result = await recover_unpaid_shop_intent(
+                db, global_id=owner, intent_id=iid,
+                wallet_outcome="user_rejected",
+            )
+            assert result is (n == 1)
+            statuses = (await db.execute(text(
+                "SELECT p.status,o.status FROM "
+                "efhc_core.payment_intents p,efhc_core.shop_orders o "
+                "WHERE p.id=:iid AND o.id=:oid"
+            ), {"iid": iid,"oid": oid})).one()
+            assert tuple(statuses) == (
+                ("PENDING","PENDING") if n == 0 else
+                ("CANCELED","CANCELED")
+            )
+        await db.rollback()
