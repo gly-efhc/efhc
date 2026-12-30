@@ -395,7 +395,8 @@ async def shopfront_wallet_bind(
                 shop_scope=digest,
             )
             if not (
-                verified.accepted and verified.cryptographically_verified
+                verified.accepted
+                and verified.cryptographically_verified
             ):
                 raise tonconnect_proof_service.TonProofInvalid(
                     "TONCONNECT_PROOF_REQUIRED"

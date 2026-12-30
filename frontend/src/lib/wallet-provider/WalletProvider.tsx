@@ -537,11 +537,12 @@ function WalletProviderRuntime(
       throw new WalletAdapterUnavailableError("tonconnect");
     }
     setActiveAdapterId("tonconnect");
+    if (typeof tonConnectUI.setConnectionNetwork !== "function") throw new Error("TON_WALLET_NETWORK_GUARD_UNAVAILABLE");
     tonConnectUI.setConnectionNetwork(GENESIS_WALLET_CHAIN);
     tonConnectUI.setConnectRequestParameters(proofPayload ? { state: "ready", value: { tonProof: proofPayload } } : null);
     if (!stillCurrent()) { tonConnectUI.setConnectRequestParameters(null); throw new Error("AUTH_SESSION_REPLACED"); }
     try {
-      if (wallet?.walletKey) await tonConnectUI.openSingleWalletModal(wallet.walletKey);
+      if (wallet?.walletKey && typeof tonConnectUI.openSingleWalletModal === "function") await tonConnectUI.openSingleWalletModal(wallet.walletKey);
       else await tonConnectUI.openModal();
     } catch (error) {
       tonConnectUI.setConnectRequestParameters(null);

@@ -879,6 +879,32 @@
         "x-efhc-admin-route": true
       }
     },
+    "/admin/observability/storage": {
+      "get": {
+        "tags": [
+          "admin:observability"
+        ],
+        "summary": "Admin observability storage",
+        "operationId": "admin_observability_storage",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminStorageStatusOut"
+                }
+              }
+            }
+          }
+        },
+        "x-efhc-ssot-handler": "admin_observability_storage",
+        "x-efhc-ssot-file": "backend/app/routes/admin_observability_routes.py",
+        "x-efhc-ssot-line": "109",
+        "x-efhc-generated-from": "backend route source static scan",
+        "x-efhc-admin-route": true
+      }
+    },
     "/admin/observability/summary": {
       "get": {
         "tags": [
@@ -3470,7 +3496,7 @@
         },
         "x-efhc-ssot-handler": "shopfront_access_key",
         "x-efhc-ssot-file": "backend/app/routes/shopfront_routes.py",
-        "x-efhc-ssot-line": "206",
+        "x-efhc-ssot-line": "271",
         "x-efhc-generated-from": "backend route source static scan",
         "x-efhc-money-surface": true
       }
@@ -3489,7 +3515,7 @@
         },
         "x-efhc-ssot-handler": "shopfront_bootstrap",
         "x-efhc-ssot-file": "backend/app/routes/shopfront_routes.py",
-        "x-efhc-ssot-line": "217",
+        "x-efhc-ssot-line": "569",
         "x-efhc-generated-from": "backend route source static scan",
         "x-efhc-money-surface": true
       }
@@ -3508,7 +3534,7 @@
         },
         "x-efhc-ssot-handler": "shopfront_catalog",
         "x-efhc-ssot-file": "backend/app/routes/shopfront_routes.py",
-        "x-efhc-ssot-line": "230",
+        "x-efhc-ssot-line": "586",
         "x-efhc-generated-from": "backend route source static scan",
         "x-efhc-money-surface": true
       }
@@ -3527,7 +3553,7 @@
         },
         "x-efhc-ssot-handler": "shopfront_create_intent",
         "x-efhc-ssot-file": "backend/app/routes/shopfront_routes.py",
-        "x-efhc-ssot-line": "239",
+        "x-efhc-ssot-line": "608",
         "x-efhc-generated-from": "backend route source static scan",
         "x-efhc-money-surface": true
       }
@@ -3563,7 +3589,7 @@
         },
         "x-efhc-ssot-handler": "shopfront_intent_abort",
         "x-efhc-ssot-file": "backend/app/routes/shopfront_routes.py",
-        "x-efhc-ssot-line": "373",
+        "x-efhc-ssot-line": "650",
         "x-efhc-generated-from": "backend route source static scan",
         "x-efhc-money-surface": true
       }
@@ -3582,7 +3608,7 @@
         },
         "x-efhc-ssot-handler": "shopfront_intent_status",
         "x-efhc-ssot-file": "backend/app/routes/shopfront_routes.py",
-        "x-efhc-ssot-line": "250",
+        "x-efhc-ssot-line": "626",
         "x-efhc-generated-from": "backend route source static scan",
         "x-efhc-money-surface": true
       }
@@ -3601,7 +3627,7 @@
         },
         "x-efhc-ssot-handler": "shopfront_primary_wallet",
         "x-efhc-ssot-file": "backend/app/routes/shopfront_routes.py",
-        "x-efhc-ssot-line": "219",
+        "x-efhc-ssot-line": "445",
         "x-efhc-generated-from": "backend route source static scan",
         "x-efhc-money-surface": true
       }
@@ -3620,7 +3646,7 @@
         },
         "x-efhc-ssot-handler": "shopfront_profile",
         "x-efhc-ssot-file": "backend/app/routes/shopfront_routes.py",
-        "x-efhc-ssot-line": "68",
+        "x-efhc-ssot-line": "124",
         "x-efhc-generated-from": "backend route source static scan",
         "x-efhc-money-surface": true
       }
@@ -3639,7 +3665,7 @@
         },
         "x-efhc-ssot-handler": "shopfront_purchase_efhc",
         "x-efhc-ssot-file": "backend/app/routes/shopfront_routes.py",
-        "x-efhc-ssot-line": "247",
+        "x-efhc-ssot-line": "499",
         "x-efhc-generated-from": "backend route source static scan",
         "x-efhc-money-surface": true
       }
@@ -3658,7 +3684,69 @@
         },
         "x-efhc-ssot-handler": "shopfront_session_exchange",
         "x-efhc-ssot-file": "backend/app/routes/shopfront_routes.py",
-        "x-efhc-ssot-line": "204",
+        "x-efhc-ssot-line": "285",
+        "x-efhc-generated-from": "backend route source static scan",
+        "x-efhc-money-surface": true
+      }
+    },
+    "/shopfront/wallet-bind": {
+      "post": {
+        "tags": [
+          "shopfront"
+        ],
+        "summary": "Bind a proved wallet within the signed Shop owner",
+        "operationId": "shopfront_wallet_bind",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WalletConnectIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WalletConnectOut"
+                }
+              }
+            }
+          }
+        },
+        "x-efhc-ssot-handler": "shopfront_wallet_bind",
+        "x-efhc-ssot-file": "backend/app/routes/shopfront_routes.py",
+        "x-efhc-ssot-line": "370",
+        "x-efhc-generated-from": "backend route source static scan",
+        "x-efhc-money-surface": true
+      }
+    },
+    "/shopfront/wallet-proof": {
+      "post": {
+        "tags": [
+          "shopfront"
+        ],
+        "summary": "Issue owner-scoped TonConnect wallet proof",
+        "operationId": "shopfront_wallet_proof",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WalletTonProofPayloadOut"
+                }
+              }
+            }
+          }
+        },
+        "x-efhc-ssot-handler": "shopfront_wallet_proof",
+        "x-efhc-ssot-file": "backend/app/routes/shopfront_routes.py",
+        "x-efhc-ssot-line": "347",
         "x-efhc-generated-from": "backend route source static scan",
         "x-efhc-money-surface": true
       }
@@ -4338,32 +4426,6 @@
           }
         ],
         "x-efhc-money-surface": true
-      }
-    },
-    "/admin/observability/storage": {
-      "get": {
-        "tags": [
-          "admin:observability"
-        ],
-        "summary": "Admin observability storage",
-        "operationId": "admin_observability_storage",
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AdminStorageStatusOut"
-                }
-              }
-            }
-          }
-        },
-        "x-efhc-ssot-handler": "admin_observability_storage",
-        "x-efhc-ssot-file": "backend/app/routes/admin_observability_routes.py",
-        "x-efhc-ssot-line": "109",
-        "x-efhc-generated-from": "backend route source static scan",
-        "x-efhc-admin-route": true
       }
     }
   },
