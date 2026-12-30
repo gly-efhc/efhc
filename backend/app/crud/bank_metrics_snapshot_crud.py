@@ -34,6 +34,7 @@ _SOURCE_SQL = text(
         "= 'BANK_EFHC' and reason = 'admin_bank_burn'\n        ), "
         '0)::numeric as burned\n      from '
         'efhc_core.efhc_transfers_log\n    )\n    select\n      '
+        'statement_timestamp() as source_as_of,\n      '
         'trunc(bank.reserve * 100000000)::bigint as reserve_efhc_d8,\n '
         '     trunc(users_totals.users_main * 100000000)::bigint as '
         'users_main_efhc_d8,\n      trunc(users_totals.users_bonus * '

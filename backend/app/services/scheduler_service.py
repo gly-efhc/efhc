@@ -349,6 +349,15 @@ class SchedulerService:
             daily=True,
         )
 
+        from app.services.admin.admin_economy_monthly_service import (
+            run_once as economy_monthly_run_once,
+        )
+
+        self._add_job(
+            "economy_monthly",
+            _factory_or_skip(economy_monthly_run_once, "economy_monthly"),
+        )
+
         from app.core.scheduler_config import daily_delivery_enabled
 
         # The existing normal tick processes only the latest completed
@@ -734,6 +743,11 @@ class SchedulerService:
 
         now = started_at
         for job in self._jobs.values():
+            if job.name == "economy_monthly":
+                from app.services.admin.admin_economy_monthly_service import is_due
+
+                if not is_due(now):
+                    continue
             # DailyGate
             gate_due = True
             if job.daily_gate is not None:

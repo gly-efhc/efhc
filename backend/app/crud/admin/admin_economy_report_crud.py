@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
+from datetime import datetime
 from typing import Any
 
 from app.crud.shop_crud import _ADMIN_PAID_PROOF
@@ -16,8 +17,11 @@ _SQL = text(
     """
 WITH bounds AS (
     SELECT statement_timestamp() AS as_of,
-           statement_timestamp() -
-             make_interval(hours => CAST(:hours AS integer)) AS period_start
+           coalesce(CAST(:period_start AS timestamptz),
+               statement_timestamp() -
+                 make_interval(hours => CAST(:hours AS integer))) AS period_start,
+           CAST(:period_end AS timestamptz) AS period_end,
+           CAST(:confirmation_time AS boolean) AS confirmation_time
 ),
 paid_shop AS (
     SELECT o.id, o.type, o.global_id, o.quantity_efhc, o.extra,
@@ -27,11 +31,28 @@ paid_shop AS (
       CROSS JOIN bounds b
      WHERE o.status NOT IN ('SELECTED','SELECTION_CANCELED')
        AND paid.paid_at <= b.as_of
-       AND (b.period_start IS NULL OR paid.paid_at >= b.period_start)
+       AND (
+         (NOT b.confirmation_time
+          AND (b.period_start IS NULL OR paid.paid_at >= b.period_start))
+         OR (b.confirmation_time AND (
+             (o.type='EFHC' AND EXISTS (
+                 SELECT 1 FROM efhc_core.efhc_transfers_log period_credit
+                 WHERE period_credit.idempotency_key=
+                     concat('intent:',o.extra->>'intent_id',chr(58),'shop_credit')
+                   AND period_credit.created_at >= b.period_start
+                   AND period_credit.created_at < b.period_end
+             ))
+             OR (o.type='NFT' AND
+                 CASE WHEN paid.asset='EFHC' THEN paid.paid_at
+                      ELSE o.paid_at END >= b.period_start
+                 AND CASE WHEN paid.asset='EFHC' THEN paid.paid_at
+                          ELSE o.paid_at END < b.period_end)
+         ))
+       )
 ),
 package_receipts AS (
     SELECT o.asset, o.amount, o.precision,
-           e.amount AS received
+           e.amount AS received, e.id AS credit_id
       FROM paid_shop o
       JOIN efhc_core.efhc_transfers_log e
         ON e.idempotency_key = concat('intent:', o.extra->>'intent_id',
@@ -43,6 +64,8 @@ package_receipts AS (
       CROSS JOIN bounds b
      WHERE o.type='EFHC' AND o.asset IN ('TON','USDT')
        AND e.amount>0 AND e.created_at <= b.as_of
+       AND (NOT b.confirmation_time OR
+            (e.created_at >= b.period_start AND e.created_at < b.period_end))
 ),
 -- The old deposit intent has independent purpose/hash ownership. Its
 -- exact native transport evidence is validated as for Shop; D8-only
@@ -57,7 +80,7 @@ deposit_receipts AS (
            CASE WHEN m.exact_payload IS NOT NULL
                      OR n.inbox_atomic IS NOT NULL
                 THEN scale.decimals ELSE 8 END AS precision,
-           e.amount AS received
+           e.amount AS received, e.id AS credit_id
       FROM efhc_core.payment_intents i
       JOIN efhc_core.tx_hash_locks l
         ON l.tx_hash=i.external_tx_hash AND l.intent_id=i.id
@@ -107,8 +130,10 @@ deposit_receipts AS (
        AND i.asset IN ('TON','USDT')
        AND l.trusted_operation_at <= b.as_of
        AND e.created_at <= b.as_of
-       AND (b.period_start IS NULL
-            OR l.trusted_operation_at >= b.period_start)
+       AND ((NOT b.confirmation_time AND
+             (b.period_start IS NULL OR l.trusted_operation_at >= b.period_start))
+            OR (b.confirmation_time AND e.created_at >= b.period_start
+                AND e.created_at < b.period_end))
        AND (
          (
            (m.exact_payload)[1]=i.id::text
@@ -130,7 +155,7 @@ deposit_receipts AS (
 ),
 direct_receipts AS (
     SELECT 'EFHC'::text AS asset, e.amount, 8 AS precision,
-           e.amount AS received
+           e.amount AS received, e.id AS credit_id
       FROM efhc_core.tx_hash_locks l
       JOIN efhc_core.ton_inbox_logs t
         ON t.tx_hash=l.tx_hash AND t.resolved_global_id=l.global_id
@@ -171,8 +196,10 @@ direct_receipts AS (
                          THEN (t.meta->>'credited_efhc')::numeric END
        AND e.created_at <= b.as_of
        AND l.trusted_operation_at <= b.as_of
-       AND (b.period_start IS NULL
-            OR l.trusted_operation_at >= b.period_start)
+       AND ((NOT b.confirmation_time AND
+             (b.period_start IS NULL OR l.trusted_operation_at >= b.period_start))
+            OR (b.confirmation_time AND e.created_at >= b.period_start
+                AND e.created_at < b.period_end))
 ),
 receipts AS (
     SELECT * FROM package_receipts
@@ -211,6 +238,7 @@ withdrawal_totals AS (
         WHERE w.status='PAID' AND w.processed_at IS NOT NULL
           AND w.processed_at <= b.as_of
           AND (b.period_start IS NULL OR w.processed_at >= b.period_start)
+          AND (b.period_end IS NULL OR w.processed_at < b.period_end)
           AND nullif(btrim(w.tx_hash),'') IS NOT NULL
           AND EXISTS (
             SELECT 1 FROM efhc_admin.admin_action_log l
@@ -260,8 +288,34 @@ ledger_totals AS (
     WHERE e.global_id IS NOT NULL AND e.system_entity IS NULL
       AND e.direction='credit' AND e.created_at <= b.as_of
       AND (b.period_start IS NULL OR e.created_at >= b.period_start)
+      AND (b.period_end IS NULL OR e.created_at < b.period_end)
+),
+monthly_proof_gaps AS (
+    SELECT
+      (SELECT count(*) FROM efhc_core.efhc_transfers_log e
+        WHERE b.confirmation_time AND e.created_at >= b.period_start
+          AND e.created_at < b.period_end AND e.global_id IS NOT NULL
+          AND e.system_entity IS NULL AND e.direction='credit'
+          AND e.balance_type='main' AND e.amount>0
+          AND e.reason IN ('shop_external_efhc_confirm',
+              'deposit_efhc_confirm','efhc_external_deposit',
+              'efhc_jetton_nomemo_wallet_bound')
+          AND NOT EXISTS (SELECT 1 FROM receipts r WHERE r.credit_id=e.id))
+      + (SELECT count(*) FROM efhc_core.shop_orders o
+           WHERE b.confirmation_time AND o.type='NFT'
+             AND o.extra->>'payment_method' IN ('TON','USDT')
+             AND o.status IN ('PAID_PENDING_MANUAL','APPROVED','REJECTED')
+             AND o.paid_at >= b.period_start AND o.paid_at < b.period_end
+             AND NOT EXISTS (SELECT 1 FROM paid_shop p WHERE p.id=o.id))
+          AS missing_proof_count,
+      (SELECT count(*) FROM efhc_core.shop_orders o
+        WHERE b.confirmation_time AND o.type='NFT'
+          AND o.extra->>'payment_method' IN ('TON','USDT')
+          AND o.status IN ('PAID_PENDING_MANUAL','APPROVED','REJECTED')
+          AND o.paid_at IS NULL) AS unassigned_confirmation_count
+      FROM bounds b
 )
-SELECT b.as_of, b.period_start, r.*, v.*, w.*, l.*,
+SELECT b.as_of, b.period_start, r.*, v.*, w.*, l.*, g.*,
        s.updated_at AS snapshot_as_of, s.reserve_efhc_d8,
        s.users_main_efhc_d8, s.users_bonus_efhc_d8,
        s.circulation_efhc_d8, s.generated_kwh_d8, s.pending_kwh_d8
@@ -270,6 +324,7 @@ SELECT b.as_of, b.period_start, r.*, v.*, w.*, l.*,
  CROSS JOIN vip_totals v
  CROSS JOIN withdrawal_totals w
  CROSS JOIN ledger_totals l
+ CROSS JOIN monthly_proof_gaps g
  LEFT JOIN efhc_core.bank_metrics_snapshot s ON s.id=1
 """
     .replace("{shop_paid_proof}", _ADMIN_PAID_PROOF)
@@ -281,5 +336,18 @@ async def read_economy_source(
 ) -> Mapping[str, Any]:
     await db.execute(text("SET LOCAL statement_timeout = '3000ms'"))
     return (await db.execute(
-        _SQL, {"hours": hours}
+        _SQL, {"hours": hours, "period_start": None,
+               "period_end": None, "confirmation_time": False}
+    )).mappings().one()
+
+
+async def read_monthly_economy_source(
+    db: AsyncSession, *, period_start: datetime, period_end: datetime
+) -> Mapping[str, Any]:
+    """Closed UTC interval, actual settlement/credit, same proof authority."""
+    await db.execute(text("SET LOCAL statement_timeout = '3000ms'"))
+    return (await db.execute(
+        _SQL,
+        {"hours": None, "period_start": period_start,
+         "period_end": period_end, "confirmation_time": True},
     )).mappings().one()

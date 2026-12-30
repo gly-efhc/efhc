@@ -11,6 +11,7 @@ from __future__ import annotations
 import importlib
 import os
 import uuid
+from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
@@ -460,5 +461,49 @@ def test_0001_second_upgrade_остаётся_idempotent_noop() -> None:
                 "SELECT version_num FROM efhc_core.alembic_version"
             ).fetchone()[0]
             assert revision == "0001"
+    finally:
+        _drop_database(admin_url, database)
+
+
+def test_monthly_table_additive_upgrade_on_already_stamped_fixture() -> None:
+    from app.release.economy_monthly_schema_upgrade import ensure_monthly_schema
+
+    base = _base_url_or_skip()
+    database = f"efhc_monthly_{uuid.uuid4().hex[:12]}"
+    admin_url, sqlalchemy_url, psycopg_url = _urls(base, database)
+    _create_database(admin_url, database)
+    try:
+        command.upgrade(_config(sqlalchemy_url), "head")
+        # Isolated disposable PostgreSQL only: simulate the already stamped
+        # prior 60-table release without changing any pre-existing row.
+        with psycopg.connect(psycopg_url) as connection:
+            connection.execute("DROP TABLE efhc_core.economy_monthly_snapshot")
+            connection.execute(
+                "INSERT INTO efhc_core.bank_balance(key,balance) "
+                "VALUES ('EFHC_MAIN',123.45678901)"
+            )
+        engine = sa.create_engine(sqlalchemy_url)
+        try:
+            with engine.begin() as conn:
+                assert ensure_monthly_schema(conn) is True
+                assert ensure_monthly_schema(conn) is False
+                assert conn.execute(sa.text(
+                    "SELECT balance FROM efhc_core.bank_balance "
+                    "WHERE key='EFHC_MAIN'"
+                )).scalar_one() == Decimal("123.45678901")
+                assert conn.execute(sa.text(
+                    "SELECT version_num FROM efhc_core.alembic_version"
+                )).scalar_one() == "0001"
+            _assert_physical_matches_frozen_metadata(sqlalchemy_url)
+            with engine.begin() as conn:
+                conn.execute(sa.text(
+                    "ALTER TABLE efhc_core.economy_monthly_snapshot "
+                    "ADD COLUMN wrong_contract integer"
+                ))
+            with engine.begin() as conn:
+                with pytest.raises(RuntimeError, match="MONTHLY_SCHEMA_MISMATCH"):
+                    ensure_monthly_schema(conn)
+        finally:
+            engine.dispose()
     finally:
         _drop_database(admin_url, database)
