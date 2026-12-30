@@ -25,7 +25,7 @@ export async function verifyAdminPanelCardParity({browser, base, settingsKey, ow
     meta:{server_now_iso:new Date(now).toISOString(),gen_per_sec_effective:"0.00000692",
       next_scheduler_eta_sec:0,fallback_task_id:null},
   };
-  async function fixture(ct, role) {
+  async function fixture(ct, role, proofPath = "/admin/panels", economyCalls = null) {
     const context = await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"block"});
     const who = role==="admin" ? admin : owner;
     await context.route("**/*",r=>{
@@ -34,19 +34,38 @@ export async function verifyAdminPanelCardParity({browser, base, settingsKey, ow
       const headers={"access-control-allow-origin":origin,"access-control-allow-credentials":"true",
         "access-control-allow-methods":"GET,HEAD,OPTIONS","access-control-allow-headers":req.headers()["access-control-request-headers"]||"*"};
       if(verb==="OPTIONS")return r.fulfill({status:204,headers});
-      if(!["GET","HEAD"].includes(verb))return r.abort();
+      if(!["GET","HEAD"].includes(verb)){
+        if(economyCalls && /\/api\/admin\//.test(api)) economyCalls.writes.push({verb,api});
+        return r.abort();
+      }
       if(req.resourceType()==="fetch"||req.resourceType()==="xhr"){
         if(/\/api\/auth\/session$/.test(api))return r.fulfill({status:200,headers,json:{global_id:who,provider:"telegram",roles:role==="admin"?["superadmin"]:[]}});
         if(/\/api\/admin\/access$/.test(api))return r.fulfill(role==="admin"
           ?{status:200,headers,json:{global_id:who,role:"SuperAdmin"}}
           :{status:403,headers,json:{detail:"denied"}});
+        if(economyCalls && /\/api\/admin\/reports\/overview$/.test(api)) economyCalls.overview++;
+        if(economyCalls && role==="admin" && /\/api\/admin\/reports\/economy$/.test(api)){
+          const period=url.searchParams.get("period"); economyCalls.periods.push(period);
+          const amount="900719925474099299.12345678";
+          const income=[{currency:"GRAM",paid:"0.000000001",legacy_gram_paid_d8:"1.00000001"},
+            {currency:"USDT",paid:"1.234567",legacy_gram_paid_d8:null},
+            {currency:"EFHC",paid:amount,legacy_gram_paid_d8:null}];
+          return r.fulfill({status:200,headers,json:{period,as_of:"2026-12-30T00:20:00Z",
+            period_start:period==="all"?null:period==="24h"?"2026-12-29T00:20:00Z":period==="7d"?"2026-12-23T00:20:00Z":"2026-11-30T00:20:00Z",
+            history_scope:"retained_verified",receipts:income.map((row,i)=>({...row,efhc_received:i===0?amount:"0.00000000"})),
+            receipts_total_efhc_received:amount,vip_income:income.map((row,i)=>i===1?{...row,paid:null}:row),
+            withdrawals:{paid_efhc:"0.00000000",pending_held_efhc:amount},
+            generation:{credited_efhc:amount,generated_kwh_total:null,pending_kwh:"0.00000000"},
+            bonuses:{awarded_efhcb:amount,outstanding_efhcb:null},snapshot:{as_of:"2026-12-30T00:20:00Z",
+              bank_reserve_efhc:"-0.00000001",users_main_efhc:amount,users_bonus_efhc:null,circulation_efhc:amount}}});
+        }
         if(role==="admin"&&/\/api\/admin\/panels$/.test(api))return r.fulfill({status:200,headers,json:{ok:true,items:[active,archive],next_cursor:null}});
         if(role==="user"&&/\/api\/panels\/active$/.test(api))return r.fulfill({status:200,headers,json:pageData(active)});
         if(role==="user"&&/\/api\/panels\/archive$/.test(api))return r.fulfill({status:200,headers,json:pageData(archive)});
       }
       return url.origin===origin ? r.continue() : r.abort();
     });
-    await context.addInitScript(({role,ct,who,owner,settingsKey,ownerCacheKey,authSessionKey,snapshot,activeData,archiveData,now})=>{
+    await context.addInitScript(({role,ct,who,owner,settingsKey,ownerCacheKey,authSessionKey,snapshot,activeData,archiveData,now,proofPath})=>{
       const prefs=JSON.stringify({interface_settings_version:4,rank_catalog_revision:2,lang:"ru",
         settings_owner:who,color_theme_id:ct,global_theme_id:ct.slice(3),interface_variants:{PC:"PC-05"},
         music_enabled:false,square_theme_restore:ct==="CT-02"?{}:null});
@@ -63,9 +82,9 @@ export async function verifyAdminPanelCardParity({browser, base, settingsKey, ow
       }else{
         sessionStorage.setItem(authSessionKey,JSON.stringify({access_token:"A".repeat(48),token_type:"Bearer",
           expires_at:new Date(now+3600000).toISOString()}));
-        window.__EFHC_ADMIN_PROOF_PATH__="/admin/panels";
+        window.__EFHC_ADMIN_PROOF_PATH__=proofPath;
       }
-    },{role,ct,who,owner,settingsKey,ownerCacheKey,authSessionKey,snapshot,activeData:pageData(active),archiveData:pageData(archive),now});
+    },{role,ct,who,owner,settingsKey,ownerCacheKey,authSessionKey,snapshot,activeData:pageData(active),archiveData:pageData(archive),now,proofPath});
     return context;
   }
   const inspect = locator => locator.evaluate(card=>{
@@ -156,4 +175,58 @@ export async function verifyAdminPanelCardParity({browser, base, settingsKey, ow
   }
   assert.equal(verified,40);
   console.log("ADMIN_PANEL_PC05_PARITY_PASS cases=40 themes=10 no_write=true");
+
+  // The same protected Admin fixture covers the new read-only economic page.
+  // Synthetic responses include D9, D6, huge D8, true zero, absent data, and
+  // a signed Bank snapshot. No live API request, polling, wallet or mutation.
+  const calls={periods:[],overview:0,writes:[]};
+  const economy=await fixture("CT-03","admin","/admin/economy",calls);
+  try {
+    const page=await economy.newPage();
+    await page.goto(base+"admin/economy/",{waitUntil:"domcontentloaded",timeout:25000});
+    const screen=page.locator('[data-admin-economy="true"]');
+    const flow=screen.locator('[data-admin-economy-flow="true"]');
+    const current=screen.locator('[data-admin-economy-current="true"]');
+    await flow.waitFor({state:"visible",timeout:25000});
+    await current.waitFor({state:"visible"});
+    assert.deepEqual(calls.periods,["all"],"single first economy GET");
+    assert.equal(calls.overview,0,"no redundant overview");
+    const currentText=await current.textContent();
+    assert.match(currentText,/-0\.00000001 EFHC/);
+    assert.match(currentText,/0\.00000000 kWh/);
+    assert.ok(await current.locator('[aria-label="Нет подтверждённых данных"]').count()>0);
+    const text=await flow.innerText();
+    assert.match(text,/900719925474099299\.12345678/);
+    assert.match(text,/0\.000000001 GRAM/);
+    assert.match(text,/1\.234567 USDT/);
+    assert.match(text,/1\.00000001 GRAM/);
+    assert.match(text,/0\.00000000 EFHC/);
+    for (const width of [320,390,1280]) {
+      await page.setViewportSize({width,height:844});
+      await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+      const fit=await screen.evaluate(node=>{
+        const base=node.getBoundingClientRect(), rect=el=>el.getBoundingClientRect();
+        const elements=[...node.querySelectorAll("table,th,td")];
+        const cells=[...node.querySelectorAll("th,td")];
+        return {screen:base.left>=-1&&base.right<=innerWidth+1&&node.scrollWidth<=node.clientWidth+1,
+          all:elements.every(el=>rect(el).left>=base.left-1&&rect(el).right<=base.right+1&&el.scrollWidth<=el.clientWidth+1),
+          text:cells.every(el=>{const range=document.createRange();range.selectNodeContents(el);
+            const r=rect(el);return [...range.getClientRects()].every(x=>x.left>=r.left-1&&x.right<=r.right+1);}),
+          tables:node.querySelectorAll("table").length};
+      });
+      assert.ok(fit.screen&&fit.all&&fit.text,JSON.stringify({width,fit}));
+      assert.equal(fit.tables,5);
+    }
+    await screen.getByRole("button",{name:"24 ч",exact:true}).click();
+    await flow.waitFor({state:"visible"});
+    assert.deepEqual(calls.periods,["all","24h"]);
+    assert.equal(await current.textContent(),currentText,"period does not filter current snapshot");
+    await page.locator('[data-admin-page-refresh="true"]').click();
+    await flow.waitFor({state:"visible"});
+    assert.deepEqual(calls.periods,["all","24h","24h"]);
+    assert.equal(calls.overview,0);
+    assert.deepEqual(calls.writes,[]);
+    console.log("ADMIN_ECONOMY_READONLY_PARITY_PASS widths=320,390,1280 no_write=true");
+  } finally { await economy.close(); }
+
 }

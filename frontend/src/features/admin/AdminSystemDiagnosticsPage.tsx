@@ -20,7 +20,6 @@ export function AdminSystemDiagnosticsPage(props: { routeScope: "/admin/system" 
           title="Инструменты"
           items={[
             { href: "/admin/reports", label: "Отчёты и журналы" },
-            { href: "/admin/api-workbench", label: "Admin API Workbench", variant: "ghost" },
           ]}
         />
         <AdminTechnicalDiagnosticsEvidence />

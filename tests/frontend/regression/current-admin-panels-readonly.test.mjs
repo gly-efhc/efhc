@@ -29,16 +29,17 @@ test('ADMIN panel results reproduce PC05 and remain read-only with two 2-column 
   assert.doesNotMatch(css,/#panelsPortfolioPage|\.efhc-panel-tile/);
 });
 
-test('all three retired ADMIN write routes are absent from UI, generated catalog and OpenAPI',()=>{
+test('all three retired ADMIN write routes remain absent from UI, generated seams and OpenAPI',()=>{
   const users=read('frontend/src/pages/admin/users.tsx');
-  const workbench=read('frontend/src/pages/admin/api-workbench.tsx');
-  const catalog=read('frontend/src/lib/adminRouteCatalog.ts');
+  const economy=read('frontend/src/pages/admin/economy.tsx');
+  assert.equal(fs.existsSync(new URL('../../../frontend/src/pages/admin/api-workbench.tsx',import.meta.url)),false);
+  assert.equal(fs.existsSync(new URL('../../../frontend/src/lib/adminRouteCatalog.ts',import.meta.url)),false);
   const seams=read('frontend/src/lib/api/generated/adminSeams.ts');
   const schema=JSON.parse(read('backend/openapi/openapi.json'));
   assert.doesNotMatch(users,/activatePaidPanel|panelConfirmed|PANEL_PRICE_EFHC/);
-  assert.doesNotMatch(workbench,/supportsPanelLifecycleReason|panelChange/);
+  assert.doesNotMatch(economy,/supportsPanelLifecycleReason|panelChange|["'](?:POST|PUT|PATCH|DELETE)["']/);
   for(const route of ['/admin/panels/{panel_id}/activate','/admin/panels/{panel_id}/deactivate','/admin/users/{global_id}/panels/activate']){
-    assert.ok(!catalog.includes(route));
+    assert.ok(!economy.includes(route));
     assert.ok(!seams.includes(route));
     assert.ok(!(route in schema.paths));
   }

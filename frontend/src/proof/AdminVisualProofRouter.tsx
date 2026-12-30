@@ -19,9 +19,9 @@ function proofPage(
 const ADMIN_PROOF_COMPONENTS: Record<string, AdminPageComponent> = {
   "/admin": proofPage(() => import("../pages/admin")),
   "/admin/ads": proofPage(() => import("../pages/admin/ads")),
-  "/admin/api-workbench": proofPage(() => import("../pages/admin/api-workbench")),
   "/admin/bonuses": proofPage(() => import("../pages/admin/bonuses")),
   "/admin/bank": proofPage(() => import("../pages/admin/bank")),
+  "/admin/economy": proofPage(() => import("../pages/admin/economy")),
   "/admin/efhc-deposits": proofPage(
     () => import("../pages/admin/efhc-deposits"),
   ),

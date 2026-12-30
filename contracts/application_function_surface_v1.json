@@ -4,7 +4,7 @@
   "cycle": 1842,
   "purpose": "Fail-closed контроль публичных, операционных, фоновых, Admin и compatibility capabilities; следующий GitHub CI должен выявлять их случайное удаление без исполнения production-модулей.",
   "identity_canon": "provider + subject -> global_id -> business runtime",
-  "openapi_path_count": 168,
+  "openapi_path_count": 169,
   "required_openapi_paths": [
     "/admin/access",
     "/admin/ads/dashboard",
@@ -46,6 +46,7 @@
     "/admin/referrals/summary",
     "/admin/reports/bank",
     "/admin/reports/deposits",
+    "/admin/reports/economy",
     "/admin/reports/overview",
     "/admin/reports/panels",
     "/admin/reports/users",
@@ -183,10 +184,10 @@
     "frontend/src/pages/_document.tsx",
     "frontend/src/pages/_error.tsx",
     "frontend/src/pages/admin/ads.tsx",
-    "frontend/src/pages/admin/api-workbench.tsx",
     "frontend/src/pages/admin/bank.tsx",
     "frontend/src/pages/admin/bonuses.tsx",
     "frontend/src/pages/admin/diagnostics.tsx",
+    "frontend/src/pages/admin/economy.tsx",
     "frontend/src/pages/admin/efhc-deposits.tsx",
     "frontend/src/pages/admin/hub.tsx",
     "frontend/src/pages/admin/index.tsx",
@@ -837,7 +838,7 @@
     "Не заменяет runtime/integration/CI проверки.",
     "Не разрешает возвращать tg_id как business owner или transition-only migration infrastructure."
   ],
-  "openapi_operation_count": 174,
+  "openapi_operation_count": 175,
   "required_openapi_operations": [
     "DELETE /admin/tasks/{task_id}",
     "DELETE /wallets/{wallet_id}",
@@ -865,6 +866,7 @@
     "GET /admin/referrals/summary",
     "GET /admin/reports/bank",
     "GET /admin/reports/deposits",
+    "GET /admin/reports/economy",
     "GET /admin/reports/overview",
     "GET /admin/reports/panels",
     "GET /admin/reports/users",
@@ -1233,5 +1235,5 @@
     "POST /hub/browser-shop-create-intent",
     "POST /tg/webhook"
   ],
-  "mounted_http_operation_count": 180
+  "mounted_http_operation_count": 181
 }

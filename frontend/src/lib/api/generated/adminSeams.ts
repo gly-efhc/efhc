@@ -121,6 +121,8 @@ export const ADMIN_REPORTS_BANK_PATH =
   "/admin/reports/bank" as const;
 export const ADMIN_REPORTS_DEPOSITS_PATH =
   "/admin/reports/deposits" as const;
+export const ADMIN_REPORTS_ECONOMY_PATH =
+  "/admin/reports/economy" as const;
 export const ADMIN_REPORTS_OVERVIEW_PATH =
   "/admin/reports/overview" as const;
 export const ADMIN_REPORTS_PANELS_PATH =
@@ -450,6 +452,31 @@ export type AdminBankPolicy = {
   user_owner: 'global_id';
 };
 
+
+export type AdminEconomyPeriod = "all" | "24h" | "7d" | "30d";
+export type AdminEconomyCurrency = "GRAM" | "USDT" | "EFHC";
+
+/** Decimal strings preserve the backend's verified currency precision. */
+export type AdminEconomyIncomeRow = {
+  currency: AdminEconomyCurrency;
+  paid: string | null;
+  legacy_gram_paid_d8: string | null;
+};
+
+export type AdminEconomyResponse = {
+  period: AdminEconomyPeriod;
+  as_of: string;
+  period_start: string | null;
+  history_scope: "retained_verified";
+  receipts: (AdminEconomyIncomeRow & { efhc_received: string | null })[];
+  receipts_total_efhc_received: string | null;
+  vip_income: AdminEconomyIncomeRow[];
+  withdrawals: { paid_efhc: string; pending_held_efhc: string };
+  generation: { credited_efhc: string; generated_kwh_total: string | null; pending_kwh: string | null };
+  bonuses: { awarded_efhcb: string; outstanding_efhcb: string | null };
+  snapshot: { as_of: string | null; bank_reserve_efhc: string | null;
+    users_main_efhc: string | null; users_bonus_efhc: string | null; circulation_efhc: string | null };
+};
 
 export type AdminPayoutAnalyticsPoint = {
   bucket: string;

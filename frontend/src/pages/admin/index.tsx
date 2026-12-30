@@ -43,7 +43,7 @@ const ADMIN_MODULES: AdminAppItem[] = [
   { href: "/admin/reports", label: "Отчёты и журналы", category: "analytics" },
   { href: "/admin/shop?module=orders", label: "Аналитика заказов", category: "commerce" },
   { href: "/admin/system", label: "Система и диагностика", category: "system" },
-  { href: "/admin/api-workbench", label: "Admin API Workbench", category: "system" },
+  { href: "/admin/economy", label: "Экономика проекта", category: "analytics" },
 ];
 
 function bankPercentWidth(value: string | undefined): string {

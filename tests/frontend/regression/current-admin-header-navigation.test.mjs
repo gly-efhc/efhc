@@ -35,13 +35,12 @@ test("compact Admin titles are centered in full frame even without local actions
 test("OWNER dynamic Admin sections use the shared read-only header refresh",()=>{
  const page=read("components/admin/AdminPage.tsx");
  assert.match(page,/data-admin-page-refresh="true"/);
- for(const name of ["ads","bank","bonuses","panels","referrals","reports","shop","tasks","withdrawals","withdrawals/analytics","vip-nft","efhc-deposits"]){
+ for(const name of ["ads","bank","bonuses","economy","panels","referrals","reports","shop","tasks","withdrawals","withdrawals/analytics","vip-nft","efhc-deposits"]){
   assert.match(read("pages/admin/"+name+".tsx"),/onRefresh=/,name);
  }
  assert.match(read("features/admin/AdminHubPage.tsx"),/onRefresh=/);
  assert.match(read("features/admin/AdminSystemDiagnosticsPage.tsx"),/onRefresh=/);
  assert.match(read("pages/admin/users.tsx"),/AdminRefreshButton onRefresh=/);
- assert.doesNotMatch(read("pages/admin/api-workbench.tsx"),/onRefresh=/);
  assert.match(read("pages/admin/withdrawals.tsx"),/onRefresh=\{\(\) => \{ void load\(\); if \(!investigation\) void loadDashboardSnapshots/);
  assert.match(read("components/admin/AdminTonInboxHumanPanel.tsx"),/loadOperations\(appliedSearch, "fresh"\);\s*void loadSummary\("fresh"\)/);
 });

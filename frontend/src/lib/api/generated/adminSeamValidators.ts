@@ -177,6 +177,56 @@ export const AdminReferralLogResponseSchema = z.object({
   next_cursor: z.string().nullable(),
 });
 
+
+const economyD8Required = z.string().regex(/^\d+\.\d{8}$/);
+const economyD8 = economyD8Required.nullable();
+const economySignedD8 = z.string().regex(/^-?\d+\.\d{8}$/).nullable();
+const economyD9 = z.string().regex(/^\d+\.\d{9}$/).nullable();
+const economyD6 = z.string().regex(/^\d+\.\d{6}$/).nullable();
+const economyUtc = z.string().refine(value =>
+  /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|\+00:00)$/.test(value) &&
+  Number.isFinite(Date.parse(value)));
+const economyGram = {currency:z.literal("GRAM"), paid:economyD9, legacy_gram_paid_d8:economyD8};
+const economyUsdt = {currency:z.literal("USDT"), paid:economyD6, legacy_gram_paid_d8:z.null()};
+const economyEfhc = {currency:z.literal("EFHC"), paid:economyD8, legacy_gram_paid_d8:z.null()};
+
+export const AdminEconomyResponseSchema = z.object({
+  period: z.enum(["all", "24h", "7d", "30d"]),
+  as_of: economyUtc,
+  period_start: economyUtc.nullable(),
+  history_scope: z.literal("retained_verified"),
+  receipts: z.array(z.discriminatedUnion("currency", [
+    z.object({...economyGram, efhc_received:economyD8}),
+    z.object({...economyUsdt, efhc_received:economyD8}),
+    z.object({...economyEfhc, efhc_received:economyD8}),
+  ])).length(3),
+  receipts_total_efhc_received: economyD8,
+  vip_income: z.array(z.discriminatedUnion("currency", [
+    z.object(economyGram), z.object(economyUsdt), z.object(economyEfhc),
+  ])).length(3),
+  withdrawals: z.object({paid_efhc:economyD8Required, pending_held_efhc:economyD8Required}),
+  generation: z.object({credited_efhc:economyD8Required, generated_kwh_total:economyD8, pending_kwh:economySignedD8}),
+  bonuses: z.object({awarded_efhcb:economyD8Required, outstanding_efhcb:economySignedD8}),
+  snapshot: z.object({
+    as_of:economyUtc.nullable(), bank_reserve_efhc:economySignedD8,
+    users_main_efhc:economySignedD8, users_bonus_efhc:economySignedD8, circulation_efhc:economySignedD8,
+  }),
+});
+
+export function parseAdminEconomyResponse(value: unknown) {
+  const result = AdminEconomyResponseSchema.parse(value);
+  const end = Date.parse(result.as_of);
+  if (new Set(result.receipts.map(row => row.currency)).size !== 3 ||
+      new Set(result.vip_income.map(row => row.currency)).size !== 3 ||
+      ((result.period === "all") !== (result.period_start === null)) ||
+      (result.period_start !== null && Date.parse(result.period_start) > end) ||
+      (result.snapshot.as_of !== null && Date.parse(result.snapshot.as_of) > end) ||
+      result.bonuses.outstanding_efhcb !== result.snapshot.users_bonus_efhc) {
+    throw new Error("ADMIN_ECONOMY_INVALID_SCOPE");
+  }
+  return result;
+}
+
 export function parseAdminBankBalanceResponse(value: unknown) {
   return AdminBankBalanceResponseSchema.parse(value);
 }

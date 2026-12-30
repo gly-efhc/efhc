@@ -1,9 +1,9 @@
 {
   "pages": [
     "/admin/ads",
-    "/admin/api-workbench",
     "/admin/bank",
     "/admin/bonuses",
+    "/admin/economy",
     "/admin/efhc-deposits",
     "/admin/hub",
     "/admin",
@@ -173,6 +173,9 @@
       "GET"
     ],
     "/admin/reports/deposits": [
+      "GET"
+    ],
+    "/admin/reports/economy": [
       "GET"
     ],
     "/admin/reports/overview": [
