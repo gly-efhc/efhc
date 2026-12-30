@@ -909,3 +909,93 @@ async def test_admin_bonus_aggregate_does_not_return_personal_rows(db_session):
     personal = await AdminBonusesService.list_activity(db_session, global_id=first)
     assert len(personal.items) == 1
     assert personal.items[0].global_id == f"{first:010d}"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("case", ["wrong_memo", "same_owner", "logged_conflict"])
+async def test_emergency_efhc_deposit_keeps_verified_sender_owner(
+    db_session: AsyncSession, case: str,
+) -> None:
+    from datetime import timedelta
+
+    from app.lib.time import utcnow
+    from app.services.efhc_deposits_service import (
+        DepositError, process_efhc_deposit,
+    )
+
+    sender = await _seed_control_bank_and_owner(db_session, tg_id=None)
+    foreign = await _seed_control_bank_and_owner(db_session, tg_id=None)
+    address = "0:" + "a" * 64
+    tx_hash = "admin-owner-guard-" + case
+    memo_owner = sender if case == "same_owner" else foreign
+    await db_session.execute(text(
+        "INSERT INTO efhc_core.wallet_bindings "
+        "(global_id,wallet_address,is_active,is_primary,proof_verified) "
+        "VALUES (:gid,:address,true,true,true)"
+    ), {"gid": sender, "address": address})
+    await db_session.execute(text(
+        "INSERT INTO efhc_core.ton_inbox_logs "
+        "(tx_hash,from_address,to_address,memo,status,last_error,"
+        "trusted_operation_at,meta) VALUES "
+        "(:hash,:sender,:receiver,:memo,:status,:note,:at,"
+        "CAST(:meta AS jsonb))"
+    ), {
+        "hash": tx_hash, "sender": address,
+        "receiver": "0:" + "b" * 64,
+        "memo": f"EFHC:GID:{memo_owner:010d}",
+        "status": (
+            "error_user_not_found" if case == "logged_conflict"
+            else "received"
+        ),
+        "note": (
+            "Global owner конфликтует с bound wallet owner"
+            if case == "logged_conflict" else None
+        ),
+        "at": utcnow() - timedelta(minutes=1),
+        "meta": json.dumps({
+            "transport_version": 2, "financial_asset": "EFHC",
+            "amount_atomic": "100000000", "token_decimals": 8,
+        }),
+    })
+    if case == "logged_conflict":
+        await db_session.execute(text(
+            "UPDATE efhc_core.wallet_bindings SET is_active=false "
+            "WHERE global_id=:gid"
+        ), {"gid": sender})
+    await db_session.commit()
+
+    if case == "same_owner":
+        for _ in range(2):
+            result = await process_efhc_deposit(
+                db_session, tx_hash=tx_hash,
+            )
+            assert result["ok"] is True
+            assert result["global_id"] == f"{sender:010d}"
+            await db_session.commit()
+    else:
+        with pytest.raises(DepositError, match="bound wallet owner"):
+            await process_efhc_deposit(db_session, tx_hash=tx_hash)
+        await db_session.rollback()
+
+    rows = (await db_session.execute(text(
+        "SELECT global_id, main_balance FROM efhc_core.users "
+        "WHERE global_id IN (:sender,:foreign)"
+    ), {"sender": sender, "foreign": foreign})).all()
+    assert dict(rows) == {
+        sender: Decimal("1") if case == "same_owner" else Decimal("0"),
+        foreign: Decimal("0"),
+    }
+    transfers = (await db_session.execute(text(
+        "SELECT global_id,amount FROM efhc_core.efhc_transfers_log "
+        "WHERE idempotency_key=:key"
+    ), {"key": "deposit:efhc:" + tx_hash})).all()
+    claims = (await db_session.execute(text(
+        "SELECT global_id FROM efhc_core.tx_hash_locks "
+        "WHERE tx_hash=:hash"
+    ), {"hash": tx_hash})).all()
+    if case == "same_owner":
+        assert transfers == [(sender, Decimal("1"))]
+        assert claims == [(sender,)]
+    else:
+        assert transfers == []
+        assert claims == []
