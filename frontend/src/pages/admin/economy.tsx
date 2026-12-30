@@ -7,13 +7,13 @@ import { LoadingIndicator } from "../../components/ui/LoadingIndicator";
 import { TelegramInfoBlock } from "../../components/ui/telegram/TelegramInfoBlock";
 import { fitAdminLabel } from "../../components/admin/fitAdminLabel";
 import { useAdminLinkedTransport } from "../../queries/useAdminLinkedTransport";
-import { ADMIN_REPORTS_ECONOMY_PATH, type AdminEconomyResponse, type AdminEconomyPeriod } from "../../lib/api/generated/adminSeams";
+import { ADMIN_REPORTS_ECONOMY_PATH, ADMIN_REPORTS_ECONOMY_MONTHLY_PATH, type AdminEconomyResponse, type AdminEconomyPeriod, type AdminEconomyClosedMonth, type AdminEconomyMonthlyResponse } from "../../lib/api/generated/adminSeams";
 import { adminSafeLoadError } from "../../lib/adminError";
 import { useT } from "../../hooks/useT";
 import styles from "../../styles/admin-economy.module.css";
 
 const PERIODS: readonly { value: AdminEconomyPeriod; label: string }[] = [
-  { value: "all", label: "Всё время" },
+  { value: "all", label: "История" },
   { value: "24h", label: "24 ч" },
   { value: "7d", label: "7 дней" },
   { value: "30d", label: "30 дней" },
@@ -50,6 +50,91 @@ function MetricTable({ title, rows }: { title: string; rows: readonly Metric[] }
       <td><Amount value={row.value} unit={row.unit} /></td>
     </tr>)}</tbody>
   </table>;
+}
+
+function monthMetrics(month: AdminEconomyClosedMonth): readonly Metric[] {
+  return [
+    { label: "Входящие GRAM", value: month.gram_paid, unit: "GRAM" },
+    { label: "Входящие GRAM (8 знаков)", value: month.gram_legacy_paid, unit: "GRAM" },
+    { label: "Входящие USDT", value: month.usdt_paid, unit: "USDT" },
+    { label: "Входящие EFHC", value: month.efhc_paid, unit: "EFHC" },
+    { label: "Зачислено за GRAM", value: month.gram_received, unit: "EFHCm" },
+    { label: "Зачислено за USDT", value: month.usdt_received, unit: "EFHCm" },
+    { label: "Зачислено за EFHC", value: month.efhc_received, unit: "EFHCm" },
+    { label: "Всего зачислено", value: month.receipts_total, unit: "EFHCm" },
+    { label: "VIP NFT · GRAM", value: month.vip_gram_paid, unit: "GRAM" },
+    { label: "VIP NFT · GRAM (8 знаков)", value: month.vip_gram_legacy_paid, unit: "GRAM" },
+    { label: "VIP NFT · USDT", value: month.vip_usdt_paid, unit: "USDT" },
+    { label: "VIP NFT · EFHC", value: month.vip_efhc_paid, unit: "EFHC" },
+    { label: "Выплачено", value: month.withdrawals_paid, unit: "EFHC" },
+    { label: "Зачислено за обмен энергии", value: month.generation_credited, unit: "EFHCm" },
+    { label: "Начислено бонусов", value: month.bonus_awarded, unit: "EFHCb" },
+    { label: "Резерв Банка на конец месяца", value: month.stock_reserve, unit: "EFHC" },
+    { label: "Основные балансы на конец месяца", value: month.stock_users_main, unit: "EFHCm" },
+    { label: "Бонусные обязательства на конец месяца", value: month.stock_users_bonus, unit: "EFHCb" },
+    { label: "В обороте на конец месяца", value: month.stock_circulation, unit: "EFHC" },
+    { label: "Сгенерировано на конец месяца", value: month.stock_generated_kwh, unit: "kWh" },
+    { label: "Энергия к обмену на конец месяца", value: month.stock_pending_kwh, unit: "kWh" },
+    { label: "Ожидает выплаты на конец месяца", value: month.stock_pending_held, unit: "EFHC" },
+  ];
+}
+
+function MonthlyEconomy({ refreshRevision, isAdmin }: {
+  refreshRevision: number;
+  isAdmin: boolean;
+}) {
+  const adminApiRequest = useAdminLinkedTransport();
+  const t = useT();
+  const [data, setData] = useState<AdminEconomyMonthlyResponse | null>(null);
+  const [before, setBefore] = useState<string | null>(null);
+  const [selected, setSelected] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!isAdmin) { setData(null); setSelected(""); setError(null); setLoading(false); return; }
+    let active = true;
+    setData(null); setError(null); setLoading(true);
+    const path = before === null ? ADMIN_REPORTS_ECONOMY_MONTHLY_PATH
+      : `${ADMIN_REPORTS_ECONOMY_MONTHLY_PATH}?before=${encodeURIComponent(before)}`;
+    void adminApiRequest<AdminEconomyMonthlyResponse>(path, "GET", {}, "live")
+      .then(result => {
+        if (!active) return;
+        setData(result);
+        setSelected(value => result.months.some(month => month.month_start === value)
+          ? value : result.months[0]?.month_start ?? "");
+      }).catch(reason => {
+        if (active) setError(adminSafeLoadError(reason, t));
+      }).finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [isAdmin, before, refreshRevision, adminApiRequest, t]);
+
+  if (!isAdmin) return null;
+  const month = data?.months.find(row => row.month_start === selected);
+  return <section className={styles.section} data-admin-economy-monthly="true">
+    <h2>Месячные срезы</h2>
+    <p className={styles.hint}>Закрытые месяцы UTC. Учитываются доказанные операции по дате подтверждения. Незакрытый месяц здесь не показан; он учитывается в текущей статистике.</p>
+    {loading ? <LoadingIndicator /> : error ? <TelegramInfoBlock role="alert" description={error} /> : data ? <>
+      {data.months.length > 0 ? <>
+        <select className={styles.monthSelect} aria-label="Закрытый месяц"
+          value={selected} onChange={event => setSelected(event.target.value)}>
+          {data.months.map(row => <option value={row.month_start} key={row.month_start}>
+            {new Intl.DateTimeFormat("ru-RU", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(row.month_start+"T00:00:00Z"))}
+          </option>)}
+        </select>
+        {month && <>
+          <p className={styles.hint}>Зафиксировано <DateLabel value={month.computed_at} />.
+            {month.external_proof_coverage === "expired_possible" && " Часть исторических подтверждений могла истечь; показаны только доказанные суммы."}</p>
+          <MetricTable title="Финансовый срез" rows={monthMetrics(month)} />
+          <p className={styles.hint}>— нет точного подтверждения. Остатки показаны только при зафиксированном состоянии на границе месяца.</p>
+        </>}
+      </> : <p className={styles.hint}>Нет закрытых срезов.</p>}
+      {(before !== null || data.next_before !== null) && <div className={styles.monthNav}>
+        {before !== null && <Button variant="secondary" onClick={() => setBefore(null)}>Последние месяцы</Button>}
+        {data.next_before !== null && <Button variant="secondary" onClick={() => setBefore(data.next_before)}>Ранее</Button>}
+      </div>}
+    </> : null}
+  </section>;
 }
 
 export default function AdminEconomyPage() {
@@ -98,6 +183,7 @@ export default function AdminEconomyPage() {
           <h2>Операции за период</h2>
           <p className={styles.hint}>{data.period_start ? <>С <DateLabel value={data.period_start} /> по </> : "Сохранённая подтверждённая история · по "}
             <DateLabel value={data.as_of} /></p>
+          {period === "all" && <p className={styles.hint}>Только подтверждённые суммы; полнота истории не гарантирована.{data.history_archived_through && <> Закрытые месяцы учтены до <DateLabel value={data.history_archived_through} /> (не включая границу); далее текущие подтверждённые операции.</>}</p>}
           <table className={styles.table}>
             <caption>Входящие платежи</caption>
             <colgroup><col className={styles.currency} /><col /><col /></colgroup>
@@ -142,6 +228,7 @@ export default function AdminEconomyPage() {
         </section>
         <p className={styles.hint}>— нет подтверждённых данных. Нулевые значения показаны явно. GRAM: точность 9 знаков; исторические суммы с точностью 8 знаков показаны отдельно.</p>
       </> : null}
+      <MonthlyEconomy refreshRevision={refreshRevision} isAdmin={ctx.isAdmin === true} />
     </div>
   </AdminPage>;
 }

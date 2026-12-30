@@ -195,6 +195,7 @@ export const AdminEconomyResponseSchema = z.object({
   as_of: economyUtc,
   period_start: economyUtc.nullable(),
   history_scope: z.literal("retained_verified"),
+  history_archived_through: economyUtc.nullable().optional(),
   receipts: z.array(z.discriminatedUnion("currency", [
     z.object({...economyGram, efhc_received:economyD8}),
     z.object({...economyUsdt, efhc_received:economyD8}),
@@ -221,8 +222,65 @@ export function parseAdminEconomyResponse(value: unknown) {
       ((result.period === "all") !== (result.period_start === null)) ||
       (result.period_start !== null && Date.parse(result.period_start) > end) ||
       (result.snapshot.as_of !== null && Date.parse(result.snapshot.as_of) > end) ||
+      (result.history_archived_through != null &&
+       (result.period !== "all" || Date.parse(result.history_archived_through) > end)) ||
       result.bonuses.outstanding_efhcb !== result.snapshot.users_bonus_efhc) {
     throw new Error("ADMIN_ECONOMY_INVALID_SCOPE");
+  }
+  return result;
+}
+
+const economyMonthDate = z.string().regex(/^\d{4}-(?:0[1-9]|1[0-2])-01$/);
+const EconomyClosedMonthSchema = z.object({
+  month_start: economyMonthDate,
+  period_end: economyMonthDate,
+  computed_at: economyUtc,
+  external_proof_coverage: z.enum(["retained_verified", "expired_possible"]),
+  gram_paid: economyD9,
+  gram_legacy_paid: economyD8,
+  usdt_paid: economyD6,
+  efhc_paid: economyD8,
+  gram_received: economyD8,
+  usdt_received: economyD8,
+  efhc_received: economyD8,
+  receipts_total: economyD8,
+  vip_gram_paid: economyD9,
+  vip_gram_legacy_paid: economyD8,
+  vip_usdt_paid: economyD6,
+  vip_efhc_paid: economyD8,
+  withdrawals_paid: economyD8,
+  generation_credited: economyD8,
+  bonus_awarded: economyD8,
+  stock_reserve: economySignedD8,
+  stock_users_main: economySignedD8,
+  stock_users_bonus: economySignedD8,
+  stock_circulation: economySignedD8,
+  stock_generated_kwh: economyD8,
+  stock_pending_kwh: economySignedD8,
+  stock_pending_held: economyD8,
+});
+
+export const AdminEconomyMonthlyResponseSchema = z.object({
+  months: z.array(EconomyClosedMonthSchema).max(24),
+  next_before: economyMonthDate.nullable(),
+});
+
+export function parseAdminEconomyMonthlyResponse(value: unknown) {
+  const result = AdminEconomyMonthlyResponseSchema.parse(value);
+  let previous: string | null = null;
+  for (const month of result.months) {
+    const boundary = new Date(month.month_start + "T00:00:00Z");
+    boundary.setUTCMonth(boundary.getUTCMonth() + 1);
+    if (boundary.toISOString().slice(0,10) !== month.period_end ||
+        Date.parse(month.computed_at) < boundary.getTime() ||
+        (previous !== null && month.month_start >= previous)) {
+      throw new Error("ADMIN_ECONOMY_MONTHLY_INVALID_SCOPE");
+    }
+    previous = month.month_start;
+  }
+  if (result.next_before !== null &&
+      (previous === null || result.next_before !== previous)) {
+    throw new Error("ADMIN_ECONOMY_MONTHLY_INVALID_CURSOR");
   }
   return result;
 }

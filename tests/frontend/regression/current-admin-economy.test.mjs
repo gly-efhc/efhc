@@ -85,3 +85,43 @@ test("economy transport preserves exact per-currency strings and distinguishes n
   const service=read("services/adminLinked.service.ts");
   assert.match(service,/method === "GET" && clean === ADMIN_REPORTS_ECONOMY_PATH[\s\S]*?return parseAdminEconomyResponse\(value\)/);
 });
+
+
+test("monthly archive preserves exact decimal strings and rejects duplicate months", () => {
+  const {parseAdminEconomyMonthlyResponse}=sourceRuntime().load("lib/api/generated/adminSeamValidators");
+  const month={
+    month_start:"2026-11-01", period_end:"2026-12-01",
+    computed_at:"2026-12-01T00:05:00Z", external_proof_coverage:"expired_possible",
+    gram_paid:null,
+    gram_legacy_paid:null,
+    usdt_paid:null,
+    efhc_paid:null,
+    gram_received:null,
+    usdt_received:null,
+    efhc_received:null,
+    receipts_total:null,
+    vip_gram_paid:null,
+    vip_gram_legacy_paid:null,
+    vip_usdt_paid:null,
+    vip_efhc_paid:null,
+    withdrawals_paid:null,
+    generation_credited:null,
+    bonus_awarded:null,
+    stock_reserve:null,
+    stock_users_main:null,
+    stock_users_bonus:null,
+    stock_circulation:null,
+    stock_generated_kwh:null,
+    stock_pending_kwh:null,
+    stock_pending_held:null,
+  };
+  month.gram_paid=d9; month.vip_usdt_paid=d6; month.generation_credited=d8;
+  const result=parseAdminEconomyMonthlyResponse({months:[month],next_before:null});
+  assert.equal(result.months[0].gram_paid,d9);
+  assert.equal(result.months[0].generation_credited,d8);
+  assert.equal(result.months[0].stock_reserve,null);
+  assert.throws(()=>parseAdminEconomyMonthlyResponse({months:[month,month],next_before:null}));
+  assert.throws(()=>parseAdminEconomyMonthlyResponse({months:[{...month,period_end:"2026-12-02"}],next_before:null}));
+  assert.throws(()=>parseAdminEconomyMonthlyResponse({months:[{...month,gram_paid:d8}],next_before:null}));
+  assert.match(read("pages/admin/economy.tsx"),/data-admin-economy-monthly/);
+});

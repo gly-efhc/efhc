@@ -92,7 +92,9 @@ async def read_economy(
     return AdminEconomyReportOut(
         period=period,
         as_of=row["as_of"].astimezone(UTC).isoformat(),
-        period_start=_iso(row["period_start"]),
+        period_start=(None if period == "all"
+                      else _iso(row["period_start"])),
+        history_archived_through=_iso(row.get("history_archived_through")),
         receipts=receipts,
         receipts_total_efhc_received=_decimal_string(row["receipts_total"], 8),
         vip_income=vip_income,

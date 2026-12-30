@@ -59,6 +59,30 @@ export async function verifyAdminPanelCardParity({browser, base, settingsKey, ow
             bonuses:{awarded_efhcb:amount,outstanding_efhcb:null},snapshot:{as_of:"2026-12-30T00:20:00Z",
               bank_reserve_efhc:"-0.00000001",users_main_efhc:amount,users_bonus_efhc:null,circulation_efhc:amount}}});
         }
+        if(economyCalls && role==="admin" && /\/api\/admin\/reports\/retention-preview$/.test(api)){
+          economyCalls.retention++;
+          const ts="2026-12-30T00:00:00Z";
+          const names=["efhc_transfers_log","payment_intents","shop_orders","withdraw_requests","withdraw_outcome_events","ton_inbox_logs"];
+          return r.fulfill({status:200,headers,json:{
+            observed_at:ts,cutoff_at:"2025-12-25T00:00:00Z",minimum_age_days:370,
+            age_count_limit:100000,cleanup_available:false,safe_eligible_count:"0",safe_eligible_bytes:"0",
+            reason:"archival_contract_required",
+            storage:{observed_at:ts,runtime_kind:"render",database_bytes:"203022336",
+              render_application:null,postgresql_storage:null},
+            tables:names.map((name,i)=>({name,heap_bytes:"100",table_bytes:"110",
+              indexes_bytes:"10",toast_bytes:"5",total_bytes:"120",
+              age_candidate_count:i===0?null:"0",age_count_state:i===0?"unavailable":"exact"})),
+          }});
+        }
+        if(economyCalls && role==="admin" && /\/api\/admin\/reports\/economy\/monthly$/.test(api)){
+          economyCalls.months++;
+          const values={gram_paid:null,gram_legacy_paid:null,usdt_paid:null,efhc_paid:null,gram_received:null,usdt_received:null,efhc_received:null,receipts_total:null,vip_gram_paid:null,vip_gram_legacy_paid:null,vip_usdt_paid:null,vip_efhc_paid:null,withdrawals_paid:null,generation_credited:null,bonus_awarded:null,stock_reserve:null,stock_users_main:null,stock_users_bonus:null,stock_circulation:null,stock_generated_kwh:null,stock_pending_kwh:null,stock_pending_held:null};
+          const month=(month_start,period_end)=>({...values,month_start,period_end,
+            computed_at:period_end+"T00:05:00Z",external_proof_coverage:"expired_possible",
+            gram_paid:"0.000000001",generation_credited:"900719925474099299.12345678",
+            vip_usdt_paid:"1.234567"});
+          return r.fulfill({status:200,headers,json:{months:[month("2026-11-01","2026-12-01"),month("2026-10-01","2026-11-01")],next_before:null}});
+        }
         if(role==="admin"&&/\/api\/admin\/panels$/.test(api))return r.fulfill({status:200,headers,json:{ok:true,items:[active,archive],next_cursor:null}});
         if(role==="user"&&/\/api\/panels\/active$/.test(api))return r.fulfill({status:200,headers,json:pageData(active)});
         if(role==="user"&&/\/api\/panels\/archive$/.test(api))return r.fulfill({status:200,headers,json:pageData(archive)});
@@ -179,7 +203,7 @@ export async function verifyAdminPanelCardParity({browser, base, settingsKey, ow
   // The same protected Admin fixture covers the new read-only economic page.
   // Synthetic responses include D9, D6, huge D8, true zero, absent data, and
   // a signed Bank snapshot. No live API request, polling, wallet or mutation.
-  const calls={periods:[],overview:0,writes:[]};
+  const calls={periods:[],months:0,overview:0,writes:[]};
   const economy=await fixture("CT-03","admin","/admin/economy",calls);
   try {
     const page=await economy.newPage();
@@ -189,6 +213,14 @@ export async function verifyAdminPanelCardParity({browser, base, settingsKey, ow
     const current=screen.locator('[data-admin-economy-current="true"]');
     await flow.waitFor({state:"visible",timeout:25000});
     await current.waitFor({state:"visible"});
+    const monthly=screen.locator('[data-admin-economy-monthly="true"]');
+    await monthly.locator("table").waitFor({state:"visible"});
+    assert.equal(calls.months,1);
+    assert.match(await monthly.innerText(),/900719925474099299\.12345678/);
+    assert.match(await monthly.innerText(),/Часть исторических подтверждений/);
+    assert.ok(await monthly.locator('[aria-label="Нет подтверждённых данных"]').count()>0);
+    await monthly.getByLabel("Закрытый месяц").selectOption("2026-10-01");
+    assert.equal(calls.months,1,"month selection reads cached page");
     assert.deepEqual(calls.periods,["all"],"single first economy GET");
     assert.equal(calls.overview,0,"no redundant overview");
     const currentText=await current.textContent();
@@ -215,18 +247,49 @@ export async function verifyAdminPanelCardParity({browser, base, settingsKey, ow
           tables:node.querySelectorAll("table").length};
       });
       assert.ok(fit.screen&&fit.all&&fit.text,JSON.stringify({width,fit}));
-      assert.equal(fit.tables,5);
+      assert.equal(fit.tables,6);
     }
     await screen.getByRole("button",{name:"24 ч",exact:true}).click();
     await flow.waitFor({state:"visible"});
     assert.deepEqual(calls.periods,["all","24h"]);
+    assert.equal(calls.months,1,"changing rolling period does not re-read monthly archive");
     assert.equal(await current.textContent(),currentText,"period does not filter current snapshot");
     await page.locator('[data-admin-page-refresh="true"]').click();
     await flow.waitFor({state:"visible"});
     assert.deepEqual(calls.periods,["all","24h","24h"]);
+    await monthly.locator("table").waitFor({state:"visible"});
+    assert.equal(calls.months,2);
     assert.equal(calls.overview,0);
     assert.deepEqual(calls.writes,[]);
     console.log("ADMIN_ECONOMY_READONLY_PARITY_PASS widths=320,390,1280 no_write=true");
   } finally { await economy.close(); }
+
+  // Scoped emergency inventory only on deliberate opening.
+  const retentionCalls={retention:0,overview:0,writes:[]};
+  const reports=await fixture("CT-03","admin","/admin/reports",retentionCalls);
+  try {
+    const page=await reports.newPage();
+    await page.goto(base+"admin/reports/",{waitUntil:"domcontentloaded",timeout:25000});
+    const open=page.getByRole("button",{name:"Аварийная очистка",exact:true});
+    await open.waitFor({state:"visible",timeout:25000});
+    assert.equal(retentionCalls.retention,0);
+    await open.click();
+    const preview=page.locator("[data-admin-retention-preview]");
+    await preview.getByText("Разрешено очистить",{exact:true}).waitFor();
+    assert.match(await preview.innerText(),/Не подсчитано/);
+    assert.match(await preview.innerText(),/Физический SSD PostgreSQL/);
+    assert.match(await preview.innerText(),/Разрешено очистить\s+0/);
+    assert.equal(retentionCalls.retention,1);
+    for(const width of [320,390,1280]){
+      await page.setViewportSize({width,height:844});
+      await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+      assert.ok(await preview.evaluate(node=>node.scrollWidth<=node.clientWidth+1));
+    }
+    assert.equal(await preview.getByRole("button").count(),0,"no purge controls");
+    await page.getByRole("button",{name:"Закрыть",exact:true}).last().click();
+    assert.equal(await preview.count(),0);
+    assert.deepEqual(retentionCalls.writes,[]);
+    console.log("ADMIN_RETENTION_READONLY_PREVIEW_PASS widths=320,390,1280 no_write=true");
+  } finally { await reports.close(); }
 
 }

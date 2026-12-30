@@ -4,7 +4,7 @@
   "cycle": 1842,
   "purpose": "Fail-closed контроль публичных, операционных, фоновых, Admin и compatibility capabilities; следующий GitHub CI должен выявлять их случайное удаление без исполнения production-модулей.",
   "identity_canon": "provider + subject -> global_id -> business runtime",
-  "openapi_path_count": 170,
+  "openapi_path_count": 172,
   "required_openapi_paths": [
     "/admin/access",
     "/admin/ads/dashboard",
@@ -48,8 +48,10 @@
     "/admin/reports/bank",
     "/admin/reports/deposits",
     "/admin/reports/economy",
+    "/admin/reports/economy/monthly",
     "/admin/reports/overview",
     "/admin/reports/panels",
+    "/admin/reports/retention-preview",
     "/admin/reports/users",
     "/admin/reports/withdrawals",
     "/admin/shop/items",
@@ -839,7 +841,7 @@
     "Не заменяет runtime/integration/CI проверки.",
     "Не разрешает возвращать tg_id как business owner или transition-only migration infrastructure."
   ],
-  "openapi_operation_count": 176,
+  "openapi_operation_count": 178,
   "required_openapi_operations": [
     "DELETE /admin/tasks/{task_id}",
     "DELETE /wallets/{wallet_id}",
@@ -869,8 +871,10 @@
     "GET /admin/reports/bank",
     "GET /admin/reports/deposits",
     "GET /admin/reports/economy",
+    "GET /admin/reports/economy/monthly",
     "GET /admin/reports/overview",
     "GET /admin/reports/panels",
+    "GET /admin/reports/retention-preview",
     "GET /admin/reports/users",
     "GET /admin/reports/withdrawals",
     "GET /admin/shop/items",
@@ -1237,5 +1241,5 @@
     "POST /hub/browser-shop-create-intent",
     "POST /tg/webhook"
   ],
-  "mounted_http_operation_count": 182
+  "mounted_http_operation_count": 184
 }

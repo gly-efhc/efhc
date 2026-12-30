@@ -181,10 +181,16 @@
     "/admin/reports/economy": [
       "GET"
     ],
+    "/admin/reports/economy/monthly": [
+      "GET"
+    ],
     "/admin/reports/overview": [
       "GET"
     ],
     "/admin/reports/panels": [
+      "GET"
+    ],
+    "/admin/reports/retention-preview": [
       "GET"
     ],
     "/admin/reports/users": [
