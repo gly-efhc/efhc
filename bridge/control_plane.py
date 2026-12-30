@@ -10,6 +10,7 @@ import selectors
 import socket
 import stat
 import subprocess
+import tempfile
 import time
 from dataclasses import dataclass
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -360,6 +361,87 @@ def ssh_banner_reachable(host: str) -> bool:
         return False
 
 
+BOOTSTRAP_SECRET = Path("/etc/secrets/efhc-bootstrap-key")
+MAX_BOOTSTRAP_KEY = 64 * 1024
+MAX_PUBLIC_KEY = 16 * 1024
+FINGERPRINT = re.compile(r"SHA256:[A-Za-z0-9+/]{43}", re.ASCII)
+KEY_COMMAND_ENV = {"PATH": "/usr/bin:/bin", "LC_ALL": "C",
+                   "SSH_ASKPASS_REQUIRE": "never"}
+
+
+def public_fingerprint(public: bytes) -> str | None:
+    if not 0 < len(public) <= MAX_PUBLIC_KEY:
+        return None
+    result = subprocess.run(["/usr/bin/ssh-keygen", "-lf", "-", "-E", "sha256"],
+                            input=public, stdout=subprocess.PIPE,
+                            stderr=subprocess.DEVNULL, timeout=5, check=True,
+                            env=KEY_COMMAND_ENV)
+    lines = result.stdout.decode("ascii").splitlines()
+    if len(lines) != 1:
+        return None
+    fields = lines[0].split()
+    if len(fields) < 2 or not match(FINGERPRINT, fields[1]):
+        return None
+    return fields[1]
+
+
+def bootstrap_key_check(expected: str) -> str:
+    if not match(FINGERPRINT, expected):
+        raise Invalid("configuration invalid")
+    unavailable = "BRIDGE_BOOTSTRAP_KEY_UNAVAILABLE"
+    try:
+        with BOOTSTRAP_SECRET.open("rb") as source:
+            if not stat.S_ISREG(os.fstat(source.fileno()).st_mode):
+                return unavailable
+            raw = source.read(MAX_BOOTSTRAP_KEY + 1)
+        if not 0 < len(raw) <= MAX_BOOTSTRAP_KEY:
+            return unavailable
+        with tempfile.NamedTemporaryFile(prefix="efhc-bootstrap-", mode="w+b") as target:
+            # NamedTemporaryFile is exclusive; enforce owner-only permissions explicitly.
+            os.fchmod(target.fileno(), 0o600)
+            target.write(raw)
+            target.flush()
+            result = subprocess.run(["/usr/bin/ssh-keygen", "-y", "-P", "",
+                                     "-f", target.name], stdin=subprocess.DEVNULL,
+                                    stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                                    timeout=5, check=True, env=KEY_COMMAND_ENV)
+            observed = public_fingerprint(result.stdout)
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return unavailable
+    if observed is None:
+        return unavailable
+    if hmac.compare_digest(observed, expected):
+        return "BRIDGE_BOOTSTRAP_KEY_MATCH"
+    return "BRIDGE_BOOTSTRAP_KEY_MISMATCH"
+
+
+def observed_host_fingerprint(host: str) -> str | None:
+    # Candidate only; this transport does not authenticate the server.
+    if "%" in host:
+        raise Invalid("configuration invalid")
+    try:
+        address = str(ipaddress.ip_address(host))
+    except ValueError as exc:
+        raise Invalid("configuration invalid") from exc
+    try:
+        scan = subprocess.run(["/usr/bin/ssh-keyscan", "-t", "ed25519", "-T", "5",
+                               address], stdin=subprocess.DEVNULL,
+                              stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                              timeout=6, check=True, env=KEY_COMMAND_ENV)
+        if not 0 < len(scan.stdout) <= MAX_PUBLIC_KEY:
+            return None
+        lines = scan.stdout.decode("ascii").splitlines()
+        if len(lines) != 1:
+            return None
+        fields = lines[0].split()
+        if (len(fields) != 3 or fields[0] not in {address, f"[{address}]:22"}
+                or fields[1] != "ssh-ed25519"):
+            return None
+        return public_fingerprint((" ".join(fields[1:]) + "\n").encode("ascii"))
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return None
+
+
 class PreflightHandler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.0"
     server_version = "EFHC-Bridge/1"
@@ -410,6 +492,17 @@ def main() -> None:
         result = ssh_banner_reachable(host)
         print("BRIDGE_PREFLIGHT_SSH_REACHABLE" if result else
               "BRIDGE_PREFLIGHT_SSH_UNREACHABLE", flush=True)
+        handler = PreflightHandler
+    elif mode == "bootstrap-check":
+        scan = os.environ.get("BRIDGE_BOOTSTRAP_HOST_SCAN", "0")
+        if scan not in {"0", "1"}:
+            raise Invalid("configuration invalid")
+        expected = os.environ.get("BRIDGE_BOOTSTRAP_PUBLIC_FINGERPRINT", "")
+        print(bootstrap_key_check(expected), flush=True)
+        if scan == "1":
+            observed = observed_host_fingerprint(os.environ.get("BRIDGE_SSH_HOST", ""))
+            print("BRIDGE_BOOTSTRAP_HOST_ED25519_UNVERIFIED " + observed if observed else
+                  "BRIDGE_BOOTSTRAP_HOST_ED25519_UNAVAILABLE", flush=True)
         handler = PreflightHandler
     else:
         raise Invalid("configuration invalid")

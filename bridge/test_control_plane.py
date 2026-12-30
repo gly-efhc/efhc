@@ -4,9 +4,11 @@ from __future__ import annotations
 import contextlib
 import io
 import json
+import stat
+import subprocess
 import socket
 import unittest
-from unittest.mock import Mock, patch
+from unittest.mock import MagicMock, Mock, mock_open, patch
 
 from bridge import control_plane as control
 from bridge.control_plane import (
@@ -250,6 +252,136 @@ class PreflightTest(unittest.TestCase):
                 control.main()
             config.assert_called_once_with()
             network.assert_not_called()
+
+
+class BootstrapCheckTest(unittest.TestCase):
+    MATCH = "SHA256:" + "a" * 43
+    OTHER = "SHA256:" + "b" * 43
+    PRIVATE = b"synthetic-private-fixture"
+    PUBLIC = b"ssh-rsa synthetic-public-fixture\n"
+
+    def check(self, expected=None, *, error=None, raw=None):
+        expected = expected or self.MATCH
+        source = mock_open(read_data=self.PRIVATE if raw is None else raw)
+        temporary = MagicMock()
+        target = temporary.return_value.__enter__.return_value
+        target.name = "/tmp/synthetic-bootstrap-key"
+        target.fileno.return_value = 19
+        result = Mock(stdout=self.PUBLIC)
+        fp = Mock(stdout=("4096 " + self.MATCH + " fixture (RSA)\n").encode())
+        with patch("pathlib.Path.open", source), \
+             patch("bridge.control_plane.os.fstat",
+                   return_value=Mock(st_mode=stat.S_IFREG | 0o400)), \
+             patch("bridge.control_plane.tempfile.NamedTemporaryFile", temporary), \
+             patch("bridge.control_plane.os.fchmod") as chmod, \
+             patch("bridge.control_plane.subprocess.run",
+                   side_effect=[error or result, fp]) as commands:
+            marker = control.bootstrap_key_check(expected)
+            self.assertEqual(source.call_args.args, ("rb",))
+            temporary.assert_called_once()
+            chmod.assert_called_once_with(19, 0o600)
+            target.write.assert_called_once_with(
+                self.PRIVATE if raw is None else raw)
+            target.flush.assert_called_once()
+            temporary.return_value.__exit__.assert_called_once()
+            first = commands.call_args_list[0]
+            self.assertEqual(first.args[0],
+                             ["/usr/bin/ssh-keygen", "-y", "-P", "",
+                              "-f", target.name])
+            self.assertEqual(first.kwargs["stdin"], subprocess.DEVNULL)
+            self.assertEqual(first.kwargs["stderr"], subprocess.DEVNULL)
+            self.assertEqual(first.kwargs["timeout"], 5)
+            self.assertEqual(first.kwargs["env"]["SSH_ASKPASS_REQUIRE"], "never")
+            if error is None:
+                self.assertEqual(commands.call_count, 2)
+                second = commands.call_args_list[1]
+                self.assertEqual(second.args[0],
+                                 ["/usr/bin/ssh-keygen", "-lf", "-", "-E", "sha256"])
+                self.assertEqual(second.kwargs["input"], self.PUBLIC)
+            else:
+                self.assertEqual(commands.call_count, 1)
+            return marker
+
+    def test_bootstrap_copy_match_mismatch_and_encrypted_key_failure(self):
+        self.assertEqual(self.check(), "BRIDGE_BOOTSTRAP_KEY_MATCH")
+        self.assertEqual(self.check(self.OTHER), "BRIDGE_BOOTSTRAP_KEY_MISMATCH")
+        self.assertEqual(self.check(error=subprocess.CalledProcessError(1, ["fixture"])),
+                         "BRIDGE_BOOTSTRAP_KEY_UNAVAILABLE")
+
+    def test_invalid_expected_and_missing_secret_fail_closed(self):
+        with patch("pathlib.Path.open") as source, \
+             patch("bridge.control_plane.subprocess.run") as commands:
+            with self.assertRaises(Invalid):
+                control.bootstrap_key_check("invalid")
+            source.assert_not_called()
+            commands.assert_not_called()
+        with patch("pathlib.Path.open", side_effect=FileNotFoundError("private path")), \
+             patch("bridge.control_plane.subprocess.run") as commands:
+            self.assertEqual(control.bootstrap_key_check(self.MATCH),
+                             "BRIDGE_BOOTSTRAP_KEY_UNAVAILABLE")
+            commands.assert_not_called()
+
+    def test_bootstrap_host_scan_only_unverified_fingerprint(self):
+        candidate = Mock(stdout=b"192.0.2.1 ssh-ed25519 fixture\n")
+        fp = Mock(stdout=("256 " + self.OTHER + " fixture (ED25519)\n").encode())
+        with patch("bridge.control_plane.subprocess.run",
+                   side_effect=[candidate, fp]) as commands:
+            self.assertEqual(control.observed_host_fingerprint("192.0.2.1"), self.OTHER)
+            self.assertEqual(commands.call_count, 2)
+            scan = commands.call_args_list[0]
+            self.assertEqual(scan.args[0],
+                             ["/usr/bin/ssh-keyscan", "-t", "ed25519", "-T", "5",
+                              "192.0.2.1"])
+            self.assertEqual(scan.kwargs["stdin"], subprocess.DEVNULL)
+            self.assertEqual(scan.kwargs["stderr"], subprocess.DEVNULL)
+            self.assertEqual(scan.kwargs["timeout"], 6)
+            self.assertEqual(commands.call_args_list[1].kwargs["input"],
+                             b"ssh-ed25519 fixture\n")
+        with patch("bridge.control_plane.subprocess.run") as commands:
+            with self.assertRaises(Invalid):
+                control.observed_host_fingerprint("fixture.invalid")
+            commands.assert_not_called()
+
+    def test_bootstrap_startup_marker_and_health_only(self):
+        output = io.StringIO()
+        environment = {"BRIDGE_MODE": "bootstrap-check",
+                       "BRIDGE_BOOTSTRAP_PUBLIC_FINGERPRINT": self.MATCH,
+                       "BRIDGE_SSH_HOST": "192.0.2.1",
+                       "BRIDGE_BOOTSTRAP_HOST_SCAN": "1"}
+        with patch.dict("os.environ", environment, clear=True), \
+             patch.object(control.Config, "from_env",
+                          side_effect=AssertionError("bootstrap requested normal credentials")), \
+             patch.object(control, "bootstrap_key_check",
+                          return_value="BRIDGE_BOOTSTRAP_KEY_MATCH") as key, \
+             patch.object(control, "observed_host_fingerprint",
+                          return_value=self.OTHER) as scan, \
+             patch.object(control.HTTPServer, "__init__", return_value=None) as listener, \
+             patch.object(control.HTTPServer, "serve_forever") as serve, \
+             patch.object(control.HTTPServer, "server_close"), \
+             patch("socket.socket") as network, \
+             patch("bridge.control_plane.subprocess.Popen") as spawn, \
+             contextlib.redirect_stdout(output):
+            try:
+                control.main()
+            except Invalid:
+                self.fail("bootstrap-check mode not accepted")
+            key.assert_called_once_with(self.MATCH)
+            scan.assert_called_once_with("192.0.2.1")
+            serve.assert_called_once()
+            network.assert_not_called()
+            spawn.assert_not_called()
+            handler = listener.call_args.args[1]
+            self.assertEqual(http(handler, b"GET /health HTTP/1.0\r\n\r\n"),
+                             (200, {"status": "ok"}))
+            self.assertEqual(http(handler, b"POST /operations HTTP/1.0\r\n\r\n")[0], 404)
+            self.assertEqual(http(handler, b"POST /credentials HTTP/1.0\r\n\r\n")[0], 404)
+            self.assertEqual(http(handler, b"GET /operations HTTP/1.0\r\n\r\n")[0], 404)
+            key.assert_called_once()
+            scan.assert_called_once()
+            spawn.assert_not_called()
+        self.assertEqual(output.getvalue(),
+                         "BRIDGE_BOOTSTRAP_KEY_MATCH\n"
+                         "BRIDGE_BOOTSTRAP_HOST_ED25519_UNVERIFIED " + self.OTHER + "\n")
 
 
 if __name__ == "__main__":
