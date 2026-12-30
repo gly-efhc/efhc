@@ -57,7 +57,12 @@ from app.identity.types import (
     global_id_to_database,
     parse_global_id,
 )
-from app.integrations.ton_memo import parse_memo_for_watcher
+from app.integrations.ton_memo import (
+    DEPOSIT_OWNER_CONFLICT_NOTE,
+    DepositOwnerConflict,
+    parse_memo_for_watcher,
+    resolve_canonical_deposit_owner,
+)
 from app.integrations.ton_sdk_incoming import lookup_exact_sdk_incoming
 from app.lib.time import utcnow
 from app.lib.ton_address import (
@@ -1088,15 +1093,20 @@ async def process_incoming_tx(
             kind, params = _parse_memo(getattr(tx, "memo", "") or "")
 
         memo_global_id = params.get("global_id")
-        if (
-            memo_global_id is not None
-            and str(memo_global_id) != bound_global_id
-        ):
+        try:
+            resolve_canonical_deposit_owner(
+                bound_global_id=bound_global_id,
+                memo_global_id=(
+                    str(memo_global_id)
+                    if memo_global_id is not None else None
+                ),
+            )
+        except DepositOwnerConflict:
             await _ton_log_upsert(
                 db,
                 tx=tx,
                 status=STATUS_ERROR_USER,
-                note="Global owner конфликтует с bound wallet owner",
+                note=DEPOSIT_OWNER_CONFLICT_NOTE,
                 next_retry_at=None,
             )
             return STATUS_ERROR_USER

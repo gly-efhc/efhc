@@ -302,3 +302,25 @@ def parse_memo_for_watcher(
             "qty": parsed.qty,
         }
     return "bad", {}
+
+# Both automatic and emergency settlement must use the same canonical
+# ownership guard. A MEMO never overrides a verified sender binding.
+DEPOSIT_OWNER_CONFLICT_NOTE = (
+    "Global owner конфликтует с bound wallet owner"
+)
+
+
+class DepositOwnerConflict(ValueError):
+    """Explicit canonical MEMO contradicts a resolved deposit owner."""
+
+
+def resolve_canonical_deposit_owner(
+    *, bound_global_id: str | None, memo_global_id: str | None
+) -> str | None:
+    if (
+        bound_global_id is not None
+        and memo_global_id is not None
+        and bound_global_id != memo_global_id
+    ):
+        raise DepositOwnerConflict(DEPOSIT_OWNER_CONFLICT_NOTE)
+    return bound_global_id or memo_global_id

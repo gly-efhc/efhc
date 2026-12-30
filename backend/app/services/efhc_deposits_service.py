@@ -23,9 +23,9 @@
 # idempotency_key = "deposit:efhc:<tx_hash>"
 # Повторная обработка той же транзакции НЕ создаёт повторных начислений.
 # • Привязка к пользователю:
-# 1) Если есть корректный MEMO → global_id.
-# 2) Если MEMO нет/невалиден → по адресу отправителя через таблицу
-# привязанных кошельков (WalletBinding).
+# 1) Active verified sender binding определяет global_id.
+# 2) Canonical MEMO не может противоречить verified sender.
+# 3) Без verified sender разрешается исторический MEMO.
 # • Если пользователя определить нельзя — депозит НЕ зачисляется,
 # возвращаем
 # error=user_not_resolved (для ручной обработки в админке).
@@ -61,9 +61,12 @@ from app.identity.types import (
     parse_global_id,
 )
 from app.integrations.ton_memo import (
+    DEPOSIT_OWNER_CONFLICT_NOTE,
+    DepositOwnerConflict,
     MemoDepositEFHC,
     MemoDepositEFHCGlobal,
     parse_memo,
+    resolve_canonical_deposit_owner,
 )
 from app.integrations.ton_sdk_incoming import lookup_exact_sdk_incoming
 from app.lib.ton_address import (
@@ -421,11 +424,20 @@ async def _resolve_deposit_user(
     memo: str | None,
     from_address: str | None,
 ) -> ResolvedUser | None:
-    """Сначала разрешить владельца по memo, затем по кошельку."""
-    user = await _resolve_user_by_memo(db, memo)
-    if user:
-        return user
-    return await _resolve_user_by_wallet(db, from_address)
+    """Verified sender first, as in automatic watcher settlement."""
+    bound = await _resolve_user_by_wallet(db, from_address)
+    parsed = parse_memo(str(memo or "").strip())
+    memo_global_id = (
+        parsed.global_id
+        if isinstance(parsed, MemoDepositEFHCGlobal) else None
+    )
+    resolve_canonical_deposit_owner(
+        bound_global_id=bound.global_id if bound else None,
+        memo_global_id=memo_global_id,
+    )
+    if bound:
+        return bound
+    return await _resolve_user_by_memo(db, memo)
 
 
 # ----------------------------------------------------------------------
@@ -524,13 +536,9 @@ async def process_efhc_deposit(
     )
     if cached is not None:
         return cached
-    await _reserve_deposit_idempotency_key(
-        db,
-        key=idem_key,
-        fingerprint=fingerprint,
-    )
-
     resolved: ResolvedUser | None
+    if inbox.last_error == DEPOSIT_OWNER_CONFLICT_NOTE:
+        raise DepositError(DEPOSIT_OWNER_CONFLICT_NOTE)
     if inbox.resolved_global_id is not None:
         resolved = ResolvedUser(
             global_id=str(
@@ -543,11 +551,20 @@ async def process_efhc_deposit(
             ),
         )
     else:
-        resolved = await _resolve_deposit_user(
-            db,
-            memo=memo,
-            from_address=from_address,
-        )
+        try:
+            resolved = await _resolve_deposit_user(
+                db,
+                memo=memo,
+                from_address=from_address,
+            )
+        except DepositOwnerConflict as exc:
+            raise DepositError(str(exc)) from exc
+
+    await _reserve_deposit_idempotency_key(
+        db,
+        key=idem_key,
+        fingerprint=fingerprint,
+    )
 
     if not resolved:
         response = {
