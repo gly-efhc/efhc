@@ -654,7 +654,7 @@ except Exception as e:
  result['error']=str(e)
 finally:
  httpd.shutdown();httpd.server_close()
- result['status']='PASS' if (len(result['cases'])==10 and
+ result['status']='PASS' if (len(result['cases'])==11 and
   all(c['status']=='PASS' for c in result['cases'].values())) else 'FAIL'
  (report_dir/'shop-ui.json').write_text(json.dumps(result,ensure_ascii=False,indent=2))
  print(json.dumps(result,ensure_ascii=False))
