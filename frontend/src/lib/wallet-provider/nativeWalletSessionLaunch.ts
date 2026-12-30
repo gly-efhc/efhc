@@ -12,7 +12,7 @@ import {
   type VerifiedWalletScope,
 } from "./walletSessionRegistry";
 
-const KEY = "efhc.tonconnect.native-slot.v1";
+const KEY = "efhc.tonconnect.native-slot";
 export type NativeWalletLaunch = Readonly<{
   owner: string;
   slotId: string;
@@ -140,4 +140,25 @@ export async function requestNativeSelectWallet(options: RegistryOptions & {
     });
     return true;
   } catch { return false; }
+}
+
+/**
+ * A durable recency record is only a restoration candidate, never evidence
+ * that the wallet is connected now. Read only the freshly verified owner's
+ * registry and only addresses still present in its verified binding list.
+ */
+export function durableWalletLaunch(options: RegistryOptions): NativeWalletLaunch | null {
+  try {
+    if (!sameScope(options.currentScope(), options.scope)) return null;
+    const registry = createNativeWalletRegistry(options);
+    const candidates = registry.list()
+      .filter(slot => slot.address !== null && options.bindings.has(slot.address))
+      .slice().sort((a, b) => b.selectedOrder - a.selectedOrder || a.id.localeCompare(b.id));
+    for (const slot of candidates) {
+      if (slot.address === null) continue;
+      const candidate = { owner: options.scope.globalId, slotId: slot.id, address: slot.address, mode: "active" as const };
+      if (authorizeNativeWalletLaunch(candidate, options) !== null) return candidate;
+    }
+    return null;
+  } catch { return null; }
 }
