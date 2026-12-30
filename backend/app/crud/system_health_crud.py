@@ -62,3 +62,30 @@ async def database_size(db: AsyncSession) -> int:
         text("SELECT pg_database_size(current_database())")
     )
     return int(result.scalar_one())
+
+
+async def try_storage_observation_lock(db: AsyncSession) -> bool:
+    result = await db.execute(text(
+        "SELECT pg_try_advisory_xact_lock(1162233923, 5456708)"
+    ))
+    return bool(result.scalar_one())
+
+
+async def read_storage_observations(
+    db: AsyncSession, keys: list[str],
+) -> dict[str, str]:
+    result = await db.execute(text(
+        "SELECT key, value FROM efhc_core.app_settings "
+        "WHERE key = ANY(:keys)"
+    ), {"keys": keys})
+    return {str(row[0]): str(row[1]) for row in result.fetchall()}
+
+
+async def store_storage_observation(
+    db: AsyncSession, *, key: str, value: str,
+) -> None:
+    await db.execute(text(
+        "INSERT INTO efhc_core.app_settings (key, value) "
+        "VALUES (:key, :value) ON CONFLICT (key) DO UPDATE "
+        "SET value=EXCLUDED.value, updated_at=now()"
+    ), {"key": key, "value": value})

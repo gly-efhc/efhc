@@ -4,7 +4,7 @@ import { getAuthSessionRevision } from "../lib/auth-session";
 import { fetchAdminAccess } from "../lib/admin";
 import { useCallback } from "react";
 import { adminLinkedKeys } from "../lib/adminReadCache";
-import { ADMIN_ACCESS_PATH, ADMIN_BONUSES_PATH, ADMIN_LOGS_TRANSFERS_PATH, ADMIN_REPORTS_OVERVIEW_PATH, ADMIN_HUB_LINKS_PATH, ADMIN_TASKS_PATH } from "../lib/api/generated/adminSeams";
+import { ADMIN_ACCESS_PATH, ADMIN_BONUSES_PATH, ADMIN_LOGS_TRANSFERS_PATH, ADMIN_REPORTS_OVERVIEW_PATH, ADMIN_HUB_LINKS_PATH, ADMIN_TASKS_PATH, ADMIN_STORAGE_STATUS_PATH } from "../lib/api/generated/adminSeams";
 import {
   useMutation,
   useQuery,
@@ -127,7 +127,8 @@ export function useAdminLinkedTransport() {
           // The task list is also used to check duplicates before creation.
           // Default fresh calls must not join an in-flight page display read.
           || (readMode !== "fresh" && (
-            path.startsWith(ADMIN_TASKS_PATH + "?")
+            path === ADMIN_STORAGE_STATUS_PATH
+            || path.startsWith(ADMIN_TASKS_PATH + "?")
             || /^\/admin\/users\/\d{10}\/history\?/.test(path)
             || path.startsWith("/admin/referrals/summary?")
             || path.startsWith("/admin/panels/?")

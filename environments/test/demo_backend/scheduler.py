@@ -52,6 +52,7 @@ async def periodic_maintenance(
     preview_due = loop.time() if preview_request is not None else never
     ads_report_due = loop.time() if ads_reporting_enabled else never
     economy_due = loop.time()
+    storage_due = loop.time()
     while not stop.is_set():
         now = loop.time()
         if ranks_due <= now:
@@ -74,6 +75,16 @@ async def periodic_maintenance(
             except Exception:
                 log.exception("DEMO_ECONOMY_MONTHLY_FAILED")
                 economy_due = loop.time() + 600
+        if stop.is_set():
+            break
+        if storage_due <= loop.time():
+            try:
+                from app.services.admin.admin_storage_status_service import run_once
+                await run_once()
+            except Exception:
+                log.exception("DEMO_STORAGE_OBSERVATION_FAILED")
+            # Existing service independently coalesces each UTC hour.
+            storage_due = loop.time() + 600
         if stop.is_set():
             break
         if collection_due <= loop.time():
@@ -148,7 +159,7 @@ async def periodic_maintenance(
             wall_now = datetime.now(UTC)
             midnight = (wall_now + timedelta(days=1)).replace(hour=2, minute=0, second=0, microsecond=0)
             ads_report_due = loop.time() + max(0.0, (midnight - wall_now).total_seconds())
-        delay = min(energy_due, collection_due, ranks_due, report_due, preview_due, ads_report_due, economy_due) - loop.time()
+        delay = min(energy_due, collection_due, ranks_due, report_due, preview_due, ads_report_due, economy_due, storage_due) - loop.time()
         if delay == never:
             await stop.wait()
         else:

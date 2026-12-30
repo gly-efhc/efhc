@@ -15766,87 +15766,62 @@
       "AdminStorageVolumeOut": {
         "properties": {
           "source": {
-            "type": "string",
             "enum": [
-              "render_application",
+              "application_filesystem",
               "postgresql_volume"
             ],
-            "title": "Source"
+            "title": "Source",
+            "type": "string"
           },
           "observed_at": {
-            "type": "string",
             "format": "date-time",
-            "title": "Observed At"
+            "title": "Observed At",
+            "type": "string"
           },
           "total_bytes": {
-            "type": "string",
             "pattern": "^(0|[1-9][0-9]{0,18})$",
-            "title": "Total Bytes"
+            "title": "Total Bytes",
+            "type": "string"
           },
           "occupied_bytes": {
-            "type": "string",
             "pattern": "^(0|[1-9][0-9]{0,18})$",
-            "title": "Occupied Bytes"
+            "title": "Occupied Bytes",
+            "type": "string"
           },
           "available_bytes": {
-            "type": "string",
             "pattern": "^(0|[1-9][0-9]{0,18})$",
-            "title": "Available Bytes"
+            "title": "Available Bytes",
+            "type": "string"
           },
           "reserved_bytes": {
-            "type": "string",
             "pattern": "^(0|[1-9][0-9]{0,18})$",
-            "title": "Reserved Bytes"
-          },
-          "usage_basis_points": {
-            "type": "integer",
-            "minimum": 0,
-            "maximum": 10000,
-            "title": "Usage Basis Points"
-          },
-          "level": {
-            "type": "string",
-            "enum": [
-              "normal",
-              "warning",
-              "critical"
-            ],
-            "title": "Level"
+            "title": "Reserved Bytes",
+            "type": "string"
           }
         },
-        "type": "object",
         "required": [
           "source",
           "observed_at",
           "total_bytes",
           "occupied_bytes",
           "available_bytes",
-          "reserved_bytes",
-          "usage_basis_points",
-          "level"
+          "reserved_bytes"
         ],
-        "title": "AdminStorageVolumeOut"
+        "title": "AdminStorageVolumeOut",
+        "type": "object"
       },
       "AdminStorageStatusOut": {
         "properties": {
           "observed_at": {
-            "type": "string",
             "format": "date-time",
-            "title": "Observed At"
-          },
-          "runtime_kind": {
-            "type": "string",
-            "enum": [
-              "render",
-              "non_render"
-            ],
-            "title": "Runtime Kind"
+            "title": "Observed At",
+            "type": "string"
           },
           "database_bytes": {
             "anyOf": [
               {
-                "type": "string",
-                "pattern": "^(0|[1-9][0-9]{0,18})$"
+                "pattern": "^(0|[1-9][0-9]{0,18})$",
+                "type": "string"
               },
               {
                 "type": "null"
@@ -15854,7 +15829,7 @@
             ],
             "title": "Database Bytes"
           },
-          "render_application": {
+          "application_storage": {
             "anyOf": [
               {
                 "$ref": "#/components/schemas/AdminStorageVolumeOut"
@@ -15873,17 +15848,159 @@
                 "type": "null"
               }
             ]
+          },
+          "database_storage_relation": {
+            "enum": [
+              "local",
+              "unknown"
+            ],
+            "title": "Database Storage Relation",
+            "type": "string"
+          },
+          "database_capacity_source": {
+            "anyOf": [
+              {
+                "enum": [
+                  "postgresql_volume",
+                  "test_fixture"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Database Capacity Source"
+          },
+          "database_capacity_bytes": {
+            "anyOf": [
+              {
+                "pattern": "^(0|[1-9][0-9]{0,18})$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Database Capacity Bytes"
+          },
+          "database_usage_basis_points": {
+            "anyOf": [
+              {
+                "maximum": 10000,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Database Usage Basis Points"
+          },
+          "database_level": {
+            "anyOf": [
+              {
+                "enum": [
+                  "normal",
+                  "warning",
+                  "critical"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Database Level"
+          },
+          "growth_24h": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DatabaseGrowthOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "growth_7d": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DatabaseGrowthOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "growth_30d": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DatabaseGrowthOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "average_daily_growth_bytes": {
+            "anyOf": [
+              {
+                "pattern": "^(0|-?[1-9][0-9]{0,18})$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average Daily Growth Bytes"
+          },
+          "forecast_to_80_days": {
+            "anyOf": [
+              {
+                "maximum": 9007199254740991,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Forecast To 80 Days"
+          },
+          "forecast_to_90_days": {
+            "anyOf": [
+              {
+                "maximum": 9007199254740991,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Forecast To 90 Days"
           }
         },
-        "type": "object",
         "required": [
           "observed_at",
-          "runtime_kind",
           "database_bytes",
-          "render_application",
-          "postgresql_storage"
+          "application_storage",
+          "postgresql_storage",
+          "database_storage_relation",
+          "database_capacity_source",
+          "database_capacity_bytes",
+          "database_usage_basis_points",
+          "database_level",
+          "growth_24h",
+          "growth_7d",
+          "growth_30d",
+          "average_daily_growth_bytes",
+          "forecast_to_80_days",
+          "forecast_to_90_days"
         ],
-        "title": "AdminStorageStatusOut"
+        "title": "AdminStorageStatusOut",
+        "type": "object"
       },
       "EconomyClosedMonth": {
         "properties": {
@@ -16377,6 +16494,38 @@
           "tables"
         ],
         "title": "AdminRetentionPreviewOut",
+        "type": "object"
+      },
+      "DatabaseGrowthOut": {
+        "properties": {
+          "delta_bytes": {
+            "pattern": "^(0|-?[1-9][0-9]{0,18})$",
+            "title": "Delta Bytes",
+            "type": "string"
+          },
+          "from_observed_at": {
+            "format": "date-time",
+            "title": "From Observed At",
+            "type": "string"
+          },
+          "to_observed_at": {
+            "format": "date-time",
+            "title": "To Observed At",
+            "type": "string"
+          },
+          "elapsed_seconds": {
+            "exclusiveMinimum": 0,
+            "title": "Elapsed Seconds",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "delta_bytes",
+          "from_observed_at",
+          "to_observed_at",
+          "elapsed_seconds"
+        ],
+        "title": "DatabaseGrowthOut",
         "type": "object"
       }
     },

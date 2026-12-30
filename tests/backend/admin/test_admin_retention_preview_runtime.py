@@ -8,6 +8,7 @@ import pytest
 from app import deps
 from app.crud.admin import admin_retention_preview_crud as crud
 from app.routes import admin_reports_routes as routes
+from app.services.admin import admin_storage_status_service as storage
 from fastapi import FastAPI, HTTPException
 from sqlalchemy import text
 
@@ -74,7 +75,7 @@ async def test_retention_preview_real_sizes_and_age_not_eligibility(
         app.dependency_overrides[routes.require_admin] = deny
         assert (await client.get(url)).status_code == 403
         app.dependency_overrides[routes.require_admin] = allow
-        monkeypatch.setenv("RENDER", "true")
+        monkeypatch.setattr(storage, "_read_metric_bytes", lambda: None)
         response = await client.get(url)
         assert response.status_code == 200, response.text
         assert response.headers["cache-control"] == "private, no-store"
@@ -84,6 +85,10 @@ async def test_retention_preview_real_sizes_and_age_not_eligibility(
         assert body["safe_eligible_bytes"] == "0"
         assert body["cleanup_available"] is False
         assert body["storage"]["postgresql_storage"] is None
+        assert body["storage"]["database_storage_relation"] == "unknown"
+        assert body["storage"]["database_capacity_bytes"] is None
+        assert body["storage"]["database_level"] is None
+        assert "render_application" not in body["storage"]
         assert len(body["tables"]) == 6
         assert {r["name"] for r in body["tables"]} == set(
             crud.TABLE_NAMES

@@ -30,6 +30,16 @@ export EFHC_ENV_FILE="$configuration"
 release_config "$identity"
 existing="$(database_volumes)"
 [[ -z "$existing" ]] || fail 'Managed install requires a new PostgreSQL volume.'
+storage_monitor=false
+if grep -Fq 'target: /run/efhc-storage' "$root/docker-compose.yml"; then
+  [[ -x "$root/scripts/release/install_storage_timer.sh" ]] ||
+    fail 'Storage-enabled release is missing its host installer.'
+  profile="$(python3 "$root/scripts/release/deployment_preflight.py" --profile "$configuration")"
+  if [[ "$profile" == production ]]; then
+    "$root/scripts/release/install_storage_timer.sh" --prepare "$project"
+    storage_monitor=true
+  fi
+fi
 retained_package "$package" "$checksum"
 install -m 600 -- "$configuration" "$selected_env"
 save_project
@@ -54,3 +64,7 @@ else
   ln -s ../current/scripts/release/efhc-update "$link"
 fi
 activate_release "$target"
+if "$storage_monitor"; then
+  "$target/scripts/release/install_storage_timer.sh" --enable "$project" ||
+    printf '[EFHC] Application installed; storage timer unavailable.\n' >&2
+fi

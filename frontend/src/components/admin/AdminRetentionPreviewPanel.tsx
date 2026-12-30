@@ -78,23 +78,19 @@ export function AdminRetentionPreviewPanel() {
           <strong>Размер базы PostgreSQL</strong><Size value={data.storage.database_bytes} />
         </div>
         <div className="flex justify-between gap-2">
-          <span>Физический SSD PostgreSQL</span>
-          <span>{data.storage.postgresql_storage
-            ? `${(data.storage.postgresql_storage.usage_basis_points / 100).toFixed(2)}%`
+          <span>Заполненность ёмкости базы{data.storage.database_capacity_source==="test_fixture" ? " (TEST)" : ""}</span>
+          <span>{data.storage.database_usage_basis_points !== null
+            ? `${(data.storage.database_usage_basis_points / 100).toFixed(2)}%`
             : "Недоступно"}</span>
         </div>
         {data.storage.postgresql_storage ? <small className="efhc-text-muted">
-          Доступно: <Size value={data.storage.postgresql_storage.available_bytes}/>
+          Свободно на диске базы: <Size value={data.storage.postgresql_storage.available_bytes}/>
+        </small> : data.storage.database_capacity_source==="test_fixture" &&
+          data.storage.database_capacity_bytes!==null && data.storage.database_bytes!==null ? <small className="efhc-text-muted">
+          Свободно (TEST): <Size value={String(BigInt(data.storage.database_capacity_bytes)-BigInt(data.storage.database_bytes))}/>
+        </small> : data.storage.application_storage ? <small className="efhc-text-muted">
+          Свободно на диске приложения: <Size value={data.storage.application_storage.available_bytes}/>
         </small> : null}
-        {data.storage.runtime_kind === "render" ? <>
-          <div className="flex justify-between gap-2">
-            <span>Диск приложения Render</span>
-            <span>{data.storage.render_application
-              ? `${(data.storage.render_application.usage_basis_points / 100).toFixed(2)}%`
-              : "Недоступно"}</span>
-          </div>
-          <small className="efhc-text-muted">Диск приложения Render не является SSD Neon.</small>
-        </> : null}
         <p className="text-xs efhc-text-muted">Граница 370 дней: {new Date(data.cutoff_at)
           .toLocaleString("ru-RU", {timeZone:"UTC"})} UTC. Возраст записи не означает право удаления.</p>
         <div className="grid gap-2" aria-label="Финансовая история">
