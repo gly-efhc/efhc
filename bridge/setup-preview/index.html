@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0a0a0f">
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>Первоначальная настройка · EFHC</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --page: #0a0a0f;
+      --surface: #12121c;
+      --text: #f8fafc;
+      --muted: #cbd5e1;
+      --accent: #A78BFA;
+      --border: rgba(167, 139, 250, .24);
+      --border-strong: rgba(167, 139, 250, .42);
+      --accent-soft: rgba(167, 139, 250, .10);
+      font-family: Arial, "Helvetica Neue", Helvetica, sans-serif;
+      background: var(--page);
+      color: var(--text);
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      min-height: 100svh;
+      display: grid;
+      align-items: center;
+      padding: max(20px, env(safe-area-inset-top))
+        max(16px, env(safe-area-inset-right))
+        max(24px, env(safe-area-inset-bottom))
+        max(16px, env(safe-area-inset-left));
+      -webkit-font-smoothing: antialiased;
+    }
+    main {
+      width: 100%;
+      max-width: 456px;
+      margin-inline: auto;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-block-end: 32px;
+    }
+    .brand {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      min-width: 0;
+    }
+    .brand img { width: 46px; height: 46px; flex: 0 0 auto; }
+    .brand-name {
+      display: block;
+      color: var(--text);
+      font-size: 22px;
+      letter-spacing: .045em;
+      line-height: 1.15;
+    }
+    .release {
+      display: block;
+      color: var(--muted);
+      font-size: 12px;
+      letter-spacing: .08em;
+      margin-block-start: 4px;
+    }
+    .status {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 9px 11px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      color: var(--accent);
+      font-size: 12px;
+      white-space: nowrap;
+    }
+    .status::before {
+      content: "";
+      border: 1px solid currentColor;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+    }
+    h1 {
+      margin: 0;
+      font-size: clamp(25px, 7vw, 31px);
+      font-weight: 500;
+      line-height: 1.16;
+      letter-spacing: -.03em;
+    }
+    .intro {
+      margin: 12px 0 24px;
+      color: var(--muted);
+      font-size: 15px;
+      line-height: 1.55;
+    }
+    .setup {
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 22px;
+      background: var(--surface);
+    }
+    .field + .field { margin-block-start: 20px; }
+    label {
+      display: block;
+      color: var(--text);
+      font-size: 15px;
+      line-height: 1.3;
+      margin-block-end: 9px;
+    }
+    input {
+      font: inherit;
+      font-size: 16px;
+      display: block;
+      width: 100%;
+      min-width: 0;
+      min-height: 52px;
+      padding: 13px 14px;
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      color: var(--muted);
+      background: var(--page);
+    }
+    input:disabled { opacity: 1; cursor: not-allowed; }
+    input::placeholder { color: var(--muted); opacity: .72; }
+    button {
+      display: block;
+      width: 100%;
+      min-height: 54px;
+      margin-block-start: 26px;
+      padding: 12px 10px;
+      font: inherit;
+      font-size: 16px;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      text-align: center;
+    }
+    button:disabled { cursor: not-allowed; }
+    .notice {
+      margin: 15px 3px 0;
+      text-align: center;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+    @media (max-width: 360px) {
+      .setup { padding: 17px; }
+      header { margin-block-end: 24px; }
+      .status { padding: 8px; }
+    }
+    @media (min-width: 700px) {
+      .setup { padding: 28px; }
+    }
+  </style>
+</head>
+<body>
+  <main aria-labelledby="setup-title">
+    <header>
+      <div class="brand">
+        <img src="../../frontend/public/assets/efhc/canon/efhc_logo_canon.svg"
+             alt="" width="46" height="46">
+        <div>
+          <span class="brand-name">EFHC</span>
+          <span class="release">RELEASE</span>
+        </div>
+      </div>
+      <span class="status">Предпросмотр</span>
+    </header>
+    <h1 id="setup-title">Первоначальная настройка</h1>
+    <p class="intro">Укажите данные проекта для установки приложения.</p>
+    <section class="setup" aria-describedby="setup-notice">
+      <div class="field">
+        <label for="domain">Домен</label>
+        <input id="domain" type="text" placeholder="example.org"
+               autocomplete="off" spellcheck="false" disabled>
+      </div>
+      <div class="field">
+        <label for="telegram">Telegram Bot Token</label>
+        <input id="telegram" type="password" placeholder="••••••••••••••••"
+               autocomplete="off" spellcheck="false" disabled>
+      </div>
+      <div class="field">
+        <label for="ton">TON API Key</label>
+        <input id="ton" type="password" placeholder="••••••••••••••••"
+               autocomplete="off" spellcheck="false" disabled>
+      </div>
+      <button type="button" disabled>Проверить и установить</button>
+    </section>
+    <p class="notice" id="setup-notice">Ввод данных пока недоступен.</p>
+  </main>
+</body>
+</html>
