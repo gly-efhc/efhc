@@ -57,7 +57,7 @@ export function NativeWalletBootstrapBridge({ manifestUrl }: { manifestUrl: stri
         scope, currentScope: () => stillCurrent() ? scope : null,
         local: window.localStorage, bindings: addresses,
       };
-      const requested = hint !== "discover" && hint.owner === owner ? hint : null;
+      const requested = hint !== "discover" && hint.owner === owner && !hint.shopRevision ? hint : null;
       // Recency is a restore candidate, never a claim of availability.
       const request = requested || durableWalletLaunch(options);
       if (!request) { bootstrap.resolve(null); return; }
