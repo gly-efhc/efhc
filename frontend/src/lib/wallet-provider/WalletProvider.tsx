@@ -10,7 +10,6 @@ import React, {
 } from "react";
 import {
   TonConnectUIProvider,
-  useIsConnectionRestored,
   useTonAddress,
   useTonConnectUI,
   useTonWallet,
@@ -22,6 +21,7 @@ import { OFFICIAL_WALLET_ROOT_ID } from "./officialOverlay";
 import type { Lang } from "../i18n";
 import { isTonConnectUserRejected, tonConnectLanguage, tonConnectTheme } from "../tonconnect";
 import { observeTonConnectLifecycle, publishTonConnectConnectionEnd } from "./tonConnectLifecycle";
+import { canSettleTonConnectRestore, isTonConnectRestoreSnapshotReady } from "./tonConnectRestoreGate";
 import { requestTonAccountLoginChallenge, type TonAccountLoginChallenge } from "../ton-auth";
 import {
   createNativeGramWalletAdapter,
@@ -99,6 +99,7 @@ type WalletProviderValue = {
   prepareProof(): Promise<PreparedWalletProof | null>;
   beginTonAccountLogin(stillCurrent: () => boolean): Promise<TonAccountLoginChallenge>;
   beginAdminPayoutConnection(stillCurrent: () => boolean): Promise<void>;
+  beginShopPaymentConnection(stillCurrent: () => boolean, proofPayload: string | null, wallet?: WalletView): Promise<void>;
   connect(wallet?: WalletView): Promise<void>;
   bindWallet(
     proofState: PreparedWalletProof | null,
@@ -147,6 +148,7 @@ const DISCONNECTED_WALLET_CONTEXT: WalletProviderValue = {
   prepareProof: async () => null,
   beginTonAccountLogin: async () => { throw new WalletAdapterUnavailableError("tonconnect"); },
   beginAdminPayoutConnection: async () => { throw new WalletAdapterUnavailableError("tonconnect"); },
+  beginShopPaymentConnection: async () => { throw new WalletAdapterUnavailableError("tonconnect"); },
   connect: async () => { throw new WalletAdapterUnavailableError("tonconnect"); },
   bindWallet: async () => null,
   disconnect: async () => undefined,
@@ -225,26 +227,75 @@ function TonConnectRuntimeBridge(props: {
   const [tonConnectUI, setTonConnectOptions] = useTonConnectUI();
   const tonWallet = useTonWallet();
   const tonAddress = useTonAddress();
-  const restored = useIsConnectionRestored();
-  const [restoreFailed, setRestoreFailed] = useState(false);
-  const restoreSettled = restored || restoreFailed;
+  const [restoreCompleted, setRestoreSettled] = useState(false);
+  const restoreSettled = isTonConnectRestoreSnapshotReady(
+    restoreCompleted, tonConnectUI.connected,
+    tonConnectUI.account?.address, tonWallet?.account?.address,
+  );
   const [modalOpened, setModalOpened] = useState(false);
   const [singleModalOpened, setSingleModalOpened] = useState(false);
 
-  // Inspect only the official SDK's result; never log or copy transport keys,
-  // wallet addresses, raw errors or payment data. Restoration belongs to the
-  // single official provider, not to a page or to an extra connect attempt.
+  // The SDK can resolve its initial wait while its HTTP bridge is still
+  // restoring. Only the SDK owns its connection and storage. Do not create
+  // another connection, disconnect or copy transport secrets to recover it.
   useEffect(() => {
     let active = true;
-    void tonConnectUI.connectionRestored.then((restored) => {
-      if (active) console.info("EFHC_TONCONNECT_RESTORE", restored ? "restored" : "disconnected");
-    }, () => {
-      if (active) {
-        setRestoreFailed(true);
-        console.info("EFHC_TONCONNECT_RESTORE", "error");
+    let initialFinished = false;
+    let finished = false;
+    let probing = false;
+    let timer: number | null = null;
+    setRestoreSettled(false);
+    const markReady = () => {
+      if (!active || finished) return;
+      finished = true;
+      if (timer !== null) window.clearTimeout(timer);
+      timer = null;
+      setRestoreSettled(true);
+      console.info("EFHC_TONCONNECT_RESTORE", tonConnectUI.connected ? "restored" : "disconnected");
+    };
+    const probe = async () => {
+      if (!active || finished || !initialFinished || probing ||
+          document.visibilityState === "hidden") return;
+      probing = true;
+      try {
+        const settled = await canSettleTonConnectRestore({
+          isConnected: () => tonConnectUI.connected,
+          getSessionId: () => tonConnectUI.connector.getSessionId(),
+        });
+        if (!active || finished) return;
+        if (settled) {
+          markReady();
+        } else if (timer === null) {
+          // Recheck only while an unresolved SDK session remains visible,
+          // at a bounded cadence; the SDK itself performs bridge recovery.
+          timer = window.setTimeout(() => { timer = null; void probe(); }, 60_000);
+        }
+      } finally {
+        probing = false;
       }
+    };
+    const finishInitialWait = (restored: boolean) => {
+      if (!active) return;
+      initialFinished = true;
+      if (restored || tonConnectUI.connected) markReady();
+      else void probe();
+    };
+    const unsubscribe = tonConnectUI.onStatusChange((wallet) => {
+      if (!initialFinished) return;
+      if (wallet) markReady();
+      else void probe();
     });
-    return () => { active = false; };
+    const recheckVisible = () => { void probe(); };
+    document.addEventListener("visibilitychange", recheckVisible);
+    window.addEventListener("online", recheckVisible);
+    void tonConnectUI.connectionRestored.then(finishInitialWait, () => finishInitialWait(false));
+    return () => {
+      active = false;
+      unsubscribe();
+      if (timer !== null) window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", recheckVisible);
+      window.removeEventListener("online", recheckVisible);
+    };
   }, [tonConnectUI]);
 
   useEffect(() => {
@@ -442,10 +493,13 @@ function WalletProviderRuntime(
     }
     // Account login uses its own server challenge, not a binding challenge.
     // Obtain proof parameters before explicitly replacing an existing SDK connection.
+    const approvedWallet = tonConnectUI.connector.wallet;
+    const approvedConnected = tonConnectUI.connected;
     const challenge = await requestTonAccountLoginChallenge();
-    if (!stillCurrent()) throw new Error("AUTH_SESSION_REPLACED");
-    if (tonConnectUI.connected) await tonConnectUI.disconnect();
-    if (!stillCurrent()) throw new Error("AUTH_SESSION_REPLACED");
+    if (!stillCurrent() || tonConnectUI.connector.wallet !== approvedWallet ||
+        tonConnectUI.connected !== approvedConnected) throw new Error("AUTH_SESSION_REPLACED");
+    if (approvedConnected) await tonConnectUI.disconnect();
+    if (!stillCurrent() || tonConnectUI.connected) throw new Error("AUTH_SESSION_REPLACED");
     setActiveAdapterId("tonconnect");
     storeAdapter("tonconnect");
     tonConnectUI.setConnectionNetwork(GENESIS_WALLET_CHAIN);
@@ -478,12 +532,30 @@ function WalletProviderRuntime(
     await tonConnectUI.openModal();
   }, [tonConnectUI, restoreSettled]);
 
+  const beginShopPaymentConnection = useCallback(async (stillCurrent: () => boolean, proofPayload: string | null, wallet?: WalletView) => {
+    if (!tonConnectUI || !restoreSettled || !stillCurrent() || tonConnectUI.connected) {
+      throw new WalletAdapterUnavailableError("tonconnect");
+    }
+    setActiveAdapterId("tonconnect");
+    if (typeof tonConnectUI.setConnectionNetwork !== "function") throw new Error("TON_WALLET_NETWORK_GUARD_UNAVAILABLE");
+    tonConnectUI.setConnectionNetwork(GENESIS_WALLET_CHAIN);
+    tonConnectUI.setConnectRequestParameters(proofPayload ? { state: "ready", value: { tonProof: proofPayload } } : null);
+    if (!stillCurrent()) { tonConnectUI.setConnectRequestParameters(null); throw new Error("AUTH_SESSION_REPLACED"); }
+    try {
+      if (wallet?.walletKey && typeof tonConnectUI.openSingleWalletModal === "function") await tonConnectUI.openSingleWalletModal(wallet.walletKey);
+      else await tonConnectUI.openModal();
+    } catch (error) {
+      tonConnectUI.setConnectRequestParameters(null);
+      throw error;
+    }
+  }, [tonConnectUI, restoreSettled]);
+
   const connect = useCallback(
     async (wallet?: WalletView) => {
       const target = wallet?.adapterId
         ? adapterMap.get(wallet.adapterId)
         : activeAdapter;
-      if (!target?.getSnapshot().available) {
+      if (!target?.getSnapshot().available || !target.getSnapshot().restoreSettled) {
         throw new WalletAdapterUnavailableError(
           wallet?.adapterId || activeAdapter.id,
         );
@@ -550,6 +622,7 @@ function WalletProviderRuntime(
     prepareProof,
     beginTonAccountLogin,
     beginAdminPayoutConnection,
+    beginShopPaymentConnection,
     connect,
     bindWallet,
     disconnect,
@@ -566,6 +639,7 @@ function WalletProviderRuntime(
     bindWallet,
     beginTonAccountLogin,
     beginAdminPayoutConnection,
+    beginShopPaymentConnection,
     connect,
     descriptors,
     disconnect,

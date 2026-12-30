@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import { createRequire } from "node:module";
 import { compileTestSource } from "../helpers/test-compiler.mjs";
 import { sourceRuntime } from "../helpers/source-runtime.mjs";
 
@@ -8,7 +9,13 @@ const source = readFileSync(new URL("../../../frontend/src/features/browser-shop
 const runtime = sourceRuntime();
 const { sameTonAddress } = runtime.load("lib/wallet-provider/primaryWalletRouting.ts");
 const { normalizeTonConnectTx } = runtime.load("lib/ton/tonconnect-normalize.ts");
-const { requireGenesisWalletNetwork } = runtime.load("lib/ton/testnet-guard.ts");
+const { requireGenesisWalletNetwork, requireGenesisJsonRpcEndpoint, GENESIS_JSON_RPC_ENDPOINT } = runtime.load("lib/ton/testnet-guard.ts");
+const { USDT_JETTON_MASTER_ADDRESS } = runtime.load("lib/ton/constants.ts");
+const { buildUsdtTransferPlanFromBrowserShopIntent } = runtime.load("lib/ton/browser-shop-intent.ts");
+const { buildJettonTransferTonConnectTx } = runtime.load("lib/ton/jetton-transfer-builder.ts");
+const require = createRequire(process.env.EFHC_FRONTEND_DEPENDENCIES
+  || new URL("../../../frontend/package.json", import.meta.url));
+const { Address, Cell } = require("@ton/core");
 const { WalletUserRejectedError, WalletAdapterUnavailableError } = runtime.load("lib/wallet-provider/types.ts");
 
 // Execute the actual source closures with a fake SDK transport. No real
@@ -22,25 +29,26 @@ const PRIMARY = "0:" + "1".repeat(64);
 const PAYER = "0:" + "2".repeat(64);
 const MERCHANT = "0:" + "3".repeat(64);
 const DELIVERY_OTHER = "0:" + "4".repeat(64);
+const SENDER_JETTON = "0:" + "5".repeat(64);
 const OWNER = "0000000001";
 const TOKEN = "synthetic-shop-scope";
 const selection = { item: {sku:"EFHC_PACKAGE_100",item_type:"EFHC_PACKAGE",status:"live",
   methods:{TON:{price:"10.00"}}}, method:"TON" };
-const walletScopeCode = slice("function stillWalletScope(", "  useEffect(() => subscribeTonConnectConnectionEnd");
+const walletScopeCode = slice("function sameWalletScope(", "  useEffect(() => subscribeTonConnectConnectionEnd");
 const effectsCode = compileTestSource(walletScopeCode + slice(
   "  useEffect(() => subscribeTonConnectConnectionEnd",
   "  useEffect(() => {\n    const scope = pendingWalletScope.current;\n    if (!scope) return;\n    const timeout"));
-function flow({ execute=true, prepared=false, initialAddress="" }={}) {
+function flow({ execute=true, prepared=false, initialAddress="", desiredAddress="", unlinked=false, bindFails=false }={}) {
   const pendingWalletScope = {current:{token:TOKEN,owner:OWNER,tab:"shop",
-    selection,execute,deliveryWalletAddress:"",initialAddress,sawDisconnect:!initialAddress,sawModalOpened:false,opening:false}};
+    selection,execute,deliveryWalletAddress:"",initialAddress,sawDisconnect:!initialAddress,sawModalOpened:false,opening:false,expiresAt:Date.now()+60000,desiredAddress,proof:{ton_proof_payload:"synthetic"},binding:false}};
   let pending=true, listener, error="", phase="";
-  const resumed=[], reopened=[];
+  const resumed=[], reopened=[], bound=[];
   let latest={token:TOKEN,owner:OWNER,tab:"shop",verifiedCheckoutOwner:true,walletAddress:"",walletChain:"-239"};
   const latestPrepaymentPayer={current:latest};
   function render({address="",modalOpened=false,ready=true,token=TOKEN,owner=OWNER,tab="shop",verified=true,chain="-239"}={}) {
     latest={token,owner,tab,verifiedCheckoutOwner:verified,walletAddress:address,walletChain:chain};
     latestPrepaymentPayer.current=latest;
-    const bindings={pendingWalletScope,latestPrepaymentPayer,sameTonAddress,
+    const bindings={pendingWalletScope,latestPrepaymentPayer,sameTonAddress,discardUnsignedShopReview:()=>{}, recoveredUnsignedReview:{current:true},
       token,scopedShopOwner:owner,activeTab:tab,verifiedCheckoutOwner:verified,
       pendingWalletConnection:pending,paymentWalletAddress:address,walletModalOpened:modalOpened,
       paymentSessionReady:ready&&!modalOpened&&Boolean(address),
@@ -49,11 +57,14 @@ function flow({ execute=true, prepared=false, initialAddress="" }={}) {
       setPendingWalletConnection:v=>{pending=v;},setCheckout:v=>{reopened.push(v);},
       setWalletTxPhase:v=>{phase=v;},setLocalError:v=>{error=v;},
       performExternalPayment:async (...args)=>{resumed.push(args);},
+      deliveryWallets:unlinked?[]:[{wallet_address:PAYER},{wallet_address:PRIMARY}],
+      proofEnvelope:()=>({wallet_app:"fixture"}), bindShopPaymentWallet:async()=>{bound.push(address);if(bindFails)throw new Error("uncertain");return {wallet_address:address};},
+      profileQ:{refetch:async()=>{}},stillOwner:()=>true,setPayerChoice:()=>{},
     };
     Function(...Object.keys(bindings),effectsCode)(...Object.values(bindings));
   }
   return {render,connectionEnd:(...args)=>listener(...args),pending:()=>pending,
-    scope:pendingWalletScope,resumed,reopened,error:()=>error,phase:()=>phase};
+    scope:pendingWalletScope,resumed,reopened,bound,error:()=>error,phase:()=>phase};
 }
 
 test("disconnected explicit Pay waits until official SDK modal settles, then resumes exactly once with any wallet",()=>{
@@ -88,41 +99,53 @@ test("foreign owner, expired/cancelled queue and explicit chooser never trigger 
   assert.deepEqual(prepared.resumed,[]);assert.deepEqual(prepared.reopened,[selection]);
 });
 
-test("opening a payment-only official modal is single-flight and never invokes account-binding proof",async()=>{
+test("opening a new payer official modal requests one scoped proof without disconnect",async()=>{
   const code=compileTestSource(walletScopeCode+slice("async function openPaymentConnection(","async function performExternalPayment("));
   const order=[],scope={current:null};
   const latestPrepaymentPayer={current:{token:TOKEN,owner:OWNER,tab:"shop",
     verifiedCheckoutOwner:true,walletAddress:"",walletChain:"-239"}};
   const noop=()=>{};
-  const bindings={pendingWalletScope:scope,latestPrepaymentPayer,sameTonAddress,
+  const bindings={pendingWalletScope:scope,latestPrepaymentPayer,sameTonAddress,checkoutReviewExpiresAt:{current:Date.now()+60000},rememberUnsignedShopReview:noop,
     token:TOKEN,scopedShopOwner:OWNER,activeTab:"shop",verifiedCheckoutOwner:true,walletTransportReady:true,
     paymentWalletAddress:"",deliveryWalletAddress:"",setPendingWalletConnection:noop,setLocalError:noop,setCheckout:noop,
     setWalletTxPhase:noop,isUserRejected:()=>false,stillOwner:()=>true,t:key=>key,
-    disconnectWallet:async()=>{order.push("disconnect");},
-    beginPaymentConnection:async guard=>{assert.equal(guard(),true);order.push("official");},
+    deliveryWallets:[], requestShopWalletProof:async()=>{order.push("proof");return {ton_proof_payload:"synthetic"};},
+    beginPaymentConnection:async (guard,payload)=>{assert.equal(guard(),true);assert.equal(payload,"synthetic");order.push("official");},
   };
   const {openPaymentConnection}=Function(...Object.keys(bindings),code+"\nreturn {openPaymentConnection};")(...Object.values(bindings));
   await Promise.all([openPaymentConnection(selection,true),openPaymentConnection(selection,true)]);
-  assert.deepEqual(order,["official"]);
+  assert.deepEqual(order,["proof","official"]);
   assert.equal(scope.current.execute,true);
 });
 
-test("changing an existing payer reconnects through the official SDK without becoming Pay consent",async()=>{
+test("an existing payer never disconnects for ordinary Shop selection",async()=>{
   const code=compileTestSource(walletScopeCode+slice("async function openPaymentConnection(","async function performExternalPayment("));
-  const order=[],scope={current:null};
-  const latestPrepaymentPayer={current:{token:TOKEN,owner:OWNER,tab:"shop",verifiedCheckoutOwner:true,walletAddress:PRIMARY,walletChain:"-239"}};
-  const noop=()=>{};
-  const bindings={pendingWalletScope:scope,latestPrepaymentPayer,sameTonAddress,
-    token:TOKEN,scopedShopOwner:OWNER,activeTab:"shop",verifiedCheckoutOwner:true,walletTransportReady:true,
-    paymentWalletAddress:PRIMARY,deliveryWalletAddress:PRIMARY,setPendingWalletConnection:noop,setLocalError:noop,setCheckout:noop,
-    setWalletTxPhase:noop,isUserRejected:()=>false,stillOwner:()=>true,t:key=>key,
-    disconnectWallet:async()=>{order.push("disconnect");},
-    beginPaymentConnection:async guard=>{assert.equal(guard(),true);order.push("official");},
-  };
-  const {openPaymentConnection}=Function(...Object.keys(bindings),code+"\nreturn {openPaymentConnection};")(...Object.values(bindings));
-  await openPaymentConnection(selection,false);
-  assert.deepEqual(order,["disconnect","official"]);
-  assert.equal(scope.current.execute,false);
+  const scope={current:null}, calls=[];
+  const bindings={pendingWalletScope:scope,verifiedCheckoutOwner:true,walletTransportReady:true,paymentWalletAddress:PRIMARY,
+    beginPaymentConnection:async()=>calls.push("official"),disconnectWallet:async()=>calls.push("disconnect")};
+  const open=Function(...Object.keys(bindings),code+"\nreturn openPaymentConnection;")(...Object.values(bindings));
+  await open(selection,true,PAYER);
+  assert.deepEqual(calls,[]);
+  assert.equal(scope.current,null);
+});
+
+test("selected address must match actual SDK account; fresh proof must bind before dispatch",async()=>{
+  const mismatch=flow({desiredAddress:PRIMARY});
+  mismatch.render({address:PAYER});
+  assert.deepEqual(mismatch.resumed,[]);
+  assert.deepEqual(mismatch.reopened,[selection]);
+  const fresh=flow({unlinked:true});
+  fresh.render({address:PAYER});
+  fresh.render({address:PAYER});
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.deepEqual(fresh.bound,[PAYER]);
+  assert.deepEqual(fresh.resumed,[[selection,PAYER,""]]);
+  const uncertain=flow({unlinked:true,bindFails:true});
+  uncertain.render({address:PAYER});
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.deepEqual(uncertain.bound,[PAYER]);
+  assert.deepEqual(uncertain.resumed,[]);
+  assert.deepEqual(uncertain.reopened,[selection]);
 });
 
 const paymentCode=compileTestSource([
@@ -137,15 +160,20 @@ const paymentCode=compileTestSource([
 
 async function payment({preparedMode=false,echo=PAYER,recipientOwner=OWNER,
   replaceOwner=false,replaceWallet=false,replaceDelivery=false,chain="-239",token=TOKEN,
-  vip=false,deliveryWalletAddress=PRIMARY,deliveryEcho=PRIMARY,abortFails=false,explicitRejection=true}={}) {
-  const selected=vip?{item:{sku:"EFHC_VIP_NFT_ANY",item_type:"NFT_VIP",status:"live",methods:{TON:{price:"10.00"}}},method:"TON",vipMode:"any"}:selection;
+  vip=false,deliveryWalletAddress=PRIMARY,deliveryEcho=PRIMARY,abortFails=false,explicitRejection=true,method="TON"}={}) {
+  const selected=vip?{item:{sku:"EFHC_VIP_NFT_ANY",item_type:"NFT_VIP",status:"live",methods:{[method]:{price:"10.00"}}},method,vipMode:"any"}:
+    {...selection,method,item:{...selection.item,methods:{[method]:{price:"10.00"}}}};
   const calls=[], noop=()=>{}, latestPrepaymentPayer={current:{owner:OWNER,token,tab:"shop",
     verifiedCheckoutOwner:Boolean(token),walletAddress:PAYER,walletChain:chain,deliveryWalletAddress}};
   const response={global_id:recipientOwner,intent_id:"1",expires_at:"2099-01-01",payer_wallet:echo,delivery_wallet:vip?deliveryEcho:null,
-    tonconnect_tx:{validUntil:4102444800,network:"-239",messages:[{address:MERCHANT,amount:"10000000000"}]}};
+    tonconnect_tx:{validUntil:4102444800,network:"-239",messages:[{address:MERCHANT,amount:"10000000000"}]},
+    ...(method==="USDT"?{pay_method:"USDT",amount:"10",to_wallet:MERCHANT,
+      tonconnect_transport_kind:"jetton_transfer",jetton_master_address:USDT_JETTON_MASTER_ADDRESS,
+      jetton_decimals:6,forward_payload_text:"EFHC2:shop_external:1:G0000000001:USDT:10000000",
+      fee_message_ton_amount:"50000000",forward_ton_amount:"1"}:{})};
   const record=name=>(...args)=>{calls.push([name,...args]);};
   const bindings={
-    checkout:selected,walletChooserOpen:false,pendingWalletConnection:false,pendingWalletScope:{current:null},deferredWalletAction:{current:null},
+    checkout:selected,walletChooserOpen:false,payerChoice:null,checkoutReviewExpiresAt:{current:Date.now()+60000},discardUnsignedShopReview:noop,pendingWalletConnection:false,pendingWalletScope:{current:null},deferredWalletAction:{current:null},
     checkoutFlight:{current:false},paymentFlight:{current:false},readOnlyShopSession:false,paymentDenied:false,
     paymentRecoveryRequired:false,catalogLoadError:null,shopReadReady:true,verifiedCheckoutOwner:Boolean(token),
     scopedShopOwner:OWNER,token,activeTab:"shop",activeIntentId:null,activeStatus:null,resumeIntent:false,
@@ -153,7 +181,10 @@ async function payment({preparedMode=false,echo=PAYER,recipientOwner=OWNER,
     nativeShopOwnerReady:true,latestPrepaymentPayer,chosenDeliveryWallet:deliveryWalletAddress?{is_primary:deliveryWalletAddress===PRIMARY}:undefined,SHOP_PREPAYMENT_ENABLED:preparedMode,prepared:true,
     prepaymentPending:false,prepaymentFenced:false,reviewPresentForAnotherSelection:false,sameTonAddress,
     normalizeTonConnectTx,requireGenesisWalletNetwork,WalletUserRejectedError,WalletAdapterUnavailableError,
-    TonConnectNotDispatchedError:class extends Error{},USDT_JETTON_MASTER_ADDRESS:"unused",t:key=>key,
+    TonConnectNotDispatchedError:class extends Error{},USDT_JETTON_MASTER_ADDRESS,t:key=>key,
+    GENESIS_JSON_RPC_ENDPOINT,publicRuntimeValue:()=>undefined,requireGenesisJsonRpcEndpoint,
+    buildUsdtTransferPlanFromBrowserShopIntent,buildJettonTransferTonConnectTx,
+    resolveSenderJettonWallet:async args=>{calls.push(["jetton-lookup",args]);return SENDER_JETTON;},
     prepayment:{run:async (action,chosen)=>{calls.push(["prepayment",action,chosen]);
       return action==="pay"?{state:"issued",payment:response}:{state:"terminal_unpaid"};}},
     createIntent:{mutateAsync:async body=>{calls.push(["intent",body]);
@@ -193,6 +224,31 @@ test("explicit Pay with a connected unlinked payer issues a single intent and on
   assert.equal(wallet[0][1].network,"-239");
   assert.equal(wallet[0][1].messages[0].amount,"10000000000");
   assert.deepEqual(calls.filter(([name])=>name==="abort"),[["abort",TOKEN,"1","user_rejected"]]);
+});
+
+
+test("actual Shop USDT handler binds the same payer to the jetton lookup, encoded request and SDK from",async()=>{
+  const calls=await payment({method:"USDT"});
+  assert.equal(calls.filter(([name])=>name==="intent").length,1);
+  const intent=calls.find(([name])=>name==="intent");
+  assert.equal(intent[1].payer_wallet,PAYER);
+  const lookups=calls.filter(([name])=>name==="jetton-lookup");
+  assert.equal(lookups.length,1);
+  assert.equal(lookups[0][1].ownerAddress,PAYER);
+  assert.equal(Address.parse(lookups[0][1].jettonMasterAddress).toRawString(),
+    Address.parse(USDT_JETTON_MASTER_ADDRESS).toRawString());
+  const requests=calls.filter(([name])=>name==="wallet");
+  assert.equal(requests.length,1);
+  const tx=requests[0][1];
+  assert.equal(tx.from,PAYER);
+  assert.equal(tx.network,"-239");
+  assert.equal(Address.parse(tx.messages[0].address).toRawString(),SENDER_JETTON);
+  const body=Cell.fromBase64(tx.messages[0].payload).beginParse();
+  assert.equal(body.loadUint(32),0x0f8a7ea5);
+  assert.equal(body.loadUintBig(64),0n);
+  assert.equal(body.loadCoins(),10000000n);
+  assert.equal(body.loadAddress().toRawString(),MERCHANT);
+  assert.equal(body.loadAddress().toRawString(),PAYER);
 });
 
 test("durable refusal is recorded before an abort failure, never for an ambiguous SDK error",async()=>{
@@ -357,4 +413,41 @@ test("refresh retries only the same explicitly rejected pending intent, never di
     assert.deepEqual(calls.filter(([name])=>name==="abort"),scenario.expectAbort?[["abort",TOKEN,"1","user_rejected"]]:[]);
     assert.equal(calls.filter(([name])=>name==="clear").length,scenario.cleared||scenario.expectAbort&&!scenario.abortFails?1:0);
   }
+});
+
+test("temporarily unavailable owner verification cannot discard a live payment-only connection",()=>{
+  const f=flow();
+  f.render({address:PAYER,modalOpened:true});
+  f.render({address:PAYER,verified:false});
+  assert.equal(f.pending(),true);
+  assert.deepEqual(f.resumed,[]);
+  f.render({address:PAYER});
+  assert.deepEqual(f.resumed,[[selection,PAYER,""]]);
+});
+
+test("unsigned review waits through a transient operation and can reopen after an old terminal status",()=>{
+  const recoveredUnsignedReview={current:false}, discarded=[], restored=[];
+  const draft={owner:OWNER,sku:selection.item.sku,method:"TON",expiresAt:Date.now()+60000};
+  const code=compileTestSource(slice("  // A new document can recover only unsigned review","  const checkoutOpen"));
+  const render=(busy,state,activeStatus)=>{
+    const noop=()=>{};
+    const bindings={recoveredUnsignedReview,activeTab:"shop",verifiedCheckoutOwner:true,
+      catalogQ:{data:{},isFetching:false},checkout:null,pendingWalletScope:{current:null},
+      deferredWalletAction:{current:null},readUnsignedShopReview:()=>draft,
+      scopedShopOwner:OWNER,busy,purchaseBlocked:false,activeIntentId:activeStatus?"old":null,activeStatus,
+      state,resumeIntent:false,actionDenied:false,publishedCatalog:[selection.item],
+      discardUnsignedShopReview:()=>discarded.push(true),isCanonicalCheckout:()=>true,methodAllowed:()=>true,
+      isCustomEfhcPackage:()=>false,itemType:()=>selection.item.item_type,
+      setCheckout:v=>restored.push(v),setCustomEfhcAmount:noop,setSelectedVipNumber:noop,
+      setGlobalMethod:noop,setSelectedSku:noop,rememberCurrencyChoice:noop,
+      documentCurrencyChoice:null,checkoutReviewExpiresAt:{current:0},useEffect:fn=>fn()};
+    Function(...Object.keys(bindings),code)(...Object.values(bindings));
+  };
+  render(true,"checking",{status:"PENDING"});
+  assert.equal(recoveredUnsignedReview.current,false);
+  assert.deepEqual(discarded,[]);
+  render(false,"error",{status:"EXPIRED"});
+  assert.equal(restored.length,1);
+  assert.equal(restored[0].item,selection.item);
+  assert.deepEqual(discarded,[]);
 });

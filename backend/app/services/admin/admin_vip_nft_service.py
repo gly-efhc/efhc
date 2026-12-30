@@ -182,6 +182,7 @@ async def list_vip_nft_requests(
         status=status,
         item_type="NFT",
         global_id=global_id,
+        nft_issuance_view=True,
     )
     counts_result = await crud.count_nft_orders_by_status(
         db, global_id=global_id
@@ -314,6 +315,8 @@ async def decide_vip_nft_request(
         }
     if current != "PAID_PENDING_MANUAL":
         raise ValueError("NFT_REQUEST_NOT_WAITING_FOR_DECISION")
+    if not await crud.has_nft_order_payment_proof(db, order_id):
+        raise ValueError("NFT_REQUEST_PAYMENT_UNPROVEN")
 
     note = str(reason or "").strip()
     if decision == "issued":

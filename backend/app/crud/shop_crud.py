@@ -735,6 +735,39 @@ _ADMIN_PAID_PROOF = """
 """
 
 
+def nft_issuance_order_condition() -> str:
+    """Only the current issuance queue requires live payment proof.
+
+    Historic terminal orders remain readable; their status is not
+    rewritten when the original proof is no longer retained.
+    """
+    return (
+        "(o.status <> 'PAID_PENDING_MANUAL' OR EXISTS ("
+        "SELECT 1 FROM (SELECT 1) AS payment_anchor "
+        + _ADMIN_PAID_PROOF
+        + "))"
+    )
+
+
+async def has_nft_order_payment_proof(
+    db: AsyncSession, order_id: int
+) -> bool:
+    """Use canonical paid evidence for the exact locked order."""
+    sql = """
+        SELECT EXISTS (
+            SELECT 1
+              FROM efhc_core.shop_orders o
+              {proof}
+             WHERE o.id = :order_id AND o.type = 'NFT'
+        )
+    """
+    result = await db.execute(
+        text(sql.replace("{proof}", _ADMIN_PAID_PROOF)),
+        {"order_id": int(order_id)},
+    )
+    return bool(result.scalar_one())
+
+
 async def read_confirmed_order_analytics(db: AsyncSession):
     """Single aggregate over the shared proven-paid projection."""
     sql = """
@@ -881,10 +914,13 @@ async def read_admin_orders(
     after_id: int | None,
     paid_only: bool = False,
     order_id: int | None = None,
+    nft_issuance_view: bool = False,
 ):
     conds = ["o.status NOT IN ('SELECTED','SELECTION_CANCELED')"]
     params: dict[str, Any] = {}
 
+    if nft_issuance_view:
+        conds.append(nft_issuance_order_condition())
     if status:
         conds.append("o.status = :st")
         params["st"] = status

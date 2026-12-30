@@ -24,6 +24,7 @@ import {
   parsePaymentIntentStatusResponse,
   parseShopfrontAccessResponse,
 } from "../lib/api/generated/economicUserSeamValidators";
+import type { TonProofPayloadResponse } from "./tonConnect.service";
 import type { DbId } from "../types/db-id";
 
 
@@ -40,6 +41,22 @@ export async function createBrowserShopAccessKey(): Promise<
 
 function shopScopeOptions(token: string) {
   return token ? { headers: { "X-EFHC-Handoff": token }, shopScope: true } : {};
+}
+
+export async function requestShopWalletProof(token: string): Promise<TonProofPayloadResponse> {
+  const raw = await apiRequest<TonProofPayloadResponse>("/shopfront/wallet-proof", "POST", {
+    ...shopScopeOptions(token), idempotencyKey: newIdempotencyKey(),
+  });
+  if (!raw?.ton_proof_payload || !raw.payload_token || !raw.domain || !raw.expires_at) throw new Error("SHOP_WALLET_PROOF_INVALID");
+  return raw;
+}
+
+export async function bindShopPaymentWallet(token: string, body: Record<string, unknown>): Promise<{ wallet_address: string }> {
+  const raw = await apiRequest<{ wallet_address: string }>("/shopfront/wallet-bind", "POST", {
+    ...shopScopeOptions(token), body, idempotencyKey: newIdempotencyKey(),
+  });
+  if (!raw?.wallet_address) throw new Error("SHOP_WALLET_BINDING_INVALID");
+  return raw;
 }
 
 export type BrowserShopSession = { token: string; global_id: string; expires_at: string };

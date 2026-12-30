@@ -26,12 +26,14 @@ def run_case(browser, label, width, height, mobile=False):
  exchanged=False
  delayed_guest=None
  picker_case=label.startswith('wallet-picker-')
- native_owner_change=(mobile and not picker_case or
+ reload_review_case=label=='mobile-review-reload'
+ native_owner_change=(mobile and not picker_case and not reload_review_case or
                       label=='desktop-payment-rejected')
  # This additional rendered case is entirely synthetic. The browser's actual
  # official TonConnect SDK talks to an injected wallet API, not a mocked page.
  payment_case=label.startswith('desktop-payment-rejected')
  retry_case=label.endswith('-retry')
+ restored_case=label=='desktop-payment-rejected-restored'
  source='0:'+('1'*64); recipient='0:'+('2'*64); beneficiary_wallet='0:'+('4'*64)
  def raw_address(address):
   if ':' in address:
@@ -51,12 +53,26 @@ def run_case(browser, label, width, height, mobile=False):
  case_bootstrap=(
   dict(bootstrap, wallet_linked=True, active_wallet_address=beneficiary_wallet,
        wallets=fixture_wallets)
-  if payment_case or picker_case else bootstrap
+  if payment_case or picker_case or reload_review_case else bootstrap
  )
  case_profile=(
   dict(profile, wallets=fixture_wallets)
-  if payment_case or picker_case else profile
+  if payment_case or picker_case or reload_review_case else profile
  )
+ # A verified Shop identity may have no linked wallet; accurately reflect
+ # the signed bootstrap readiness contract rather than a null placeholder.
+ case_bootstrap=dict(case_bootstrap,flow_truth=dict(
+  handoff_configured=True,handoff_mode='connected',
+  wallet_linked=case_bootstrap['wallet_linked'],
+  wallet_sync_required=False,wallet_ready=case_bootstrap['wallet_linked'],
+  wallet_blocked=False,action_allowed=True,action_denied=False,
+  readiness_state='ready',primary_cta='open_browser_shop',
+  active_intent=None,active_order_id=None,active_order_status=None,
+  product_state='created',next_action='open_browser_shop',
+  return_path='web_profile',canonical_center='web_profile',
+  next_step='create_intent',blocker_codes=[],browser_shop_path='/shop/',
+  truth_label='shop_hub_truth_layer'))
+
  issued=aborted=False
  abort_attempts=0
  native_owner="8000007353"
@@ -64,34 +80,42 @@ def run_case(browser, label, width, height, mobile=False):
  report={'viewport':f'{width}x{height}','route':'/efhc/shop/','synthetic':True}
  context=browser.new_context(viewport={'width':width,'height':height},is_mobile=mobile,has_touch=mobile,service_workers='block')
  try:
-  if payment_case:
+  if payment_case or reload_review_case:
    # The public SDK registry and native JS bridge are the only wallet doubles.
    # Even on unexpected methods this transport cannot sign or broadcast.
    context.add_init_script("""
     (() => {
-      const source = %s;
+      const source = %s; const keepRestored = %s;
       const deviceInfo = {platform:'chrome',appName:'efhc-ci-wallet',appVersion:'1.0.0',maxProtocolVersion:2,features:['SendTransaction',{name:'SendTransaction',maxMessages:4}]};
       const walletInfo = {name:'EFHC CI Wallet',app_name:'efhc-ci-wallet',image:'https://shop-fixture.invalid/wallet.png',about_url:'https://shop-fixture.invalid/',platforms:['chrome']};
-      const connectEvent = () => ({event:'connect',id:1,payload:{device:deviceInfo,items:[{name:'ton_addr',address:source,network:'-239',publicKey:'1'.repeat(64),walletStateInit:''}]}});
-      window.__shopWalletSimulation={connections:0,requests:[],rejected:0};
+      const connectEvent = (challenge) => ({event:'connect',id:1,payload:{device:deviceInfo,items:[{name:'ton_addr',address:source,network:'-239',publicKey:'1'.repeat(64),walletStateInit:'synthetic-state-init'},...(challenge ? [{name:'ton_proof',proof:{timestamp:Math.trunc(Date.now()/1000),domain:{lengthBytes:9,value:'127.0.0.1'},signature:btoa(String.fromCharCode(0).repeat(64)),payload:challenge.payload}}] : [])]}});
+
+      window.__shopWalletSimulation={connections:0,restorations:0,disconnects:0,requests:[],rejected:0};
       window.efhcCiWallet={tonconnect:{
         deviceInfo,walletInfo,protocolVersion:2,isWalletBrowser:false,
         connect:async (_version,request) => {
           window.__shopWalletSimulation.connections++;
           if (!request.items.some(x=>x.name==='ton_addr')) throw new Error('Missing address request');
-          return connectEvent();
+          if (keepRestored) localStorage.setItem('fixture.wallet.connected','true');
+          return connectEvent(request.items.find(x=>x.name==='ton_proof'));
         },
-        restoreConnection:async () => ({event:'connect_error',id:0,payload:{code:100,message:'No restored session'}}),
+        restoreConnection:async () => {
+          if (keepRestored && localStorage.getItem('fixture.wallet.connected')==='true') {
+            window.__shopWalletSimulation.restorations++;
+            return connectEvent();
+          }
+          return {event:'connect_error',id:0,payload:{code:100,message:'No restored session'}};
+        },
         listen:() => () => {},
         send:async (request) => {
           window.__shopWalletSimulation.requests.push(request);
           if (request.method==='sendTransaction') window.__shopWalletSimulation.rejected++;
           return {id:request.id,error:{code:300,message:'Synthetic refusal; transaction was never signed'}};
         },
-        disconnect:() => {}
+        disconnect:() => { window.__shopWalletSimulation.disconnects++; if (keepRestored) localStorage.removeItem('fixture.wallet.connected'); }
       }};
     })();
-   """ % json.dumps(source))
+   """ % (json.dumps(source),json.dumps(restored_case)))
   if native_owner_change:
    # This is a previous browser-native display owner, NOT the signed Shop owner.
    # The real native guest reauthentication must not remount scoped Shop checkout.
@@ -126,7 +150,7 @@ def run_case(browser, label, width, height, mobile=False):
       'global_id':native_owner,'provider':'guest','roles':[],
      }),headers=native_cors)
     return r.abort()
-   if payment_case and path.rsplit('/',1)[-1].startswith('wallets-') and path.endswith('.json'):
+   if (payment_case or reload_review_case) and path.rsplit('/',1)[-1].startswith('wallets-') and path.endswith('.json'):
     # Observe only host/path, never tokens. Recognize the official current
     # registry and its upstream GitHub-hosted distribution.
     host=urlsplit(u).hostname
@@ -148,6 +172,21 @@ def run_case(browser, label, width, height, mobile=False):
       return r.fulfill(status=401,content_type='application/json',body=json.dumps({'detail':'SHOP_SESSION_INVALID'}),headers=cors)
      exchanged=True
      body={'token':scope,'global_id':profile['global_id'],'expires_at':(datetime.now(timezone.utc)+timedelta(minutes=15)).isoformat()}
+    elif (payment_case or reload_review_case) and method=='POST' and path.endswith('/shopfront/wallet-proof'):
+     assert exchanged and supplied==scope and not native_bearer and not csrf
+     body={'ton_proof_payload':'synthetic-shop-proof','payload_token':'synthetic-shop-proof-token-slug','domain':'127.0.0.1','expires_at':expires}
+    elif payment_case and method=='POST' and path.endswith('/shopfront/wallet-bind'):
+     assert exchanged and supplied==scope and not native_bearer and not csrf
+     submitted=r.request.post_data_json
+     assert raw_address(submitted['address'])==source and submitted['proof']['payload']=='synthetic-shop-proof',submitted
+     assert submitted['payload_token']=='synthetic-shop-proof-token-slug'
+     assert submitted['proof']['domain']=={'lengthBytes':9,'value':'127.0.0.1'}
+     # Structurally valid, intentionally non-cryptographic fixture proof. The
+     # real backend cryptographic verifier is covered in the isolated PG lane.
+     assert base64.b64decode(submitted['proof']['signature'],validate=True)==bytes(64)
+     assert not issued and not aborted
+     fixture_wallets.append(dict(linked_wallet,id='9352',wallet_address=source,is_primary=False))
+     body={'wallet_id':'9352','wallet_address':source,'is_connected':True}
     elif payment_case and method=='POST' and path.endswith(('/shopfront/create-intent','/shopfront/intent-abort')):
      assert exchanged and supplied==scope and not native_bearer and not csrf
      request=r.request.post_data_json
@@ -168,7 +207,7 @@ def run_case(browser, label, width, height, mobile=False):
     elif method=='GET':
      if not exchanged or supplied!=scope or native_bearer or csrf:
       return r.fulfill(status=401,content_type='application/json',body=json.dumps({'detail':'SHOP_SESSION_INVALID'}),headers=cors)
-     if path.endswith('/shopfront/catalog'):body={'items':items+([dict(common,sku='EFHC_PACKAGE_10',title='EFHC 10',item_type='EFHC_PACKAGE',quantity_efhc='10.00000000',sort_order=10)] if picker_case else [])}
+     if path.endswith('/shopfront/catalog'):body={'items':items+([dict(common,sku='EFHC_PACKAGE_10',title='EFHC 10',item_type='EFHC_PACKAGE',quantity_efhc='10.00000000',sort_order=10)] if picker_case or not case_bootstrap['wallet_linked'] else [])}
      elif path.endswith('/shopfront/profile'):body=case_profile
      elif path.endswith('/shopfront/bootstrap'):
       body=dict(case_bootstrap)
@@ -203,6 +242,35 @@ def run_case(browser, label, width, height, mobile=False):
   expect(currency).to_be_visible()
   assert currency.evaluate("(el) => el.getBoundingClientRect().width > 0")
   report['render']='PASS';report['vip_elements']='PASS'
+  expect(page.locator('[data-shop-payment-wallet-choice]')).to_have_count(0)
+  if payment_case or picker_case or reload_review_case:
+   linked=page.locator('[data-shop-account-linked-wallets]')
+   expect(linked).to_be_visible(timeout=15000)
+   copy=linked.locator('[data-wallet-address-copy-control]').first
+   expect(copy).to_be_visible()
+   code=linked.locator('code').first
+   full=code.get_attribute('title')
+   assert raw_address(full)==beneficiary_wallet
+   assert code.inner_text()==full[:6]+'…'+full[-6:]
+   # Intercept only the native clipboard sink, never wallet/payment RPCs.
+   page.evaluate("""() => {
+    Object.defineProperty(navigator, 'clipboard', {configurable:true,
+      value:{writeText:async value => { window.__efhcCopiedWallet = value; }}})
+   }""")
+   copy.click()
+   assert raw_address(page.evaluate("() => window.__efhcCopiedWallet"))==beneficiary_wallet
+   assert not issued and not aborted
+
+  if not case_bootstrap['wallet_linked']:
+   unlinked_package=page.locator('[data-browser-shop-package-slot="10"]')
+   expect(unlinked_package).to_be_enabled(timeout=15000)
+   unlinked_package.click()
+   unlinked_checkout=page.locator('[role="dialog"][aria-labelledby="checkoutTitle"]')
+   expect(unlinked_checkout).to_be_visible()
+   expect(unlinked_checkout.locator('[data-shop-nft-delivery-wallet]')).to_have_count(0)
+   expect(unlinked_checkout.get_by_role('button').last).to_be_enabled(timeout=15000)
+   unlinked_checkout.locator('.efhc-shop-modal-close').click()
+   report['unlinked_owner_package_checkout']='PASS'
   if picker_case:
    # Verify a regular package offers payment but no NFT delivery selector.
    theme='light' if '-light-' in label else 'dark'
@@ -254,8 +322,8 @@ def run_case(browser, label, width, height, mobile=False):
      return s.opacity==='1' && s.backgroundColor.startsWith('rgb(');
     };
     let previous=0;
-    const rows=[...list.querySelectorAll('button')].map(e=>{
-     const r=e.getBoundingClientRect(), a=e.querySelector('small');
+    const rows=[...list.querySelectorAll('[data-wallet-identity]')].map(e=>{
+     const r=e.getBoundingClientRect(), a=e.querySelector('code');
      const range=document.createRange();
      range.selectNodeContents(a);
      const addressFits=[...range.getClientRects()].every(x=>
@@ -264,7 +332,7 @@ def run_case(browser, label, width, height, mobile=False):
      const vertical=y>=previous; previous=r.bottom;
      return {opaque:opaque(e),vertical,addressFits,
        full:Math.abs(r.width-bounds.width)<1,
-       address:a.textContent,
+       address:a.getAttribute('title'),short:a.textContent,
        fits:e.scrollWidth<=e.clientWidth+1};
     });
     const rect=node.getBoundingClientRect();
@@ -285,17 +353,19 @@ def run_case(browser, label, width, height, mobile=False):
     )),measured
     address=row['address']
     assert re.fullmatch(r'UQ[A-Za-z0-9_-]{46}',address),address
+    assert row['short']==address[:6]+'…'+address[-6:],row
     decoded=base64.urlsafe_b64decode(address)
     assert decoded[2:34].hex()==(
       '4'*64 if index==0 else '3'*64
     ),address
    assert 'Полный адрес скрыт' not in dialog.inner_text()
    close=dialog.locator('.efhc-shop-modal-close')
-   rows.last.focus()
+   last_copy=dialog.locator('[data-wallet-address-copy-control]').last
+   last_copy.focus()
    page.keyboard.press('Tab')
    expect(close).to_be_focused()
    page.keyboard.press('Shift+Tab')
-   expect(rows.last).to_be_focused()
+   expect(last_copy).to_be_focused()
    page.keyboard.press('Escape')
    expect(dialog).to_have_count(0)
    expect(trigger).to_be_focused()
@@ -307,9 +377,9 @@ def run_case(browser, label, width, height, mobile=False):
    page.keyboard.press('Enter')
    expect(dialog).to_have_count(0)
    expect(checkout).to_be_visible()
-   displayed=re.search(r'(?:[UE]Q[A-Za-z0-9_-]{46}|-?\d+:[0-9a-fA-F]{64})',trigger.inner_text())
-   assert displayed is not None,trigger.inner_text()
-   assert raw_address(displayed.group(0))==('0:'+('3'*64) if len(fixture_wallets)>1 else beneficiary_wallet)
+   displayed=trigger.get_attribute('title')
+   assert displayed and trigger.inner_text()==displayed[:6]+'…'+displayed[-6:]
+   assert raw_address(displayed)==('0:'+('3'*64) if len(fixture_wallets)>1 else beneficiary_wallet)
    report['nft_delivery_wallet_picker']=measured
    report['keyboard_and_checkout_delivery_selection']='PASS'
   if native_owner_change:
@@ -329,15 +399,29 @@ def run_case(browser, label, width, height, mobile=False):
    expect(checkout).to_be_visible(timeout=5000)
    expect(page.locator('[data-profile-global-id="8000007351"]')).to_be_visible(timeout=15000)
    report['scoped_checkout_survives_native_owner_change']='PASS'
+  if reload_review_case:
+   pay=checkout.get_by_role('button').last
+   expect(pay).to_be_enabled(timeout=15000)
+   pay.click()
+   official=page.locator('#efhc-wallet-overlay-root').get_by_role('dialog')
+   expect(official).to_be_visible(timeout=15000)
+   page.reload(wait_until='domcontentloaded')
+   expect(checkout).to_be_visible(timeout=20000)
+   expect(checkout.locator('[data-shop-nft-delivery-wallet]')).to_be_visible()
+   assert not issued and not aborted
+   assert page.evaluate("() => window.__shopWalletSimulation.requests.length")==0
+   report['unsigned_mobile_review_recovery']='PASS'
   if payment_case:
    # Pay from the rendered checkout itself. This is the last Button in the
    # production checkout dialog; close/change-wallet controls are separate.
    delivery=checkout.locator('[data-shop-nft-delivery-wallet="true"]')
    expect(delivery).to_be_visible()
    def displayed_address(row):
-    value=re.search(r'(?:[UE]Q[A-Za-z0-9_-]{46}|-?\d+:[0-9a-fA-F]{64})',row.inner_text())
+    address_control=row.locator('[data-shop-nft-delivery-choice], [data-wallet-identity] code[title]')
+    expect(address_control).to_have_count(1)
+    value=address_control.get_attribute('title')
     assert value is not None,row.inner_text()
-    return raw_address(value.group(0))
+    return raw_address(value)
    assert displayed_address(delivery)==beneficiary_wallet
    pay=checkout.get_by_role('button').last
    expect(pay).to_be_enabled(timeout=15000)
@@ -372,7 +456,7 @@ def run_case(browser, label, width, height, mobile=False):
     expect(checkout).to_be_visible(timeout=15000)
     expect(checkout.get_by_role('button').last).to_be_enabled(timeout=15000)
    bridge=page.evaluate("() => window.__shopWalletSimulation")
-   assert bridge['connections']==1 and bridge['rejected']==1 and len(bridge['requests'])==1,bridge
+   assert bridge['connections']==1 and bridge['disconnects']==0 and bridge['rejected']==1 and len(bridge['requests'])==1,bridge
    tx=json.loads(bridge['requests'][0]['params'][0])
    assert tx['network']=='-239' and len(tx['messages'])==1 and tx['messages'][0]['amount']=='2000000000',tx
    # Production normalizes raw addresses to friendly TON representation.
@@ -392,14 +476,41 @@ def run_case(browser, label, width, height, mobile=False):
     expect(payer).to_be_visible()
     assert displayed_address(payer)==source
     assert issued and aborted, requests
+   if restored_case:
+    assert issued and aborted
+    # Deliberate new purchase only after exact prior rejection/abort. Keep
+    # the wallet's simulated SDK storage, not the old payment command.
+    first_intent=intent_id
+    intent_id='8352';order_id='8353'
+    assert intent_id!=first_intent
+    issued=aborted=False;abort_attempts=0
+    page.reload(wait_until='domcontentloaded')
+    page.wait_for_function("() => window.__shopWalletSimulation.restorations === 1",timeout=20000)
+    expect(anyvip).to_be_enabled(timeout=15000)
+    anyvip.click()
+    expect(checkout).to_be_visible()
+    expect(checkout.locator('[data-shop-payment-payer-wallet="true"]')).to_be_visible()
+    assert displayed_address(checkout.locator('[data-shop-payment-payer-wallet="true"]'))==source
+    second_pay=checkout.get_by_role('button').last
+    expect(second_pay).to_be_enabled(timeout=15000)
+    second_pay.click()
+    page.wait_for_function("() => window.__shopWalletSimulation.rejected === 1",timeout=20000)
+    expect(checkout).to_be_visible(timeout=15000)
+    second=page.evaluate("() => window.__shopWalletSimulation")
+    assert second['connections']==0 and second['restorations']==1 and second['disconnects']==0 and len(second['requests'])==1,second
+    assert issued and aborted and abort_attempts==1,requests
+    report['restored_wallet_no_reconnect']='PASS'
    report['synthetic_wallet_connect_dispatch_and_refusal']='PASS'
+   report['scoped_proof_before_payment']='PASS'
    report['wallet_rpc_count']=len(bridge['requests'])
   page.screenshot(path=str(report_dir/f'shop-ui-{label}.png'),full_page=True)
   # The one-time exchange is the only permitted write: opening either VIP
   # picker must never create an intent, prepayment or purchase.
   writes=[x for x in requests if x['method']!='GET']
-  expected_writes=['session/exchange','create-intent','intent-abort'] if payment_case else ['session/exchange']
+  expected_writes=['session/exchange','wallet-proof','wallet-bind','create-intent','intent-abort'] if payment_case else ['session/exchange']
+  if reload_review_case: expected_writes.append('wallet-proof')
   if retry_case: expected_writes.append('intent-abort')
+  if restored_case: expected_writes.extend(['create-intent','intent-abort'])
   assert exchanged and [x['url'].split('/shopfront/')[-1] for x in writes]==expected_writes,requests
   assert all(x['method']=='POST' and not x['native_bearer'] and not x['csrf'] for x in writes),requests
   assert all(x['scoped'] for x in writes[1:]),requests
@@ -411,6 +522,12 @@ def run_case(browser, label, width, height, mobile=False):
   report['status']='PASS'
  except Exception as e:
   report.update(status='FAIL',error=f'{type(e).__name__}: {e}',requests=requests,pageerrors=errors,registry_requests=registry_requests)
+  if payment_case or reload_review_case:
+   try:
+    report['wallet_counts']=page.evaluate("() => { const {connections,restorations,disconnects,rejected,requests}=window.__shopWalletSimulation; return {connections,restorations,disconnects,rejected,rpc_count:requests.length}; }")
+    report['checkout_error']=page.locator('#checkoutError').inner_text(timeout=500) if page.locator('#checkoutError').count() else None
+   except Exception:
+    pass
  finally:
   context.close()
  return report
@@ -425,6 +542,8 @@ try:
     ('android-viewport',412,820,True),
     ('desktop-payment-rejected',1440,1000,False),
     ('desktop-payment-rejected-retry',1440,1000,False),
+    ('desktop-payment-rejected-restored',1440,1000,False),
+    ('mobile-review-reload',390,820,True),
     ('wallet-picker-dark-320-single',320,820,True),
     ('wallet-picker-dark-390-multi',390,820,True),
     ('wallet-picker-light-320-multi',320,820,True),
@@ -438,7 +557,7 @@ except Exception as e:
  result['error']=str(e)
 finally:
  httpd.shutdown();httpd.server_close()
- result['status']='PASS' if (len(result['cases'])==8 and
+ result['status']='PASS' if (len(result['cases'])==10 and
   all(c['status']=='PASS' for c in result['cases'].values())) else 'FAIL'
  (report_dir/'shop-ui.json').write_text(json.dumps(result,ensure_ascii=False,indent=2))
  print(json.dumps(result,ensure_ascii=False))

@@ -5,10 +5,12 @@ import { hapticSoft } from "../../../lib/telegram";
 import type { WalletListItemModel } from "./WalletListItem";
 import type { DbId } from "../../../types/db-id";
 import { WalletAddressVerification } from "./WalletAddressVerification";
+import type { WalletView } from "../../../lib/wallet-provider";
 
 type Props = {
   wallet: WalletListItemModel | null;
   sessionOwned: boolean;
+  walletRegistry?: readonly WalletView[];
   onRemove?: (id: DbId) => void;
   hapticsEnabled?: boolean;
 };
@@ -45,7 +47,8 @@ export function WalletPrimaryCard(props: Props) {
           </WalletCardAction>
         ) : null}
       </div>
-      <WalletAddressVerification address={wallet.wallet_address} projectTest={wallet.is_project_test === true} />
+      <WalletAddressVerification address={wallet.wallet_address} projectTest={wallet.is_project_test === true}
+        walletApp={wallet.wallet_app} walletRegistry={props.walletRegistry} />
     </div>
   );
 }

@@ -355,6 +355,8 @@ def shop_scope_gateway_allowed(
             ("POST", "/api/shopfront/create-intent"),
             ("POST", "/api/shopfront/intent-abort"),
             ("POST", "/api/shopfront/primary-wallet"),
+            ("POST", "/api/shopfront/wallet-proof"),
+            ("POST", "/api/shopfront/wallet-bind"),
             ("POST", "/api/shopfront/purchase-efhc"),
         }
         if (method, path) not in allowed:

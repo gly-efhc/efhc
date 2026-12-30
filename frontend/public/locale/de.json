@@ -272,6 +272,8 @@
   "payment.flow.network_processing": "Zahlung erkannt. Wir warten auf die Netzwerkbestätigung und schließen die Verarbeitung ab.",
   "payment.flow.order_manual_review": "Zahlung eingegangen. Die Bestellung wartet auf Abschluss und kann eine Prüfung durch einen Administrator erfordern.",
   "payment.flow.retrying": "Zahlung erkannt. Die Prüfung wird automatisch fortgesetzt.",
+  "portal.browser_shop.payer_account_mismatch": "Wechseln Sie zuerst im Bereich Wallet zur ausgewählten Wallet.",
+  "portal.browser_shop.wallet_binding_unavailable": "Verknüpfen ist nicht verfügbar. Sie können dennoch separat bezahlen.",
   "portal.browser_shop.active_intent_error": "Warten Sie, bis die aktuelle Zahlung abgeschlossen ist.",
   "portal.browser_shop.additional_wallet": "Zusätzlich",
   "portal.browser_shop.awaiting_payment": "Wartet auf Zahlung",

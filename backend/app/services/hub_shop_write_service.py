@@ -26,6 +26,9 @@ from app.services.hub_shop_read_service import (
     get_active_intent_truth,
     is_active_handoff_owner,
 )
+from app.services.intent_payload_parsing_service import (
+    parse_intent_payload,
+)
 from app.services.payment_intents_service import (
     create_intent_shop_external_in_transaction,
 )
@@ -375,6 +378,7 @@ async def recover_unpaid_shop_intent(
         {
             "memo": str(intent["payload"]),
             "key": str(intent["idempotency_key"]),
+            "issued_at": intent["created_at"],
         }
     )
     order = (
@@ -391,8 +395,13 @@ async def recover_unpaid_shop_intent(
         return True
     if intent["status"] != "PENDING" or order["status"] != "PENDING":
         return False
-    if await shop_write_crud.shop_abort_has_inbox_evidence(db, params):
-        return False
+    candidates = await shop_write_crud.read_shop_abort_inbox_candidates(
+        db, params
+    )
+    for observed in candidates.scalars():
+        parsed = parse_intent_payload(str(observed or ""))
+        if parsed and parsed["payload"] == params["memo"]:
+            return False
     params.update({"oid": int(order["id"]), "outcome": wallet_outcome})
     await shop_write_crud.cancel_unpaid_shop_intent(db, params)
     if extra.get("vip_number_reserved"):

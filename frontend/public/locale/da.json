@@ -272,6 +272,8 @@
   "payment.flow.network_processing": "Betalingen er fundet. Vi venter på netværksbekræftelse og afslutter behandlingen.",
   "payment.flow.order_manual_review": "Betalingen er modtaget. Ordren afventer færdiggørelse og kan kræve kontrol af en administrator.",
   "payment.flow.retrying": "Betalingen er registreret. Kontrollen fortsætter automatisk.",
+  "portal.browser_shop.payer_account_mismatch": "Skift først til den valgte tegnebog i afsnittet Tegnebog.",
+  "portal.browser_shop.wallet_binding_unavailable": "Tilknytning er ikke tilgængelig. Du kan stadig betale separat.",
   "portal.browser_shop.active_intent_error": "Vent, til den aktuelle betaling er gennemført.",
   "portal.browser_shop.additional_wallet": "Ekstra",
   "portal.browser_shop.awaiting_payment": "Afventer betaling",

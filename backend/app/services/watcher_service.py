@@ -57,7 +57,12 @@ from app.identity.types import (
     global_id_to_database,
     parse_global_id,
 )
-from app.integrations.ton_memo import parse_memo_for_watcher
+from app.integrations.ton_memo import (
+    DEPOSIT_OWNER_CONFLICT_NOTE,
+    DepositOwnerConflict,
+    parse_memo_for_watcher,
+    resolve_canonical_deposit_owner,
+)
 from app.integrations.ton_sdk_incoming import lookup_exact_sdk_incoming
 from app.lib.time import utcnow
 from app.lib.ton_address import (
@@ -629,37 +634,6 @@ async def _mark_order_paid_auto(
         )
 
 
-async def _create_nft_manual_request(
-    db: AsyncSession,
-    *,
-    global_id: str,
-    tx_hash: str,
-    qty: int = 1,
-) -> int:
-    """
-    NFT: создаём заявку PAID_PENDING_MANUAL в shop_orders.
-
-    Канон:
-      • Здесь нет автодоставки NFT — только заявка.
-      • Админ вручную сопоставляет заявку с NFT и передаёт пользователю.
-    """
-    # Пытаемся найти NFT-карточку по item_type = ITEM_TYPE_NFT_VIP.
-    row = await crud.insert_legacy_nft_request(
-        db,
-        {
-            "global_id": _global_id_db(global_id),
-            "h": tx_hash,
-            "extra": json.dumps(
-                {"item_type": ITEM_TYPE_NFT_VIP, "quantity": int(qty)}
-            ),
-        },
-    )
-    r = row.fetchone()
-    if r is None:
-        raise RuntimeError("shop_order_insert_failed")
-    return int(r[0])
-
-
 # =====================================================================
 # Ядро обработки одной транзакции (read-through идемпотентность)
 # =====================================================================
@@ -1088,15 +1062,20 @@ async def process_incoming_tx(
             kind, params = _parse_memo(getattr(tx, "memo", "") or "")
 
         memo_global_id = params.get("global_id")
-        if (
-            memo_global_id is not None
-            and str(memo_global_id) != bound_global_id
-        ):
+        try:
+            resolve_canonical_deposit_owner(
+                bound_global_id=bound_global_id,
+                memo_global_id=(
+                    str(memo_global_id)
+                    if memo_global_id is not None else None
+                ),
+            )
+        except DepositOwnerConflict:
             await _ton_log_upsert(
                 db,
                 tx=tx,
                 status=STATUS_ERROR_USER,
-                note="Global owner конфликтует с bound wallet owner",
+                note=DEPOSIT_OWNER_CONFLICT_NOTE,
                 next_retry_at=None,
             )
             return STATUS_ERROR_USER
@@ -1138,17 +1117,27 @@ async def process_incoming_tx(
             return STATUS_PENDING_MANUAL
 
         elif kind == "sku_nft":
-            # 5.3) NFT — только заявка (ручная выдача)
-            qty_raw = params.get("qty", 1)
-            qty = int(qty_raw) if qty_raw is not None else 1
-            await _create_nft_manual_request(
+            # Legacy routing identifies an account, not a paid order.
+            # Never create an issuance request without canonical proof.
+            await _record_unmatched_incoming(
                 db,
-                global_id=bound_global_id,
-                tx_hash=tx.tx_hash,
-                qty=qty,
+                tx_hash=str(getattr(tx, "tx_hash", "")),
+                asset=transport.confirm_asset,
+                amount_asset=transport.amount_display,
+                from_address=str(getattr(tx, "from_address", "")),
+                to_address=str(getattr(tx, "to_address", "")),
+                memo=str(getattr(tx, "memo", "")),
+                utime=int(getattr(tx, "utime", 0)),
+                reason="legacy_sku_nft_requires_payment_intent",
             )
-            await _ton_log_upsert(db, tx=tx, status=STATUS_NFT_MANUAL)
-            return STATUS_NFT_MANUAL
+            await _ton_log_upsert(
+                db,
+                tx=tx,
+                status=STATUS_PENDING_MANUAL,
+                note="legacy_sku_nft_requires_payment_intent",
+                next_retry_at=None,
+            )
+            return STATUS_PENDING_MANUAL
 
         elif kind == "simple_efhc":
             # 5.4) Direct deposit: EFHC jetton -> EFHCm строго 1:1.

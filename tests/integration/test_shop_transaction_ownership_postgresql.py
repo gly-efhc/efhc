@@ -616,3 +616,129 @@ async def test_retired_admin_order_fulfill_and_automatic_package(
             assert repeated.status_code in (404, 405)
             assert await snapshot() == paid
 
+
+
+async def test_legacy_nft_memo_never_creates_unproven_paid_order(
+    db_clean, integration_session_factory, monkeypatch,
+) -> None:
+    import hashlib
+    import time
+    from decimal import Decimal
+
+    from app.services import watcher_service as watcher
+    from app.domain.finance.ton_assets import EFHC_JETTON_MASTER_ADDRESS
+
+    recipient = "0:" + "31" * 32
+    sender = "0:" + "32" * 32
+    master = EFHC_JETTON_MASTER_ADDRESS
+    monkeypatch.setattr(watcher, "TON_MAIN_WALLET", recipient)
+    async with integration_session_factory() as db:
+        owner = int((await db.execute(text(
+            "INSERT INTO efhc_core.users DEFAULT VALUES "
+            "RETURNING global_id"
+        ))).scalar_one())
+        await db.commit()
+        for asset, amount, raw_amount in (
+            ("TON", "0.000000001", "0"),
+            ("JETTON", "0", "1"),
+        ):
+            tx = watcher.IncomingTx(
+                tx_hash=hashlib.sha256(asset.encode()).hexdigest(),
+                from_address=sender, to_address=recipient,
+                amount=Decimal(amount),
+                memo=f"SKU:NFT_VIP|Q:1|GID:{owner:010d}",
+                utime=int(time.time()), asset=asset,
+                jetton_master=master if asset == "JETTON" else "",
+                amount_asset=Decimal(raw_amount),
+            )
+            result = await watcher.process_incoming_tx(db, tx)
+            await db.commit()
+            assert result == watcher.STATUS_PENDING_MANUAL
+            assert (await db.execute(text(
+                "SELECT count(*) FROM efhc_core.shop_orders "
+                "WHERE global_id=:owner"
+            ), {"owner": owner})).scalar_one() == 0
+            assert (await db.execute(text(
+                "SELECT count(*) FROM efhc_core.tx_hash_locks "
+                "WHERE tx_hash=:hash"
+            ), {"hash": tx.tx_hash})).scalar_one() == 0
+            assert (await db.execute(text(
+                "SELECT last_error FROM efhc_core.ton_inbox_logs "
+                "WHERE tx_hash=:hash"
+            ), {"hash": tx.tx_hash})).scalar_one() == (
+                "legacy_sku_nft_requires_payment_intent"
+            )
+
+
+async def test_nft_issuance_requires_proven_payment_and_keeps_history(
+    db_clean, integration_session_factory, monkeypatch,
+) -> None:
+    from unittest.mock import AsyncMock
+    from app.services.admin import admin_vip_nft_service as service
+
+    outbound = AsyncMock()
+    monkeypatch.setattr(service, "verify_nft_delivery_recipient",
+                        outbound)
+    monkeypatch.setattr(service.AdminLogger, "write", AsyncMock())
+    async with integration_session_factory() as db:
+        owner = int((await db.execute(text(
+            "INSERT INTO efhc_core.users DEFAULT VALUES "
+            "RETURNING global_id"
+        ))).scalar_one())
+        ids = {}
+        for label, status in (
+            ("fake", "PAID_PENDING_MANUAL"),
+            ("historic", "APPROVED"),
+            ("proven", "PAID_PENDING_MANUAL"),
+        ):
+            ids[label] = int((await db.execute(text("""
+                INSERT INTO efhc_core.shop_orders
+                    (global_id,type,status,expected_amount,
+                     idempotency_key,extra)
+                VALUES (:owner,'NFT',:status,800,:key,
+                    CAST(:extra AS jsonb))
+                RETURNING id
+            """), {"owner": owner, "status": status,
+                   "key": label, "extra": ('{"payment_method":"EFHC",'
+                    '"sku":"EFHC_VIP_NFT","request_quantity":1}')})).scalar_one())
+        for balance, amount in (("bonus", 200), ("main", 600)):
+            await db.execute(text("""
+                INSERT INTO efhc_core.efhc_transfers_log
+                    (global_id,amount,direction,balance_type,reason,
+                     idempotency_key,meta)
+                VALUES (:owner,:amount,'debit',:balance,
+                    'shop:EFHC_VIP_NFT',:key,CAST(:meta AS jsonb))
+            """), {"owner": owner, "amount": amount,
+                   "balance": balance, "key": "proven:" + balance,
+                   "meta": '{"item_code":"EFHC_VIP_NFT","qty":1}'})
+        page = await service.list_vip_nft_requests(
+            db, global_id=owner,
+        )
+        assert {int(row["id"]) for row in page["items"]} == {
+            ids["historic"], ids["proven"],
+        }
+        assert page["counts"]["waiting"] == 1
+        assert page["counts"]["issued"] == 1
+        with pytest.raises(ValueError, match="NFT_REQUEST_PAYMENT_UNPROVEN"):
+            await service.decide_vip_nft_request(
+                db, order_id=ids["fake"], decision="issued",
+                reason="fixture", actor_global_id=owner,
+                delivery_tx_hash="a" * 64,
+            )
+        outbound.assert_not_awaited()
+        proven = await service.decide_vip_nft_request(
+            db, order_id=ids["proven"], decision="issued",
+            reason="fixture", actor_global_id=owner,
+            delivery_tx_hash="b" * 64,
+        )
+        assert proven["status"] == "APPROVED"
+        outbound.assert_awaited_once()
+        states = (await db.execute(text(
+            "SELECT id,status FROM efhc_core.shop_orders "
+            "WHERE global_id=:owner"
+        ), {"owner": owner})).all()
+        assert dict(states) == {
+            ids["fake"]: "PAID_PENDING_MANUAL",
+            ids["historic"]: "APPROVED",
+            ids["proven"]: "APPROVED",
+        }

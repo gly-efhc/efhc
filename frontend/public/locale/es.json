@@ -272,6 +272,8 @@
   "payment.flow.network_processing": "Pago detectado. Esperamos la confirmación de la red y completamos el procesamiento.",
   "payment.flow.order_manual_review": "Pago recibido. El pedido espera su finalización y puede requerir revisión de un administrador.",
   "payment.flow.retrying": "Pago detectado. La verificación continuará automáticamente.",
+  "portal.browser_shop.payer_account_mismatch": "Cambia primero a la cartera seleccionada en la sección Cartera.",
+  "portal.browser_shop.wallet_binding_unavailable": "No se puede vincular la cartera. Puedes pagar por separado.",
   "portal.browser_shop.active_intent_error": "Espera a que finalice el pago actual.",
   "portal.browser_shop.additional_wallet": "Adicional",
   "portal.browser_shop.awaiting_payment": "Esperando pago",

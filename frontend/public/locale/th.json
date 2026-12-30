@@ -272,6 +272,8 @@
   "payment.flow.network_processing": "พบการชำระเงินแล้ว กำลังรอการยืนยันจากเครือข่ายเพื่อดำเนินการให้เสร็จสิ้น",
   "payment.flow.order_manual_review": "ได้รับชำระเงินแล้ว คำสั่งซื้อยังรอดำเนินการให้เสร็จ และอาจต้องให้ผู้ดูแลระบบตรวจสอบ",
   "payment.flow.retrying": "พบการชำระเงินแล้ว ระบบจะตรวจสอบต่อโดยอัตโนมัติ",
+  "portal.browser_shop.payer_account_mismatch": "โปรดสลับไปยังกระเป๋าที่เลือกในหน้า Wallet ก่อน",
+  "portal.browser_shop.wallet_binding_unavailable": "ไม่สามารถผูกกระเป๋าได้ แต่ยังสามารถชำระเงินแยกต่างหากได้",
   "portal.browser_shop.active_intent_error": "โปรดรอให้การชำระเงินปัจจุบันเสร็จสิ้น",
   "portal.browser_shop.additional_wallet": "เพิ่มเติม",
   "portal.browser_shop.awaiting_payment": "รอชำระเงิน",

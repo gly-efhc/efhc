@@ -23,6 +23,8 @@ async def test_nft_decision_compares_actual_provider_recipient_and_does_not_rese
     locked = MagicMock()
     locked.mappings.return_value.first.return_value = row
     monkeypatch.setattr(service.crud, "lock_nft_order", AsyncMock(return_value=locked))
+    proof = AsyncMock(return_value=False)
+    monkeypatch.setattr(service.crud, "has_nft_order_payment_proof", proof)
     write = AsyncMock()
     monkeypatch.setattr(service.crud, "write_nft_order_decision", write)
     audit = AsyncMock()
@@ -39,6 +41,11 @@ async def test_nft_decision_compares_actual_provider_recipient_and_does_not_rese
     monkeypatch.setattr(service, "open_toncenter_reader", open_reader, raising=False)
     command = {"order_id": 701, "decision": "issued", "reason": "Выдано",
                "actor_global_id": 8000000072, "delivery_tx_hash": TX_ID}
+    with pytest.raises(ValueError, match="NFT_REQUEST_PAYMENT_UNPROVEN"):
+        await service.decide_vip_nft_request(db, **command)
+    reader.trace_by_transaction.assert_not_awaited()
+    write.assert_not_awaited()
+    proof.return_value = True
     with pytest.raises(ValueError, match="NFT_REQUEST_WRONG_RECIPIENT"):
         await service.decide_vip_nft_request(db, **command)
     write.assert_not_awaited()

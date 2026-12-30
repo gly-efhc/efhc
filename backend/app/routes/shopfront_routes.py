@@ -1,11 +1,24 @@
 from __future__ import annotations
 
 import re
+from hashlib import sha256
 from typing import Annotated
+from urllib.parse import urlsplit
 
 from app.core.database_core import new_session
 from app.core.errors_core import EFHCError
-from app.deps import require_idempotency_key
+from app.deps import (
+    require_idempotency_key,
+    require_idempotency_key_header_only,
+)
+from app.identity.financial_write_owner import (
+    FinancialWriteOwnerError,
+    resolve_and_lock_financial_write_owner,
+)
+from app.identity.telegram_channel import (
+    TelegramChannelResolutionError,
+    resolve_verified_telegram_subject,
+)
 from app.identity.shopfront_session import (
     ShopSessionError,
     exchange_shop_handoff,
@@ -16,6 +29,7 @@ from app.identity.types import (
     global_id_to_database,
     parse_global_id,
 )
+from app.lib.ton_address import canonicalize_ton_address
 from app.routes.hub_shop_http_boundary import (
     _bot_open_url,
     _browser_shop_bootstrap,
@@ -55,8 +69,13 @@ from app.schemas.shop_schemas import (
     ShopPurchaseByEFHCIn,
     ShopPurchaseByEFHCOut,
 )
-from app.schemas.wallet_schemas import WalletItemOut
-from app.services import wallets_service
+from app.schemas.wallet_schemas import (
+    WalletConnectIn,
+    WalletConnectOut,
+    WalletItemOut,
+    WalletTonProofPayloadOut,
+)
+from app.services import tonconnect_proof_service, wallets_service
 from app.services.hub_shop_write_service import (
     recover_unpaid_shop_intent,
 )
@@ -80,6 +99,8 @@ from app.services.transactions_service import (
 )
 from app.standards.finance_rules import InsufficientEfhcFunds
 from fastapi import APIRouter, Depends, HTTPException, Request, status
+
+from sqlalchemy.ext.asyncio import AsyncSession
 
 router = APIRouter(prefix="/shopfront", tags=["shopfront"])
 
@@ -282,6 +303,153 @@ async def shopfront_session_exchange(
         raise HTTPException(
             status_code=exc.status_code, detail=exc.detail
         ) from exc
+
+
+def _shop_wallet_scope(
+    request: Request,
+) -> tuple[dict, str | None, str]:
+    credential = str(
+        request.headers.get("X-EFHC-Handoff") or ""
+    ).strip()
+    claims = _decode_shop_operation(
+        credential,
+        origin=request.headers.get("origin"),
+        allow_scope=True,
+        require_origin=True,
+    )
+    if not is_shop_session_claims(claims):
+        raise HTTPException(
+            status_code=401, detail="SHOP_SESSION_INVALID"
+        )
+    host = urlsplit(str(claims["shop_origin"])).hostname
+    return claims, host, sha256(credential.encode()).hexdigest()
+
+
+async def _shop_wallet_telegram(
+    db: AsyncSession, owner: str
+) -> int:
+    try:
+        subject = await resolve_verified_telegram_subject(
+            db, global_id=global_id_to_database(parse_global_id(owner))
+        )
+    except TelegramChannelResolutionError as exc:
+        raise HTTPException(
+            status_code=409,
+            detail="SHOP_WALLET_TELEGRAM_MAPPING_REQUIRED",
+        ) from exc
+    if subject is None:
+        raise HTTPException(
+            status_code=409,
+            detail="SHOP_WALLET_TELEGRAM_MAPPING_REQUIRED",
+        )
+    return subject
+
+
+@router.post(
+    "/wallet-proof",
+    response_model=WalletTonProofPayloadOut,
+    summary="Issue owner-scoped TonConnect wallet proof",
+)
+async def shopfront_wallet_proof(
+    request: Request,
+) -> WalletTonProofPayloadOut:
+    claims, host, digest = _shop_wallet_scope(request)
+    async with new_session() as db:
+        owner = await _resolve_handoff_owner(db, claims)
+        subject = await _shop_wallet_telegram(db, owner)
+    out = tonconnect_proof_service.issue_payload(
+        tg_id=subject, host=host, shop_scope=digest
+    )
+    return WalletTonProofPayloadOut(
+        ton_proof_payload=out.payload,
+        payload_token=out.payload_token,
+        expires_at=out.expires_at,
+        domain=out.domain,
+    )
+
+
+@router.post(
+    "/wallet-bind",
+    response_model=WalletConnectOut,
+    summary="Bind a proved wallet within the signed Shop owner",
+)
+async def shopfront_wallet_bind(
+    request: Request,
+    payload: WalletConnectIn,
+    idempotency_key: Annotated[
+        str, Depends(require_idempotency_key_header_only)
+    ],
+) -> WalletConnectOut:
+    claims, host, digest = _shop_wallet_scope(request)
+    async with new_session() as db:
+        owner = await _resolve_handoff_owner(db, claims)
+        subject = await _shop_wallet_telegram(db, owner)
+        try:
+            verified = await tonconnect_proof_service.check_proof(
+                tg_id=subject,
+                host=host,
+                address=payload.address,
+                payload_token=payload.payload_token,
+                proof=payload.proof.model_dump(),
+                public_key=payload.public_key,
+                network=payload.network,
+                shop_scope=digest,
+            )
+            if not (
+                verified.accepted
+                and verified.cryptographically_verified
+            ):
+                raise tonconnect_proof_service.TonProofInvalid(
+                    "TONCONNECT_PROOF_REQUIRED"
+                )
+            current = await _resolve_handoff_owner(db, claims)
+            locked = await resolve_and_lock_financial_write_owner(
+                db,
+                global_id=global_id_to_database(
+                    parse_global_id(current)
+                ),
+            )
+            if owner != current or locked.provider_tg_id != subject:
+                raise HTTPException(
+                    status_code=409,
+                    detail="SHOP_WALLET_TELEGRAM_MAPPING_REQUIRED",
+                )
+            result = await wallets_service.connect_wallet(
+                db,
+                global_id=current,
+                provider_tg_id=subject,
+                address=payload.address,
+                wallet_app=payload.wallet_app,
+                idempotency_key=idempotency_key,
+                verified_proof_payload_token=payload.payload_token,
+                verified_proof_source=verified.reason,
+            )
+            if canonicalize_ton_address(
+                result["wallet_address"]
+            ) != canonicalize_ton_address(payload.address):
+                raise HTTPException(
+                    status_code=409,
+                    detail=(
+                        "IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_PAYLOAD"
+                    ),
+                )
+            return WalletConnectOut(**result)
+        except (
+            tonconnect_proof_service.TonProofError,
+            wallets_service.InvalidWalletAddress,
+            wallets_service.WalletProofRequired,
+        ) as exc:
+            raise HTTPException(
+                status_code=400, detail="SHOP_WALLET_PROOF_INVALID"
+            ) from exc
+        except (
+            wallets_service.WalletConflict,
+            wallets_service.WalletProofReplay,
+            FinancialWriteOwnerError,
+        ) as exc:
+            raise HTTPException(
+                status_code=409, detail="SHOP_WALLET_BINDING_CONFLICT"
+            ) from exc
 
 
 @router.post(

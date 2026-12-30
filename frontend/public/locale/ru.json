@@ -272,6 +272,8 @@
   "payment.flow.network_processing": "Платёж найден. Ожидаем подтверждение сети и завершаем обработку.",
   "payment.flow.order_manual_review": "Платёж получен. Заказ ожидает завершения и может потребовать проверки администратора.",
   "payment.flow.retrying": "Платёж найден. Проверка продолжится автоматически.",
+  "portal.browser_shop.payer_account_mismatch": "Сначала переключитесь на выбранный кошелёк в разделе «Кошелёк».",
+  "portal.browser_shop.wallet_binding_unavailable": "Привязка кошелька недоступна. Оплата возможна отдельно.",
   "portal.browser_shop.active_intent_error": "Дождитесь завершения текущего платежа.",
   "portal.browser_shop.additional_wallet": "Дополнительный",
   "portal.browser_shop.awaiting_payment": "Ожидает оплаты",

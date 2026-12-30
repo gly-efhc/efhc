@@ -272,6 +272,8 @@
   "payment.flow.network_processing": "Płatność wykryta. Czekamy na potwierdzenie sieci i kończymy przetwarzanie.",
   "payment.flow.order_manual_review": "Płatność otrzymana. Zamówienie oczekuje na zakończenie i może wymagać sprawdzenia przez administratora.",
   "payment.flow.retrying": "Wykryto płatność. Weryfikacja będzie kontynuowana automatycznie.",
+  "portal.browser_shop.payer_account_mismatch": "Najpierw przełącz na wybrany portfel w sekcji Portfel.",
+  "portal.browser_shop.wallet_binding_unavailable": "Powiązanie portfela jest niedostępne. Nadal możesz zapłacić osobno.",
   "portal.browser_shop.active_intent_error": "Poczekaj na zakończenie bieżącej płatności.",
   "portal.browser_shop.additional_wallet": "Dodatkowy",
   "portal.browser_shop.awaiting_payment": "Oczekuje na płatność",

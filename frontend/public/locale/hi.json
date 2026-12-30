@@ -272,6 +272,8 @@
   "payment.flow.network_processing": "भुगतान मिल गया है। नेटवर्क पुष्टि की प्रतीक्षा है और प्रक्रिया पूरी की जा रही है।",
   "payment.flow.order_manual_review": "भुगतान मिल गया है। ऑर्डर पूरा होने की प्रतीक्षा में है और प्रशासक की जाँच आवश्यक हो सकती है।",
   "payment.flow.retrying": "भुगतान का पता चला है। जाँच अपने आप जारी रहेगी।",
+  "portal.browser_shop.payer_account_mismatch": "पहले वॉलेट अनुभाग में चुने हुए वॉलेट पर स्विच करें।",
+  "portal.browser_shop.wallet_binding_unavailable": "वॉलेट लिंक करना उपलब्ध नहीं है। आप अलग से भुगतान कर सकते हैं।",
   "portal.browser_shop.active_intent_error": "मौजूदा भुगतान पूरा होने तक प्रतीक्षा करें।",
   "portal.browser_shop.additional_wallet": "अतिरिक्त",
   "portal.browser_shop.awaiting_payment": "भुगतान की प्रतीक्षा",

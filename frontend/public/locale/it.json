@@ -272,6 +272,8 @@
   "payment.flow.network_processing": "Pagamento rilevato. Attendiamo la conferma della rete e completiamo l’elaborazione.",
   "payment.flow.order_manual_review": "Pagamento ricevuto. L’ordine attende il completamento e potrebbe richiedere una verifica dell’amministratore.",
   "payment.flow.retrying": "Pagamento rilevato. La verifica proseguirà automaticamente.",
+  "portal.browser_shop.payer_account_mismatch": "Passa prima al portafoglio selezionato nella sezione Portafoglio.",
+  "portal.browser_shop.wallet_binding_unavailable": "Il collegamento non è disponibile. Puoi comunque pagare separatamente.",
   "portal.browser_shop.active_intent_error": "Attendi il completamento del pagamento in corso.",
   "portal.browser_shop.additional_wallet": "Aggiuntivo",
   "portal.browser_shop.awaiting_payment": "In attesa di pagamento",

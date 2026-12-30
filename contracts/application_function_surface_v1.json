@@ -4,7 +4,7 @@
   "cycle": 1842,
   "purpose": "Fail-closed контроль публичных, операционных, фоновых, Admin и compatibility capabilities; следующий GitHub CI должен выявлять их случайное удаление без исполнения production-модулей.",
   "identity_canon": "provider + subject -> global_id -> business runtime",
-  "openapi_path_count": 172,
+  "openapi_path_count": 174,
   "required_openapi_paths": [
     "/admin/access",
     "/admin/ads/dashboard",
@@ -151,6 +151,8 @@
     "/shopfront/profile",
     "/shopfront/purchase-efhc",
     "/shopfront/session/exchange",
+    "/shopfront/wallet-bind",
+    "/shopfront/wallet-proof",
     "/skins/activate/{skin_id}",
     "/skins/buy/{skin_id}",
     "/skins/catalog",
@@ -439,7 +441,9 @@
       "router"
     ],
     "backend/app/routes/shopfront_routes.py": [
-      "shopfront_profile"
+      "shopfront_profile",
+      "shopfront_wallet_bind",
+      "shopfront_wallet_proof"
     ],
     "backend/app/scheduler/ads_reward_reconciliation.py": [
       "run_once"
@@ -841,7 +845,7 @@
     "Не заменяет runtime/integration/CI проверки.",
     "Не разрешает возвращать tg_id как business owner или transition-only migration infrastructure."
   ],
-  "openapi_operation_count": 178,
+  "openapi_operation_count": 180,
   "required_openapi_operations": [
     "DELETE /admin/tasks/{task_id}",
     "DELETE /wallets/{wallet_id}",
@@ -1007,6 +1011,8 @@
     "POST /shopfront/primary-wallet",
     "POST /shopfront/purchase-efhc",
     "POST /shopfront/session/exchange",
+    "POST /shopfront/wallet-bind",
+    "POST /shopfront/wallet-proof",
     "POST /skins/activate/{skin_id}",
     "POST /skins/buy/{skin_id}",
     "POST /skins/switcher/activate/{skin_id}",
@@ -1212,7 +1218,7 @@
     "STUBBED_DUPLICATE": "Compatibility route сохранён, но дублирующая реализация отключена прямым решением пользователя; заглушка обязана объяснять причину и replacement.",
     "UI_CONNECTED_EXTERNAL_SHOP": "Frontend/внешняя HTML-витрина имеет прямую интеграцию с capability."
   },
-  "critical_registered_python_symbol_count": 362,
+  "critical_registered_python_symbol_count": 364,
   "critical_registered_python_module_count": 71,
   "frontend_authority": "INTEGRATED_FRONTEND_SOURCE",
   "frontend_merge_policy": "FRONTEND_OWNER_AUTHORITY__LATEST_OWNER_CANON_OVERLAYS__RECONCILIATION_HANDOFF_REQUIRED",
@@ -1241,5 +1247,5 @@
     "POST /hub/browser-shop-create-intent",
     "POST /tg/webhook"
   ],
-  "mounted_http_operation_count": 184
+  "mounted_http_operation_count": 186
 }

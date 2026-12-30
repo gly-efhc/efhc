@@ -16,7 +16,7 @@ test("feature gate keeps existing Pay available and prepayment reuses signed own
 test("fence is persisted before transport and reconnect never pays in new lane", () => {
   assert.ok(hook.indexOf("write(ownerSlot.key,JSON.stringify") < hook.indexOf("await callShopPrepayment(action,token"));
   assert.match(hook,/if \(marker\.finalAction && action !== "status"\) return null/);
-  assert.match(page,/if \(scope\.execute && scope\.selection && !SHOP_PREPAYMENT_ENABLED\) \{[\s\S]*?performExternalPayment\(scope\.selection, paymentWalletAddress, scope\.deliveryWalletAddress\);[\s\S]*?else setCheckout\(scope\.selection\)/);
+  assert.match(page,/if \(scope\.execute && scope\.selection && Date\.now\(\) < scope\.expiresAt && !SHOP_PREPAYMENT_ENABLED\) \{[\s\S]*?performExternalPayment\(scope\.selection, address, scope\.deliveryWalletAddress\);[\s\S]*?else setCheckout\(scope\.selection\)/);
   assert.match(page,/if \(SHOP_PREPAYMENT_ENABLED && !issue\?\.payment\) \{/);
   assert.match(service,/String\(payment\.order_id\) !== order_id/);
   assert.match(service,/String\(payment\.intent_id\) !== intent_id/);

@@ -228,7 +228,7 @@ export function isScopedShopTransport(path: string, method: HttpMethod, opts: Ap
   const allowed = method === "GET"
     ? ["/api/shopfront/catalog", "/api/shopfront/bootstrap", "/api/shopfront/profile", "/api/shopfront/intent-status"]
     : method === "POST"
-      ? ["/api/shopfront/session/exchange", "/api/shopfront/create-intent", "/api/shopfront/primary-wallet", "/api/shopfront/purchase-efhc", "/api/shopfront/intent-abort"]
+      ? ["/api/shopfront/session/exchange", "/api/shopfront/create-intent", "/api/shopfront/primary-wallet", "/api/shopfront/wallet-proof", "/api/shopfront/wallet-bind", "/api/shopfront/purchase-efhc", "/api/shopfront/intent-abort"]
       : [];
   if (!allowed.includes(route) || !String(opts.headers?.["X-EFHC-Handoff"] || "").trim()) {
     throw new ApiError({ status: 409, code: "SHOP_SCOPE_ROUTE_NOT_ALLOWED" });

@@ -113,7 +113,8 @@ test("one official client-only provider preserves EFHC protected shell during SS
   assert.match(src, /ssr:\s*false/);
   assert.match(src, /DISCONNECTED_WALLET_CONTEXT/);
   assert.match(src, /OfficialTonConnectProvider/);
-  assert.match(src, /useIsConnectionRestored/);
+  assert.match(src, /tonConnectUI\.connectionRestored\.then/);
+  assert.match(src, /canSettleTonConnectRestore/);
 });
 
 test("connect uses the official UI modal without the former custom chooser", () => {
@@ -126,8 +127,8 @@ test("connect uses the official UI modal without the former custom chooser", () 
   assert.doesNotMatch(layout, /TonConnectWalletChooser/);
   const browserShop = get("src/features/browser-shop/BrowserShopPage.tsx");
   assert.doesNotMatch(browserShop, /TonConnectWalletChooser/);
-  assert.match(browserShop, /beginAdminPayoutConnection:\s*beginPaymentConnection/);
-  assert.match(browserShop, /await beginPaymentConnection\(\(\) => stillWalletScope\(scope\)\)/);
+  assert.match(browserShop, /beginShopPaymentConnection:\s*beginPaymentConnection/);
+  assert.match(browserShop, /await beginPaymentConnection\(\(\) => stillWalletScope\(scope\), scope\.proof\?\.ton_proof_payload/);
   const provider = get("src/lib/wallet-provider/WalletProvider.tsx");
   assert.match(provider, /const beginAdminPayoutConnection = useCallback[\s\S]*?setConnectRequestParameters\(null\)[\s\S]*?if \(!stillCurrent\(\)\) throw new Error\("AUTH_SESSION_REPLACED"\);[\s\S]*?await tonConnectUI\.openModal\(\)/);
   const primary = get("src/lib/wallet-provider/primaryWalletRouting.ts");
@@ -152,8 +153,8 @@ test("additional verified wallet connection replaces only the active transport s
   assert.match(layout, /const bindingMode = mode !== "execution_fallback";/);
   assert.match(layout, /if \(walletSession && bindingMode\) \{/);
   assert.match(profile, /onClick=\{\(\) => props\.onConnect\("binding"\)\}/);
-  assert.match(profile, /liveSessionWallet \? t\("portal\.browser_shop\.change_wallet"\)/);
-  assert.match(layout, /if \(mode === undefined && restoreSettled && walletConnected\) \{[\s\S]*?openProfile\("wallet"\);\s*return;/);
+  assert.match(profile, /props\.sessionConnected \? t\("portal\.browser_shop\.change_wallet"\)/);
+  assert.match(layout, /if \(mode === undefined && restoreSettled && walletSession\) \{[\s\S]*?openProfile\("wallet"\);\s*return;/);
   assert.match(layout, /await disconnectWallet\(\)/);
   assert.match(layout, /setProofState\(null\)/);
   assert.match(layout, /const prepared = bindingMode\s*\? await prepareProof\(\)/);
@@ -246,14 +247,16 @@ test("Browser Shop payment uses only the settled official TonConnect session, wi
   assert.match(src, /walletSession\?\.adapterId === "tonconnect" \? walletSession\.address/);
   assert.match(src, /const paymentSessionReady = Boolean\(walletTransportReady && paymentWalletAddress\)/);
   const chooser = src.split("async function openWalletChooser")[1].split("async function performExternalPayment")[0];
-  assert.match(chooser, /if \(!verifiedCheckoutOwner \|\| !token\)[\s\S]*?wallet_sync_detail/);
-  assert.match(chooser, /if \(!walletTransportReady\) \{ deferWalletAction\("chooser", selection\); return; \}/);
-  assert.match(chooser, /await beginPaymentConnection\(\(\) => stillWalletScope\(scope\)\)/);
+  assert.match(chooser, /if \(!verifiedCheckoutOwner \|\| !token \|\| !selection\) return;/);
+  assert.match(chooser, /if \(!walletTransportReady \|\| !verifiedCheckoutOwner \|\| pendingWalletScope\.current \|\| paymentWalletAddress\) return;/);
+  assert.match(chooser, /requestShopWalletProof\(scope\.token\)/);
+  assert.doesNotMatch(chooser, /disconnectWallet/);
+  assert.match(chooser, /await beginPaymentConnection\(\(\) => stillWalletScope\(scope\), scope\.proof\?\.ton_proof_payload/);
   assert.doesNotMatch(chooser, /prepareProof|selectBrowserShopPrimaryWallet|routePrimaryWalletExecution/);
-  assert.match(src, /deferWalletAction\("pay", checkout\)/);
+  assert.match(src, /deferWalletAction\(checkout, desiredAddress\)/);
   assert.match(src, /pending\.token !== token \|\| pending\.owner !== scopedShopOwner \|\| pending\.tab !== activeTab/);
   assert.match(src, /pending\.selection && pending\.selection !== checkout/);
-  assert.match(src, /if \(walletTransportReady && verifiedCheckoutOwner\) \{[\s\S]*?if \(pending\.kind === "pay"\) void payCheckout\(\)/);
+  assert.match(src, /if \(walletTransportReady && verifiedCheckoutOwner\) \{[\s\S]*?void payCheckout\(pending\.desiredAddress\);/);
   assert.match(src, /if \(paymentSessionReady\) \{[\s\S]*?performExternalPayment\(selection, paymentWalletAddress, deliveryWalletAddress\)/);
   assert.match(src, /payer_wallet: expectedAddress/);
   assert.match(src, /delivery_wallet: vip \? expectedDeliveryWallet : null/);
@@ -304,7 +307,7 @@ test("official lifecycle observes all applicable signals and closes only explici
  assert.match(provider,/state\?\.status === "closed" && state\.closeReason === "action-cancelled"/);
  assert.match(layout,/subscribeTonConnectConnectionEnd[\s\S]*?setAccountLogin\(null\)/);
  assert.match(shop,/function clearWalletScope\(scope: PendingWalletScope\) \{[\s\S]*?if \(pendingWalletScope\.current !== scope\) return false;[\s\S]*?pendingWalletScope\.current = null;[\s\S]*?setPendingWalletConnection\(false\)/);
- assert.match(shop,/subscribeTonConnectConnectionEnd\(\(end, connectedAddress\) => \{[\s\S]*?if \(!scope \|\| !stillWalletScope\(scope\)\) return;[\s\S]*?if \(end === "cancelled" && address &&[\s\S]*?return;[\s\S]*?if \(!clearWalletScope\(scope\)\) return;[\s\S]*?setCheckout\(scope\.selection\)/);
+ assert.match(shop,/subscribeTonConnectConnectionEnd\(\(end, connectedAddress\) => \{[\s\S]*?if \(!scope \|\| !sameWalletScope\(scope\)\) return;[\s\S]*?if \(end === "cancelled" && address &&[\s\S]*?return;[\s\S]*?if \(!clearWalletScope\(scope\)\) return;[\s\S]*?setCheckout\(scope\.selection\)/);
  assert.match(provider,/tonConnectUI\.signData\(payload\)/);
  assert.match(provider,/tonConnectUI\.signMessage\(payload\)/);
  assert.doesNotMatch(lifecycle,/event\.detail|console\.|fetch\(/);
@@ -313,3 +316,4 @@ test("official lifecycle observes all applicable signals and closes only explici
  assert.match(shop,/recordTonConnectReceipt\(scopedShopOwner, "shop", walletResult\)/);
  assert.match(get("src/lib/wallet-provider/tonConnectReceipt.ts"),/forceRef: true/);
 });
+

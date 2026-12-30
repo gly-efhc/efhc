@@ -158,14 +158,29 @@ def _build_flow_truth(
             next_action = "resume_browser_shop"
             return_path = "browser_shop"
 
-    readiness = _wallet_readiness_payload(
-        require_handoff=require_handoff,
-        handoff_configured=handoff_configured,
-        wallet_linked=wallet_linked,
-        wallet_sync_required=wallet_sync_required,
-        has_active_intent=active_intent is not None,
-        next_action=next_action,
-    )
+    if not require_handoff and handoff_configured and not wallet_linked:
+        # Shop identity owns the purchase, not the payment transport.
+        # NFT delivery is checked only when that item is purchased.
+        readiness = {
+            "wallet_ready": False,
+            "wallet_blocked": False,
+            "action_allowed": True,
+            "action_denied": False,
+            "readiness_state": (
+                "resume_active_intent"
+                if active_intent is not None else "ready"
+            ),
+            "primary_cta": next_action,
+        }
+    else:
+        readiness = _wallet_readiness_payload(
+            require_handoff=require_handoff,
+            handoff_configured=handoff_configured,
+            wallet_linked=wallet_linked,
+            wallet_sync_required=wallet_sync_required,
+            has_active_intent=active_intent is not None,
+            next_action=next_action,
+        )
 
     return BrowserShopFlowTruthOut(
         handoff_configured=handoff_configured,
@@ -349,7 +364,7 @@ async def _browser_shop_bootstrap(
     flow_truth = _build_flow_truth(
         handoff_configured=bool(_handoff_base_url()),
         wallet_linked=wallet_linked,
-        wallet_sync_required=not wallet_linked,
+        wallet_sync_required=False,
         active_intent=active_intent,
         require_handoff=False,
     )
@@ -360,7 +375,7 @@ async def _browser_shop_bootstrap(
         wallet_linked=wallet_linked,
         active_wallet_address=active_addr,
         wallets=wallet_items,
-        wallet_sync_required=not wallet_linked,
+        wallet_sync_required=False,
         bot_open_url=_bot_open_url(),
         telegram_sync_url=_telegram_sync_url(),
         wallet_sync_url=_wallet_sync_url(),

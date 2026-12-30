@@ -347,6 +347,9 @@ async def test_signed_shop_lifecycle(db_clean,integration_session_factory,monkey
   async with factory() as db:
    before=(await db.execute(text('SELECT status,tx_hash,extra FROM efhc_core.shop_orders WHERE id=:id'),{'id':row['id']})).one()
    claims=(await db.execute(text('SELECT count(*) FROM efhc_core.tx_hash_locks WHERE tx_hash=:hash'),{'hash':current.tx_hash})).scalar_one()
+  from app.crud.admin.admin_vip_nft_crud import has_nft_order_payment_proof
+  async with factory() as db:
+   assert await has_nft_order_payment_proof(db, int(row['id']))
   assert before[0]=='PAID_PENDING_MANUAL'
   assert before[1]==current.tx_hash
   assert claims==1
@@ -531,3 +534,385 @@ async def test_scoped_shop_insufficient_efhc_is_proven_unpaid(
                 "efhc_core.shop_orders WHERE id=:id"
             ), {"id": int(paid.json()["order_id"])})).scalar_one()
         assert stored == chosen["delivery_wallet"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("asset", ["TON", "USDT"])
+async def test_signed_package_without_wallet_binding(
+    db_clean, integration_session_factory, monkeypatch, asset
+):
+    factory = integration_session_factory
+    from app.services import hub_shop_write_service
+    from app.lib.time import utcnow
+    from app.lib.ton_address import canonicalize_ton_address
+
+    monkeypatch.setattr(shop_service.settings, "TON_MAIN_WALLET",
+                        "0:" + "11" * 32)
+    monkeypatch.setattr(database_core, "new_session", factory)
+    monkeypatch.setattr(shopfront_session, "new_session", factory)
+    monkeypatch.setattr(shopfront_session, "get_session_factory",
+                        lambda: factory)
+    monkeypatch.setattr(hub_shop_http_boundary, "new_session", factory)
+    monkeypatch.setattr(shopfront_routes, "new_session", factory)
+    monkeypatch.setattr(hub_shop_write_service, "new_session", factory)
+    monkeypatch.setattr(
+        security_core, "_get_secret_key",
+        lambda: "synthetic-signing-secret-for-isolated-tests-only",
+    )
+    origin = "https://shop-fixture.invalid"
+    monkeypatch.setenv("HUB_EFHC_BUY_URL", "")
+    monkeypatch.setenv("FRONTEND_URL", origin + "/efhc/")
+    key = uuid.uuid4().hex
+    sku = "EFHC_PACKAGE_10"
+    async with factory() as db:
+        owner = (await db.execute(text(
+            "INSERT INTO efhc_core.users(main_balance,bonus_balance) "
+            "VALUES(100,10) RETURNING global_id"
+        ))).scalar_one()
+        identity = UserIdentity(
+            global_id=owner, provider="telegram",
+            provider_subject="900000000", status="active",
+            is_primary=True, is_verified=True, verified_at=utcnow(),
+        )
+        db.add(identity)
+        await db.flush()
+        identity_id = identity.id
+        # Fixed packages derive live prices from the canonical custom rate.
+        await db.execute(text(
+            "INSERT INTO efhc_core.shop_items "
+            "(sku,title,quantity_efhc,is_active,extra,created_at,"
+            "updated_at) VALUES('EFHC_PACKAGE_CUSTOM','Rate',1,TRUE,"
+            "CAST(:extra AS jsonb),NOW(),NOW())"
+        ), {"extra": json.dumps({
+            "item_type": "EFHC_PACKAGE", "price_ton": "0.20",
+            "price_usdt": "0.30", "pay_currencies": ["TON", "USDT"],
+            "status": "live",
+        })})
+        await db.execute(text(
+            "INSERT INTO efhc_core.shop_items "
+            "(sku,title,quantity_efhc,is_active,extra,created_at,"
+            "updated_at) VALUES(:sku,:sku,10,TRUE,CAST(:extra AS jsonb),"
+            "NOW(),NOW())"
+        ), {"sku": sku, "extra": json.dumps({
+            "item_type": "EFHC_PACKAGE", "price_ton": "2.00",
+            "price_usdt": "3.00", "pay_currencies": ["TON", "USDT"],
+            "status": "live",
+        })})
+        await db.commit()
+    gid = global_id_from_database(owner)
+    sessions = AuthSessionService(factory)
+    native = await sessions.issue(
+        global_id=gid, identity_id=identity_id, ttl=timedelta(minutes=30)
+    )
+    auth = await sessions.authenticate(native.token)
+    handoff = await hub_routes.create_efhc_handoff(
+        FinancialReadOwner(global_id=owner, provider_tg_id=None), auth
+    )
+    grant = parse_qs(urlparse(handoff.redirect_url).fragment)["token"][0]
+    app = FastAPI()
+    app.include_router(shopfront_routes.router, prefix="/api")
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://isolated"
+    ) as client:
+        exchange = await client.post("/api/shopfront/session/exchange",
+            headers={"X-EFHC-Handoff": grant, "Origin": origin})
+        assert exchange.status_code == 200, exchange.text
+        token = exchange.json()["token"]
+        headers = {"X-EFHC-Handoff": token, "Origin": origin}
+        bootstrap = await client.get("/api/shopfront/bootstrap",
+                                     headers=headers)
+        assert bootstrap.status_code == 200, bootstrap.text
+        body = bootstrap.json()
+        assert body["global_id"] == str(gid)
+        assert body["wallets"] == [] and not body["wallet_linked"]
+        assert not body["wallet_sync_required"]
+        assert body["flow_truth"]["action_allowed"]
+        assert not body["flow_truth"]["action_denied"]
+        assert body["flow_truth"]["next_step"] == "create_intent"
+
+        payer = "0:" + "33" * 32
+        request = {"token": token, "sku": sku, "quantity": 1,
+                   "pay_method": asset, "client_nonce": key,
+                   "payer_wallet": payer, "delivery_wallet": None}
+        actual = await client.post("/api/shopfront/create-intent",
+            headers={**headers, "Idempotency-Key": key}, json=request)
+        assert actual.status_code == 200, actual.text
+        envelope = actual.json()
+        assert envelope["global_id"] == str(gid)
+        assert canonicalize_ton_address(envelope["payer_wallet"]) == payer
+        assert envelope["delivery_wallet"] is None
+        resumed = (await client.get("/api/shopfront/bootstrap",
+                                    headers=headers)).json()
+        assert resumed["flow_truth"]["next_step"] == "resume_intent"
+        assert resumed["flow_truth"]["action_allowed"]
+        assert resumed["wallets"] == []
+
+
+@pytest.mark.asyncio
+async def test_scoped_wallet_proof_adds_only_verified_additional_binding(
+    db_clean, integration_session_factory, monkeypatch
+):
+    import base64
+    from app.lib.time import utcnow
+    from app.services import tonconnect_proof_service as proof_service
+    from cryptography.hazmat.primitives import serialization
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import (
+        Ed25519PrivateKey,
+    )
+
+    factory = integration_session_factory
+    monkeypatch.setattr(database_core, "new_session", factory)
+    monkeypatch.setattr(shopfront_session, "new_session", factory)
+    monkeypatch.setattr(shopfront_session, "get_session_factory",
+                        lambda: factory)
+    monkeypatch.setattr(hub_shop_http_boundary, "new_session", factory)
+    monkeypatch.setattr(shopfront_routes, "new_session", factory)
+    monkeypatch.setattr(security_core, "_get_secret_key",
+                        lambda: "synthetic-scope-signing-secret-only")
+    monkeypatch.setattr(proof_service, "_get_secret_key",
+                        lambda: "synthetic-proof-secret-only")
+    origin = "https://shop-fixture.invalid"
+    monkeypatch.setenv("HUB_EFHC_BUY_URL", "")
+    monkeypatch.setenv("FRONTEND_URL", origin + "/efhc/")
+    primary = "0:" + "11" * 32
+    additional = "0:" + "22" * 32
+    foreign = "0:" + "33" * 32
+    async with factory() as db:
+        owners = []
+        identities = []
+        for i, provider in enumerate(("telegram", "telegram", "ton")):
+            gid = (await db.execute(text(
+                "INSERT INTO efhc_core.users DEFAULT VALUES "
+                "RETURNING global_id"
+            ))).scalar_one()
+            identity = UserIdentity(
+                global_id=gid, provider=provider,
+                provider_subject=(str(900000000 + i) if i < 2
+                                  else "0:" + "44" * 32),
+                status="active", is_primary=True, is_verified=True,
+                verified_at=utcnow(),
+            )
+            db.add(identity)
+            await db.flush()
+            owners.append(gid)
+            identities.append(identity.id)
+        for gid, address in ((owners[0], primary), (owners[1], foreign)):
+            await db.execute(text(
+                "INSERT INTO efhc_core.wallet_bindings "
+                "(global_id,wallet_address,is_primary,is_active,"
+                "proof_verified,proof_verified_at) "
+                "VALUES(:gid,:addr,TRUE,TRUE,TRUE,NOW())"
+            ), {"gid": gid, "addr": address})
+        await db.commit()
+
+    private_key = Ed25519PrivateKey.generate()
+    public_key = private_key.public_key().public_bytes(
+        encoding=serialization.Encoding.Raw,
+        format=serialization.PublicFormat.Raw,
+    )
+
+    async def synthetic_key(**_kwargs):
+        return public_key, "test_resolved_key"
+
+    monkeypatch.setattr(proof_service, "_resolve_public_key", synthetic_key)
+    sessions = AuthSessionService(factory)
+    app = FastAPI()
+    app.include_router(shopfront_routes.router, prefix="/api")
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://isolated"
+    ) as client:
+        async def scope(index):
+            gid = global_id_from_database(owners[index])
+            native = await sessions.issue(
+                global_id=gid, identity_id=identities[index],
+                ttl=timedelta(minutes=30),
+            )
+            auth = await sessions.authenticate(native.token)
+            handoff = await hub_routes.create_efhc_handoff(
+                FinancialReadOwner(global_id=owners[index],
+                                   provider_tg_id=None), auth,
+            )
+            grant = parse_qs(urlparse(handoff.redirect_url).fragment)["token"][0]
+            headers = {"X-EFHC-Handoff": grant, "Origin": origin}
+            assert (await client.post(
+                "/api/shopfront/wallet-proof", headers=headers
+            )).status_code == 401
+            exchanged = await client.post(
+                "/api/shopfront/session/exchange", headers=headers
+            )
+            assert exchanged.status_code == 200, exchanged.text
+            return {**headers, "X-EFHC-Handoff": exchanged.json()["token"]}
+
+        headers = await scope(0)
+        same_owner_other_scope = await scope(0)
+        other_owner = await scope(1)
+        no_mapping = await scope(2)
+        proof_path = "/api/shopfront/wallet-proof"
+        bind_path = "/api/shopfront/wallet-bind"
+        assert (await client.post(proof_path, headers={
+            **headers, "Origin": "https://wrong-origin.invalid"
+        })).status_code == 401
+        unavailable = await client.post(proof_path, headers=no_mapping)
+        assert unavailable.status_code == 409, unavailable.text
+        assert unavailable.json()["detail"] == (
+            "SHOP_WALLET_TELEGRAM_MAPPING_REQUIRED"
+        )
+
+        async def signed_payload(address):
+            challenge = await client.post(proof_path, headers=headers)
+            assert challenge.status_code == 200, challenge.text
+            issued = challenge.json()
+            assert issued["domain"] == "shop-fixture.invalid"
+            timestamp = int(utcnow().timestamp())
+            message = proof_service.build_ton_proof_message(
+                address=proof_service.parse_ton_address(address),
+                domain=issued["domain"], timestamp=timestamp,
+                payload=issued["ton_proof_payload"],
+            )
+            return {
+                "address": address, "wallet_app": "mytonwallet",
+                "payload_token": issued["payload_token"],
+                "public_key": public_key.hex(), "network": "-239",
+                "proof": {
+                    "timestamp": timestamp,
+                    "domain": {"lengthBytes": len(issued["domain"]),
+                               "value": issued["domain"]},
+                    "signature": base64.b64encode(
+                        private_key.sign(message)
+                    ).decode("ascii"),
+                    "payload": issued["ton_proof_payload"],
+                    "state_init": "synthetic-not-a-chain-query",
+                },
+            }
+
+        payload = await signed_payload(additional)
+        key = uuid.uuid4().hex
+        for wrong in (same_owner_other_scope, other_owner):
+            assert (await client.post(
+                bind_path, headers={**wrong, "Idempotency-Key": key},
+                json=payload,
+            )).status_code == 400
+        assert (await client.post(
+            bind_path, headers={**headers, "Idempotency-Key": key,
+                                "Origin": "https://wrong-origin.invalid"},
+            json=payload,
+        )).status_code == 401
+        bad = {**payload, "proof": {**payload["proof"],
+                                  "signature": base64.b64encode(
+                                      b"0" * 64).decode()}}
+        assert (await client.post(bind_path, headers={
+            **headers, "Idempotency-Key": key}, json=bad)
+        ).status_code == 400
+        bound = await client.post(bind_path, headers={
+            **headers, "Idempotency-Key": key}, json=payload)
+        assert bound.status_code == 200, bound.text
+        assert bound.json()["wallet_address"] == additional
+        again = await client.post(bind_path, headers={
+            **headers, "Idempotency-Key": key}, json=payload)
+        assert again.status_code == 200, again.text
+        assert again.json() == bound.json()
+        wrong_address = await client.post(bind_path, headers={
+            **headers, "Idempotency-Key": key},
+            json=await signed_payload("0:" + "55" * 32))
+        assert wrong_address.status_code == 409, wrong_address.text
+        replay = await client.post(bind_path, headers={
+            **headers, "Idempotency-Key": uuid.uuid4().hex}, json=payload)
+        assert replay.status_code == 409, replay.text
+
+        conflict = await client.post(bind_path, headers={
+            **headers, "Idempotency-Key": uuid.uuid4().hex},
+            json=await signed_payload(foreign))
+        assert conflict.status_code == 409, conflict.text
+        async with factory() as db:
+            rows = (await db.execute(text(
+                "SELECT global_id,wallet_address,is_primary,is_active,"
+                "proof_verified FROM efhc_core.wallet_bindings "
+                "WHERE global_id IN (:first,:second) "
+                "ORDER BY global_id,wallet_address"
+            ), {"first": owners[0], "second": owners[1]})).all()
+            assert [tuple(row) for row in rows] == [
+                (owners[0], primary, True, True, True),
+                (owners[0], additional, False, True, True),
+                (owners[1], foreign, True, True, True),
+            ]
+
+
+@pytest.mark.asyncio
+async def test_shop_abort_observed_memo_semantics(
+    db_clean, integration_session_factory,
+):
+    """A wrapped chain receipt fences cancellation of its own intent."""
+    from app.services.hub_shop_write_service import (
+        recover_unpaid_shop_intent,
+    )
+
+    async with integration_session_factory() as db:
+        gid = int((await db.execute(text(
+            "INSERT INTO efhc_core.users DEFAULT VALUES "
+            "RETURNING global_id"
+        ))).scalar_one())
+        owner = str(global_id_from_database(gid))
+        for n in range(3):
+            key = f"synthetic-abort-{n}"
+            iid = int((await db.execute(text("""
+                INSERT INTO efhc_core.payment_intents
+                    (global_id,purpose,asset,amount_asset_d8,
+                     efhc_amount_d8,status,idempotency_key,payload,
+                     to_address,created_at,expires_at,updated_at)
+                VALUES (:gid,'shop_external','USDT',3,10,'PENDING',
+                    :key,:placeholder,:to,NOW(),
+                    NOW()+interval '15 min',NOW())
+                RETURNING id
+            """), {"gid": gid, "key": key, "placeholder": key,
+                   "to": "0:"+"11"*32}
+            )).scalar_one())
+            memo = f"EFHC2:shop_external:{iid}:G{owner}:USDT:3000000"
+            await db.execute(text(
+                "UPDATE efhc_core.payment_intents SET payload=:memo "
+                "WHERE id=:iid"
+            ), {"memo": memo, "iid": iid})
+            oid = int((await db.execute(text("""
+                INSERT INTO efhc_core.shop_orders
+                    (global_id,type,status,memo,idempotency_key,extra)
+                VALUES (:gid,'NFT','PENDING',:memo,:key,
+                    jsonb_build_object('intent_id',CAST(:iid AS text)))
+                RETURNING id
+            """), {"gid": gid,"key": key,"iid": str(iid),"memo": memo}
+            )).scalar_one())
+            variants = [
+                "JETTON_TRANSFER|FORWARD_PAYLOAD=" + memo + "1",
+                "unknown receipt",
+            ]
+            if n < 2:
+                wrapper = (
+                    "JETTON_TRANSFER|FORWARD_PAYLOAD=" if n == 0 else
+                    "JETTON_TRANSFER_NOTIFICATION|FORWARD_PAYLOAD="
+                )
+                variants.append(wrapper + memo)
+            for idx, received in enumerate(variants):
+                tx = hashlib.sha256(
+                    f"cancel-memo-{n}-{idx}".encode()
+                ).hexdigest()
+                await db.execute(text("""
+                    INSERT INTO efhc_core.ton_inbox_logs
+                        (tx_hash,from_address,to_address,amount,memo,
+                         status,created_at,updated_at)
+                    VALUES (:tx,:sender,:recipient,0,:memo,
+                        'pending_manual',NOW(),NOW())
+                """), {"tx": tx, "sender": "0:"+"22"*32,
+                       "recipient": "0:"+"11"*32, "memo": received})
+            result = await recover_unpaid_shop_intent(
+                db, global_id=owner, intent_id=iid,
+                wallet_outcome="user_rejected",
+            )
+            assert result is (n == 2)
+            statuses = (await db.execute(text(
+                "SELECT p.status,o.status FROM "
+                "efhc_core.payment_intents p,efhc_core.shop_orders o "
+                "WHERE p.id=:iid AND o.id=:oid"
+            ), {"iid": iid,"oid": oid})).one()
+            assert tuple(statuses) == (
+                ("PENDING","PENDING") if n < 2 else
+                ("CANCELED","CANCELED")
+            )
+        await db.rollback()

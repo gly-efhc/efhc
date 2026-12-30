@@ -272,6 +272,8 @@
   "payment.flow.network_processing": "Malipo yamegunduliwa. Tunasubiri uthibitisho wa mtandao na kukamilisha uchakataji.",
   "payment.flow.order_manual_review": "Malipo yamepokelewa. Oda inasubiri kukamilishwa na inaweza kuhitaji ukaguzi wa msimamizi.",
   "payment.flow.retrying": "Malipo yamepatikana. Uthibitishaji utaendelea kiotomatiki.",
+  "portal.browser_shop.payer_account_mismatch": "Kwanza badilisha hadi pochi iliyochaguliwa katika sehemu ya Pochi.",
+  "portal.browser_shop.wallet_binding_unavailable": "Kuunganisha pochi hakupatikani. Bado unaweza kulipa kando.",
   "portal.browser_shop.active_intent_error": "Subiri malipo ya sasa yakamilike.",
   "portal.browser_shop.additional_wallet": "Ya ziada",
   "portal.browser_shop.awaiting_payment": "Inasubiri malipo",

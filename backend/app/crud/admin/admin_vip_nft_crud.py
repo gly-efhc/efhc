@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from app.crud import shop_crud
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -11,18 +12,28 @@ async def count_nft_orders_by_status(
     *,
     global_id: int | None = None,
 ):
+    sql = """
+        SELECT o.status, COUNT(*) AS cnt
+          FROM efhc_core.shop_orders o
+         WHERE o.type = 'NFT'
+           AND (CAST(:global_id AS BIGINT) IS NULL
+                OR o.global_id = :global_id)
+           AND {eligible}
+         GROUP BY o.status
+    """
     return await db.execute(
-        text(
-            
-                '\n            SELECT status, COUNT(*) AS cnt\n        '
-                '      FROM efhc_core.shop_orders\n             WHERE '
-                "type = 'NFT'\n               AND (CAST(:global_id AS "
-                'BIGINT) IS NULL OR global_id = :global_id)\n          '
-                '   GROUP BY status\n            '
-            
-        ),
+        text(sql.replace(
+            "{eligible}", shop_crud.nft_issuance_order_condition()
+        )),
         {"global_id": global_id},
     )
+
+
+async def has_nft_order_payment_proof(
+    db: AsyncSession, order_id: int
+) -> bool:
+    return await shop_crud.has_nft_order_payment_proof(db, order_id)
+
 
 
 async def lock_nft_order(db: AsyncSession, params: dict[str, Any]):

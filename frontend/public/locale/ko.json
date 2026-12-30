@@ -272,6 +272,8 @@
   "payment.flow.network_processing": "결제가 감지되었습니다. 네트워크 확인과 처리를 기다리고 있습니다.",
   "payment.flow.order_manual_review": "결제를 받았습니다. 주문은 완료 대기 중이며 관리자 검토가 필요할 수 있습니다.",
   "payment.flow.retrying": "결제가 감지되었습니다. 확인 절차가 자동으로 계속됩니다.",
+  "portal.browser_shop.payer_account_mismatch": "먼저 지갑 화면에서 선택한 지갑으로 전환하세요.",
+  "portal.browser_shop.wallet_binding_unavailable": "지갑 연결을 등록할 수 없습니다. 별도로 결제할 수 있습니다.",
   "portal.browser_shop.active_intent_error": "현재 결제가 완료될 때까지 기다려 주세요.",
   "portal.browser_shop.additional_wallet": "추가",
   "portal.browser_shop.awaiting_payment": "결제 대기 중",

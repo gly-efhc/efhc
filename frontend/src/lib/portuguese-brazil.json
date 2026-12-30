@@ -725,5 +725,7 @@
   "history.export_payment_required": "A próxima exportação custa 1 EFHC.",
   "history.export_busy": "Já está a ser preparado um documento. Aguarde.",
   "history.export_insufficient_funds": "EFHC insuficiente para pagar a exportação.",
-  "history.reason.journal_export": "Pagamento de exportação do histórico"
+  "history.reason.journal_export": "Pagamento de exportação do histórico",
+  "portal.browser_shop.payer_account_mismatch": "Primeiro, mude para a carteira selecionada na seção Carteira.",
+  "portal.browser_shop.wallet_binding_unavailable": "Não foi possível vincular a carteira. Você ainda pode pagar separadamente."
 }

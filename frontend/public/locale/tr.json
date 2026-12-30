@@ -272,6 +272,8 @@
   "payment.flow.network_processing": "Ödeme tespit edildi. Ağ onayını bekliyor ve işlemi tamamlıyoruz.",
   "payment.flow.order_manual_review": "Ödeme alındı. Sipariş tamamlanmayı bekliyor ve yönetici kontrolü gerekebilir.",
   "payment.flow.retrying": "Ödeme tespit edildi. Doğrulama otomatik olarak devam edecek.",
+  "portal.browser_shop.payer_account_mismatch": "Önce Cüzdan bölümünde seçilen cüzdana geçin.",
+  "portal.browser_shop.wallet_binding_unavailable": "Cüzdan bağlama kullanılamıyor. Yine de ayrı olarak ödeme yapabilirsiniz.",
   "portal.browser_shop.active_intent_error": "Mevcut ödemenin tamamlanmasını bekleyin.",
   "portal.browser_shop.additional_wallet": "Ek",
   "portal.browser_shop.awaiting_payment": "Ödeme bekleniyor",

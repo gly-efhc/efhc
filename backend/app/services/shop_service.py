@@ -3872,6 +3872,7 @@ async def admin_list_orders(
     include_export_snapshot: bool = False,
     paid_only: bool = False,
     order_id: int | None = None,
+    nft_issuance_view: bool = False,
 ) -> dict[str, Any]:
     """
     Админская витрина заказов с курсорной пагинацией.
@@ -3919,6 +3920,7 @@ async def admin_list_orders(
         after_id=after_id,
         paid_only=paid_only,
         order_id=order_id,
+        nft_issuance_view=nft_issuance_view,
     )
 
     items: list[dict[str, Any]] = []
