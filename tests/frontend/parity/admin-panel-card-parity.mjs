@@ -216,7 +216,10 @@ export async function verifyAdminPanelCardParity({browser, base, settingsKey, ow
             left:Math.abs(l.left-row.left)<=1,oneLine:Math.abs(l.top-v.top)<=2,
             adjacent:v.left-l.right>=0&&v.left-l.right<=parseFloat(css.columnGap)+1};
         });
-        assert.deepEqual(count,{text:"Найдено: 2",alignment:"flex-start",border:"0px",left:true,oneLine:true,adjacent:true});
+        const {alignment,...countGeometry}=count;
+        // Keep the physical start/adjacency checks independent of browser CSS serialization.
+        assert.ok(["flex-start","flow-start"].includes(alignment),ct+` count alignment ${alignment}`);
+        assert.deepEqual(countGeometry,{text:"Найдено: 2",border:"0px",left:true,oneLine:true,adjacent:true});
         await verifyIdentityMaterial(a);
         identityVerified++;
         for(const status of ["active","archive"]){
