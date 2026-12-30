@@ -107,36 +107,86 @@ test("Profile Wallet click cannot pass React event as a non-binding TonConnect m
   assert.doesNotMatch(connect, /mode === "binding"/);
 });
 
-test("failed wallet proof preflight and deposit action preserve existing live SDK session", async () => {
+test("production DepositModal callback cannot replace a live SDK session", () => {
+  const layout = source("../../../frontend/src/components/Layout.tsx");
+  assert.match(layout, /onRequestWallet=\{\(\) => openWalletConnect\("binding", false, false\)\}/);
+});
+
+test("temporary binding uncertainty cannot invite or perform replacement", () => {
+  const layout=source("../../../frontend/src/components/Layout.tsx");
+  const providers=source("../../../frontend/src/features/profile/AccountProviders.tsx");
+  const wallet=source("../../../frontend/src/components/profile/ProfileWalletSection.tsx");
+  const profile=source("../../../frontend/src/features/profile/WebProfilePage.tsx");
+  assert.match(layout,/if \(!bindingTruthKnown\) \{[\s\S]*?setConnectionPhase\("restoring"\)/);
+  assert.match(layout,/if \(mode === undefined && restoreSettled && walletSession\)/);
+  assert.match(providers,/!props\.hasVerifiedWallet && \(props\.walletStatusPending \|\| props\.walletStatusUnavailable\)/);
+  assert.match(profile,/walletStatusPending=\{walletsQ\.isFetching \|\| \(!walletsQ\.data && !walletsQ\.isError\)\}/);
+  assert.match(wallet,/props\.sessionConnected \? t\("portal\.browser_shop\.change_wallet"\)/);
+});
+
+test("all live-wallet replacement entry points require deliberate approval", () => {
+  const layout=source("../../../frontend/src/components/Layout.tsx");
+  const login=layout.slice(layout.indexOf("async function openWalletLogin"),layout.indexOf("useEffect(() => {\n    if (!accountLogin ||"));
+  const admin=layout.slice(layout.indexOf("async function openAdminPayoutWallet"),layout.indexOf("async function connectHeaderPayoutWallet"));
+  const binding=layout.slice(layout.indexOf("async function openWalletConnect"),layout.indexOf("function openHeaderWallet"));
+  assert.ok(login.indexOf("await confirmWalletReplacement(scope)")>=0);
+  assert.ok(login.indexOf("await confirmWalletReplacement(scope)")<login.indexOf("await beginTonAccountLogin"));
+  assert.ok(admin.indexOf("await confirmWalletReplacement(scope)")>=0);
+  assert.ok(admin.indexOf("await confirmWalletReplacement(scope)")<admin.indexOf("await disconnectWallet"));
+  assert.ok(binding.indexOf("await confirmWalletReplacement(scope)")>=0);
+  assert.ok(binding.indexOf("await confirmWalletReplacement(scope)")<binding.indexOf("await disconnectWallet"));
+});
+
+test("failed proof preflight and deposit action preserve live SDK session; replacement requires approval", async () => {
   const layout = source("../../../frontend/src/components/Layout.tsx");
   const begin = layout.indexOf("async function openWalletConnect(");
   const end = layout.indexOf("async function disconnectWalletSession()", begin);
-  const code = layout.slice(begin, end);
+  const helperStart = layout.indexOf("function captureWalletActionScope()");
+  const helperEnd = layout.indexOf("// An explicit account login", helperStart);
+  assert.ok(helperStart >= 0 && helperEnd > helperStart, "scope guard must exist");
+  const code = layout.slice(helperStart,helperEnd)+"\n"+layout.slice(begin,end);
   const calls = [];
   const compiled = compileTestSource(code, { format: "script" });
-  const make = (proof, accountLogin = null, preparing = false, restoring = false) => new Function("scope", `with(scope){${compiled}; return openWalletConnect;}`)({
-    accountLogin, accountLoginPreparation:{current:preparing},restoreSettled:!restoring,providerModalOpened:false,
-    openProfile:()=>calls.push("wallet-profile"),
-    authSession:{status:"authenticated",context:{global_id:"0000003288"}},globalId:"0000003288",
-    getAuthAuthorizationHeader:()=>"Bearer fixture",walletSession:{address:"live"},
-    setWalletHint:()=>{},toast:()=>{},t:key=>key,reconcileTelegramNativeButtons:()=>{},
-    setWalletModalOpened:()=>{},setConnectionPhase:()=>{},setProofState:()=>{},
-    setProofAccepted:()=>{},bindingAttemptRef:{current:""},
-    prepareProof:async()=>{calls.push("prepare");return proof;},
-    disconnectWallet:async()=>{calls.push("disconnect");},
-    connectWallet:async()=>{calls.push("open");},savePendingTonProof:()=>{},
-    browserTonProofStorage:()=>null,window:{location:{hostname:"fixture"}},
-  });
-  await make({value:"proof"}, {challenge:"login"})("binding");
-  await make({value:"proof"}, null, true)("binding");
+  const make = ({proof={value:"proof"}, approved=true, known=true, accountLogin=null, preparing=false, restoring=false, changeOnConfirm=false, changeOnProof=false}={}) => {
+    const currentWalletAction={current:{owner:"0000003288",route:"/web-profile",address:"live",adapter:"tonconnect",restored:!restoring,modalOpened:false}};
+    return new Function("scope", `with(scope){${compiled}; return openWalletConnect;}`)({
+      accountLogin, accountLoginPreparation:{current:preparing},restoreSettled:!restoring,providerModalOpened:false,
+      openProfile:()=>calls.push("wallet-profile"),
+      authSession:{status:"authenticated",context:{global_id:"0000003288"}},globalId:"0000003288",
+      getAuthAuthorizationHeader:()=>"Bearer fixture",getAuthSessionRevision:()=>1,walletSession:{address:"live"},
+      currentWalletAction, qc:{getQueryState:()=>known?{status:"success",fetchStatus:"idle",data:{wallets:[]}}:{status:"pending",fetchStatus:"fetching"}},
+      queryKeys:{profile:{wallets:id=>["wallets",id]}},
+      setWalletHint:()=>{},toast:()=>{},t:key=>key,reconcileTelegramNativeButtons:()=>{},
+      setWalletModalOpened:()=>{},setConnectionPhase:()=>{},setProofState:()=>{},
+      setProofAccepted:()=>{},bindingAttemptRef:{current:""},
+      confirmOperation:async()=>{calls.push("confirm");if(changeOnConfirm)currentWalletAction.current={...currentWalletAction.current,address:"other"};return approved;},
+      prepareProof:async()=>{calls.push("prepare");if(changeOnProof)currentWalletAction.current={...currentWalletAction.current,address:"other"};return proof;},
+      disconnectWallet:async()=>{calls.push("disconnect");},connectWallet:async()=>{calls.push("open");},
+      savePendingTonProof:()=>{},browserTonProofStorage:()=>null,window:{location:{hostname:"fixture"}},
+    });
+  };
+  await make({accountLogin:{challenge:"login"}})("binding");
+  await make({preparing:true})("binding");
   assert.deepEqual(calls,[], "account login must exclude concurrent wallet binding");
-  await make({value:"proof"}, null, false, true)("binding");
-  assert.deepEqual(calls,["wallet-profile"], "restoration does not trigger new proof or disconnect");
+  await make({restoring:true})("binding");
+  assert.deepEqual(calls,["wallet-profile"]);
   calls.length=0;
-  await make(null)("binding");
-  assert.deepEqual(calls,["prepare"]);
-  await make({value:"proof"})("binding",false);
-  assert.deepEqual(calls,["prepare"]);
-  await make({value:"proof"})("binding");
-  assert.deepEqual(calls,["prepare","prepare","disconnect","open"]);
+  await make()("binding",false);
+  assert.deepEqual(calls,[], "deposit cannot request replacement");
+  await make({known:false})("binding");
+  assert.deepEqual(calls,[], "unknown binding cannot request proof");
+  await make({approved:false})("binding");
+  assert.deepEqual(calls,["confirm"]);
+  calls.length=0;
+  await make({changeOnConfirm:true})("binding");
+  assert.deepEqual(calls,["confirm"], "new wallet scope invalidates approval");
+  calls.length=0;
+  await make({proof:null})("binding");
+  assert.deepEqual(calls,["confirm","prepare"]);
+  calls.length=0;
+  await make({changeOnProof:true})("binding");
+  assert.deepEqual(calls,["confirm","prepare"], "wallet changed during proof preflight");
+  calls.length=0;
+  await make()("binding");
+  assert.deepEqual(calls,["confirm","prepare","disconnect","open"]);
 });
