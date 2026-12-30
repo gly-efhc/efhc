@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import { createRequire } from "node:module";
 import { compileTestSource } from "../helpers/test-compiler.mjs";
 import { sourceRuntime } from "../helpers/source-runtime.mjs";
 
@@ -8,7 +9,13 @@ const source = readFileSync(new URL("../../../frontend/src/features/browser-shop
 const runtime = sourceRuntime();
 const { sameTonAddress } = runtime.load("lib/wallet-provider/primaryWalletRouting.ts");
 const { normalizeTonConnectTx } = runtime.load("lib/ton/tonconnect-normalize.ts");
-const { requireGenesisWalletNetwork } = runtime.load("lib/ton/testnet-guard.ts");
+const { requireGenesisWalletNetwork, requireGenesisJsonRpcEndpoint, GENESIS_JSON_RPC_ENDPOINT } = runtime.load("lib/ton/testnet-guard.ts");
+const { USDT_JETTON_MASTER_ADDRESS } = runtime.load("lib/ton/constants.ts");
+const { buildUsdtTransferPlanFromBrowserShopIntent } = runtime.load("lib/ton/browser-shop-intent.ts");
+const { buildJettonTransferTonConnectTx } = runtime.load("lib/ton/jetton-transfer-builder.ts");
+const require = createRequire(process.env.EFHC_FRONTEND_DEPENDENCIES
+  || new URL("../../../frontend/package.json", import.meta.url));
+const { Address, Cell } = require("@ton/core");
 const { WalletUserRejectedError, WalletAdapterUnavailableError } = runtime.load("lib/wallet-provider/types.ts");
 
 // Execute the actual source closures with a fake SDK transport. No real
@@ -22,6 +29,7 @@ const PRIMARY = "0:" + "1".repeat(64);
 const PAYER = "0:" + "2".repeat(64);
 const MERCHANT = "0:" + "3".repeat(64);
 const DELIVERY_OTHER = "0:" + "4".repeat(64);
+const SENDER_JETTON = "0:" + "5".repeat(64);
 const OWNER = "0000000001";
 const TOKEN = "synthetic-shop-scope";
 const selection = { item: {sku:"EFHC_PACKAGE_100",item_type:"EFHC_PACKAGE",status:"live",
@@ -152,12 +160,17 @@ const paymentCode=compileTestSource([
 
 async function payment({preparedMode=false,echo=PAYER,recipientOwner=OWNER,
   replaceOwner=false,replaceWallet=false,replaceDelivery=false,chain="-239",token=TOKEN,
-  vip=false,deliveryWalletAddress=PRIMARY,deliveryEcho=PRIMARY,abortFails=false,explicitRejection=true}={}) {
-  const selected=vip?{item:{sku:"EFHC_VIP_NFT_ANY",item_type:"NFT_VIP",status:"live",methods:{TON:{price:"10.00"}}},method:"TON",vipMode:"any"}:selection;
+  vip=false,deliveryWalletAddress=PRIMARY,deliveryEcho=PRIMARY,abortFails=false,explicitRejection=true,method="TON"}={}) {
+  const selected=vip?{item:{sku:"EFHC_VIP_NFT_ANY",item_type:"NFT_VIP",status:"live",methods:{[method]:{price:"10.00"}}},method,vipMode:"any"}:
+    {...selection,method,item:{...selection.item,methods:{[method]:{price:"10.00"}}}};
   const calls=[], noop=()=>{}, latestPrepaymentPayer={current:{owner:OWNER,token,tab:"shop",
     verifiedCheckoutOwner:Boolean(token),walletAddress:PAYER,walletChain:chain,deliveryWalletAddress}};
   const response={global_id:recipientOwner,intent_id:"1",expires_at:"2099-01-01",payer_wallet:echo,delivery_wallet:vip?deliveryEcho:null,
-    tonconnect_tx:{validUntil:4102444800,network:"-239",messages:[{address:MERCHANT,amount:"10000000000"}]}};
+    tonconnect_tx:{validUntil:4102444800,network:"-239",messages:[{address:MERCHANT,amount:"10000000000"}]},
+    ...(method==="USDT"?{pay_method:"USDT",amount:"10",to_wallet:MERCHANT,
+      tonconnect_transport_kind:"jetton_transfer",jetton_master_address:USDT_JETTON_MASTER_ADDRESS,
+      jetton_decimals:6,forward_payload_text:"EFHC2:shop_external:1:G0000000001:USDT:10000000",
+      fee_message_ton_amount:"50000000",forward_ton_amount:"1"}:{})};
   const record=name=>(...args)=>{calls.push([name,...args]);};
   const bindings={
     checkout:selected,walletChooserOpen:false,payerChoice:null,checkoutReviewExpiresAt:{current:Date.now()+60000},discardUnsignedShopReview:noop,pendingWalletConnection:false,pendingWalletScope:{current:null},deferredWalletAction:{current:null},
@@ -168,7 +181,10 @@ async function payment({preparedMode=false,echo=PAYER,recipientOwner=OWNER,
     nativeShopOwnerReady:true,latestPrepaymentPayer,chosenDeliveryWallet:deliveryWalletAddress?{is_primary:deliveryWalletAddress===PRIMARY}:undefined,SHOP_PREPAYMENT_ENABLED:preparedMode,prepared:true,
     prepaymentPending:false,prepaymentFenced:false,reviewPresentForAnotherSelection:false,sameTonAddress,
     normalizeTonConnectTx,requireGenesisWalletNetwork,WalletUserRejectedError,WalletAdapterUnavailableError,
-    TonConnectNotDispatchedError:class extends Error{},USDT_JETTON_MASTER_ADDRESS:"unused",t:key=>key,
+    TonConnectNotDispatchedError:class extends Error{},USDT_JETTON_MASTER_ADDRESS,t:key=>key,
+    GENESIS_JSON_RPC_ENDPOINT,publicRuntimeValue:()=>undefined,requireGenesisJsonRpcEndpoint,
+    buildUsdtTransferPlanFromBrowserShopIntent,buildJettonTransferTonConnectTx,
+    resolveSenderJettonWallet:async args=>{calls.push(["jetton-lookup",args]);return SENDER_JETTON;},
     prepayment:{run:async (action,chosen)=>{calls.push(["prepayment",action,chosen]);
       return action==="pay"?{state:"issued",payment:response}:{state:"terminal_unpaid"};}},
     createIntent:{mutateAsync:async body=>{calls.push(["intent",body]);
@@ -208,6 +224,31 @@ test("explicit Pay with a connected unlinked payer issues a single intent and on
   assert.equal(wallet[0][1].network,"-239");
   assert.equal(wallet[0][1].messages[0].amount,"10000000000");
   assert.deepEqual(calls.filter(([name])=>name==="abort"),[["abort",TOKEN,"1","user_rejected"]]);
+});
+
+
+test("actual Shop USDT handler binds the same payer to the jetton lookup, encoded request and SDK from",async()=>{
+  const calls=await payment({method:"USDT"});
+  assert.equal(calls.filter(([name])=>name==="intent").length,1);
+  const intent=calls.find(([name])=>name==="intent");
+  assert.equal(intent[1].payer_wallet,PAYER);
+  const lookups=calls.filter(([name])=>name==="jetton-lookup");
+  assert.equal(lookups.length,1);
+  assert.equal(lookups[0][1].ownerAddress,PAYER);
+  assert.equal(Address.parse(lookups[0][1].jettonMasterAddress).toRawString(),
+    Address.parse(USDT_JETTON_MASTER_ADDRESS).toRawString());
+  const requests=calls.filter(([name])=>name==="wallet");
+  assert.equal(requests.length,1);
+  const tx=requests[0][1];
+  assert.equal(tx.from,PAYER);
+  assert.equal(tx.network,"-239");
+  assert.equal(Address.parse(tx.messages[0].address).toRawString(),SENDER_JETTON);
+  const body=Cell.fromBase64(tx.messages[0].payload).beginParse();
+  assert.equal(body.loadUint(32),0x0f8a7ea5);
+  assert.equal(body.loadUintBig(64),0n);
+  assert.equal(body.loadCoins(),10000000n);
+  assert.equal(body.loadAddress().toRawString(),MERCHANT);
+  assert.equal(body.loadAddress().toRawString(),PAYER);
 });
 
 test("durable refusal is recorded before an abort failure, never for an ambiguous SDK error",async()=>{

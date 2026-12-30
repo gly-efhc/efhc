@@ -2,6 +2,8 @@ import { compileTestSource } from "../helpers/test-compiler.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import { createRequire } from "node:module";
+import { sourceRuntime } from "../helpers/source-runtime.mjs";
 
 function loadTs(path, dependencies) {
   const source = readFileSync(new URL(path, import.meta.url), "utf8");
@@ -22,6 +24,7 @@ function loadTs(path, dependencies) {
 const request = Object.freeze({
   validUntil: 1_800_000_000,
   network: "-239",
+  from: "test-owner",
   messages: [{ address: "test-sender-jetton-wallet", amount: "50000000", payload: "test-boc" }],
 });
 const wallet = Object.freeze({ account: { address: "test-owner", chain: "-239" } });
@@ -185,4 +188,71 @@ test("ambiguous response is not declared a failed transfer and cannot offer imme
   assert.match(component,/walletOpened \|\| manualStatusRequested/);
   assert.doesNotMatch(component,/retry-preparation|restore-wallet/);
   assert.doesNotMatch(component,/TONCONNECT_SEND_FAILED/);
+});
+
+
+test("real EFHC payload builders preserve the verified sender and reserved operator", async () => {
+  const require = createRequire(process.env.EFHC_FRONTEND_DEPENDENCIES
+    || new URL("../../../frontend/package.json", import.meta.url));
+  const { Address, Cell } = require("@ton/core");
+  const user = "0:" + "1".repeat(64);
+  const operator = "0:" + "2".repeat(64);
+  const recipient = "0:" + "3".repeat(64);
+  const jetton = "0:" + "4".repeat(64);
+  const lookedUp = [];
+  // Real builders and TON cell encoder, synthetic read-only RPC fixture.
+  const runtime = sourceRuntime({overrides:{
+    "@ton/ton": {
+      TonClient: class {
+        async runMethod(master, method, [owner]) {
+          assert.equal(method, "get_wallet_address");
+          lookedUp.push(owner.cell.beginParse().loadAddress().toRawString());
+          return {stack:{readAddress:()=>Address.parse(jetton)}};
+        }
+      },
+    },
+  }});
+  const { EFHC_JETTON_MASTER_ADDRESS: master } = runtime.load("lib/ton/constants.ts");
+  const { buildEfhcDirectDepositTx } = runtime.load("lib/ton/efhc-deposit-transfer.ts");
+  const { buildEfhcWithdrawTonConnectTx, buildEfhcWithdrawStructuredJettonTx,
+    bindEfhcWithdrawPayoutIntent } = runtime.load("lib/ton/efhc-withdraw-transfer.ts");
+  const endpoint="https://toncenter.com/api/v2/jsonRPC";
+  const direct=await buildEfhcDirectDepositTx({
+    endpoint, senderOwnerAddress:user, receiverOwnerAddress:recipient,
+    jettonMasterAddress:master, amountEfhc:"1", payloadText:"EFHC:GID:0000000001",
+    feeMessageTonAmount:"50000000", forwardTonAmount:"1",
+  });
+  assert.equal(Address.parse(direct.from).toRawString(),user);
+  assert.equal(Address.parse(direct.messages[0].address).toRawString(),jetton);
+  const directBody=Cell.fromBase64(direct.messages[0].payload).beginParse();
+  assert.equal(directBody.loadUint(32),0x0f8a7ea5);
+  assert.equal(directBody.loadUintBig(64),0n);
+  assert.equal(directBody.loadCoins(),100000000n);
+  assert.equal(directBody.loadAddress().toRawString(),recipient);
+  assert.equal(directBody.loadAddress().toRawString(),user);
+
+  const prepared = {senderOwnerAddress:operator, recipientOwnerAddress:recipient,
+    amountEfhc:"10", feeMessageTonAmount:"50000000"};
+  const reservation = {queryId:"77", validUntil:Math.floor(Date.now()/1000)+600,
+    sender:operator, recipient, amountEfhc:"10"};
+  const raw=bindEfhcWithdrawPayoutIntent(
+    await buildEfhcWithdrawTonConnectTx({endpoint,...prepared}), reservation,
+  );
+  assert.equal(raw.from,operator);
+  assert.notEqual(raw.from,recipient);
+  assert.equal(Address.parse(raw.messages[0].address).toRawString(),jetton);
+  const payoutBody=Cell.fromBase64(raw.messages[0].payload).beginParse();
+  assert.equal(payoutBody.loadUint(32),0x0f8a7ea5);
+  assert.equal(payoutBody.loadUintBig(64),77n);
+  assert.equal(payoutBody.loadCoins(),1000000000n);
+  assert.equal(payoutBody.loadAddress().toRawString(),recipient);
+  assert.equal(payoutBody.loadAddress().toRawString(),operator);
+  const structured=bindEfhcWithdrawPayoutIntent(
+    buildEfhcWithdrawStructuredJettonTx(prepared), reservation,
+  );
+  assert.equal(structured.from,operator);
+  assert.equal(Address.parse(structured.items[0].destination).toRawString(),recipient);
+  assert.equal(Address.parse(structured.items[0].responseDestination).toRawString(),operator);
+  assert.equal(structured.items[0].queryId,"77");
+  assert.deepEqual(lookedUp,[user,operator]);
 });
