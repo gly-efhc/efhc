@@ -104,3 +104,15 @@ test("an account login challenge cannot disconnect a replacement wallet arriving
   assert.equal(opened, 0);
   assert.equal(sdk.connector.wallet, replacement);
 });
+
+test("a completed SDK wait cannot expose a false disconnected or stale React wallet snapshot", async () => {
+  const { isTonConnectRestoreSnapshotReady } = runTestCommonJs(compileTestSource(readFileSync(helper, "utf8")), {});
+  assert.equal(isTonConnectRestoreSnapshotReady(false, true, "a", "a"), false);
+  assert.equal(isTonConnectRestoreSnapshotReady(true, true, "a", null), false);
+  assert.equal(isTonConnectRestoreSnapshotReady(true, true, "a", "b"), false);
+  assert.equal(isTonConnectRestoreSnapshotReady(true, true, "a", "a"), true);
+  assert.equal(isTonConnectRestoreSnapshotReady(true, false, null, "a"), false);
+  assert.equal(isTonConnectRestoreSnapshotReady(true, false, null, null), true);
+  const provider = readFileSync(resolve(root, "src/lib/wallet-provider/WalletProvider.tsx"), "utf8");
+  assert.match(provider, /const restoreSettled = isTonConnectRestoreSnapshotReady\(/);
+});

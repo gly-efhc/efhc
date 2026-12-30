@@ -21,7 +21,7 @@ import { OFFICIAL_WALLET_ROOT_ID } from "./officialOverlay";
 import type { Lang } from "../i18n";
 import { isTonConnectUserRejected, tonConnectLanguage, tonConnectTheme } from "../tonconnect";
 import { observeTonConnectLifecycle, publishTonConnectConnectionEnd } from "./tonConnectLifecycle";
-import { canSettleTonConnectRestore } from "./tonConnectRestoreGate";
+import { canSettleTonConnectRestore, isTonConnectRestoreSnapshotReady } from "./tonConnectRestoreGate";
 import { requestTonAccountLoginChallenge, type TonAccountLoginChallenge } from "../ton-auth";
 import {
   createNativeGramWalletAdapter,
@@ -225,7 +225,11 @@ function TonConnectRuntimeBridge(props: {
   const [tonConnectUI, setTonConnectOptions] = useTonConnectUI();
   const tonWallet = useTonWallet();
   const tonAddress = useTonAddress();
-  const [restoreSettled, setRestoreSettled] = useState(false);
+  const [restoreCompleted, setRestoreSettled] = useState(false);
+  const restoreSettled = isTonConnectRestoreSnapshotReady(
+    restoreCompleted, tonConnectUI.connected,
+    tonConnectUI.account?.address, tonWallet?.account?.address,
+  );
   const [modalOpened, setModalOpened] = useState(false);
   const [singleModalOpened, setSingleModalOpened] = useState(false);
 

@@ -16,3 +16,14 @@ export async function canSettleTonConnectRestore(sdk: {
     return sdk.isConnected();
   }
 }
+
+/** Do not publish "settled" during the UI hook's asynchronous wallet update. */
+export function isTonConnectRestoreSnapshotReady(
+  finished: boolean, connected: boolean,
+  officialAddress?: string | null, reactiveAddress?: string | null,
+): boolean {
+  if (!finished) return false;
+  const current = officialAddress || "";
+  const reactive = reactiveAddress || "";
+  return connected ? Boolean(current) && current === reactive : !current && !reactive;
+}
