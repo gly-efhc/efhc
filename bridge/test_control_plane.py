@@ -443,5 +443,142 @@ class BootstrapCheckTest(unittest.TestCase):
                          "BRIDGE_BOOTSTRAP_HOST_ED25519_UNVERIFIED " + self.OTHER + "\n")
 
 
+class BootstrapDiagnoseTest(unittest.TestCase):
+    PIN = BootstrapCheckTest.OTHER
+    OWNER = BootstrapCheckTest.MATCH
+    HOST = "192.0.2.1"
+
+    def fixture(self, fingerprint=None):
+        return ("\n".join((
+            "os_id=ubuntu", "os_version=24.04", "hostname=fixture-vps",
+            "cpu_count=5", "cpu_model=AMD EPYC 7742 64-Core Processor",
+            "ram_bytes=8589934592", "filesystem_total_bytes=200000000000",
+            "filesystem_available_bytes=180000000000", "root_disk_bytes=214748364800",
+            "efhc_dir_present=0", "efhc_current_present=0", "docker_present=0",
+            "host_fingerprint=" + (fingerprint or self.PIN),
+        )) + "\n").encode("ascii")
+
+    def test_diagnose_mode_startup_only(self):
+        output = io.StringIO()
+        env = {"BRIDGE_MODE": "bootstrap-diagnose",
+               "BRIDGE_BOOTSTRAP_PUBLIC_FINGERPRINT": self.OWNER,
+               "BRIDGE_BOOTSTRAP_HOST_FINGERPRINT": self.PIN,
+               "BRIDGE_SSH_HOST": self.HOST}
+        with patch.dict("os.environ", env, clear=True), \
+             patch.object(control.Config, "from_env",
+                          side_effect=AssertionError("diagnostic loaded normal credentials")), \
+             patch.object(control, "bootstrap_diagnose",
+                          return_value=("BRIDGE_BOOTSTRAP_DIAGNOSE_PASS",
+                                        {"os_id": "ubuntu"})) as diagnose, \
+             patch.object(control.HTTPServer, "__init__", return_value=None) as listener, \
+             patch.object(control.HTTPServer, "serve_forever"), \
+             patch.object(control.HTTPServer, "server_close"), \
+             contextlib.redirect_stdout(output):
+            try:
+                control.main()
+            except Invalid:
+                self.fail("bootstrap-diagnose mode not accepted")
+            diagnose.assert_called_once_with(self.OWNER, self.HOST, self.PIN)
+            handler = listener.call_args.args[1]
+            self.assertEqual(http(handler, b"GET /health HTTP/1.0\r\n\r\n"),
+                             (200, {"status": "ok"}))
+            self.assertEqual(http(handler, b"POST /operations HTTP/1.0\r\n\r\n")[0], 404)
+            self.assertEqual(http(handler, b"GET /operations HTTP/1.0\r\n\r\n")[0], 404)
+            diagnose.assert_called_once()
+        self.assertEqual(output.getvalue(),
+                         'BRIDGE_BOOTSTRAP_DIAGNOSE_PASS {"os_id":"ubuntu"}\n')
+
+    def test_pinned_diagnose_and_strict_ssh(self):
+        identity = MagicMock()
+        identity.return_value.__enter__.return_value = "/tmp/fixture-identity"
+        known = MagicMock()
+        target = known.return_value.__enter__.return_value
+        target.name = "/tmp/fixture-known-hosts"
+        target.fileno.return_value = 19
+        with patch.object(control, "verified_bootstrap_identity", identity), \
+             patch.object(control, "scan_host_key", return_value=(
+                 self.PIN, b"ssh-ed25519 fixture\n")) as scan, \
+             patch("bridge.control_plane.tempfile.NamedTemporaryFile", known), \
+             patch("bridge.control_plane.os.fchmod") as chmod, \
+             patch.object(control, "bootstrap_ssh_read", return_value=self.fixture()) as ssh:
+            marker, data = control.bootstrap_diagnose(self.OWNER, self.HOST, self.PIN)
+            self.assertEqual(marker, "BRIDGE_BOOTSTRAP_DIAGNOSE_PASS")
+            self.assertEqual(data["cpu_count"], 5)
+            self.assertEqual(data["root_disk_bytes"], 214748364800)
+            self.assertEqual(data["host_fingerprint"], self.PIN)
+            self.assertFalse(data["docker_present"])
+            identity.assert_called_once_with(self.OWNER)
+            scan.assert_called_once_with(self.HOST)
+            chmod.assert_called_once_with(19, 0o600)
+            target.write.assert_called_once_with(b"192.0.2.1 ssh-ed25519 fixture\n")
+            known.return_value.__exit__.assert_called_once()
+            identity.return_value.__exit__.assert_called_once()
+            argv = ssh.call_args.args[0]
+            self.assertEqual(argv[-2], "root@" + self.HOST)
+            self.assertEqual(argv[-1], control.BOOTSTRAP_READ_COMMAND)
+            for option in ("StrictHostKeyChecking=yes", "HostKeyAlgorithms=ssh-ed25519",
+                           "UserKnownHostsFile=/tmp/fixture-known-hosts",
+                           "GlobalKnownHostsFile=/dev/null", "BatchMode=yes",
+                           "PasswordAuthentication=no", "KbdInteractiveAuthentication=no",
+                           "IdentityAgent=none", "ForwardAgent=no", "ClearAllForwardings=yes",
+                           "ConnectionAttempts=1", "RequestTTY=no"):
+                self.assertIn(option, argv)
+            self.assertIn("/tmp/fixture-identity", argv)
+
+    def test_diagnose_mismatch_and_bad_output_fail_closed(self):
+        identity = MagicMock()
+        identity.return_value.__enter__.return_value = "/tmp/fixture-identity"
+        with patch.object(control, "verified_bootstrap_identity", identity), \
+             patch.object(control, "scan_host_key", return_value=(
+                 self.OWNER, b"ssh-ed25519 fixture\n")), \
+             patch.object(control, "bootstrap_ssh_read") as ssh:
+            self.assertEqual(control.bootstrap_diagnose(self.OWNER, self.HOST, self.PIN),
+                             ("BRIDGE_BOOTSTRAP_DIAGNOSE_FAILED HOST_PIN_MISMATCH", None))
+            ssh.assert_not_called()
+        for raw in (self.fixture() + b"secret=unexpected\n",
+                    self.fixture().replace(b"cpu_count=5", b"cpu_count=bad"),
+                    self.fixture().replace(b"hostname=fixture-vps", b"hostname=\x1b[1m")):
+            with self.subTest(raw=raw):
+                with self.assertRaises(Invalid):
+                    control.validate_bootstrap_reply(raw)
+        with patch.object(control, "verified_bootstrap_identity") as identity, \
+             patch.object(control, "scan_host_key") as scan:
+            with self.assertRaises(Invalid):
+                control.bootstrap_diagnose(self.OWNER, self.HOST, "unverified")
+            identity.assert_not_called()
+            scan.assert_not_called()
+
+    def test_bootstrap_ssh_output_limit_and_no_input(self):
+        process = MagicMock()
+        process.wait.return_value = 0
+        process.poll.return_value = None
+        process.stdout.fileno.return_value = 7
+        with patch("bridge.control_plane.subprocess.Popen", return_value=process) as spawn, \
+             patch("bridge.control_plane.selectors.DefaultSelector") as selector, \
+             patch("bridge.control_plane.os.read", side_effect=[
+                   b"x" * (control.MAX_REPLY + 1)]) as read:
+            selector.return_value.__enter__.return_value.select.return_value = [True]
+            with self.assertRaises(control.BootstrapSSHError):
+                control.bootstrap_ssh_read(["/usr/bin/ssh", "synthetic"])
+            read.assert_called_once()
+            process.kill.assert_called_once()
+            self.assertEqual(spawn.call_args.kwargs["stdin"], subprocess.DEVNULL)
+            self.assertEqual(spawn.call_args.kwargs["stderr"], subprocess.DEVNULL)
+            self.assertNotIn("shell", spawn.call_args.kwargs)
+        for code, reason in ((255, "SSH_AUTH_OR_TRANSPORT_FAILED"),
+                             (1, "SSH_REMOTE_DIAGNOSTIC_FAILED")):
+            process = MagicMock()
+            process.wait.return_value = code
+            process.poll.return_value = code
+            process.stdout.fileno.return_value = 7
+            with self.subTest(code=code), \
+                 patch("bridge.control_plane.subprocess.Popen", return_value=process), \
+                 patch("bridge.control_plane.selectors.DefaultSelector") as selector, \
+                 patch("bridge.control_plane.os.read", return_value=b""):
+                selector.return_value.__enter__.return_value.select.return_value = [True]
+                with self.assertRaisesRegex(control.BootstrapSSHError, reason):
+                    control.bootstrap_ssh_read(["/usr/bin/ssh", "synthetic"])
+
+
 if __name__ == "__main__":
     unittest.main()

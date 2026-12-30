@@ -7,15 +7,17 @@ import json
 import os
 import re
 import selectors
+import shlex
 import socket
 import stat
 import subprocess
 import tempfile
 import time
+from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any, Callable, Iterator
 
 MAX_BODY = 2048
 MAX_REPLY = 4096
@@ -386,13 +388,11 @@ def public_fingerprint(public: bytes) -> str | None:
     return fields[1]
 
 
-def bootstrap_key_check(expected: str) -> str:
-    if not match(FINGERPRINT, expected):
-        raise Invalid("configuration invalid")
+class BootstrapKeyError(RuntimeError):
+    """Safe code only; never include key bytes or command output."""
 
-    def unavailable(reason: str) -> str:
-        return "BRIDGE_BOOTSTRAP_KEY_UNAVAILABLE " + reason
 
+def read_bootstrap_private() -> bytes:
     # Read only the two documented locations of this specific native secret.
     # Fall back only on absence, never on an unreadable or invalid primary.
     for path in (BOOTSTRAP_SECRET, BOOTSTRAP_NATIVE_SECRET):
@@ -401,39 +401,39 @@ def bootstrap_key_check(expected: str) -> str:
         except FileNotFoundError:
             continue
         except IsADirectoryError:
-            return unavailable("NOT_REGULAR")
+            raise BootstrapKeyError("NOT_REGULAR")
         except OSError:
-            return unavailable("FILE_READ_FAILED")
+            raise BootstrapKeyError("FILE_READ_FAILED")
         try:
             with source:
                 if not stat.S_ISREG(os.fstat(source.fileno()).st_mode):
-                    return unavailable("NOT_REGULAR")
+                    raise BootstrapKeyError("NOT_REGULAR")
                 raw = source.read(MAX_BOOTSTRAP_KEY + 1)
         except OSError:
-            return unavailable("FILE_READ_FAILED")
+            raise BootstrapKeyError("FILE_READ_FAILED")
         break
     else:
-        return unavailable("FILE_MISSING")
+        raise BootstrapKeyError("FILE_MISSING")
 
     if not raw:
-        return unavailable("EMPTY")
+        raise BootstrapKeyError("EMPTY")
     if len(raw) > MAX_BOOTSTRAP_KEY:
-        return unavailable("TOO_LARGE")
+        raise BootstrapKeyError("TOO_LARGE")
     # Normalize only the private temporary copy, not the mounted secret.
     raw = raw.replace(b"\r\n", b"\n")
     if b"\r" in raw:
-        return unavailable("FORMAT_UNKNOWN")
+        raise BootstrapKeyError("FORMAT_UNKNOWN")
     raw = raw if raw.endswith(b"\n") else raw + b"\n"
     first = raw.partition(b"\n")[0]
     if (first.startswith((b"ssh-rsa ", b"ssh-ed25519 ", b"ssh-dss ",
                           b"ecdsa-sha2-", b"sk-")) or
             first in {b"-----BEGIN PUBLIC KEY-----", b"-----BEGIN RSA PUBLIC KEY-----",
                       b"---- BEGIN SSH2 PUBLIC KEY ----"}):
-        return unavailable("FORMAT_PUBLIC")
+        raise BootstrapKeyError("FORMAT_PUBLIC")
     if first == b"-----BEGIN ENCRYPTED PRIVATE KEY-----":
-        return unavailable("INTERRUPTED_OR_ENCRYPTED")
+        raise BootstrapKeyError("INTERRUPTED_OR_ENCRYPTED")
     if first.startswith(b"PuTTY-User-Key-File-"):
-        return unavailable("FORMAT_UNSUPPORTED")
+        raise BootstrapKeyError("FORMAT_UNSUPPORTED")
     private_armor = {
         b"-----BEGIN OPENSSH PRIVATE KEY-----": b"-----END OPENSSH PRIVATE KEY-----",
         b"-----BEGIN RSA PRIVATE KEY-----": b"-----END RSA PRIVATE KEY-----",
@@ -443,41 +443,64 @@ def bootstrap_key_check(expected: str) -> str:
     }
     footer = private_armor.get(first)
     if footer is None:
-        return unavailable("FORMAT_UNKNOWN")
+        raise BootstrapKeyError("FORMAT_UNKNOWN")
     lines = raw.rstrip(b"\n").split(b"\n")
     if len(lines) < 3 or lines[-1] != footer:
-        return unavailable("FORMAT_INCOMPLETE")
+        raise BootstrapKeyError("FORMAT_INCOMPLETE")
 
-    try:
-        with tempfile.NamedTemporaryFile(prefix="efhc-bootstrap-", mode="w+b") as target:
-            # NamedTemporaryFile is exclusive; enforce owner-only permissions explicitly.
+    return raw
+
+
+@contextmanager
+def verified_bootstrap_identity(expected: str) -> Iterator[str]:
+    if not match(FINGERPRINT, expected):
+        raise Invalid("configuration invalid")
+    raw = read_bootstrap_private()
+    with ExitStack() as stack:
+        try:
+            target = stack.enter_context(
+                tempfile.NamedTemporaryFile(prefix="efhc-bootstrap-", mode="w+b"))
             os.fchmod(target.fileno(), 0o600)
             target.write(raw)
             target.flush()
-            try:
-                result = subprocess.run(["/usr/bin/ssh-keygen", "-y", "-P", "",
-                                         "-f", target.name], stdin=subprocess.DEVNULL,
-                                        stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
-                                        timeout=5, check=True, env=KEY_COMMAND_ENV)
-            except subprocess.TimeoutExpired:
-                return unavailable("INTERRUPTED_OR_ENCRYPTED")
-            except FileNotFoundError:
-                return unavailable("KEYGEN_TOOL_MISSING")
-            except (OSError, ValueError, subprocess.SubprocessError):
-                return unavailable("KEYGEN_FAILED")
-            try:
-                observed = public_fingerprint(result.stdout)
-            except (OSError, ValueError, subprocess.SubprocessError):
-                return unavailable("FINGERPRINT_FAILED")
-    except OSError:
-        return unavailable("TEMP_COPY_FAILED")
-    if observed is None:
-        return unavailable("FINGERPRINT_FAILED")
-    if hmac.compare_digest(observed, expected):
-        return "BRIDGE_BOOTSTRAP_KEY_MATCH"
-    return "BRIDGE_BOOTSTRAP_KEY_MISMATCH"
+        except OSError as exc:
+            raise BootstrapKeyError("TEMP_COPY_FAILED") from exc
+        try:
+            result = subprocess.run(["/usr/bin/ssh-keygen", "-y", "-P", "",
+                                     "-f", target.name], stdin=subprocess.DEVNULL,
+                                    stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                                    timeout=5, check=True, env=KEY_COMMAND_ENV)
+        except subprocess.TimeoutExpired as exc:
+            raise BootstrapKeyError("INTERRUPTED_OR_ENCRYPTED") from exc
+        except FileNotFoundError as exc:
+            raise BootstrapKeyError("KEYGEN_TOOL_MISSING") from exc
+        except (OSError, ValueError, subprocess.SubprocessError) as exc:
+            raise BootstrapKeyError("KEYGEN_FAILED") from exc
+        try:
+            observed = public_fingerprint(result.stdout)
+        except (OSError, ValueError, subprocess.SubprocessError) as exc:
+            raise BootstrapKeyError("FINGERPRINT_FAILED") from exc
+        if observed is None:
+            raise BootstrapKeyError("FINGERPRINT_FAILED")
+        if not hmac.compare_digest(observed, expected):
+            raise BootstrapKeyError("MISMATCH")
+        yield target.name
 
-def observed_host_fingerprint(host: str) -> str | None:
+
+def bootstrap_key_check(expected: str) -> str:
+    try:
+        with verified_bootstrap_identity(expected):
+            return "BRIDGE_BOOTSTRAP_KEY_MATCH"
+    except BootstrapKeyError as exc:
+        if str(exc) == "MISMATCH":
+            return "BRIDGE_BOOTSTRAP_KEY_MISMATCH"
+        return "BRIDGE_BOOTSTRAP_KEY_UNAVAILABLE " + str(exc)
+    except OSError:
+        return "BRIDGE_BOOTSTRAP_KEY_UNAVAILABLE TEMP_COPY_FAILED"
+
+
+
+def scan_host_key(host: str) -> tuple[str, bytes] | None:
     # Candidate only; this transport does not authenticate the server.
     if "%" in host:
         raise Invalid("configuration invalid")
@@ -499,9 +522,213 @@ def observed_host_fingerprint(host: str) -> str | None:
         if (len(fields) != 3 or fields[0] not in {address, f"[{address}]:22"}
                 or fields[1] != "ssh-ed25519"):
             return None
-        return public_fingerprint((" ".join(fields[1:]) + "\n").encode("ascii"))
+        public = (" ".join(fields[1:]) + "\n").encode("ascii")
+        fingerprint = public_fingerprint(public)
+        return (fingerprint, public) if fingerprint is not None else None
     except (OSError, ValueError, subprocess.SubprocessError):
         return None
+
+
+def observed_host_fingerprint(host: str) -> str | None:
+    candidate = scan_host_key(host)
+    return candidate[0] if candidate is not None else None
+
+
+# This fixed command is an inventory only. No service invocation or file mutation.
+BOOTSTRAP_READ_COMMAND = "/bin/sh -c " + shlex.quote(r"""
+set -eu
+set -f
+PATH=/usr/sbin:/usr/bin:/sbin:/bin
+LC_ALL=C
+export PATH LC_ALL
+os_id=$(awk -F= '$1=="ID" {gsub(/"/,"",$2); print $2; exit}' /etc/os-release)
+os_version=$(awk -F= '$1=="VERSION_ID" {gsub(/"/,"",$2); print $2; exit}' /etc/os-release)
+cpu_count=$(getconf _NPROCESSORS_ONLN)
+cpu_model=$(awk -F: '$1 ~ /^model name[[:space:]]*$/ {sub(/^[[:space:]]*/,"",$2); print $2; exit}' /proc/cpuinfo)
+ram_bytes=$(awk '$1=="MemTotal:" && $3=="kB" {printf "%.0f\n",$2*1024; exit}' /proc/meminfo)
+set -- $(df -B1 --output=size,avail / | awk 'NR==2 {print $1,$2}')
+[ "$#" -eq 2 ]
+filesystem_total_bytes=$1
+filesystem_available_bytes=$2
+root_source=$(findmnt -n -o SOURCE --target /)
+root_disk_bytes=$(lsblk -bsrn -o TYPE,SIZE -- "$root_source" 2>/dev/null |
+    awk '$1=="disk" {n++; size=$2} END {if(n==1) print size; else print "UNKNOWN"}')
+efhc_dir_present=0
+efhc_current_present=0
+docker_present=0
+if [ -e /opt/efhc ] || [ -L /opt/efhc ]; then efhc_dir_present=1; fi
+if [ -e /opt/efhc/current ] || [ -L /opt/efhc/current ]; then efhc_current_present=1; fi
+if command -v docker >/dev/null 2>&1; then docker_present=1; fi
+host_fingerprint=$(ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub -E sha256 |
+    awk 'NR==1 {print $2}')
+printf '%s\n' "os_id=$os_id" "os_version=$os_version" "hostname=$(hostname)" \
+    "cpu_count=$cpu_count" "cpu_model=$cpu_model" "ram_bytes=$ram_bytes" \
+    "filesystem_total_bytes=$filesystem_total_bytes" \
+    "filesystem_available_bytes=$filesystem_available_bytes" \
+    "root_disk_bytes=$root_disk_bytes" "efhc_dir_present=$efhc_dir_present" \
+    "efhc_current_present=$efhc_current_present" "docker_present=$docker_present" \
+    "host_fingerprint=$host_fingerprint"
+""")
+
+
+class BootstrapSSHError(RuntimeError):
+    """Safe fixed failure code for the one-shot diagnostic."""
+
+
+def bootstrap_ssh_argv(host: str, identity: str, known_hosts: str) -> list[str]:
+    return ["/usr/bin/ssh", "-F", "/dev/null", "-T",
+            "-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=yes",
+            "-o", "HostKeyAlgorithms=ssh-ed25519",
+            "-o", "UserKnownHostsFile=" + known_hosts,
+            "-o", "GlobalKnownHostsFile=/dev/null",
+            "-o", "UpdateHostKeys=no", "-o", "VerifyHostKeyDNS=no",
+            "-o", "IdentitiesOnly=yes", "-o", "IdentityAgent=none",
+            "-o", "PasswordAuthentication=no", "-o", "KbdInteractiveAuthentication=no",
+            "-o", "PreferredAuthentications=publickey",
+            "-o", "ClearAllForwardings=yes", "-o", "ForwardAgent=no",
+            "-o", "ControlMaster=no", "-o", "ProxyCommand=none",
+            "-o", "ProxyJump=none", "-o", "PermitLocalCommand=no",
+            "-o", "RequestTTY=no", "-o", "ConnectionAttempts=1",
+            "-o", "ConnectTimeout=5",
+            "-i", identity, "-p", "22", "--", "root@" + host,
+            BOOTSTRAP_READ_COMMAND]
+
+
+def bootstrap_ssh_read(argv: list[str]) -> bytes:
+    proc = None
+    try:
+        proc = subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                                stderr=subprocess.DEVNULL, close_fds=True,
+                                env=KEY_COMMAND_ENV)
+        assert proc.stdout is not None
+        deadline = time.monotonic() + 15.0
+        chunks = bytearray()
+        with selectors.DefaultSelector() as selector:
+            selector.register(proc.stdout, selectors.EVENT_READ)
+            while True:
+                remaining = deadline - time.monotonic()
+                if remaining <= 0 or not selector.select(remaining):
+                    raise BootstrapSSHError("SSH_TIMEOUT")
+                chunk = os.read(proc.stdout.fileno(), MAX_REPLY + 1 - len(chunks))
+                if not chunk:
+                    break
+                chunks.extend(chunk)
+                if len(chunks) > MAX_REPLY:
+                    raise BootstrapSSHError("SSH_OUTPUT_LIMIT")
+        code = proc.wait(timeout=max(0.001, deadline - time.monotonic()))
+        if code == 255 or code < 0:
+            raise BootstrapSSHError("SSH_AUTH_OR_TRANSPORT_FAILED")
+        if code != 0:
+            raise BootstrapSSHError("SSH_REMOTE_DIAGNOSTIC_FAILED")
+        return bytes(chunks)
+    except subprocess.TimeoutExpired as exc:
+        raise BootstrapSSHError("SSH_TIMEOUT") from exc
+    except FileNotFoundError as exc:
+        raise BootstrapSSHError("SSH_TOOL_MISSING") from exc
+    except (OSError, subprocess.SubprocessError) as exc:
+        raise BootstrapSSHError("SSH_TRANSPORT_FAILED") from exc
+    finally:
+        if proc is not None:
+            if proc.poll() is None:
+                proc.kill()
+                proc.wait()
+            if proc.stdout is not None:
+                proc.stdout.close()
+
+
+def validate_bootstrap_reply(raw: bytes) -> dict[str, Any]:
+    fields = {"os_id", "os_version", "hostname", "cpu_count", "cpu_model",
+              "ram_bytes", "filesystem_total_bytes", "filesystem_available_bytes",
+              "root_disk_bytes", "efhc_dir_present", "efhc_current_present",
+              "docker_present", "host_fingerprint"}
+    if not 0 < len(raw) <= MAX_REPLY:
+        raise Invalid("invalid diagnostics")
+    try:
+        lines = raw.decode("ascii").splitlines()
+    except UnicodeError as exc:
+        raise Invalid("invalid diagnostics") from exc
+    values: dict[str, str] = {}
+    for line in lines:
+        name, separator, value = line.partition("=")
+        if not separator or name not in fields or name in values:
+            raise Invalid("invalid diagnostics")
+        values[name] = value
+    if set(values) != fields:
+        raise Invalid("invalid diagnostics")
+    patterns = {
+        "os_id": r"[a-z0-9][a-z0-9_-]{0,63}",
+        "os_version": r"[0-9][0-9.]{0,31}",
+        "hostname": r"[A-Za-z0-9][A-Za-z0-9.-]{0,252}",
+        "cpu_model": r"[A-Za-z0-9][A-Za-z0-9 ._()+@/-]{0,159}",
+    }
+    for name, pattern in patterns.items():
+        if not re.fullmatch(pattern, values[name], re.ASCII):
+            raise Invalid("invalid diagnostics")
+    if not match(FINGERPRINT, values["host_fingerprint"]):
+        raise Invalid("invalid diagnostics")
+    data: dict[str, Any] = dict(values)
+    for name in ("cpu_count", "ram_bytes", "filesystem_total_bytes",
+                 "filesystem_available_bytes", "root_disk_bytes"):
+        if name == "root_disk_bytes" and values[name] == "UNKNOWN":
+            data[name] = None
+            continue
+        if not re.fullmatch(r"[0-9]{1,19}", values[name], re.ASCII):
+            raise Invalid("invalid diagnostics")
+        number = int(values[name])
+        minimum = 0 if name == "filesystem_available_bytes" else 1
+        maximum = 4096 if name == "cpu_count" else 2**63 - 1
+        if not minimum <= number <= maximum:
+            raise Invalid("invalid diagnostics")
+        data[name] = number
+    if data["filesystem_available_bytes"] > data["filesystem_total_bytes"]:
+        raise Invalid("invalid diagnostics")
+    for name in ("efhc_dir_present", "efhc_current_present", "docker_present"):
+        if values[name] not in {"0", "1"}:
+            raise Invalid("invalid diagnostics")
+        data[name] = values[name] == "1"
+    if data["efhc_current_present"] and not data["efhc_dir_present"]:
+        raise Invalid("invalid diagnostics")
+    return data
+
+
+def bootstrap_diagnose(expected: str, host: str,
+                       host_pin: str) -> tuple[str, dict[str, Any] | None]:
+    if not match(FINGERPRINT, expected) or not match(FINGERPRINT, host_pin) or "%" in host:
+        raise Invalid("configuration invalid")
+    try:
+        address = str(ipaddress.ip_address(host))
+    except ValueError as exc:
+        raise Invalid("configuration invalid") from exc
+
+    def failure(code: str) -> tuple[str, None]:
+        return "BRIDGE_BOOTSTRAP_DIAGNOSE_FAILED " + code, None
+
+    try:
+        with verified_bootstrap_identity(expected) as identity:
+            candidate = scan_host_key(address)
+            if candidate is None:
+                return failure("HOST_SCAN_UNAVAILABLE")
+            observed, public = candidate
+            if not hmac.compare_digest(observed, host_pin):
+                return failure("HOST_PIN_MISMATCH")
+            with tempfile.NamedTemporaryFile(prefix="efhc-known-hosts-", mode="w+b") as known:
+                os.fchmod(known.fileno(), 0o600)
+                known.write(address.encode("ascii") + b" " + public)
+                known.flush()
+                reply = bootstrap_ssh_read(bootstrap_ssh_argv(address, identity, known.name))
+            try:
+                data = validate_bootstrap_reply(reply)
+            except Invalid:
+                return failure("DIAG_RESPONSE_INVALID")
+            if not hmac.compare_digest(data["host_fingerprint"], host_pin):
+                return failure("HOST_READBACK_MISMATCH")
+            return "BRIDGE_BOOTSTRAP_DIAGNOSE_PASS", data
+    except BootstrapKeyError as exc:
+        return failure("KEY_" + str(exc))
+    except BootstrapSSHError as exc:
+        return failure(str(exc))
+    except OSError:
+        return failure("TEMP_FILE_FAILED")
 
 
 class PreflightHandler(BaseHTTPRequestHandler):
@@ -565,6 +792,14 @@ def main() -> None:
             observed = observed_host_fingerprint(os.environ.get("BRIDGE_SSH_HOST", ""))
             print("BRIDGE_BOOTSTRAP_HOST_ED25519_UNVERIFIED " + observed if observed else
                   "BRIDGE_BOOTSTRAP_HOST_ED25519_UNAVAILABLE", flush=True)
+        handler = PreflightHandler
+    elif mode == "bootstrap-diagnose":
+        marker, inventory = bootstrap_diagnose(
+            os.environ.get("BRIDGE_BOOTSTRAP_PUBLIC_FINGERPRINT", ""),
+            os.environ.get("BRIDGE_SSH_HOST", ""),
+            os.environ.get("BRIDGE_BOOTSTRAP_HOST_FINGERPRINT", ""))
+        print(marker + (" " + encode(inventory).decode("ascii") if inventory is not None else ""),
+              flush=True)
         handler = PreflightHandler
     else:
         raise Invalid("configuration invalid")
