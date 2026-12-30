@@ -242,7 +242,20 @@ def run_case(browser, label, width, height, mobile=False):
   if payment_case or picker_case or reload_review_case:
    linked=page.locator('[data-shop-account-linked-wallets]')
    expect(linked).to_be_visible(timeout=15000)
-   assert raw_address(re.search(r'(?:[UE]Q[A-Za-z0-9_-]{46}|-?\d+:[0-9a-fA-F]{64})',linked.inner_text()).group(0))==beneficiary_wallet
+   copy=linked.locator('[data-wallet-address-copy-control]').first
+   expect(copy).to_be_visible()
+   code=linked.locator('code').first
+   full=code.get_attribute('title')
+   assert raw_address(full)==beneficiary_wallet
+   assert code.inner_text()==full[:6]+'…'+full[-6:]
+   # Intercept only the native clipboard sink, never wallet/payment RPCs.
+   page.evaluate("""() => {
+    Object.defineProperty(navigator, 'clipboard', {configurable:true,
+      value:{writeText:async value => { window.__efhcCopiedWallet = value; }}})
+   }""")
+   copy.click()
+   assert raw_address(page.evaluate("() => window.__efhcCopiedWallet"))==beneficiary_wallet
+   assert not issued and not aborted
 
   if not case_bootstrap['wallet_linked']:
    unlinked_package=page.locator('[data-browser-shop-package-slot="10"]')
@@ -305,8 +318,8 @@ def run_case(browser, label, width, height, mobile=False):
      return s.opacity==='1' && s.backgroundColor.startsWith('rgb(');
     };
     let previous=0;
-    const rows=[...list.querySelectorAll('button')].map(e=>{
-     const r=e.getBoundingClientRect(), a=e.querySelector('small');
+    const rows=[...list.querySelectorAll('[data-wallet-identity]')].map(e=>{
+     const r=e.getBoundingClientRect(), a=e.querySelector('code');
      const range=document.createRange();
      range.selectNodeContents(a);
      const addressFits=[...range.getClientRects()].every(x=>
@@ -315,7 +328,7 @@ def run_case(browser, label, width, height, mobile=False):
      const vertical=y>=previous; previous=r.bottom;
      return {opaque:opaque(e),vertical,addressFits,
        full:Math.abs(r.width-bounds.width)<1,
-       address:a.textContent,
+       address:a.getAttribute('title'),short:a.textContent,
        fits:e.scrollWidth<=e.clientWidth+1};
     });
     const rect=node.getBoundingClientRect();
@@ -336,17 +349,19 @@ def run_case(browser, label, width, height, mobile=False):
     )),measured
     address=row['address']
     assert re.fullmatch(r'UQ[A-Za-z0-9_-]{46}',address),address
+    assert row['short']==address[:6]+'…'+address[-6:],row
     decoded=base64.urlsafe_b64decode(address)
     assert decoded[2:34].hex()==(
       '4'*64 if index==0 else '3'*64
     ),address
    assert 'Полный адрес скрыт' not in dialog.inner_text()
    close=dialog.locator('.efhc-shop-modal-close')
-   rows.last.focus()
+   last_copy=dialog.locator('[data-wallet-address-copy-control]').last
+   last_copy.focus()
    page.keyboard.press('Tab')
    expect(close).to_be_focused()
    page.keyboard.press('Shift+Tab')
-   expect(rows.last).to_be_focused()
+   expect(last_copy).to_be_focused()
    page.keyboard.press('Escape')
    expect(dialog).to_have_count(0)
    expect(trigger).to_be_focused()
@@ -358,9 +373,9 @@ def run_case(browser, label, width, height, mobile=False):
    page.keyboard.press('Enter')
    expect(dialog).to_have_count(0)
    expect(checkout).to_be_visible()
-   displayed=re.search(r'(?:[UE]Q[A-Za-z0-9_-]{46}|-?\d+:[0-9a-fA-F]{64})',trigger.inner_text())
-   assert displayed is not None,trigger.inner_text()
-   assert raw_address(displayed.group(0))==('0:'+('3'*64) if len(fixture_wallets)>1 else beneficiary_wallet)
+   displayed=trigger.get_attribute('title')
+   assert displayed and trigger.inner_text()==displayed[:6]+'…'+displayed[-6:]
+   assert raw_address(displayed)==('0:'+('3'*64) if len(fixture_wallets)>1 else beneficiary_wallet)
    report['nft_delivery_wallet_picker']=measured
    report['keyboard_and_checkout_delivery_selection']='PASS'
   if native_owner_change:
@@ -398,9 +413,9 @@ def run_case(browser, label, width, height, mobile=False):
    delivery=checkout.locator('[data-shop-nft-delivery-wallet="true"]')
    expect(delivery).to_be_visible()
    def displayed_address(row):
-    value=re.search(r'(?:[UE]Q[A-Za-z0-9_-]{46}|-?\d+:[0-9a-fA-F]{64})',row.inner_text())
+    value=row.locator('[data-shop-nft-delivery-choice]').get_attribute('title')
     assert value is not None,row.inner_text()
-    return raw_address(value.group(0))
+    return raw_address(value)
    assert displayed_address(delivery)==beneficiary_wallet
    pay=checkout.get_by_role('button').last
    expect(pay).to_be_enabled(timeout=15000)

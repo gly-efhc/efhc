@@ -49,7 +49,7 @@ html[data-shop-theme="dark"] {
   .efhc-shop-profile-grid article,
   .efhc-shop-profile-wallets article,
   .efhc-shop-order-list article,
-  .efhc-shop-wallet-list > button:not(.efhc-btn),
+  .efhc-shop-wallet-list > [data-wallet-identity],
   .efhc-shop-modal-close,
   .efhc-shop-theme-toggle,
   input,
@@ -74,7 +74,7 @@ html[data-shop-theme="dark"] {
   .efhc-shop-catalog-tabs button[aria-selected="true"],
   .efhc-shop-currency-switch button[aria-pressed="true"],
   .efhc-shop-number-grid button[aria-selected="true"],
-  .efhc-shop-wallet-list > button[data-active="true"],
+  .efhc-shop-wallet-list > [data-wallet-identity][data-active="true"],
   .efhc-compact-language-picker_option[data-active="true"]
 ) {
   border-color:var(--efhc-color-border-strong);

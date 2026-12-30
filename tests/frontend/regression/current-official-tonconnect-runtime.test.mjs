@@ -253,7 +253,7 @@ test("Browser Shop payment uses only the settled official TonConnect session, wi
   assert.doesNotMatch(chooser, /disconnectWallet/);
   assert.match(chooser, /await beginPaymentConnection\(\(\) => stillWalletScope\(scope\), scope\.proof\?\.ton_proof_payload/);
   assert.doesNotMatch(chooser, /prepareProof|selectBrowserShopPrimaryWallet|routePrimaryWalletExecution/);
-  assert.match(src, /deferWalletAction\("pay", checkout, desiredAddress\)/);
+  assert.match(src, /deferWalletAction\(checkout, desiredAddress\)/);
   assert.match(src, /pending\.token !== token \|\| pending\.owner !== scopedShopOwner \|\| pending\.tab !== activeTab/);
   assert.match(src, /pending\.selection && pending\.selection !== checkout/);
   assert.match(src, /if \(walletTransportReady && verifiedCheckoutOwner\) \{[\s\S]*?if \(pending\.kind === "pay"\) void payCheckout\(pending\.desiredAddress\));

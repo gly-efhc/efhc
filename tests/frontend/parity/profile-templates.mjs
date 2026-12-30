@@ -327,7 +327,7 @@ export async function verifyProfileSquareControls(args){
   await page.locator('[data-profile-tab="wallet"]').click();
   await corners(page,walletButton,'round',1);
   const walletSource=await fs.readFile(new URL('../../../frontend/src/components/profile/ProfileWalletSection.tsx',import.meta.url),'utf8');
-  assert.match(walletSource,/data-wallet-provider-action="connect"[\s\S]*?liveSessionWallet \? t\("portal.browser_shop.change_wallet"\)/);
+  assert.match(walletSource,/data-wallet-provider-action="connect"[\s\S]*?props\.sessionConnected \? t\("portal.browser_shop.change_wallet"\)/);
   console.log('PROFILE_SQUARE_CONTROLS_PASS ten palettes, all primary tabs, statuses, linked accounts, same connect/change wallet button, ordinary round');
  });
 }

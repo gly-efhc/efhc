@@ -98,7 +98,7 @@ html[data-shop-theme] .efhc-shop-site[data-interface-app-mode="shop-landing"][da
 html[data-shop-theme] .efhc-shop-site[data-interface-app-mode="shop-landing"][data-shop-theme] :is(
   .efhc-shop-text-product,.efhc-shop-number-chooser,.efhc-shop-number-grid button,
   .efhc-shop-profile-grid article,.efhc-shop-profile-wallets article,.efhc-shop-order-list article,
-  .efhc-shop-wallet-list > button:not(.efhc-btn),.efhc-shop-package-thumb
+  .efhc-shop-wallet-list > [data-wallet-identity],.efhc-shop-package-thumb
 ) {
   background:var(--shop-product);
   border-color:var(--shop-line);
@@ -106,7 +106,7 @@ html[data-shop-theme] .efhc-shop-site[data-interface-app-mode="shop-landing"][da
 html[data-shop-theme] .efhc-shop-site[data-interface-app-mode="shop-landing"][data-shop-theme] :is(
   .efhc-shop-catalog-tabs button,.efhc-shop-currency-switch button,.efhc-btn-secondary,
   .efhc-shop-number-chooser-head input,.efhc-shop-exchange-title input,
-  .efhc-browser-shop-presign,.efhc-browser-shop-presign li,.efhc-shop-wallet-list > button > span:first-child
+  .efhc-browser-shop-presign,.efhc-browser-shop-presign li
 ) {
   background:var(--shop-soft);
   border-color:var(--shop-line);
@@ -115,7 +115,7 @@ html[data-shop-theme] .efhc-shop-site[data-interface-app-mode="shop-landing"][da
   .efhc-shop-catalog-tabs button[aria-selected="true"],
   .efhc-shop-currency-switch button[aria-pressed="true"],
   .efhc-shop-number-grid button[aria-selected="true"],
-  .efhc-shop-wallet-list > button[data-active="true"],
+  .efhc-shop-wallet-list > [data-wallet-identity][data-active="true"],
   .efhc-compact-language-picker_option[data-active="true"],
   .efhc-btn-primary,.efhc-shop-custom-buy
 ) {
@@ -222,7 +222,7 @@ html[data-shop-theme] .efhc-shop-site[data-interface-app-mode="shop-landing"][da
   min-inline-size:0;
   width:100%;
 }
-html[data-shop-theme] .efhc-shop-site[data-interface-app-mode="shop-landing"][data-shop-theme] [data-shop-nft-delivery-wallet-picker] .efhc-shop-wallet-list > button:not(.efhc-btn) {
+html[data-shop-theme] .efhc-shop-site[data-interface-app-mode="shop-landing"][data-shop-theme] [data-shop-nft-delivery-wallet-picker] .efhc-shop-wallet-list > [data-wallet-identity] {
   background-color:var(--shop-wallet-opaque-base);
   background-image:linear-gradient(var(--shop-product),var(--shop-product));
   box-sizing:border-box;
@@ -230,11 +230,11 @@ html[data-shop-theme] .efhc-shop-site[data-interface-app-mode="shop-landing"][da
   min-inline-size:0;
   opacity:1;
 }
-html[data-shop-theme="dark"] .efhc-shop-site[data-interface-app-mode="shop-landing"][data-shop-theme="dark"] [data-shop-nft-delivery-wallet-picker] .efhc-shop-wallet-list > button[data-active="true"] {
+html[data-shop-theme="dark"] .efhc-shop-site[data-interface-app-mode="shop-landing"][data-shop-theme="dark"] [data-shop-nft-delivery-wallet-picker] .efhc-shop-wallet-list > [data-wallet-identity][data-active="true"] {
   background-color:var(--shop-wallet-opaque-base);
   background-image:var(--shop-active);
 }
-html[data-shop-theme="light"] .efhc-shop-site[data-interface-app-mode="shop-landing"][data-shop-theme="light"] [data-shop-nft-delivery-wallet-picker] .efhc-shop-wallet-list > button[data-active="true"] {
+html[data-shop-theme="light"] .efhc-shop-site[data-interface-app-mode="shop-landing"][data-shop-theme="light"] [data-shop-nft-delivery-wallet-picker] .efhc-shop-wallet-list > [data-wallet-identity][data-active="true"] {
   background-color:var(--shop-active);
   background-image:none;
 }
