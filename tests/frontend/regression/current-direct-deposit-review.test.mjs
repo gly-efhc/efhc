@@ -145,7 +145,7 @@ test("only two dialog actions; Transfer connects or prepares without signing unt
       transferActionEnabled:true, transferReady:true, preparedDeposit:{},
       sendInProgress:{current:false}, walletRequestInProgress:{current:false},
       walletsMe:{data:{wallets:[]},isError:false,refetch:async()=>calls.push("refresh")},
-      verifiedSessionReady:true, props:{onRequestWallet:async()=>calls.push("connect")},
+      verifiedSessionReady:true, props:{onRequestWallet:async mode=>calls.push("connect:"+mode)},
       setOpeningWallet:()=>{}, setPreparationFailures:()=>{},
       prepareDirectEfhcDeposit:async()=>calls.push("prepare"),
       sendPreparedDirectDeposit:()=>calls.push("send"),
@@ -154,9 +154,13 @@ test("only two dialog actions; Transfer connects or prepares without signing unt
   await run({transferActionEnabled:false});
   await run({sendInProgress:{current:true}});
   await run({transferReady:false,preparedDeposit:null,verifiedSessionReady:false});
+  await run({transferReady:false,preparedDeposit:null,verifiedSessionReady:false,
+    walletsMe:{data:{wallets:[{is_active:true,is_primary:true,proof_verified:true}]},isError:false}});
+  await run({transferReady:false,preparedDeposit:null,verifiedSessionReady:false,
+    walletsMe:{data:{wallets:[{is_active:true,is_primary:true,proof_verified:false}]},isError:false}});
   await run({transferReady:false,preparedDeposit:null});
   await run();
-  assert.deepEqual(calls,["connect","prepare","send"]);
+  assert.deepEqual(calls,["connect:binding","connect:execution_fallback","connect:binding","prepare","send"]);
   assert.deepEqual([...src.matchAll(/data-direct-deposit-action="([^"]+)"/g)].map(m=>m[1]),["send-efhc-jetton","cancel"]);
   assert.doesNotMatch(src,/restoreDepositWallet|onConnectWallet|onResumeWallet|retry-preparation|restore-wallet/);
 });

@@ -109,7 +109,7 @@ test("Profile Wallet click cannot pass React event as a non-binding TonConnect m
 
 test("production DepositModal callback cannot replace a live SDK session", () => {
   const layout = source("../../../frontend/src/components/Layout.tsx");
-  assert.match(layout, /onRequestWallet=\{\(\) => openWalletConnect\("binding", false, false\)\}/);
+  assert.match(layout, /onRequestWallet=\{\(mode\) => openWalletConnect\(mode, false, false\)\}/);
 });
 
 test("temporary binding uncertainty cannot invite or perform replacement", () => {
@@ -159,6 +159,7 @@ test("failed proof preflight and deposit action preserve live SDK session; repla
       setWalletHint:()=>{},toast:()=>{},t:key=>key,reconcileTelegramNativeButtons:()=>{},
       setWalletModalOpened:()=>{},setConnectionPhase:()=>{},setProofState:()=>{},
       setProofAccepted:()=>{},bindingAttemptRef:{current:""},
+      beginAdminPayoutConnection:async()=>{calls.push("transport-only");},
       confirmOperation:async()=>{calls.push("confirm");if(changeOnConfirm)currentWalletAction.current={...currentWalletAction.current,address:"other"};return approved;},
       prepareProof:async()=>{calls.push("prepare");if(changeOnProof)currentWalletAction.current={...currentWalletAction.current,address:"other"};return proof;},
       disconnectWallet:async()=>{calls.push("disconnect");},connectWallet:async()=>{calls.push("open");},
@@ -172,6 +173,7 @@ test("failed proof preflight and deposit action preserve live SDK session; repla
   assert.deepEqual(calls,["wallet-profile"]);
   calls.length=0;
   await make()("binding",false);
+  await make()("execution_fallback",false);
   assert.deepEqual(calls,[], "deposit cannot request replacement");
   await make({known:false})("binding");
   assert.deepEqual(calls,[], "unknown binding cannot request proof");
