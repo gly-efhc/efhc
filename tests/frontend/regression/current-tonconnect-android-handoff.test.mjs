@@ -143,17 +143,23 @@ test("all live-wallet replacement entry points require deliberate approval", () 
 test("failed proof preflight and deposit action preserve live SDK session; replacement requires approval", async () => {
   const layout = source("../../../frontend/src/components/Layout.tsx");
   const begin = layout.indexOf("async function openWalletConnect(");
-  const end = layout.indexOf("async function disconnectWalletSession()", begin);
+  const end = layout.indexOf("  // Explicit Add survives", begin);
+  assert.ok(end > begin, "extract only the existing action, not the new React effect");
   const helperStart = layout.indexOf("function captureWalletActionScope()");
   const helperEnd = layout.indexOf("// An explicit account login", helperStart);
   assert.ok(helperStart >= 0 && helperEnd > helperStart, "scope guard must exist");
   const code = layout.slice(helperStart,helperEnd)+"\n"+layout.slice(begin,end);
   const calls = [];
   const compiled = compileTestSource(code, { format: "script" });
-  const make = ({proof={value:"proof"}, approved=true, known=true, accountLogin=null, preparing=false, restoring=false, changeOnConfirm=false, changeOnProof=false, live=true}={}) => {
+  const make = ({proof={value:"proof"}, approved=true, known=true, accountLogin=null, preparing=false, restoring=false, changeOnConfirm=false, changeOnProof=false, live=true, native=false, reserve=false}={}) => {
     const raw=live?{sessionId:"original"}:null;
-    const currentWalletAction={current:{owner:"0000003288",route:"/web-profile",address:live?"live":null,raw,adapter:"tonconnect",restored:!restoring,modalOpened:false}};
+    const currentWalletAction={current:{owner:"0000003288",route:native?"/web-profile":"/legacy-fixture",address:live?"live":null,raw,adapter:"tonconnect",restored:!restoring,modalOpened:false}};
     return new Function("scope", `with(scope){${compiled}; return openWalletConnect;}`)({
+      router:{pathname:native?"/web-profile":"/legacy-fixture"},props:{isAdmin:false},
+      isDemoGuestSession:()=>false,activeAdapterId:"tonconnect",nativeWalletNavigation:{current:false},
+      nativeBoot:{ready:null},nativeScopeOptions:async()=>{calls.push("scope");return {currentScope:()=>true};},
+      observedLegacyWallet:()=>({slotId:"legacy",address:"live",connected:true,chain:"-239"}),
+      requestNativeAddWallet:async()=>{calls.push("reserve");return reserve;},
       accountLogin, accountLoginPreparation:{current:preparing},restoreSettled:!restoring,providerModalOpened:false,
       openProfile:()=>calls.push("wallet-profile"),
       authSession:{status:"authenticated",context:{global_id:"0000003288"}},globalId:"0000003288",
@@ -167,7 +173,7 @@ test("failed proof preflight and deposit action preserve live SDK session; repla
       confirmOperation:async()=>{calls.push("confirm");if(changeOnConfirm)currentWalletAction.current=changeOnConfirm==="raw"?{...currentWalletAction.current,raw:{sessionId:"replacement"}}:{...currentWalletAction.current,address:"other"};return approved;},
       prepareProof:async()=>{calls.push("prepare");if(changeOnProof)currentWalletAction.current=changeOnProof==="raw"?{...currentWalletAction.current,raw:{sessionId:"replacement"}}:{...currentWalletAction.current,address:"other"};return proof;},
       disconnectWallet:async()=>{calls.push("disconnect");},connectWallet:async()=>{calls.push("open");},
-      savePendingTonProof:()=>{},clearPendingTonProof:()=>{},transientAdminPayout:{current:false},browserTonProofStorage:()=>null,window:{location:{hostname:"fixture"}},
+      savePendingTonProof:()=>{},clearPendingTonProof:()=>{},transientAdminPayout:{current:false},browserTonProofStorage:()=>null,window:{location:{hostname:"fixture",reload:()=>calls.push("reload")}},
     });
   };
   await make({accountLogin:{challenge:"login"}})("binding");
@@ -204,6 +210,12 @@ test("failed proof preflight and deposit action preserve live SDK session; repla
   calls.length=0;
   await make({live:false})("execution_fallback",false);
   assert.deepEqual(calls,["transport-only"], "verified primary reconnect does not request binding proof");
+  calls.length=0;
+  await make({native:true,reserve:false})("binding");
+  assert.deepEqual(calls,["scope","reserve"], "failed explicit native slot reservation must preserve working SDK");
+  calls.length=0;
+  await make({native:true,reserve:true})("binding");
+  assert.deepEqual(calls,["scope","reserve","reload"], "native Add enters verified empty slot without old SDK disconnect");
 });
 
 test("Admin replacement and wallet login both preserve the live transport when approval is refused or obsolete", async () => {
