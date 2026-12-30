@@ -122,6 +122,11 @@ jobs:
 
       - name: Configure the disposable local stack
         run: |
+          # Isolate every existing Compose project at the fixed container path.
+          sudo install -d -m 755 -o root -g root /run/efhc-storage
+          for project in efhc-portable-fixture efhc-portable-recovery efhc-portable-backup-drill efhc-portable-domain efhc-portable-metric-negative; do
+            sudo install -d -m 755 -o root -g root "/run/efhc-storage/$project"
+          done
           python - <<'PY'
           import os
           import secrets
@@ -330,6 +335,60 @@ jobs:
         run: |
           scripts/release/sfx_entry.sh "$FIRST_PACKAGE" "$FIRST_PACKAGE.sha256" --inspect
           scripts/release/sfx_entry.sh "$FIRST_PACKAGE" "$FIRST_PACKAGE.sha256" --apply --env-file "$COMPOSE_ENV_FILE"
+          # Run the real host producer against only this isolated managed DB.
+          metric_home="$RUNNER_TEMP/efhc-metric-proof"
+          sudo install -d -m 700 -o root -g root "$metric_home" "$metric_home/shared"
+          printf '%s\n' "$COMPOSE_PROJECT_NAME" | sudo tee "$metric_home/shared/compose-project" >/dev/null
+          sudo chmod 600 "$metric_home/shared/compose-project"
+          sudo python3 -B - "$metric_home" <<'PY'
+          import json
+          import os
+          import sys
+          from pathlib import Path
+          sys.path.insert(0, "scripts/release")
+          import storage_metric as metric
+          home = Path(sys.argv[1])
+          project = metric.project_name(home)
+          status = metric.ROOT / project / "status.json"
+          observed = {}
+          original = metric.observe
+          def capture(name):
+              result = original(name)
+              observed.update(result)
+              return result
+          metric.observe = capture
+          assert metric.publish(home)
+          assert json.loads(status.read_bytes()) == observed
+          assert status.stat().st_uid == 0
+          assert status.stat().st_mode & 0o777 == 0o644
+          assert status.stat().st_size <= 4096
+          assert observed["occupied_bytes"] + observed["available_bytes"] + observed["reserved_bytes"] == observed["total_bytes"]
+          assert observed["total_bytes"] == os.statvfs(metric.inspect_database(project)[1]).f_blocks * os.statvfs(metric.inspect_database(project)[1]).f_frsize
+          negative = home.parent / "efhc-metric-negative"
+          (negative / "shared").mkdir(parents=True, mode=0o700)
+          negative.chmod(0o700)
+          binding = negative / "shared" / "compose-project"
+          binding.write_text("efhc-portable-metric-negative\n")
+          binding.chmod(0o600)
+          assert not metric.publish(negative)
+          assert not (metric.ROOT / "efhc-portable-metric-negative" / "status.json").exists()
+          assert json.loads(status.read_bytes()) == observed
+          binding.unlink()
+          (negative / "shared").rmdir()
+          negative.rmdir()
+          PY
+          docker compose --env-file "$COMPOSE_ENV_FILE" exec -T backend python - <<'PY'
+          import os
+          from datetime import datetime, timezone
+          from app.services.admin.admin_storage_status_service import _read_metric_bytes, parse_storage_metric
+          raw = _read_metric_bytes()
+          assert raw and parse_storage_metric(raw, now=datetime.now(timezone.utc))
+          assert not os.access("/run/efhc-storage/status.json", os.W_OK)
+          assert not os.path.exists("/var/run/docker.sock")
+          assert not os.path.exists("/var/lib/postgresql")
+          PY
+          docker compose --env-file "$COMPOSE_ENV_FILE" ps -q backend | xargs docker inspect --format '{{json .Mounts}}' | python3 -c 'import json,sys; rows=json.load(sys.stdin); assert len(rows)==1 and rows[0]["Destination"]=="/run/efhc-storage" and rows[0]["RW"] is False'
+          echo "PORTABLE_STORAGE_METRIC_PASS isolated=true no_db_mount=true readonly=true"
           scripts/release/sfx_entry.sh "$FIRST_PACKAGE" "$FIRST_PACKAGE.sha256" --apply | grep -F IDEMPOTENT_NOOP
           scripts/release/sfx_entry.sh "$NEXT_PACKAGE" "$NEXT_PACKAGE.sha256" --check | grep -F COMPATIBLE
           test ! -e "$EFHC_RELEASE_HOME/update.state"
@@ -351,6 +410,19 @@ jobs:
             psql -U efhc_local_smoke -d efhc_local_smoke -At -c \
             "SELECT value FROM efhc_core.app_settings WHERE key='release_smoke_fixture'" | grep -Fx retained
           docker compose --env-file "$COMPOSE_ENV_FILE" down
+          sudo python3 -B - "$metric_home" <<'PY'
+          import sys
+          from pathlib import Path
+          sys.path.insert(0, "scripts/release")
+          import storage_metric as metric
+          home = Path(sys.argv[1])
+          status = metric.ROOT / metric.project_name(home) / "status.json"
+          assert not metric.publish(home)
+          assert not status.exists()
+          (home / "shared" / "compose-project").unlink()
+          (home / "shared").rmdir()
+          home.rmdir()
+          PY
 
       - name: Recover full release into a different PostgreSQL volume
         if: steps.scope.outputs.lifecycle == 'true'
@@ -380,6 +452,7 @@ jobs:
           systemd-analyze calendar '*-*-* 03:10:00 UTC' '*-*-01 04:10:00 UTC'
           grep -Fx 'Persistent=true' "$units/efhc-backup.timer"
           grep -Fx 'Persistent=true' "$units/efhc-restore-drill.timer"
+          grep -Fx 'OnUnitActiveSec=2min' "$units/efhc-storage-metric.timer"
 
           export EFHC_RELEASE_HOME="$RUNNER_TEMP/efhc-backup-drill"
           export COMPOSE_PROJECT_NAME=efhc-portable-backup-drill
@@ -556,3 +629,7 @@ jobs:
             done
             rm -f "$COMPOSE_ENV_FILE" "$EFHC_BACKUP_KEY_FILE"
           fi
+          for project in efhc-portable-fixture efhc-portable-recovery efhc-portable-backup-drill efhc-portable-domain efhc-portable-metric-negative; do
+            sudo rm -f -- "/run/efhc-storage/$project/status.json"
+            sudo rmdir -- "/run/efhc-storage/$project" 2>/dev/null || true
+          done
