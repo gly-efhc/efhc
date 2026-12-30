@@ -158,8 +158,9 @@ async def test_economic_report_exact_proof_period_and_read_only(db_session):
             INSERT INTO efhc_core.withdraw_requests
               (global_id, amount, status, idempotency_key, hold_done, refund_done,
                tx_hash, processed_at)
-            VALUES (:gid, :amount, :status, :key, true, false,
-                    :digest, CASE WHEN :status = 'PAID' THEN now() ELSE NULL END)
+            VALUES (:gid, :amount, CAST(:status AS varchar), :key, true, false,
+                    :digest, CASE WHEN CAST(:status AS varchar) = 'PAID'
+                                  THEN now() ELSE NULL END)
             RETURNING id
         """), {"gid": gid, "amount": Decimal(amount), "status": status,
                "key": key, "digest": key if status == "PAID" else None})).scalar_one()
