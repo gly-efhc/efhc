@@ -216,7 +216,7 @@ test("real EFHC payload builders preserve the verified sender and reserved opera
   const { buildEfhcDirectDepositTx } = runtime.load("lib/ton/efhc-deposit-transfer.ts");
   const { buildEfhcWithdrawTonConnectTx, buildEfhcWithdrawStructuredJettonTx,
     bindEfhcWithdrawPayoutIntent } = runtime.load("lib/ton/efhc-withdraw-transfer.ts");
-  const endpoint="https://toncenter.com/api/v2/jsonRPC";
+  const {GENESIS_JSON_RPC_ENDPOINT: endpoint} = runtime.load("lib/ton/testnet-guard.ts");
   const direct=await buildEfhcDirectDepositTx({
     endpoint, senderOwnerAddress:user, receiverOwnerAddress:recipient,
     jettonMasterAddress:master, amountEfhc:"1", payloadText:"EFHC:GID:0000000001",
