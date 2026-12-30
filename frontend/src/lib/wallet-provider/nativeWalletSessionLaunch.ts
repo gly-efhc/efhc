@@ -18,6 +18,8 @@ export type NativeWalletLaunch = Readonly<{
   slotId: string;
   address: string | null;
   mode: "add" | "pending" | "active";
+  // Exact nonsecret signed Shop authority digest for an explicit reload hint.
+  shopRevision?: string;
 }>;
 type StoragePort = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 export type NativeWalletBinding = Readonly<{
@@ -43,6 +45,7 @@ function validLaunch(value: unknown): value is NativeWalletLaunch {
   return typeof x.owner === "string" && /^\d{10}$/.test(x.owner) && x.owner !== "0000000000"
     && typeof x.slotId === "string" && (x.slotId === LEGACY_TONCONNECT_SLOT
       || /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(x.slotId))
+    && (x.shopRevision === undefined || (typeof x.shopRevision === "string" && /^[a-f0-9]{64}$/.test(x.shopRevision)))
     && (x.mode === "active" ? typeof x.address === "string"
       && canonicalNativeWalletAddress(x.address) === x.address
       : (x.mode === "add" || x.mode === "pending")
@@ -108,6 +111,7 @@ export function authorizeNativeWalletLaunch(
 export async function requestNativeAddWallet(options: RegistryOptions & {
   session: StoragePort;
   currentWallet: OfficialWalletObservation;
+  shopRevision?: string;
 }): Promise<boolean> {
   if (!sameScope(options.currentScope(), options.scope)
     || !options.currentWallet.connected || options.currentWallet.chain !== "-239"
@@ -119,6 +123,7 @@ export async function requestNativeAddWallet(options: RegistryOptions & {
     if (!sameScope(options.currentScope(), options.scope)) return false;
     writeNativeWalletLaunch(options.session, {
       owner: options.scope.globalId, slotId: next.id, address: null, mode: "add",
+      ...(options.shopRevision ? { shopRevision: options.shopRevision } : {}),
     });
     return true;
   } catch { return false; }
@@ -127,6 +132,7 @@ export async function requestNativeAddWallet(options: RegistryOptions & {
 export async function requestNativeSelectWallet(options: RegistryOptions & {
   session: StoragePort;
   address: string;
+  shopRevision?: string;
 }): Promise<boolean> {
   if (!sameScope(options.currentScope(), options.scope) || !options.bindings.has(options.address)) return false;
   try {
@@ -137,6 +143,7 @@ export async function requestNativeSelectWallet(options: RegistryOptions & {
     // official restoration on the next document.
     writeNativeWalletLaunch(options.session, {
       owner: options.scope.globalId, slotId: slot.id, address: options.address, mode: "active",
+      ...(options.shopRevision ? { shopRevision: options.shopRevision } : {}),
     });
     return true;
   } catch { return false; }
