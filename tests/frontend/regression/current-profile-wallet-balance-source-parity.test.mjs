@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import { stripTypeScriptTypes } from "node:module";
 
 const file = (name) => readFileSync(new URL(name, import.meta.url), "utf8");
 
@@ -300,7 +301,7 @@ test("wallet card actions precede address, align top right and retain primary/de
 });
 
 
-test("wallet card displays and copies the identical TON user-friendly address", () => {
+test("wallet card shortens only the displayed address and copies the complete canonical TON address", () => {
   const address = file("../../../frontend/src/components/profile/wallet/WalletAddressVerification.tsx");
   const item = file("../../../frontend/src/components/profile/wallet/WalletListItem.tsx");
   const primary = file("../../../frontend/src/components/profile/wallet/WalletPrimaryCard.tsx");
@@ -308,8 +309,28 @@ test("wallet card displays and copies the identical TON user-friendly address", 
   assert.match(address, /Address\.parseFriendly\(address\)/);
   assert.match(address, /bounceable: false, urlSafe: true, testOnly: projectTest/);
   assert.match(address, /writeText\(publicAddress\)/);
-  assert.match(address, /<code>\{publicAddress \?\? "—"\}<\/code>/);
+  assert.match(address, /shortWalletAddress\(publicAddress\)/);
+  assert.match(address, /data-wallet-copy-full-address="true"/);
+  assert.match(address, /walletPresentation\(walletApp, walletRegistry\)/);
   assert.match(address, /disabled=\{!publicAddress\}/);
   assert.match(address, /return null;/);
   for (const card of [item, primary]) assert.match(card, /projectTest=\{wallet\.is_project_test === true\}/);
+});
+
+
+test("compact wallet identity resolves official names and shortens only visual addresses", async () => {
+  const source = stripTypeScriptTypes(file("../../../frontend/src/lib/wallet-provider/walletPresentation.ts"));
+  const { walletPresentation, shortWalletAddress } = await import(
+    "data:text/javascript;base64," + Buffer.from(source).toString("base64")
+  );
+  const registry = [
+    { adapterId: "tonconnect", appName: "mytonwallet", walletKey: "mytonwallet", name: "My Wallet", imageUrl: null },
+    { adapterId: "other", appName: "tonkeeper", walletKey: "tonkeeper", name: "Not official", imageUrl: null },
+  ];
+  assert.equal(walletPresentation("mywallet", registry).name, "My Wallet");
+  assert.equal(walletPresentation("tonkeeper", registry).name, "TON Connect");
+  assert.equal(walletPresentation(null, registry).name, "TON Connect");
+  const address = "UQ1234567890123456789012345678901234567890123abcd";
+  assert.equal(shortWalletAddress(address), address.slice(0, 6) + "…" + address.slice(-6));
+  assert.equal(shortWalletAddress("short"), "short");
 });

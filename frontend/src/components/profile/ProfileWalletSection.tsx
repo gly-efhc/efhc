@@ -4,6 +4,7 @@ import { useInterfaceVariantSurface } from "../../hooks/useInterfaceVariantSurfa
 import React, { useMemo } from "react";
 import type {
   WalletConnectionPhase,
+  WalletView,
 } from "../../lib/wallet-provider";
 import { useT } from "../../hooks/useT";
 import { TelegramInfoBlock } from "../ui/telegram/TelegramInfoBlock";
@@ -26,7 +27,7 @@ type Props = {
   sessionRestoring: boolean;
   tonProofAccepted: boolean;
   connectionPhase: WalletConnectionPhase;
-  availableWallets?: unknown[];
+  availableWallets?: readonly WalletView[];
   onConnect: (mode?: "binding") => void;
   onDisconnectSession: () => void;
   onMakePrimary: (id: DbId) => void;
@@ -125,6 +126,7 @@ export function ProfileWalletSection(props: Props) {
         ) : null}
         <WalletPrimaryCard
           wallet={serverPrimaryWallet}
+          walletRegistry={props.availableWallets}
           sessionOwned={Boolean(serverPrimaryWallet && serverPrimaryWallet.id === liveSessionWalletId)}
           onRemove={props.onRemove}
           hapticsEnabled={props.hapticsEnabled}
@@ -133,6 +135,7 @@ export function ProfileWalletSection(props: Props) {
           <WalletListItem
             key={wallet.id}
             wallet={wallet}
+            walletRegistry={props.availableWallets}
             sessionOwned={wallet.id === liveSessionWalletId}
             onMakePrimary={props.onMakePrimary}
             onRemove={props.onRemove}
