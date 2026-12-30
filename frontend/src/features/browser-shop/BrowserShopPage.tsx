@@ -168,6 +168,7 @@ function readInitialContext(): InitialContext {
 type UnsignedShopReview = {
   owner: string; sku: string; method: PayMethod; expiresAt: number;
   vipMode?: VipMode; vipNumber?: string; customAmount?: string; deliveryAddress?: string;
+  payerAddress?: string;
 };
 
 // A review is presentation only. Never store a payment command, signed
@@ -184,22 +185,28 @@ function readUnsignedShopReview(owner: string): UnsignedShopReview | null {
         draft.expiresAt > now + UNSIGNED_REVIEW_TTL_MS ||
         (draft.vipMode !== undefined && draft.vipMode !== "any" && draft.vipMode !== "selected") ||
         (draft.deliveryAddress !== undefined && typeof draft.deliveryAddress !== "string") ||
+        (draft.payerAddress !== undefined && (typeof draft.payerAddress !== "string" || !publicRecipientAddress(draft.payerAddress))) ||
         (draft.customAmount !== undefined && typeof draft.customAmount !== "string")) return null;
     return draft;
   } catch { return null; }
 }
 function rememberUnsignedShopReview(owner: string, selection: CheckoutSelection,
-  deliveryAddress: string, expiresAt: number) {
-  if (!/^\d{10}$/.test(owner) || !Number.isFinite(expiresAt) || expiresAt <= Date.now()) return;
+  deliveryAddress: string, expiresAt: number, desiredPayerAddress = ""): boolean {
+  const now = Date.now();
+  if (!/^\d{10}$/.test(owner) || !Number.isFinite(expiresAt) || expiresAt <= now || expiresAt > now + UNSIGNED_REVIEW_TTL_MS) return false;
+  const payerAddress = desiredPayerAddress ? publicRecipientAddress(desiredPayerAddress) : null;
+  if (desiredPayerAddress && !payerAddress) return false;
   try {
     const draft: UnsignedShopReview = {
       owner, sku: selection.item.sku, method: selection.method, expiresAt,
       vipMode: selection.vipMode, vipNumber: selection.vipNumber,
       customAmount: selection.customEfhcAmountD8,
       deliveryAddress: itemType(selection.item) !== "EFHC_PACKAGE" ? deliveryAddress : undefined,
+      ...(payerAddress ? {payerAddress} : {}),
     };
     window.sessionStorage.setItem(UNSIGNED_REVIEW_KEY, JSON.stringify(draft));
-  } catch { /* No browser storage: the same-document flow still works. */ }
+    return true;
+  } catch { return false; /* Never promise a durable checkpoint if storage failed. */ }
 }
 function discardUnsignedShopReview(owner: string) {
   try {
@@ -1320,7 +1327,13 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
   function chooseStoredPaymentWallet(address: string, checkoutSelection?: CheckoutSelection) {
     if (!verifiedCheckoutOwner || !deliveryWallets.some(wallet => sameTonAddress(wallet.wallet_address, address))) return;
     setPayerChoice({ owner: scopedShopOwner, address });
-    if (checkoutSelection) void payCheckout(address);
+    if (checkoutSelection) {
+      // Selection is an unsigned checkpoint; only payCheckout may dispatch.
+      if (!busy && !purchaseBlocked && !paymentFlight.current && !pendingWalletConnection && !paymentRecoveryRequired) {
+        rememberUnsignedShopReview(scopedShopOwner, checkoutSelection, deliveryWalletAddress, checkoutReviewExpiresAt.current, address);
+      }
+      void payCheckout(address);
+    }
   }
 
   async function openPaymentConnection(selection: CheckoutSelection | null, execute: boolean, desiredAddress = "") {
@@ -1333,7 +1346,7 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
       sawDisconnect: true, sawModalOpened: false, opening: true, expiresAt,
       desiredAddress, proof: null, binding: false,
     };
-    rememberUnsignedShopReview(scope.owner, selection, scope.deliveryWalletAddress, expiresAt);
+    rememberUnsignedShopReview(scope.owner, selection, scope.deliveryWalletAddress, expiresAt, scope.desiredAddress);
     pendingWalletScope.current = scope;
     setPendingWalletConnection(true);
     setLocalError("");
@@ -1694,7 +1707,7 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
     if (!verifiedCheckoutOwner || !scopedShopOwner || deferredWalletAction.current) return;
     const expiresAt = checkoutReviewExpiresAt.current;
     if (!selection || expiresAt <= Date.now()) return;
-    rememberUnsignedShopReview(scopedShopOwner, selection, deliveryWalletAddress, expiresAt);
+    rememberUnsignedShopReview(scopedShopOwner, selection, deliveryWalletAddress, expiresAt, desiredAddress);
     deferredWalletAction.current = { selection, token, owner: scopedShopOwner, tab: activeTab, expiresAt, desiredAddress };
     setWalletRestoreWaiting(true);
   }
@@ -1802,6 +1815,11 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
     checkoutReviewExpiresAt.current = draft.expiresAt;
     if (draft.customAmount) setCustomEfhcAmount(draft.customAmount.split(".")[0]);
     if (draft.vipNumber) setSelectedVipNumber(draft.vipNumber);
+    if (draft.payerAddress) {
+      // Preserve the requested payer identity as unsigned choice only.
+      // It grants no connection, binding or permission to send.
+      setPayerChoice({owner:scopedShopOwner, address:draft.payerAddress});
+    }
     if (itemType(item) !== "EFHC_PACKAGE" && draft.deliveryAddress) {
       // A revoked address stays invalid; don't silently choose another recipient.
       setDeliveryChoice({owner:scopedShopOwner, address:draft.deliveryAddress});

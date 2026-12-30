@@ -485,6 +485,10 @@ test("unsigned review persists only owner, selection, distinct payer and deliver
     "deliveryAddress","expiresAt","method","owner","payerAddress","sku","vipMode","vipNumber",
   ].sort());
   assert.equal(rememberUnsignedShopReview(OWNER,vip,DELIVERY_OTHER,now-1,PAYER),false);
+  assert.equal(rememberUnsignedShopReview(OWNER,vip,DELIVERY_OTHER,now+16*60*1000,PAYER),false);
+  bindings.window.sessionStorage.setItem=()=>{throw new Error("storage denied");};
+  assert.equal(rememberUnsignedShopReview(OWNER,vip,DELIVERY_OTHER,expiresAt,PAYER),false);
+  bindings.window.sessionStorage.setItem=(k,v)=>stored.set(k,v);
   assert.equal(rememberUnsignedShopReview(OWNER,vip,DELIVERY_OTHER,expiresAt,"invalid-wallet"),false);
   stored.set(key,JSON.stringify({...raw,expiresAt:now-1}));
   assert.equal(readUnsignedShopReview(OWNER),null);
