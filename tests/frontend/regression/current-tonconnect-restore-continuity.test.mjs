@@ -123,15 +123,17 @@ test("scoped financial guard rejects an unknown owner or restored address instea
   const end = provider.indexOf("  const [adapterRevision", start);
   assert.ok(start >= 0 && end > start);
   const code = compileTestSource(provider.slice(start, end), { format: "script" });
-  const make = ({ scoped = true, current = true, enabled = true, marker = {owner:"g",slotId:"s",mode:"active",address:"A"}, address = "A" } = {}) =>
-    new Function("useCallback", "scopedBoot", "scopedEnabled", "tonConnectUI", "readNativeWalletLaunch",
+  const make = ({ scoped = true, current = true, enabled = true, marker = {owner:"g",slotId:"s",mode:"active",address:"A"}, address = "A", kind = "native", shopRevision = "revision" } = {}) =>
+    new Function("useCallback", "scopedBoot", "scopedEnabled", "tonConnectUI", "readNativeWalletLaunch", "scopedContext",
       "window", "WalletAdapterUnavailableError", code + "\nreturn assertScopedAuthority;")(
-      callback => callback, scoped ? {connector:{},launch:{owner:"g",slotId:"s"},stillCurrent:()=>current} : null,
-      enabled, {connector:{account:{address}}}, () => marker, {sessionStorage:{}}, Error);
+      callback => callback, scoped ? {kind,connector:{},launch:{owner:"g",slotId:"s"},stillCurrent:()=>current} : null,
+      enabled, {connector:{account:{address}}}, () => marker, {shopRevision}, {sessionStorage:{}}, Error);
   assert.doesNotThrow(() => make({scoped:false,marker:null})(true), "legacy operator path unchanged");
   assert.throws(() => make({current:false})(true));
   assert.throws(() => make({enabled:false})(true));
   assert.throws(() => make({marker:null})(true));
   assert.throws(() => make({address:"B"})(true));
+  assert.throws(() => make({kind:"shop"})(true), "signed Shop marker revision is required");
+  assert.doesNotThrow(() => make({kind:"shop", marker:{owner:"g",slotId:"s",mode:"active",address:"A",shopRevision:"revision"}})(true));
   assert.doesNotThrow(() => make()(true));
 });
