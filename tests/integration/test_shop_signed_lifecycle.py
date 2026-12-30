@@ -852,7 +852,7 @@ async def test_shop_abort_observed_memo_semantics(
             "RETURNING global_id"
         ))).scalar_one())
         owner = str(global_id_from_database(gid))
-        for n in range(2):
+        for n in range(3):
             key = f"synthetic-abort-{n}"
             iid = int((await db.execute(text("""
                 INSERT INTO efhc_core.payment_intents
@@ -881,10 +881,12 @@ async def test_shop_abort_observed_memo_semantics(
                 "JETTON_TRANSFER|FORWARD_PAYLOAD=" + memo + "1",
                 "unknown receipt",
             ]
-            if n == 0:
-                variants.append(
-                    "JETTON_TRANSFER_NOTIFICATION|FORWARD_PAYLOAD=" + memo
+            if n < 2:
+                wrapper = (
+                    "JETTON_TRANSFER|FORWARD_PAYLOAD=" if n == 0 else
+                    "JETTON_TRANSFER_NOTIFICATION|FORWARD_PAYLOAD="
                 )
+                variants.append(wrapper + memo)
             for idx, received in enumerate(variants):
                 tx = hashlib.sha256(
                     f"cancel-memo-{n}-{idx}".encode()
@@ -901,14 +903,14 @@ async def test_shop_abort_observed_memo_semantics(
                 db, global_id=owner, intent_id=iid,
                 wallet_outcome="user_rejected",
             )
-            assert result is (n == 1)
+            assert result is (n == 2)
             statuses = (await db.execute(text(
                 "SELECT p.status,o.status FROM "
                 "efhc_core.payment_intents p,efhc_core.shop_orders o "
                 "WHERE p.id=:iid AND o.id=:oid"
             ), {"iid": iid,"oid": oid})).one()
             assert tuple(statuses) == (
-                ("PENDING","PENDING") if n == 0 else
+                ("PENDING","PENDING") if n < 2 else
                 ("CANCELED","CANCELED")
             )
         await db.rollback()

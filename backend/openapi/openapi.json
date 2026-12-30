@@ -3496,7 +3496,7 @@
         },
         "x-efhc-ssot-handler": "shopfront_access_key",
         "x-efhc-ssot-file": "backend/app/routes/shopfront_routes.py",
-        "x-efhc-ssot-line": "271",
+        "x-efhc-ssot-line": "272",
         "x-efhc-generated-from": "backend route source static scan",
         "x-efhc-money-surface": true
       }
@@ -3515,7 +3515,7 @@
         },
         "x-efhc-ssot-handler": "shopfront_bootstrap",
         "x-efhc-ssot-file": "backend/app/routes/shopfront_routes.py",
-        "x-efhc-ssot-line": "569",
+        "x-efhc-ssot-line": "579",
         "x-efhc-generated-from": "backend route source static scan",
         "x-efhc-money-surface": true
       }
@@ -3534,7 +3534,7 @@
         },
         "x-efhc-ssot-handler": "shopfront_catalog",
         "x-efhc-ssot-file": "backend/app/routes/shopfront_routes.py",
-        "x-efhc-ssot-line": "586",
+        "x-efhc-ssot-line": "596",
         "x-efhc-generated-from": "backend route source static scan",
         "x-efhc-money-surface": true
       }
@@ -3553,7 +3553,7 @@
         },
         "x-efhc-ssot-handler": "shopfront_create_intent",
         "x-efhc-ssot-file": "backend/app/routes/shopfront_routes.py",
-        "x-efhc-ssot-line": "608",
+        "x-efhc-ssot-line": "618",
         "x-efhc-generated-from": "backend route source static scan",
         "x-efhc-money-surface": true
       }
@@ -3589,7 +3589,7 @@
         },
         "x-efhc-ssot-handler": "shopfront_intent_abort",
         "x-efhc-ssot-file": "backend/app/routes/shopfront_routes.py",
-        "x-efhc-ssot-line": "650",
+        "x-efhc-ssot-line": "660",
         "x-efhc-generated-from": "backend route source static scan",
         "x-efhc-money-surface": true
       }
@@ -3608,7 +3608,7 @@
         },
         "x-efhc-ssot-handler": "shopfront_intent_status",
         "x-efhc-ssot-file": "backend/app/routes/shopfront_routes.py",
-        "x-efhc-ssot-line": "626",
+        "x-efhc-ssot-line": "636",
         "x-efhc-generated-from": "backend route source static scan",
         "x-efhc-money-surface": true
       }
@@ -3627,7 +3627,7 @@
         },
         "x-efhc-ssot-handler": "shopfront_primary_wallet",
         "x-efhc-ssot-file": "backend/app/routes/shopfront_routes.py",
-        "x-efhc-ssot-line": "445",
+        "x-efhc-ssot-line": "455",
         "x-efhc-generated-from": "backend route source static scan",
         "x-efhc-money-surface": true
       }
@@ -3646,7 +3646,7 @@
         },
         "x-efhc-ssot-handler": "shopfront_profile",
         "x-efhc-ssot-file": "backend/app/routes/shopfront_routes.py",
-        "x-efhc-ssot-line": "124",
+        "x-efhc-ssot-line": "125",
         "x-efhc-generated-from": "backend route source static scan",
         "x-efhc-money-surface": true
       }
@@ -3665,7 +3665,7 @@
         },
         "x-efhc-ssot-handler": "shopfront_purchase_efhc",
         "x-efhc-ssot-file": "backend/app/routes/shopfront_routes.py",
-        "x-efhc-ssot-line": "499",
+        "x-efhc-ssot-line": "509",
         "x-efhc-generated-from": "backend route source static scan",
         "x-efhc-money-surface": true
       }
@@ -3684,7 +3684,7 @@
         },
         "x-efhc-ssot-handler": "shopfront_session_exchange",
         "x-efhc-ssot-file": "backend/app/routes/shopfront_routes.py",
-        "x-efhc-ssot-line": "285",
+        "x-efhc-ssot-line": "286",
         "x-efhc-generated-from": "backend route source static scan",
         "x-efhc-money-surface": true
       }
@@ -3720,7 +3720,7 @@
         },
         "x-efhc-ssot-handler": "shopfront_wallet_bind",
         "x-efhc-ssot-file": "backend/app/routes/shopfront_routes.py",
-        "x-efhc-ssot-line": "370",
+        "x-efhc-ssot-line": "371",
         "x-efhc-generated-from": "backend route source static scan",
         "x-efhc-money-surface": true
       }
@@ -3746,7 +3746,7 @@
         },
         "x-efhc-ssot-handler": "shopfront_wallet_proof",
         "x-efhc-ssot-file": "backend/app/routes/shopfront_routes.py",
-        "x-efhc-ssot-line": "347",
+        "x-efhc-ssot-line": "348",
         "x-efhc-generated-from": "backend route source static scan",
         "x-efhc-money-surface": true
       }

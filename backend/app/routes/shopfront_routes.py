@@ -29,6 +29,7 @@ from app.identity.types import (
     global_id_to_database,
     parse_global_id,
 )
+from app.lib.ton_address import canonicalize_ton_address
 from app.routes.hub_shop_http_boundary import (
     _bot_open_url,
     _browser_shop_bootstrap,
@@ -423,6 +424,15 @@ async def shopfront_wallet_bind(
                 verified_proof_payload_token=payload.payload_token,
                 verified_proof_source=verified.reason,
             )
+            if canonicalize_ton_address(
+                result["wallet_address"]
+            ) != canonicalize_ton_address(payload.address):
+                raise HTTPException(
+                    status_code=409,
+                    detail=(
+                        "IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_PAYLOAD"
+                    ),
+                )
             return WalletConnectOut(**result)
         except (
             tonconnect_proof_service.TonProofError,

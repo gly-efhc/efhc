@@ -38,7 +38,8 @@ async def lock_shop_abort_intent(
 ):
     return await db.execute(
         text("""
-        SELECT id, status, payload, idempotency_key, external_tx_hash
+        SELECT id, status, payload, idempotency_key, external_tx_hash,
+               created_at
           FROM efhc_core.payment_intents
          WHERE id=:iid AND global_id=:owner AND purpose='shop_external'
          FOR UPDATE
@@ -62,19 +63,23 @@ async def lock_shop_abort_order(
     )
 
 
-async def shop_abort_has_inbox_evidence(
+async def read_shop_abort_inbox_candidates(
     db: AsyncSession, params: dict[str, Any]
 ):
-    return (
-        await db.execute(
-            text("""
-        SELECT EXISTS (
-            SELECT 1 FROM efhc_core.ton_inbox_logs WHERE memo=:memo
-        )
-    """),
-            params,
-        )
-    ).scalar_one()
+    # Restrict the inbox scan to the issued intent's time and exact
+    # payload text. The Watcher accepts canonical wrappers plus legacy
+    # substring routing; only its parser decides semantic equality.
+    return await db.execute(
+        text("""
+            SELECT DISTINCT memo
+              FROM efhc_core.ton_inbox_logs
+             WHERE created_at >= date_trunc(
+                       'second', CAST(:issued_at AS timestamptz)
+                   )
+               AND strpos(memo, CAST(:memo AS text)) > 0
+        """),
+        params,
+    )
 
 
 async def cancel_unpaid_shop_intent(
