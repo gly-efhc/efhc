@@ -31,11 +31,16 @@ def run_case(browser, label, width, height, mobile=False):
  # This additional rendered case is entirely synthetic. The browser's actual
  # official TonConnect SDK talks to an injected wallet API, not a mocked page.
  payment_case=label=='desktop-payment-rejected'
- source='0:'+('1'*64); recipient='0:'+('2'*64)
+ source='0:'+('1'*64); recipient='0:'+('2'*64); beneficiary_wallet='0:'+('4'*64)
+ def raw_address(address):
+  if ':' in address:
+   return address
+  decoded=base64.urlsafe_b64decode(address+'='*(-len(address)%4))
+  return f'{int.from_bytes(decoded[1:2],"big",signed=True)}:{decoded[2:34].hex()}'
  wallet_app='efhc-ci-wallet'; wallet_name='EFHC CI Wallet'; wallet_id='7351'
  intent_id='7352'; order_id='7353'
  now=datetime.now(timezone.utc); expires=(now+timedelta(minutes=15)).isoformat()
- linked_wallet=dict(id=wallet_id,wallet_address=source,wallet_app=wallet_app,is_primary=True,is_active=True,proof_verified=True,created_at=now.isoformat())
+ linked_wallet=dict(id=wallet_id,wallet_address=beneficiary_wallet,wallet_app=wallet_app,is_primary=True,is_active=True,proof_verified=True,created_at=now.isoformat())
  fixture_wallets=[linked_wallet]
  if picker_case and label.endswith('-multi'):
   fixture_wallets.append(dict(
@@ -43,7 +48,7 @@ def run_case(browser, label, width, height, mobile=False):
    is_primary=False,
   ))
  case_bootstrap=(
-  dict(bootstrap, wallet_linked=True, active_wallet_address=source,
+  dict(bootstrap, wallet_linked=True, active_wallet_address=beneficiary_wallet,
        wallets=fixture_wallets)
   if payment_case or picker_case else bootstrap
  )
@@ -147,8 +152,10 @@ def run_case(browser, label, width, height, mobile=False):
      if path.endswith('/create-intent'):
       assert not issued and not aborted, 'Duplicate synthetic intent'
       assert request['sku']=='EFHC_VIP_NFT_ANY' and request['quantity']==1 and request['pay_method']=='TON',request
+      assert raw_address(request['payer_wallet'])==source and raw_address(request['payer_wallet'])!=beneficiary_wallet,request
+      assert raw_address(request['delivery_wallet'])==beneficiary_wallet,request
       issued=True
-      body=dict(global_id=profile['global_id'],intent_id=intent_id,order_id=order_id,item_type='NFT_VIP',pay_method='TON',amount='2.00',external_amount_atomic='2000000000',external_decimals=9,external_amount_display='2.00',memo='synthetic-ci',to_wallet=recipient,expires_at=expires,tonconnect_tx=dict(validUntil=int((now+timedelta(minutes=10)).timestamp()),network='-239',messages=[dict(address=recipient,amount='2000000000')]))
+      body=dict(global_id=profile['global_id'],intent_id=intent_id,order_id=order_id,item_type='NFT_VIP',pay_method='TON',payer_wallet=source,delivery_wallet=beneficiary_wallet,amount='2.00',external_amount_atomic='2000000000',external_decimals=9,external_amount_display='2.00',memo='synthetic-ci',to_wallet=recipient,expires_at=expires,tonconnect_tx=dict(validUntil=int((now+timedelta(minutes=10)).timestamp()),network='-239',messages=[dict(address=recipient,amount='2000000000')]))
      else:
       assert issued and not aborted and request=={'intent_id':intent_id,'wallet_outcome':'user_rejected'},request
       aborted=True
@@ -156,7 +163,7 @@ def run_case(browser, label, width, height, mobile=False):
     elif method=='GET':
      if not exchanged or supplied!=scope or native_bearer or csrf:
       return r.fulfill(status=401,content_type='application/json',body=json.dumps({'detail':'SHOP_SESSION_INVALID'}),headers=cors)
-     if path.endswith('/shopfront/catalog'):body={'items':items}
+     if path.endswith('/shopfront/catalog'):body={'items':items+([dict(common,sku='EFHC_PACKAGE_10',title='EFHC 10',item_type='EFHC_PACKAGE',quantity_efhc='10.00000000',sort_order=10)] if picker_case else [])}
      elif path.endswith('/shopfront/profile'):body=case_profile
      elif path.endswith('/shopfront/bootstrap'):body=case_bootstrap
      elif payment_case and path.endswith('/shopfront/intent-status') and issued:
@@ -189,16 +196,39 @@ def run_case(browser, label, width, height, mobile=False):
   assert currency.evaluate("(el) => el.getBoundingClientRect().width > 0")
   report['render']='PASS';report['vip_elements']='PASS'
   if picker_case:
-   # Real production chooser, not the official SDK connection dialog.
+   # Verify a regular package offers payment but no NFT delivery selector.
    theme='light' if '-light-' in label else 'dark'
    shop=page.locator('.efhc-shop-site')
    if theme=='light':
     page.locator('[data-shop-theme-toggle]').click()
    expect(shop).to_have_attribute('data-shop-theme',theme)
-   trigger=page.locator('[data-linked-wallet-address-choice="true"]')
+   package=page.locator('[data-browser-shop-package-slot="10"]')
+   expect(package).to_be_enabled(timeout=15000)
+   package.click()
+   package_checkout=page.locator('[role="dialog"][aria-labelledby="checkoutTitle"]')
+   expect(package_checkout).to_be_visible()
+   expect(package_checkout.locator('[data-shop-nft-delivery-wallet]')).to_have_count(0)
+   expect(page.locator('[data-shop-nft-delivery-wallet-picker]')).to_have_count(0)
+   package_checkout.locator('.efhc-shop-modal-close').click()
+   expect(package_checkout).to_have_count(0)
+   report['no_package_delivery_picker']='PASS'
+  selected.click()
+  report['selected_click']='PASS'
+  number=page.get_by_role('option',name='7351',exact=True)
+  number.wait_for(state='visible',timeout=10000)
+  assert number.is_enabled()
+  report['number_available']='7351'
+  anyvip.click()
+  checkout=page.locator('[role="dialog"][aria-labelledby="checkoutTitle"]')
+  checkout.wait_for(state='visible',timeout=10000)
+  report['any_click']='PASS'
+  if picker_case:
+   # NFT recipient selector retains the approved opaque vertical linked-wallet
+   # picker. It is checkout-local delivery only, never payment consent.
+   trigger=checkout.locator('button[data-shop-nft-delivery-choice="true"]')
    expect(trigger).to_be_enabled(timeout=15000)
    trigger.click()
-   dialog=page.locator('[data-shop-linked-wallet-picker]')
+   dialog=page.locator('[data-shop-nft-delivery-wallet-picker="true"]')
    expect(dialog).to_be_visible(timeout=15000)
    expect(dialog).to_have_attribute('aria-modal','true')
    rows=dialog.locator('[data-linked-wallet-id]')
@@ -249,7 +279,7 @@ def run_case(browser, label, width, height, mobile=False):
     assert re.fullmatch(r'UQ[A-Za-z0-9_-]{46}',address),address
     decoded=base64.urlsafe_b64decode(address)
     assert decoded[2:34].hex()==(
-      '1'*64 if index==0 else '3'*64
+      '4'*64 if index==0 else '3'*64
     ),address
    assert 'Полный адрес скрыт' not in dialog.inner_text()
    close=dialog.locator('.efhc-shop-modal-close')
@@ -261,24 +291,19 @@ def run_case(browser, label, width, height, mobile=False):
    page.keyboard.press('Escape')
    expect(dialog).to_have_count(0)
    expect(trigger).to_be_focused()
-   # Select the already-linked primary using keyboard. The existing
-   # no-write behavior is checked by the common request assertions.
+   # Select the nonprimary verified linked wallet (or the only one).
+   # This is not a profile primary change or payment request.
    trigger.click()
    expect(rows.first).to_be_focused()
+   rows.last.focus()
    page.keyboard.press('Enter')
    expect(dialog).to_have_count(0)
-   report['linked_wallet_picker']=measured
-   report['keyboard_and_primary_reselection']='PASS'
-  selected.click()
-  report['selected_click']='PASS'
-  number=page.get_by_role('option',name='7351',exact=True)
-  number.wait_for(state='visible',timeout=10000)
-  assert number.is_enabled()
-  report['number_available']='7351'
-  anyvip.click()
-  checkout=page.locator('[role="dialog"][aria-labelledby="checkoutTitle"]')
-  checkout.wait_for(state='visible',timeout=10000)
-  report['any_click']='PASS'
+   expect(checkout).to_be_visible()
+   displayed=re.search(r'(?:[UE]Q[A-Za-z0-9_-]{46}|-?\d+:[0-9a-fA-F]{64})',trigger.inner_text())
+   assert displayed is not None,trigger.inner_text()
+   assert raw_address(displayed.group(0))==('0:'+('3'*64) if len(fixture_wallets)>1 else beneficiary_wallet)
+   report['nft_delivery_wallet_picker']=measured
+   report['keyboard_and_checkout_delivery_selection']='PASS'
   if native_owner_change:
    assert delayed_guest is not None, 'native guest issuance did not start'
    assert exchanged
@@ -299,6 +324,13 @@ def run_case(browser, label, width, height, mobile=False):
   if payment_case:
    # Pay from the rendered checkout itself. This is the last Button in the
    # production checkout dialog; close/change-wallet controls are separate.
+   delivery=checkout.locator('[data-shop-nft-delivery-wallet="true"]')
+   expect(delivery).to_be_visible()
+   def displayed_address(row):
+    value=re.search(r'(?:[UE]Q[A-Za-z0-9_-]{46}|-?\d+:[0-9a-fA-F]{64})',row.inner_text())
+    assert value is not None,row.inner_text()
+    return raw_address(value.group(0))
+   assert displayed_address(delivery)==beneficiary_wallet
    pay=checkout.get_by_role('button').last
    expect(pay).to_be_enabled(timeout=15000)
    pay.click()
@@ -331,11 +363,12 @@ def run_case(browser, label, width, height, mobile=False):
    tx=json.loads(bridge['requests'][0]['params'][0])
    assert tx['network']=='-239' and len(tx['messages'])==1 and tx['messages'][0]['amount']=='2000000000',tx
    # Production normalizes raw addresses to friendly TON representation.
-   raw_address=tx['messages'][0]['address']
-   if ':' not in raw_address:
-    decoded=base64.urlsafe_b64decode(raw_address+'='*(-len(raw_address)%4))
-    raw_address=f'{int.from_bytes(decoded[1:2],"big",signed=True)}:{decoded[2:34].hex()}'
-   assert raw_address==recipient,tx
+   assert raw_address(tx['messages'][0]['address'])==recipient,tx
+   assert raw_address(tx['from'])==source and raw_address(tx['from'])!=beneficiary_wallet,tx
+   assert displayed_address(delivery)==beneficiary_wallet,'delivery address changed with payer'
+   payer=checkout.locator('[data-shop-payment-payer-wallet="true"]')
+   expect(payer).to_be_visible()
+   assert displayed_address(payer)==source
    assert issued and aborted, requests
    report['synthetic_wallet_connect_dispatch_and_refusal']='PASS'
    report['wallet_rpc_count']=len(bridge['requests'])

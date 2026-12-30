@@ -6,224 +6,310 @@ import { sourceRuntime } from "../helpers/source-runtime.mjs";
 
 const source = readFileSync(new URL("../../../frontend/src/features/browser-shop/BrowserShopPage.tsx", import.meta.url), "utf8");
 const runtime = sourceRuntime();
-const { sameTonAddress, routePrimaryWalletExecution } = runtime.load("lib/wallet-provider/primaryWalletRouting.ts");
+const { sameTonAddress } = runtime.load("lib/wallet-provider/primaryWalletRouting.ts");
 const { normalizeTonConnectTx } = runtime.load("lib/ton/tonconnect-normalize.ts");
+const { requireGenesisWalletNetwork } = runtime.load("lib/ton/testnet-guard.ts");
 const { WalletUserRejectedError, WalletAdapterUnavailableError } = runtime.load("lib/wallet-provider/types.ts");
 
-// Run the two actual React effects with their closure values and state setters.
-// No wallet is contacted; only official SDK event order is supplied as input.
-function effect(marker, bindings) {
-  const bodyStart = source.indexOf(marker);
-  assert.ok(bodyStart >= 0, "missing production effect");
-  const end = source.indexOf("\n  }, [", bodyStart);
-  assert.ok(end > bodyStart, "incomplete production effect");
-  return Function(...Object.keys(bindings), source.slice(bodyStart, end))(...Object.values(bindings));
+// Execute the actual source closures with a fake SDK transport. No real
+// wallet, provider registry, transaction signature or network is involved.
+function slice(from, until) {
+  const start = source.indexOf(from), end = source.indexOf(until, start);
+  assert.ok(start >= 0 && end > start, "production source slice");
+  return source.slice(start, end);
 }
 const PRIMARY = "0:" + "1".repeat(64);
-const OTHER = "0:" + "2".repeat(64);
-function flow({ prepared = false, execute = true } = {}) {
-  const selection = { sku: "EFHC_100", method: "TON" };
-  let pending = selection, sawDisconnect = true, initial = "", error = "", phase = "";
-  const pendingPrimaryScope = { current: { token: "shop", owner: "0000000001", tab: "shop", execute, primaryAddress: PRIMARY } };
-  let resumed = [], reopened = [];
-  function render({ address = "", ready = true, modalOpened = false, token = "shop", owner = "0000000001", tab = "shop" } = {}) {
-    const selectedPaymentWallet = { wallet_address: PRIMARY };
-    const walletTransportReady = ready && !modalOpened;
-    const primaryPaymentSessionReady = walletTransportReady && sameTonAddress(address, PRIMARY);
-    const bindings = () => ({
-      pendingPrimaryPayment: pending,
-      primaryPaymentSessionReady, walletTransportReady, walletAddress: address,
-      selectedPaymentWallet, pendingSawDisconnect: sawDisconnect, pendingInitialSessionAddress: initial,
-      pendingPrimaryScope, token, scopedShopOwner: owner, activeTab: tab, verifiedCheckoutOwner: true,
-      SHOP_PREPAYMENT_ENABLED: prepared, sameTonAddress,
-      t: key => key, setPendingPrimaryPayment: next => { pending = next; },
-      setPendingInitialSessionAddress: next => { initial = next; },
-      setPendingSawDisconnect: next => { sawDisconnect = next; },
-      setWalletTxPhase: next => { phase = next; }, setLocalError: next => { error = next; },
-      setCheckout: next => { reopened.push(next); }, executePayment: async next => { resumed.push(next); },
-    });
-    effect("if (!pendingPrimaryPayment || !primaryPaymentSessionReady) return;", bindings());
-    effect("if (!pendingPrimaryPayment || primaryPaymentSessionReady) return;", bindings());
-  }
-  function connectionEnd(end, actualAddress) {
-    const marker = "useEffect(() => subscribeTonConnectConnectionEnd(";
-    const start = source.indexOf(marker) + marker.length;
-    const stop = source.indexOf("\n  }), [", start);
-    assert.ok(start >= marker.length && stop > start);
-    let listener;
-    const bindings = {
-      subscribeTonConnectConnectionEnd: fn => { listener = fn; },
-      pendingPrimaryPayment: pending, tonConnectBindingRequested: false, pendingPrimaryScope,
-      token: "shop", scopedShopOwner: "0000000001", activeTab: "shop", verifiedCheckoutOwner: true,
-      latestPrepaymentPayer: { current: { walletAddress: actualAddress } }, sameTonAddress,
-      setCheckout: next => { reopened.push(next); }, setPendingPrimaryPayment: next => { pending = next; },
-      setTonConnectBindingRequested: () => {}, setTonConnectProofState: () => {},
-      setPendingInitialSessionAddress: next => { initial = next; }, setPendingSawDisconnect: next => { sawDisconnect = next; },
-      shopBindingAttemptRef: { current: "" }, setWalletTxPhase: next => { phase = next; },
-      setLocalError: next => { error = next; }, t: key => key,
+const PAYER = "0:" + "2".repeat(64);
+const MERCHANT = "0:" + "3".repeat(64);
+const DELIVERY_OTHER = "0:" + "4".repeat(64);
+const OWNER = "0000000001";
+const TOKEN = "synthetic-shop-scope";
+const selection = { item: {sku:"EFHC_PACKAGE_100",item_type:"EFHC_PACKAGE",status:"live",
+  methods:{TON:{price:"10.00"}}}, method:"TON" };
+const walletScopeCode = slice("function stillWalletScope(", "  useEffect(() => subscribeTonConnectConnectionEnd");
+const effectsCode = compileTestSource(walletScopeCode + slice(
+  "  useEffect(() => subscribeTonConnectConnectionEnd",
+  "  useEffect(() => {\n    const scope = pendingWalletScope.current;\n    if (!scope) return;\n    const timeout"));
+function flow({ execute=true, prepared=false, initialAddress="" }={}) {
+  const pendingWalletScope = {current:{token:TOKEN,owner:OWNER,tab:"shop",
+    selection,execute,deliveryWalletAddress:"",initialAddress,sawDisconnect:!initialAddress,sawModalOpened:false,opening:false}};
+  let pending=true, listener, error="", phase="";
+  const resumed=[], reopened=[];
+  let latest={token:TOKEN,owner:OWNER,tab:"shop",verifiedCheckoutOwner:true,walletAddress:"",walletChain:"-239"};
+  const latestPrepaymentPayer={current:latest};
+  function render({address="",modalOpened=false,ready=true,token=TOKEN,owner=OWNER,tab="shop",verified=true,chain="-239"}={}) {
+    latest={token,owner,tab,verifiedCheckoutOwner:verified,walletAddress:address,walletChain:chain};
+    latestPrepaymentPayer.current=latest;
+    const bindings={pendingWalletScope,latestPrepaymentPayer,sameTonAddress,
+      token,scopedShopOwner:owner,activeTab:tab,verifiedCheckoutOwner:verified,
+      pendingWalletConnection:pending,paymentWalletAddress:address,walletModalOpened:modalOpened,
+      paymentSessionReady:ready&&!modalOpened&&Boolean(address),
+      SHOP_PREPAYMENT_ENABLED:prepared,t:key=>key,
+      useEffect:fn=>fn(),subscribeTonConnectConnectionEnd:fn=>{listener=fn;},
+      setPendingWalletConnection:v=>{pending=v;},setCheckout:v=>{reopened.push(v);},
+      setWalletTxPhase:v=>{phase=v;},setLocalError:v=>{error=v;},
+      performExternalPayment:async (...args)=>{resumed.push(args);},
     };
-    Function(...Object.keys(bindings), "subscribeTonConnectConnectionEnd(" + source.slice(start, stop) + "})")(...Object.values(bindings));
-    listener(end, actualAddress);
+    Function(...Object.keys(bindings),effectsCode)(...Object.values(bindings));
   }
-  return { render, connectionEnd, selection, pending: () => pending, resumed, reopened, error: () => error, phase: () => phase, scope: pendingPrimaryScope };
+  return {render,connectionEnd:(...args)=>listener(...args),pending:()=>pending,
+    scope:pendingWalletScope,resumed,reopened,error:()=>error,phase:()=>phase};
 }
 
-test("a matching wallet arriving while the official modal closes preserves and resumes exactly one Shop payment", () => {
-  const f = flow();
-  f.render({ address: PRIMARY, modalOpened: true });
-  assert.equal(f.pending(), f.selection, "connection is not a mismatch while the official modal is still open");
-  assert.equal(f.error(), "");
-  assert.deepEqual(f.resumed, []);
-  f.render({ address: PRIMARY });
-  assert.equal(f.pending(), null);
-  assert.deepEqual(f.resumed, [f.selection]);
-  f.render({ address: PRIMARY });
-  assert.deepEqual(f.resumed, [f.selection]);
+test("disconnected explicit Pay waits until official SDK modal settles, then resumes exactly once with any wallet",()=>{
+  const f=flow();
+  f.render({address:PAYER,modalOpened:true});
+  assert.equal(f.pending(),true);
+  f.connectionEnd("cancelled",PAYER);
+  assert.equal(f.pending(),true,"modal close race must not erase observed connection");
+  f.render({address:PAYER});
+  f.render({address:PAYER});
+  assert.equal(f.pending(),false);
+  assert.deepEqual(f.resumed,[[selection,PAYER,""]]);
 });
 
-test("wrong wallet, changed owner, and prepared checkout never dispatch a payment", () => {
-  const wrong = flow();
-  wrong.render({ address: OTHER, modalOpened: true });
-  assert.equal(wrong.pending(), wrong.selection);
-  wrong.render({ address: OTHER });
-  assert.equal(wrong.pending(), null);
-  assert.equal(wrong.error(), "wallet.primary_mismatch");
-  assert.deepEqual(wrong.resumed, []);
-  const dismissed = flow();
-  dismissed.scope.current = null;
-  dismissed.render({ address: PRIMARY });
-  assert.equal(dismissed.pending(), null);
-  assert.deepEqual(dismissed.resumed, []);
-  const changed = flow();
-  changed.render({ address: PRIMARY, owner: "0000000002" });
-  assert.equal(changed.pending(), null);
-  assert.deepEqual(changed.resumed, []);
-  const prepared = flow({ prepared: true });
-  prepared.render({ address: PRIMARY, modalOpened: true });
-  assert.equal(prepared.pending(), prepared.selection);
-  prepared.render({ address: PRIMARY });
-  assert.deepEqual(prepared.resumed, []);
-  assert.deepEqual(prepared.reopened, [prepared.selection]);
-  const chooser = flow({ execute: false });
-  chooser.render({ address: PRIMARY });
-  assert.deepEqual(chooser.resumed, [], "changing a wallet is not payment consent");
-  assert.deepEqual(chooser.reopened, [chooser.selection]);
+test("foreign owner, expired/cancelled queue and explicit chooser never trigger payment",()=>{
+  const foreign=flow();foreign.render({address:PAYER,owner:"0000000002"});
+  assert.equal(foreign.pending(),false);assert.deepEqual(foreign.resumed,[]);
+  const cancelled=flow();cancelled.render();cancelled.connectionEnd("cancelled","");
+  cancelled.render({address:PAYER});
+  assert.deepEqual(cancelled.resumed,[]);
+  const failed=flow();failed.render();failed.connectionEnd("failed",PAYER);
+  failed.render({address:PAYER});
+  assert.deepEqual(failed.resumed,[]);
+  const chooser=flow({execute:false,initialAddress:PRIMARY});
+  chooser.render({address:PAYER,modalOpened:true});chooser.render({address:PAYER});
+  assert.deepEqual(chooser.resumed,[]);assert.deepEqual(chooser.reopened,[selection]);
+  const same=flow({execute:false,initialAddress:PRIMARY});
+  same.render({address:PRIMARY,modalOpened:true});same.render({address:PRIMARY});
+  assert.deepEqual(same.resumed,[]);assert.deepEqual(same.reopened,[selection]);
+  const prepared=flow({prepared:true});
+  prepared.render({address:PAYER,modalOpened:true});prepared.render({address:PAYER});
+  assert.deepEqual(prepared.resumed,[]);assert.deepEqual(prepared.reopened,[selection]);
 });
 
-test("a fallback connection replaces the old transport before opening the official chooser", async () => {
-  const start = source.indexOf("async function openTonConnectExecutionChooser(");
-  const bodyStart = source.indexOf(") {", start) + 3;
-  const end = source.indexOf("\n  }\n", bodyStart);
-  assert.ok(start >= 0 && end > bodyStart);
-  const order = [];
-  const bindings = {
-    reason: "primary_transport_unavailable", walletAddress: OTHER, selectedPaymentWallet: { wallet_address: PRIMARY },
-    walletTransportReady: true, verifiedCheckoutOwner: true, nativeShopOwnerReady: true,
-    token: "shop", scopedShopOwner: "0000000001", activeTab: "shop", pendingPrimaryScope: { current: null },
-    latestPrepaymentPayer: { current: { token: "shop", owner: "0000000001", verifiedCheckoutOwner: true, walletAddress: OTHER } },
-    t: key => key, setLocalError: () => {}, setPendingPrimaryPayment: () => {}, setTonConnectBindingRequested: () => {},
-    setTonConnectProofState: () => {}, setWalletTxPhase: () => {}, setCheckout: () => {}, isUserRejected: () => false, sameTonAddress,
-    disconnectWallet: async () => { order.push("disconnect"); },
-    connectWallet: async () => { order.push("connect"); },
-    prepareProof: async () => { throw new Error("existing binding does not need a new proof"); },
+test("opening a payment-only official modal is single-flight and never invokes account-binding proof",async()=>{
+  const code=compileTestSource(walletScopeCode+slice("async function openPaymentConnection(","async function performExternalPayment("));
+  const order=[],scope={current:null};
+  const latestPrepaymentPayer={current:{token:TOKEN,owner:OWNER,tab:"shop",
+    verifiedCheckoutOwner:true,walletAddress:"",walletChain:"-239"}};
+  const noop=()=>{};
+  const bindings={pendingWalletScope:scope,latestPrepaymentPayer,sameTonAddress,
+    token:TOKEN,scopedShopOwner:OWNER,activeTab:"shop",verifiedCheckoutOwner:true,walletTransportReady:true,
+    paymentWalletAddress:"",deliveryWalletAddress:"",setPendingWalletConnection:noop,setLocalError:noop,setCheckout:noop,
+    setWalletTxPhase:noop,isUserRejected:()=>false,stillOwner:()=>true,t:key=>key,
+    disconnectWallet:async()=>{order.push("disconnect");},
+    beginPaymentConnection:async guard=>{assert.equal(guard(),true);order.push("official");},
   };
-  await Function(...Object.keys(bindings), "return (async () => {" + source.slice(bodyStart, end) + "})();")(...Object.values(bindings));
-  assert.deepEqual(order, ["disconnect", "connect"]);
+  const {openPaymentConnection}=Function(...Object.keys(bindings),code+"\nreturn {openPaymentConnection};")(...Object.values(bindings));
+  await Promise.all([openPaymentConnection(selection,true),openPaymentConnection(selection,true)]);
+  assert.deepEqual(order,["official"]);
+  assert.equal(scope.current.execute,true);
 });
 
-test("explicit Shop pay with the restored primary reaches exactly one unsigned SDK request", async () => {
-  const slice = (from, until) => {
-    const start = source.indexOf(from), end = source.indexOf(until, start);
-    assert.ok(start >= 0 && end > start);
-    return source.slice(start, end);
+test("changing an existing payer reconnects through the official SDK without becoming Pay consent",async()=>{
+  const code=compileTestSource(walletScopeCode+slice("async function openPaymentConnection(","async function performExternalPayment("));
+  const order=[],scope={current:null};
+  const latestPrepaymentPayer={current:{token:TOKEN,owner:OWNER,tab:"shop",verifiedCheckoutOwner:true,walletAddress:PRIMARY,walletChain:"-239"}};
+  const noop=()=>{};
+  const bindings={pendingWalletScope:scope,latestPrepaymentPayer,sameTonAddress,
+    token:TOKEN,scopedShopOwner:OWNER,activeTab:"shop",verifiedCheckoutOwner:true,walletTransportReady:true,
+    paymentWalletAddress:PRIMARY,deliveryWalletAddress:PRIMARY,setPendingWalletConnection:noop,setLocalError:noop,setCheckout:noop,
+    setWalletTxPhase:noop,isUserRejected:()=>false,stillOwner:()=>true,t:key=>key,
+    disconnectWallet:async()=>{order.push("disconnect");},
+    beginPaymentConnection:async guard=>{assert.equal(guard(),true);order.push("official");},
   };
-  // Compile the actual production checkout, routing and handoff handlers, not a
-  // duplicate payment implementation. Both server and wallet are test boundaries.
-  const code = [
-    slice("function prepareSelection(", "type PaymentUiState"),
-    slice("const FIXED_EFHC_PACKAGE_AMOUNTS", "function safeSessionRead("),
-    slice("function itemType(", "function safeShopSku("),
-    slice("function positiveFixedPoint(", "function methodLabel("),
-    slice("async function performExternalPayment(", "async function refreshPaymentRecovery("),
-    slice("async function executePayment(", "function deferWalletAction("),
-    slice("async function payCheckout(", "// Resume only the explicit"),
-  ].join("\n");
-  const compiled = compileTestSource(code);
-  for (const preparedMode of [false, true]) {
-    const calls = [], owner = "0000000001", token = "scoped-test-only";
-    const selected = { item: { sku: "EFHC_PACKAGE_100", item_type: "EFHC_PACKAGE", status: "live",
-      methods: { TON: { price: "10.00" } } }, method: "TON" };
-    const primary = { wallet_address: PRIMARY, wallet_app: "tonkeeper", is_primary: true, is_active: true, proof_verified: true };
-    const syntheticIntent = { global_id: owner, intent_id: "1", expires_at: "2099-01-01",
-      tonconnect_tx: { validUntil: 4102444800, network: "-239", messages: [{ address: OTHER, amount: "10000000000" }] } };
-    const record = name => (...args) => { calls.push([name, ...args]); };
-    const noop = () => {};
-    const bindings = {
-      checkout: selected, pendingPrimaryPayment: null, pendingPrimaryScope: { current: null }, deferredWalletAction: { current: null },
-      checkoutFlight: { current: false }, paymentFlight: { current: false },
-      readOnlyShopSession: false, paymentDenied: false, paymentRecoveryRequired: false, catalogLoadError: null,
-      shopReadReady: true, verifiedCheckoutOwner: true, scopedShopOwner: owner, token, activeTab: "shop",
-      activeIntentId: null, activeStatus: null, resumeIntent: false, actionDenied: false, state: "idle",
-      walletSyncRequired: false, walletTransportReady: true, nativeShopOwnerReady: true,
-      walletAddress: PRIMARY, walletSession: { address: PRIMARY }, selectedPaymentWallet: primary,
-      linkedWalletChoices: [primary], latestPrepaymentPayer: { current: { owner, token, verifiedCheckoutOwner: true, walletAddress: PRIMARY } },
-      SHOP_PREPAYMENT_ENABLED: preparedMode, prepared: true, prepaymentPending: false, prepaymentFenced: false,
-      reviewPresentForAnotherSelection: false, sameTonAddress, routePrimaryWalletExecution, normalizeTonConnectTx,
-      WalletUserRejectedError, WalletAdapterUnavailableError, TonConnectNotDispatchedError: class extends Error {},
-      USDT_JETTON_MASTER_ADDRESS: "unused", t: key => key,
-      prepayment: { run: async (action, selection) => {
-        calls.push(["prepayment", action, selection]);
-        return action === "pay" ? { state: "issued", payment: syntheticIntent } : { state: "terminal_unpaid" };
-      } },
-      createIntent: { mutateAsync: async body => { calls.push(["intent", body]); return syntheticIntent; } },
-      sendTransaction: async tx => {
-        calls.push(["wallet", tx]);
-        // Only an explicitly refused fake transport call; there is no signed BOC.
-        throw new WalletUserRejectedError("tonconnect", true);
-      },
-      abortBrowserShopIntent: async (...args) => { calls.push(["abort", ...args]); },
-      bootstrapQ: { refetch: async () => {} }, catalogQ: { refetch: async () => {} },
-      setSelectedSku: noop, rememberCheckout: noop, setLocalError: noop, setLocalNotice: noop,
-      setWalletTxPhase: noop, setEfhcVipPurchased: noop, setConfirmedOrderId: noop,
-      setPendingPrimaryPayment: noop, setCheckout: noop, setActiveIntentId: noop, setCreatedExpiresAt: noop, setReservedVipNumber: noop,
-      isUserRejected: error => error instanceof WalletUserRejectedError,
-      listWallets: record("unexpected-registry"), connectWallet: record("unexpected-connect"),
-      disconnectWallet: record("unexpected-disconnect"), recordTonConnectReceipt: record("unexpected-signed"),
-    };
-    const { payCheckout } = Function(...Object.keys(bindings), compiled + "\nreturn { payCheckout };")(...Object.values(bindings));
-    await Promise.all([payCheckout(), payCheckout()]); // a double tap must not create a second payable intent.
-    const payments = calls.filter(([name, action]) => name === "intent" || (name === "prepayment" && action === "pay"));
-    assert.equal(payments.length, 1);
-    assert.equal(payments[0][0], preparedMode ? "prepayment" : "intent");
-    const walletRequests = calls.filter(([name]) => name === "wallet");
-    assert.equal(walletRequests.length, 1);
-    assert.equal(walletRequests[0][1].network, "-239");
-    assert.equal(walletRequests[0][1].messages[0].amount, "10000000000");
-    assert.deepEqual(calls.filter(([name]) => name === "abort"), [["abort", token, "1", "user_rejected"]]);
-    assert.equal(calls.filter(([name]) => name.startsWith("unexpected-")).length, 0);
-    assert.equal(bindings.paymentFlight.current, false);
+  const {openPaymentConnection}=Function(...Object.keys(bindings),code+"\nreturn {openPaymentConnection};")(...Object.values(bindings));
+  await openPaymentConnection(selection,false);
+  assert.deepEqual(order,["disconnect","official"]);
+  assert.equal(scope.current.execute,false);
+});
+
+const paymentCode=compileTestSource([
+  slice("function prepareSelection(", "type PaymentUiState"),
+  slice("const FIXED_EFHC_PACKAGE_AMOUNTS", "function safeSessionRead("),
+  slice("function itemType(", "function safeShopSku("),
+  slice("function positiveFixedPoint(", "function methodLabel("),
+  slice("async function performExternalPayment(", "async function refreshPaymentRecovery("),
+  slice("async function executePayment(", "function deferWalletAction("),
+  slice("async function payCheckout(", "// Resume only the explicit"),
+].join("\n"));
+
+async function payment({preparedMode=false,echo=PAYER,recipientOwner=OWNER,
+  replaceOwner=false,replaceWallet=false,replaceDelivery=false,chain="-239",token=TOKEN,
+  vip=false,deliveryWalletAddress=PRIMARY,deliveryEcho=PRIMARY}={}) {
+  const selected=vip?{item:{sku:"EFHC_VIP_NFT_ANY",item_type:"NFT_VIP",status:"live",methods:{TON:{price:"10.00"}}},method:"TON",vipMode:"any"}:selection;
+  const calls=[], noop=()=>{}, latestPrepaymentPayer={current:{owner:OWNER,token,tab:"shop",
+    verifiedCheckoutOwner:Boolean(token),walletAddress:PAYER,walletChain:chain,deliveryWalletAddress}};
+  const response={global_id:recipientOwner,intent_id:"1",expires_at:"2099-01-01",payer_wallet:echo,delivery_wallet:vip?deliveryEcho:null,
+    tonconnect_tx:{validUntil:4102444800,network:"-239",messages:[{address:MERCHANT,amount:"10000000000"}]}};
+  const record=name=>(...args)=>{calls.push([name,...args]);};
+  const bindings={
+    checkout:selected,walletChooserOpen:false,pendingWalletConnection:false,pendingWalletScope:{current:null},deferredWalletAction:{current:null},
+    checkoutFlight:{current:false},paymentFlight:{current:false},readOnlyShopSession:false,paymentDenied:false,
+    paymentRecoveryRequired:false,catalogLoadError:null,shopReadReady:true,verifiedCheckoutOwner:Boolean(token),
+    scopedShopOwner:OWNER,token,activeTab:"shop",activeIntentId:null,activeStatus:null,resumeIntent:false,
+    actionDenied:false,state:"idle",walletTransportReady:true,paymentSessionReady:true,paymentWalletAddress:PAYER,deliveryWalletAddress,
+    nativeShopOwnerReady:true,latestPrepaymentPayer,chosenDeliveryWallet:deliveryWalletAddress?{is_primary:deliveryWalletAddress===PRIMARY}:undefined,SHOP_PREPAYMENT_ENABLED:preparedMode,prepared:true,
+    prepaymentPending:false,prepaymentFenced:false,reviewPresentForAnotherSelection:false,sameTonAddress,
+    normalizeTonConnectTx,requireGenesisWalletNetwork,WalletUserRejectedError,WalletAdapterUnavailableError,
+    TonConnectNotDispatchedError:class extends Error{},USDT_JETTON_MASTER_ADDRESS:"unused",t:key=>key,
+    prepayment:{run:async (action,chosen)=>{calls.push(["prepayment",action,chosen]);
+      return action==="pay"?{state:"issued",payment:response}:{state:"terminal_unpaid"};}},
+    createIntent:{mutateAsync:async body=>{calls.push(["intent",body]);
+      if(replaceOwner)latestPrepaymentPayer.current.owner="0000000002";
+      if(replaceWallet)latestPrepaymentPayer.current.walletAddress=PRIMARY;
+      if(replaceDelivery)latestPrepaymentPayer.current.deliveryWalletAddress=MERCHANT;
+      return response;}},
+    sendTransaction:async tx=>{calls.push(["wallet",tx]);throw new WalletUserRejectedError("tonconnect",true);},
+    abortBrowserShopIntent:async (...args)=>{calls.push(["abort",...args]);},
+    bootstrapQ:{refetch:async()=>{}},catalogQ:{refetch:async()=>{}},
+    setSelectedSku:noop,rememberCheckout:noop,setLocalError:record("error"),setLocalNotice:noop,setWalletTxPhase:noop,
+    setEfhcVipPurchased:noop,setConfirmedOrderId:noop,setCheckout:noop,setActiveIntentId:noop,setCreatedExpiresAt:noop,
+    setReservedVipNumber:noop,isUserRejected:error=>error instanceof WalletUserRejectedError,
+    linkWebAccount:record("handoff"),openPaymentConnection:record("unexpected-connect"),
+    listWallets:record("unexpected-registry"),connectWallet:record("unexpected-bind"),disconnectWallet:record("unexpected-disconnect"),
+    recordTonConnectReceipt:record("unexpected-signed"),
+  };
+  const {payCheckout}=Function(...Object.keys(bindings),paymentCode+"\nreturn {payCheckout};")(...Object.values(bindings));
+  await Promise.all([payCheckout(),payCheckout()]);
+  assert.equal(bindings.paymentFlight.current,false);
+  assert.equal(calls.filter(([name])=>name.startsWith("unexpected-")).length,0);
+  return calls;
+}
+
+test("explicit Pay with a connected unlinked payer issues a single intent and one exact-from SDK request",async()=>{
+  const calls=await payment();
+  const intents=calls.filter(([name])=>name==="intent");
+  assert.equal(intents.length,1);
+  assert.equal(intents[0][1].payer_wallet,PAYER);
+  assert.equal(intents[0][1].delivery_wallet,null);
+  assert.notEqual(intents[0][1].payer_wallet,PRIMARY);
+  assert.equal(intents[0][1].token,TOKEN);
+  const wallet=calls.filter(([name])=>name==="wallet");
+  assert.equal(wallet.length,1);
+  assert.equal(wallet[0][1].from,PAYER);
+  assert.equal(wallet[0][1].network,"-239");
+  assert.equal(wallet[0][1].messages[0].amount,"10000000000");
+  assert.deepEqual(calls.filter(([name])=>name==="abort"),[["abort",TOKEN,"1","user_rejected"]]);
+});
+
+test("foreign payer echo or changed wallet stops before SDK dispatch and aborts exact unpaid intent",async()=>{
+  for(const scenario of [{echo:PRIMARY},{echo:null},{replaceWallet:true}]){
+    const calls=await payment(scenario);
+    assert.equal(calls.filter(([name])=>name==="intent").length,1);
+    assert.equal(calls.filter(([name])=>name==="wallet").length,0);
+    assert.deepEqual(calls.filter(([name])=>name==="abort"),[["abort",TOKEN,"1","client_not_dispatched"]]);
   }
 });
 
-test("official cancellation observation cannot erase a confirmed matching Shop wallet before payment continuation", () => {
-  const f = flow();
-  f.render({address: PRIMARY, modalOpened: true});
-  f.connectionEnd("cancelled", PRIMARY);
-  assert.equal(f.pending(), f.selection);
-  f.render({address: PRIMARY});
-  f.render({address: PRIMARY});
-  assert.deepEqual(f.resumed, [f.selection]);
-  const cancelled = flow();
-  cancelled.connectionEnd("cancelled", "");
-  cancelled.render({address: PRIMARY});
-  assert.equal(cancelled.pending(), null);
-  assert.deepEqual(cancelled.resumed, []);
-  const failed = flow();
-  failed.connectionEnd("failed", PRIMARY);
-  failed.render({address: PRIMARY});
-  assert.deepEqual(failed.resumed, []);
-  const wrong = flow();
-  wrong.connectionEnd("cancelled", OTHER);
-  wrong.render({address: OTHER});
-  assert.deepEqual(wrong.resumed, []);
+test("foreign or stale owner never sends or aborts under the wrong scope; guest cannot create an intent",async()=>{
+  for(const scenario of [{recipientOwner:"0000000002"},{replaceOwner:true}]){
+    const calls=await payment(scenario);
+    assert.equal(calls.filter(([name])=>name==="wallet"||name==="abort").length,0);
+  }
+  const guest=await payment({token:""});
+  assert.equal(guest.filter(([name])=>name==="handoff").length,1);
+  assert.equal(guest.filter(([name])=>name==="intent"||name==="wallet").length,0);
+});
+
+test("wrong TON network stops before any payable intent",async()=>{
+  const calls=await payment({chain:"-3"});
+  assert.equal(calls.filter(([name])=>name==="intent"||name==="wallet").length,0);
+});
+
+test("already tested dormant prepayment path still routes its issued receipt instead of duplicating the legacy intent",async()=>{
+  const calls=await payment({preparedMode:true});
+  assert.equal(calls.filter(([name,action])=>name==="prepayment"&&action==="pay").length,1);
+  assert.equal(calls.filter(([name])=>name==="intent").length,0);
+  assert.equal(calls.filter(([name])=>name==="wallet").length,1);
+});
+
+test("NFT external payer never becomes the linked delivery recipient; missing or stale delivery cannot sign",async()=>{
+  const calls=await payment({vip:true});
+  const intent=calls.find(([name])=>name==="intent");
+  assert.equal(intent[1].payer_wallet,PAYER);
+  assert.equal(intent[1].delivery_wallet,PRIMARY);
+  assert.equal(calls.find(([name])=>name==="wallet")[1].from,PAYER);
+  const selected=await payment({vip:true,deliveryWalletAddress:DELIVERY_OTHER,deliveryEcho:DELIVERY_OTHER});
+  assert.equal(selected.find(([name])=>name==="intent")[1].delivery_wallet,DELIVERY_OTHER);
+  assert.equal(selected.find(([name])=>name==="wallet")[1].from,PAYER);
+  for(const scenario of [{vip:true,deliveryEcho:PAYER},{vip:true,replaceDelivery:true}]){
+    const rejected=await payment(scenario);
+    assert.equal(rejected.filter(([name])=>name==="wallet").length,0);
+    assert.deepEqual(rejected.filter(([name])=>name==="abort"),[["abort",TOKEN,"1","client_not_dispatched"]]);
+  }
+  const missing=await payment({vip:true,deliveryWalletAddress:""});
+  assert.equal(missing.filter(([name])=>name==="intent"||name==="wallet").length,0);
+});
+
+test("actual NFT delivery derivation accepts only the authenticated buyer’s active verified wallets",()=>{
+  const code=compileTestSource(slice("const deliveryWallets =","const paymentWalletAddress ="))+
+    "\nreturn {deliveryWallets,deliveryWalletAddress};";
+  const wallets=[
+    {wallet_address:PRIMARY,is_primary:true,is_active:true,proof_verified:true},
+    {wallet_address:DELIVERY_OTHER,is_primary:false,is_active:true,proof_verified:true},
+    {wallet_address:MERCHANT,is_primary:false,is_active:true,proof_verified:false},
+    {wallet_address:PAYER,is_primary:false,is_active:false,proof_verified:true},
+  ];
+  const derive=(choice,verified=true,rows=wallets)=>Function("verifiedCheckoutOwner","profileQ","publicRecipientAddress","deliveryChoice","scopedShopOwner","sameTonAddress",code)
+    (verified,{data:{wallets:rows}},address=>address,choice,OWNER,sameTonAddress);
+  assert.equal(derive(null).deliveryWalletAddress,PRIMARY);
+  assert.equal(derive({owner:OWNER,address:DELIVERY_OTHER}).deliveryWalletAddress,DELIVERY_OTHER);
+  assert.equal(derive({owner:OWNER,address:DELIVERY_OTHER},true,wallets.filter(w=>w.wallet_address!==DELIVERY_OTHER)).deliveryWalletAddress,"","revoked selected wallet must not fallback to primary");
+  assert.equal(derive({owner:OWNER,address:MERCHANT}).deliveryWalletAddress,"");
+  assert.equal(derive(null,false).deliveryWalletAddress,"");
+  assert.equal(derive(null).deliveryWallets.length,2);
+});
+
+test("selecting a delivery address is checkout-local and rejects non-NFT or unverified choices",()=>{
+  const code=compileTestSource(slice("function chooseDeliveryWallet(","async function openWalletChooser("));
+  const calls=[],wallets=[{wallet_address:PRIMARY},{wallet_address:DELIVERY_OTHER}];
+  const choose=(kind,verified,address)=>{
+    const bindings={checkout:{item:{item_type:kind}},itemType:item=>item.item_type,
+      verifiedCheckoutOwner:verified,deliveryWallets:wallets,sameTonAddress,
+      publicRecipientAddress:value=>value,scopedShopOwner:OWNER,
+      setDeliveryChoice:value=>calls.push(["choice",value]),
+      setWalletChooserOpen:value=>calls.push(["close",value]),setLocalError:()=>{}};
+    const fn=Function(...Object.keys(bindings),code+"\nreturn chooseDeliveryWallet;")(...Object.values(bindings));
+    fn(address);
+  };
+  choose("EFHC_PACKAGE",true,DELIVERY_OTHER);
+  choose("NFT_VIP",false,DELIVERY_OTHER);
+  choose("NFT_VIP",true,PAYER);
+  assert.deepEqual(calls,[]);
+  choose("NFT_VIP",true,DELIVERY_OTHER);
+  assert.deepEqual(calls,[["choice",{owner:OWNER,address:DELIVERY_OTHER}],["close",false]]);
+});
+
+test("internal VIP purchase keeps selected linked delivery and requires matching direct receipt",async()=>{
+  for(const matches of [true,false]){
+    const calls=[], noop=()=>{}, chosen=DELIVERY_OTHER;
+    const item={sku:"EFHC_VIP_NFT_ANY",item_type:"NFT_VIP",status:"live",methods:{EFHC:{price:"800.00000000"}}};
+    const selected={item,method:"EFHC",vipMode:"any"};
+    const bindings={readOnlyShopSession:false,paymentDenied:false,paymentRecoveryRequired:false,
+      paymentFlight:{current:false},catalogLoadError:null,shopReadReady:true,verifiedCheckoutOwner:true,
+      scopedShopOwner:OWNER,token:TOKEN,activeTab:"shop",activeIntentId:null,activeStatus:null,
+      resumeIntent:false,actionDenied:false,state:"idle",deliveryWalletAddress:chosen,
+      chosenDeliveryWallet:{is_primary:false},SHOP_PREPAYMENT_ENABLED:false,nativeShopOwnerReady:true,
+      latestPrepaymentPayer:{current:{owner:OWNER,token:TOKEN,verifiedCheckoutOwner:true,deliveryWalletAddress:chosen}},
+      sameTonAddress,t:key=>key,setSelectedSku:noop,rememberCheckout:noop,setLocalError:noop,
+      setLocalNotice:message=>calls.push(["notice",message]),setWalletTxPhase:noop,setEfhcVipPurchased:noop,
+      setConfirmedOrderId:noop,setReservedVipNumber:noop,setCheckout:noop,
+      getStoredInternalPurchaseAttempt:()=>null,internalPurchaseAttempt:()=>"purchase-test",
+      clearInternalPurchaseAttempt:()=>calls.push(["clear"]),publishShopBalanceSignal:()=>calls.push(["confirm"]),
+      shopOrderIdFromUnknown:result=>result?.order_id||"",
+      profileQ:{refetch:async()=>{calls.push(["recover-read"]);return {error:true};}},
+      router:{push:async route=>{calls.push(["navigate",route]);}},
+      purchaseEfhc:{mutateAsync:async body=>{calls.push(["purchase",body]);return {ok:true,
+        order_id:"1",sku:item.sku,idempotency_key:"purchase-test",delivery_wallet:matches?chosen:PAYER};}},
+    };
+    const {executePayment}=Function(...Object.keys(bindings),paymentCode+"\nreturn {executePayment};")(...Object.values(bindings));
+    await executePayment(selected);
+    assert.equal(calls.filter(([name])=>name==="purchase").length,1);
+    assert.equal(calls.find(([name])=>name==="purchase")[1].delivery_wallet,chosen);
+    assert.equal(calls.filter(([name])=>name==="confirm").length,matches?1:0);
+    assert.equal(calls.filter(([name])=>name==="recover-read").length,matches?0:1);
+    assert.equal(calls.filter(([name])=>name==="navigate").length,matches?1:0);
+  }
 });

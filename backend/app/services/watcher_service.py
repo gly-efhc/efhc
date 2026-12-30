@@ -280,6 +280,7 @@ async def _confirm_payment_intent(
     external_amount_atomic: int | str | None = None,
     external_decimals: int | None = None,
     to_address: str,
+    observed_payer_wallet: str | None = None,
     trusted_operation_at: datetime | None = None,
     server_first_seen_at: datetime | None = None,
     return_note: bool = False,
@@ -307,6 +308,7 @@ async def _confirm_payment_intent(
         external_amount_atomic=external_amount_atomic,
         external_decimals=external_decimals,
         to_address=to_address,
+        observed_payer_wallet=observed_payer_wallet,
         trusted_operation_at=trusted_operation_at,
         server_first_seen_at=server_first_seen_at,
         status_credited=STATUS_CREDITED,
@@ -879,6 +881,11 @@ async def process_incoming_tx(
                     external_amount_atomic=transport.amount_atomic,
                     external_decimals=transport.atomic_decimals,
                     to_address=str(getattr(tx, "to_address", "")),
+                    observed_payer_wallet=(
+                        str(getattr(tx, "from_address", ""))
+                        if str(ip["purpose"]) == "shop_external"
+                        else None
+                    ),
                     trusted_operation_at=time_decision.trusted_operation_at,
                     server_first_seen_at=time_decision.server_first_seen_at,
                     return_note=True,

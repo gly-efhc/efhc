@@ -45,7 +45,24 @@ from app.identity.financial_write_owner import resolve_and_lock_financial_write_
 @pytest.mark.parametrize("asset",["TON","USDT"])
 async def test_signed_shop_lifecycle(db_clean,integration_session_factory,monkeypatch,kind,asset):
  factory=integration_session_factory
- async def wallets(db,*,global_id):return [SimpleNamespace(id=1,wallet_address='0:'+'22'*32,wallet_app=None,is_primary=True,is_active=True,proof_verified=True,created_at='2026-01-01T00:00:00Z')]
+ async def wallets(db,*,global_id):
+  return [
+   SimpleNamespace(
+    id=1,wallet_address="0:"+"22"*32,wallet_app=None,
+    is_primary=True,is_active=True,proof_verified=True,
+    created_at="2026-01-01T00:00:00Z",
+   ),
+   SimpleNamespace(
+    id=2,wallet_address="0:"+"55"*32,wallet_app=None,
+    is_primary=False,is_active=True,proof_verified=True,
+    created_at="2026-01-01T00:00:00Z",
+   ),
+   SimpleNamespace(
+    id=3,wallet_address="0:"+"66"*32,wallet_app=None,
+    is_primary=False,is_active=True,proof_verified=False,
+    created_at="2026-01-01T00:00:00Z",
+   ),
+  ]
  monkeypatch.setattr(wallets_service,"list_wallets",wallets)
  monkeypatch.setattr(shop_service.settings,'TON_MAIN_WALLET','0:'+'11'*32)
  monkeypatch.setattr(database_core,'new_session',factory)
@@ -154,14 +171,48 @@ async def test_signed_shop_lifecycle(db_clean,integration_session_factory,monkey
    request_body={
     "token":scoped[0]["X-EFHC-Handoff"],"sku":sku,"quantity":1,
     "pay_method":asset,"client_nonce":request_key,
+    "payer_wallet":"0:"+"33"*32,"delivery_wallet":"0:"+"55"*32,
    }
    request_headers={**scoped[0],"Idempotency-Key":request_key}
+   endpoint="/api/shopfront/create-intent"
+   missing={k:v for k,v in request_body.items() if k!="payer_wallet"}
+   assert (await client.post(
+    endpoint,json=missing,headers=request_headers
+   )).status_code==422
+   assert (await client.post(
+    endpoint,json={**request_body,"payer_wallet":"invalid"},
+    headers=request_headers
+   )).status_code==422
+   assert (await client.post(
+    endpoint,json={**request_body,"delivery_wallet":"0:"+"44"*32},
+    headers=request_headers
+   )).status_code==409
+   assert (await client.post(
+    endpoint,json={**request_body,"delivery_wallet":"0:"+"66"*32},
+    headers=request_headers
+   )).status_code==409
    actual=await client.post("/api/shopfront/create-intent",json=request_body,headers=request_headers)
    assert actual.status_code==200,actual.text
    envelope=actual.json()
    actual_intent=envelope["intent_id"]
    actual_order=envelope["order_id"]
    assert envelope["global_id"]==str(global_id_from_database(owners[0]))
+   from app.lib.ton_address import canonicalize_ton_address
+   assert canonicalize_ton_address(envelope["payer_wallet"])==(
+    "0:"+"33"*32
+   )
+   assert canonicalize_ton_address(envelope["delivery_wallet"])==(
+    "0:"+"55"*32
+   )
+   async with factory() as db:
+    payer_delivery=(await db.execute(text(
+     "SELECT global_id,extra->>\'payer_wallet_address\',"
+     "extra->>\'delivery_wallet_address\' FROM "
+     "efhc_core.shop_orders WHERE id=:oid"
+    ),{"oid":int(actual_order)})).one()
+    assert tuple(payer_delivery)==(
+     owners[0],"0:"+"33"*32,"0:"+"55"*32
+    )
    assert envelope["external_amount_atomic"]==("2000000000" if asset=="TON" else "3000000")
    replay=await client.post("/api/shopfront/create-intent",json=request_body,headers=request_headers)
    assert replay.status_code==409,replay.text
@@ -184,6 +235,25 @@ async def test_signed_shop_lifecycle(db_clean,integration_session_factory,monkey
    canceled=await client.get("/api/shopfront/intent-status",params=params,headers=scoped[0])
    assert canceled.status_code==200,canceled.text
    assert canceled.json()["status"]=="CANCELED"
+   # After cancel, the same nonce must not replace its saved delivery
+   # address even if the owner's primary changes before replay.
+   async def changed_primary(db,*,global_id):
+    rows=await wallets(db,global_id=global_id)
+    rows[0].wallet_address="0:"+"44"*32
+    return rows
+   monkeypatch.setattr(wallets_service,"list_wallets",changed_primary)
+   changed=await client.post(
+    endpoint,json={**request_body,"delivery_wallet":"0:"+"44"*32},
+    headers=request_headers
+   )
+   assert changed.status_code==409,changed.text
+   monkeypatch.setattr(wallets_service,"list_wallets",wallets)
+   async with factory() as db:
+    frozen_recipient=(await db.execute(text(
+     "SELECT extra->>'delivery_wallet_address' FROM "
+     "efhc_core.shop_orders WHERE id=:oid"
+    ),{"oid":int(actual_order)})).scalar_one()
+    assert frozen_recipient=="0:"+"55"*32
    restored=await client.get("/api/shopfront/catalog",headers=scoped[0])
    assert restored.status_code==200,restored.text
    assert sku in {item["sku"] for item in restored.json()["items"]}
@@ -306,6 +376,10 @@ async def test_scoped_shop_insufficient_efhc_is_proven_unpaid(
             id=1, wallet_address="0:" + "22" * 32, wallet_app=None,
             is_primary=True, is_active=True, proof_verified=True,
             created_at="2026-01-01T00:00:00Z",
+        ), SimpleNamespace(
+            id=2, wallet_address="0:" + "55" * 32, wallet_app=None,
+            is_primary=False, is_active=True, proof_verified=True,
+            created_at="2026-01-01T00:00:00Z",
         )]
 
     monkeypatch.setattr(wallets_service, "list_wallets", wallets)
@@ -390,11 +464,63 @@ async def test_scoped_shop_insufficient_efhc_is_proven_unpaid(
             "X-EFHC-Handoff": exchange.json()["token"], "Origin": origin,
             "Idempotency-Key": uuid.uuid4().hex,
         }
+        denied = await client.post(
+            "/api/shopfront/purchase-efhc", headers=headers,
+            json={"sku": sku, "quantity": 1,
+                  "delivery_wallet": "0:" + "66" * 32},
+        )
+        assert denied.status_code == 409, denied.text
+        assert await snapshot() == before
         for _ in range(2):
             response = await client.post("/api/shopfront/purchase-efhc", headers=headers, json={
                 "sku": sku, "quantity": 1,
+                "delivery_wallet": "0:" + "55" * 32,
             })
             assert response.status_code == 422, response.text
             assert response.json()["error"] == "insufficient_efhc_balance"
             assert await snapshot() == before
 
+
+        # Synthetic funding only: qualify the actual selected recipient
+        # and immutable repeat without touching any live balances.
+        async with factory() as db:
+            await db.execute(text(
+                "UPDATE efhc_core.users SET main_balance=500 "
+                "WHERE global_id=:owner"
+            ), {"owner": owner})
+            await db.commit()
+        fresh_headers = {
+            **headers, "Idempotency-Key": uuid.uuid4().hex,
+        }
+        chosen = {
+            "sku": sku, "quantity": 1,
+            "delivery_wallet": "0:" + "55" * 32,
+        }
+        purchase_url = "/api/shopfront/purchase-efhc"
+        paid = await client.post(
+            purchase_url, headers=fresh_headers, json=chosen,
+        )
+        assert paid.status_code == 200, paid.text
+        from app.lib.ton_address import canonicalize_ton_address
+        assert canonicalize_ton_address(
+            paid.json()["delivery_wallet"]
+        ) == chosen["delivery_wallet"]
+        after_paid = await snapshot()
+        repeated = await client.post(
+            purchase_url, headers=fresh_headers, json=chosen,
+        )
+        assert repeated.status_code == 200, repeated.text
+        assert repeated.json()["order_id"] == paid.json()["order_id"]
+        assert await snapshot() == after_paid
+        changed = await client.post(
+            purchase_url, headers=fresh_headers,
+            json={**chosen, "delivery_wallet": "0:" + "22" * 32},
+        )
+        assert changed.status_code == 409, changed.text
+        assert await snapshot() == after_paid
+        async with factory() as db:
+            stored = (await db.execute(text(
+                "SELECT extra->>'delivery_wallet_address' FROM "
+                "efhc_core.shop_orders WHERE id=:id"
+            ), {"id": int(paid.json()["order_id"])})).scalar_one()
+        assert stored == chosen["delivery_wallet"]

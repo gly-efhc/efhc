@@ -198,9 +198,9 @@ html[data-shop-theme] .efhc-shop-site[data-interface-app-mode="shop-landing"][da
 }
 
 
-/* Only the native linked-wallet chooser; the official SDK portal is separate.
+/* Only the NFT delivery-wallet chooser; the official SDK portal is separate.
    Theme03's translucent role layers need an opaque backing inside a dialog. */
-html[data-shop-theme] .efhc-shop-site[data-interface-app-mode="shop-landing"][data-shop-theme] section.efhc-shop-wallet-modal[data-shop-linked-wallet-picker="true"] {
+html[data-shop-theme] .efhc-shop-site[data-interface-app-mode="shop-landing"][data-shop-theme] section.efhc-shop-wallet-modal[data-shop-nft-delivery-wallet-picker="true"] {
   --shop-wallet-opaque-base:#ffffff;
   background-color:var(--shop-wallet-opaque-base);
   background-image:linear-gradient(var(--shop-card),var(--shop-card));
@@ -209,20 +209,20 @@ html[data-shop-theme] .efhc-shop-site[data-interface-app-mode="shop-landing"][da
   max-inline-size:100%;
   opacity:1;
 }
-html[data-shop-theme="dark"] .efhc-shop-site[data-interface-app-mode="shop-landing"][data-shop-theme="dark"] section.efhc-shop-wallet-modal[data-shop-linked-wallet-picker="true"] {
+html[data-shop-theme="dark"] .efhc-shop-site[data-interface-app-mode="shop-landing"][data-shop-theme="dark"] section.efhc-shop-wallet-modal[data-shop-nft-delivery-wallet-picker="true"] {
   --shop-wallet-opaque-base:#0c0a18;
 }
-html[data-shop-theme] .efhc-shop-site[data-interface-app-mode="shop-landing"][data-shop-theme] [data-shop-linked-wallet-picker] h2 {
+html[data-shop-theme] .efhc-shop-site[data-interface-app-mode="shop-landing"][data-shop-theme] [data-shop-nft-delivery-wallet-picker] h2 {
   min-inline-size:0;
   overflow-wrap:anywhere;
 }
-html[data-shop-theme] .efhc-shop-site[data-interface-app-mode="shop-landing"][data-shop-theme] [data-shop-linked-wallet-picker] .efhc-shop-wallet-list {
+html[data-shop-theme] .efhc-shop-site[data-interface-app-mode="shop-landing"][data-shop-theme] [data-shop-nft-delivery-wallet-picker] .efhc-shop-wallet-list {
   display:grid;
   grid-template-columns:minmax(0,1fr);
   min-inline-size:0;
   width:100%;
 }
-html[data-shop-theme] .efhc-shop-site[data-interface-app-mode="shop-landing"][data-shop-theme] [data-shop-linked-wallet-picker] .efhc-shop-wallet-list > button:not(.efhc-btn) {
+html[data-shop-theme] .efhc-shop-site[data-interface-app-mode="shop-landing"][data-shop-theme] [data-shop-nft-delivery-wallet-picker] .efhc-shop-wallet-list > button:not(.efhc-btn) {
   background-color:var(--shop-wallet-opaque-base);
   background-image:linear-gradient(var(--shop-product),var(--shop-product));
   box-sizing:border-box;
@@ -230,20 +230,20 @@ html[data-shop-theme] .efhc-shop-site[data-interface-app-mode="shop-landing"][da
   min-inline-size:0;
   opacity:1;
 }
-html[data-shop-theme="dark"] .efhc-shop-site[data-interface-app-mode="shop-landing"][data-shop-theme="dark"] [data-shop-linked-wallet-picker] .efhc-shop-wallet-list > button[data-active="true"] {
+html[data-shop-theme="dark"] .efhc-shop-site[data-interface-app-mode="shop-landing"][data-shop-theme="dark"] [data-shop-nft-delivery-wallet-picker] .efhc-shop-wallet-list > button[data-active="true"] {
   background-color:var(--shop-wallet-opaque-base);
   background-image:var(--shop-active);
 }
-html[data-shop-theme="light"] .efhc-shop-site[data-interface-app-mode="shop-landing"][data-shop-theme="light"] [data-shop-linked-wallet-picker] .efhc-shop-wallet-list > button[data-active="true"] {
+html[data-shop-theme="light"] .efhc-shop-site[data-interface-app-mode="shop-landing"][data-shop-theme="light"] [data-shop-nft-delivery-wallet-picker] .efhc-shop-wallet-list > button[data-active="true"] {
   background-color:var(--shop-active);
   background-image:none;
 }
-html[data-shop-theme] .efhc-shop-site[data-interface-app-mode="shop-landing"][data-shop-theme] [data-shop-linked-wallet-picker] .efhc-shop-wallet-list :is(strong,small) {
+html[data-shop-theme] .efhc-shop-site[data-interface-app-mode="shop-landing"][data-shop-theme] [data-shop-nft-delivery-wallet-picker] .efhc-shop-wallet-list :is(strong,small) {
   min-inline-size:0;
   white-space:normal;
   overflow-wrap:anywhere;
 }
-html[data-shop-theme] .efhc-shop-site[data-interface-app-mode="shop-landing"][data-shop-theme] [data-shop-linked-wallet-picker] .efhc-shop-wallet-list small {
+html[data-shop-theme] .efhc-shop-site[data-interface-app-mode="shop-landing"][data-shop-theme] [data-shop-nft-delivery-wallet-picker] .efhc-shop-wallet-list small {
   font-size:.73rem;
   line-height:1.4;
 }

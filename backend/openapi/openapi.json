@@ -7240,12 +7240,34 @@
               }
             ],
             "title": "Client Nonce"
+          },
+          "payer_wallet": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Payer Wallet",
+            "description": "Actual connected payer TON address; not an account binding."
+          },
+          "delivery_wallet": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delivery Wallet",
+            "description": "Selected verified owner-linked recipient for NFT checkout."
           }
         },
         "type": "object",
         "required": [
           "sku",
-          "pay_method"
+          "pay_method",
+          "payer_wallet"
         ],
         "title": "BrowserShopCreateIntentIn"
       },
@@ -7416,6 +7438,23 @@
             "type": "string",
             "format": "date-time",
             "title": "Expires At"
+          },
+          "payer_wallet": {
+            "type": "string",
+            "title": "Payer Wallet",
+            "description": "Recorded external payer TON address."
+          },
+          "delivery_wallet": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delivery Wallet",
+            "description": "Recorded NFT recipient; null for packages."
           }
         },
         "type": "object",
@@ -7431,7 +7470,9 @@
           "external_amount_display",
           "memo",
           "to_wallet",
-          "expires_at"
+          "expires_at",
+          "payer_wallet",
+          "delivery_wallet"
         ],
         "title": "BrowserShopCreateIntentOut"
       },
@@ -11879,6 +11920,20 @@
             ],
             "title": "Client Nonce",
             "description": "Опциональный client nonce (1..128)."
+          },
+          "delivery_wallet": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delivery Wallet",
+            "description": "Selected verified owner-linked NFT recipient."
           }
         },
         "type": "object",
@@ -11959,6 +12014,18 @@
             "type": "string",
             "format": "date-time",
             "title": "Processed At"
+          },
+          "delivery_wallet": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delivery Wallet",
+            "description": "Recorded NFT recipient."
           }
         },
         "type": "object",

@@ -4,6 +4,10 @@ from datetime import datetime
 from typing import Literal
 
 from app.identity.api_contract import ApiExternalGlobalId
+from app.lib.ton_address import (
+    canonicalize_ton_address,
+    to_friendly_ton_address,
+)
 from app.schemas.common_schemas import EfhcBaseModel
 from app.schemas.id_schemas import ApiLifetimeId
 from app.schemas.outcome_schemas import (
@@ -15,7 +19,7 @@ from app.schemas.payment_intents_schemas import (
 )
 from app.schemas.shop_schemas import ShopOrderViewOut
 from app.schemas.wallet_schemas import WalletItemOut
-from pydantic import Field
+from pydantic import Field, field_validator
 
 
 class HubLinkOut(EfhcBaseModel):
@@ -225,6 +229,30 @@ class BrowserShopCreateIntentIn(EfhcBaseModel):
         ...,
         description="TON or USDT.",
     )
+    payer_wallet: str = Field(
+        ..., min_length=1, max_length=80,
+        description=(
+            "Actual connected payer TON address; "
+            "not an account binding."
+        ),
+    )
+
+    delivery_wallet: str | None = Field(
+        default=None, min_length=1, max_length=80,
+        description=(
+            "Selected verified owner-linked recipient for NFT checkout."
+        ),
+    )
+
+    @field_validator("payer_wallet", "delivery_wallet")
+    @classmethod
+    def _payer_wallet(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        canonical = canonicalize_ton_address(value)
+        to_friendly_ton_address(canonical, bounceable=False)
+        return canonical
+
     custom_efhc_amount_d8: str | None = Field(
         default=None,
         description=(
@@ -252,6 +280,12 @@ class BrowserShopCreateIntentOut(EfhcBaseModel):
     external_amount_display: str
     memo: str
     to_wallet: str
+    payer_wallet: str = Field(
+        ..., description="Recorded external payer TON address."
+    )
+    delivery_wallet: str | None = Field(
+        ..., description="Recorded NFT recipient; null for packages."
+    )
     tonconnect_tx: dict[str, object] | None = None
     tonconnect_transport_kind: str | None = None
     jetton_master_address: str | None = None

@@ -339,6 +339,8 @@ export type BrowserShopCreateIntentRequest = {
   sku: string;
   quantity: number;
   pay_method: string;
+  payer_wallet: string;
+  delivery_wallet?: string | null;
   custom_efhc_amount_d8?: string | null;
   client_nonce?: string | null;
 };
@@ -355,6 +357,8 @@ export type BrowserShopCreateIntentResponse = {
   external_amount_display: string;
   memo: string;
   to_wallet: string;
+  payer_wallet?: string | null;
+  delivery_wallet?: string | null;
   tonconnect_tx?: Record<string, unknown> | null;
   tonconnect_transport_kind?: string | null;
   jetton_master_address?: string | null;

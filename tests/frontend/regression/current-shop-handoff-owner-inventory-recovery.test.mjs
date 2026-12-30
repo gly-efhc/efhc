@@ -20,7 +20,7 @@ async function exchange(previousOwner, nextOwner, staleGrant = false) {
     activeIntentId: "91", createdExpiresAt: "previous-expiry", selectedOrder: { id: "77" },
     checkout: { item: { sku: "old-sku" } }, confirmedOrderId: "77", reservedVipNumber: "0123",
     paymentRecoveryRequired: true, selectedSku: "old-sku", token: "",
-    pendingPrimaryPayment: { item: { sku: "old-sku" } }, pendingWalletPayment: {},
+    pendingWalletConnection: true, deliveryChoice: {owner: previousOwner,address:"old-choice"}, walletChooserOpen: true,
   };
   const stored = new Map();
   const lastScopedShopOwner = { current: previousOwner };
@@ -28,7 +28,7 @@ async function exchange(previousOwner, nextOwner, staleGrant = false) {
   const signals = [];
   const context = {
     incomingHandoff: "new-grant", pendingHandoff, lastScopedShopOwner,
-    deferredWalletAction: { current: {} }, pendingPrimaryScope: { current: {} }, shopBindingAttemptRef: { current: "old-binding" },
+    deferredWalletAction: { current: {} }, pendingWalletScope: { current: {} },
     ORDERS_PAGE: 20,
     window: { sessionStorage: { setItem: (key, value) => stored.set(key, value) } },
     SCOPE_TOKEN_KEY: "scope", useEffect: fn => fn(),
@@ -41,9 +41,8 @@ async function exchange(previousOwner, nextOwner, staleGrant = false) {
     "activeIntentId", "createdExpiresAt", "selectedOrder", "checkout", "confirmedOrderId",
     "reservedVipNumber", "selectedVipNumber", "customEfhcAmount", "selectedSku", "token",
     "incomingHandoff", "localError", "localNotice", "handoffErrorKey", "deniedPaymentCredential",
-    "paymentRecoveryRequired", "efhcVipPurchased", "walletTxPhase", "pendingPrimaryPayment",
-    "pendingWalletPayment", "walletChooserOpen", "tonConnectBindingRequested", "tonConnectProofState",
-    "pendingInitialSessionAddress", "pendingSawDisconnect", "walletRestoreWaiting", "ordersVisibleCount",
+    "paymentRecoveryRequired", "efhcVipPurchased", "walletTxPhase", "pendingWalletConnection", "deliveryChoice", "walletChooserOpen",
+    "walletRestoreWaiting", "ordersVisibleCount",
     "vipSearch",
   ]) {
     context["set" + name[0].toUpperCase() + name.slice(1)] = value => {
@@ -53,7 +52,7 @@ async function exchange(previousOwner, nextOwner, staleGrant = false) {
   }
   runInNewContext(compileTestSnippet(exchangeEffect), context);
   await new Promise(resolve => setImmediate(resolve));
-  return { values, stored, signals, lastScopedShopOwner, pendingPrimaryScope: context.pendingPrimaryScope };
+  return { values, stored, signals, lastScopedShopOwner, pendingWalletScope: context.pendingWalletScope };
 }
 test("new verified Shop owner cannot inherit a prior owner's intent, checkout, history or recovery fence", async () => {
   const same = await exchange("0000000123", "0000000123");
@@ -64,9 +63,10 @@ test("new verified Shop owner cannot inherit a prior owner's intent, checkout, h
   assert.equal(changed.values.activeIntentId, null);
   assert.equal(changed.values.checkout, null);
   assert.equal(changed.values.selectedOrder, null);
-  assert.equal(changed.values.pendingPrimaryPayment, null);
-  assert.equal(changed.pendingPrimaryScope.current, null);
-  assert.equal(changed.values.pendingWalletPayment, null);
+  assert.equal(changed.values.pendingWalletConnection, false);
+  assert.equal(changed.pendingWalletScope.current, null);
+  assert.equal(changed.values.deliveryChoice, null);
+  assert.equal(changed.values.walletChooserOpen, false);
   assert.equal(changed.values.paymentRecoveryRequired, false);
   assert.equal(changed.values.confirmedOrderId, "");
   assert.equal(changed.values.reservedVipNumber, "");

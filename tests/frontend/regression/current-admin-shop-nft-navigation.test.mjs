@@ -141,7 +141,7 @@ test("Admin order analytics header uses confirmed server counts and distinct rev
  assert.match(shop,/limit: "20", paid_only: "true", global_id: globalId/);
  assert.doesNotMatch(shop,/while \(rows.length < 20\)/);
  assert.match(shop,/useState<AdminLogExportRows>\("100"\)/);
- assert.match(shop,/Подтверждённые возвраты: нет подтверждённых данных/);
+ assert.doesNotMatch(analytics,/Подтверждённые возвраты/);
 });
 
 
@@ -174,4 +174,37 @@ test("NFT issuance comments remain Russian in Admin and localize to the buyer's 
     assert.ok(dict["portal.browser_shop.vip_delivery_issued"], locale);
     assert.ok(dict["portal.browser_shop.vip_delivery_rejected"], locale);
   }
+});
+
+test("Order analytics exposes one compact export group and never broadens a search", () => {
+  const shop = read("pages/admin/shop.tsx");
+  const source = shop.slice(shop.indexOf("function isExactGlobalId("), shop.indexOf("export default function AdminShopPage("));
+  const mod = { exports: {} };
+  new Function("module", "exports", "require", compileTestSource(
+    source.replace("function resolveOrderExportTarget", "export function resolveOrderExportTarget"),
+  ))(mod, mod.exports, require);
+  const resolve = mod.exports.resolveOrderExportTarget;
+  const base = { restored: true, loading: false, selectedGlobalId: "", searchedGlobalId: "", input: "",
+    applied: "", searchState: "idle", hasSearchedOrder: false, hasOwnerRows: false, rows: "100" };
+  assert.deepEqual(resolve(base), { scope: "orders", rows: "100" });
+  assert.deepEqual(resolve({ ...base, rows: "1000" }), { scope: "orders", rows: "1000" });
+  const scoped = { ...base, selectedGlobalId: "0000000042", searchedGlobalId: "0000000042",
+    input: "0000000042", applied: "0000000042", searchState: "found", hasOwnerRows: true };
+  assert.deepEqual(resolve(scoped), { scope: "user_orders", rows: "all", global_id: "0000000042" });
+  assert.deepEqual(resolve({ ...scoped, input: "UQ-provider", applied: "UQ-provider" }),
+    { scope: "user_orders", rows: "all", global_id: "0000000042" });
+  for (const stale of [
+    { ...scoped, input: "0000000043" }, { ...scoped, input: "" }, { ...scoped, searchedGlobalId: "0000000043" },
+    { ...scoped, loading: true }, { ...scoped, hasOwnerRows: false, searchState: "empty" },
+    { ...base, input: "#123", hasSearchedOrder: true, searchState: "found" },
+    { ...base, hasSearchedOrder: true, searchState: "found" }, { ...base, restored: false },
+  ]) assert.equal(resolve(stale), null);
+  const search = shop.split('title="Поиск заказа"')[1].split('title="Логи заказов"')[0];
+  assert.doesNotMatch(search, /Скачать (JSON|CSV|XLSX) по Global ID|data-admin-orders-selected-global-export/);
+  assert.match(search, /border: 0, padding: 0, background: "transparent", boxShadow: "none"/);
+  assert.equal((shop.match(/data-admin-shop-orders-log-export=/g) || []).length, 1);
+  const logs = shop.split('title="Логи заказов"')[1].split('title="Заказы"')[0];
+  for (const format of ["json", "csv", "xlsx"]) assert.ok(logs.includes('exportPaidOrders("' + format + '")'));
+  assert.match(logs, /orderExportTarget\?\.scope === "user_orders" \? "all" : ordersExportRows/);
+  assert.match(shop, /downloadNativeAdminLog\(\{\s*\.\.\.orderExportTarget, format,/);
 });
