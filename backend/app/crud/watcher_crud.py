@@ -225,36 +225,6 @@ async def mark_legacy_order_paid(
     )
 
 
-async def insert_legacy_nft_request(
-    db: AsyncSession, params: dict[str, Any]
-):
-    return await db.execute(
-        text("""
-            INSERT INTO efhc_core.shop_orders
-                (
-                    global_id,
-                    type,
-                    status,
-                    tx_hash,
-                    extra,
-                    created_at,
-                    updated_at
-                )
-            VALUES (
-                :global_id,
-                'NFT',
-                'PAID_PENDING_MANUAL',
-                :h,
-                :extra::jsonb,
-                NOW(),
-                NOW()
-            )
-            RETURNING id
-            """),
-        params,
-    )
-
-
 async def mark_legacy_transport_manual(
     db: AsyncSession, params: dict[str, Any]
 ):
