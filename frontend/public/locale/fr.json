@@ -272,6 +272,8 @@
   "payment.flow.network_processing": "Paiement détecté. Nous attendons la confirmation du réseau et terminons le traitement.",
   "payment.flow.order_manual_review": "Paiement reçu. La commande attend sa finalisation et peut nécessiter une vérification par un administrateur.",
   "payment.flow.retrying": "Paiement détecté. La vérification se poursuivra automatiquement.",
+  "portal.browser_shop.payer_account_mismatch": "Sélectionnez d’abord ce portefeuille dans la rubrique Portefeuille.",
+  "portal.browser_shop.wallet_binding_unavailable": "L’association est indisponible. Vous pouvez toujours payer séparément.",
   "portal.browser_shop.active_intent_error": "Attendez la fin du paiement en cours.",
   "portal.browser_shop.additional_wallet": "Supplémentaire",
   "portal.browser_shop.awaiting_payment": "En attente de paiement",

@@ -272,6 +272,8 @@
   "payment.flow.network_processing": "Đã tìm thấy khoản thanh toán. Đang chờ mạng xác nhận và hoàn tất xử lý.",
   "payment.flow.order_manual_review": "Đã nhận được khoản thanh toán. Đơn hàng đang chờ hoàn tất và có thể cần quản trị viên kiểm tra.",
   "payment.flow.retrying": "Đã phát hiện khoản thanh toán. Hệ thống sẽ tự động tiếp tục xác minh.",
+  "portal.browser_shop.payer_account_mismatch": "Trước tiên hãy chuyển sang ví đã chọn trong mục Ví.",
+  "portal.browser_shop.wallet_binding_unavailable": "Không thể liên kết ví. Bạn vẫn có thể thanh toán riêng.",
   "portal.browser_shop.active_intent_error": "Hãy chờ khoản thanh toán hiện tại hoàn tất.",
   "portal.browser_shop.additional_wallet": "Bổ sung",
   "portal.browser_shop.awaiting_payment": "Đang chờ thanh toán",

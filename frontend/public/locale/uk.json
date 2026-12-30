@@ -272,6 +272,8 @@
   "payment.flow.network_processing": "Платіж знайдено. Очікуємо підтвердження мережі та завершуємо обробку.",
   "payment.flow.order_manual_review": "Платіж отримано. Замовлення очікує завершення та може потребувати перевірки адміністратора.",
   "payment.flow.retrying": "Платіж знайдено. Перевірка продовжиться автоматично.",
+  "portal.browser_shop.payer_account_mismatch": "Спочатку перейдіть на вибраний гаманець у розділі «Гаманець».",
+  "portal.browser_shop.wallet_binding_unavailable": "Прив’язка гаманця недоступна. Оплатити можна окремо.",
   "portal.browser_shop.active_intent_error": "Дочекайтеся завершення поточного платежу.",
   "portal.browser_shop.additional_wallet": "Додатковий",
   "portal.browser_shop.awaiting_payment": "Очікує оплати",

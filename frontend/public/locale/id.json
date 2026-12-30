@@ -272,6 +272,8 @@
   "payment.flow.network_processing": "Pembayaran terdeteksi. Kami menunggu konfirmasi jaringan dan menyelesaikan pemrosesan.",
   "payment.flow.order_manual_review": "Pembayaran diterima. Pesanan menunggu penyelesaian dan mungkin memerlukan pemeriksaan administrator.",
   "payment.flow.retrying": "Pembayaran terdeteksi. Verifikasi akan berlanjut secara otomatis.",
+  "portal.browser_shop.payer_account_mismatch": "Beralih dahulu ke dompet yang dipilih di bagian Dompet.",
+  "portal.browser_shop.wallet_binding_unavailable": "Penautan dompet tidak tersedia. Anda tetap dapat membayar secara terpisah.",
   "portal.browser_shop.active_intent_error": "Tunggu hingga pembayaran saat ini selesai.",
   "portal.browser_shop.additional_wallet": "Tambahan",
   "portal.browser_shop.awaiting_payment": "Menunggu pembayaran",

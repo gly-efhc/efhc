@@ -272,6 +272,8 @@
   "payment.flow.network_processing": "Pembayaran ditemui. Kami sedang menunggu pengesahan rangkaian dan menyelesaikan pemprosesan.",
   "payment.flow.order_manual_review": "Pembayaran diterima. Pesanan belum selesai dan mungkin memerlukan semakan pentadbir.",
   "payment.flow.retrying": "Pembayaran dikesan. Pengesahan akan diteruskan secara automatik.",
+  "portal.browser_shop.payer_account_mismatch": "Tukar dahulu ke dompet yang dipilih dalam bahagian Dompet.",
+  "portal.browser_shop.wallet_binding_unavailable": "Pautan dompet tidak tersedia. Anda masih boleh membayar secara berasingan.",
   "portal.browser_shop.active_intent_error": "Tunggu sehingga pembayaran semasa selesai.",
   "portal.browser_shop.additional_wallet": "Tambahan",
   "portal.browser_shop.awaiting_payment": "Menunggu pembayaran",

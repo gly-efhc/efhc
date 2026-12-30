@@ -88,7 +88,8 @@ def run_case(browser, label, width, height, mobile=False):
       const source = %s; const keepRestored = %s;
       const deviceInfo = {platform:'chrome',appName:'efhc-ci-wallet',appVersion:'1.0.0',maxProtocolVersion:2,features:['SendTransaction',{name:'SendTransaction',maxMessages:4}]};
       const walletInfo = {name:'EFHC CI Wallet',app_name:'efhc-ci-wallet',image:'https://shop-fixture.invalid/wallet.png',about_url:'https://shop-fixture.invalid/',platforms:['chrome']};
-      const connectEvent = () => ({event:'connect',id:1,payload:{device:deviceInfo,items:[{name:'ton_addr',address:source,network:'-239',publicKey:'1'.repeat(64),walletStateInit:''}]}});
+      const connectEvent = (challenge) => ({event:'connect',id:1,payload:{device:deviceInfo,items:[{name:'ton_addr',address:source,network:'-239',publicKey:'1'.repeat(64),walletStateInit:'synthetic-state-init'},...(challenge ? [{name:'ton_proof',proof:{timestamp:Math.trunc(Date.now()/1000),domain:{lengthBytes:9,value:'127.0.0.1'},signature:'synthetic-fixture-signature',payload:challenge.payload}}] : [])]}});
+
       window.__shopWalletSimulation={connections:0,restorations:0,requests:[],rejected:0};
       window.efhcCiWallet={tonconnect:{
         deviceInfo,walletInfo,protocolVersion:2,isWalletBrowser:false,
@@ -96,7 +97,7 @@ def run_case(browser, label, width, height, mobile=False):
           window.__shopWalletSimulation.connections++;
           if (!request.items.some(x=>x.name==='ton_addr')) throw new Error('Missing address request');
           if (keepRestored) localStorage.setItem('fixture.wallet.connected','true');
-          return connectEvent();
+          return connectEvent(request.items.find(x=>x.name==='ton_proof'));
         },
         restoreConnection:async () => {
           if (keepRestored && localStorage.getItem('fixture.wallet.connected')==='true') {
@@ -171,7 +172,18 @@ def run_case(browser, label, width, height, mobile=False):
       return r.fulfill(status=401,content_type='application/json',body=json.dumps({'detail':'SHOP_SESSION_INVALID'}),headers=cors)
      exchanged=True
      body={'token':scope,'global_id':profile['global_id'],'expires_at':(datetime.now(timezone.utc)+timedelta(minutes=15)).isoformat()}
-    elif payment_case and method=='POST' and path.endswith(('/shopfront/create-intent','/shopfront/intent-abort')):
+    elif (payment_case or reload_review_case) and method=='POST' and path.endswith('/shopfront/wallet-proof'):
+    assert exchanged and supplied==scope and not native_bearer and not csrf
+    body={'ton_proof_payload':'synthetic-shop-proof','payload_token':'synthetic-shop-proof-token-slug','domain':'127.0.0.1','expires_at':expires}
+   elif payment_case and method=='POST' and path.endswith('/shopfront/wallet-bind'):
+    assert exchanged and supplied==scope and not native_bearer and not csrf
+    submitted=r.request.post_data_json
+    assert raw_address(submitted['address'])==source and submitted['proof']['payload']=='synthetic-shop-proof',submitted
+    assert submitted['payload_token']=='synthetic-shop-proof-token-slug'
+    assert not issued and not aborted
+    fixture_wallets.append(dict(linked_wallet,id='9352',wallet_address=source,is_primary=False))
+    body={'wallet_id':'9352','wallet_address':source,'is_connected':True}
+   elif payment_case and method=='POST' and path.endswith(('/shopfront/create-intent','/shopfront/intent-abort')):
      assert exchanged and supplied==scope and not native_bearer and not csrf
      request=r.request.post_data_json
      if path.endswith('/create-intent'):
@@ -468,12 +480,14 @@ def run_case(browser, label, width, height, mobile=False):
     assert issued and aborted and abort_attempts==1,requests
     report['restored_wallet_no_reconnect']='PASS'
    report['synthetic_wallet_connect_dispatch_and_refusal']='PASS'
+   report['scoped_proof_before_payment']='PASS'
    report['wallet_rpc_count']=len(bridge['requests'])
   page.screenshot(path=str(report_dir/f'shop-ui-{label}.png'),full_page=True)
   # The one-time exchange is the only permitted write: opening either VIP
   # picker must never create an intent, prepayment or purchase.
   writes=[x for x in requests if x['method']!='GET']
-  expected_writes=['session/exchange','create-intent','intent-abort'] if payment_case else ['session/exchange']
+  expected_writes=['session/exchange','wallet-proof','wallet-bind','create-intent','intent-abort'] if payment_case else ['session/exchange']
+  if reload_review_case: expected_writes.append('wallet-proof')
   if retry_case: expected_writes.append('intent-abort')
   if restored_case: expected_writes.extend(['create-intent','intent-abort'])
   assert exchanged and [x['url'].split('/shopfront/')[-1] for x in writes]==expected_writes,requests

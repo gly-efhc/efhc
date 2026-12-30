@@ -271,6 +271,8 @@
   "payment.flow.network_processing": "Betaling gevonden. We wachten op bevestiging van het netwerk en ronden de verwerking af.",
   "payment.flow.order_manual_review": "Betaling ontvangen. Je bestelling wordt nog verwerkt. Mogelijk moet een beheerder de bestelling controleren.",
   "payment.flow.retrying": "Betaling gevonden. De controle gaat automatisch verder.",
+  "portal.browser_shop.payer_account_mismatch": "Schakel eerst over naar de gekozen wallet in het onderdeel Wallet.",
+  "portal.browser_shop.wallet_binding_unavailable": "Koppelen is niet beschikbaar. U kunt nog steeds afzonderlijk betalen.",
   "portal.browser_shop.active_intent_error": "Wacht tot de huidige betaling is afgerond.",
   "portal.browser_shop.additional_wallet": "Extra",
   "portal.browser_shop.awaiting_payment": "Wacht op betaling",

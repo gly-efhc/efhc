@@ -99,6 +99,7 @@ type WalletProviderValue = {
   prepareProof(): Promise<PreparedWalletProof | null>;
   beginTonAccountLogin(stillCurrent: () => boolean): Promise<TonAccountLoginChallenge>;
   beginAdminPayoutConnection(stillCurrent: () => boolean): Promise<void>;
+  beginShopPaymentConnection(stillCurrent: () => boolean, proofPayload: string | null, wallet?: WalletView): Promise<void>;
   connect(wallet?: WalletView): Promise<void>;
   bindWallet(
     proofState: PreparedWalletProof | null,
@@ -147,6 +148,7 @@ const DISCONNECTED_WALLET_CONTEXT: WalletProviderValue = {
   prepareProof: async () => null,
   beginTonAccountLogin: async () => { throw new WalletAdapterUnavailableError("tonconnect"); },
   beginAdminPayoutConnection: async () => { throw new WalletAdapterUnavailableError("tonconnect"); },
+  beginShopPaymentConnection: async () => { throw new WalletAdapterUnavailableError("tonconnect"); },
   connect: async () => { throw new WalletAdapterUnavailableError("tonconnect"); },
   bindWallet: async () => null,
   disconnect: async () => undefined,
@@ -530,6 +532,23 @@ function WalletProviderRuntime(
     await tonConnectUI.openModal();
   }, [tonConnectUI, restoreSettled]);
 
+  const beginShopPaymentConnection = useCallback(async (stillCurrent: () => boolean, proofPayload: string | null, wallet?: WalletView) => {
+    if (!tonConnectUI || !restoreSettled || !stillCurrent() || tonConnectUI.connected) {
+      throw new WalletAdapterUnavailableError("tonconnect");
+    }
+    setActiveAdapterId("tonconnect");
+    tonConnectUI.setConnectionNetwork(GENESIS_WALLET_CHAIN);
+    tonConnectUI.setConnectRequestParameters(proofPayload ? { state: "ready", value: { tonProof: proofPayload } } : null);
+    if (!stillCurrent()) { tonConnectUI.setConnectRequestParameters(null); throw new Error("AUTH_SESSION_REPLACED"); }
+    try {
+      if (wallet?.walletKey) await tonConnectUI.openSingleWalletModal(wallet.walletKey);
+      else await tonConnectUI.openModal();
+    } catch (error) {
+      tonConnectUI.setConnectRequestParameters(null);
+      throw error;
+    }
+  }, [tonConnectUI, restoreSettled]);
+
   const connect = useCallback(
     async (wallet?: WalletView) => {
       const target = wallet?.adapterId
@@ -602,6 +621,7 @@ function WalletProviderRuntime(
     prepareProof,
     beginTonAccountLogin,
     beginAdminPayoutConnection,
+    beginShopPaymentConnection,
     connect,
     bindWallet,
     disconnect,
@@ -618,6 +638,7 @@ function WalletProviderRuntime(
     bindWallet,
     beginTonAccountLogin,
     beginAdminPayoutConnection,
+    beginShopPaymentConnection,
     connect,
     descriptors,
     disconnect,

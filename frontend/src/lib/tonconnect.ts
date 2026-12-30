@@ -110,7 +110,7 @@ export async function prepareTonProof(
   }
 }
 
-function proofEnvelope(
+export function proofEnvelope(
   wallet: any,
   proofState: TonProofPayloadResponse | null,
 ): Record<string, unknown> | null {

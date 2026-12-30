@@ -272,6 +272,8 @@
   "payment.flow.network_processing": "支払いを検出しました。ネットワーク確認を待って処理を完了します。",
   "payment.flow.order_manual_review": "支払いを受け取りました。注文は完了待ちで、管理者確認が必要になる場合があります。",
   "payment.flow.retrying": "支払いを検出しました。確認は自動的に続行されます。",
+  "portal.browser_shop.payer_account_mismatch": "先にウォレット画面で選択したウォレットに切り替えてください。",
+  "portal.browser_shop.wallet_binding_unavailable": "ウォレットの連携はできませんが、別途支払うことは可能です。",
   "portal.browser_shop.active_intent_error": "現在の支払いが完了するまでお待ちください。",
   "portal.browser_shop.additional_wallet": "追加",
   "portal.browser_shop.awaiting_payment": "支払い待ち",

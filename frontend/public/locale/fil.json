@@ -272,6 +272,8 @@
   "payment.flow.network_processing": "Nakita na ang bayad. Hinihintay ang kumpirmasyon ng network at kinukumpleto ang pagproseso.",
   "payment.flow.order_manual_review": "Natanggap na ang bayad. Naghihintay na makumpleto ang order at maaaring kailanganin ang pagsusuri ng admin.",
   "payment.flow.retrying": "Nakita ang bayad. Awtomatikong magpapatuloy ang pag-verify.",
+  "portal.browser_shop.payer_account_mismatch": "Lumipat muna sa napiling wallet sa seksyong Wallet.",
+  "portal.browser_shop.wallet_binding_unavailable": "Hindi available ang pag-link. Maaari pa ring magbayad nang hiwalay.",
   "portal.browser_shop.active_intent_error": "Hintaying makumpleto ang kasalukuyang pagbabayad.",
   "portal.browser_shop.additional_wallet": "Karagdagan",
   "portal.browser_shop.awaiting_payment": "Naghihintay ng bayad",

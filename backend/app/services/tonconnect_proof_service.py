@@ -16,6 +16,7 @@ from app.core.security_core import _get_secret_key
 from app.core.utils_core import hmac_sha256_hex
 from app.identity.ton_login_challenge import (
     TonLoginDomainError,
+    canonicalize_ton_login_domain,
     resolve_ton_login_domain,
 )
 from app.identity.ton_proof_verification import (
@@ -117,6 +118,17 @@ def _resolve_domain(host: str | None) -> str:
             request_hostname=host,
         )
         return str(domain)
+    except TonLoginDomainError as exc:
+        raise TonProofInvalid(exc.reason) from exc
+
+
+def _proof_domain(
+    host: str | None, shop_scope: str | None
+) -> str:
+    if shop_scope is None:
+        return _resolve_domain(host)
+    try:
+        return str(canonicalize_ton_login_domain(host or ""))
     except TonLoginDomainError as exc:
         raise TonProofInvalid(exc.reason) from exc
 
@@ -369,11 +381,12 @@ def issue_payload(
     *,
     tg_id: int,
     host: str | None,
+    shop_scope: str | None = None,
 ) -> TonProofPayloadOut:
     now = _utcnow()
     exp = now + timedelta(minutes=TTL_MINUTES)
     payload = f"efhc_tp_{secrets.token_urlsafe(18)}"
-    domain = _resolve_domain(host)
+    domain = _proof_domain(host, shop_scope)
     token = _sign_payload(
         {
             "v": 1,
@@ -381,6 +394,7 @@ def issue_payload(
             "payload": payload,
             "domain": domain,
             "exp": int(exp.timestamp()),
+            **({"shop_scope": shop_scope} if shop_scope else {}),
         }
     )
     return TonProofPayloadOut(
@@ -400,8 +414,11 @@ async def check_proof(
     proof: dict[str, object],
     public_key: str | None,
     network: str | None = None,
+    shop_scope: str | None = None,
 ) -> TonProofCheckOut:
     token = _unsign_payload(payload_token)
+    if token.get("shop_scope") != shop_scope:
+        raise TonProofInvalid("SCOPE_MISMATCH")
     exp = _object_to_int(token.get("exp", 0))
     if exp is None:
         raise TonProofInvalid("INVALID_TOKEN_BODY")
@@ -414,7 +431,7 @@ async def check_proof(
     if exp < now_ts:
         raise TonProofExpired("TOKEN_EXPIRED")
     expected_domain = str(token.get("domain", "") or "")
-    host_domain = _resolve_domain(host)
+    host_domain = _proof_domain(host, shop_scope)
     if (
         expected_domain
         and host_domain

@@ -272,6 +272,8 @@
   "payment.flow.network_processing": "Pagamento detetado. Aguardamos a confirmação da rede para concluir o processamento.",
   "payment.flow.order_manual_review": "Pagamento recebido. A encomenda aguarda conclusão e pode precisar de ser verificada por um administrador.",
   "payment.flow.retrying": "Pagamento detetado. A verificação continuará automaticamente.",
+  "portal.browser_shop.payer_account_mismatch": "Mude primeiro para a carteira selecionada na secção Carteira.",
+  "portal.browser_shop.wallet_binding_unavailable": "A associação da carteira está indisponível. Ainda pode pagar separadamente.",
   "portal.browser_shop.active_intent_error": "Aguarde a conclusão do pagamento atual.",
   "portal.browser_shop.additional_wallet": "Adicional",
   "portal.browser_shop.awaiting_payment": "A aguardar pagamento",

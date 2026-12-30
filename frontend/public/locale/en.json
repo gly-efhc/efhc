@@ -272,6 +272,8 @@
   "payment.flow.network_processing": "Payment detected. We are waiting for network confirmation and processing.",
   "payment.flow.order_manual_review": "Payment received. The order is waiting for completion and may require administrator review.",
   "payment.flow.retrying": "Payment detected. Verification will continue automatically.",
+  "portal.browser_shop.payer_account_mismatch": "Switch to the selected wallet in Wallet first.",
+  "portal.browser_shop.wallet_binding_unavailable": "Wallet linking is unavailable. You can still pay separately.",
   "portal.browser_shop.active_intent_error": "Wait for the current payment to complete.",
   "portal.browser_shop.additional_wallet": "Additional",
   "portal.browser_shop.awaiting_payment": "Awaiting payment",
