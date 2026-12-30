@@ -358,6 +358,17 @@ class SchedulerService:
             _factory_or_skip(economy_monthly_run_once, "economy_monthly"),
         )
 
+        from app.services.admin.admin_storage_status_service import (
+            run_once as storage_size_run_once,
+        )
+
+        self._add_job(
+            "storage_database_size",
+            _factory_or_skip(
+                storage_size_run_once, "storage_database_size"
+            ),
+        )
+
         from app.core.scheduler_config import daily_delivery_enabled
 
         # The existing normal tick processes only the latest completed
@@ -747,6 +758,13 @@ class SchedulerService:
                 from app.services.admin.admin_economy_monthly_service import is_due
 
                 if not is_due(now):
+                    continue
+            if job.name == "storage_database_size":
+                from app.services.admin import (
+                    admin_storage_status_service as storage_service,
+                )
+
+                if not storage_service.is_due(now):
                     continue
             # DailyGate
             gate_due = True
