@@ -19,7 +19,12 @@ from app.schemas.admin.admin_domain_report_schemas import (
     AdminDomainReportOut,
     Bucket,
 )
+from app.schemas.admin.admin_economy_report_schemas import (
+    AdminEconomyReportOut,
+    EconomyPeriod,
+)
 from app.services.admin import admin_domain_report_service as service
+from app.services.admin import admin_economy_report_service as economy_service
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -118,3 +123,17 @@ async def reports_deposits(
     return await service.read_deposits(
         db, range_hours=range_hours, bucket=bucket
     )
+
+
+@router.get(
+    "/economy",
+    response_model=AdminEconomyReportOut,
+    summary="Read-only verified economic report",
+)
+async def reports_economy(
+    period: Annotated[EconomyPeriod, Query()] = "all",
+    *,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    _auth: Annotated[AuthContext, Depends(require_admin)],
+) -> AdminEconomyReportOut:
+    return await economy_service.read_economy(db, period=period)

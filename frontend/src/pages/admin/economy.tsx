@@ -1,0 +1,147 @@
+import React, { useContext, useEffect, useState } from "react";
+import { AdminPage } from "../../components/admin/AdminPage";
+import { AdminDecimalText } from "../../components/admin/AdminDecimalText";
+import { LayoutContext } from "../../components/Layout";
+import { Button } from "../../components/ui/Button";
+import { LoadingIndicator } from "../../components/ui/LoadingIndicator";
+import { TelegramInfoBlock } from "../../components/ui/telegram/TelegramInfoBlock";
+import { fitAdminLabel } from "../../components/admin/fitAdminLabel";
+import { useAdminLinkedTransport } from "../../queries/useAdminLinkedTransport";
+import { ADMIN_REPORTS_ECONOMY_PATH, type AdminEconomyResponse, type AdminEconomyPeriod } from "../../lib/api/generated/adminSeams";
+import { adminSafeLoadError } from "../../lib/adminError";
+import { useT } from "../../hooks/useT";
+import styles from "../../styles/admin-economy.module.css";
+
+const PERIODS: readonly { value: AdminEconomyPeriod; label: string }[] = [
+  { value: "all", label: "Всё время" },
+  { value: "24h", label: "24 ч" },
+  { value: "7d", label: "7 дней" },
+  { value: "30d", label: "30 дней" },
+];
+
+function Amount({ value, unit }: { value: string | null; unit: string }) {
+  return value === null
+    ? <span className={styles.unavailable} title="Нет подтверждённых данных" aria-label="Нет подтверждённых данных">—</span>
+    : <span className={styles.amount} ref={fitAdminLabel}><AdminDecimalText value={`${value} ${unit}`} /></span>;
+}
+
+function LegacyGramAmount({ value }: { value: string | null }) {
+  return value && value !== "0.00000000"
+    ? <span className={styles.legacy}>История (8 знаков): <Amount value={value} unit="GRAM" /></span>
+    : null;
+}
+
+function DateLabel({ value }: { value: string | null }) {
+  if (value === null) return <span className={styles.unavailable}>—</span>;
+  return <time dateTime={value}>{new Intl.DateTimeFormat("ru-RU", {
+    timeZone: "UTC", day: "2-digit", month: "2-digit", year: "numeric",
+    hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+  }).format(new Date(value))} UTC</time>;
+}
+
+type Metric = { label: string; value: string | null; unit: string };
+
+function MetricTable({ title, rows }: { title: string; rows: readonly Metric[] }) {
+  return <table className={styles.table}>
+    <caption>{title}</caption>
+    <colgroup><col className={styles.metricLabel} /><col /></colgroup>
+    <tbody>{rows.map(row => <tr key={row.label}>
+      <th scope="row">{row.label}</th>
+      <td><Amount value={row.value} unit={row.unit} /></td>
+    </tr>)}</tbody>
+  </table>;
+}
+
+export default function AdminEconomyPage() {
+  const ctx = useContext(LayoutContext);
+  const adminApiRequest = useAdminLinkedTransport();
+  const t = useT();
+  const [period, setPeriod] = useState<AdminEconomyPeriod>("all");
+  const [refreshRevision, setRefreshRevision] = useState(0);
+  const [data, setData] = useState<AdminEconomyResponse | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (ctx.isAdmin !== true) { setData(null); setError(null); setLoading(false); return; }
+    let active = true;
+    setData(null);
+    setError(null);
+    setLoading(true);
+    void adminApiRequest<AdminEconomyResponse>(
+      `${ADMIN_REPORTS_ECONOMY_PATH}?period=${period}`, "GET", {}, "live",
+    ).then(result => {
+      if (result.period !== period) throw new Error("ADMIN_ECONOMY_PERIOD_MISMATCH");
+      if (active) setData(result);
+    }).catch(reason => {
+      if (active) setError(adminSafeLoadError(reason, t));
+    }).finally(() => {
+      if (active) setLoading(false);
+    });
+    return () => { active = false; };
+  }, [ctx.isAdmin, period, refreshRevision, adminApiRequest, t]);
+
+  const refresh = () => { setData(null); setError(null); setLoading(true); setRefreshRevision(value => value + 1); };
+  return <AdminPage title="Экономика проекта" compactNavigation backHref="/admin"
+    refreshBankSnapshot={false} onRefresh={refresh} refreshBusy={loading}>
+    <div className={styles.root} data-admin-economy="true">
+      <div role="group" aria-label="Период операций" className={styles.periods}>
+        {PERIODS.map(option => <Button key={option.value} variant="secondary"
+          aria-pressed={period === option.value} onClick={() => {
+            if (period === option.value) return;
+            setData(null); setError(null); setLoading(true); setPeriod(option.value);
+          }}><span ref={fitAdminLabel}>{option.label}</span></Button>)}
+      </div>
+      {ctx.isAdmin !== true ? null : loading ? <LoadingIndicator /> : error
+        ? <TelegramInfoBlock role="alert" description={error} /> : data ? <>
+        <section className={styles.section} data-admin-economy-flow="true">
+          <h2>Операции за период</h2>
+          <p className={styles.hint}>{data.period_start ? <>С <DateLabel value={data.period_start} /> по </> : "Сохранённая подтверждённая история · по "}
+            <DateLabel value={data.as_of} /></p>
+          <table className={styles.table}>
+            <caption>Входящие платежи</caption>
+            <colgroup><col className={styles.currency} /><col /><col /></colgroup>
+            <thead><tr><th scope="col">Валюта</th><th scope="col">Оплачено</th><th scope="col">Зачислено EFHCm</th></tr></thead>
+            <tbody>{data.receipts.map(row => <tr key={row.currency}>
+              <th scope="row">{row.currency}</th>
+              <td><Amount value={row.paid} unit={row.currency} />{row.currency === "GRAM" && <LegacyGramAmount value={row.legacy_gram_paid_d8} />}</td>
+              <td><Amount value={row.efhc_received} unit="EFHCm" /></td>
+            </tr>)}</tbody>
+            <tfoot><tr><th scope="row" colSpan={2}>Всего зачислено</th><td><Amount value={data.receipts_total_efhc_received} unit="EFHCm" /></td></tr></tfoot>
+          </table>
+          <table className={styles.table}>
+            <caption>Продажа EFHC VIP NFT</caption>
+            <colgroup><col className={styles.metricLabel} /><col /></colgroup>
+            <thead><tr><th scope="col">Валюта</th><th scope="col">Оплачено</th></tr></thead>
+            <tbody>{data.vip_income.map(row => <tr key={row.currency}>
+              <th scope="row">{row.currency}</th>
+              <td><Amount value={row.paid} unit={row.currency} />{row.currency === "GRAM" && <LegacyGramAmount value={row.legacy_gram_paid_d8} />}</td>
+            </tr>)}</tbody>
+          </table>
+          <MetricTable title="Выплаты, генерация и бонусы" rows={[
+            { label: "Выплачено", value: data.withdrawals.paid_efhc, unit: "EFHC" },
+            { label: "Зачислено за обмен энергии", value: data.generation.credited_efhc, unit: "EFHCm" },
+            { label: "Начислено бонусов", value: data.bonuses.awarded_efhcb, unit: "EFHCb" },
+          ]} />
+        </section>
+        <section className={styles.section} data-admin-economy-current="true">
+          <h2>Текущее состояние</h2>
+          <p className={styles.hint}>Не зависит от выбранного периода · <DateLabel value={data.as_of} /></p>
+          <MetricTable title="Операции и обязательства" rows={[
+            { label: "Ожидает выплаты (удержано)", value: data.withdrawals.pending_held_efhc, unit: "EFHC" },
+            { label: "Всего сгенерировано", value: data.generation.generated_kwh_total, unit: "kWh" },
+            { label: "Энергия к обмену", value: data.generation.pending_kwh, unit: "kWh" },
+            { label: "Бонусные обязательства (остаток EFHCb)", value: data.bonuses.outstanding_efhcb, unit: "EFHCb" },
+          ]} />
+          <MetricTable title="Банк и балансы" rows={[
+            { label: "Резерв Банка", value: data.snapshot.bank_reserve_efhc, unit: "EFHC" },
+            { label: "Основные балансы пользователей", value: data.snapshot.users_main_efhc, unit: "EFHCm" },
+            { label: "В обороте", value: data.snapshot.circulation_efhc, unit: "EFHC" },
+          ]} />
+          <p className={styles.hint}>Снимок банка и балансов: <DateLabel value={data.snapshot.as_of} /></p>
+        </section>
+        <p className={styles.hint}>— нет подтверждённых данных. Нулевые значения показаны явно. GRAM: точность 9 знаков; исторические суммы с точностью 8 знаков показаны отдельно.</p>
+      </> : null}
+    </div>
+  </AdminPage>;
+}

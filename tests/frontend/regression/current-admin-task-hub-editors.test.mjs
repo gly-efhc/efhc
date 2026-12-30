@@ -217,6 +217,6 @@ test("Only approved additional Admin dialogs opt into fixed central placement",(
  assert.ok(rule);assert.match(rule,/align-items:center!important/);assert.doesNotMatch(rule,/backdrop-filter/);
  const sheet=css.split('.efhc-modal-overlay[data-modal-surface="admin-centered"] > .efhc-modal-sheet {')[1]?.split("}")[0];
  assert.match(sheet,/transform:none!important/);
- assert.doesNotMatch(read("frontend/src/pages/admin/api-workbench.tsx"),/surface="admin-centered"/);
+ assert.doesNotMatch(read("frontend/src/pages/admin/economy.tsx"),/surface="admin-centered"|<(?:Modal|AdminPromptModal|AdminConfirmDialog)\b/);
  assert.doesNotMatch(read("frontend/src/components/Layout.tsx"),/surface="admin-centered"/);
 });

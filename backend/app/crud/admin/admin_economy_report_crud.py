@@ -1,0 +1,285 @@
+"""Bounded read-only aggregate of canonical EFHC economic evidence."""
+from __future__ import annotations
+
+from collections.abc import Mapping
+from typing import Any
+
+from app.crud.shop_crud import _ADMIN_PAID_PROOF
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncSession
+
+# One statement gives flows and the pre-existing singleton snapshot a
+# consistent upper bound. Only this GET runs the aggregation; no scheduler,
+# new table or Bank snapshot refresh. Existing paid proof remains the single
+# authority for Shop settlement. Historical retained rows alone are counted.
+_SQL = text(
+    """
+WITH bounds AS (
+    SELECT statement_timestamp() AS as_of,
+           statement_timestamp() -
+             make_interval(hours => CAST(:hours AS integer)) AS period_start
+),
+paid_shop AS (
+    SELECT o.id, o.type, o.global_id, o.quantity_efhc, o.extra,
+           paid.asset, paid.amount, paid.precision, paid.paid_at
+      FROM efhc_core.shop_orders o
+      {shop_paid_proof}
+      CROSS JOIN bounds b
+     WHERE o.status NOT IN ('SELECTED','SELECTION_CANCELED')
+       AND paid.paid_at <= b.as_of
+       AND (b.period_start IS NULL OR paid.paid_at >= b.period_start)
+),
+package_receipts AS (
+    SELECT o.asset, o.amount, o.precision,
+           e.amount AS received
+      FROM paid_shop o
+      JOIN efhc_core.efhc_transfers_log e
+        ON e.idempotency_key = concat('intent:', o.extra->>'intent_id',
+                                      chr(58), 'shop_credit')
+       AND e.global_id=o.global_id AND e.system_entity IS NULL
+       AND e.direction='credit' AND e.balance_type='main'
+       AND e.reason='shop_external_efhc_confirm'
+       AND e.amount=o.quantity_efhc
+      CROSS JOIN bounds b
+     WHERE o.type='EFHC' AND o.asset IN ('TON','USDT')
+       AND e.amount>0 AND e.created_at <= b.as_of
+),
+-- The old deposit intent has independent purpose/hash ownership. Its
+-- exact native transport evidence is validated as for Shop; D8-only
+-- native GRAM history is separated rather than padded to fake D9.
+deposit_receipts AS (
+    SELECT i.asset,
+           CASE WHEN m.exact_payload IS NOT NULL
+                THEN n.payload_atomic * scale.unit
+                WHEN n.inbox_atomic IS NOT NULL
+                THEN n.inbox_atomic * scale.unit
+                ELSE i.amount_asset_d8 END AS amount,
+           CASE WHEN m.exact_payload IS NOT NULL
+                     OR n.inbox_atomic IS NOT NULL
+                THEN scale.decimals ELSE 8 END AS precision,
+           e.amount AS received
+      FROM efhc_core.payment_intents i
+      JOIN efhc_core.tx_hash_locks l
+        ON l.tx_hash=i.external_tx_hash AND l.intent_id=i.id
+       AND l.global_id=i.global_id AND l.purpose='deposit_efhc'
+       AND l.order_id IS NULL
+      JOIN efhc_core.efhc_transfers_log e
+        ON e.idempotency_key=concat('intent:', i.id, chr(58), 'confirm:',
+                                    i.external_tx_hash)
+       AND e.global_id=i.global_id AND e.system_entity IS NULL
+       AND e.direction='credit' AND e.balance_type='main'
+       AND e.reason='deposit_efhc_confirm'
+       AND e.amount=i.efhc_amount_d8 AND e.amount>0
+      LEFT JOIN efhc_core.ton_inbox_logs t ON t.tx_hash=l.tx_hash
+      CROSS JOIN LATERAL (
+          SELECT CASE i.asset WHEN 'TON' THEN 9 ELSE 6 END AS decimals,
+                 CASE i.asset WHEN 'TON' THEN 0.000000001::numeric
+                              ELSE 0.000001::numeric END AS unit
+      ) scale
+      CROSS JOIN LATERAL (
+          SELECT regexp_match(
+              i.payload,
+              '^EFHC2:deposit_efhc:([0-9]{1,20}):' ||
+              '(G[0-9]{10}|[0-9]{1,20}):(TON|USDT):([0-9]{1,38})$'
+          ) AS exact_payload,
+          regexp_match(
+              i.payload,
+              '^EFHC:deposit_efhc:([0-9]{1,20}):' ||
+              '(G[0-9]{10}|[0-9]{1,20})$'
+          ) AS legacy_payload,
+          coalesce(t.meta, '{}'::jsonb) AS meta
+      ) m
+      CROSS JOIN LATERAL (
+          SELECT (m.exact_payload)[4]::numeric AS payload_atomic,
+                 CASE WHEN m.meta->>'transport_version'='2'
+                   AND m.meta->>'financial_asset'=i.asset
+                   AND m.meta->>'token_decimals'=scale.decimals::text
+                   AND ((i.asset='TON' AND m.meta->>'asset'='TON'
+                         AND m.meta->>'native_amount_atomic'=
+                             m.meta->>'amount_atomic')
+                        OR (i.asset='USDT' AND m.meta->>'asset'='JETTON'))
+                   AND m.meta->>'amount_atomic' ~ '^[0-9]{1,38}$'
+                 THEN (m.meta->>'amount_atomic')::numeric
+                 END AS inbox_atomic
+      ) n
+      CROSS JOIN bounds b
+     WHERE i.purpose='deposit_efhc' AND i.status='CONFIRMED'
+       AND i.asset IN ('TON','USDT')
+       AND l.trusted_operation_at <= b.as_of
+       AND e.created_at <= b.as_of
+       AND (b.period_start IS NULL
+            OR l.trusted_operation_at >= b.period_start)
+       AND (
+         (
+           (m.exact_payload)[1]=i.id::text
+           AND ((m.exact_payload)[2]='G'||lpad(i.global_id::text,10,'0')
+                OR (m.exact_payload)[2]=i.tg_id::text)
+           AND (m.exact_payload)[3]=i.asset AND n.payload_atomic > 0
+           AND (t.tx_hash IS NULL OR n.inbox_atomic=n.payload_atomic)
+         ) OR (
+           (m.legacy_payload)[1]=i.id::text
+           AND ((m.legacy_payload)[2]='G'||lpad(i.global_id::text,10,'0')
+                OR (m.legacy_payload)[2]=i.tg_id::text)
+           AND i.amount_asset_d8 > 0
+           AND ((n.inbox_atomic > 0 AND
+                 trunc(n.inbox_atomic*scale.unit,8)=i.amount_asset_d8)
+                OR (n.inbox_atomic IS NULL AND
+                    coalesce(m.meta->>'transport_version','1') <> '2'))
+         )
+       )
+),
+direct_receipts AS (
+    SELECT 'EFHC'::text AS asset, e.amount, 8 AS precision,
+           e.amount AS received
+      FROM efhc_core.tx_hash_locks l
+      JOIN efhc_core.ton_inbox_logs t
+        ON t.tx_hash=l.tx_hash AND t.resolved_global_id=l.global_id
+      JOIN efhc_core.efhc_transfers_log e
+        ON e.global_id=l.global_id AND e.system_entity IS NULL
+       AND e.direction='credit' AND e.balance_type='main'
+       AND (
+          (l.purpose='watcher_efhc_jetton_nomemo'
+           AND e.reason='efhc_jetton_nomemo_wallet_bound'
+           AND e.idempotency_key=concat('jetton:efhc:nomemo:', l.tx_hash))
+          OR
+          (l.purpose='watcher_efhc_jetton_direct'
+           AND e.reason='efhc_external_deposit'
+           AND e.idempotency_key=concat('jetton:efhc:direct:', l.tx_hash))
+          OR
+          (l.purpose='admin_efhc_deposit'
+           AND e.reason='efhc_external_deposit'
+           AND e.idempotency_key=concat('deposit:efhc:', CASE
+               WHEN length(concat('deposit:efhc:', l.tx_hash)) <= 128
+               THEN l.tx_hash ELSE encode(sha256(convert_to(l.tx_hash,'UTF8')),
+                                          'hex') END))
+       )
+      CROSS JOIN bounds b
+     WHERE l.intent_id IS NULL AND l.order_id IS NULL
+       AND t.status='credited'
+       AND t.meta->>'deposit_purpose'='direct_efhc_jetton_deposit'
+       AND t.meta->>'financial_asset'='EFHC'
+       AND t.meta->>'asset'='JETTON'
+       AND e.amount > 0
+       AND e.amount=CASE
+           WHEN t.meta->>'amount_atomic' ~ '^[0-9]{1,38}$'
+                AND t.meta->>'token_decimals' ~ '^([0-9]|1[0-8])$'
+           THEN (t.meta->>'amount_atomic')::numeric /
+                power(10::numeric,(t.meta->>'token_decimals')::int)
+           END
+       AND e.amount=CASE WHEN t.meta->>'credited_efhc' ~
+                              '^[0-9]{1,30}([.][0-9]{1,8})?$'
+                         THEN (t.meta->>'credited_efhc')::numeric END
+       AND e.created_at <= b.as_of
+       AND l.trusted_operation_at <= b.as_of
+       AND (b.period_start IS NULL
+            OR l.trusted_operation_at >= b.period_start)
+),
+receipts AS (
+    SELECT * FROM package_receipts
+    UNION ALL SELECT * FROM deposit_receipts
+    UNION ALL SELECT * FROM direct_receipts
+),
+receipt_totals AS (
+    SELECT coalesce(sum(amount) FILTER (WHERE asset='TON' AND precision=9),0)
+               AS gram_paid,
+           coalesce(sum(amount) FILTER (WHERE asset='TON' AND precision=8),0)
+               AS gram_legacy,
+           coalesce(sum(amount) FILTER (WHERE asset='USDT'),0) AS usdt_paid,
+           count(*) FILTER (WHERE asset='USDT' AND amount<>trunc(amount,6))
+               AS usdt_invalid_precision,
+           coalesce(sum(amount) FILTER (WHERE asset='EFHC'),0) AS efhc_paid,
+           coalesce(sum(received) FILTER (WHERE asset='TON'),0) AS gram_received,
+           coalesce(sum(received) FILTER (WHERE asset='USDT'),0) AS usdt_received,
+           coalesce(sum(received) FILTER (WHERE asset='EFHC'),0) AS efhc_received,
+           coalesce(sum(received),0) AS receipts_total
+      FROM receipts
+),
+vip_totals AS (
+    SELECT coalesce(sum(amount) FILTER (WHERE asset='TON' AND precision=9),0)
+               AS vip_gram,
+           coalesce(sum(amount) FILTER (WHERE asset='TON' AND precision=8),0)
+               AS vip_gram_legacy,
+           coalesce(sum(amount) FILTER (WHERE asset='USDT'),0) AS vip_usdt,
+           count(*) FILTER (WHERE asset='USDT' AND amount<>trunc(amount,6))
+               AS vip_usdt_invalid_precision,
+           coalesce(sum(amount) FILTER (WHERE asset='EFHC'),0) AS vip_efhc
+      FROM paid_shop WHERE type='NFT'
+),
+withdrawal_totals AS (
+    SELECT
+      coalesce(sum(w.amount) FILTER (
+        WHERE w.status='PAID' AND w.processed_at IS NOT NULL
+          AND w.processed_at <= b.as_of
+          AND (b.period_start IS NULL OR w.processed_at >= b.period_start)
+          AND nullif(btrim(w.tx_hash),'') IS NOT NULL
+          AND EXISTS (
+            SELECT 1 FROM efhc_admin.admin_action_log l
+             WHERE l.target_type='withdrawal' AND l.target_id=w.id::text
+               AND ((l.action='WITHDRAWAL_PAYOUT_NETWORK_RECONCILED'
+                 AND l.details_json->'meta'->>'source'=
+                     'scheduler_network_reconciliation'
+                 AND l.details_json->'meta'->>'tx_hash'=w.tx_hash)
+                OR (l.action='WITHDRAWAL_WALLET_SEND_CONFIRMED'
+                 AND right(l.details_json->>'details',
+                           length('; tx_hash='||w.tx_hash))=
+                           '; tx_hash='||w.tx_hash))
+          )
+      ),0) AS paid_efhc,
+      coalesce(sum(w.amount) FILTER (
+        WHERE w.status='PENDING' AND w.hold_done AND NOT w.refund_done
+          AND w.created_at <= b.as_of
+          AND EXISTS (
+            SELECT 1 FROM efhc_core.efhc_transfers_log e
+             WHERE e.idempotency_key=concat(w.idempotency_key,chr(58),'hold')
+               AND e.global_id=w.global_id AND e.system_entity IS NULL
+               AND e.direction='debit' AND e.balance_type='main'
+               AND e.reason='withdraw_hold' AND e.amount=w.amount
+               AND e.created_at <= b.as_of
+               AND (CASE WHEN pg_input_is_valid(e.meta,'jsonb')
+                         THEN e.meta::jsonb ELSE '{}'::jsonb END)
+                         ->>'withdraw_request_id'=w.id::text
+          )
+      ),0) AS pending_held_efhc
+      FROM efhc_core.withdraw_requests w CROSS JOIN bounds b
+),
+ledger_totals AS (
+    SELECT coalesce(sum(e.amount) FILTER (
+        WHERE e.balance_type='main' AND e.reason IN
+              ('exchange_kwh_to_efhc','panel_spend_kwh_conversion')
+    ),0) AS generation_credited,
+    coalesce(sum(e.amount) FILTER (
+        WHERE e.balance_type='bonus'
+          AND (e.reason LIKE 'task_bonus:%'
+               OR e.reason IN ('referral_active_unit','referral_level_bonus')
+               OR e.reason LIKE 'admin_manual_%' OR e.reason LIKE 'ADMIN_%'
+               OR (CASE WHEN pg_input_is_valid(e.meta,'jsonb')
+                        THEN e.meta::jsonb ELSE '{}'::jsonb END)
+                        ->>'source'='admin_manual_bank_transfer')
+    ),0) AS bonuses_awarded
+    FROM efhc_core.efhc_transfers_log e CROSS JOIN bounds b
+    WHERE e.global_id IS NOT NULL AND e.system_entity IS NULL
+      AND e.direction='credit' AND e.created_at <= b.as_of
+      AND (b.period_start IS NULL OR e.created_at >= b.period_start)
+)
+SELECT b.as_of, b.period_start, r.*, v.*, w.*, l.*,
+       s.updated_at AS snapshot_as_of, s.reserve_efhc_d8,
+       s.users_main_efhc_d8, s.users_bonus_efhc_d8,
+       s.circulation_efhc_d8, s.generated_kwh_d8, s.pending_kwh_d8
+  FROM bounds b
+ CROSS JOIN receipt_totals r
+ CROSS JOIN vip_totals v
+ CROSS JOIN withdrawal_totals w
+ CROSS JOIN ledger_totals l
+ LEFT JOIN efhc_core.bank_metrics_snapshot s ON s.id=1
+"""
+    .replace("{shop_paid_proof}", _ADMIN_PAID_PROOF)
+)
+
+
+async def read_economy_source(
+    db: AsyncSession, *, hours: int | None
+) -> Mapping[str, Any]:
+    await db.execute(text("SET LOCAL statement_timeout = '3000ms'"))
+    return (await db.execute(
+        _SQL, {"hours": hours}
+    )).mappings().one()

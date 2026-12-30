@@ -1041,6 +1041,49 @@
         "x-efhc-admin-route": true
       }
     },
+    "/admin/reports/economy": {
+      "get": {
+        "tags": [
+          "admin-reports"
+        ],
+        "summary": "Reports economy",
+        "operationId": "reports_economy",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminEconomyReportOut"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "period",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "24h",
+                "7d",
+                "30d"
+              ],
+              "default": "all"
+            }
+          }
+        ],
+        "x-efhc-ssot-handler": "reports_economy",
+        "x-efhc-ssot-file": "backend/app/routes/admin_reports_routes.py",
+        "x-efhc-ssot-line": "128",
+        "x-efhc-generated-from": "backend route source static scan",
+        "x-efhc-admin-route": true
+      }
+    },
     "/admin/reports/overview": {
       "get": {
         "tags": [
@@ -3473,6 +3516,25 @@
         "x-efhc-money-surface": true
       }
     },
+    "/shopfront/primary-wallet": {
+      "post": {
+        "tags": [
+          "shopfront"
+        ],
+        "summary": "Shopfront primary wallet",
+        "operationId": "shopfront_primary_wallet",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "x-efhc-ssot-handler": "shopfront_primary_wallet",
+        "x-efhc-ssot-file": "backend/app/routes/shopfront_routes.py",
+        "x-efhc-ssot-line": "219",
+        "x-efhc-generated-from": "backend route source static scan",
+        "x-efhc-money-surface": true
+      }
+    },
     "/shopfront/profile": {
       "get": {
         "tags": [
@@ -3488,6 +3550,44 @@
         "x-efhc-ssot-handler": "shopfront_profile",
         "x-efhc-ssot-file": "backend/app/routes/shopfront_routes.py",
         "x-efhc-ssot-line": "68",
+        "x-efhc-generated-from": "backend route source static scan",
+        "x-efhc-money-surface": true
+      }
+    },
+    "/shopfront/purchase-efhc": {
+      "post": {
+        "tags": [
+          "shopfront"
+        ],
+        "summary": "Shopfront purchase efhc",
+        "operationId": "shopfront_purchase_efhc",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "x-efhc-ssot-handler": "shopfront_purchase_efhc",
+        "x-efhc-ssot-file": "backend/app/routes/shopfront_routes.py",
+        "x-efhc-ssot-line": "247",
+        "x-efhc-generated-from": "backend route source static scan",
+        "x-efhc-money-surface": true
+      }
+    },
+    "/shopfront/session/exchange": {
+      "post": {
+        "tags": [
+          "shopfront"
+        ],
+        "summary": "Shopfront session exchange",
+        "operationId": "shopfront_session_exchange",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "x-efhc-ssot-handler": "shopfront_session_exchange",
+        "x-efhc-ssot-file": "backend/app/routes/shopfront_routes.py",
+        "x-efhc-ssot-line": "204",
         "x-efhc-generated-from": "backend route source static scan",
         "x-efhc-money-surface": true
       }
@@ -4168,63 +4268,6 @@
         ],
         "x-efhc-money-surface": true
       }
-    },
-    "/shopfront/session/exchange": {
-      "post": {
-        "tags": [
-          "shopfront"
-        ],
-        "summary": "Shopfront session exchange",
-        "operationId": "shopfront_session_exchange",
-        "responses": {
-          "200": {
-            "description": "OK"
-          }
-        },
-        "x-efhc-ssot-handler": "shopfront_session_exchange",
-        "x-efhc-ssot-file": "backend/app/routes/shopfront_routes.py",
-        "x-efhc-ssot-line": "204",
-        "x-efhc-generated-from": "backend route source static scan",
-        "x-efhc-money-surface": true
-      }
-    },
-    "/shopfront/primary-wallet": {
-      "post": {
-        "tags": [
-          "shopfront"
-        ],
-        "summary": "Shopfront primary wallet",
-        "operationId": "shopfront_primary_wallet",
-        "responses": {
-          "200": {
-            "description": "OK"
-          }
-        },
-        "x-efhc-ssot-handler": "shopfront_primary_wallet",
-        "x-efhc-ssot-file": "backend/app/routes/shopfront_routes.py",
-        "x-efhc-ssot-line": "219",
-        "x-efhc-generated-from": "backend route source static scan",
-        "x-efhc-money-surface": true
-      }
-    },
-    "/shopfront/purchase-efhc": {
-      "post": {
-        "tags": [
-          "shopfront"
-        ],
-        "summary": "Shopfront purchase efhc",
-        "operationId": "shopfront_purchase_efhc",
-        "responses": {
-          "200": {
-            "description": "OK"
-          }
-        },
-        "x-efhc-ssot-handler": "shopfront_purchase_efhc",
-        "x-efhc-ssot-file": "backend/app/routes/shopfront_routes.py",
-        "x-efhc-ssot-line": "247",
-        "x-efhc-generated-from": "backend route source static scan",
-        "x-efhc-money-surface": true
-      }
     }
   },
   "components": {
@@ -4870,6 +4913,92 @@
           "value"
         ],
         "title": "AdminDomainReportTrendPoint"
+      },
+      "AdminEconomyReportOut": {
+        "properties": {
+          "period": {
+            "enum": [
+              "all",
+              "24h",
+              "7d",
+              "30d"
+            ],
+            "title": "Period",
+            "type": "string"
+          },
+          "as_of": {
+            "title": "As Of",
+            "type": "string"
+          },
+          "period_start": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Period Start"
+          },
+          "history_scope": {
+            "const": "retained_verified",
+            "default": "retained_verified",
+            "title": "History Scope",
+            "type": "string"
+          },
+          "receipts": {
+            "items": {
+              "$ref": "#/components/schemas/EconomyReceipt"
+            },
+            "title": "Receipts",
+            "type": "array"
+          },
+          "receipts_total_efhc_received": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Receipts Total Efhc Received"
+          },
+          "vip_income": {
+            "items": {
+              "$ref": "#/components/schemas/EconomyVipIncome"
+            },
+            "title": "Vip Income",
+            "type": "array"
+          },
+          "withdrawals": {
+            "$ref": "#/components/schemas/EconomyWithdrawals"
+          },
+          "generation": {
+            "$ref": "#/components/schemas/EconomyGeneration"
+          },
+          "bonuses": {
+            "$ref": "#/components/schemas/EconomyBonuses"
+          },
+          "snapshot": {
+            "$ref": "#/components/schemas/EconomySnapshot"
+          }
+        },
+        "required": [
+          "period",
+          "as_of",
+          "period_start",
+          "receipts",
+          "receipts_total_efhc_received",
+          "vip_income",
+          "withdrawals",
+          "generation",
+          "bonuses",
+          "snapshot"
+        ],
+        "title": "AdminEconomyReportOut",
+        "type": "object"
       },
       "AdminEfhcDepositIn": {
         "properties": {
@@ -8311,6 +8440,250 @@
         "title": "DirectDepositOpenOut",
         "description": "Direct EFHC jetton deposit transfer metadata.\n\nThis contract never describes a native TON payment or shop purchase.\nThe frontend uses the fields to build a TEP-74 EFHC jetton transfer."
       },
+      "EconomyBonuses": {
+        "properties": {
+          "awarded_efhcb": {
+            "title": "Awarded Efhcb",
+            "type": "string"
+          },
+          "outstanding_efhcb": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outstanding Efhcb"
+          }
+        },
+        "required": [
+          "awarded_efhcb",
+          "outstanding_efhcb"
+        ],
+        "title": "EconomyBonuses",
+        "type": "object"
+      },
+      "EconomyGeneration": {
+        "properties": {
+          "credited_efhc": {
+            "title": "Credited Efhc",
+            "type": "string"
+          },
+          "generated_kwh_total": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Generated Kwh Total"
+          },
+          "pending_kwh": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pending Kwh"
+          }
+        },
+        "required": [
+          "credited_efhc",
+          "generated_kwh_total",
+          "pending_kwh"
+        ],
+        "title": "EconomyGeneration",
+        "type": "object"
+      },
+      "EconomyReceipt": {
+        "properties": {
+          "currency": {
+            "enum": [
+              "GRAM",
+              "USDT",
+              "EFHC"
+            ],
+            "title": "Currency",
+            "type": "string"
+          },
+          "paid": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paid"
+          },
+          "legacy_gram_paid_d8": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Legacy Gram Paid D8"
+          },
+          "efhc_received": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Efhc Received"
+          }
+        },
+        "required": [
+          "currency",
+          "paid",
+          "legacy_gram_paid_d8",
+          "efhc_received"
+        ],
+        "title": "EconomyReceipt",
+        "type": "object"
+      },
+      "EconomySnapshot": {
+        "properties": {
+          "as_of": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Of"
+          },
+          "bank_reserve_efhc": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bank Reserve Efhc"
+          },
+          "users_main_efhc": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Users Main Efhc"
+          },
+          "users_bonus_efhc": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Users Bonus Efhc"
+          },
+          "circulation_efhc": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Circulation Efhc"
+          }
+        },
+        "required": [
+          "as_of",
+          "bank_reserve_efhc",
+          "users_main_efhc",
+          "users_bonus_efhc",
+          "circulation_efhc"
+        ],
+        "title": "EconomySnapshot",
+        "type": "object"
+      },
+      "EconomyVipIncome": {
+        "properties": {
+          "currency": {
+            "enum": [
+              "GRAM",
+              "USDT",
+              "EFHC"
+            ],
+            "title": "Currency",
+            "type": "string"
+          },
+          "paid": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paid"
+          },
+          "legacy_gram_paid_d8": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Legacy Gram Paid D8"
+          }
+        },
+        "required": [
+          "currency",
+          "paid",
+          "legacy_gram_paid_d8"
+        ],
+        "title": "EconomyVipIncome",
+        "type": "object"
+      },
+      "EconomyWithdrawals": {
+        "properties": {
+          "paid_efhc": {
+            "title": "Paid Efhc",
+            "type": "string"
+          },
+          "pending_held_efhc": {
+            "title": "Pending Held Efhc",
+            "type": "string"
+          }
+        },
+        "required": [
+          "paid_efhc",
+          "pending_held_efhc"
+        ],
+        "title": "EconomyWithdrawals",
+        "type": "object"
+      },
       "ExchangeConvertIn": {
         "properties": {
           "amount_kwh": {
@@ -9913,6 +10286,114 @@
           "total_generated_by_panels"
         ],
         "title": "PanelsSummaryOut"
+      },
+      "PartnerTaskCallbackIn": {
+        "additionalProperties": false,
+        "properties": {
+          "attempt": {
+            "maxLength": 64,
+            "minLength": 46,
+            "pattern": "^a[1-9][0-9]{0,18}_[A-Za-z0-9_-]{43}$",
+            "title": "Attempt",
+            "type": "string"
+          },
+          "partner_id": {
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "title": "Partner Id",
+            "type": "string"
+          },
+          "event": {
+            "pattern": "^(open_webapp|start_bot)$",
+            "title": "Event",
+            "type": "string"
+          },
+          "timestamp": {
+            "maximum": 9007199254740991,
+            "minimum": 1,
+            "title": "Timestamp",
+            "type": "integer"
+          },
+          "telegram_subject": {
+            "pattern": "^[1-9][0-9]{0,18}$",
+            "title": "Telegram Subject",
+            "type": "string"
+          },
+          "signature": {
+            "pattern": "^[0-9a-f]{128}$",
+            "title": "Signature",
+            "type": "string"
+          }
+        },
+        "required": [
+          "attempt",
+          "partner_id",
+          "event",
+          "timestamp",
+          "telegram_subject",
+          "signature"
+        ],
+        "title": "PartnerTaskCallbackIn",
+        "type": "object"
+      },
+      "PartnerTaskCallbackOut": {
+        "properties": {
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ok",
+          "detail"
+        ],
+        "title": "PartnerTaskCallbackOut",
+        "type": "object"
+      },
+      "PartnerTaskStartIn": {
+        "additionalProperties": false,
+        "properties": {
+          "task_id": {
+            "description": "Положительный PostgreSQL lifetime identifier. Canonical JSON representation — десятичная строка; legacy integer input временно принимается для обратной совместимости.",
+            "examples": [
+              "1"
+            ],
+            "format": "efhc-lifetime-id",
+            "maxLength": 19,
+            "minLength": 1,
+            "pattern": "^[1-9][0-9]{0,18}$",
+            "title": "EFHC Lifetime ID",
+            "type": "string"
+          }
+        },
+        "required": [
+          "task_id"
+        ],
+        "title": "PartnerTaskStartIn",
+        "type": "object"
+      },
+      "PartnerTaskStartOut": {
+        "properties": {
+          "launch_url": {
+            "title": "Launch Url",
+            "type": "string"
+          },
+          "expires_at": {
+            "title": "Expires At",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "launch_url",
+          "expires_at"
+        ],
+        "title": "PartnerTaskStartOut",
+        "type": "object"
       },
       "PaymentIntentFlowTruthOut": {
         "properties": {
@@ -11827,69 +12308,6 @@
         ],
         "title": "ShopOrderViewOut"
       },
-      "ShopfrontIntentAbortIn": {
-        "properties": {
-          "intent_id": {
-            "type": "string",
-            "maxLength": 19,
-            "minLength": 1,
-            "pattern": "^[1-9][0-9]{0,18}$",
-            "format": "efhc-lifetime-id",
-            "title": "EFHC Lifetime ID",
-            "description": "Положительный PostgreSQL lifetime identifier. Canonical JSON representation — десятичная строка; legacy integer input временно принимается для обратной совместимости.",
-            "examples": [
-              "1"
-            ]
-          },
-          "wallet_outcome": {
-            "type": "string",
-            "enum": [
-              "client_not_dispatched",
-              "user_rejected"
-            ],
-            "title": "Wallet Outcome"
-          }
-        },
-        "type": "object",
-        "required": [
-          "intent_id",
-          "wallet_outcome"
-        ],
-        "title": "ShopfrontIntentAbortIn"
-      },
-      "ShopfrontIntentAbortOut": {
-        "properties": {
-          "intent_id": {
-            "type": "string",
-            "maxLength": 19,
-            "minLength": 1,
-            "pattern": "^[1-9][0-9]{0,18}$",
-            "format": "efhc-lifetime-id",
-            "title": "EFHC Lifetime ID",
-            "description": "Положительный PostgreSQL lifetime identifier. Canonical JSON representation — десятичная строка; legacy integer input временно принимается для обратной совместимости.",
-            "examples": [
-              "1"
-            ]
-          },
-          "ok": {
-            "type": "boolean",
-            "const": true,
-            "default": true,
-            "title": "Ok"
-          },
-          "status": {
-            "type": "string",
-            "const": "CANCELED",
-            "default": "CANCELED",
-            "title": "Status"
-          }
-        },
-        "type": "object",
-        "required": [
-          "intent_id"
-        ],
-        "title": "ShopfrontIntentAbortOut"
-      },
       "ShopPurchaseByEFHCIn": {
         "properties": {
           "sku": {
@@ -12039,6 +12457,69 @@
         ],
         "title": "ShopPurchaseByEFHCOut",
         "description": "Результат покупки за EFHC (через банковский сервис)."
+      },
+      "ShopfrontIntentAbortIn": {
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "maxLength": 19,
+            "minLength": 1,
+            "pattern": "^[1-9][0-9]{0,18}$",
+            "format": "efhc-lifetime-id",
+            "title": "EFHC Lifetime ID",
+            "description": "Положительный PostgreSQL lifetime identifier. Canonical JSON representation — десятичная строка; legacy integer input временно принимается для обратной совместимости.",
+            "examples": [
+              "1"
+            ]
+          },
+          "wallet_outcome": {
+            "type": "string",
+            "enum": [
+              "client_not_dispatched",
+              "user_rejected"
+            ],
+            "title": "Wallet Outcome"
+          }
+        },
+        "type": "object",
+        "required": [
+          "intent_id",
+          "wallet_outcome"
+        ],
+        "title": "ShopfrontIntentAbortIn"
+      },
+      "ShopfrontIntentAbortOut": {
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "maxLength": 19,
+            "minLength": 1,
+            "pattern": "^[1-9][0-9]{0,18}$",
+            "format": "efhc-lifetime-id",
+            "title": "EFHC Lifetime ID",
+            "description": "Положительный PostgreSQL lifetime identifier. Canonical JSON representation — десятичная строка; legacy integer input временно принимается для обратной совместимости.",
+            "examples": [
+              "1"
+            ]
+          },
+          "ok": {
+            "type": "boolean",
+            "const": true,
+            "default": true,
+            "title": "Ok"
+          },
+          "status": {
+            "type": "string",
+            "const": "CANCELED",
+            "default": "CANCELED",
+            "title": "Status"
+          }
+        },
+        "type": "object",
+        "required": [
+          "intent_id"
+        ],
+        "title": "ShopfrontIntentAbortOut"
       },
       "SkinItem": {
         "properties": {
@@ -15110,114 +15591,6 @@
           "is_vip"
         ],
         "title": "_PatchVipIn"
-      },
-      "PartnerTaskStartIn": {
-        "additionalProperties": false,
-        "properties": {
-          "task_id": {
-            "description": "Положительный PostgreSQL lifetime identifier. Canonical JSON representation — десятичная строка; legacy integer input временно принимается для обратной совместимости.",
-            "examples": [
-              "1"
-            ],
-            "format": "efhc-lifetime-id",
-            "maxLength": 19,
-            "minLength": 1,
-            "pattern": "^[1-9][0-9]{0,18}$",
-            "title": "EFHC Lifetime ID",
-            "type": "string"
-          }
-        },
-        "required": [
-          "task_id"
-        ],
-        "title": "PartnerTaskStartIn",
-        "type": "object"
-      },
-      "PartnerTaskStartOut": {
-        "properties": {
-          "launch_url": {
-            "title": "Launch Url",
-            "type": "string"
-          },
-          "expires_at": {
-            "title": "Expires At",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "launch_url",
-          "expires_at"
-        ],
-        "title": "PartnerTaskStartOut",
-        "type": "object"
-      },
-      "PartnerTaskCallbackIn": {
-        "additionalProperties": false,
-        "properties": {
-          "attempt": {
-            "maxLength": 64,
-            "minLength": 46,
-            "pattern": "^a[1-9][0-9]{0,18}_[A-Za-z0-9_-]{43}$",
-            "title": "Attempt",
-            "type": "string"
-          },
-          "partner_id": {
-            "maxLength": 64,
-            "minLength": 1,
-            "pattern": "^[A-Za-z0-9_-]+$",
-            "title": "Partner Id",
-            "type": "string"
-          },
-          "event": {
-            "pattern": "^(open_webapp|start_bot)$",
-            "title": "Event",
-            "type": "string"
-          },
-          "timestamp": {
-            "maximum": 9007199254740991,
-            "minimum": 1,
-            "title": "Timestamp",
-            "type": "integer"
-          },
-          "telegram_subject": {
-            "pattern": "^[1-9][0-9]{0,18}$",
-            "title": "Telegram Subject",
-            "type": "string"
-          },
-          "signature": {
-            "pattern": "^[0-9a-f]{128}$",
-            "title": "Signature",
-            "type": "string"
-          }
-        },
-        "required": [
-          "attempt",
-          "partner_id",
-          "event",
-          "timestamp",
-          "telegram_subject",
-          "signature"
-        ],
-        "title": "PartnerTaskCallbackIn",
-        "type": "object"
-      },
-      "PartnerTaskCallbackOut": {
-        "properties": {
-          "ok": {
-            "title": "Ok",
-            "type": "boolean"
-          },
-          "detail": {
-            "title": "Detail",
-            "type": "string"
-          }
-        },
-        "required": [
-          "ok",
-          "detail"
-        ],
-        "title": "PartnerTaskCallbackOut",
-        "type": "object"
       }
     },
     "securitySchemes": {

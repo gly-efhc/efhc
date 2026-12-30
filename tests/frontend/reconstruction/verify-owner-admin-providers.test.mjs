@@ -36,7 +36,8 @@ test('Account navigation and real authorization callbacks are preserved', () => 
   assert.doesNotMatch(providers, /setConnected\(|localStorage|sessionStorage|\bfetch\(/);
 });
 test('Admin proof keeps its routes, while real Admin uses linked transport', () => {
-  assert.match(proof, /"\/admin\/api-workbench"/);
+  assert.match(proof, /"\/admin\/economy"/);
+  assert.doesNotMatch(proof, /"\/admin\/api-workbench"/);
   assert.match(proof, /"\/admin\/emergency"/);
   assert.match(app, /effectiveAdminVisualProofPath/);
   assert.match(admin, /const adminApiRequest = useAdminLinkedTransport\(\)/);

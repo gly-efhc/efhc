@@ -1,0 +1,23 @@
+.root {display:grid;gap:.75rem;min-width:0}
+.periods {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.4rem;min-width:0}
+.periods button {min-width:0;padding-inline:.2rem!important;white-space:nowrap}
+.periods button[aria-pressed="true"] {border-color:color-mix(in srgb,var(--efhc-admin-canon-accent) 24%,transparent);background:color-mix(in srgb,#000 90%,var(--efhc-admin-canon-accent));color:var(--tg-text)}
+.section {display:grid;gap:.65rem;min-width:0}
+.section h2 {margin:0;font-size:1rem;font-weight:600;color:var(--tg-text)}
+.hint {margin:0;font-size:.8125rem;color:var(--tg-hint);line-height:1.4;overflow-wrap:anywhere}
+.table {width:100%;min-width:0;table-layout:fixed;border-collapse:collapse;border:1px solid color-mix(in srgb,var(--efhc-admin-canon-accent) 24%,transparent);font-size:.8125rem}
+.table caption {text-align:start;padding:.35rem 0;font-weight:600;color:var(--tg-text)}
+.table :is(th,td) {min-width:0;padding:.32rem .4rem;border-bottom:1px solid color-mix(in srgb,var(--efhc-admin-canon-accent) 18%,transparent);vertical-align:middle;overflow-wrap:anywhere}
+.table th {text-align:start;font-weight:400;color:var(--tg-text)}
+.table thead th {color:var(--tg-hint);font-weight:500}
+.table td,.table thead th:not(:first-child) {text-align:end}
+.table tfoot th {font-weight:600}
+.currency {width:19%}
+.metricLabel {width:46%}
+.amount {display:block;max-width:100%;min-width:0;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;line-height:1.4}
+.root[data-admin-economy="true"] .amount :global([data-admin-decimal-part="whole"]) {color:#fff8e8}
+.root[data-admin-economy="true"] .amount :global([data-admin-decimal-part="fraction"]) {color:var(--efhc-admin-canon-text-muted,var(--tg-hint))}
+.legacy {display:block;color:var(--tg-hint);font-size:.75rem;margin-top:.22rem;overflow-wrap:anywhere}
+.unavailable {color:var(--tg-hint)}
+@media(min-width:768px){.table :is(th,td){padding:.45rem .65rem}.metricLabel {width:50%}}
+@media(max-width:380px){.table :is(th,td){padding:.28rem .25rem}.currency{width:17%}}

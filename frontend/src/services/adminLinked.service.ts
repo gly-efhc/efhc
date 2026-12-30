@@ -7,7 +7,9 @@ import {
   type ApiRequestOptions,
   type HttpMethod,
 } from "../lib/api";
+import { ADMIN_REPORTS_ECONOMY_PATH } from "../lib/api/generated/adminSeams";
 import {
+  parseAdminEconomyResponse,
   parseAdminBankBalanceResponse,
   parseAdminBankMutationResponse,
   parseAdminReferralSummaryResponse,
@@ -44,6 +46,7 @@ function parseAdminLinkedResponse(
 ): unknown {
   const clean = cleanPath(path);
   if (method === "GET" && clean === "/admin/reports/overview") return requireBankSnapshot(value);
+  if (method === "GET" && clean === ADMIN_REPORTS_ECONOMY_PATH) return parseAdminEconomyResponse(value);
 
   if (method === "GET" && clean === "/admin/bank/balance") {
     return parseAdminBankBalanceResponse(value);
