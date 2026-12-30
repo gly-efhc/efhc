@@ -354,11 +354,11 @@ export function Layout(
   const bindingTruthKnown = Boolean(walletsMe.data) && !walletsMe.isFetching && !walletsMe.isError;
   const currentWalletAction = useRef({
     owner: globalId, route: router.asPath, address: walletSession?.address ?? null,
-    adapter: activeAdapterId, restored: restoreSettled, modalOpened: providerModalOpened,
+    raw: walletSession?.raw ?? null, adapter: activeAdapterId, restored: restoreSettled, modalOpened: providerModalOpened,
   });
   currentWalletAction.current = {
     owner: globalId, route: router.asPath, address: walletSession?.address ?? null,
-    adapter: activeAdapterId, restored: restoreSettled, modalOpened: providerModalOpened,
+    raw: walletSession?.raw ?? null, adapter: activeAdapterId, restored: restoreSettled, modalOpened: providerModalOpened,
   };
   const walletLookup = useRef(0);
   useEffect(() => () => { walletLookup.current++; }, [globalId, walletSession, router.asPath]);
@@ -765,7 +765,8 @@ export function Layout(
       && currentWalletAction.current.restored
       && !currentWalletAction.current.modalOpened
       && currentWalletAction.current.adapter === snapshot.adapter
-      && currentWalletAction.current.address === snapshot.address;
+      && currentWalletAction.current.address === snapshot.address
+      && currentWalletAction.current.raw === snapshot.raw;
     return { authorization, stillCurrent, sameTransport };
   }
 
