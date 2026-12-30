@@ -26,13 +26,13 @@ const OWNER = "0000000001";
 const TOKEN = "synthetic-shop-scope";
 const selection = { item: {sku:"EFHC_PACKAGE_100",item_type:"EFHC_PACKAGE",status:"live",
   methods:{TON:{price:"10.00"}}}, method:"TON" };
-const walletScopeCode = slice("function stillWalletScope(", "  useEffect(() => subscribeTonConnectConnectionEnd");
+const walletScopeCode = slice("function sameWalletScope(", "  useEffect(() => subscribeTonConnectConnectionEnd");
 const effectsCode = compileTestSource(walletScopeCode + slice(
   "  useEffect(() => subscribeTonConnectConnectionEnd",
   "  useEffect(() => {\n    const scope = pendingWalletScope.current;\n    if (!scope) return;\n    const timeout"));
 function flow({ execute=true, prepared=false, initialAddress="" }={}) {
   const pendingWalletScope = {current:{token:TOKEN,owner:OWNER,tab:"shop",
-    selection,execute,deliveryWalletAddress:"",initialAddress,sawDisconnect:!initialAddress,sawModalOpened:false,opening:false}};
+    selection,execute,deliveryWalletAddress:"",initialAddress,sawDisconnect:!initialAddress,sawModalOpened:false,opening:false,expiresAt:Date.now()+60000}};
   let pending=true, listener, error="", phase="";
   const resumed=[], reopened=[];
   let latest={token:TOKEN,owner:OWNER,tab:"shop",verifiedCheckoutOwner:true,walletAddress:"",walletChain:"-239"};
@@ -40,7 +40,7 @@ function flow({ execute=true, prepared=false, initialAddress="" }={}) {
   function render({address="",modalOpened=false,ready=true,token=TOKEN,owner=OWNER,tab="shop",verified=true,chain="-239"}={}) {
     latest={token,owner,tab,verifiedCheckoutOwner:verified,walletAddress:address,walletChain:chain};
     latestPrepaymentPayer.current=latest;
-    const bindings={pendingWalletScope,latestPrepaymentPayer,sameTonAddress,
+    const bindings={pendingWalletScope,latestPrepaymentPayer,sameTonAddress,discardUnsignedShopReview:()=>{}, recoveredUnsignedReview:{current:true},
       token,scopedShopOwner:owner,activeTab:tab,verifiedCheckoutOwner:verified,
       pendingWalletConnection:pending,paymentWalletAddress:address,walletModalOpened:modalOpened,
       paymentSessionReady:ready&&!modalOpened&&Boolean(address),
@@ -94,7 +94,7 @@ test("opening a payment-only official modal is single-flight and never invokes a
   const latestPrepaymentPayer={current:{token:TOKEN,owner:OWNER,tab:"shop",
     verifiedCheckoutOwner:true,walletAddress:"",walletChain:"-239"}};
   const noop=()=>{};
-  const bindings={pendingWalletScope:scope,latestPrepaymentPayer,sameTonAddress,
+  const bindings={pendingWalletScope:scope,latestPrepaymentPayer,sameTonAddress,checkoutReviewExpiresAt:{current:Date.now()+60000},rememberUnsignedShopReview:noop,
     token:TOKEN,scopedShopOwner:OWNER,activeTab:"shop",verifiedCheckoutOwner:true,walletTransportReady:true,
     paymentWalletAddress:"",deliveryWalletAddress:"",setPendingWalletConnection:noop,setLocalError:noop,setCheckout:noop,
     setWalletTxPhase:noop,isUserRejected:()=>false,stillOwner:()=>true,t:key=>key,
@@ -112,7 +112,7 @@ test("changing an existing payer reconnects through the official SDK without bec
   const order=[],scope={current:null};
   const latestPrepaymentPayer={current:{token:TOKEN,owner:OWNER,tab:"shop",verifiedCheckoutOwner:true,walletAddress:PRIMARY,walletChain:"-239"}};
   const noop=()=>{};
-  const bindings={pendingWalletScope:scope,latestPrepaymentPayer,sameTonAddress,
+  const bindings={pendingWalletScope:scope,latestPrepaymentPayer,sameTonAddress,checkoutReviewExpiresAt:{current:Date.now()+60000},rememberUnsignedShopReview:noop,
     token:TOKEN,scopedShopOwner:OWNER,activeTab:"shop",verifiedCheckoutOwner:true,walletTransportReady:true,
     paymentWalletAddress:PRIMARY,deliveryWalletAddress:PRIMARY,setPendingWalletConnection:noop,setLocalError:noop,setCheckout:noop,
     setWalletTxPhase:noop,isUserRejected:()=>false,stillOwner:()=>true,t:key=>key,
@@ -147,7 +147,7 @@ async function payment({preparedMode=false,echo=PAYER,recipientOwner=OWNER,
     tonconnect_tx:{validUntil:4102444800,network:"-239",messages:[{address:MERCHANT,amount:"10000000000"}]}};
   const record=name=>(...args)=>{calls.push([name,...args]);};
   const bindings={
-    checkout:selected,walletChooserOpen:false,pendingWalletConnection:false,pendingWalletScope:{current:null},deferredWalletAction:{current:null},
+    checkout:selected,walletChooserOpen:false,payerReplacementPending:false,checkoutReviewExpiresAt:{current:Date.now()+60000},discardUnsignedShopReview:noop,pendingWalletConnection:false,pendingWalletScope:{current:null},deferredWalletAction:{current:null},
     checkoutFlight:{current:false},paymentFlight:{current:false},readOnlyShopSession:false,paymentDenied:false,
     paymentRecoveryRequired:false,catalogLoadError:null,shopReadReady:true,verifiedCheckoutOwner:Boolean(token),
     scopedShopOwner:OWNER,token,activeTab:"shop",activeIntentId:null,activeStatus:null,resumeIntent:false,

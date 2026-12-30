@@ -58,6 +58,20 @@ def run_case(browser, label, width, height, mobile=False):
   dict(profile, wallets=fixture_wallets)
   if payment_case or picker_case or reload_review_case else profile
  )
+ # A verified Shop identity may have no linked wallet; accurately reflect
+ # the signed bootstrap readiness contract rather than a null placeholder.
+ case_bootstrap=dict(case_bootstrap,flow_truth=dict(
+  handoff_configured=True,handoff_mode='connected',
+  wallet_linked=case_bootstrap['wallet_linked'],
+  wallet_sync_required=False,wallet_ready=case_bootstrap['wallet_linked'],
+  wallet_blocked=False,action_allowed=True,action_denied=False,
+  readiness_state='ready',primary_cta='open_browser_shop',
+  active_intent=None,active_order_id=None,active_order_status=None,
+  product_state='created',next_action='open_browser_shop',
+  return_path='web_profile',canonical_center='web_profile',
+  next_step='create_intent',blocker_codes=[],browser_shop_path='/shop/',
+  truth_label='shop_hub_truth_layer'))
+
  issued=aborted=False
  abort_attempts=0
  native_owner="8000007353"
@@ -169,7 +183,7 @@ def run_case(browser, label, width, height, mobile=False):
     elif method=='GET':
      if not exchanged or supplied!=scope or native_bearer or csrf:
       return r.fulfill(status=401,content_type='application/json',body=json.dumps({'detail':'SHOP_SESSION_INVALID'}),headers=cors)
-     if path.endswith('/shopfront/catalog'):body={'items':items+([dict(common,sku='EFHC_PACKAGE_10',title='EFHC 10',item_type='EFHC_PACKAGE',quantity_efhc='10.00000000',sort_order=10)] if picker_case else [])}
+     if path.endswith('/shopfront/catalog'):body={'items':items+([dict(common,sku='EFHC_PACKAGE_10',title='EFHC 10',item_type='EFHC_PACKAGE',quantity_efhc='10.00000000',sort_order=10)] if picker_case or not case_bootstrap['wallet_linked'] else [])}
      elif path.endswith('/shopfront/profile'):body=case_profile
      elif path.endswith('/shopfront/bootstrap'):
       body=dict(case_bootstrap)
@@ -210,6 +224,16 @@ def run_case(browser, label, width, height, mobile=False):
    expect(linked).to_be_visible(timeout=15000)
    assert raw_address(re.search(r'(?:[UE]Q[A-Za-z0-9_-]{46}|-?\d+:[0-9a-fA-F]{64})',linked.inner_text()).group(0))==beneficiary_wallet
 
+  if not case_bootstrap['wallet_linked']:
+   unlinked_package=page.locator('[data-browser-shop-package-slot="10"]')
+   expect(unlinked_package).to_be_enabled(timeout=15000)
+   unlinked_package.click()
+   unlinked_checkout=page.locator('[role="dialog"][aria-labelledby="checkoutTitle"]')
+   expect(unlinked_checkout).to_be_visible()
+   expect(unlinked_checkout.locator('[data-shop-nft-delivery-wallet]')).to_have_count(0)
+   expect(unlinked_checkout.get_by_role('button').last).to_be_enabled(timeout=15000)
+   unlinked_checkout.locator('.efhc-shop-modal-close').click()
+   report['unlinked_owner_package_checkout']='PASS'
   if picker_case:
    # Verify a regular package offers payment but no NFT delivery selector.
    theme='light' if '-light-' in label else 'dark'
