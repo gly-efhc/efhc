@@ -103,14 +103,15 @@ test("actual provider bootstrap injects one official connector only after verifi
   const provider = read("../../../frontend/src/lib/wallet-provider/WalletProvider.tsx");
   const bridge = read("../../../frontend/src/lib/wallet-provider/NativeWalletBootstrapBridge.tsx");
   const app = read("../../../frontend/src/pages/_app.tsx");
-  assert.match(provider, /hydrated && bootstrapReady/);
+  assert.match(provider, /const hydrated = clientHydrated && request !== undefined/);
+  assert.match(provider, /<WalletProviderRuntime runtime=\{tonRuntime\}>[\s\S]*?\{props\.children\}\s*\{hydrated \? \(/);
   assert.match(provider, /\{\.\.\.\(boot\?\.connector \? \{ connector: boot\.connector \} : \{ manifestUrl: props\.manifestUrl \}\)\}/);
   assert.match(bridge, /getProfileWallets<WalletsMeOut>/);
   assert.match(bridge, /authorizeNativeWalletLaunch\(request, options\)/);
   assert.match(bridge, /new TonConnect\(\{\s*manifestUrl, storage,/);
   assert.match(bridge, /getAuthAuthorizationHeader\(\) !== authorization/);
   assert.match(app, /nativeScopedWalletEnabled=\{!isBrowserShop && !isAdminRoute\}/);
-  const adminBoundary = provider.slice(provider.indexOf("if (boot?.connector && !props.nativeScopedWalletEnabled"), provider.indexOf("const context = useMemo"));
+  const adminBoundary = provider.slice(provider.indexOf("if (boot?.connector && dispatches === 0"), provider.indexOf("const shopScope = useRef"));
   assert.match(adminBoundary, /dispatches === 0/);
   assert.match(adminBoundary, /window.location.reload\(\)/);
   assert.doesNotMatch(adminBoundary, /disconnect\(/);
