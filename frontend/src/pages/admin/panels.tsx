@@ -342,7 +342,7 @@ export default function AdminPanelsPage() {
 
         {searchCompleted && !searchLoading ? (
           <div role="status" className={styles.searchCount} data-admin-panels-search-result>
-            <span>Найдено</span><strong>{results.length}</strong>
+            <span>Найдено:</span>{" "}<strong>{results.length}</strong>
           </div>
         ) : null}
 

@@ -199,9 +199,14 @@ export async function verifyAdminPanelCardParity({browser, base, settingsKey, ow
       for(const width of [320,390]){
         await u.setViewportSize({width,height:844});await a.setViewportSize({width,height:844});
         const count=await a.locator("[data-admin-panels-search-result]").evaluate(n=>{
-          const [label,value]=n.children;return [label.textContent,value.textContent,label.getBoundingClientRect().left<value.getBoundingClientRect().left,getComputedStyle(n).borderTopWidth];
+          const [label,value]=n.children;
+          const row=n.getBoundingClientRect(), l=label.getBoundingClientRect(), v=value.getBoundingClientRect();
+          const css=getComputedStyle(n);
+          return {text:n.textContent,alignment:css.justifyContent,border:css.borderTopWidth,
+            left:Math.abs(l.left-row.left)<=1,oneLine:Math.abs(l.top-v.top)<=2,
+            adjacent:v.left-l.right>=0&&v.left-l.right<=parseFloat(css.columnGap)+1};
         });
-        assert.deepEqual(count,["Найдено","2",true,"0px"]);
+        assert.deepEqual(count,{text:"Найдено: 2",alignment:"flex-start",border:"0px",left:true,oneLine:true,adjacent:true});
         await verifyIdentityMaterial(a);
         identityVerified++;
         for(const status of ["active","archive"]){

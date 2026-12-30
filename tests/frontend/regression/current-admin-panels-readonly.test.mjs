@@ -15,7 +15,6 @@ test('ADMIN panel results reproduce PC05 and remain read-only with two 2-column 
   assert.match(card,/active \? formatRemaining\(remaining\) : "Срок панели завершён"/);
   assert.match(card,/data-panel-countdown-live=\{active \? "client-stopwatch" : undefined\}/);
   assert.match(source,/getUTCSeconds\(\)/);
-  assert.match(source,/<span>Найдено<\/span><strong>\{results\.length\}<\/strong>/);
   assert.match(card,/useVisualClock\(results\.some/);
   assert.match(card,/panel\.is_active \? nowMs : 0/);
   assert.match(card,/className=\{styles.group\} data-panel-card-field="date-range"/);
@@ -27,6 +26,18 @@ test('ADMIN panel results reproduce PC05 and remain read-only with two 2-column 
   assert.doesNotMatch(source,/dead_only|changePanelLifecycle|openPanelDecision|Мёртвые/);
   assert.match(css,/grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/);
   assert.doesNotMatch(css,/#panelsPortfolioPage|\.efhc-panel-tile/);
+});
+
+test('ADMIN panel count reads as one left-aligned row without an inner frame',()=>{
+  const source=read('frontend/src/pages/admin/panels.tsx');
+  const css=read('frontend/src/styles/admin-panel-card.module.css');
+  assert.match(source,/<span>Найдено:<\/span>\{" "\}<strong>\{results\.length\}<\/strong>/);
+  const countRule=css.match(/\.searchCount\s*\{([^}]+)\}/)?.[1]??"";
+  assert.match(countRule,/display:\s*flex;/);
+  assert.match(countRule,/align-items:\s*baseline;/);
+  assert.match(countRule,/justify-content:\s*flex-start;/);
+  assert.match(countRule,/gap:\s*\.35rem;/);
+  assert.doesNotMatch(countRule,/space-between|border\s*:/);
 });
 
 test('all three retired ADMIN write routes remain absent from UI, generated seams and OpenAPI',()=>{
