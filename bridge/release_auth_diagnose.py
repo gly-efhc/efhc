@@ -20,7 +20,7 @@ def contains(x,want):
 opener=build_opener(ProxyHandler({}))
 try:
     req=Request("http://127.0.0.1:8000/api/auth/telegram/session",data=b"{}",headers={"Content-Type":"application/json","X-Telegram-Init-Data":"efhc_invalid_probe"})
-    with opener.open(req,timeout=10) as response:out["auth_http"]=response.status
+    with opener.open(req,timeout=5) as response:out["auth_http"]=response.status
 except HTTPError as e:
     out["auth_http"]=e.code
     try:
@@ -32,7 +32,7 @@ except Exception:pass
 try:
     out["ton_mainnet"]=str(s.TON_NETWORK).lower()=="mainnet"
     req=Request("https://tonapi.io/v2/blockchain/masterchain-head",headers={"Authorization":"Bearer "+s.TON_API_KEY})
-    with opener.open(req,timeout=15) as r:
+    with opener.open(req,timeout=6) as r:
         body=json.loads(r.read(65537))
         out["ton_api_ok"]=r.status==200 and type(body.get("seqno")) is int
 except Exception:pass
@@ -61,16 +61,20 @@ SHELL = r'''
 set -euo pipefail
 umask 077
 step=BEGIN
+printf "STEP:%s\n" "$step"
 trap 'printf "STOP_STEP:%s\n" "$step"' EXIT
 script_dir=/opt/efhc/current/scripts/release
 source "$script_dir/runtime.sh"
 source "$script_dir/managed.sh"
 step=LOCK
+printf "STEP:%s\n" "$step"
 prepare_release_home
 step=ACTIVE
+printf "STEP:%s\n" "$step"
 active_release
 [[ "$active_identity" == "$1" && "$active_version" == "$2" ]]
 step=PROJECT
+printf "STEP:%s\n" "$step"
 use_project existing
 use_managed_env
 managed_env="$EFHC_ENV_FILE"
@@ -78,11 +82,14 @@ check_private_file "$managed_env"
 root="$active"
 cd -- "$root"
 step=CONFIG
+printf "STEP:%s\n" "$step"
 release_config "$active_identity"
 step=PENDING
+printf "STEP:%s\n" "$step"
 pending="$release_home/shared/domain-change.pending"
 [[ ! -e "$pending" && ! -L "$pending" ]]
 step=UPDATE_STATE
+printf "STEP:%s\n" "$step"
 if [[ -f "$release_home/update.state" ]]; then
   case "$(head -n 1 -- "$release_home/update.state")" in
     SUCCESS|FAILED_BEFORE_COMMIT|ROLLED_BACK) ;;
@@ -90,42 +97,59 @@ if [[ -f "$release_home/update.state" ]]; then
   esac
 fi
 step=PROBE
+printf "STEP:%s\n" "$step"
 "${compose[@]}" exec -T backend python -c "$4" | tail -n 1
 step=MANIFEST
-if ! curl --silent --show-error --fail --max-time 15 --resolve efhc.link:443:127.0.0.1 https://efhc.link/api/tonconnect-manifest |
+printf "STEP:%s\n" "$step"
+if ! curl --silent --show-error --fail --max-time 5 --resolve efhc.link:443:127.0.0.1 https://efhc.link/api/tonconnect-manifest |
 python3 -I -B -c 'import json,sys; d=json.load(sys.stdin); print(json.dumps({"manifest_ok":d.get("url")=="https://efhc.link" and d.get("name")=="EFHC Bot" and d.get("iconUrl")=="https://efhc.link/icon.png"},separators=(",",":")))' ; then echo '{"manifest_ok":false}'; fi
 step=ICON
-curl --silent --show-error --fail --max-time 15 --resolve efhc.link:443:127.0.0.1 -o /dev/null https://efhc.link/icon.png && echo '{"icon_ok":true}' || echo '{"icon_ok":false}'
+printf "STEP:%s\n" "$step"
+curl --silent --show-error --fail --max-time 5 --resolve efhc.link:443:127.0.0.1 -o /dev/null https://efhc.link/icon.png && echo '{"icon_ok":true}' || echo '{"icon_ok":false}'
 step=FAQ
-curl --silent --show-error --fail --max-time 15 --resolve efhc.link:443:127.0.0.1 -o /dev/null https://efhc.link/faq && echo '{"faq_http_ok":true}' || echo '{"faq_http_ok":false}'
+printf "STEP:%s\n" "$step"
+curl --silent --show-error --fail --max-time 5 --resolve efhc.link:443:127.0.0.1 -o /dev/null https://efhc.link/faq && echo '{"faq_http_ok":true}' || echo '{"faq_http_ok":false}'
 step=DB
+printf "STEP:%s\n" "$step"
 [[ -n "$(database_volumes)" && -n "$("${compose[@]}" ps -q db)" ]]
 step=TEMP
+printf "STEP:%s\n" "$step"
 scratch="$(mktemp -d "$release_home/shared/.auth-diagnose.XXXXXXXX")"
 trap 'rm -rf -- "$scratch"; printf "STOP_STEP:%s\n" "$step"' EXIT
 step=CONFIG_BEFORE
+printf "STEP:%s\n" "$step"
 "${compose[@]}" config --format json > "$scratch/current.json"
 step=STAGE
+printf "STEP:%s\n" "$step"
 python3 -I -B -c "$3" stage "$managed_env" "$scratch/next.env"
 step=CONFIG_NEXT
+printf "STEP:%s\n" "$step"
 export EFHC_ENV_FILE="$scratch/next.env"
 release_config "$active_identity"
 "${compose[@]}" config --format json > "$scratch/next.json"
 step=COMPARE
+printf "STEP:%s\n" "$step"
 python3 -I -B -c "$5" "$scratch/current.json" "$scratch/next.json"
 step=COMPLETE
+printf "STEP:%s\n" "$step"
 '''
 
 SCRIPT = recovery.recovery_paths(prior.POST_COMMON) + r'''
 if not successful_worker():raise ValueError("release not installed")
-result=subprocess.run(["/bin/bash","-c",SHELL_CODE,"efhc-read",SOURCE,VERSION,POLICY_CODE,PROBE_CODE,DIFF_CODE],
-    stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,
-    timeout=120,env=COMMAND_ENV,close_fds=True)
+try:
+    result=subprocess.run(["/bin/bash","-c",SHELL_CODE,"efhc-read",SOURCE,VERSION,POLICY_CODE,PROBE_CODE,DIFF_CODE],
+        stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,
+        timeout=55,env=COMMAND_ENV,close_fds=True)
+    captured=result.stdout
+except subprocess.TimeoutExpired as exc:
+    captured=exc.stdout or b""
 allowed={"telegram_enabled","ton_enabled","empty_flags","auth_http","disabled_error","invalid_error","ton_mainnet","ton_api_ok","manifest_ok","icon_ok","faq_http_ok","compares","only_env_file_path","other_diff_count"}
 steps={"BEGIN","LOCK","ACTIVE","PROJECT","CONFIG","PENDING","UPDATE_STATE","PROBE","MANIFEST","ICON","FAQ","DB","TEMP","CONFIG_BEFORE","STAGE","CONFIG_NEXT","COMPARE","COMPLETE"}
 out={"status":"UNKNOWN"}
-for line in result.stdout.decode("ascii").splitlines():
-    if line.startswith("STOP_STEP:") and line[10:] in steps:
+for line in captured.decode("ascii").splitlines():
+    if line.startswith("STEP:") and line[5:] in steps:
+        out["status"]=line[5:]
+    elif line.startswith("STOP_STEP:") and line[10:] in steps:
         out["status"]=line[10:]
     elif line.startswith("{"):
         d=json.loads(line)
@@ -137,11 +161,12 @@ def start(control):
     def run():
         try:
             command=recovery.fixed_command("SHELL_CODE="+repr(SHELL)+"\nPOLICY_CODE="+repr(repair.POLICY)+"\nPROBE_CODE="+repr(PROBE)+"\nDIFF_CODE="+repr(DIFF)+"\n"+SCRIPT)
-            data=json.loads(prior.transport_for(control).call(command,b"",150))
+            data=json.loads(prior.transport_for(control).call(command,b"",75))
             allowed={"status","telegram_enabled","ton_enabled","empty_flags","auth_http","disabled_error","invalid_error","ton_mainnet","ton_api_ok","manifest_ok","icon_ok","faq_http_ok","compares","only_env_file_path","other_diff_count"}
             if not isinstance(data,dict) or set(data)-allowed or not all(type(v) in (bool,int) for k,v in data.items() if k!="status"):
                 raise ValueError("diagnostics")
             recovery.publish("BRIDGE_RELEASE_AUTH_DIAGNOSTICS",data)
         except Exception:
             print("BRIDGE_RELEASE_AUTH_DIAGNOSTICS_UNKNOWN",flush=True)
-    threading.Thread(target=run,daemon=True).start()
+    print("BRIDGE_RELEASE_AUTH_DIAGNOSTICS_BEGIN",flush=True)
+    run()
