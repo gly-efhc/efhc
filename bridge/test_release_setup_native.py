@@ -67,6 +67,18 @@ class NativeSetupTests(unittest.TestCase):
         self.assertEqual(self.redeemed, 1)
         self.assertEqual(self.call("/setup/auth", {"code": CODE})[0], 410)
 
+    def test_native_post_referrer_policy_preserves_strict_origin(self):
+        status, page, headers = self.call("/setup")
+        self.assertEqual(status, 200)
+        self.assertEqual(headers["Referrer-Policy"], "strict-origin")
+        self.assertIn(b'<meta name="referrer" content="strict-origin">', page)
+        self.assertNotIn(b'content="no-referrer"', page)
+        # Null remains rejected; real browser same-origin form sends Origin.
+        self.assertEqual(self.call("/setup/auth", {"code": CODE},
+                                   origin="null")[0], 400)
+        self.assertEqual(self.redeemed, 0)
+        self.assertEqual(self.call("/setup/auth", {"code": CODE})[0], 303)
+
     def test_http_host_origin_and_credentials(self):
         self.assertEqual(self.call("/setup", proto="http")[0], 400)
         self.assertEqual(self.call("/setup", host="attacker.invalid")[0], 400)
