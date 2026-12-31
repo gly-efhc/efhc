@@ -35,7 +35,7 @@ def changes(document, app, api):
         "APP_URL": f"https://{app}",
         "FRONTEND_URL": f"https://{app}",
         "BACKEND_URL": f"https://{api}",
-        "WEBAPP_URL": f"https://{app}/app",
+        "WEBAPP_URL": f"https://{app}",
         "WEB_PROFILE_PUBLIC_URL": f"https://{app}/web-profile",
         "WEBHOOK_URL": f"https://{api}{WEBHOOK_PATH}",
         "TELEGRAM_WEBHOOK_URL": f"https://{api}{WEBHOOK_PATH}",
