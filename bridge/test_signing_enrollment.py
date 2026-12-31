@@ -1,0 +1,113 @@
+"""Disposable GnuPG enrollment and fixed transport tests; no real keys."""
+from __future__ import annotations
+
+import base64
+import contextlib
+import hashlib
+import io
+import tempfile
+import time
+import unittest
+from pathlib import Path
+from urllib.parse import urlencode
+from unittest.mock import Mock, patch
+
+from bridge.backup_delivery import DeliveryUnavailable, FixtureConfig
+from bridge.signing_enrollment import make_enrollment_handler, passphrase_fields, reply
+from bridge.signing_enrollment_worker import EnrollmentError, operate
+from bridge.test_control_plane import Socket
+
+OWNER = b"synthetic-owner-authorization-0000"
+PHRASE = b"synthetic-only@strong-phrase-42"
+ORIGIN = "https://fixture.invalid"
+AUTH = b"Authorization: Basic " + base64.b64encode(b"owner:" + OWNER)
+
+
+def http(handler, method, path, headers=(), body=b""):
+    request = method + b" " + path + b" HTTP/1.0\r\n"
+    request += b"".join(header + b"\r\n" for header in headers)
+    request += b"\r\n" + body
+    connection = Socket(request)
+    logs = io.StringIO()
+    with contextlib.redirect_stderr(logs):
+        handler(connection, ("127.0.0.1", 12345), Mock())
+    assert logs.getvalue() == ""
+    header, response = bytes(connection.output).split(b"\r\n\r\n", 1)
+    assert OWNER not in header + response and PHRASE not in header + response
+    return int(header.split()[1]), header, response
+
+
+def form(body):
+    return [
+        AUTH, b"Origin: " + ORIGIN.encode("ascii"),
+        b"Content-Type: application/x-www-form-urlencoded",
+        b"Content-Length: " + str(len(body)).encode("ascii"),
+    ]
+
+
+class EnrollmentTest(unittest.TestCase):
+    def test_disposable_gpg_archive_restore_and_replay(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self.assertEqual(operate(root, "status"), ({"status": "NOT_STARTED"}, b""))
+            meta, encrypted = operate(root, "create", PHRASE)
+            self.assertEqual(meta["status"], "READY")
+            self.assertRegex(meta["fingerprint"], r"^[A-F0-9]{40}$")
+            self.assertEqual(meta["sha256"], hashlib.sha256(encrypted).hexdigest())
+            self.assertEqual(meta["size"], len(encrypted))
+            self.assertNotIn(b"PRIVATE KEY BLOCK", encrypted)
+            self.assertEqual(operate(root, "create", PHRASE), (meta, b""))
+            self.assertEqual(operate(root, "status"), (meta, b""))
+            self.assertEqual(operate(root, "download"), (meta, encrypted))
+            self.assertEqual({p.name for p in root.iterdir()},
+                             {"state.json", "backup.tar.gz.gpg", "lock"})
+            self.assertEqual((root / "backup.tar.gz.gpg").stat().st_mode & 0o777, 0o600)
+
+    def test_failed_generation_requires_review_no_replay(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            with patch("bridge.signing_enrollment_worker.encrypted_archive",
+                       side_effect=EnrollmentError("synthetic failure")) as generate:
+                with self.assertRaises(EnrollmentError):
+                    operate(root, "create", PHRASE)
+                self.assertEqual(operate(root, "create", PHRASE),
+                                 ({"status": "RECONCILE_REQUIRED"}, b""))
+                generate.assert_called_once()
+
+    def test_owner_auth_and_passphrase_input_are_separate(self):
+        config = FixtureConfig(OWNER, ORIGIN, int(time.time()) + 300)
+        data = b"synthetic-ciphertext"
+        meta = {"status": "READY", "fingerprint": "A" * 40,
+                "sha256": hashlib.sha256(data).hexdigest(), "size": len(data)}
+        transport = Mock()
+        transport.call.return_value = (meta, data)
+        handler = make_enrollment_handler(config, transport)
+        body = urlencode({"passphrase": PHRASE.decode(), "repeat": PHRASE.decode()}).encode()
+        self.assertEqual(passphrase_fields(body), PHRASE)
+        self.assertEqual(http(handler, b"GET", b"/enroll")[0], 401)
+        self.assertEqual(http(handler, b"GET", b"/enroll", [AUTH])[0], 200)
+        self.assertEqual(http(handler, b"POST", b"/enroll/create", [AUTH], body)[0], 403)
+        bad = urlencode({"passphrase": PHRASE.decode(), "repeat": "wrong"}).encode()
+        self.assertEqual(http(handler, b"POST", b"/enroll/create", form(bad), bad)[0], 400)
+        transport.call.assert_not_called()
+        code, header, response = http(handler, b"POST", b"/enroll/create", form(body), body)
+        self.assertEqual((code, response), (200, data))
+        self.assertIn(b'filename="EFHC_RELEASE_SIGNING_BACKUP.tar.gz.gpg"', header)
+        self.assertIn(b"Cache-Control: no-store", header)
+        transport.call.assert_called_once_with("create", config.expires_at, PHRASE)
+
+    def test_transport_reply_validates_ciphertext(self):
+        data = b"synthetic-ciphertext"
+        import json
+        meta = {"status": "READY", "fingerprint": "A" * 40,
+                "sha256": hashlib.sha256(data).hexdigest(), "size": len(data)}
+        line = json.dumps(meta).encode() + b"\n"
+        self.assertEqual(reply(line + data, "create"), (meta, data))
+        with self.assertRaises(DeliveryUnavailable):
+            reply(line + b"other", "create")
+        with self.assertRaises(DeliveryUnavailable):
+            reply(line + data, "status")
+
+
+if __name__ == "__main__":
+    unittest.main()

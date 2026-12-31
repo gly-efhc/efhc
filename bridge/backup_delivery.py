@@ -117,6 +117,7 @@ def make_fixture_handler(config: FixtureConfig, claim: FixtureClaim):
         protocol_version = "HTTP/1.0"
         server_version = "EFHC-Backup-Fixture"
         sys_version = ""
+        attachment_filename = "efhc-backup-fixture.txt"
 
         def setup(self):
             self.request.settimeout(10)
@@ -144,7 +145,7 @@ def make_fixture_handler(config: FixtureConfig, claim: FixtureClaim):
                                  'Basic realm="EFHC backup fixture"')
             if attachment:
                 self.send_header("Content-Disposition",
-                                 'attachment; filename="efhc-backup-fixture.txt"')
+                                 'attachment; filename="' + self.attachment_filename + '"')
             self.end_headers()
             self.close_connection = True
             if self.command != "HEAD":
