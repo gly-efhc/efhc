@@ -369,7 +369,14 @@ def initialize(control, expiry, digest):
         os.environ["BRIDGE_SSH_HOST"],
         os.environ["BRIDGE_BOOTSTRAP_HOST_FINGERPRINT"])
     transport.activation_digest = digest
-    transport.stage(expiry, digest)
+    if os.environ.get("BRIDGE_SETUP_PRIOR_CODE_SHA256"):
+        payload = json.dumps({**renewal_pins(), "prior": prior_activation(),
+                              "next": {"digest": digest, "expires_at": expiry}},
+                             separators=(",", ":")).encode()
+        if transport.call(renewal_command(RENEW), payload, 60) != b"SETUP_RENEWED\n":
+            raise ValueError("renewal unavailable")
+    else:
+        transport.stage(expiry, digest)
     request = InstallRequest(SFX_SHA, AUTH)
     handoff = PinnedSetupHandoff(transport, transport.transport,
                                  SOURCE, request)
@@ -381,6 +388,205 @@ def initialize(control, expiry, digest):
         handoff=handoff.handoff, redeem=transport.redeem)
     app.valid_until = time.monotonic() + max(0, expiry - time.time())
     return app
+
+
+# Expired-code renewal is not artifact staging. It may only replace the
+# two existing authorization metadata files after an exact state match.
+RENEW = r"""
+import hashlib, json, os, re, stat, sys, time
+from pathlib import Path
+root = Path(ROOT)
+signed = Path(SIGNED)
+def digest(path):
+    with path.open("rb") as inp:
+        return hashlib.file_digest(inp, "sha256").hexdigest()
+def safe(path, directory=False):
+    st = path.lstat()
+    if (path.resolve() != path or st.st_uid != 0 or st.st_mode & 0o077
+            or not (stat.S_ISDIR(st.st_mode) if directory else stat.S_ISREG(st.st_mode))):
+        raise ValueError("unsafe")
+def read(path):
+    safe(path)
+    if path.stat().st_size > 2048:
+        raise ValueError("metadata bound")
+    return json.loads(path.read_bytes())
+def put(path, data):
+    with os.fdopen(os.open(path, os.O_WRONLY | os.O_CREAT |
+                           os.O_EXCL | os.O_NOFOLLOW, 0o600), "wb") as out:
+        out.write(json.dumps(data, sort_keys=True, separators=(",", ":")).encode())
+        out.flush()
+        os.fsync(out.fileno())
+p = json.loads(sys.stdin.buffer.read(8193))
+if set(p) != {"prior", "next", "hashes", "gateway_sha"}:
+    raise ValueError("invalid renewal")
+for key in ("prior", "next"):
+    a = p[key]
+    if (set(a) != {"digest", "expires_at"}
+            or type(a["expires_at"]) is not int
+            or not re.fullmatch(r"[a-f0-9]{64}", a["digest"])):
+        raise ValueError("invalid activation")
+if (set(p["hashes"]) != {"setup.py", "setup_handoff.py", "vps_setup.py"}
+        or not re.fullmatch(r"[a-f0-9]{64}", p["gateway_sha"])):
+    raise ValueError("invalid code pins")
+safe(root, True)
+safe(signed)
+safe(root / "stage-ready")
+if signed.stat().st_size != 11198332 or digest(signed) != SIGNED_SHA:
+    raise ValueError("signed archive changed")
+config = read(root / "config.json")
+if (config.get("meta") != META or config.get("fingerprint") != FINGERPRINT
+        or config.get("keyring_sha256") != KEYRING_SHA):
+    raise ValueError("configuration changed")
+for name, expected in p["hashes"].items():
+    path = root / "code" / name
+    safe(path)
+    if digest(path) != expected:
+        raise ValueError("code changed")
+safe(root / "gateway.py")
+if digest(root / "gateway.py") != p["gateway_sha"]:
+    raise ValueError("gateway changed")
+activated = root / "activation.json"
+actual = read(activated)
+approval = read(root / "approval.json")
+wanted = {**META, "approved": True, "expires_at": p["next"]["expires_at"]}
+if actual == p["next"] and approval == wanted:
+    print("SETUP_RENEWED")
+    raise SystemExit(0)
+marker = root / ("activation-renewed-" + p["prior"]["digest"][:12])
+if (actual != p["prior"]
+        or approval != {**META, "approved": True,
+                        "expires_at": p["prior"]["expires_at"]}
+        or time.time() < p["prior"]["expires_at"]
+        or not 0 < p["next"]["expires_at"] - time.time() <= 5600
+        or p["next"]["digest"] == p["prior"]["digest"]
+        or os.path.lexists(root / "owner-session.redeemed")
+        or os.path.lexists(root / "state/claim")
+        or os.path.lexists(root / "work/input/release.env")
+        or os.path.lexists(Path("/opt/efhc/current"))
+        or os.path.lexists(marker)
+        or os.path.lexists(root / ".approval-renew")
+        or os.path.lexists(root / ".activation-renew")):
+    raise ValueError("expired unused activation required")
+put(root / ".approval-renew", wanted)
+put(root / ".activation-renew", p["next"])
+os.replace(root / ".approval-renew", root / "approval.json")
+os.replace(root / ".activation-renew", activated)
+put(marker, {"renewed": True})
+fd = os.open(root, os.O_RDONLY | os.O_DIRECTORY)
+try:
+    os.fsync(fd)
+finally:
+    os.close(fd)
+print("SETUP_RENEWED")
+"""
+
+RENEW_STATUS = r"""
+import hashlib, json, os, stat, sys, time
+from pathlib import Path
+root = Path(ROOT)
+signed = Path(SIGNED)
+def digest(path):
+    with path.open("rb") as inp:
+        return hashlib.file_digest(inp, "sha256").hexdigest()
+def safe(path, directory=False):
+    st = path.lstat()
+    if (path.resolve() != path or st.st_uid != 0 or st.st_mode & 0o077
+            or not (stat.S_ISDIR(st.st_mode) if directory else stat.S_ISREG(st.st_mode))):
+        raise ValueError("unsafe")
+def read(path):
+    safe(path)
+    if path.stat().st_size > 2048:
+        raise ValueError("metadata bound")
+    return json.loads(path.read_bytes())
+def status():
+    p = json.loads(sys.stdin.buffer.read(8193))
+    if set(p) != {"prior", "hashes", "gateway_sha"}:
+        return "STATE_UNKNOWN"
+    safe(root, True)
+    safe(signed)
+    safe(root / "stage-ready")
+    if signed.stat().st_size != 11198332 or digest(signed) != SIGNED_SHA:
+        return "SIGNED_ARCHIVE_MISMATCH"
+    config = read(root / "config.json")
+    if (config.get("meta") != META or config.get("fingerprint") != FINGERPRINT
+            or config.get("keyring_sha256") != KEYRING_SHA):
+        return "STATE_UNKNOWN"
+    if set(p["hashes"]) != {"setup.py", "setup_handoff.py", "vps_setup.py"}:
+        return "STATE_UNKNOWN"
+    for name, expected in p["hashes"].items():
+        path = root / "code" / name
+        safe(path)
+        if digest(path) != expected:
+            return "STAGED_CODE_MISMATCH"
+    safe(root / "gateway.py")
+    if digest(root / "gateway.py") != p["gateway_sha"]:
+        return "GATEWAY_MISMATCH"
+    if os.path.lexists(Path("/opt/efhc/current")):
+        return "RELEASE_CURRENT_PRESENT"
+    if os.path.lexists(root / "state/claim"):
+        claim = read(root / "state/claim/state.json")
+        allowed = {"CLAIMED", "PREPARING", "PREPARED", "RECONCILE_REQUIRED"}
+        state = claim.get("status")
+        return "CLAIM_" + state if state in allowed else "CLAIM_UNKNOWN"
+    if os.path.lexists(root / "work/input/release.env"):
+        return "ENV_PRESENT"
+    if os.path.lexists(root / "owner-session.redeemed"):
+        return "SESSION_REDEEMED"
+    activated = read(root / "activation.json")
+    approval = read(root / "approval.json")
+    if (activated != p["prior"]
+            or approval != {**META, "approved": True,
+                            "expires_at": p["prior"]["expires_at"]}):
+        return "ACTIVATION_MISMATCH"
+    if time.time() < p["prior"]["expires_at"]:
+        return "NOT_EXPIRED"
+    if (os.path.lexists(root / ".approval-renew")
+            or os.path.lexists(root / ".activation-renew")
+            or os.path.lexists(root / ("activation-renewed-" + p["prior"]["digest"][:12]))):
+        return "RENEWAL_UNCERTAIN"
+    return "EXPIRED_UNUSED_READY"
+try:
+    print(status())
+except Exception:
+    print("STATE_UNKNOWN")
+"""
+
+
+def prior_activation():
+    digest = os.environ["BRIDGE_SETUP_PRIOR_CODE_SHA256"]
+    expiry = int(os.environ["BRIDGE_SETUP_PRIOR_EXPIRES_AT"])
+    if not re.fullmatch(r"[a-f0-9]{64}", digest):
+        raise ValueError("invalid prior activation")
+    return {"digest": digest, "expires_at": expiry}
+
+
+def renewal_command(source):
+    pins = {name: globals()[name] for name in (
+        "ROOT", "SIGNED", "SIGNED_SHA", "FINGERPRINT", "KEYRING_SHA", "META")}
+    script = "\n".join(f"{k}={v!r}" for k, v in pins.items()) + "\n" + source
+    return "/usr/bin/python3 -I -B -c " + shlex.quote(script)
+
+
+def renewal_pins():
+    directory = Path(__file__).resolve().parent / "release_setup"
+    return {"hashes": {name: hashlib.sha256((directory / name).read_bytes()).hexdigest()
+                      for name in ("setup.py", "setup_handoff.py", "vps_setup.py")},
+            "gateway_sha": hashlib.sha256(GATEWAY.encode()).hexdigest()}
+
+
+def renewal_status(control):
+    transport = Bootstrap(control,
+        os.environ["BRIDGE_BOOTSTRAP_PUBLIC_FINGERPRINT"],
+        os.environ["BRIDGE_SSH_HOST"],
+        os.environ["BRIDGE_BOOTSTRAP_HOST_FINGERPRINT"])
+    payload = json.dumps({**renewal_pins(), "prior": prior_activation()},
+                         separators=(",", ":")).encode()
+    try:
+        return transport.call(renewal_command(RENEW_STATUS), payload,
+                              60).decode("ascii").strip()
+    except Exception:
+        return "STATE_TRANSPORT_UNAVAILABLE"
+
 
 def stage_status(control):
     transport = Bootstrap(control,
