@@ -31,6 +31,7 @@ from app.deps import (
     require_admin_or_nft_or_key,
 )
 from app.lib.time import utcnow
+from app.services import scheduler_background_health as background_health
 from app.services import system_health_service as health_service
 from app.services.scheduler_service import SchedulerService
 from app.services.telegram_webhook_service import (
@@ -297,13 +298,18 @@ async def _health_db_schema(
 async def health_runtime(
     request: Request,
     db: Annotated[AsyncSession, Depends(get_db)],
+    history_hours: int | None = None,
 ) -> dict[str, Any]:
     """Detailed runtime health под Admin/metrics authorization."""
     await _detailed_health_guard(request, db)
+    if history_hours not in (None, 24, 168, 720):
+        raise HTTPException(status_code=422, detail="Invalid history")
     out: dict[str, Any] = {
         "ok": False,
         "backend": {"ok": True},
         "db": {"ok": False},
+        "background": background_health.unknown_background(),
+        "network_collection": background_health.unknown_network(),
         "watcher": {
             "ok": False,
             "task_name": "check_ton_inbox",
@@ -322,6 +328,27 @@ async def health_runtime(
         )
         out["db"]["error"] = "database_unavailable"
         return out
+
+    # Optional diagnostics must not change the existing watcher/readiness
+    # result or hide its failure. Savepoints preserve the read transaction.
+    try:
+        async with db.begin_nested():
+            out["background"] = await background_health.read_background(
+                db, history_hours=history_hours
+            )
+    except Exception as exc:
+        logger.warning(
+            "health_runtime: background evidence unavailable: %s",
+            type(exc).__name__,
+        )
+    try:
+        async with db.begin_nested():
+            out["network_collection"] = await background_health.read_network(db)
+    except Exception as exc:
+        logger.warning(
+            "health_runtime: network evidence unavailable: %s",
+            type(exc).__name__,
+        )
 
     try:
         row = await health_service.watcher_latest(db)
@@ -383,7 +410,7 @@ async def cron_tick(
             )
 
     t0 = time.perf_counter()
-    sched = SchedulerService()
+    sched = SchedulerService(publish_background=env in {"prod", "stage"})
     sched.register_defaults(strict=env in {"prod", "stage"})
     stats = await sched.run_single_tick()
     stats["total_wall_ms"] = round(

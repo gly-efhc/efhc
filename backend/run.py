@@ -117,7 +117,7 @@ async def run_all() -> int:
     scheduler_task: asyncio.Task[None] | None = None
 
     if SCHEDULER_ENABLED:
-        scheduler = SchedulerService()
+        scheduler = SchedulerService(publish_background=True)
         scheduler.register_defaults(strict=True)
         scheduler_task = await scheduler.start()
         logger.info(
@@ -191,7 +191,7 @@ async def run_scheduler_only() -> int:
     stop_event = asyncio.Event()
     _install_signal_handlers(loop, stop_event)
 
-    scheduler = SchedulerService()
+    scheduler = SchedulerService(publish_background=True)
     scheduler.register_defaults(strict=True)
     scheduler_task = await scheduler.start()
     logger.info(

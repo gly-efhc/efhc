@@ -40,6 +40,11 @@ from typing import Any, cast
 
 from app.core.async_tasks import create_logged_task
 from app.core.logging_core import get_logger
+from app.core.scheduler_background_health import (
+    BackgroundRun,
+    BackgroundSource,
+    make_background_pass,
+)
 from app.core.scheduler_config import SchedulerSettings
 from app.domain.ton_provider_schedule import (
     PASS_WARNING_SEC,
@@ -199,9 +204,13 @@ class _Job:
 class SchedulerService:
     """Централизованный планировщик с единым будильником."""
 
-    def __init__(self, settings: SchedulerSettings = SETTINGS):
+    def __init__(
+        self, settings: SchedulerSettings = SETTINGS, *,
+        publish_background: bool = False,
+    ):
         """Create an idle scheduler service."""
         self.s = settings
+        self._publish_background = publish_background
         self._jobs: dict[str, _Job] = {}
         self._stop = asyncio.Event()
         self._lock = asyncio.Lock()
@@ -671,7 +680,77 @@ class SchedulerService:
             if self._main_task is task and task.done():
                 self._main_task = None
 
+    async def _background_start(
+        self, source: BackgroundSource,
+    ) -> BackgroundRun | None:
+        if not self._publish_background:
+            return None
+        try:
+            from app.services.scheduler_background_health import (
+                begin_background_run,
+            )
+
+            return await begin_background_run(
+                source, started_at=_utcnow(),
+                interval_sec=self.s.INTERVAL_SEC,
+                max_age_sec=self.s.HEALTH_MAX_AGE_SEC,
+            )
+        except Exception as exc:
+            logger.warning(
+                "Background launch evidence failed: %s", type(exc).__name__
+            )
+            return None
+
+    async def _background_finish(
+        self, run: BackgroundRun | None, *,
+        tick: dict[str, Any] | None, next_due: datetime | None,
+    ) -> None:
+        if run is None:
+            return
+        try:
+            from app.services.scheduler_background_health import (
+                finish_background_run,
+            )
+
+            if tick is None:
+                await finish_background_run(
+                    run, finished_at=_utcnow(), next_due_at=next_due,
+                    error_code="SCHEDULER_PASS_ERROR",
+                )
+                return
+            started = datetime.fromisoformat(tick["started_at"])
+            summary = make_background_pass(
+                source=run.source, interval_sec=self.s.INTERVAL_SEC,
+                max_age_sec=self.s.HEALTH_MAX_AGE_SEC,
+                names=tuple(self._jobs), results=tick["jobs"],
+                backoff={
+                    name: job.last_error
+                    for name, job in self._jobs.items()
+                    if job.consecutive_failures and job.next_allowed_at
+                    is not None and started < job.next_allowed_at
+                },
+            )
+            await finish_background_run(
+                run, finished_at=datetime.fromisoformat(tick["finished_at"]),
+                next_due_at=next_due, summary=summary,
+            )
+        except Exception as exc:
+            logger.warning(
+                "Background finish evidence failed: %s", type(exc).__name__
+            )
+
     async def run_single_tick(self) -> dict[str, Any]:
+        """One externally invoked pass, without assuming a cron deadline."""
+        run = await self._background_start("cron")
+        try:
+            tick = await self._run_single_tick_impl()
+        except Exception:
+            await self._background_finish(run, tick=None, next_due=None)
+            raise
+        await self._background_finish(run, tick=tick, next_due=None)
+        return tick
+
+    async def _run_single_tick_impl(self) -> dict[str, Any]:
         """Один проход тика (для Serverless /cron/tick)."""
         if self._ton_candidate_jobs and not self._ton_runtime:
             raise RuntimeError(
@@ -702,6 +781,8 @@ class SchedulerService:
     async def _loop(self) -> None:
         """Служебная функция планировщика."""
         while not self._stop.is_set():
+            run = await self._background_start("canonical")
+            tick = None
             try:
                 tick = await self._run_tick()
                 self._write_health(
@@ -731,10 +812,22 @@ class SchedulerService:
                 jitter = now_ms % (int(self.s.JITTER_SEC) + 1)
                 sleep_sec = max(0, sleep_sec - jitter)
 
+            sleep_timeout = float(sleep_sec)
+            if run is not None:
+                # Preserve the actual wake deadline selected by the existing
+                # interval/jitter, even if telemetry itself takes time.
+                deadline = asyncio.get_running_loop().time() + sleep_timeout
+                next_due = _utcnow() + timedelta(seconds=sleep_timeout)
+                await self._background_finish(
+                    run, tick=tick, next_due=next_due,
+                )
+                sleep_timeout = max(
+                    0.0, deadline - asyncio.get_running_loop().time()
+                )
             try:
                 await asyncio.wait_for(
                     self._stop.wait(),
-                    timeout=float(sleep_sec),
+                    timeout=sleep_timeout,
                 )
             except TimeoutError:
                 continue
