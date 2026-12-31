@@ -162,6 +162,14 @@ except Exception:
 # ----------------------------------------------------------------------
 
 
+# The RELEASE Next proxy normalizes a trailing slash before forwarding.
+# Both spellings must resolve locally; never redirect to an internal host.
+@router.post(
+    "",
+    response_model=TaskOut,
+    status_code=status.HTTP_201_CREATED,
+    include_in_schema=False,
+)
 @router.post(
     "/",
     response_model=TaskOut,
@@ -188,6 +196,11 @@ async def create_task_admin(
         ) from exc
 
 
+@router.get(
+    "",
+    response_model=PaginatedTasks,
+    include_in_schema=False,
+)
 @router.get(
     "/",
     response_model=PaginatedTasks,

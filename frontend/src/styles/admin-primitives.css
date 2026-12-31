@@ -103,6 +103,14 @@
     min-block-size:var(--efhc-admin-ui-action-height);
     color:var(--efhc-admin-ui-copy);
   }
+  /* Canonical Admin text fields own the full frame, not just its width.
+     The same border survives editing, focus, disabled and read-only states.
+     Do not affect native checkboxes, action controls or USER previews. */
+  :is(.efhc-independent-shell[data-interface-app-mode="admin"] [data-admin-module-root="true"],body:has(.efhc-independent-shell[data-interface-app-mode="admin"]) > .efhc-modal-overlay[data-modal-portal="body"]:has([data-admin-primitive="modal"],[data-admin-prompt-marker],[data-admin-hub-editor-modal],[data-admin-vip-decision-modal],[data-admin-shop-editor-modal],[data-withdraw-decision-modal])) :is(input:not([type]),input[type="text"],input[type="search"],input[type="number"],input[type="date"],input[type="datetime-local"],input[type="time"],input[type="email"],input[type="password"],input[type="tel"],input[type="url"],textarea):not([data-admin-task-user-preview] *) {
+    border:1px solid var(--efhc-admin-canon-border-strong)!important;
+    border-radius:var(--efhc-admin-ui-control-radius)!important;
+    box-shadow:none!important;
+  }
   .efhc-independent-shell[data-interface-app-mode="admin"] [data-admin-module-root="true"] :is(.efhc-admin-ui-kpi_label,.efhc-admin-ui-kpi_meta,.efhc-admin-ui-kpi_hint,.efhc-admin-status-card span,.efhc-admin-status-card small,.efhc-admin-trend-card span,.efhc-admin-trend-card small,.efhc-dashboard-filter-group__label,.efhc-admin-ui-flow-map_node > span,.efhc-admin-ui-action-table_row > span) {
     min-inline-size:0;
     font-size:var(--efhc-admin-ui-label)!important;
@@ -497,9 +505,12 @@ body:has(.efhc-independent-shell[data-interface-app-mode="admin"] :is([data-admi
   color:#fff8e8;
 }
 
-/* Ordinary Admin feedback follows the existing control geometry. Fixed notices retain their own shape. */
-html[data-admin-active-color-theme-id] :is([data-admin-module-root="true"], .efhc-modal-overlay:has([data-admin-primitive="modal"], [data-admin-prompt-marker], [data-admin-hub-editor-modal], [data-admin-vip-decision-modal], [data-admin-shop-editor-modal], [data-withdraw-decision-modal])) [data-admin-feedback]:not([data-admin-feedback="notice"].fixed) {
-  border-radius:var(--efhc-admin-ui-control-radius,12px);
+/* All explicit Admin feedback frames share the ordinary control geometry,
+   including alerts rendered in body portals. Fixed notices keep positioning and padding. */
+html[data-admin-active-color-theme-id] :is([data-admin-module-root="true"], .efhc-modal-overlay:has([data-admin-primitive="modal"], [data-admin-prompt-marker], [data-admin-hub-editor-modal], [data-admin-vip-decision-modal], [data-admin-shop-editor-modal], [data-withdraw-decision-modal])) :is(.efhc-user-empty-block,.efhc-user-info-block,.efhc-admin-ui-empty,.efhc-admin-ui-error,.efhc-admin-ui-confirmation,.efhc-admin-task-modal-error,.efhc-admin-task-toast,.efhc-admin-task-minimal-empty,.efhc-bonuses-filter-error,.efhc-safe-error-inline,[data-admin-feedback],[role="alert"]) {
+  border-radius:var(--efhc-admin-ui-control-radius,12px)!important;
+  box-sizing:border-box;
+  overflow-wrap:anywhere;
 }
 
 /* Admin's user profile has its own compact header. Keep its title in the
