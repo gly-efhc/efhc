@@ -32,12 +32,14 @@ ORIGIN = "https://efhc-release-bridge.onrender.com"
 META = {"target_id": TARGET, "release_sha": SOURCE,
         "artifact_sha256": SFX_SHA, "authorization_id": AUTH}
 OLD_META = {**META, "authorization_id": AUTH + "b"}
+PRIOR_EXPIRY = 1798693433
+PRIOR_GATEWAY_SHA = "e35e759c4c289cb4bf96830c63913f6123446835e5007ac816978c3d375cc245"
 LIMIT = 160000
 COMMAND_ENV = {"PATH": "/usr/bin:/bin", "LC_ALL": "C"}
 
 # Fixed gateway source; browser payload is received ONLY on stdin.
 GATEWAY = r"""
-import json, os, sys
+import hmac, json, os, sys, time
 from pathlib import Path
 root = Path(__file__).resolve().parent
 sys.path.insert(0, str(root / "code"))
@@ -66,8 +68,14 @@ envelope = decode_reply(raw)
 redeemed = root / "owner-session.redeemed"
 command = envelope.get("command")
 if command == "setup_redeem":
-    if (set(envelope) != set(meta) | {"command"}
+    activation = read_document(root / "activation.json", 0)
+    supplied = envelope.get("access_digest", "")
+    if (set(envelope) != set(meta) | {"command", "access_digest"}
             or any(envelope[k] != v for k, v in meta.items())
+            or set(activation) != {"digest", "expires_at"}
+            or not isinstance(supplied, str)
+            or not hmac.compare_digest(supplied, activation["digest"])
+            or time.time() >= activation["expires_at"]
             or not backend.permitted() or not signed.ready(meta)
             or os.path.lexists(backend.claimdir)):
         raise SystemExit(1)
@@ -88,7 +96,7 @@ else:
 # user-supplied files, and no application install. Existing partial state
 # deliberately refuses replay.
 INIT = r"""
-import hashlib, json, os, stat, sys, tarfile
+import hashlib, json, os, re, stat, sys, tarfile
 from pathlib import Path
 root = Path(ROOT)
 signed = Path(SIGNED)
@@ -110,9 +118,10 @@ def put(path, data):
 def pure(data):
     return json.dumps(data, sort_keys=True, separators=(",", ":")).encode()
 payload = json.loads(sys.stdin.buffer.read(160001))
-if set(payload) != {"expiry", "modules", "hashes", "gateway"}:
+if set(payload) != {"expiry", "modules", "hashes", "gateway", "activation_digest"}:
     raise ValueError("bad payload")
 if (type(payload["expiry"]) is not int
+        or not re.fullmatch(r"[a-f0-9]{64}", payload["activation_digest"])
         or set(payload["modules"]) != {"setup.py", "setup_handoff.py", "vps_setup.py"}
         or set(payload["hashes"]) != set(payload["modules"])):
     raise ValueError("bad inputs")
@@ -139,33 +148,48 @@ if os.path.lexists(root):
         if digest(p) != hashlib.sha256(content.encode()).hexdigest():
             raise ValueError("code mismatch")
     safe(root / "gateway.py")
-    if digest(root / "gateway.py") != hashlib.sha256(
-            payload["gateway"].encode()).hexdigest():
-        raise ValueError("gateway mismatch")
+    old_hash = digest(root / "gateway.py")
+    new_hash = hashlib.sha256(payload["gateway"].encode()).hexdigest()
     safe(root / "approval.json")
     approval = json.loads((root / "approval.json").read_bytes())
     wanted_approval = {**META, "approved": True, "expires_at": payload["expiry"]}
+    activation = {"digest": payload["activation_digest"],
+                  "expires_at": payload["expiry"]}
     safe(root / "stage-ready")
-    if config.get("meta") == OLD_META:
-        if (approval != {**OLD_META, "approved": True, "expires_at": payload["expiry"]}
+    activated = root / "activation.json"
+    if old_hash == new_hash and activated.is_file():
+        safe(activated)
+        if (config.get("meta") != META or approval != wanted_approval
+                or json.loads(activated.read_bytes()) != activation):
+            raise ValueError("activation mismatch")
+    else:
+        if (old_hash != PRIOR_GATEWAY_SHA or os.path.lexists(activated)
+                or approval != {**config["meta"], "approved": True,
+                                "expires_at": PRIOR_EXPIRY}
                 or os.path.lexists(root / "owner-session.redeemed")
                 or os.path.lexists(root / "state/claim")
-                or os.path.lexists(root / "metadata-repaired")):
-            raise ValueError("repair refused")
-        # Exact one-time correction of malformed 33-hex internal ID.
-        # No artifact/configured secret or operation claim is altered.
-        put(root / ".config-corrected", pure({**config, "meta": META}))
-        put(root / ".approval-corrected", pure(wanted_approval))
-        os.replace(root / ".config-corrected", root / "config.json")
-        os.replace(root / ".approval-corrected", root / "approval.json")
-        put(root / "metadata-repaired", b"CORRECTED\n")
+                or os.path.lexists(root / "activation-rotated")):
+            raise ValueError("activation rotation refused")
+        # No artifact/code modules or app state are changed; gateway is
+        # replaced only from the exact previous fixed source, to deny the
+        # former activation protocol. All writes are metadata-only.
+        for name, data in (
+            (".config-rotate", pure({**config, "meta": META})),
+            (".approval-rotate", pure(wanted_approval)),
+            (".gateway-rotate", payload["gateway"].encode()),
+            (".activation-rotate", pure(activation)),
+        ):
+            put(root / name, data)
+        os.replace(root / ".gateway-rotate", root / "gateway.py")
+        os.replace(root / ".config-rotate", root / "config.json")
+        os.replace(root / ".approval-rotate", root / "approval.json")
+        os.replace(root / ".activation-rotate", activated)
+        put(root / "activation-rotated", b"ROTATED\n")
         fd = os.open(root, os.O_RDONLY | os.O_DIRECTORY)
         try:
             os.fsync(fd)
         finally:
             os.close(fd)
-    elif approval != wanted_approval:
-        raise ValueError("approval mismatch")
     print("SETUP_STAGED")
     raise SystemExit(0)
 root.mkdir(mode=0o700)
@@ -213,6 +237,8 @@ put(root / "config.json", pure({"meta": META, "fingerprint": FINGERPRINT,
                                "verifier_sha256": hashlib.sha256(verify).hexdigest()}))
 put(root / "approval.json", pure({**META, "approved": True,
                                  "expires_at": payload["expiry"]}))
+put(root / "activation.json", pure({"digest": payload["activation_digest"],
+                                   "expires_at": payload["expiry"]}))
 put(root / "stage-ready", b"READY\n")
 for p in (root / "bundle", root / "code", root / "work/input", root / "work",
           root / "state", root, root.parent):
@@ -228,7 +254,8 @@ print("SETUP_STAGED")
 def init_command():
     pins = {name: globals()[name] for name in (
         "ROOT", "SIGNED", "SIGNED_SHA", "SFX_SHA", "SIGNATURE_SHA",
-        "KEYRING_SHA", "FINGERPRINT", "VERIFIER_BLOB", "META", "OLD_META")}
+        "KEYRING_SHA", "FINGERPRINT", "VERIFIER_BLOB", "META", "OLD_META",
+        "PRIOR_EXPIRY", "PRIOR_GATEWAY_SHA")}
     script = "\n".join(f"{k}={v!r}" for k, v in pins.items()) + "\n" + INIT
     return "/usr/bin/python3 -I -B -c " + shlex.quote(script)
 
@@ -310,11 +337,12 @@ class Bootstrap:
                 argv[-1] = command
                 return bounded(argv, payload, timeout)
 
-    def stage(self, expiry):
+    def stage(self, expiry, digest):
         directory = Path(__file__).resolve().parent / "release_setup"
         modules = {name: (directory / name).read_text("utf-8") for name in (
             "setup.py", "setup_handoff.py", "vps_setup.py")}
-        payload = json.dumps({"expiry": expiry, "modules": modules,
+        payload = json.dumps({"expiry": expiry, "activation_digest": digest,
+                              "modules": modules,
                               "hashes": {k: hashlib.sha256(v.encode()).hexdigest()
                                          for k, v in modules.items()},
                               "gateway": GATEWAY}, ensure_ascii=True,
@@ -327,7 +355,8 @@ class Bootstrap:
             envelope, separators=(",", ":"), ensure_ascii=True).encode())
 
     def redeem(self):
-        result = json.loads(self.transport(None, {"command": "setup_redeem", **META}))
+        result = json.loads(self.transport(None, {"command": "setup_redeem",
+                                                 **META, "access_digest": self.activation_digest}))
         return result == {**META, "status": "REDEEMED"}
 
 
@@ -339,7 +368,8 @@ def initialize(control, expiry, digest):
         os.environ["BRIDGE_BOOTSTRAP_PUBLIC_FINGERPRINT"],
         os.environ["BRIDGE_SSH_HOST"],
         os.environ["BRIDGE_BOOTSTRAP_HOST_FINGERPRINT"])
-    transport.stage(expiry)
+    transport.activation_digest = digest
+    transport.stage(expiry, digest)
     request = InstallRequest(SFX_SHA, AUTH)
     handoff = PinnedSetupHandoff(transport, transport.transport,
                                  SOURCE, request)
