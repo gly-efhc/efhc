@@ -141,6 +141,22 @@ class SetupTests(unittest.TestCase):
                       headers["Content-Security-Policy"])
         self.assertNotIn(b"<script", page)
 
+    def test_pre_authenticated_owner_link_has_only_three_fields(self):
+        self.create(owner_session=lambda env: env.get("trusted_context") is True)
+        # No such trusted server-side context exists in a plain request.
+        self.assertIn(b'name="code"', self.call()[2])
+        self.create(owner_session=lambda _: True)
+        status, headers, _ = self.call()
+        self.assertEqual(status, "303 See Other")
+        cookie = headers["Set-Cookie"].split(";", 1)[0]
+        status, _, page = self.call(cookie=cookie)
+        self.assertEqual(status, "200 OK")
+        self.assertNotIn(b'name="code"', page)
+        self.assertEqual(len([tag for tag in re.findall(rb"<input[^>]+>", page)
+                              if b'type="hidden"' not in tag]), 3)
+        self.assertEqual(self.call("/setup/auth", "POST",
+                                  {"code": self.code})[0], "410 Gone")
+
     def test_missing_and_wrong_csrf(self):
         self.create()
         cookie, csrf = self.session()
