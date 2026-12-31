@@ -3000,7 +3000,30 @@
         "x-efhc-ssot-handler": "health_runtime",
         "x-efhc-ssot-file": "backend/app/routes/system_routes.py",
         "x-efhc-ssot-line": "309",
-        "x-efhc-generated-from": "backend route source static scan"
+        "x-efhc-generated-from": "backend route source static scan",
+        "parameters": [
+          {
+            "name": "history_hours",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "enum": [
+                    24,
+                    168,
+                    720
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "History Hours"
+            }
+          }
+        ]
       }
     },
     "/hub/efhc-handoff": {
