@@ -13,8 +13,10 @@
 from __future__ import annotations
 
 import contextlib
+from urllib.parse import urljoin
 
 from aiogram import F, Router
+from aiogram.exceptions import TelegramBadRequest
 from aiogram.filters import Command, CommandStart
 from aiogram.types import (
     CallbackQuery,
@@ -36,10 +38,12 @@ from app.bot.referral_invites import (
     owner_invite_details,
     referral_entry_button,
 )
+from app.core.config_core import get_settings
 from app.core.logging_core import get_logger
 from app.identity.telegram_profile import TelegramProfileFields
 from app.identity.telegram_referral_invite import (
     ReferralInviteUnavailable,
+    _web_root,
 )
 from app.services.referral_service import (
     onboard_user_at_first_creation_in_transaction,
@@ -59,6 +63,24 @@ def _extract_start_payload(message: Message) -> str | None:
         return None
     payload = parts[1].strip()
     return payload or None
+
+
+_MEDIA_PATH = "assets/referral-invite/efhc-daily-earth.mp4"
+_MEDIA_REJECTIONS = (
+    "failed to get http url content",
+    "wrong type of the web page content",
+    "wrong file identifier/http url specified",
+)
+
+
+def _start_animation_source() -> str | FSInputFile:
+    """Use the working HTTPS media route only in RELEASE."""
+    if get_settings().env_normalized == "prod":
+        try:
+            return urljoin(_web_root(), _MEDIA_PATH)
+        except ReferralInviteUnavailable:
+            logger.warning("Start animation HTTPS root unavailable")
+    return FSInputFile(DAILY_REPORT_ANIMATION)
 
 
 @router.message(CommandStart())
@@ -125,12 +147,27 @@ async def cmd_start(
     if entry.inline_keyboard and private_sender_chat:
         locale = invite_locale(getattr(sender, "language_code", None))
         entry.inline_keyboard.append([referral_entry_button(locale)])
-    # Entry uses the OWNER-approved daily banner; invite media stays
-    # unchanged.
-    await message.answer_animation(
-        animation=FSInputFile(DAILY_REPORT_ANIMATION),
-        reply_markup=entry,
-    )
+    # Same OWNER-approved MP4, same entry/referral buttons.
+    source = _start_animation_source()
+    for _ in range(2):
+        try:
+            await message.answer_animation(
+                animation=source,
+                duration=6,
+                width=1200,
+                height=628,
+                reply_markup=entry,
+            )
+            break
+        except TelegramBadRequest as exc:
+            # Retrying is safe only after a definite media rejection.
+            if not isinstance(source, str) or not any(
+                reason in exc.message.casefold()
+                for reason in _MEDIA_REJECTIONS
+            ):
+                raise
+            logger.warning("Start animation HTTPS media rejected")
+            source = FSInputFile(DAILY_REPORT_ANIMATION)
 
 
 @router.message(Command("faq"))
