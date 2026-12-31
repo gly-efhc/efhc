@@ -999,6 +999,15 @@ def main() -> None:
         print(marker + (" " + encode(inventory).decode("ascii") if inventory is not None else ""),
               flush=True)
         handler = PreflightHandler
+    elif mode == "library-receive-fixture":
+        from bridge.backup_delivery import DeliveryUnavailable
+        from bridge.library_transfer import receive_fixture
+        try:
+            receive_fixture(os.environ["BRIDGE_LIBRARY_DOWNLOAD_URL"])
+            print("BRIDGE_LIBRARY_RECEIVE_FIXTURE_PASS", flush=True)
+        except (DeliveryUnavailable, KeyError):
+            print("BRIDGE_LIBRARY_RECEIVE_FIXTURE_FAILED", flush=True)
+        handler = PreflightHandler
     elif mode == "library-transfer-fixture":
         from bridge.backup_delivery import DeliveryUnavailable
         from bridge.library_transfer import transfer_fixture

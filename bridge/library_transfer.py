@@ -58,3 +58,22 @@ def upload_configured(payload, mime):
 
 def transfer_fixture():
     upload_configured(FIXTURE, "text/plain")
+
+
+def receive_fixture(url):
+    """Read exactly the approved harmless Library fixture; no disk or SSH."""
+    try:
+        parsed = urllib.parse.urlsplit(url)
+        if (parsed.scheme != "https" or parsed.netloc != "chatgpt.com"
+                or parsed.query or parsed.fragment
+                or not re.fullmatch(
+                    r"/backend-api/estuary/public_content/enc/[A-Za-z0-9._~%+=-]+",
+                    parsed.path)):
+            raise DeliveryUnavailable("transfer unavailable")
+        request = urllib.request.Request(url, method="GET")
+        opener = urllib.request.build_opener(NoRedirect())
+        with opener.open(request, timeout=20) as response:
+            if response.status != 200 or response.read(len(FIXTURE) + 1) != FIXTURE:
+                raise DeliveryUnavailable("transfer unavailable")
+    except (OSError, ValueError, TypeError, urllib.error.URLError) as exc:
+        raise DeliveryUnavailable("transfer unavailable") from exc
