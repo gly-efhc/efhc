@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import type { ApiRequestOptions, HttpMethod } from "../../lib/api";
 import { adminSafeLoadError, adminUiErrorMessage } from "../../lib/adminError";
@@ -8,6 +8,10 @@ import { TelegramEmptyState } from "../ui/telegram/TelegramEmptyState";
 import { TelegramSectionRow } from "../ui/telegram/TelegramSectionRow";
 import { TelegramStatusBadge } from "../ui/telegram/TelegramStatusBadge";
 import { AdminSectionCard } from "./AdminSectionCard";
+import {
+  AdminSchedulerReport, schedulerAge, schedulerStatus,
+  type SchedulerBackground, type SchedulerHistoryHours, type SchedulerNetwork,
+} from "./AdminSchedulerReport";
 
 
 type BasicHealth = { status?: string; ok?: boolean };
@@ -20,15 +24,8 @@ type RuntimeHealth = {
   ok?: boolean;
   backend?: { ok?: boolean };
   db?: { ok?: boolean; error?: string };
-  watcher?: {
-    ok?: boolean;
-    status?: string;
-    task_name?: string;
-    last_heartbeat?: string | null;
-    heartbeat_age_sec?: number | null;
-    stale_after_sec?: number | null;
-    error?: string;
-  };
+  background?: SchedulerBackground | null;
+  network_collection?: SchedulerNetwork | null;
 };
 type HealthSnapshot = {
   basic: BasicHealth | null;
@@ -45,6 +42,7 @@ type HealthRow = {
   label: string;
   ok: boolean | undefined;
   detail: string;
+  statusLabel?: string;
 };
 
 const initialSnapshot: HealthSnapshot = {
@@ -66,16 +64,14 @@ function humanStatus(ok: boolean | undefined): string {
   return "Нет данных";
 }
 
-function secondsLabel(value: number | null | undefined): string {
-  if (value === null || value === undefined || !Number.isFinite(value)) return "время не получено";
-  return `${Math.round(value)} сек. назад`;
+function runtimePath(hours?: SchedulerHistoryHours): string {
+  return hours === undefined ? "/api/health/runtime" : `/api/health/runtime?history_hours=${hours}`;
 }
-
-async function loadHealthSnapshot(apiRequest: LinkedRequest): Promise<Omit<HealthSnapshot, "loading">> {
+async function loadHealthSnapshot(apiRequest: LinkedRequest, hours?: SchedulerHistoryHours): Promise<Omit<HealthSnapshot, "loading">> {
   const [basic, db, runtime] = await Promise.allSettled([
     apiRequest<BasicHealth>("/api/health", "GET"),
     apiRequest<DbHealth>("/api/health/db", "GET"),
-    apiRequest<RuntimeHealth>("/api/health/runtime", "GET"),
+    apiRequest<RuntimeHealth>(runtimePath(hours), "GET"),
   ]);
   const failed = [basic, db, runtime]
     .filter((item): item is PromiseRejectedResult => item.status === "rejected")
@@ -92,28 +88,50 @@ async function loadHealthSnapshot(apiRequest: LinkedRequest): Promise<Omit<Healt
 export function AdminSystemHealthDashboardRuntime({ refreshRevision = 0 }: { refreshRevision?: number }) {
   const apiRequest = useAdminLinkedTransport();
   const [snapshot, setSnapshot] = useState<HealthSnapshot>(initialSnapshot);
+  const historySelection = useRef<SchedulerHistoryHours | undefined>(undefined);
+  const [historyHours, setHistoryHours] = useState<SchedulerHistoryHours>();
+  const [historyLoading, setHistoryLoading] = useState(false);
+  const [historyError, setHistoryError] = useState<string | null>(null);
+  const generation = useRef(0);
 
   const refresh = useCallback(() => {
+    const requestId = ++generation.current;
+    setHistoryLoading(false); setHistoryError(null);
     setSnapshot((current) => ({ ...current, loading: true, error: null }));
-    void loadHealthSnapshot(apiRequest)
-      .then((next) => setSnapshot({ ...next, loading: false }))
+    void loadHealthSnapshot(apiRequest, historySelection.current)
+      .then((next) => {
+        if (generation.current === requestId) setSnapshot({ ...next, loading: false });
+      })
       .catch((error: unknown) => {
-        setSnapshot({ basic: null, db: null, runtime: null, updatedAt: new Date().toISOString(), error: adminSafeLoadError(error), loading: false });
+        if (generation.current === requestId) setSnapshot({ basic: null, db: null, runtime: null, updatedAt: new Date().toISOString(), error: adminSafeLoadError(error), loading: false });
       });
   }, [apiRequest]);
+  const selectHistory = useCallback((hours: SchedulerHistoryHours) => {
+    const requestId = ++generation.current;
+    historySelection.current = hours; setHistoryHours(hours);
+    setHistoryLoading(true); setHistoryError(null);
+    void apiRequest<RuntimeHealth>(runtimePath(hours), "GET")
+      .then(runtime => {
+        if (generation.current === requestId) setSnapshot(current => ({...current, runtime}));
+      })
+      .catch(reason => {if (generation.current === requestId) setHistoryError(adminSafeLoadError(reason));})
+      .finally(()=>{if (generation.current === requestId) setHistoryLoading(false);});
+  },[apiRequest]);
 
-  useEffect(() => { refresh(); }, [refresh, refreshRevision]);
+  useEffect(() => { refresh(); return () => { generation.current += 1; }; }, [refresh, refreshRevision]);
 
   const rows = useMemo<HealthRow[]>(() => {
     const appOk = isOk(snapshot.basic?.status) || snapshot.runtime?.backend?.ok === true;
     const dbOk = snapshot.db?.db?.ok === true || snapshot.runtime?.db?.ok === true;
     const schemaMissing = snapshot.db?.schema?.missing || [];
-    const watcher = snapshot.runtime?.watcher;
+    const background = snapshot.runtime?.background;
+    const age = background?.heartbeat_age_sec;
+    const schedulerDetail = age == null ? "Нет подтверждённого завершения" : `Последнее завершение: ${schedulerAge(age)} назад.`;
     return [
       { key: "app", label: "Приложение", ok: appOk, detail: "Можно ли открыть и использовать основные функции Admin." },
       { key: "db", label: "База данных", ok: dbOk, detail: "Доступны ли актуальные данные пользователей, операций и настроек." },
       { key: "schema", label: "Структура базы", ok: snapshot.db?.schema?.ok, detail: schemaMissing.length ? `Не хватает объектов: ${schemaMissing.length}.` : "Ожидаемая структура базы на месте." },
-      { key: "watcher", label: "Фоновая обработка", ok: watcher?.ok, detail: `Последний служебный сигнал: ${secondsLabel(watcher?.heartbeat_age_sec)}.` },
+      { key: "scheduler", label: "Фоновая обработка", ok: background?.ok ?? undefined, detail: schedulerDetail, statusLabel: schedulerStatus(background?.status) },
     ];
   }, [snapshot]);
 
@@ -141,12 +159,15 @@ export function AdminSystemHealthDashboardRuntime({ refreshRevision = 0 }: { ref
               className="efhc-admin-system-health-row"
               title={row.label}
               subtitle={row.detail}
-              rightSlot={<TelegramStatusBadge label={humanStatus(row.ok)} tone={row.ok === true ? "connected" : row.ok === false ? "warning" : "neutral"} />}
+              rightSlot={<TelegramStatusBadge label={row.statusLabel ?? humanStatus(row.ok)} tone={row.ok === true ? "connected" : row.ok === false ? "warning" : "neutral"} />}
             />
           ))}
         </div>
         <div className="mt-3 text-center text-xs efhc-text-muted">Последняя проверка: {snapshot.updatedAt ? new Date(snapshot.updatedAt).toLocaleString() : "—"}</div>
       </AdminSectionCard>
+
+      <AdminSchedulerReport background={snapshot.runtime?.background} network={snapshot.runtime?.network_collection}
+        historyHours={historyHours} onHistory={selectHistory} historyLoading={historyLoading || snapshot.loading} historyError={historyError} />
 
       {snapshot.error ? <TelegramEmptyState title="Часть проверок не ответила" detail={snapshot.error} /> : null}
     </div>
