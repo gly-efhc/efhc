@@ -58,6 +58,62 @@ class ApprovedApplyTests(unittest.TestCase):
         self.assertNotIn('"--apply"',SCRIPT)
         self.assertIn('PREVIOUS_ATTEMPT_NO_RETRY',SCRIPT)
 
+    def test_schema_adapter_uses_exact_probe_and_never_replaces_foreign(self):
+        import io,json,sys,types
+        from unittest.mock import patch
+        from contextlib import redirect_stdout
+        from bridge.release_webhook_schema_adapter import ADAPTER
+        target="https://api.efhc.link/api/tg/webhook"
+        token="000000000:SYNTHETIC_FIXTURE"
+        secret="SYNTHETIC_SECRET"
+        base="https://api.telegram.org/bot"+token
+        for initial,expected,set_count in (("","CONFIRMED",1),
+                      ("https://foreign.invalid/hook","FOREIGN_PRESERVED",0),
+                      (target,"ALREADY_EXPECTED",0)):
+            calls=[]
+            current=[initial]
+            module=types.ModuleType("telegram_webhook")
+            module.environment=lambda doc,name: doc[name]
+            module.NoRedirect=lambda: __import__("urllib.request",fromlist=["HTTPRedirectHandler"]).HTTPRedirectHandler()
+            def request(opener,url,data=None,headers=None):
+                calls.append(url)
+                if url==target:
+                    self.assertEqual(data,b"[]")
+                    return 400,{"error":"Bad Request","message":"INVALID_TELEGRAM_UPDATE"}
+                if url==base+"/getWebhookInfo":
+                    return 200,{"ok":True,"result":{"url":current[0]}}
+                if url==base+"/setWebhook":
+                    current[0]=json.loads(data)["url"]
+                    return 200,{"ok":True,"result":True}
+                raise AssertionError
+            module.request_json=request
+            def register(doc,opener,allow_replace):
+                self.assertFalse(allow_replace)
+                self.assertEqual(module.request_json(opener,target,b"[]",
+                    {"X-Telegram-Bot-Api-Secret-Token":secret}),
+                    (400,{"detail":"INVALID_TELEGRAM_UPDATE"}))
+                module.request_json(opener,base+"/getWebhookInfo")
+                module.request_json(opener,base+"/setWebhook",
+                    json.dumps({"url":target,"secret_token":secret,
+                                "drop_pending_updates":False}).encode())
+                module.request_json(opener,base+"/getWebhookInfo")
+                return target
+            module.register=register
+            doc={"proxy":{"API_DOMAIN":"api.efhc.link"},"backend":{
+                "BOT_USERNAME":"efhc_bot","TELEGRAM_BOT_TOKEN":token,
+                "TELEGRAM_WEBHOOK_SECRET":secret}}
+            output=io.StringIO()
+            with patch.dict(sys.modules,{"telegram_webhook":module}), \
+                patch.object(sys,"argv",["adapter","/fixture"]), \
+                patch.object(sys,"stdin",io.StringIO(json.dumps(doc))), \
+                patch.object(sys,"path",list(sys.path)), redirect_stdout(output):
+                exec(compile(ADAPTER,"<fixed-adapter>","exec"),{})
+            result=json.loads(output.getvalue())
+            self.assertEqual(result["status"],expected)
+            self.assertEqual(calls.count(base+"/setWebhook"),set_count)
+            self.assertNotIn(token,output.getvalue())
+            self.assertNotIn(secret,output.getvalue())
+
     def test_status_requires_exact_readback(self):
         good = {**a.REQUEST, "status":"SUCCEEDED",
                 "observed_release_sha":a.SOURCE, "observed_version":"1.0.0",
