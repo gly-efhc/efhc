@@ -109,5 +109,35 @@ class EnrollmentTest(unittest.TestCase):
             reply(line + data, "status")
 
 
+
+    def test_read_only_inspection_never_creates_or_returns_backup(self):
+        import json
+        from bridge.signing_enrollment_worker import inspect_state
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory) / "absent"
+            self.assertEqual(inspect_state(root), ({"status": "NOT_STARTED"}, b""))
+            self.assertFalse(root.exists())
+            root.mkdir(mode=0o700)
+            state = root / "state.json"
+            state.write_text('{"status":"STARTED"}')
+            state.chmod(0o600)
+            before = state.read_bytes()
+            self.assertEqual(inspect_state(root), ({"status": "RECONCILE_REQUIRED"}, b""))
+            self.assertEqual(state.read_bytes(), before)
+            self.assertEqual({p.name for p in root.iterdir()}, {"state.json"})
+            data = b"synthetic-ciphertext"
+            backup = root / "backup.tar.gz.gpg"
+            backup.write_bytes(data)
+            backup.chmod(0o600)
+            meta = {"status": "READY", "fingerprint": "A" * 40,
+                    "sha256": hashlib.sha256(data).hexdigest(), "size": len(data)}
+            state.write_text(json.dumps(meta))
+            self.assertEqual(inspect_state(root), (meta, b""))
+            self.assertEqual(backup.read_bytes(), data)
+            line = json.dumps(meta).encode() + b"\n"
+            with self.assertRaises(DeliveryUnavailable):
+                reply(line + data, "inspect")
+
+
 if __name__ == "__main__":
     unittest.main()

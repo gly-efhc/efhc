@@ -241,10 +241,26 @@ def operate(root, action, password=b""):
         os.close(fd)
 
 
+
+def inspect_state(root):
+    # Read-only diagnostic: absent storage stays absent; no lock or write.
+    try:
+        root.lstat()
+    except FileNotFoundError:
+        return {"status": "NOT_STARTED"}, b""
+    protected(root, directory=True)
+    if not (root / "state.json").exists():
+        if any(path.name != "lock" for path in root.iterdir()):
+            return {"status": "RECONCILE_REQUIRED"}, b""
+        return {"status": "NOT_STARTED"}, b""
+    meta, _ = ready(root)
+    return meta, b""
+
+
 def main():
     # The fixed SSH command supplies only action and validated expiry.
     if (len(sys.argv) != 3 or os.geteuid() != 0
-            or sys.argv[1] not in {"create", "status", "download"}
+            or sys.argv[1] not in {"create", "status", "download", "inspect"}
             or not re.fullmatch(r"[0-9]{10}", sys.argv[2])
             or not 0 < int(sys.argv[2]) - time.time() <= 900):
         raise EnrollmentError("request unavailable")
@@ -256,7 +272,10 @@ def main():
         password = password[:-1]
     elif password:
         raise EnrollmentError("request unavailable")
-    meta, data = operate(ROOT, action, password)
+    if action == "inspect":
+        meta, data = inspect_state(ROOT)
+    else:
+        meta, data = operate(ROOT, action, password)
     sys.stdout.buffer.write(json_bytes(meta) + b"\n" + data)
     sys.stdout.buffer.flush()
 

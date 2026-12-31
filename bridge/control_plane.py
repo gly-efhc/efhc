@@ -999,6 +999,23 @@ def main() -> None:
         print(marker + (" " + encode(inventory).decode("ascii") if inventory is not None else ""),
               flush=True)
         handler = PreflightHandler
+    elif mode == "signing-enrollment-status":
+        import sys
+        from bridge.backup_delivery import DeliveryUnavailable
+        from bridge.signing_enrollment import PinnedEnrollment
+        try:
+            transport = PinnedEnrollment(
+                os.environ.get("BRIDGE_BOOTSTRAP_PUBLIC_FINGERPRINT", ""),
+                os.environ.get("BRIDGE_SSH_HOST", ""),
+                os.environ.get("BRIDGE_BOOTSTRAP_HOST_FINGERPRINT", ""),
+                sys.modules[__name__],
+            )
+            metadata, _ = transport.call("inspect", int(time.time()) + 120)
+            print("BRIDGE_SIGNING_ENROLLMENT_STATUS " +
+                  encode(metadata).decode("ascii"), flush=True)
+        except DeliveryUnavailable:
+            print("BRIDGE_SIGNING_ENROLLMENT_STATUS_UNAVAILABLE", flush=True)
+        handler = PreflightHandler
     elif mode == "signing-enrollment":
         import sys
         from bridge.backup_delivery_transport import read_config

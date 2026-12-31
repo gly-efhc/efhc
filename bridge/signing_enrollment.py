@@ -97,7 +97,7 @@ def reply(raw, action):
                     or not 0 < meta["size"] <= LIMIT):
                 raise ValueError()
             if data:
-                if (action == "status" or len(data) != meta["size"]
+                if (action in {"status", "inspect"} or len(data) != meta["size"]
                         or hashlib.sha256(data).hexdigest() != meta["sha256"]):
                     raise ValueError()
             elif action == "download":
@@ -121,7 +121,7 @@ class PinnedEnrollment:
         self.expected, self.host_pin, self.control = expected, host_pin, control
 
     def call(self, action, expires_at, password=b""):
-        if (action not in {"create", "status", "download"}
+        if (action not in {"create", "status", "download", "inspect"}
                 or type(expires_at) is not int or not 0 < expires_at - time.time() <= 900
                 or (action == "create" and not PASS.fullmatch(password))
                 or (action != "create" and password)):
