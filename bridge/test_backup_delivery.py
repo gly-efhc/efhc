@@ -141,5 +141,83 @@ class BackupDeliveryFixtureTest(unittest.TestCase):
                 FixtureConfig(password, origin, expiry)
 
 
+
+class PinnedTransportFixtureTest(unittest.TestCase):
+    def setUp(self):
+        from bridge import control_plane
+        from bridge.backup_delivery_transport import PinnedFixtureClaim
+        self.control = control_plane
+        self.expected = "SHA256:" + "A" * 43
+        self.pin = "SHA256:" + "B" * 43
+        self.expiry = int(time.time()) + 300
+        self.claim = PinnedFixtureClaim(self.expected, "192.0.2.1",
+                                       self.pin, self.control)
+
+    def test_pinned_fixed_remote_claim_only_after_auth(self):
+        from bridge.backup_delivery_transport import _REMOTE_FIXTURE
+        compile(_REMOTE_FIXTURE, "<fixture>", "exec")
+        def reply(argv):
+            self.assertIn("StrictHostKeyChecking=yes", argv)
+            known = next(x.split("=", 1)[1] for x in argv
+                         if x.startswith("UserKnownHostsFile="))
+            self.assertEqual(Path(known).read_bytes(),
+                             b"192.0.2.1 ssh-ed25519 fixture\n")
+            self.assertEqual(Path(known).stat().st_mode & 0o777, 0o600)
+            args = __import__("shlex").split(argv[-1])
+            self.assertEqual(args, ["/usr/bin/python3", "-c",
+                                    _REMOTE_FIXTURE, str(self.expiry)])
+            self.assertIn("os.O_EXCL", _REMOTE_FIXTURE)
+            return FIXTURE
+        config = FixtureConfig(PASSWORD, ORIGIN, self.expiry)
+        handler = make_fixture_handler(config, self.claim)
+        with patch.object(self.control, "verified_bootstrap_identity",
+                          return_value=contextlib.nullcontext("fixture-key")) as key, \
+                patch.object(self.control, "scan_host_key",
+                             return_value=(self.pin, b"ssh-ed25519 fixture\n")), \
+                patch.object(self.control, "bootstrap_ssh_read",
+                             side_effect=reply) as ssh:
+            self.assertEqual(http(handler, b"POST", b"/backup/download")[0], 401)
+            self.assertEqual(http(handler, b"GET", b"/backup", [AUTH])[0], 200)
+            key.assert_not_called()
+            ssh.assert_not_called()
+            self.assertEqual(http(handler, b"POST", b"/backup/download", [AUTH, FORM])[2],
+                             FIXTURE)
+            key.assert_called_once_with(self.expected)
+            ssh.assert_called_once()
+
+    def test_wrong_host_or_response_fails_closed(self):
+        with patch.object(self.control, "verified_bootstrap_identity",
+                          return_value=contextlib.nullcontext("fixture-key")):
+            with patch.object(self.control, "scan_host_key",
+                              return_value=(self.expected, b"ssh-ed25519 fixture\n")), \
+                    patch.object(self.control, "bootstrap_ssh_read") as ssh:
+                with self.assertRaises(DeliveryUnavailable):
+                    self.claim.claim(self.expiry)
+                ssh.assert_not_called()
+            with patch.object(self.control, "scan_host_key",
+                              return_value=(self.pin, b"ssh-ed25519 fixture\n")), \
+                    patch.object(self.control, "bootstrap_ssh_read",
+                                 return_value=b"OTHER DATA"):
+                with self.assertRaises(DeliveryUnavailable):
+                    self.claim.claim(self.expiry)
+
+    def test_owner_file_and_expiry_configuration(self):
+        from bridge.backup_delivery_transport import read_config
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "fixture"
+            path.write_bytes(PASSWORD + b"\n")
+            with patch("bridge.backup_delivery_transport.OWNER_SECRET", path), \
+                    patch.dict("os.environ", {
+                        "BRIDGE_BACKUP_FIXTURE_EXPIRES_AT": str(self.expiry),
+                        "BRIDGE_BACKUP_OWNER_ORIGIN": ORIGIN,
+                    }, clear=True):
+                config = read_config()
+                self.assertEqual(config.password, PASSWORD)
+                self.assertEqual(config.expires_at, self.expiry)
+                path.write_bytes(b"weak")
+                with self.assertRaises(DeliveryUnavailable):
+                    read_config()
+
+
 if __name__ == "__main__":
     unittest.main()

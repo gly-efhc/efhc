@@ -999,6 +999,18 @@ def main() -> None:
         print(marker + (" " + encode(inventory).decode("ascii") if inventory is not None else ""),
               flush=True)
         handler = PreflightHandler
+    elif mode == "backup-delivery-fixture":
+        import sys
+        from bridge.backup_delivery import make_fixture_handler
+        from bridge.backup_delivery_transport import PinnedFixtureClaim, read_config
+        fixture_config = read_config()
+        claim = PinnedFixtureClaim(
+            os.environ.get("BRIDGE_BOOTSTRAP_PUBLIC_FINGERPRINT", ""),
+            os.environ.get("BRIDGE_SSH_HOST", ""),
+            os.environ.get("BRIDGE_BOOTSTRAP_HOST_FINGERPRINT", ""),
+            sys.modules[__name__],
+        )
+        handler = make_fixture_handler(fixture_config, claim)
     elif mode in {"bootstrap-prepare", "bootstrap-prepare-status"}:
         print(bootstrap_prepare(
             os.environ.get("BRIDGE_BOOTSTRAP_PUBLIC_FINGERPRINT", ""),
