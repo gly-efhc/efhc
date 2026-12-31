@@ -999,6 +999,15 @@ def main() -> None:
         print(marker + (" " + encode(inventory).decode("ascii") if inventory is not None else ""),
               flush=True)
         handler = PreflightHandler
+    elif mode == "library-transfer-fixture":
+        from bridge.backup_delivery import DeliveryUnavailable
+        from bridge.library_transfer import transfer_fixture
+        try:
+            transfer_fixture()
+            print("BRIDGE_LIBRARY_TRANSFER_FIXTURE_PASS", flush=True)
+        except DeliveryUnavailable:
+            print("BRIDGE_LIBRARY_TRANSFER_FIXTURE_FAILED", flush=True)
+        handler = PreflightHandler
     elif mode == "signing-enrollment-status":
         import sys
         from bridge.backup_delivery import DeliveryUnavailable
