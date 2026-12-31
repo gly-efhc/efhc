@@ -1049,6 +1049,14 @@ def main() -> None:
             os.environ.get("BRIDGE_BOOTSTRAP_HOST_FINGERPRINT", ""),
             os.environ.get("BRIDGE_SIGNER_EXPECTED", "")), flush=True)
         handler = PreflightHandler
+    elif mode == "release-setup-status":
+        import sys
+        from bridge.release_setup_bootstrap import stage_status
+        status = stage_status(sys.modules[__name__])
+        if not re.fullmatch(r"[A-Z_]{1,80}", status):
+            status = "STAGE_UNKNOWN"
+        print("BRIDGE_SETUP_STATUS " + status, flush=True)
+        handler = PreflightHandler
     elif mode == "release-setup":
         import sys
         from bridge.release_setup_bootstrap import initialize
