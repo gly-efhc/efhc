@@ -5,13 +5,14 @@ on:
   push:
     branches:
       - work/efhc-bridge-isolated-2026-12-30
+      - work/efhc-bridge-backup-delivery-fixture-2026-12-31
 
 permissions:
   contents: read
 
 jobs:
   bridge-contract:
-    if: github.ref == 'refs/heads/work/efhc-bridge-isolated-2026-12-30'
+    if: github.ref == 'refs/heads/work/efhc-bridge-isolated-2026-12-30' || github.ref == 'refs/heads/work/efhc-bridge-backup-delivery-fixture-2026-12-31'
     runs-on: ubuntu-24.04
     timeout-minutes: 3
     steps:
@@ -27,7 +28,10 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          test "$GITHUB_REF" = refs/heads/work/efhc-bridge-isolated-2026-12-30
+          case "$GITHUB_REF" in
+            refs/heads/work/efhc-bridge-isolated-2026-12-30|refs/heads/work/efhc-bridge-backup-delivery-fixture-2026-12-31) ;;
+            *) exit 1 ;;
+          esac
       - name: Run only synthetic, offline Bridge contract
         shell: bash
         env:
