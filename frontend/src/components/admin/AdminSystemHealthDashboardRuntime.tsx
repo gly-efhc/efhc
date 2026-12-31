@@ -125,6 +125,7 @@ export function AdminSystemHealthDashboardRuntime({ refreshRevision = 0 }: { ref
     <div className="space-y-4" data-admin-system-health-dashboard-runtime="simple-system-health" data-admin-system-owner-correction="owner-layout">
       <AdminSectionCard
         title="Карта состояния"
+        centerActions
         subtitle="Четыре проверки, которые отвечают на вопрос: можно ли сейчас безопасно работать в Admin."
         actions={<Button variant="secondary" onClick={refresh} disabled={snapshot.loading}>{snapshot.loading ? "Проверка…" : "Проверить снова"}</Button>}
       >
@@ -144,7 +145,7 @@ export function AdminSystemHealthDashboardRuntime({ refreshRevision = 0 }: { ref
             />
           ))}
         </div>
-        <div className="mt-3 text-xs efhc-text-muted">Последняя проверка: {snapshot.updatedAt ? new Date(snapshot.updatedAt).toLocaleString() : "—"}</div>
+        <div className="mt-3 text-center text-xs efhc-text-muted">Последняя проверка: {snapshot.updatedAt ? new Date(snapshot.updatedAt).toLocaleString() : "—"}</div>
       </AdminSectionCard>
 
       {snapshot.error ? <TelegramEmptyState title="Часть проверок не ответила" detail={snapshot.error} /> : null}

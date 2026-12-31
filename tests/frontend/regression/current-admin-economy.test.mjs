@@ -167,3 +167,10 @@ test("system removes the duplicate Reports tool, not real diagnostics", () => {
   assert.match(system,/AdminDailyReportControl/);
   assert.match(system,/AdminStorageStatusCard/);
 });
+
+test("health refresh action aligns right and the check timestamp is centered", () => {
+  const health=read("components/admin/AdminSystemHealthDashboardRuntime.tsx");
+  assert.match(health,/centerActions/);
+  assert.match(health,/text-center[^"\n]*">Последняя проверка/);
+  assert.match(read("components/admin/AdminSectionCard.tsx"),/props.centerActions/);
+});
