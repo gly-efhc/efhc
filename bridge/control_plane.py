@@ -1049,6 +1049,13 @@ def main() -> None:
             os.environ.get("BRIDGE_BOOTSTRAP_HOST_FINGERPRINT", ""),
             os.environ.get("BRIDGE_SIGNER_EXPECTED", "")), flush=True)
         handler = PreflightHandler
+    elif mode == "release-webhook-reconcile":
+        import sys
+        from bridge.release_webhook_reconcile import diagnose
+        status = diagnose(sys.modules[__name__])
+        print("BRIDGE_RELEASE_WEBHOOK_RECONCILE " + encode(status).decode("ascii"),
+              flush=True)
+        handler = PreflightHandler
     elif mode == "release-apply-recovery-approved":
         import sys
         from bridge.release_apply_recovery import start
