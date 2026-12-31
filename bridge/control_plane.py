@@ -1008,6 +1008,18 @@ def main() -> None:
             os.environ.get("BRIDGE_BOOTSTRAP_HOST_FINGERPRINT", ""),
             mode, sys.modules[__name__]), flush=True)
         handler = PreflightHandler
+    elif mode == "artifact-receive":
+        import sys
+        from bridge.artifact_receive import (
+            PinnedArtifactStore, make_artifact_handler, read_config)
+        token_digest, expires_at = read_config()
+        store = PinnedArtifactStore(
+            os.environ.get("BRIDGE_BOOTSTRAP_PUBLIC_FINGERPRINT", ""),
+            os.environ.get("BRIDGE_SSH_HOST", ""),
+            os.environ.get("BRIDGE_BOOTSTRAP_HOST_FINGERPRINT", ""),
+            sys.modules[__name__], token_digest, expires_at)
+        handler = make_artifact_handler(
+            PreflightHandler, token_digest, expires_at, store)
     elif mode == "library-receive-fixture":
         from bridge.backup_delivery import DeliveryUnavailable
         from bridge.library_transfer import receive_fixture
