@@ -1049,6 +1049,12 @@ def main() -> None:
             os.environ.get("BRIDGE_BOOTSTRAP_HOST_FINGERPRINT", ""),
             os.environ.get("BRIDGE_SIGNER_EXPECTED", "")), flush=True)
         handler = PreflightHandler
+    elif mode in {"release-update-preflight", "release-update-approved"}:
+        import sys
+        from bridge.release_update_next import start
+        start(sys.modules[__name__], os.environ.get("BRIDGE_RELEASE_UPDATE_EXPECTED", ""),
+              apply=mode == "release-update-approved")
+        handler = PreflightHandler
     elif mode == "release-auth-flags-reconcile-approved":
         import sys
         from bridge.release_auth_flags_reconcile import start
