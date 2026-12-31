@@ -1,0 +1,36 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+
+const read=p=>readFileSync(new URL("../../../frontend/src/"+p,import.meta.url),"utf8");
+test("general background indicator uses actual scheduler evidence, never legacy TON watcher age",()=>{
+  const page=read("components/admin/AdminSystemHealthDashboardRuntime.tsx");
+  assert.match(page,/snapshot\.runtime\?\.background/);
+  assert.doesNotMatch(page,/snapshot\.runtime\?\.watcher/);
+  assert.match(page,/schedulerAge\(age\)/);
+  assert.match(page,/schedulerStatus\(background\?\.status\)/);
+  assert.match(page,/network=\{snapshot.runtime\?\.network_collection\}/);
+  assert.doesNotMatch(page,/setInterval\(/);
+  const ui=read("components/admin/AdminSchedulerReport.tsx");
+  assert.match(ui,/jobs_failed/);
+  assert.match(ui,/jobs_skipped/);
+  assert.match(ui,/jobs_not_due/);
+  assert.match(ui,/jobs_backoff/);
+  assert.match(ui,/missed_launch/);
+  assert.match(ui,/last_attempt_at/);
+  assert.match(ui,/last_verified_at/);
+  assert.match(ui,/recent_attention/);
+  assert.match(ui,/error_code/);
+  assert.match(ui,/schedulerCount\(value as number \| null \| undefined\)/);
+  assert.match(ui,/value != null && Number.isSafeInteger\(value\) && value >= 0/);
+  assert.doesNotMatch(ui,/setInterval\(|POST|PUT|PATCH|DELETE/);
+});
+test("history is manual and requests only existing authorized runtime read",()=>{
+  const page=read("components/admin/AdminSystemHealthDashboardRuntime.tsx");
+  assert.match(page,/history_hours=\$\{hours\}/);
+  assert.match(page,/apiRequest<RuntimeHealth>\(runtimePath\(hours\), "GET"\)/);
+  assert.match(page,/generation.current === requestId/);
+  const ui=read("components/admin/AdminSchedulerReport.tsx");
+  for(const hours of [24,168,720]) assert.match(ui,new RegExp("hours:\\s*"+hours));
+  assert.match(ui,/h.hours===historyHours/);
+});
