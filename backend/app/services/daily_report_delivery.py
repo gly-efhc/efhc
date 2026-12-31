@@ -28,7 +28,6 @@ from app.core.database_core import get_session_factory
 from app.core.logging_core import get_logger
 from app.core.scheduler_config import (
     configured_test_preview_request,
-    daily_delivery_allowed_for_period,
     personal_test_owner_for_period,
 )
 from app.crud.daily_reporting_projection import (
@@ -62,6 +61,7 @@ from app.identity.notification_channel import (
 from app.models.notification_models import (
     UserDailyReportState,
 )
+from app.services.daily_report_control import mass_delivery_allowed
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -96,19 +96,17 @@ def configured_personal_test_owner(
     return personal_test_owner_for_period(end)
 
 
-def _delivery_allowed(
+async def _delivery_allowed(
     *, personal_test_owner: int | None, period_end: datetime
 ) -> bool:
-    if personal_test_owner is None:
-        return (
-            daily_delivery_allowed_for_period(period_end)
-            and latest_daily_period(datetime.now(UTC))[1] == period_end
-        )
     now = datetime.now(UTC)
-    return (
-        configured_personal_test_owner(now) == personal_test_owner
-        and latest_daily_period(now)[1] == period_end
-    )
+    if latest_daily_period(now)[1] != period_end:
+        return False
+    if personal_test_owner is not None:
+        return (
+            configured_personal_test_owner(now) == personal_test_owner
+        )
+    return await mass_delivery_allowed(period_end)
 
 
 def report_facts(
@@ -369,7 +367,7 @@ async def deliver_claim(
         'retry today.'
     )
     owner = claim.global_id if personal_test else None
-    if not _delivery_allowed(
+    if not await _delivery_allowed(
         personal_test_owner=owner, period_end=claim.period_end
     ):
         return "skipped"
@@ -377,7 +375,7 @@ async def deliver_claim(
         return "skipped"
     # Limit actual send starts, not preceding database activity.
     await wait_send_slot()
-    if not _delivery_allowed(
+    if not await _delivery_allowed(
         personal_test_owner=owner, period_end=claim.period_end
     ):
         return "skipped"
@@ -433,12 +431,12 @@ async def run_daily_reports_once(
     )
     start, end = latest_daily_period(datetime.now(UTC))
 
-    def allowed() -> bool:
-        return _delivery_allowed(
+    async def allowed() -> bool:
+        return await _delivery_allowed(
             personal_test_owner=personal_test_owner, period_end=end
         )
 
-    if not allowed():
+    if not await allowed():
         return {"status": "disabled"}
     from app.bot.bot import get_bot
 
@@ -474,7 +472,10 @@ async def run_daily_reports_once(
         boundary: ReportingBoundaryEvidence | None,
     ) -> str:
         async with slots:
-            if monotonic() >= deadline or not allowed():
+            if (
+                monotonic() >= deadline
+                or latest_daily_period(datetime.now(UTC))[1] != end
+            ):
                 return "not_processed"
             if (
                 personal_test_owner is not None
@@ -514,7 +515,7 @@ async def run_daily_reports_once(
     while (
         processed < _MAX_PER_TICK
         and monotonic() < deadline
-        and allowed()
+        and await allowed()
     ):
         async with get_session_factory()() as db:
             if personal_test_owner is None:

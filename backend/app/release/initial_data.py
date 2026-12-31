@@ -22,7 +22,7 @@ SYSTEM_MANAGED_HUB_LINKS: dict[str, dict[str, object]] = {
         "icon_key": "efhc",
     },
     "vip_getgems": {
-        "title": "Hub VIP",
+        "title": "EFHC VIP NFT",
         "subtitle": "Open VIP NFT collection on GetGems.",
         "url": "https://getgems.io/efhc-nft",
         "target_kind": "external_url",
@@ -30,6 +30,26 @@ SYSTEM_MANAGED_HUB_LINKS: dict[str, dict[str, object]] = {
         "sort_order": 20,
         "is_active": True,
         "icon_key": "vip",
+    },
+    "efhc_ceo": {
+        "title": "CEO EFHC",
+        "subtitle": "",
+        "url": "https://t.me/EFHC_Official",
+        "target_kind": "external_url",
+        "open_mode": "external_browser",
+        "sort_order": 30,
+        "is_active": False,
+        "icon_key": "link",
+    },
+    "efhc_admin": {
+        "title": "Админ",
+        "subtitle": "",
+        "url": "https://t.me/EFHC_Administrator",
+        "target_kind": "external_url",
+        "open_mode": "external_browser",
+        "sort_order": 40,
+        "is_active": True,
+        "icon_key": "link",
     },
 }
 # Every code not listed above is user-managed.
@@ -102,15 +122,7 @@ def seed_initial_data() -> dict[str, object]:
                 "(code, title, subtitle, url, target_kind, open_mode, "
                 "is_active, sort_order, icon_key) "
                 "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s) "
-                "ON CONFLICT (code) DO UPDATE SET "
-                "title = EXCLUDED.title, "
-                "subtitle = EXCLUDED.subtitle, "
-                "url = EXCLUDED.url, "
-                "target_kind = EXCLUDED.target_kind, "
-                "open_mode = EXCLUDED.open_mode, "
-                "is_active = EXCLUDED.is_active, "
-                "sort_order = EXCLUDED.sort_order, "
-                "icon_key = EXCLUDED.icon_key",
+                "ON CONFLICT (code) DO NOTHING",
                 (
                     code,
                     row["title"],
@@ -143,4 +155,15 @@ def validate_initial_data() -> dict[str, object]:
         )
         if int(cur.fetchone()[0]) != 1:
             raise RuntimeError("EFHC_MAIN bank balance is missing")
+        cur.execute(
+            "SELECT code FROM efhc_core.hub_links WHERE code = ANY(%s)",
+            (list(SYSTEM_MANAGED_HUB_LINKS),),
+        )
+        present = {str(row[0]) for row in cur.fetchall()}
+        missing = set(SYSTEM_MANAGED_HUB_LINKS) - present
+        if missing:
+            raise RuntimeError(
+                "Missing protected HUB links: "
+                + ", ".join(sorted(missing))
+            )
     return {"status": "ok", "bank_efhc": BANK_SYSTEM_ENTITY}
