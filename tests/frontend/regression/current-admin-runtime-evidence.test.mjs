@@ -1,0 +1,68 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+import { sourceRuntime } from "../helpers/source-runtime.mjs";
+
+const root = new URL("../../../frontend/src/", import.meta.url);
+const read = path => readFileSync(new URL(path, root), "utf8");
+const {normalizeAdminRuntimeEvidence, formatRuntimeUptime, formatRuntimeLatency,
+  formatRuntimeCount} = sourceRuntime().load("lib/adminRuntimeEvidence");
+
+test("runtime evidence uses actual measurements and reports unavailable values", () => {
+  const unknown = normalizeAdminRuntimeEvidence(null);
+  assert.equal(unknown.totalRequests, null);
+  assert.equal(unknown.latencyP95, null);
+  assert.equal(unknown.alerts, null);
+  const empty = normalizeAdminRuntimeEvidence({request_metrics:{
+    total_requests:0,sample_count:0,recent_4xx:0,recent_5xx:0,latency_ms:{p95:0},
+  },alerts:[],deployment:{build_sha:"unavailable",image_digest:"unavailable"}});
+  assert.equal(empty.totalRequests,0);
+  assert.equal(empty.latencyP95,null);
+  assert.equal(empty.recent5xx,null);
+  assert.equal(empty.buildSha,null);
+  assert.equal(empty.alerts.length,0);
+  const actual = normalizeAdminRuntimeEvidence({
+    ok:false,generated_at:"2026-12-31T13:00:00+00:00",request_metrics:{
+      total_requests:2000,sample_count:1000,uptime_sec:90061,recent_4xx:9,recent_5xx:50,
+      latency_ms:{p50:0,p95:1600,p99:3000,max:6000},
+    },alerts:[{id:"HTTP_5XX_RATIO_HIGH",severity:"critical",value:.05}],
+    deployment:{environment:"prod",build_sha:"abc",image_digest:"sha256:123"},
+  });
+  assert.equal(actual.reportedOk,false);
+  assert.equal(actual.uptimeSec,90061);
+  assert.equal(actual.latencyP50,0);
+  assert.equal(actual.latencyP95,1600);
+  assert.equal(actual.recent5xx,50);
+  assert.equal(actual.alerts[0].severity,"critical");
+  assert.equal(actual.alerts[0].id,"HTTP_5XX_RATIO_HIGH");
+  assert.equal(actual.imageDigest,"sha256:123");
+  assert.equal(formatRuntimeUptime(actual.uptimeSec),"1 дн. 1 ч 1 мин.");
+  assert.equal(formatRuntimeLatency(null),"—");
+  assert.equal(formatRuntimeLatency(actual.latencyP50),"0 мс");
+  assert.equal(formatRuntimeCount(0),"0");
+  const malformed=normalizeAdminRuntimeEvidence({request_metrics:{
+    total_requests:"21",sample_count:100,recent_4xx:-1,latency_ms:{p95:Infinity},
+  },alerts:[null]});
+  assert.equal(malformed.totalRequests,null);
+  assert.equal(malformed.recent4xx,null);
+  assert.equal(malformed.latencyP95,null);
+  assert.equal(malformed.alerts.length,1);
+  assert.equal(malformed.alerts[0].id,null);
+});
+
+test("collapsed technical details make one owner-scoped pull and no mock charts", () => {
+  const outer = read("components/admin/AdminTechnicalDiagnosticsEvidence.tsx");
+  const runtime = read("components/admin/AdminRuntimePosturePanel.tsx");
+  const boundary = read("components/admin/AdminDiagnosticsTechnicalBoundaryPanel.tsx");
+  assert.match(outer, /<details/);
+  assert.match(outer, /<AdminRuntimePosturePanel active=\{open\}/);
+  assert.match(runtime, /\/admin\/observability\/health", "GET", \{\}, "live"/);
+  assert.equal((runtime.match(/request<unknown>\(/g) ?? []).length,1);
+  assert.match(runtime, /!active \|\| ctx\.isAdmin !== true \|\| !owner \|\| !proof/);
+  assert.match(runtime, /getAdminDisplayProof\(owner\) === proof/);
+  assert.match(runtime, /role="alert" data-admin-feedback="error"/);
+  assert.match(runtime, /последней выборке процесса, не за сутки/);
+  assert.match(boundary, /reportedOk === false/);
+  assert.doesNotMatch(outer + runtime + boundary, /setInterval|setTimeout|chartPath|<svg|<SurfaceFactsStrip|\/hub\/efhc-handoff|\/shopfront\/create-intent/);
+  assert.doesNotMatch(runtime, /request_metrics\.[\w]+ \|\| 0/);
+});
