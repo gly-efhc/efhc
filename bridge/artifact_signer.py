@@ -24,7 +24,8 @@ LIMIT = 128 * 1024 * 1024
 HEX40 = re.compile(r"[0-9a-f]{40}", re.ASCII)
 HEX64 = re.compile(r"[0-9a-f]{64}", re.ASCII)
 SFX = "SFX_EFHC_0001.run"
-ZIP = "EFHC_Bot_v1_0_0.zip"
+RELEASE_VERSION = "1.0.0"
+ZIP = "EFHC_Bot_v" + RELEASE_VERSION.replace(".", "_") + ".zip"
 BUNDLE = {SFX, SFX + ".sha256", "SFX_MANIFEST.json", ZIP + ".sha256",
           "PACKAGING_EVIDENCE.json", "SOURCE_PROVENANCE.json", "sfx_verify.py"}
 BACKUP = {"private-key.asc", "public-key.asc", "fingerprint.txt",
@@ -105,7 +106,7 @@ def check_bundle(bundle, c):
             raise ValueError()
     manifest = json.loads((bundle / "SFX_MANIFEST.json").read_bytes())
     expected_manifest = {
-        "schema": 1, "version": "1.0.0", "release_sha": c["source_sha"],
+        "schema": 1, "version": RELEASE_VERSION, "release_sha": c["source_sha"],
         "public_sha": c["public_sha"], "backend_sha": c["backend_sha"],
         "zip_name": ZIP, "zip_sha256": c["inner_zip_sha256"],
         "zip_bytes": c["inner_zip_bytes"],
@@ -117,7 +118,7 @@ def check_bundle(bundle, c):
         raise ValueError()
     evidence = json.loads((bundle / "PACKAGING_EVIDENCE.json").read_bytes())
     expected_evidence = {
-        "status": "UNSIGNED_OFFICIAL_CANDIDATE", "version": "1.0.0", "series": "0001",
+        "status": "UNSIGNED_OFFICIAL_CANDIDATE", "version": RELEASE_VERSION, "series": "0001",
         "source_sha": c["source_sha"], "source_tree": c["source_tree"],
         "base_sha": c["base_sha"], "public_sha": c["public_sha"], "backend_sha": c["backend_sha"],
         "sfx_sha256": c["sfx_sha256"], "sfx_bytes": c["sfx_bytes"],
