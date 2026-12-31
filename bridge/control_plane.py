@@ -1060,16 +1060,18 @@ def main() -> None:
     elif mode == "release-setup":
         import sys
         from bridge.release_setup_bootstrap import initialize
-        from bridge.release_setup_web import fixture_handler
+        from bridge.release_setup_web import fixture_handler, loopback_probe
         expiry = int(os.environ["BRIDGE_SETUP_EXPIRES_AT"])
         try:
             owner = initialize(sys.modules[__name__], expiry,
                                os.environ["BRIDGE_SETUP_CODE_SHA256"])
         except Exception:
             raise Invalid("signed setup unavailable") from None
+        if not loopback_probe(owner):
+            raise Invalid("setup HTTP proof unavailable")
+        print("BRIDGE_RELEASE_SETUP_LOOPBACK_PASS", flush=True)
         print("BRIDGE_RELEASE_SETUP_READY", flush=True)
-        handler = fixture_handler(
-            owner, os.environ["BRIDGE_SETUP_PROBE_SHA256"])
+        handler = fixture_handler(owner)
     elif mode == "signer-preflight":
         from bridge.signer_preflight import preflight
         print(preflight(), flush=True)
