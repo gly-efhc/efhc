@@ -211,7 +211,17 @@ export const AdminEconomyResponseSchema = z.object({
   snapshot: z.object({
     as_of:economyUtc.nullable(), bank_reserve_efhc:economySignedD8,
     users_main_efhc:economySignedD8, users_bonus_efhc:economySignedD8, circulation_efhc:economySignedD8,
+    actual_mass_efhc:economySignedD8.optional(),
+    panel_spent_efhc:economyD8.optional(),
+    converted_kwh:economyD8.optional(),
+    new_obligations_efhcm:economySignedD8.optional(),
+    fixed_obligations_efhcm:economySignedD8.optional(),
+    integrity_delta_efhc:economySignedD8.optional(),
   }),
+  bank_statement:z.object({
+    opening_efhc:economySignedD8, credit_efhc:economyD8Required,
+    debit_efhc:economyD8Required, closing_efhc:economySignedD8,
+  }).nullable().optional(),
 });
 
 export function parseAdminEconomyResponse(value: unknown) {

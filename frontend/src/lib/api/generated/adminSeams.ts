@@ -482,7 +482,12 @@ export type AdminEconomyResponse = {
   generation: { credited_efhc: string; generated_kwh_total: string | null; pending_kwh: string | null };
   bonuses: { awarded_efhcb: string; outstanding_efhcb: string | null };
   snapshot: { as_of: string | null; bank_reserve_efhc: string | null;
-    users_main_efhc: string | null; users_bonus_efhc: string | null; circulation_efhc: string | null };
+    users_main_efhc: string | null; users_bonus_efhc: string | null; circulation_efhc: string | null;
+    actual_mass_efhc?: string | null; panel_spent_efhc?: string | null;
+    converted_kwh?: string | null; new_obligations_efhcm?: string | null;
+    fixed_obligations_efhcm?: string | null; integrity_delta_efhc?: string | null };
+  bank_statement?: { opening_efhc: string | null; credit_efhc: string;
+    debit_efhc: string; closing_efhc: string | null } | null;
 };
 
 export type AdminEconomyClosedMonth = {

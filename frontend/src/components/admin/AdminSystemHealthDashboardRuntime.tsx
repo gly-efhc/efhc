@@ -147,14 +147,6 @@ export function AdminSystemHealthDashboardRuntime({ refreshRevision = 0 }: { ref
         <div className="mt-3 text-xs efhc-text-muted">Последняя проверка: {snapshot.updatedAt ? new Date(snapshot.updatedAt).toLocaleString() : "—"}</div>
       </AdminSectionCard>
 
-      <AdminSectionCard title="Что делать при проблеме" subtitle="Не повторяйте финансовые операции вслепую.">
-        <div className="space-y-2 text-sm">
-          <p><b>1.</b> Откройте «Отчёты и журналы» и скачайте журнал за нужный период.</p>
-          <p><b>2.</b> Передайте журнал разработчику, если причина не очевидна.</p>
-          <p><b>3.</b> Admin API Workbench используйте только для точечной технической проверки конкретного API.</p>
-        </div>
-      </AdminSectionCard>
-
       {snapshot.error ? <TelegramEmptyState title="Часть проверок не ответила" detail={snapshot.error} /> : null}
     </div>
   );

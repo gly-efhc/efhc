@@ -1,7 +1,6 @@
 import React from "react";
 
 import { AdminDailyReportControl } from "../../components/admin/AdminDailyReportControl";
-import { AdminActionGrid } from "../../components/admin/AdminActionGrid";
 import { AdminPage } from "../../components/admin/AdminPage";
 import { AdminSystemHealthDashboardRuntime } from "../../components/admin/AdminSystemHealthDashboardRuntime";
 import { AdminStorageStatusCard } from "../../components/admin/AdminStorageStatusCard";
@@ -20,12 +19,6 @@ export function AdminSystemDiagnosticsPage(props: { routeScope: "/admin/system" 
         <AdminSystemHealthDashboardRuntime refreshRevision={refreshRevision} />
         <AdminDailyReportControl refreshRevision={refreshRevision} />
         <AdminStorageStatusCard refreshRevision={refreshRevision} />
-        <AdminActionGrid
-          title="Инструменты"
-          items={[
-            { href: "/admin/reports", label: "Отчёты и журналы" },
-          ]}
-        />
         <AdminTechnicalDiagnosticsEvidence />
       </div>
     </AdminPage>

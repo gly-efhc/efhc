@@ -348,6 +348,23 @@ ledger_totals AS (
       AND (b.period_start IS NULL OR e.created_at >= b.period_start)
       AND (b.period_end IS NULL OR e.created_at < b.period_end)
 ),
+bank_statement AS (
+    SELECT
+      (SELECT balance FROM efhc_core.bank_balance
+        WHERE key='EFHC_MAIN') AS closing_efhc,
+      coalesce(sum(e.amount) FILTER (
+        WHERE e.direction='credit'
+      ),0) AS bank_credit_efhc,
+      coalesce(sum(e.amount) FILTER (
+        WHERE e.direction='debit'
+      ),0) AS bank_debit_efhc
+      FROM efhc_core.efhc_transfers_log e CROSS JOIN bounds b
+     WHERE NOT CAST(:confirmation_time AS boolean)
+       AND e.system_entity='BANK_EFHC' AND e.global_id IS NULL
+       AND e.created_at <= b.as_of
+       AND (CAST(:hours AS integer) IS NULL OR e.created_at >=
+           b.as_of - make_interval(hours => CAST(:hours AS integer)))
+),
 monthly_proof_gaps AS (
     SELECT
       (SELECT count(*) FROM efhc_core.efhc_transfers_log e
@@ -398,7 +415,11 @@ SELECT b.as_of, b.period_start,
        w.pending_held_efhc, g.*,
        s.updated_at AS snapshot_as_of, s.reserve_efhc_d8,
        s.users_main_efhc_d8, s.users_bonus_efhc_d8,
-       s.circulation_efhc_d8, s.generated_kwh_d8, s.pending_kwh_d8
+       s.circulation_efhc_d8, s.generated_kwh_d8, s.pending_kwh_d8,
+       s.actual_mass_efhc_d8, s.panel_spent_efhc_d8,
+       s.converted_kwh_d8, s.new_obligations_efhcm_d8,
+       s.fixed_obligations_efhcm_d8, s.integrity_delta_efhc_d8,
+       a.closing_efhc, a.bank_credit_efhc, a.bank_debit_efhc
   FROM bounds b
  CROSS JOIN sealed z
  CROSS JOIN receipt_totals r
@@ -406,6 +427,7 @@ SELECT b.as_of, b.period_start,
  CROSS JOIN withdrawal_totals w
  CROSS JOIN ledger_totals l
  CROSS JOIN monthly_proof_gaps g
+ CROSS JOIN bank_statement a
  LEFT JOIN efhc_core.bank_metrics_snapshot s ON s.id=1
 """
     .replace("{shop_paid_proof}", _ADMIN_PAID_PROOF)

@@ -5154,6 +5154,17 @@
             ],
             "default": null,
             "title": "History Archived Through"
+          },
+          "bank_statement": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EconomyBankStatement"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
           }
         },
         "required": [
@@ -8636,6 +8647,48 @@
         "title": "EconomyBonuses",
         "type": "object"
       },
+      "EconomyBankStatement": {
+        "properties": {
+          "opening_efhc": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Opening Efhc"
+          },
+          "credit_efhc": {
+            "title": "Credit Efhc",
+            "type": "string"
+          },
+          "debit_efhc": {
+            "title": "Debit Efhc",
+            "type": "string"
+          },
+          "closing_efhc": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closing Efhc"
+          }
+        },
+        "required": [
+          "opening_efhc",
+          "credit_efhc",
+          "debit_efhc",
+          "closing_efhc"
+        ],
+        "title": "EconomyBankStatement",
+        "type": "object"
+      },
       "EconomyGeneration": {
         "properties": {
           "credited_efhc": {
@@ -8783,6 +8836,78 @@
               }
             ],
             "title": "Circulation Efhc"
+          },
+          "actual_mass_efhc": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Actual Mass Efhc"
+          },
+          "panel_spent_efhc": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Panel Spent Efhc"
+          },
+          "converted_kwh": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Converted Kwh"
+          },
+          "new_obligations_efhcm": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "New Obligations Efhcm"
+          },
+          "fixed_obligations_efhcm": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Fixed Obligations Efhcm"
+          },
+          "integrity_delta_efhc": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Integrity Delta Efhc"
           }
         },
         "required": [

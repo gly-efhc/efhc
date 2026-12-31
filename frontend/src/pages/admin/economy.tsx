@@ -6,6 +6,7 @@ import { Button } from "../../components/ui/Button";
 import { LoadingIndicator } from "../../components/ui/LoadingIndicator";
 import { TelegramInfoBlock } from "../../components/ui/telegram/TelegramInfoBlock";
 import { fitAdminLabel } from "../../components/admin/fitAdminLabel";
+import { formatEconomyAmount } from "../../lib/adminEconomyAmount";
 import { useAdminLinkedTransport } from "../../queries/useAdminLinkedTransport";
 import { ADMIN_REPORTS_ECONOMY_PATH, ADMIN_REPORTS_ECONOMY_MONTHLY_PATH, type AdminEconomyResponse, type AdminEconomyPeriod, type AdminEconomyClosedMonth, type AdminEconomyMonthlyResponse } from "../../lib/api/generated/adminSeams";
 import { adminSafeLoadError } from "../../lib/adminError";
@@ -22,12 +23,12 @@ const PERIODS: readonly { value: AdminEconomyPeriod; label: string }[] = [
 function Amount({ value, unit }: { value: string | null; unit: string }) {
   return value === null
     ? <span className={styles.unavailable} title="Нет подтверждённых данных" aria-label="Нет подтверждённых данных">—</span>
-    : <span className={styles.amount} ref={fitAdminLabel}><AdminDecimalText value={`${value} ${unit}`} /></span>;
+    : <span className={styles.amount} ref={fitAdminLabel} title={`${value} ${unit}`}><AdminDecimalText value={`${formatEconomyAmount(value)} ${unit}`} /></span>;
 }
 
 function LegacyGramAmount({ value }: { value: string | null }) {
   return value && value !== "0.00000000"
-    ? <span className={styles.legacy}>История (8 знаков): <Amount value={value} unit="GRAM" /></span>
+    ? <span className={styles.legacy}>Исторические поступления: <Amount value={value} unit="GRAM" /></span>
     : null;
 }
 
@@ -112,8 +113,7 @@ function MonthlyEconomy({ refreshRevision, isAdmin }: {
   if (!isAdmin) return null;
   const month = data?.months.find(row => row.month_start === selected);
   return <section className={styles.section} data-admin-economy-monthly="true">
-    <h2>Месячные срезы</h2>
-    <p className={styles.hint}>Закрытые месяцы UTC. Учитываются доказанные операции по дате подтверждения. Незакрытый месяц здесь не показан; он учитывается в текущей статистике.</p>
+    <h2>Динамика по месяцам</h2>
     {loading ? <LoadingIndicator /> : error ? <TelegramInfoBlock role="alert" description={error} /> : data ? <>
       {data.months.length > 0 ? <>
         <select className={styles.monthSelect} aria-label="Закрытый месяц"
@@ -123,10 +123,18 @@ function MonthlyEconomy({ refreshRevision, isAdmin }: {
           </option>)}
         </select>
         {month && <>
-          <p className={styles.hint}>Зафиксировано <DateLabel value={month.computed_at} />.
-            {month.external_proof_coverage === "expired_possible" && " Часть исторических подтверждений могла истечь; показаны только доказанные суммы."}</p>
-          <MetricTable title="Финансовый срез" rows={monthMetrics(month)} />
-          <p className={styles.hint}>— нет точного подтверждения. Остатки показаны только при зафиксированном состоянии на границе месяца.</p>
+          <MetricTable title="Изменения за закрытый месяц" rows={[
+            { label: "Зачислено EFHCm", value: month.receipts_total, unit: "EFHCm" },
+            { label: "Обмен энергии", value: month.generation_credited, unit: "EFHCm" },
+            { label: "Выведено", value: month.withdrawals_paid, unit: "EFHC" },
+          ]} />
+          <details className={styles.monthlyDetails}>
+            <summary>Полный месячный срез</summary>
+            <p className={styles.hint}>Зафиксировано <DateLabel value={month.computed_at} />.
+              {month.external_proof_coverage === "expired_possible" && " Часть исторических подтверждений могла истечь; показаны только доказанные суммы."}</p>
+            <MetricTable title="Финансовый срез" rows={monthMetrics(month)} />
+            <p className={styles.hint}>— нет точного подтверждения. Остатки показаны только при зафиксированном состоянии на границе месяца.</p>
+          </details>
         </>}
       </> : <p className={styles.hint}>Нет закрытых срезов.</p>}
       {(before !== null || data.next_before !== null) && <div className={styles.monthNav}>
@@ -170,7 +178,7 @@ export default function AdminEconomyPage() {
   return <AdminPage title="Экономика проекта" compactNavigation backHref="/admin"
     refreshBankSnapshot={false} onRefresh={refresh} refreshBusy={loading}>
     <div className={styles.root} data-admin-economy="true">
-      <div role="group" aria-label="Период операций" className={styles.periods}>
+      <div role="group" aria-label="Период движения средств" className={styles.periods}>
         {PERIODS.map(option => <Button key={option.value} variant="secondary"
           aria-pressed={period === option.value} onClick={() => {
             if (period === option.value) return;
@@ -179,6 +187,38 @@ export default function AdminEconomyPage() {
       </div>
       {ctx.isAdmin !== true ? null : loading ? <LoadingIndicator /> : error
         ? <TelegramInfoBlock role="alert" description={error} /> : data ? <>
+        <section className={styles.section} data-admin-economy-current="true">
+          <h2>Состояние экономики</h2>
+          <div className={styles.overview} aria-label="Банковское состояние">
+            <div><span>Резерв Банка</span><Amount value={data.snapshot.bank_reserve_efhc} unit="EFHC" /></div>
+            <div><span>В обороте</span><Amount value={data.snapshot.circulation_efhc} unit="EFHC" /></div>
+          </div>
+          <MetricTable title="Баланс и обязательства" rows={[
+            { label: "Общая масса", value: data.snapshot.actual_mass_efhc ?? null, unit: "EFHC" },
+            { label: "EFHCm пользователей", value: data.snapshot.users_main_efhc, unit: "EFHCm" },
+            { label: "EFHCb пользователей", value: data.snapshot.users_bonus_efhc, unit: "EFHCb" },
+            { label: "Ожидает выплаты", value: data.withdrawals.pending_held_efhc, unit: "EFHC" },
+            { label: "Новые обязательства", value: data.snapshot.new_obligations_efhcm ?? null, unit: "EFHCm" },
+            { label: "Зафиксированные обязательства", value: data.snapshot.fixed_obligations_efhcm ?? null, unit: "EFHCm" },
+            { label: "Отклонение денежной массы", value: data.snapshot.integrity_delta_efhc ?? null, unit: "EFHC" },
+          ]} />
+          <MetricTable title="Панели и энергия" rows={[
+            { label: "Потрачено на панели", value: data.snapshot.panel_spent_efhc ?? null, unit: "EFHC" },
+            { label: "Сгенерировано", value: data.generation.generated_kwh_total, unit: "kWh" },
+            { label: "Обменено энергии", value: data.snapshot.converted_kwh ?? null, unit: "kWh" },
+            { label: "В ожидании обмена", value: data.generation.pending_kwh, unit: "kWh" },
+          ]} />
+          <p className={styles.hint}>Снимок Банка: <DateLabel value={data.snapshot.as_of} /></p>
+        </section>
+        <section className={styles.section} data-admin-economy-statement="true">
+          <MetricTable title="Движение Банка за выбранный период" rows={[
+            { label: "Начальный остаток (расчётный)", value: data.bank_statement?.opening_efhc ?? null, unit: "EFHC" },
+            { label: "Кредит", value: data.bank_statement?.credit_efhc ?? null, unit: "EFHC" },
+            { label: "Дебет", value: data.bank_statement?.debit_efhc ?? null, unit: "EFHC" },
+            { label: "Конечный остаток", value: data.bank_statement?.closing_efhc ?? null, unit: "EFHC" },
+          ]} />
+          <p className={styles.hint}>По сохранённым проводкам Банка; расчётный остаток не является историческим срезом.</p>
+        </section>
         <section className={styles.section} data-admin-economy-flow="true">
           <h2>Операции за период</h2>
           <p className={styles.hint}>{data.period_start ? <>С <DateLabel value={data.period_start} /> по </> : "Сохранённая подтверждённая история · по "}
@@ -210,23 +250,8 @@ export default function AdminEconomyPage() {
             { label: "Начислено бонусов", value: data.bonuses.awarded_efhcb, unit: "EFHCb" },
           ]} />
         </section>
-        <section className={styles.section} data-admin-economy-current="true">
-          <h2>Текущее состояние</h2>
-          <p className={styles.hint}>Не зависит от выбранного периода · <DateLabel value={data.as_of} /></p>
-          <MetricTable title="Операции и обязательства" rows={[
-            { label: "Ожидает выплаты (удержано)", value: data.withdrawals.pending_held_efhc, unit: "EFHC" },
-            { label: "Всего сгенерировано", value: data.generation.generated_kwh_total, unit: "kWh" },
-            { label: "Энергия к обмену", value: data.generation.pending_kwh, unit: "kWh" },
-            { label: "Бонусные обязательства (остаток EFHCb)", value: data.bonuses.outstanding_efhcb, unit: "EFHCb" },
-          ]} />
-          <MetricTable title="Банк и балансы" rows={[
-            { label: "Резерв Банка", value: data.snapshot.bank_reserve_efhc, unit: "EFHC" },
-            { label: "Основные балансы пользователей", value: data.snapshot.users_main_efhc, unit: "EFHCm" },
-            { label: "В обороте", value: data.snapshot.circulation_efhc, unit: "EFHC" },
-          ]} />
-          <p className={styles.hint}>Снимок банка и балансов: <DateLabel value={data.snapshot.as_of} /></p>
-        </section>
-        <p className={styles.hint}>— нет подтверждённых данных. Нулевые значения показаны явно. GRAM: точность 9 знаков; исторические суммы с точностью 8 знаков показаны отдельно.</p>
+
+        <p className={styles.hint}>— нет подтверждённых данных.</p>
       </> : null}
       <MonthlyEconomy refreshRevision={refreshRevision} isAdmin={ctx.isAdmin === true} />
     </div>
