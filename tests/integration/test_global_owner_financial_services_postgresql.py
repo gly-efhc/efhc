@@ -286,6 +286,68 @@ async def test_user_panel_purchase_and_retired_admin_routes(db_session):
     ] == 10_000_000_000
 
 
+
+@pytest.mark.asyncio
+async def test_active_panel_limit_preserves_balance_and_archive(
+    db_session: AsyncSession,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from app.services import panels_service
+
+    # Exercise the real limit with a small isolated database fixture.
+    monkeypatch.setattr(panels_service, "MAX_PANELS", 1)
+    gid = await _seed_control_bank_and_owner(
+        db_session, tg_id=None, main_balance="300"
+    )
+    await db_session.commit()
+
+    async def snapshot() -> tuple[object, ...]:
+        row = (await db_session.execute(text(
+            "SELECT main_balance, bonus_balance, "
+            "(SELECT count(*) FROM efhc_core.panels), "
+            "(SELECT count(*) FROM efhc_core.efhc_transfers_log) "
+            "FROM efhc_core.users WHERE global_id = :gid"
+        ), {"gid": gid})).one()
+        await db_session.commit()
+        return tuple(row)
+
+    first = await activate_panel(
+        db_session, global_id=gid, qty=1,
+        idempotency_key="fixture-panel-limit-first",
+    )
+    first_id, = first.created_panel_ids
+    before = await snapshot()
+    assert before[:2] == (Decimal("200"), Decimal("0"))
+    with pytest.raises(panels_service.PanelLimitExceeded):
+        await activate_panel(
+            db_session, global_id=gid, qty=1,
+            idempotency_key="fixture-panel-limit-denied",
+        )
+    assert await snapshot() == before
+
+    # The canonical active/archive boundary is the expiration time.
+    await db_session.execute(text(
+        "UPDATE efhc_core.panels SET "
+        "activated_at = now() - interval '181 days', "
+        "expires_at = now() - interval '1 day', "
+        "last_generated_at = now() - interval '1 day', "
+        "archived_at = now() - interval '1 day', "
+        "is_active = false, is_archived = true "
+        "WHERE id = :panel_id AND global_id = :gid"
+    ), {"panel_id": first_id, "gid": gid})
+    await db_session.commit()
+
+    second = await activate_panel(
+        db_session, global_id=gid, qty=1,
+        idempotency_key="fixture-panel-limit-after-expiry",
+    )
+    assert second.created_panel_ids[0] != first_id
+    after = await snapshot()
+    assert after[:2] == (Decimal("100"), Decimal("0"))
+    assert after[2] == before[2] + 1
+    assert after[3] == before[3] + 2
+
+
 @pytest.mark.asyncio
 @pytest.mark.parametrize("operation,balance_type,direction", [
     ("credit_user_from_bank", "main", "credit"),
