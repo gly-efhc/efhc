@@ -27,10 +27,11 @@ KEYRING_SHA = "2c3828517a3cee4ebed097a8d5d07463e63d2ef8f9fb5442699f1d7e4f7e8c30"
 SIGNATURE_SHA = "838269ee929c7f7b90d70fc0780ed690ae1759b1ca76bd39e4a3829451270113"
 VERIFIER_BLOB = "3efefde43ebae5adac61de99e972f02b33504e06"
 TARGET = "efhc-release-vps"
-AUTH = "c66135ef9f63316cff117dfbb6478dbdb"
+AUTH = "c66135ef9f63316cff117dfbb6478dbd"
 ORIGIN = "https://efhc-release-bridge.onrender.com"
 META = {"target_id": TARGET, "release_sha": SOURCE,
         "artifact_sha256": SFX_SHA, "authorization_id": AUTH}
+OLD_META = {**META, "authorization_id": AUTH + "b"}
 LIMIT = 160000
 COMMAND_ENV = {"PATH": "/usr/bin:/bin", "LC_ALL": "C"}
 
@@ -128,7 +129,9 @@ if os.path.lexists(root):
     config_path = root / "config.json"
     safe(config_path)
     config = json.loads(config_path.read_bytes())
-    if any(config.get(k) != v for k, v in expected.items()):
+    old_expected = {**expected, "meta": OLD_META}
+    if (any(config.get(k) != v for k, v in expected.items())
+            and any(config.get(k) != v for k, v in old_expected.items())):
         raise ValueError("state mismatch")
     for name, content in payload["modules"].items():
         p = root / "code" / name
@@ -141,9 +144,28 @@ if os.path.lexists(root):
         raise ValueError("gateway mismatch")
     safe(root / "approval.json")
     approval = json.loads((root / "approval.json").read_bytes())
-    if approval != {**META, "approved": True, "expires_at": payload["expiry"]}:
-        raise ValueError("approval mismatch")
+    wanted_approval = {**META, "approved": True, "expires_at": payload["expiry"]}
     safe(root / "stage-ready")
+    if config.get("meta") == OLD_META:
+        if (approval != {**OLD_META, "approved": True, "expires_at": payload["expiry"]}
+                or os.path.lexists(root / "owner-session.redeemed")
+                or os.path.lexists(root / "state/claim")
+                or os.path.lexists(root / "metadata-repaired")):
+            raise ValueError("repair refused")
+        # Exact one-time correction of malformed 33-hex internal ID.
+        # No artifact/configured secret or operation claim is altered.
+        put(root / ".config-corrected", pure({**config, "meta": META}))
+        put(root / ".approval-corrected", pure(wanted_approval))
+        os.replace(root / ".config-corrected", root / "config.json")
+        os.replace(root / ".approval-corrected", root / "approval.json")
+        put(root / "metadata-repaired", b"CORRECTED\n")
+        fd = os.open(root, os.O_RDONLY | os.O_DIRECTORY)
+        try:
+            os.fsync(fd)
+        finally:
+            os.close(fd)
+    elif approval != wanted_approval:
+        raise ValueError("approval mismatch")
     print("SETUP_STAGED")
     raise SystemExit(0)
 root.mkdir(mode=0o700)
@@ -206,7 +228,7 @@ print("SETUP_STAGED")
 def init_command():
     pins = {name: globals()[name] for name in (
         "ROOT", "SIGNED", "SIGNED_SHA", "SFX_SHA", "SIGNATURE_SHA",
-        "KEYRING_SHA", "FINGERPRINT", "VERIFIER_BLOB", "META")}
+        "KEYRING_SHA", "FINGERPRINT", "VERIFIER_BLOB", "META", "OLD_META")}
     script = "\n".join(f"{k}={v!r}" for k, v in pins.items()) + "\n" + INIT
     return "/usr/bin/python3 -I -B -c " + shlex.quote(script)
 
