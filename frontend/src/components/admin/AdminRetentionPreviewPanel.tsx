@@ -72,7 +72,7 @@ export function AdminRetentionPreviewPanel() {
       <p>Расширить SSD или перенести PostgreSQL на отдельный том — безопасный
         способ сохранить финансовую историю. Автоочистка отключена.</p>
       {loading ? <p role="status">Проверка…</p> : null}
-      {error ? <p role="alert">{error}</p> : null}
+      {error ? <p role="alert" data-admin-feedback="error">{error}</p> : null}
       {data ? <>
         <div className="flex justify-between gap-2">
           <strong>Размер базы PostgreSQL</strong><Size value={data.storage.database_bytes} />

@@ -12,7 +12,6 @@ import {
 import { Button } from "../../components/ui/Button";
 import { Modal } from "../../components/ui/Modal";
 import { AdminConfirmDialog } from "../../components/admin/AdminConfirmDialog";
-import { TelegramEmptyState } from "../../components/ui/telegram/TelegramEmptyState";
 import { TelegramStatusBadge } from "../../components/ui/telegram/TelegramStatusBadge";
 import {
   taskTemplateForRecord,
@@ -284,7 +283,7 @@ export default function AdminTasksPage() {
   return (
     <AdminPage title="Задания" compactNavigation backHref="/admin" onRefresh={() => loadTasks()} refreshBusy={loading || saving}>
       <div className="space-y-[14px]" data-admin-tasks-surface="minimal-v368" data-eam-family="EAM-ADMIN-018">
-        <section className="efhc-admin-task-minimal-section" data-admin-task-minimal-section aria-label="Список заданий">
+        <section className="efhc-admin-task-minimal-section" data-admin-task-minimal-section data-admin-task-load-state={loadError ? "error" : loading ? "loading" : "ready"} aria-label="Список заданий">
           <div className="efhc-admin-task-minimal-head">
             <Button className="w-full" onClick={openCreate}>Создать</Button>
           </div>
@@ -310,7 +309,6 @@ export default function AdminTasksPage() {
             </AdminThemedSelect>
           </div>
 
-          {loadError ? <TelegramEmptyState notification title="Не удалось загрузить задания" detail={loadError} actionLabel="Повторить" onAction={() => void loadTasks(null)} /> : null}
           {!loadError && loading ? <LoadingIndicator /> : null}
           {!loadError && !loading && !tasks.length ? <div className="efhc-admin-task-minimal-empty">Заданий нет</div> : null}
 

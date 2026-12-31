@@ -22,6 +22,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 router = APIRouter(prefix="/admin/panels", tags=["admin:panels"])
 
 
+# Keep the canonical API and allow the RELEASE proxy's normalized path.
+@router.get(
+    "",
+    response_model=PanelsOut,
+    include_in_schema=False,
+)
 @router.get("/", response_model=PanelsOut)
 async def admin_panels_list(
     global_id: Annotated[ApiExternalGlobalId | None, Query()] = None,

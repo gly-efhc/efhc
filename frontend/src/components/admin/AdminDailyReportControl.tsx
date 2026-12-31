@@ -80,7 +80,7 @@ export function AdminDailyReportControl({ refreshRevision }: { refreshRevision: 
           aria-label="Ежедневная статистика" aria-checked={data?.enabled ?? false}
           disabled={!editable || !data || loading}
           onClick={() => void change()}>{loading ? "…" : label}</Button>} />
-      {error ? <p role="alert" className="mt-2 text-xs efhc-text-muted">{error}</p> : null}
+      {error ? <p role="alert" data-admin-feedback="error" className="mt-2 text-xs efhc-text-muted">{error}</p> : null}
     </div>
   );
 }

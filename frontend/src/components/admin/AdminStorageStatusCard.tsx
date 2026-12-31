@@ -114,7 +114,7 @@ export function AdminStorageStatusCard({refreshRevision}: {refreshRevision: numb
   return <AdminSectionCard title="Хранилище данных">
     <div className="grid gap-4 min-w-0" data-admin-storage-status="true">
       {loading ? <small role="status" className="efhc-text-muted">{data ? "Обновление…" : "Проверка…"}</small> : null}
-      {error && proof ? <p role="alert">{error}</p> : null}
+      {error && proof ? <p role="alert" data-admin-feedback="error">{error}</p> : null}
       {stale ? <small className="efhc-text-muted">Последний подтверждённый срез</small> : null}
       <div className="grid gap-2 min-w-0" data-admin-storage-section="database">
         <div className="flex items-baseline justify-between gap-3 min-w-0">
