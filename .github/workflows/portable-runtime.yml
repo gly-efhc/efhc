@@ -23,6 +23,9 @@ on:
       - .env.example
       - .github/workflows/portable-runtime.yml
   workflow_dispatch:
+  push:
+    branches:
+      - work/public-portable-storage-qualification-2026-12-31
 
 permissions:
   contents: read
@@ -122,10 +125,13 @@ jobs:
 
       - name: Configure the disposable local stack
         run: |
-          # Isolate every existing Compose project at the fixed container path.
-          sudo install -d -m 755 -o root -g root /run/efhc-storage
+          # Prepare the public disposable projects using the real host contract.
           for project in efhc-portable-fixture efhc-portable-recovery efhc-portable-backup-drill efhc-portable-domain efhc-portable-metric-negative; do
-            sudo install -d -m 755 -o root -g root "/run/efhc-storage/$project"
+            sudo env EFHC_RELEASE_HOME="$RUNNER_TEMP/efhc-managed" scripts/release/install_storage_timer.sh --prepare "$project"
+            directory="/run/efhc-storage/$project"
+            test "$(stat -c "%u:%g:%a" "$directory")" = "0:0:755"
+            grep -Fx "d $directory 0755 root root -" "/etc/tmpfiles.d/efhc-storage-$project.conf"
+            test ! -e "$directory/status.json"
           done
           python - <<'PY'
           import os
@@ -334,7 +340,14 @@ jobs:
         if: steps.scope.outputs.lifecycle == 'true'
         run: |
           scripts/release/sfx_entry.sh "$FIRST_PACKAGE" "$FIRST_PACKAGE.sha256" --inspect
+          metric_dir="/run/efhc-storage/$COMPOSE_PROJECT_NAME"
+          metric_dir_identity="$(stat -c "%d:%i" "$metric_dir")"
+          assert_metric_mount() {
+            test "$(stat -c "%d:%i" "$metric_dir")" = "$metric_dir_identity"
+            docker compose --env-file "$COMPOSE_ENV_FILE" ps -q backend | xargs docker inspect --format '{{json .Mounts}}' | python3 -c 'import json,sys; rows=json.load(sys.stdin); assert len(rows)==1 and rows[0]["Source"]==sys.argv[1] and rows[0]["Destination"]=="/run/efhc-storage" and rows[0]["RW"] is False' "$metric_dir"
+          }
           scripts/release/sfx_entry.sh "$FIRST_PACKAGE" "$FIRST_PACKAGE.sha256" --apply --env-file "$COMPOSE_ENV_FILE"
+          assert_metric_mount
           # Run the real host producer against only this isolated managed DB.
           metric_home="$RUNNER_TEMP/efhc-metric-proof"
           sudo install -d -m 700 -o root -g root "$metric_home" "$metric_home/shared"
@@ -401,11 +414,13 @@ jobs:
           fi
           scripts/release/sfx_entry.sh "$NEXT_PACKAGE" "$NEXT_PACKAGE.sha256" --apply
           grep -Fx SUCCESS "$EFHC_RELEASE_HOME/update.state"
+          assert_metric_mount
           docker compose --env-file "$COMPOSE_ENV_FILE" exec -T db \
             psql -U efhc_local_smoke -d efhc_local_smoke -At -c \
             "SELECT value FROM efhc_core.app_settings WHERE key='release_smoke_fixture'" | grep -Fx retained
           scripts/release/rollback_release.sh --confirm-app-only
           grep -Fx ROLLED_BACK "$EFHC_RELEASE_HOME/update.state"
+          assert_metric_mount
           docker compose --env-file "$COMPOSE_ENV_FILE" exec -T db \
             psql -U efhc_local_smoke -d efhc_local_smoke -At -c \
             "SELECT value FROM efhc_core.app_settings WHERE key='release_smoke_fixture'" | grep -Fx retained
@@ -631,5 +646,6 @@ jobs:
           fi
           for project in efhc-portable-fixture efhc-portable-recovery efhc-portable-backup-drill efhc-portable-domain efhc-portable-metric-negative; do
             sudo rm -f -- "/run/efhc-storage/$project/status.json"
+            sudo rm -f -- "/etc/tmpfiles.d/efhc-storage-$project.conf"
             sudo rmdir -- "/run/efhc-storage/$project" 2>/dev/null || true
           done
