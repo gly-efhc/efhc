@@ -21,7 +21,6 @@ from aiogram.filters import Command, CommandStart
 from aiogram.types import (
     CallbackQuery,
     FSInputFile,
-    InlineKeyboardMarkup,
     InlineQuery,
     InlineQueryResultUnion,
     Message,
@@ -82,36 +81,6 @@ def _start_animation_source() -> str | FSInputFile:
         except ReferralInviteUnavailable:
             logger.warning("Start animation HTTPS root unavailable")
     return FSInputFile(DAILY_REPORT_ANIMATION)
-
-
-async def _send_start_animation(
-    message: Message, reply_markup: InlineKeyboardMarkup,
-) -> None:
-    source = _start_animation_source()
-    try:
-        await message.answer_animation(
-            animation=source,
-            duration=6,
-            width=1200,
-            height=628,
-            reply_markup=reply_markup,
-        )
-    except TelegramBadRequest as exc:
-        # Only an explicit media rejection is safe to retry. An
-        # ambiguous transport outcome must not send a second message.
-        if not isinstance(source, str) or not any(
-            reason in exc.message.casefold()
-            for reason in _MEDIA_REJECTIONS
-        ):
-            raise
-        logger.warning("Start animation HTTPS media rejected")
-        await message.answer_animation(
-            animation=FSInputFile(DAILY_REPORT_ANIMATION),
-            duration=6,
-            width=1200,
-            height=628,
-            reply_markup=reply_markup,
-        )
 
 
 @router.message(CommandStart())
@@ -179,8 +148,26 @@ async def cmd_start(
         locale = invite_locale(getattr(sender, "language_code", None))
         entry.inline_keyboard.append([referral_entry_button(locale)])
     # Same OWNER-approved MP4, same entry/referral buttons.
-    # Only RELEASE entry media delivery changes.
-    await _send_start_animation(message, entry)
+    source = _start_animation_source()
+    for _ in range(2):
+        try:
+            await message.answer_animation(
+                animation=source,
+                duration=6,
+                width=1200,
+                height=628,
+                reply_markup=entry,
+            )
+            break
+        except TelegramBadRequest as exc:
+            # Retrying is safe only after a definite media rejection.
+            if not isinstance(source, str) or not any(
+                reason in exc.message.casefold()
+                for reason in _MEDIA_REJECTIONS
+            ):
+                raise
+            logger.warning("Start animation HTTPS media rejected")
+            source = FSInputFile(DAILY_REPORT_ANIMATION)
 
 
 @router.message(Command("faq"))
