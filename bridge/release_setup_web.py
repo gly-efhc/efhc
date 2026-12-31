@@ -56,6 +56,8 @@ def handler(owner, fixture):
             if self.path not in {prefix, prefix + "/auth", prefix + "/validate",
                                  prefix + "/logo.svg"}:
                 return self.respond(404, b"Not found")
+            if synthetic and fixture is None:
+                return self.respond(404, b"Not found")
             selected = fixture if synthetic else owner
             body = b""
             content_type = ""
@@ -110,7 +112,71 @@ def handler(owner, fixture):
     return SetupHandler
 
 
-def fixture_handler(owner, probe_digest):
-    fixture = SetupCandidate.from_public_tree(origin=ORIGIN,
-                                               access_code_digest=probe_digest)
-    return handler(owner, fixture)
+def fixture_handler(owner):
+    return handler(owner, None)
+
+
+def loopback_probe(owner):
+    """Exercise the exact HTTP adapter on localhost, never owner credentials."""
+    import http.client
+    from http.server import HTTPServer
+    import secrets
+    import threading
+    from urllib.parse import urlencode
+    from .release_setup.setup import FIXTURE
+    code = secrets.token_urlsafe(32)
+    fixture = SetupCandidate.from_public_tree(origin=ORIGIN, access_code=code)
+    before = owner.access_code_hash
+    server = HTTPServer(("127.0.0.1", 0), handler(owner, fixture))
+    worker = threading.Thread(target=server.serve_forever, daemon=True)
+    worker.start()
+
+    def request(path, fields=None, cookie="", origin=ORIGIN):
+        conn = http.client.HTTPConnection("127.0.0.1", server.server_port,
+                                         timeout=10)
+        try:
+            headers = {"Host": HOST, "X-Forwarded-Proto": "https",
+                       "Origin": origin, "Cookie": cookie}
+            data = None
+            method = "GET"
+            if fields is not None:
+                method = "POST"
+                data = urlencode(fields)
+                headers["Content-Type"] = "application/x-www-form-urlencoded"
+            conn.request(method, path, data, headers)
+            response = conn.getresponse()
+            return response.status, response.read(65536), dict(response.headers)
+        finally:
+            conn.close()
+
+    try:
+        status, body, headers = request("/setup")
+        if (status != 200 or b'name="code"' not in body
+                or "no-store" not in headers.get("Cache-Control", "")):
+            raise ValueError("owner form")
+        if request("/setup-proof/auth", {"code": code},
+                   origin="https://invalid.example")[0] != 400:
+            raise ValueError("origin")
+        status, _, headers = request("/setup-proof/auth", {"code": code})
+        if status != 303 or headers.get("Location") != "/setup-proof":
+            raise ValueError("fixture auth")
+        cookie = headers["Set-Cookie"].split(";", 1)[0]
+        if not cookie.startswith("__Host-efhc_fixture="):
+            raise ValueError("fixture session")
+        status, body, _ = request("/setup-proof", cookie=cookie)
+        if status != 200 or body.count(b'type="password"') != 2:
+            raise ValueError("fixture form")
+        csrf = re.search(rb'name="csrf" value="([^"]+)"', body).group(1).decode()
+        fields = dict(FIXTURE, csrf=csrf)
+        status, body, _ = request("/setup-proof/validate", fields, cookie)
+        if status != 200 or "Установка не запускалась.".encode() not in body:
+            raise ValueError("fixture submit")
+        if request("/setup-proof/validate", fields, cookie)[0] != 403:
+            raise ValueError("fixture replay")
+        if owner.access_code_hash != before or owner.session is not None:
+            raise ValueError("owner session touched")
+        return True
+    finally:
+        server.shutdown()
+        server.server_close()
+        worker.join(timeout=2)
