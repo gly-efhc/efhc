@@ -1055,6 +1055,9 @@ def main() -> None:
         start(sys.modules[__name__], os.environ.get("BRIDGE_RELEASE_UPDATE_EXPECTED", ""),
               apply=mode == "release-update-approved")
         handler = PreflightHandler
+    elif mode == "release-referral-forward-repair-approved":
+        from bridge.release_referral_forward import start
+        start(sys.modules[__name__])
     elif mode == "release-referral-root-repair-approved":
         import sys
         from bridge.release_referral_root import start
