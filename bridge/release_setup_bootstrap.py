@@ -329,3 +329,72 @@ def initialize(control, expiry, digest):
         handoff=handoff.handoff, redeem=transport.redeem)
     app.valid_until = time.monotonic() + max(0, expiry - time.time())
     return app
+
+def stage_status(control):
+    transport = Bootstrap(control,
+        os.environ["BRIDGE_BOOTSTRAP_PUBLIC_FINGERPRINT"],
+        os.environ["BRIDGE_SSH_HOST"],
+        os.environ["BRIDGE_BOOTSTRAP_HOST_FINGERPRINT"])
+    script = ("ROOT=" + repr(ROOT) + "\nSIGNED=" + repr(SIGNED)
+              + "\nSIGNED_SHA=" + repr(SIGNED_SHA) + "\n" + r"""
+from pathlib import Path
+import hashlib, json, os, stat, sys
+root = Path(ROOT)
+signed = Path(SIGNED)
+def check(path):
+    st = path.lstat()
+    return st.st_uid == 0 and not st.st_mode & 0o077 and path.resolve() == path
+if not signed.is_file():
+    print("ARTIFACT_ABSENT")
+    raise SystemExit(0)
+if not check(signed):
+    print("ARTIFACT_PERMISSIONS")
+    raise SystemExit(0)
+with signed.open("rb") as stream:
+    if hashlib.file_digest(stream, "sha256").hexdigest() != SIGNED_SHA:
+        print("ARTIFACT_HASH_MISMATCH")
+        raise SystemExit(0)
+if not os.path.lexists(root):
+    print("STAGE_ABSENT")
+    raise SystemExit(0)
+if not check(root) or not root.is_dir():
+    print("STAGE_PERMISSIONS")
+    raise SystemExit(0)
+if not (root / "stage-ready").is_file():
+    print("STAGE_PARTIAL")
+    raise SystemExit(0)
+sys.path.insert(0, str(root / "code"))
+try:
+    import vps_setup
+    config = vps_setup.read_document(root / "config.json", 0)
+    b = root / "bundle"
+    signed = vps_setup.SignedPreparation(
+        artifact=b / "SFX_EFHC_0001.run",
+        checksum=b / "SFX_EFHC_0001.run.sha256",
+        signature=b / "SFX_EFHC_0001.run.sig",
+        keyring=b / "RELEASE-trusted.gpg",
+        keyring_sha256=config["keyring_sha256"],
+        fingerprint=config["fingerprint"],
+        verifier=b / "sfx_verify.py",
+        verifier_sha256=config["verifier_sha256"],
+        scratch_root=root / "work", target_env=root / "work/input/release.env")
+    approval=vps_setup.read_document(root / "approval.json", 0)
+    print("STAGE_READY" if signed.ready(config["meta"]) else "STAGE_NOT_READY")
+except Exception as exc:
+    allowed = {"UNSAFE_PATH", "UNSAFE_TARGET", "INVALID_STATE",
+               "TRUST_PIN_MISMATCH", "ARTIFACT_PIN_MISMATCH",
+               "PACKAGE_INVALID", "SOURCE_PIN_MISMATCH", "VERIFIER_MISMATCH"}
+    code = str(exc)
+    if type(exc).__name__ == "Unavailable" and code in allowed:
+        print("STAGE_" + code)
+    elif type(exc).__name__ in {"CalledProcessError", "TimeoutExpired", "ValueError",
+                               "FileNotFoundError", "TypeError", "AttributeError"}:
+        print("STAGE_ERROR_" + type(exc).__name__.upper())
+    else:
+        print("STAGE_OTHER")
+""")
+    try:
+        return transport.call("/usr/bin/python3 -I -B -c " +
+                              shlex.quote(script), b"", 180).decode("ascii").strip()
+    except Exception:
+        return "STAGE_TRANSPORT_UNAVAILABLE"
