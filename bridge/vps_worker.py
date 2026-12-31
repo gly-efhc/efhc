@@ -43,7 +43,7 @@ SHA40 = re.compile(r"[0-9a-f]{40}")
 SHA64 = re.compile(r"[0-9a-f]{64}")
 FINGERPRINT = re.compile(r"[0-9A-F]{40}")
 SFX_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,150}\.run")
-VERSION = r"[0-9]{1,6}\.[0-9]{1,6}"
+VERSION = r"[0-9]{1,6}(?:\.[0-9]{1,6}){1,2}"
 INSPECT = re.compile(
     rf"\[EFHC\] Внутренний пакет проверен: ({VERSION}) \(([0-9a-f]{{40}})\)\. Сервер не изменён\."
 )
@@ -385,8 +385,8 @@ class Worker:
             SYSTEMD_RUN, "--no-block", "--collect",
             "--unit", "efhc-bridge-" + operation_id,
             "--property=Type=exec", "--property=RuntimeMaxSec=9000",
-            "--property=UMask=0077",
-            PYTHON, "-I", str(script), "--run-local", operation_id,
+            "--property=UMask=0077", "--property=StandardOutput=null",
+            "--property=StandardError=null", PYTHON, "-I", str(script), "--run-local", operation_id,
         ]
         _run_command(argv, capture=False, timeout=30,
                      env=_safe_env(self.config.release_home))
