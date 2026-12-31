@@ -92,10 +92,12 @@ fi
 step=PROBE
 "${compose[@]}" exec -T backend python -c "$4" | tail -n 1
 step=MANIFEST
-curl --silent --show-error --fail --max-time 15 --resolve efhc.link:443:127.0.0.1 https://efhc.link/api/tonconnect-manifest |
-python3 -I -B -c 'import json,sys; d=json.load(sys.stdin); print(json.dumps({"manifest_ok":d.get("url")=="https://efhc.link" and d.get("name")=="EFHC Bot" and d.get("iconUrl")=="https://efhc.link/icon.png"},separators=(",",":")))'
+if ! curl --silent --show-error --fail --max-time 15 --resolve efhc.link:443:127.0.0.1 https://efhc.link/api/tonconnect-manifest |
+python3 -I -B -c 'import json,sys; d=json.load(sys.stdin); print(json.dumps({"manifest_ok":d.get("url")=="https://efhc.link" and d.get("name")=="EFHC Bot" and d.get("iconUrl")=="https://efhc.link/icon.png"},separators=(",",":")))' ; then echo '{"manifest_ok":false}'; fi
 step=ICON
-curl --silent --show-error --fail --max-time 15 --resolve efhc.link:443:127.0.0.1 -o /dev/null https://efhc.link/icon.png && echo '{"icon_ok":true}'
+curl --silent --show-error --fail --max-time 15 --resolve efhc.link:443:127.0.0.1 -o /dev/null https://efhc.link/icon.png && echo '{"icon_ok":true}' || echo '{"icon_ok":false}'
+step=FAQ
+curl --silent --show-error --fail --max-time 15 --resolve efhc.link:443:127.0.0.1 -o /dev/null https://efhc.link/faq && echo '{"faq_http_ok":true}' || echo '{"faq_http_ok":false}'
 step=DB
 [[ -n "$(database_volumes)" && -n "$("${compose[@]}" ps -q db)" ]]
 step=TEMP
@@ -119,8 +121,8 @@ if not successful_worker():raise ValueError("release not installed")
 result=subprocess.run(["/bin/bash","-c",SHELL_CODE,"efhc-read",SOURCE,VERSION,POLICY_CODE,PROBE_CODE,DIFF_CODE],
     stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,
     timeout=120,env=COMMAND_ENV,close_fds=True)
-allowed={"telegram_enabled","ton_enabled","empty_flags","auth_http","disabled_error","invalid_error","ton_mainnet","ton_api_ok","manifest_ok","icon_ok","compares","only_env_file_path","other_diff_count"}
-steps={"BEGIN","LOCK","ACTIVE","PROJECT","CONFIG","PENDING","UPDATE_STATE","PROBE","MANIFEST","ICON","DB","TEMP","CONFIG_BEFORE","STAGE","CONFIG_NEXT","COMPARE","COMPLETE"}
+allowed={"telegram_enabled","ton_enabled","empty_flags","auth_http","disabled_error","invalid_error","ton_mainnet","ton_api_ok","manifest_ok","icon_ok","faq_http_ok","compares","only_env_file_path","other_diff_count"}
+steps={"BEGIN","LOCK","ACTIVE","PROJECT","CONFIG","PENDING","UPDATE_STATE","PROBE","MANIFEST","ICON","FAQ","DB","TEMP","CONFIG_BEFORE","STAGE","CONFIG_NEXT","COMPARE","COMPLETE"}
 out={"status":"UNKNOWN"}
 for line in result.stdout.decode("ascii").splitlines():
     if line.startswith("STOP_STEP:") and line[10:] in steps:
@@ -136,7 +138,7 @@ def start(control):
         try:
             command=recovery.fixed_command("SHELL_CODE="+repr(SHELL)+"\nPOLICY_CODE="+repr(repair.POLICY)+"\nPROBE_CODE="+repr(PROBE)+"\nDIFF_CODE="+repr(DIFF)+"\n"+SCRIPT)
             data=json.loads(prior.transport_for(control).call(command,b"",150))
-            allowed={"status","telegram_enabled","ton_enabled","empty_flags","auth_http","disabled_error","invalid_error","ton_mainnet","ton_api_ok","manifest_ok","icon_ok","compares","only_env_file_path","other_diff_count"}
+            allowed={"status","telegram_enabled","ton_enabled","empty_flags","auth_http","disabled_error","invalid_error","ton_mainnet","ton_api_ok","manifest_ok","icon_ok","faq_http_ok","compares","only_env_file_path","other_diff_count"}
             if not isinstance(data,dict) or set(data)-allowed or not all(type(v) in (bool,int) for k,v in data.items() if k!="status"):
                 raise ValueError("diagnostics")
             recovery.publish("BRIDGE_RELEASE_AUTH_DIAGNOSTICS",data)
