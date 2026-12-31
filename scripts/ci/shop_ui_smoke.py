@@ -20,7 +20,8 @@ items=[dict(common,sku='EFHC_VIP_NFT_ANY',title='EFHC VIP NFT',item_type='NFT_VI
 bootstrap=dict(mode='handoff_bound',tg_linked=True,global_id='8000007351',wallet_linked=False,active_wallet_address=None,wallets=[],wallet_sync_required=False,bot_open_url=None,telegram_sync_url=None,wallet_sync_url=None,storefront_mode='browser_shop_mvp',access_mode='telegram_handoff',future_game_entry_enabled=False,available_modules=['catalog','checkout'],flow_truth=None,active_payment=None,intent_history=[])
 profile=dict(global_id='8000007351',username='Shop fixture',main_balance='100.00000000',bonus_balance='10.00000000',wallets=[],orders=[],access_mode='telegram_handoff',profile_mode='web_profile',bot_open_url=None,wallet_sync_url=None,telegram_sync_url=None,intent_history=[])
 def run_case(browser, label, width, height, mobile=False):
- requests=[];errors=[];registry_requests=[]
+ requests=[];errors=[];registry_requests=[];error_evidence=[];network_failures=[]
+ phase='initial'
  handoff='synthetic-local-session'
  scope='synthetic-verified-shop-scope-'+label
  exchanged=False
@@ -227,7 +228,21 @@ def run_case(browser, label, width, height, mobile=False):
    if u.startswith(origin+'/'):return r.continue_()
    return r.abort()
   context.route('**/*',route)
-  page=context.new_page();page.on('pageerror',lambda e:errors.append(str(e)))
+  page=context.new_page()
+  def capture_pageerror(error):
+   errors.append(str(error))
+   error_evidence.append({
+    'phase':phase,'message':str(error),
+    'stack':getattr(error,'stack',None),
+   })
+  def capture_request_failure(request):
+   parsed=urlsplit(request.url)
+   network_failures.append({
+    'phase':phase,'host':parsed.hostname,'path':parsed.path,
+    'method':request.method,'error':request.failure,
+   })
+  page.on('pageerror',capture_pageerror)
+  page.on('requestfailed',capture_request_failure)
   query='?shopLocale=ru&method=TON' if picker_case else ''
   response=page.goto(
    origin+'/efhc/shop/'+query+'#token='+handoff,
@@ -418,6 +433,7 @@ def run_case(browser, label, width, height, mobile=False):
    assert page.evaluate("() => window.__shopWalletSimulation.requests.length")==0
    report['unsigned_mobile_review_recovery']='PASS'
   if payment_case:
+   phase='first_payment'
    # Pay from the rendered checkout itself. This is the last Button in the
    # production checkout dialog; close/change-wallet controls are separate.
    delivery=checkout.locator('[data-shop-nft-delivery-wallet="true"]')
@@ -507,6 +523,7 @@ def run_case(browser, label, width, height, mobile=False):
     assert issued and aborted and abort_attempts==1,requests
     report['restored_wallet_no_reconnect']='PASS'
    if retained_case:
+    phase='first_refusal'
     # A real scoped provider-driven Add creates a new, empty connector slot.
     # Do not inject a registry or fake another transport. The old official
     # injected connection remains available through its actual SDK storage.
@@ -557,8 +574,10 @@ def run_case(browser, label, width, height, mobile=False):
     intent_id='8352';order_id='8353'
     assert intent_id!=first_intent
     issued=aborted=False;abort_attempts=0
+    phase='add_navigation'
     with page.expect_navigation(wait_until='domcontentloaded',timeout=20000):
      add.click()
+    phase='empty_slot'
     assert_unsigned_checkpoint()
     expect(checkout.locator('[data-shop-payment-payer-wallet="true"] [data-wallet-identity]')).to_have_count(0)
     empty=page.evaluate("() => window.__shopWalletSimulation")
@@ -571,8 +590,10 @@ def run_case(browser, label, width, height, mobile=False):
     assert len(prior)==1,'verified payer missing after Add'
     select=prior[0].locator('button[aria-pressed]')
     expect(select).to_be_enabled(timeout=15000)
+    phase='select_navigation'
     with page.expect_navigation(wait_until='domcontentloaded',timeout=20000):
      select.click()
+    phase='restored_slot'
     page.wait_for_function("() => window.__shopWalletSimulation.restorations === 1",timeout=20000)
     assert_unsigned_checkpoint()
     assert displayed_address(checkout.locator('[data-shop-payment-payer-wallet="true"]'))==source
@@ -582,6 +603,7 @@ def run_case(browser, label, width, height, mobile=False):
     assert selected_before_pay['connections']==0 and selected_before_pay['restorations']==1 and selected_before_pay['disconnects']==0,selected_before_pay
     assert not issued and not aborted,requests
     report['retained_saved_selection_restores_unsigned_payer']='PASS'
+    phase='second_payment'
     checkout.get_by_role('button').last.click()
     page.wait_for_function("() => window.__shopWalletSimulation.rejected === 1",timeout=20000)
     expect(checkout).to_be_visible(timeout=15000)
@@ -614,10 +636,16 @@ def run_case(browser, label, width, height, mobile=False):
   assert not any('/checkout-requests/' in x['url'] for x in requests),requests
   report['no_purchase_or_prepayment_request']='PASS' if not payment_case else 'synthetic_only'
   report['requests']=requests;report['pageerrors']=errors;report['registry_requests']=registry_requests
+  if errors:
+   report['pageerror_evidence']=error_evidence
+   report['network_failure_evidence']=network_failures[-40:]
   assert not errors,errors
   report['status']='PASS'
  except Exception as e:
   report.update(status='FAIL',error=f'{type(e).__name__}: {e}',requests=requests,pageerrors=errors,registry_requests=registry_requests)
+  if errors:
+   report['pageerror_evidence']=error_evidence
+   report['network_failure_evidence']=network_failures[-40:]
   if payment_case or reload_review_case:
    try:
     report['wallet_counts']=page.evaluate("() => { const {connections,restorations,disconnects,rejected,requests}=window.__shopWalletSimulation; return {connections,restorations,disconnects,rejected,rpc_count:requests.length}; }")
