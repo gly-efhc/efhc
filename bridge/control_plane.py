@@ -1055,6 +1055,11 @@ def main() -> None:
         start(sys.modules[__name__], os.environ.get("BRIDGE_RELEASE_UPDATE_EXPECTED", ""),
               apply=mode == "release-update-approved")
         handler = PreflightHandler
+    elif mode == "release-referral-root-repair-approved":
+        import sys
+        from bridge.release_referral_root import start
+        start(sys.modules[__name__])
+        handler = PreflightHandler
     elif mode == "release-auth-flags-reconcile-approved":
         import sys
         from bridge.release_auth_flags_reconcile import start
