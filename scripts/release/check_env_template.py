@@ -5,6 +5,8 @@ import ast
 from pathlib import Path
 import re
 
+from deployment_preflight import auth_flags_enabled, literal
+
 
 def validate(root):
     template = (root / ".env.example").read_text()
@@ -39,6 +41,8 @@ def validate(root):
                  "USDT_JETTON_MASTER_ADDRESS", "EFHC_JETTON_DECIMALS"):
         if name in active:
             raise ValueError(f"Retired code-only setting active: {name}")
+    if not auth_flags_enabled(literal(active.get("AUTH_PROVIDER_FLAGS", ""))):
+        raise ValueError("Portable template must enable Telegram and TON login")
     if active.get("TON_NETWORK") != "mainnet":
         raise ValueError("Portable template must use TON mainnet")
     print(f"Settings: {len(fields)}; Compose: {len(compose)}; template: {len(names)} names")

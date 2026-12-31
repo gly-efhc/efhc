@@ -6,6 +6,7 @@ DSNs, and runtime configuration. Required operator bindings must be literal
 single-line values; all other ENV assignments are untouched.
 """
 from pathlib import Path
+import json
 import re
 import sys
 from urllib.parse import urlsplit
@@ -19,7 +20,7 @@ COMMON = {
 }
 PRODUCTION = {
     "BOT_USERNAME", "NEXT_PUBLIC_TWA_RETURN_URL", "TELEGRAM_BOT_TOKEN",
-    "TON_NETWORK", "TON_API_KEY", "TON_MAIN_WALLET", "TON_NFT_COLLECTION",
+    "AUTH_PROVIDER_FLAGS", "TON_NETWORK", "TON_API_KEY", "TON_MAIN_WALLET", "TON_NFT_COLLECTION",
 }
 OBSERVED = COMMON | PRODUCTION | {"ALLOW_REAL_FUNDS", "ADS_TEST_MODE"}
 PLACEHOLDERS = {"", "changeme", "change_me", "placeholder", "fill", "fill_me"}
@@ -40,6 +41,16 @@ def literal(raw):
         if not re.search(r"[\s'\"\\$]", value):
             return value
     raise ValueError("unsupported literal")
+
+
+def auth_flags_enabled(value):
+    """Require the two approved production login providers, not test/mock ones."""
+    try:
+        flags = json.loads(value)
+    except (TypeError, json.JSONDecodeError):
+        return False
+    return (isinstance(flags, dict) and set(flags) == {"telegram", "ton"}
+            and all(flag is True for flag in flags.values()))
 
 
 def bindings(path):
@@ -98,6 +109,8 @@ def validate(path):
         if value("ENV") not in {"prod", "production"}:
             invalid.add("ENV")
         require(PRODUCTION)
+        if not auth_flags_enabled(value("AUTH_PROVIDER_FLAGS")):
+            invalid.add("AUTH_PROVIDER_FLAGS")
         for name in ("APP_DOMAIN", "API_DOMAIN"):
             host = value(name).lower()
             if host.endswith((".localhost", ".invalid", ".test", ".example", ".local")) or host in {
