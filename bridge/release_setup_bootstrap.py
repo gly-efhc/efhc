@@ -369,7 +369,18 @@ def initialize(control, expiry, digest):
         os.environ["BRIDGE_SSH_HOST"],
         os.environ["BRIDGE_BOOTSTRAP_HOST_FINGERPRINT"])
     transport.activation_digest = digest
-    if os.environ.get("BRIDGE_SETUP_PRIOR_CODE_SHA256"):
+    if os.environ.get("BRIDGE_SETUP_REQUIRE_ACTIVE_UNUSED") == "1":
+        payload = json.dumps({**renewal_pins(),
+                              "prior": {"digest": digest, "expires_at": expiry}},
+                             separators=(",", ":")).encode()
+        status = transport.call(renewal_command(RENEW_STATUS), payload,
+                                60).decode("ascii").strip()
+        if status != "NOT_EXPIRED":
+            safe = status if re.fullmatch(r"[A-Z_]{1,80}", status) else "STATE_UNKNOWN"
+            print("BRIDGE_SETUP_ACTIVE_UNUSED_REFUSED " + safe, flush=True)
+            raise ValueError("active setup not unused")
+        print("BRIDGE_SETUP_ACTIVE_UNUSED_PASS", flush=True)
+    elif os.environ.get("BRIDGE_SETUP_PRIOR_CODE_SHA256"):
         payload = json.dumps({**renewal_pins(), "prior": prior_activation(),
                               "next": {"digest": digest, "expires_at": expiry}},
                              separators=(",", ":")).encode()
