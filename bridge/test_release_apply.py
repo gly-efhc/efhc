@@ -47,6 +47,17 @@ class ApprovedApplyTests(unittest.TestCase):
                        recovery.POST_START,recovery.POST_STATUS,recovery.POST_WORK):
             compile(script,"<fixed-recovery>","exec")
 
+    def test_webhook_reconcile_reads_before_conditional_if_free(self):
+        from bridge.release_webhook_reconcile import WEBHOOK_CHECK, SCRIPT
+        compile(WEBHOOK_CHECK,"<fixed-webhook-check>","exec")
+        compile(SCRIPT,"<fixed-webhook-reconcile>","exec")
+        self.assertIn('getWebhookInfo',WEBHOOK_CHECK)
+        self.assertNotIn('setWebhook',WEBHOOK_CHECK)
+        self.assertIn('FOREIGN_PRESERVED',SCRIPT)
+        self.assertIn('"--if-free"',SCRIPT)
+        self.assertNotIn('"--apply"',SCRIPT)
+        self.assertIn('PREVIOUS_ATTEMPT_NO_RETRY',SCRIPT)
+
     def test_status_requires_exact_readback(self):
         good = {**a.REQUEST, "status":"SUCCEEDED",
                 "observed_release_sha":a.SOURCE, "observed_version":"1.0.0",
