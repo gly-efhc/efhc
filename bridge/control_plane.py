@@ -1049,6 +1049,13 @@ def main() -> None:
             os.environ.get("BRIDGE_BOOTSTRAP_HOST_FINGERPRINT", ""),
             os.environ.get("BRIDGE_SIGNER_EXPECTED", "")), flush=True)
         handler = PreflightHandler
+    elif mode == "release-apply-diagnose":
+        import sys
+        from bridge.release_apply_diagnose import diagnose
+        status = diagnose(sys.modules[__name__])
+        print("BRIDGE_RELEASE_APPLY_DIAGNOSE " + encode(status).decode("ascii"),
+              flush=True)
+        handler = PreflightHandler
     elif mode == "release-apply-approved":
         import sys
         from bridge.release_apply import start
