@@ -39,6 +39,12 @@ def reason(text):
         ("Невозможно проверить формат ENV","ENV_INVALID"),
         ("Невозможно прочитать ENV","ENV_UNAVAILABLE"),
         ("Не удалось подтвердить готовность ресурсов хоста","HOST_RESOURCE_UNKNOWN"),
+        ("Unexpected release ZIP name.","SNAPSHOT_PACKAGE_NAME_UNSUPPORTED"),
+        ("Invalid release VERSION.","RUNTIME_VERSION_UNSUPPORTED"),
+        ("Source commit differs","RUNTIME_SOURCE_MISMATCH"),
+        ("Docker is unavailable.","DOCKER_UNAVAILABLE"),
+        ("must use the private Compose PostgreSQL database","PRIVATE_DB_CONFIG_INVALID"),
+        ("Invalid Compose project name.","COMPOSE_PROJECT_INVALID"),
     )
     for marker, code in codes:
         if marker in text:
@@ -113,15 +119,29 @@ def diagnose():
             metadata=json.loads((extracted/"RELEASE_METADATA.json").read_bytes())
             if metadata.get("source_commit")!=SOURCE: raise ValueError("source pin")
             scripts=extracted/"scripts/release"
-            rc,out=call(["/usr/bin/python3","-B","-s",str(scripts/"deployment_preflight.py"),
-                         "--profile",str(env_file)])
-            if rc or out.strip()!="production":
-                report["env_preflight"]=reason(out) if rc else "PROFILE_NOT_PRODUCTION"
-                return report
-            report["env_preflight"]="PASS"
-            rc,out=call(["/usr/bin/python3","-B","-s",str(scripts/"host_preflight.py"),
-                         str(package),str(release),"production","install"],90)
-            report["host_preflight"]="PASS" if rc==0 else reason(out)
+            # Previous exact canonical ENV/host preflight PASS remains valid.
+            # Reproduce only the next two functions, using isolated scratch.
+            scratch=work/"snapshot-guard"; scratch.mkdir(mode=0o700)
+            snapshot_script = ('set -euo pipefail; source "$1/runtime.sh"; '
+                               'source "$1/managed.sh"; package="$2"; checksum="$3"; '
+                               'scratch="$4"; snapshot_release')
+            rc,out=call(["/bin/bash","-c",snapshot_script,"efhc-guard",
+                         str(scripts),str(package),str(package)+".sha256",str(scratch)],30)
+            report["snapshot_preflight"]="PASS" if rc==0 else reason(out)
+            runtime_script = ('set -euo pipefail; source "$1/runtime.sh"; '
+                              'root="$2"; cd "$root"; export EFHC_ENV_FILE="$3"; '
+                              'release_config "$4"')
+            rc,out=call(["/bin/bash","-c",runtime_script,"efhc-guard",str(scripts),
+                         str(extracted),str(env_file),SOURCE],60)
+            report["runtime_preflight"]="PASS" if rc==0 else reason(out)
+            managed=(scripts/"managed.sh").read_text("utf-8")
+            match=re.search(r'\[\[\s+"\$active_version"\s+=~\s+([^\s]+)\s+\]\]',managed)
+            if match:
+                rc,_=call(["/bin/bash","-c",'active_version="$1"; [[ "$active_version" =~ $2 ]]',
+                           "efhc-guard",VERSION,match.group(1)],10)
+                report["active_version_guard"]="PASS" if rc==0 else "ACTIVE_VERSION_UNSUPPORTED"
+            else:
+                report["active_version_guard"]="UNKNOWN"
     except Exception:
         report["diagnostic"]="SIGNED_PREFLIGHT_UNKNOWN"
     return report
@@ -139,13 +159,15 @@ def diagnose(control):
         allowed={"release_home","release_current","managed_env","compose_project",
                  "backup_key","update_lock","update_state","release_count","package_count",
                  "staged_env","host_preflight","env_preflight","ntp_sync","ntp_enabled",
-                 "efhc_container_count","efhc_volume_count","unit_active","diagnostic"}
+                 "efhc_container_count","efhc_volume_count","unit_active","diagnostic",
+                 "snapshot_preflight","runtime_preflight","active_version_guard"}
         if data=={"status":"UNKNOWN"}:
             return data
         if not isinstance(data,dict) or set(data)-allowed:
             raise ValueError("invalid response")
         for key,val in data.items():
-            if key in {"host_preflight","env_preflight","diagnostic"}:
+            if key in {"host_preflight","env_preflight","diagnostic",
+                       "snapshot_preflight","runtime_preflight","active_version_guard"}:
                 if not isinstance(val,str) or not re.fullmatch(r"[A-Z_0-9]{1,64}",val):
                     raise ValueError("invalid category")
             elif type(val) not in (bool,int):
