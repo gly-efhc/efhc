@@ -1055,6 +1055,11 @@ def main() -> None:
         start(sys.modules[__name__], os.environ.get("BRIDGE_RELEASE_UPDATE_EXPECTED", ""),
               apply=mode == "release-update-approved")
         handler = PreflightHandler
+    elif mode == "release-ads-task-diagnose-readonly":
+        import sys
+        from bridge.release_ads_task_diagnose import start
+        start(sys.modules[__name__])
+        handler = PreflightHandler
     elif mode == "release-data-audit-readonly":
         import sys
         from bridge.release_data_audit import start
