@@ -1049,6 +1049,13 @@ def main() -> None:
             os.environ.get("BRIDGE_BOOTSTRAP_HOST_FINGERPRINT", ""),
             os.environ.get("BRIDGE_SIGNER_EXPECTED", "")), flush=True)
         handler = PreflightHandler
+    elif mode == "release-webhook-schema-adapter-approved":
+        import sys
+        from bridge.release_webhook_schema_adapter import apply
+        status = apply(sys.modules[__name__])
+        print("BRIDGE_RELEASE_WEBHOOK_ADAPTER " + encode(status).decode("ascii"),
+              flush=True)
+        handler = PreflightHandler
     elif mode == "release-webhook-evidence":
         import sys
         from bridge.release_webhook_evidence import evidence
