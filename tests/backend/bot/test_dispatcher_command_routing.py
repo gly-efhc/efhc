@@ -6,10 +6,13 @@ from unittest.mock import AsyncMock
 
 import pytest
 from aiogram import Bot
+from aiogram.exceptions import TelegramBadRequest, TelegramNetworkError
+from aiogram.methods import SendAnimation
 from aiogram.types import Chat, FSInputFile, Message, MessageEntity, User
 from app.bot import bot as runtime, keyboards
 from app.bot.handlers import start_handlers
 from app.identity.telegram_profile import TelegramProfileFields
+from app.identity import telegram_referral_invite
 
 pytestmark = pytest.mark.asyncio
 
@@ -88,6 +91,7 @@ async def test_entry_keyboard_without_configured_url(monkeypatch):
 
 @pytest.mark.parametrize("chat_type, chat_id, expected_start", [("private", 10001, "ref_SAMPLE"), ("group", -100, None), ("private", 10002, None)])
 async def test_start_displays_canonical_banner_and_entry_keyboard(monkeypatch, chat_type, chat_id, expected_start):
+    monkeypatch.setattr(start_handlers, "get_settings", lambda: SimpleNamespace(env_normalized="local"))
     monkeypatch.setattr(keyboards, "settings", SimpleNamespace(WEBAPP_URL="https://example.test/efhc"))
     onboard = AsyncMock()
     monkeypatch.setattr(start_handlers, "onboard_user_at_first_creation_in_transaction", onboard)
@@ -104,6 +108,7 @@ async def test_start_displays_canonical_banner_and_entry_keyboard(monkeypatch, c
     kwargs = message.answer_animation.await_args.kwargs
     assert isinstance(kwargs["animation"], FSInputFile)
     assert kwargs["animation"].path == start_handlers.DAILY_REPORT_ANIMATION
+    assert (kwargs["duration"], kwargs["width"], kwargs["height"]) == (6, 1200, 628)
     banner = start_handlers.DAILY_REPORT_ANIMATION.read_bytes()
     assert sha256(banner).hexdigest() == "93be8ef438e912b21a040a8193887e339a1cf8e777fe6dc731b40e357aaa0f69"
     expected_buttons = [["Start Generation"], ["FAQ"]]
@@ -113,3 +118,46 @@ async def test_start_displays_canonical_banner_and_entry_keyboard(monkeypatch, c
     if chat_type == "private" and chat_id == 10001:
         assert kwargs["reply_markup"].inline_keyboard[2][0].callback_data == "efhc:referral_invite"
     message.answer.assert_not_awaited()
+
+async def test_release_welcome_uses_same_hosted_mp4_as_referral(monkeypatch):
+    config = SimpleNamespace(
+        env_normalized="prod", FRONTEND_URL="https://efhc.link",
+        WEBAPP_URL="https://efhc.link/app", APP_URL="https://efhc.link",
+    )
+    monkeypatch.setattr(start_handlers, "get_settings", lambda: config)
+    monkeypatch.setattr(telegram_referral_invite, "get_settings", lambda: config)
+    markup = keyboards.kb_start_entry()
+    message = SimpleNamespace(answer_animation=AsyncMock())
+    await start_handlers._send_start_animation(message, markup)
+    message.answer_animation.assert_awaited_once_with(
+        animation="https://efhc.link/assets/referral-invite/efhc-daily-earth.mp4",
+        duration=6, width=1200, height=628, reply_markup=markup,
+    )
+    invite = start_handlers.inline_invitation("en", "https://t.me/efhc_bot?start=ref_SAMPLE")
+    assert invite.mpeg4_url == message.answer_animation.await_args.kwargs["animation"]
+
+
+async def test_release_welcome_has_only_definite_media_rejection_fallback(monkeypatch):
+    monkeypatch.setattr(start_handlers, "_start_animation_source", lambda: "https://efhc.link/asset.mp4")
+    method = SendAnimation(chat_id=10001, animation="https://efhc.link/asset.mp4")
+    markup = keyboards.kb_start_entry()
+    message = SimpleNamespace(answer_animation=AsyncMock(side_effect=[
+        TelegramBadRequest(method=method, message="Bad Request: failed to get HTTP URL content"),
+        None,
+    ]))
+    await start_handlers._send_start_animation(message, markup)
+    assert message.answer_animation.await_count == 2
+    fallback = message.answer_animation.await_args.kwargs
+    assert isinstance(fallback["animation"], FSInputFile)
+    assert fallback["animation"].path == start_handlers.DAILY_REPORT_ANIMATION
+    assert fallback["reply_markup"] is markup
+
+    uncertain = SimpleNamespace(answer_animation=AsyncMock(side_effect=TelegramNetworkError(method=method, message="timeout")))
+    with pytest.raises(TelegramNetworkError):
+        await start_handlers._send_start_animation(uncertain, markup)
+    uncertain.answer_animation.assert_awaited_once()
+
+    rejected_button = SimpleNamespace(answer_animation=AsyncMock(side_effect=TelegramBadRequest(method=method, message="BUTTON_URL_INVALID")))
+    with pytest.raises(TelegramBadRequest):
+        await start_handlers._send_start_animation(rejected_button, markup)
+    rejected_button.answer_animation.assert_awaited_once()
