@@ -9,7 +9,15 @@ test("ADMIN portaled feedback has padding and canonical corners", () => {
   const palette = read("styles/admin-active-palette.css");
   const primitives = read("styles/admin-primitives.css");
   const alertRules = palette.match(/[^{}]*\.efhc-admin-task-modal-error[^{}]*\{[^{}]*\}/g) || [];
-  assert.ok(alertRules.some(rule => rule.includes("padding-inline:.65rem")));
+  const geometryRules = primitives.match(/[^{}]*\.efhc-admin-task-modal-error[^{}]*\{[^{}]*\}/g) || [];
+  assert.ok(geometryRules.some(rule => rule.includes("padding-inline:.65rem")));
+  assert.ok(geometryRules.some(rule => rule.includes("padding-block:.45rem")));
+  assert.ok(geometryRules.some(rule => rule.includes("data-admin-primitive=\"modal\"")));
+  assert.doesNotMatch(palette, /\[role="(?:status|alert)"\]/);
+  assert.doesNotMatch(primitives, /\[role="(?:status|alert)"\]/);
+  for (const path of ["AdminStorageStatusCard", "AdminRetentionPreviewPanel", "AdminDailyReportControl"]) {
+    assert.match(read(`components/admin/${path}.tsx`), /role="alert" data-admin-feedback="error"/);
+  }
   assert.ok(alertRules.some(rule => rule.includes("border:1px solid var(--efhc-admin-canon-border)")));
   assert.match(primitives, /\.efhc-admin-task-modal-error[^{}]*\{[^{}]*border-radius:var\(--efhc-admin-ui-control-radius,12px\)!important/);
 });

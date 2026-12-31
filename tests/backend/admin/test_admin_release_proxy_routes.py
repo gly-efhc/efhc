@@ -1,35 +1,28 @@
 """A production proxy may normalize the final slash; no redirects."""
 import pytest
+from app.deps import get_db, require_admin, require_admin_write
 from app.routes import admin_panels_routes, admin_tasks_routes
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.routing import APIRoute
-from starlette.routing import Match
+from fastapi.testclient import TestClient
 
 
 @pytest.mark.parametrize(
     ("router", "path", "method"),
     [
-        (admin_tasks_routes.router, "/api/admin/tasks", "GET"),
-        (admin_tasks_routes.router, "/api/admin/tasks", "POST"),
-        (admin_panels_routes.router, "/api/admin/panels", "GET"),
+        (admin_tasks_routes.router, "/admin/tasks", "GET"),
+        (admin_tasks_routes.router, "/admin/tasks", "POST"),
+        (admin_panels_routes.router, "/admin/panels", "GET"),
     ],
 )
 def test_proxy_normalized_route_has_same_handler(router, path, method):
-    app = FastAPI()
-    app.include_router(router, prefix="/api")
-
     def matched(route_path):
-        scope = {
-            "type": "http",
-            "method": method,
-            "path": route_path,
-            "root_path": "",
-        }
         return next(
             route
-            for route in app.routes
+            for route in router.routes
             if isinstance(route, APIRoute)
-            and route.matches(scope)[0] is Match.FULL
+            and route.path == route_path
+            and method in route.methods
         )
 
     canonical = matched(path + "/")
@@ -43,5 +36,31 @@ def test_proxy_normalized_route_has_same_handler(router, path, method):
         dep.call for dep in normalized.dependant.dependencies
     ] == [dep.call for dep in canonical.dependant.dependencies]
     assert canonical.dependant.dependencies
-    assert path + "/" in app.openapi()["paths"]
-    assert path not in app.openapi()["paths"]
+
+    app = FastAPI()
+    app.include_router(router, prefix="/api")
+
+    def deny():
+        raise HTTPException(status_code=403, detail="AUTH_PROBE")
+
+    async def no_db():
+        yield None
+
+    app.dependency_overrides[require_admin] = deny
+    app.dependency_overrides[require_admin_write] = deny
+    app.dependency_overrides[get_db] = no_db
+    body = {
+        "code": "not_created",
+        "title": "Not created",
+        "bonus_efhc": "0.01000000",
+    }
+    with TestClient(app, follow_redirects=False) as client:
+        for spelling in (path, path + "/"):
+            response = client.request(
+                method, "/api" + spelling, json=body
+            )
+            assert response.status_code == 403
+            assert response.json() == {"detail": "AUTH_PROBE"}
+            assert "location" not in response.headers
+    assert "/api" + path + "/" in app.openapi()["paths"]
+    assert "/api" + path not in app.openapi()["paths"]
