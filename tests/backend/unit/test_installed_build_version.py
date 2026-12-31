@@ -8,7 +8,7 @@ def test_installed_build_uses_runtime_version_and_identifies_test(monkeypatch):
         system_routes, "get_settings",
         lambda: SimpleNamespace(APP_VERSION="1.0.2", env_normalized="prod"),
     )
-    monkeypatch.setenv("EFHC_PACKAGE_KIND", "sfx")
+    monkeypatch.setattr(system_routes, "_packaged_version", lambda: "1.0.2")
     monkeypatch.delenv("EFHC_DEMO_ENABLED", raising=False)
     monkeypatch.setenv("BUILD_SHA", "a" * 40)
     assert system_routes.installed_build_metadata() == {
@@ -20,7 +20,7 @@ def test_installed_build_uses_runtime_version_and_identifies_test(monkeypatch):
         "mode": "test", "version": None, "revision": "b" * 40,
     }
     monkeypatch.delenv("EFHC_DEMO_ENABLED")
-    monkeypatch.delenv("EFHC_PACKAGE_KIND")
+    monkeypatch.setattr(system_routes, "_packaged_version", lambda: "")
     assert system_routes.installed_build_metadata()["mode"] == "unknown"
 
 
@@ -29,7 +29,7 @@ def test_unqualified_package_version_is_never_displayed(monkeypatch):
         system_routes, "get_settings",
         lambda: SimpleNamespace(APP_VERSION="0.0.0", env_normalized="prod"),
     )
-    monkeypatch.setenv("EFHC_PACKAGE_KIND", "sfx")
+    monkeypatch.setattr(system_routes, "_packaged_version", lambda: "0.0.0")
     monkeypatch.delenv("EFHC_DEMO_ENABLED", raising=False)
     monkeypatch.setenv("BUILD_SHA", "not-a-revision")
     assert system_routes.installed_build_metadata() == {

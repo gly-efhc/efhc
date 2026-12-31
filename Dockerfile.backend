@@ -10,6 +10,7 @@ RUN python -m pip install --no-cache-dir -r requirements.lock \
     && install -d -o efhc -g efhc /app/backend/.local_artifacts/logs
 
 COPY --chown=efhc:efhc backend/ ./
+COPY --chown=efhc:efhc VERSION ./EFHC_PACKAGE_VERSION
 USER efhc
 EXPOSE 8000
 ENTRYPOINT ["sh", "-c", "python -m app.release.deployment_config && exec \"$@\"", "efhc-backend"]

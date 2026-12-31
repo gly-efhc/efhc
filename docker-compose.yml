@@ -25,9 +25,6 @@ x-runtime-environment: &runtime-environment
   <<: *pg-client
   RUN_EMBEDDED_TON_AGENT: "false"
   ALLOW_INSECURE_USER_HEADERS: "false"
-  APP_VERSION: ${APP_VERSION:?Set the release version}
-  EFHC_PACKAGE_KIND: "sfx"
-  BUILD_SHA: ${EFHC_SOURCE_COMMIT:?Set the exact source commit}
 
 x-runtime: &runtime
   <<: *backend-image
