@@ -8,6 +8,7 @@ from typing import Any
 from app.crud.admin import admin_economy_report_crud as crud
 from app.schemas.admin.admin_economy_report_schemas import (
     AdminEconomyReportOut,
+    EconomyBankStatement,
     EconomyBonuses,
     EconomyCurrency,
     EconomyGeneration,
@@ -89,7 +90,22 @@ async def read_economy(
                 if currency == "GRAM" else None
             ),
         ))
+    # Opening is reconstructed from current bank balance and retained
+    # single-sided bank entries, not a fabricated historical snapshot.
+    closing = row["closing_efhc"]
+    credit = Decimal(str(row["bank_credit_efhc"]))
+    debit = Decimal(str(row["bank_debit_efhc"]))
+    opening = (None if closing is None
+               else Decimal(str(closing)) - credit + debit)
     return AdminEconomyReportOut(
+        bank_statement=EconomyBankStatement(
+            opening_efhc=(None if opening is None
+                          else _decimal_string(opening, 8)),
+            credit_efhc=_decimal_string(credit, 8),
+            debit_efhc=_decimal_string(debit, 8),
+            closing_efhc=(None if closing is None
+                          else _decimal_string(closing, 8)),
+        ),
         period=period,
         as_of=row["as_of"].astimezone(UTC).isoformat(),
         period_start=(None if period == "all"
@@ -117,5 +133,17 @@ async def read_economy(
             users_main_efhc=_snapshot_d8(row["users_main_efhc_d8"]),
             users_bonus_efhc=_snapshot_d8(row["users_bonus_efhc_d8"]),
             circulation_efhc=_snapshot_d8(row["circulation_efhc_d8"]),
+            actual_mass_efhc=_snapshot_d8(row["actual_mass_efhc_d8"]),
+            panel_spent_efhc=_snapshot_d8(row["panel_spent_efhc_d8"]),
+            converted_kwh=_snapshot_d8(row["converted_kwh_d8"]),
+            new_obligations_efhcm=_snapshot_d8(
+                row["new_obligations_efhcm_d8"]
+            ),
+            fixed_obligations_efhcm=_snapshot_d8(
+                row["fixed_obligations_efhcm_d8"]
+            ),
+            integrity_delta_efhc=_snapshot_d8(
+                row["integrity_delta_efhc_d8"]
+            ),
         ),
     )

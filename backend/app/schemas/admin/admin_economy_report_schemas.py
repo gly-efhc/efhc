@@ -43,6 +43,19 @@ class EconomySnapshot(BaseModel):
     users_main_efhc: str | None
     users_bonus_efhc: str | None
     circulation_efhc: str | None
+    actual_mass_efhc: str | None = None
+    panel_spent_efhc: str | None = None
+    converted_kwh: str | None = None
+    new_obligations_efhcm: str | None = None
+    fixed_obligations_efhcm: str | None = None
+    integrity_delta_efhc: str | None = None
+
+
+class EconomyBankStatement(BaseModel):
+    opening_efhc: str | None
+    credit_efhc: str
+    debit_efhc: str
+    closing_efhc: str | None
 
 
 class AdminEconomyReportOut(BaseModel):
@@ -58,3 +71,4 @@ class AdminEconomyReportOut(BaseModel):
     generation: EconomyGeneration
     bonuses: EconomyBonuses
     snapshot: EconomySnapshot
+    bank_statement: EconomyBankStatement | None = None

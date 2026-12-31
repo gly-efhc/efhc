@@ -1,260 +1,82 @@
-import React, {
-  useCallback,
-  useEffect,
-  useMemo,
-  useState,
-} from "react";
+import React, { useContext, useEffect, useState } from "react";
 
+import { useAuthOwnerGlobalId } from "../../auth/AuthSessionProvider";
 import { adminSafeLoadError } from "../../lib/adminError";
-import { useAdminLinkedTransport } from
-  "../../queries/useAdminLinkedTransport";
 import {
-  AdminFreshnessBadge,
-  AdminKpiCard,
-  AdminPanelChrome,
-  AdminStatusBadge,
-} from "./AdminDashboardUiKit";
+  formatRuntimeCount,
+  formatRuntimeLatency,
+  formatRuntimeUptime,
+  normalizeAdminRuntimeEvidence,
+  type AdminRuntimeEvidence,
+} from "../../lib/adminRuntimeEvidence";
+import { getAdminDisplayProof } from "../../lib/adminViewState";
+import { useAdminLinkedTransport } from "../../queries/useAdminLinkedTransport";
+import { LayoutContext } from "../Layout";
+import { AdminDiagnosticsTechnicalBoundaryPanel } from "./AdminDiagnosticsTechnicalBoundaryPanel";
 
-type RuntimeAlert = {
-  id?: string;
-  severity?: string;
-  value?: number | string;
-};
-
-type RuntimeHealth = {
-  ok: boolean;
-  generated_at: string;
-  posture: Record<string, string>;
-  deployment: Record<string, string>;
-  request_metrics: {
-    total_requests?: number;
-    sample_count?: number;
-    recent_4xx?: number;
-    recent_5xx?: number;
-    latency_ms?: Record<string, number>;
-    privacy?: Record<string, boolean>;
-  };
-  alerts: RuntimeAlert[];
-};
-
-const EMPTY_HEALTH: RuntimeHealth = {
-  ok: false,
-  generated_at: "",
-  posture: {},
-  deployment: {},
-  request_metrics: {},
-  alerts: [],
-};
-
-function normalizeRuntimeHealth(value: unknown): RuntimeHealth {
-  if (!value || typeof value !== "object") return EMPTY_HEALTH;
-  const raw = value as Partial<RuntimeHealth>;
-  const requestMetrics = (
-    raw.request_metrics
-    && typeof raw.request_metrics === "object"
-  ) ? raw.request_metrics : {};
-  return {
-    ok: Boolean(raw.ok),
-    generated_at: String(raw.generated_at || ""),
-    posture: (
-      raw.posture
-      && typeof raw.posture === "object"
-    ) ? raw.posture : {},
-    deployment: (
-      raw.deployment
-      && typeof raw.deployment === "object"
-    ) ? raw.deployment : {},
-    request_metrics: requestMetrics,
-    alerts: Array.isArray(raw.alerts) ? raw.alerts : [],
-  };
-}
-
-function toneFor(value: string) {
-  if (value === "verified") return "success" as const;
-  if (value === "attention") return "warning" as const;
-  return "neutral" as const;
+function Row({ label, value }: { label: string; value: string }) {
+  return <div className="flex items-baseline justify-between gap-3 min-w-0">
+    <span className="efhc-text-muted min-w-0">{label}</span>
+    <strong className="text-right min-w-0 tabular-nums">{value}</strong>
+  </div>;
 }
 
 export function AdminRuntimePosturePanel({ active = true }: { active?: boolean } = {}) {
+  const ctx = useContext(LayoutContext);
+  const owner = useAuthOwnerGlobalId();
+  const proof = getAdminDisplayProof(owner);
   const request = useAdminLinkedTransport();
-  const [health, setHealth] = useState(EMPTY_HEALTH);
-  const [loading, setLoading] = useState(true);
-  const [safeLoadMessage, setError] = useState("");
-  const [expanded, setExpanded] = useState(false);
-  const [copied, setCopied] = useState("");
-
-  const load = useCallback(() => {
-    setLoading(true);
-    setError("");
-    void request<RuntimeHealth>(
-      "/admin/observability/health",
-      "GET",
-    )
-      .then((payload) => {
-        setHealth(normalizeRuntimeHealth(payload));
-      })
-      .catch((caught: unknown) => {
-        setHealth(EMPTY_HEALTH);
-        setError(adminSafeLoadError(caught));
-      })
-      .finally(() => setLoading(false));
-  }, [request]);
+  const [snapshot, setSnapshot] = useState<{
+    proof: object; data: AdminRuntimeEvidence;
+  } | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (active) load();
-  }, [active, load]);
-
-  const posture = useMemo(
-    () => Object.entries(health.posture),
-    [health.posture],
-  );
-  const latency = health.request_metrics.latency_ms || {};
-  const critical = health.alerts.filter(
-    (item) => item.severity === "critical",
-  ).length;
-
-  const copyFinding = async (finding: string) => {
-    try {
-      await navigator.clipboard.writeText(finding);
-      setCopied(finding);
-    } catch {
-      setCopied("");
+    if (!active || ctx.isAdmin !== true || !owner || !proof) {
+      setSnapshot(null); setError(null); setLoading(false); return;
     }
-  };
+    let current = true;
+    const authorized = () => current && getAdminDisplayProof(owner) === proof;
+    setSnapshot(null); setError(null); setLoading(true);
+    void request<unknown>("/admin/observability/health", "GET", {}, "live")
+      .then(result => {
+        if (authorized()) setSnapshot({proof, data: normalizeAdminRuntimeEvidence(result)});
+      })
+      .catch(reason => { if (authorized()) setError(adminSafeLoadError(reason)); })
+      .finally(() => { if (authorized()) setLoading(false); });
+    return () => { current = false; };
+  }, [active, ctx.isAdmin, owner, proof, request]);
+
+  if (!active || ctx.isAdmin !== true || !owner || !proof) return null;
+  const data = snapshot?.proof === proof ? snapshot.data : null;
 
   return (
-    <section
-      className="efhc-admin-runtime-posture"
+    <section className="grid gap-4 min-w-0"
       data-admin-runtime-posture="cycle-1568"
-      data-admin-runtime-critical={critical}
-    >
-      <div className="efhc-admin-runtime-posture_head">
-        <div>
-          <span>Безопасность и состояние приложения</span>
-          <strong>
-            {health.ok ? "Контур стабилен" : "Требуется внимание"}
-          </strong>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <AdminFreshnessBadge
-            freshness={
-              safeLoadMessage ? "stale" : loading ? "unknown" : "fresh"
-            }
-            label={
-              loading ? "проверка" : safeLoadMessage ? "нет данных" : "актуально"
-            }
-          />
-          <button
-            type="button"
-            className="efhc-admin-posture-toggle"
-            onClick={() => setExpanded((value) => !value)}
-          >
-            {expanded ? "Скрыть технические данные" : "Открыть технические данные"}
-          </button>
-        </div>
+      data-admin-runtime-critical={data?.alerts?.filter(item => item.severity === "critical").length}>
+      {loading ? <small role="status" className="efhc-text-muted">Проверка…</small> : null}
+      {error ? <p role="alert" data-admin-feedback="error">{error}</p> : null}
+      <div className="grid gap-2 min-w-0">
+        <strong>Работа сервера</strong>
+        <Row label="Время работы процесса" value={formatRuntimeUptime(data?.uptimeSec ?? null)} />
+        <Row label="Запросов с запуска" value={formatRuntimeCount(data?.totalRequests ?? null)} />
       </div>
-
-      <div className="efhc-admin-runtime-posture_grid">
-        {posture.map(([key, value]) => (
-          <AdminStatusBadge
-            key={key}
-            label={`${key.replaceAll("_", " ")}: ${value}`}
-            tone={toneFor(value)}
-          />
-        ))}
+      <div className="grid gap-2 min-w-0 border-t border-[color:var(--tg-hint)]/20 pt-3">
+        <strong>Запросы и время ответа</strong>
+        <Row label="Запросов в последней выборке" value={formatRuntimeCount(data?.sampleCount ?? null)} />
+        <Row label="Ответы 4xx (клиент)" value={formatRuntimeCount(data?.recent4xx ?? null)} />
+        <Row label="Ответы 5xx (сервер)" value={formatRuntimeCount(data?.recent5xx ?? null)} />
+        <Row label="Время ответа · медиана" value={formatRuntimeLatency(data?.latencyP50 ?? null)} />
+        <Row label="Время 95% запросов" value={formatRuntimeLatency(data?.latencyP95 ?? null)} />
+        <Row label="Время 99% запросов" value={formatRuntimeLatency(data?.latencyP99 ?? null)} />
+        <Row label="Макс. время ответа" value={formatRuntimeLatency(data?.latencyMax ?? null)} />
+        <small className="efhc-text-muted">Показатели ответов — по последней выборке процесса, не за сутки.</small>
       </div>
-
-      <div className="efhc-admin-runtime-posture_kpis">
-        <AdminKpiCard
-          label="Запросы"
-          value={String(
-            health.request_metrics.total_requests || 0,
-          )}
-          meta={`${health.request_metrics.sample_count || 0} примеров`}
-          hint="Без body, query string и пользовательских ID."
-          tone="neutral"
-        />
-        <AdminKpiCard
-          label="Задержка p95"
-          value={`${latency.p95 || 0} ms`}
-          meta={`p99 ${latency.p99 || 0} ms`}
-          hint="Ограниченное текущее окно работы процесса."
-          tone={
-            Number(latency.p95 || 0) >= 1500
-              ? "warning"
-              : "success"
-          }
-        />
-        <AdminKpiCard
-          label="5xx"
-          value={String(health.request_metrics.recent_5xx || 0)}
-          meta={`${health.request_metrics.recent_4xx || 0} недавних 4xx`}
-          hint="Только агрегированные классы ответов."
-          tone={critical ? "warning" : "success"}
-        />
-        <AdminKpiCard
-          label="Неизменяемый образ"
-          value={health.deployment.immutability || "частично"}
-          meta={health.deployment.environment || "неизвестно"}
-          hint={health.deployment.image_digest || "отпечаток недоступен"}
-          tone={
-            health.deployment.immutability === "verified"
-              ? "success"
-              : "warning"
-          }
-        />
-      </div>
-
-      {expanded ? (
-        <AdminPanelChrome
-          title="Технические подробности"
-          subtitle={
-            "Идентификаторы предупреждений можно копировать; секреты и исходное содержимое ответа "
-            + "в ответ не включаются."
-          }
-          status={health.alerts.length ? "error" : "success"}
-          source="GET /admin/observability/health"
-        >
-          <div className="efhc-admin-posture-evidence">
-            {health.alerts.length ? (
-              health.alerts.map((item, index) => {
-                const finding = item.id || `RUNTIME-${index + 1}`;
-                return (
-                  <button
-                    key={finding}
-                    type="button"
-                    onClick={() => void copyFinding(finding)}
-                  >
-                    <span>{finding}</span>
-                    <b>{copied === finding ? "Скопировано" : "Копировать"}</b>
-                  </button>
-                );
-              })
-            ) : (
-              <p>Активных системных предупреждений нет.</p>
-            )}
-            <dl>
-              <div>
-                <dt>SHA сборки</dt>
-                <dd>{health.deployment.build_sha || "недоступно"}</dd>
-              </div>
-              <div>
-                <dt>Отпечаток образа</dt>
-                <dd>{health.deployment.image_digest || "недоступно"}</dd>
-              </div>
-              <div>
-                <dt>Сформировано</dt>
-                <dd>{health.generated_at || "—"}</dd>
-              </div>
-            </dl>
-          </div>
-        </AdminPanelChrome>
-      ) : null}
-      {safeLoadMessage ? (
-        <p className="efhc-safe-error-inline">
-          {safeLoadMessage}
-        </p>
-      ) : null}
+      <AdminDiagnosticsTechnicalBoundaryPanel data={data} />
+      {data?.generatedAt ? <small className="efhc-text-muted">
+        Срез: {new Date(data.generatedAt).toLocaleString("ru-RU", {timeZone:"UTC"})} UTC
+      </small> : null}
     </section>
   );
 }

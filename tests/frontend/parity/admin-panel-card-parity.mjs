@@ -102,7 +102,10 @@ export async function verifyAdminPanelCardParity({browser, base, settingsKey, ow
             withdrawals:{paid_efhc:"0.00000000",pending_held_efhc:amount},
             generation:{credited_efhc:amount,generated_kwh_total:null,pending_kwh:"0.00000000"},
             bonuses:{awarded_efhcb:amount,outstanding_efhcb:null},snapshot:{as_of:"2026-12-30T00:20:00Z",
-              bank_reserve_efhc:"-0.00000001",users_main_efhc:amount,users_bonus_efhc:null,circulation_efhc:amount}}});
+              bank_reserve_efhc:"-0.00000001",users_main_efhc:amount,users_bonus_efhc:null,circulation_efhc:amount,
+              actual_mass_efhc:amount,panel_spent_efhc:amount,converted_kwh:"0.00000000",
+              new_obligations_efhcm:"-1.00000001",fixed_obligations_efhcm:"2.00000000",integrity_delta_efhc:"0.00000000"},
+            bank_statement:{opening_efhc:"10.00000000",credit_efhc:"4.00000000",debit_efhc:"3.00000000",closing_efhc:"11.00000000"}}});
         }
         if(economyCalls && role==="admin" && /\/api\/admin\/reports\/retention-preview$/.test(api)){
           economyCalls.retention++;
@@ -312,32 +315,42 @@ export async function verifyAdminPanelCardParity({browser, base, settingsKey, ow
     await flow.waitFor({state:"visible",timeout:25000});
     await current.waitFor({state:"visible"});
     const monthly=screen.locator('[data-admin-economy-monthly="true"]');
-    await monthly.locator("table").waitFor({state:"visible"});
+    await monthly.locator("table").first().waitFor({state:"visible"});
     assert.equal(calls.months,1);
-    assert.match(await monthly.innerText(),/900719925474099299\.12345678/);
+    assert.match(await monthly.innerText(),/900719925474099299 EFHCm/);
+    assert.equal(await monthly.locator("details").getAttribute("open"),null);
+    await monthly.getByText("Полный месячный срез",{exact:true}).click();
     assert.match(await monthly.innerText(),/Часть исторических подтверждений/);
+    await monthly.getByText("Полный месячный срез",{exact:true}).click();
     assert.ok(await monthly.locator('[aria-label="Нет подтверждённых данных"]').count()>0);
     await monthly.getByLabel("Закрытый месяц").selectOption("2026-10-01");
     assert.equal(calls.months,1,"month selection reads cached page");
     assert.deepEqual(calls.periods,["all"],"single first economy GET");
     assert.equal(calls.overview,0,"no redundant overview");
     const currentText=await current.textContent();
-    assert.match(currentText,/-0\.00000001 EFHC/);
-    assert.match(currentText,/0\.00000000 kWh/);
+    assert.match(currentText,/−<0\.01 EFHC/);
+    assert.match(currentText,/0 kWh/);
+    assert.match(currentText,/Новые обязательства/);
+    assert.match(currentText,/Зафиксированные обязательства/);
+    const statement=screen.locator('[data-admin-economy-statement="true"]');
+    assert.match(await statement.innerText(),/Кредит\s*4 EFHC/);
+    assert.match(await statement.innerText(),/Дебет\s*3 EFHC/);
     assert.ok(await current.locator('[aria-label="Нет подтверждённых данных"]').count()>0);
     const text=await flow.innerText();
-    assert.match(text,/900719925474099299\.12345678/);
-    assert.match(text,/0\.000000001 GRAM/);
-    assert.match(text,/1\.234567 USDT/);
-    assert.match(text,/1\.00000001 GRAM/);
-    assert.match(text,/0\.00000000 EFHC/);
+    assert.match(text,/900719925474099299 EFHC/);
+    assert.match(text,/<0\.01 GRAM/);
+    assert.match(text,/1 USDT/);
+    assert.match(text,/1 GRAM/);
+    assert.match(text,/0 EFHC/);
+    assert.ok(await flow.locator('[title="900719925474099299.12345678 EFHC"]').count()>0);
+    assert.ok(await flow.locator('[title="0.000000001 GRAM"]').count()>0);
     for (const width of [320,390,1280]) {
       await page.setViewportSize({width,height:844});
       await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
       const fit=await screen.evaluate(node=>{
         const base=node.getBoundingClientRect(), rect=el=>el.getBoundingClientRect();
-        const elements=[...node.querySelectorAll("table,th,td")];
-        const cells=[...node.querySelectorAll("th,td")];
+        const elements=[...node.querySelectorAll("table,th,td")].filter(el=>el.getClientRects().length);
+        const cells=[...node.querySelectorAll("th,td")].filter(el=>el.getClientRects().length);
         return {screen:base.left>=-1&&base.right<=innerWidth+1&&node.scrollWidth<=node.clientWidth+1,
           all:elements.every(el=>rect(el).left>=base.left-1&&rect(el).right<=base.right+1&&el.scrollWidth<=el.clientWidth+1),
           text:cells.every(el=>{const range=document.createRange();range.selectNodeContents(el);
@@ -345,7 +358,7 @@ export async function verifyAdminPanelCardParity({browser, base, settingsKey, ow
           tables:node.querySelectorAll("table").length};
       });
       assert.ok(fit.screen&&fit.all&&fit.text,JSON.stringify({width,fit}));
-      assert.equal(fit.tables,6);
+      assert.equal(fit.tables,8);
     }
     await screen.getByRole("button",{name:"24 ч",exact:true}).click();
     await flow.waitFor({state:"visible"});
@@ -355,7 +368,7 @@ export async function verifyAdminPanelCardParity({browser, base, settingsKey, ow
     await page.locator('[data-admin-page-refresh="true"]').click();
     await flow.waitFor({state:"visible"});
     assert.deepEqual(calls.periods,["all","24h","24h"]);
-    await monthly.locator("table").waitFor({state:"visible"});
+    await monthly.locator("table").first().waitFor({state:"visible"});
     assert.equal(calls.months,2);
     assert.equal(calls.overview,0);
     assert.deepEqual(calls.writes,[]);

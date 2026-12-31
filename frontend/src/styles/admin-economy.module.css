@@ -23,3 +23,11 @@
 @media(max-width:380px){.table :is(th,td){padding:.28rem .25rem}.currency{width:17%}}
 .monthSelect {width:100%;min-width:0;padding:.55rem .65rem;color:var(--tg-text);background:var(--tg-bg,#08070e);border:1px solid color-mix(in srgb,var(--efhc-admin-canon-accent) 24%,transparent);border-radius:var(--efhc-admin-canon-radius,12px);font:inherit}
 .monthNav {display:flex;gap:.4rem;flex-wrap:wrap}
+
+.overview {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem;min-width:0}
+.overview>div {display:grid;gap:.3rem;min-width:0;border:1px solid color-mix(in srgb,var(--efhc-admin-canon-accent) 24%,transparent);border-radius:var(--efhc-admin-canon-radius,12px);padding:.6rem}
+.overview>div>span:first-child {color:var(--tg-hint);font-size:.8rem}
+.overview .amount {font-size:1.05rem;text-align:start}
+.monthlyDetails {border:1px solid color-mix(in srgb,var(--efhc-admin-canon-accent) 24%,transparent);border-radius:var(--efhc-admin-canon-radius,12px);padding:.55rem .65rem;min-width:0}
+.monthlyDetails summary {cursor:pointer;color:var(--tg-text);font-size:.8125rem}
+.monthlyDetails[open] summary {margin-bottom:.45rem}

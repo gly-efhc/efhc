@@ -125,3 +125,52 @@ test("monthly archive preserves exact decimal strings and rejects duplicate mont
   assert.throws(()=>parseAdminEconomyMonthlyResponse({months:[{...month,gram_paid:d8}],next_before:null}));
   assert.match(read("pages/admin/economy.tsx"),/data-admin-economy-monthly/);
 });
+
+test("economy shows the bank picture first, retains exact transport and keeps monthly details compact", () => {
+  const page = read("pages/admin/economy.tsx");
+  assert.match(page, /formatEconomyAmount/);
+  assert.match(page, /data-admin-economy-statement/);
+  assert.ok(page.indexOf("data-admin-economy-current") < page.indexOf("data-admin-economy-flow"));
+  assert.match(page, /<details[^>]*className=\{styles\.monthlyDetails\}/);
+  assert.match(page, /snapshot\.new_obligations_efhcm/);
+  assert.match(page, /snapshot\.fixed_obligations_efhcm/);
+  assert.match(page, /snapshot\.panel_spent_efhc/);
+  const {formatEconomyAmount}=sourceRuntime().load("lib/adminEconomyAmount");
+  assert.equal(formatEconomyAmount(d8), "900719925474099299");
+  assert.equal(formatEconomyAmount("0.10000000"), "0.10");
+  assert.equal(formatEconomyAmount("-0.00000001"), "−<0.01");
+  assert.equal(formatEconomyAmount("0.00000000"), "0");
+  assert.equal(formatEconomyAmount("1.00000000"), "1");
+  assert.equal(formatEconomyAmount("8.12345678"), "8");
+  const {parseAdminEconomyResponse}=sourceRuntime().load("lib/api/generated/adminSeamValidators");
+  const value=sample();
+  value.snapshot.new_obligations_efhcm="-1.00000001";
+  value.bank_statement={opening_efhc:"10.00000000",credit_efhc:"4.00000000",
+    debit_efhc:"3.00000000",closing_efhc:"11.00000000"};
+  const result=parseAdminEconomyResponse(value);
+  assert.deepEqual(result.bank_statement,value.bank_statement);
+  assert.equal(result.snapshot.new_obligations_efhcm,"-1.00000001");
+  value.bank_statement.credit_efhc="-4.00000000";
+  assert.throws(()=>parseAdminEconomyResponse(value));
+});
+
+test("system health retains actual checks without the retired Workbench instructions", () => {
+  const health=read("components/admin/AdminSystemHealthDashboardRuntime.tsx");
+  assert.doesNotMatch(health,/Что делать при проблеме|Admin API Workbench/);
+  assert.match(health,/Карта состояния/);
+  assert.match(health,/Последняя проверка/);
+});
+
+test("system removes the duplicate Reports tool, not real diagnostics", () => {
+  const system=read("features/admin/AdminSystemDiagnosticsPage.tsx");
+  assert.doesNotMatch(system,/AdminActionGrid|title="Инструменты"/);
+  assert.match(system,/AdminDailyReportControl/);
+  assert.match(system,/AdminStorageStatusCard/);
+});
+
+test("health refresh action aligns right and the check timestamp is centered", () => {
+  const health=read("components/admin/AdminSystemHealthDashboardRuntime.tsx");
+  assert.match(health,/centerActions/);
+  assert.match(health,/text-center[^"\n]*">Последняя проверка/);
+  assert.match(read("components/admin/AdminSectionCard.tsx"),/props.centerActions/);
+});

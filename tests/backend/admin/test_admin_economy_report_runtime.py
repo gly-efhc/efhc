@@ -184,6 +184,13 @@ async def test_economic_report_exact_proof_period_and_read_only(db_session):
     await withdrawal("econ-held", "PENDING", "12.00000002", True)
     await withdrawal("econ-no-hold", "PENDING", "99")
 
+    await ledger("econ-bank-credit", "economy-fixture", "4.12345678",
+                 mirror=True)
+    await ledger("econ-bank-debit", "economy-fixture", "3.00000001",
+                 direction="debit", mirror=True)
+    await ledger("econ-bank-old", "economy-fixture", "2", mirror=True,
+                 hours=48)
+
     await db.execute(text("""
         INSERT INTO efhc_core.bank_metrics_snapshot
           (id, reserve_efhc_d8, circulation_efhc_d8, users_main_efhc_d8,
@@ -199,6 +206,18 @@ async def test_economic_report_exact_proof_period_and_read_only(db_session):
           pending_kwh_d8=excluded.pending_kwh_d8, updated_at=excluded.updated_at
     """))
 
+    bank_expected = (await db.execute(text("""
+        SELECT
+          (SELECT balance FROM efhc_core.bank_balance
+            WHERE key='EFHC_MAIN') AS closing,
+          coalesce(sum(amount) FILTER (WHERE direction='credit'),0)
+            AS credit,
+          coalesce(sum(amount) FILTER (WHERE direction='debit'),0)
+            AS debit
+        FROM efhc_core.efhc_transfers_log
+        WHERE system_entity='BANK_EFHC' AND global_id IS NULL
+          AND created_at >= now() - interval '24 hours'
+    """))).mappings().one()
     app = FastAPI()
     app.include_router(admin_reports_routes.router)
     async def override_db():
@@ -235,6 +254,21 @@ async def test_economic_report_exact_proof_period_and_read_only(db_session):
         assert body["bonuses"]["awarded_efhcb"] == "0.10000000"
         assert body["bonuses"]["outstanding_efhcb"] == "0.10000000"
         assert body["snapshot"]["bank_reserve_efhc"] == "-1.00000001"
+        assert "new_obligations_efhcm" in body["snapshot"]
+        assert "fixed_obligations_efhcm" in body["snapshot"]
+        assert "panel_spent_efhc" in body["snapshot"]
+        statement = body["bank_statement"]
+        assert Decimal(statement["credit_efhc"]) == bank_expected["credit"]
+        assert Decimal(statement["debit_efhc"]) == bank_expected["debit"]
+        if bank_expected["closing"] is not None:
+            assert Decimal(statement["closing_efhc"]) == bank_expected["closing"]
+            assert (Decimal(statement["opening_efhc"])
+                    + Decimal(statement["credit_efhc"])
+                    - Decimal(statement["debit_efhc"])
+                    == Decimal(statement["closing_efhc"]))
+        else:
+            assert statement["opening_efhc"] is None
+            assert statement["closing_efhc"] is None
         assert body["generation"]["generated_kwh_total"] == "3.00000001"
         assert body["generation"]["pending_kwh"] == "4.00000001"
         lifetime = await client.get("/admin/reports/economy?period=all")
