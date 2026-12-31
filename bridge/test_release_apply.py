@@ -32,6 +32,21 @@ class ApprovedApplyTests(unittest.TestCase):
                         REPAIR.index('os.replace(trial,env_file)'))
         self.assertIn('owner_values_unchanged', REPAIR)
 
+    def test_recovery_preserves_original_attempt_and_artifact(self):
+        from bridge import release_apply_recovery as recovery
+        self.assertNotEqual(recovery.OPERATION, a.OPERATION)
+        self.assertEqual(recovery.ORIGINAL_OPERATION, a.OPERATION)
+        self.assertEqual(recovery.REQUEST["artifact_sha256"], a.SFX_SHA)
+        self.assertEqual(recovery.REQUEST["release_sha"], a.SOURCE)
+        self.assertIn('"operation_id": ORIGINAL_OPERATION', recovery.INIT_RECOVERY)
+        self.assertIn('recovery-worker-state', recovery.INIT_RECOVERY)
+        self.assertIn('db-dsn-repair.json', recovery.INIT_RECOVERY)
+        self.assertIn('MUTATION_UNCERTAIN', recovery.INIT_RECOVERY)
+        self.assertIn('ORIGINAL_STATUS', recovery.INIT_RECOVERY)
+        for script in (recovery.INIT_RECOVERY,recovery.WORKER_STATUS,
+                       recovery.POST_START,recovery.POST_STATUS,recovery.POST_WORK):
+            compile(script,"<fixed-recovery>","exec")
+
     def test_status_requires_exact_readback(self):
         good = {**a.REQUEST, "status":"SUCCEEDED",
                 "observed_release_sha":a.SOURCE, "observed_version":"1.0.0",
