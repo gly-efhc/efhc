@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import { useAuthOwnerGlobalId } from "../../auth/AuthSessionProvider";
 import { adminSafeLoadError } from "../../lib/adminError";
+import { newIdempotencyKey } from "../../lib/idempotency";
 import { cachedAdminView, getAdminDisplayProof } from "../../lib/adminViewState";
 import { useAdminLinkedTransport } from "../../queries/useAdminLinkedTransport";
 import { LayoutContext } from "../Layout";
@@ -52,7 +53,10 @@ export function AdminDailyReportControl({ refreshRevision }: { refreshRevision: 
     setLoading(true);
     setError(null);
     try {
-      const raw = await request<unknown>(path, "PUT", { body: { enabled: !data.enabled } });
+      const raw = await request<unknown>(path, "PUT", {
+        body: { enabled: !data.enabled },
+        idempotencyKey: newIdempotencyKey(),
+      });
       if (current()) setState({ proof, value: responseSchema.parse(raw) });
     } catch (reason) {
       if (current()) {
