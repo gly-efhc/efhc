@@ -79,6 +79,8 @@ class NativeSetupTests(unittest.TestCase):
         compile(boot.INIT, "<fixed-init>", "exec")
         compile(boot.GATEWAY, "<fixed-gateway>", "exec")
         self.assertIn(boot.SFX_SHA, boot.init_command())
+        self.assertRegex(boot.AUTH, r"^[a-f0-9]{32}$")
+        self.assertEqual(boot.OLD_META['authorization_id'], boot.AUTH + 'b')
         self.assertTrue(boot.gateway_command().endswith("/gateway.py"))
         self.assertNotIn("--apply", boot.gateway_command())
         self.assertNotIn(CODE, boot.init_command())
