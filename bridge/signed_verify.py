@@ -23,6 +23,8 @@ def verified_result(value, c):
         "source_sha": c["source_sha"], "extract": "PASS", "inner_verify": "PASS",
         "inspect": "PASS", "runtime": "NOT_RUN", "publication": "NOT_PUBLISHED",
     }
+    if "version" in c:
+        expected.update(version=c["version"], series=c["series"])
     if (set(value) != set(expected) | {"signature_sha256", "keyring_sha256"}
             or any(value[k] != v for k, v in expected.items())
             or any(not HEX64.fullmatch(value[k]) for k in ("signature_sha256", "keyring_sha256"))):
