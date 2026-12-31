@@ -9,13 +9,13 @@ import shlex
 import tempfile
 
 ROOT = "/var/lib/efhc-build"
-STATE = "/var/lib/efhc-build-prepare-v1"
+STATE = "/var/lib/efhc-build-prepare"
 PUBLIC_SHA = "1591c34516128f9dbbcbe8a5578bfee15fa9fc0d"
 PUBLIC_TREE = "82f0d6eedac5cdf4aece991182616d9b8453e803"
 
 STATE_READ = r"""set -eu
 export PATH=/usr/sbin:/usr/bin:/sbin:/bin
-state=/var/lib/efhc-build-prepare-v1
+state=/var/lib/efhc-build-prepare
 if [ ! -e "$state" ] && [ ! -L "$state" ]; then printf 'NOT_STARTED\n'; exit 0; fi
 if [ ! -d "$state" ] || [ -L "$state" ] ||
    [ "$(stat -c '%u:%a' "$state")" != 0:700 ] ||
@@ -27,7 +27,7 @@ fi
 status="$(cat -- "$state/status")"
 case "$status" in
     PENDING|RUNNING)
-        case "$(systemctl show efhc-build-prepare-v1.service -p ActiveState --value 2>/dev/null || true)" in
+        case "$(systemctl show efhc-build-prepare.service -p ActiveState --value 2>/dev/null || true)" in
             activating|active) printf '%s\n' "$status";;
             *) printf 'RECONCILE_REQUIRED\n';;
         esac;;
@@ -63,7 +63,7 @@ WORKER = r"""set -Eeuo pipefail
 umask 077
 export PATH=/usr/sbin:/usr/bin:/sbin:/bin
 export DEBIAN_FRONTEND=noninteractive
-state=/var/lib/efhc-build-prepare-v1
+state=/var/lib/efhc-build-prepare
 root=/var/lib/efhc-build
 workspace="$root/workspace"
 exec > "$state/setup.log" 2>&1
@@ -136,7 +136,7 @@ for name in home source artifacts; do
 done
 test "$(id -nG efhc-build)" = efhc-build
 test "$(getent passwd efhc-build | cut -d: -f7)" = /usr/sbin/nologin
-output="$(systemd-run --quiet --wait --pipe --collect --expand-environment=no     --unit=efhc-build-public-preflight-v1 --slice=efhc-build.slice     -p User=efhc-build -p Group=efhc-build -p NoNewPrivileges=yes     -p ProtectSystem=strict -p ProtectHome=yes -p PrivateTmp=yes     -p PrivateDevices=yes -p CapabilityBoundingSet= -p RestrictSUIDSGID=yes     -p 'ReadWritePaths=/var/lib/efhc-build/workspace'     -p 'InaccessiblePaths=-/run/docker.sock -/opt/efhc -/var/lib/efhc-signing-enrollment'     -p RuntimeMaxSec=120 -p LimitFSIZE=2G     /bin/bash -c @PUBLIC_PREFLIGHT@)"
+output="$(systemd-run --quiet --wait --pipe --collect --expand-environment=no     --unit=efhc-build-public-preflight --slice=efhc-build.slice     -p User=efhc-build -p Group=efhc-build -p NoNewPrivileges=yes     -p ProtectSystem=strict -p ProtectHome=yes -p PrivateTmp=yes     -p PrivateDevices=yes -p CapabilityBoundingSet= -p RestrictSUIDSGID=yes     -p 'ReadWritePaths=/var/lib/efhc-build/workspace'     -p 'InaccessiblePaths=-/run/docker.sock -/opt/efhc -/var/lib/efhc-signing-enrollment'     -p RuntimeMaxSec=120 -p LimitFSIZE=2G     /bin/bash -c @PUBLIC_PREFLIGHT@)"
 case "$output" in PUBLIC_READY|PUBLIC_UNAVAILABLE) ;; *) false ;; esac
 capacity="$(df -B1 --output=size "$workspace" | tail -1 | tr -d ' ')"
 test "$capacity" -gt 20000000000
@@ -150,7 +150,7 @@ mark "READY 2.5.0 $capacity $output"
 START = r"""set -eu
 umask 077
 export PATH=/usr/sbin:/usr/bin:/sbin:/bin
-state=/var/lib/efhc-build-prepare-v1
+state=/var/lib/efhc-build-prepare
 if [ -e "$state" ] || [ -L "$state" ]; then
     @STATE_READ@
     exit 0
@@ -161,7 +161,7 @@ if [ -e /var/lib/efhc-build ] || [ -L /var/lib/efhc-build ] || getent passwd efh
 fi
 if ! mkdir -m 700 "$state"; then printf 'RECONCILE_REQUIRED\n'; exit 0; fi
 printf 'PENDING\n' > "$state/status"
-if ! systemd-run --quiet --no-block --collect --expand-environment=no --unit=efhc-build-prepare-v1        -p RuntimeMaxSec=420 /bin/bash -c @WORKER@; then
+if ! systemd-run --quiet --no-block --collect --expand-environment=no --unit=efhc-build-prepare        -p RuntimeMaxSec=420 /bin/bash -c @WORKER@; then
     printf 'FAILED\n' > "$state/status"
 fi
 printf 'PENDING\n'
