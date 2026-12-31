@@ -999,6 +999,15 @@ def main() -> None:
         print(marker + (" " + encode(inventory).decode("ascii") if inventory is not None else ""),
               flush=True)
         handler = PreflightHandler
+    elif mode in {"build-prepare", "build-prepare-status"}:
+        import sys
+        from bridge.build_environment import build_environment
+        print(build_environment(
+            os.environ.get("BRIDGE_BOOTSTRAP_PUBLIC_FINGERPRINT", ""),
+            os.environ.get("BRIDGE_SSH_HOST", ""),
+            os.environ.get("BRIDGE_BOOTSTRAP_HOST_FINGERPRINT", ""),
+            mode, sys.modules[__name__]), flush=True)
+        handler = PreflightHandler
     elif mode == "library-receive-fixture":
         from bridge.backup_delivery import DeliveryUnavailable
         from bridge.library_transfer import receive_fixture
