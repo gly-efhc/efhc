@@ -189,7 +189,7 @@ async def read_background(
     db: AsyncSession, *, history_hours: int | None = None,
 ) -> dict[str, Any]:
     source, expected = current_source()
-    task = f"scheduler_background_v1_{source}"
+    task = f"scheduler_background_{source}"
     out = unknown_background()
     out.update({"source": source, "expected_continuous": expected})
     row = await crud.read_latest_background_run(db, task_name=task)

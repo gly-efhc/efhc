@@ -169,7 +169,7 @@ class BackgroundRun(BaseModel):
 
     @property
     def task_name(self) -> str:
-        return f"scheduler_background_v1_{self.source}"
+        return f"scheduler_background_{self.source}"
 
     @property
     def journal_status(self) -> str:
