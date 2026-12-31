@@ -43,6 +43,10 @@ from app.schemas.admin.admin_core_api_schemas import (
     TonReconcileIn,
     TonReconcileOut,
 )
+from app.schemas.admin.admin_daily_report_schemas import (
+    DailyReportControlIn,
+    DailyReportControlOut,
+)
 from app.schemas.id_schemas import ApiLifetimeId
 from app.services.admin import (
     admin_core_operations_service as core_operations,
@@ -55,6 +59,10 @@ from app.services.admin.admin_bank_service import (
     MintBurnRequest,
 )
 from app.services.admin.admin_rbac import RBAC
+from app.services.daily_report_control import (
+    configure_control,
+    read_control,
+)
 from app.services.reconcile_diagnostics_service import (
     summarize_reconcile_diagnostics,
 )
@@ -67,7 +75,7 @@ from app.services.watcher_service import (
     reprocess_single_tx,
     watcher_retry_error,
 )
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger(__name__)
@@ -93,6 +101,45 @@ async def admin_access(
             if via_nft
             else "Доступ назначен системой"
         ),
+    )
+
+
+@router.get(
+    "/daily-report-delivery",
+    response_model=DailyReportControlOut,
+)
+async def admin_daily_report_delivery(
+    response: Response,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    _auth: Annotated[AuthContext, Depends(require_admin)],
+) -> DailyReportControlOut:
+    response.headers["Cache-Control"] = "private, no-store"
+    control = await read_control(db)
+    return DailyReportControlOut(
+        enabled=control.enabled, start_period=control.start_period
+    )
+
+
+@router.put(
+    "/daily-report-delivery",
+    response_model=DailyReportControlOut,
+)
+async def admin_update_daily_report_delivery(
+    payload: DailyReportControlIn,
+    response: Response,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    auth: Annotated[AuthContext, Depends(require_admin_write)],
+) -> DailyReportControlOut:
+    response.headers["Cache-Control"] = "private, no-store"
+    control = await configure_control(
+        db,
+        enabled=payload.enabled,
+        actor_global_id=int(auth.global_id),
+        admin_id=int(auth.admin_id),
+    )
+    await db.commit()
+    return DailyReportControlOut(
+        enabled=control.enabled, start_period=control.start_period
     )
 
 

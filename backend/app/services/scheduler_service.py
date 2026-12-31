@@ -369,24 +369,18 @@ class SchedulerService:
             ),
         )
 
-        from app.core.scheduler_config import daily_delivery_enabled
+        from app.services.daily_report_delivery import (
+            run_daily_reports_once,
+        )
 
-        # The existing normal tick processes only the latest completed
-        # 13:00
-        # interval; durable claims coalesce restarts without a new
-        # schedule.
-        # This delivery gate remains off until OWNER's separate rollout.
-        if daily_delivery_enabled():
-            from app.services.daily_report_delivery import (
-                run_daily_reports_once,
-            )
-
-            self._add_job(
-                "bot_daily_report",
-                _factory_or_skip(
-                    run_daily_reports_once, "bot_daily_report"
-                ),
-            )
+        # The persistent control is read on each bounded tick and before
+        # sending. Registration alone never authorizes a broadcast.
+        self._add_job(
+            "bot_daily_report",
+            _factory_or_skip(
+                run_daily_reports_once, "bot_daily_report"
+            ),
+        )
 
         from app.services.watcher_service import run_scheduled_sdk_pass
 
