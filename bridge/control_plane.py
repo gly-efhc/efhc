@@ -1049,6 +1049,19 @@ def main() -> None:
             os.environ.get("BRIDGE_BOOTSTRAP_HOST_FINGERPRINT", ""),
             os.environ.get("BRIDGE_SIGNER_EXPECTED", "")), flush=True)
         handler = PreflightHandler
+    elif mode == "release-setup":
+        import sys
+        from bridge.release_setup_bootstrap import initialize
+        from bridge.release_setup_web import fixture_handler
+        expiry = int(os.environ["BRIDGE_SETUP_EXPIRES_AT"])
+        try:
+            owner = initialize(sys.modules[__name__], expiry,
+                               os.environ["BRIDGE_SETUP_CODE_SHA256"])
+        except Exception:
+            raise Invalid("signed setup unavailable") from None
+        print("BRIDGE_RELEASE_SETUP_READY", flush=True)
+        handler = fixture_handler(
+            owner, os.environ["BRIDGE_SETUP_PROBE_SHA256"])
     elif mode == "signer-preflight":
         from bridge.signer_preflight import preflight
         print(preflight(), flush=True)
