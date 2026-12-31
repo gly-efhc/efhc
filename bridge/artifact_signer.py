@@ -38,11 +38,29 @@ CONFIG_SIZES = {"artifact_size", "backup_size", "sfx_bytes", "inner_zip_bytes"}
 COMMAND_ENV = {"PATH": "/usr/bin:/bin", "LC_ALL": "C"}
 
 
+def release_names(c):
+    explicit = ("version" in c, "series" in c)
+    if explicit[0] != explicit[1]:
+        raise ValueError()
+    version = c.get("version", "1.0.0")
+    series = c.get("series", "0001")
+    if (not isinstance(version, str) or not isinstance(series, str)
+            or not re.fullmatch(r"(0|[1-9][0-9]{0,5})\.(0|[1-9][0-9]{0,5})\.(0|[1-9][0-9]{0,5})", version, re.ASCII)
+            or not re.fullmatch(r"[0-9]{4}", series, re.ASCII) or series == "0000"):
+        raise ValueError()
+    sfx = "SFX_EFHC_" + series + ".run"
+    zip_name = "EFHC_Bot_v" + version.replace(".", "_") + ".zip"
+    bundle_names = {sfx, sfx + ".sha256", "SFX_MANIFEST.json", zip_name + ".sha256",
+                    "PACKAGING_EVIDENCE.json", "SOURCE_PROVENANCE.json", "sfx_verify.py"}
+    return version, series, sfx, zip_name, bundle_names
+
+
 def config(raw):
     value = json.loads(raw)
     keys = CONFIG_HASHES | CONFIG_GIT | CONFIG_SIZES | {"expires_at", "fingerprint"}
-    if not isinstance(value, dict) or set(value) != keys:
+    if not isinstance(value, dict) or set(value) not in (keys, keys | {"version", "series"}):
         raise ValueError()
+    release_names(value)
     if (any(not HEX64.fullmatch(value[k]) for k in CONFIG_HASHES)
             or any(not HEX40.fullmatch(value[k]) for k in CONFIG_GIT)
             or not FPR.fullmatch(value["fingerprint"])
@@ -95,20 +113,21 @@ def checked_members(archive, destination, allowed, limits):
 
 
 def check_bundle(bundle, c):
-    run = bundle / SFX
+    version, series, sfx, zip_name, _ = release_names(c)
+    run = bundle / sfx
     if (run.stat().st_size != c["sfx_bytes"] or sha(run) != c["sfx_sha256"]
             or sha(bundle / "SFX_MANIFEST.json") != c["manifest_sha256"]
             or git_hash("blob", (bundle / "sfx_verify.py").read_bytes()) != c["verifier_blob_sha"]):
         raise ValueError()
-    for name, digest in ((SFX, c["sfx_sha256"]), (ZIP, c["inner_zip_sha256"])):
+    for name, digest in ((sfx, c["sfx_sha256"]), (zip_name, c["inner_zip_sha256"])):
         sidecar = (bundle / (name + ".sha256")).read_text("ascii")
         if sidecar != digest + "  " + name + "\n":
             raise ValueError()
     manifest = json.loads((bundle / "SFX_MANIFEST.json").read_bytes())
     expected_manifest = {
-        "schema": 1, "version": RELEASE_VERSION, "release_sha": c["source_sha"],
+        "schema": 1, "version": version, "release_sha": c["source_sha"],
         "public_sha": c["public_sha"], "backend_sha": c["backend_sha"],
-        "zip_name": ZIP, "zip_sha256": c["inner_zip_sha256"],
+        "zip_name": zip_name, "zip_sha256": c["inner_zip_sha256"],
         "zip_bytes": c["inner_zip_bytes"],
         "update_policy": {"database_migration_class": "NO_DATABASE_CHANGE"},
     }
@@ -118,11 +137,11 @@ def check_bundle(bundle, c):
         raise ValueError()
     evidence = json.loads((bundle / "PACKAGING_EVIDENCE.json").read_bytes())
     expected_evidence = {
-        "status": "UNSIGNED_OFFICIAL_CANDIDATE", "version": RELEASE_VERSION, "series": "0001",
+        "status": "UNSIGNED_OFFICIAL_CANDIDATE", "version": version, "series": series,
         "source_sha": c["source_sha"], "source_tree": c["source_tree"],
         "base_sha": c["base_sha"], "public_sha": c["public_sha"], "backend_sha": c["backend_sha"],
         "sfx_sha256": c["sfx_sha256"], "sfx_bytes": c["sfx_bytes"],
-        "inner_zip": ZIP, "inner_zip_sha256": c["inner_zip_sha256"],
+        "inner_zip": zip_name, "inner_zip_sha256": c["inner_zip_sha256"],
         "inner_zip_bytes": c["inner_zip_bytes"], "layout": "PASS", "makeself": "2.5.0",
         "inner_verify": "PASS", "check_extract": "PASS", "signature": "NOT_CREATED",
         "inspect": "AFTER_SIGNATURE", "runtime": "NOT_RUN", "publication": "NOT_PUBLISHED",
@@ -132,7 +151,7 @@ def check_bundle(bundle, c):
         raise ValueError()
     inventory = evidence["inventory"]
     if (not isinstance(inventory, dict) or not 0 < len(inventory) <= 32
-            or inventory.get(ZIP) != c["inner_zip_sha256"]
+            or inventory.get(zip_name) != c["inner_zip_sha256"]
             or any(not re.fullmatch(r"[A-Za-z0-9_.-]{1,128}", k)
                    or not HEX64.fullmatch(v) for k, v in inventory.items())):
         raise ValueError()
@@ -248,6 +267,7 @@ def cms_decrypt(encrypted, decrypted, pem):
 
 
 def sign_exact(bundle, key, work, c):
+    _, _, sfx, _, _ = release_names(c)
     source, verifier = work / "gnupg", work / "verify"
     for home in (source, verifier):
         home.mkdir(mode=0o700)
@@ -262,8 +282,8 @@ def sign_exact(bundle, key, work, c):
         gpg(verifier, ["--import"], data=(key / "public-key.asc").read_bytes())
         if fingerprint(source, secret=True) != identity or fingerprint(verifier) != identity:
             raise ValueError()
-        run = bundle / SFX
-        signature = bundle / (SFX + ".sig")
+        run = bundle / sfx
+        signature = bundle / (sfx + ".sig")
         if sha(run) != c["sfx_sha256"]:
             raise ValueError()
         gpg(source, ["--local-user", identity + "!", "--detach-sign",
@@ -280,6 +300,8 @@ def sign_exact(bundle, key, work, c):
                     "keyring_sha256": sha(public), "source_sha": c["source_sha"],
                     "verification": "DETACHED_VALID", "inspect": "AFTER_SIGNATURE_NOT_RUN",
                     "runtime": "NOT_RUN", "publication": "NOT_PUBLISHED"}
+        if "version" in c:
+            evidence.update(version=c["version"], series=c["series"])
         (bundle / "SIGNING_EVIDENCE.json").write_text(
             json.dumps(evidence, sort_keys=True, indent=2) + "\n", encoding="ascii")
     finally:
@@ -291,6 +313,7 @@ def sign_exact(bundle, key, work, c):
 def authorized_sign(control, expected, host, host_pin, raw):
     try:
         c = config(raw)
+        _, _, sfx, _, bundle_names = release_names(c)
         if not control.match(control.FINGERPRINT, expected):
             raise ValueError()
         with tempfile.TemporaryDirectory(prefix="efhc-authorized-signing-") as name:
@@ -318,7 +341,7 @@ def authorized_sign(control, expected, host, host_pin, raw):
                     finally:
                         pem.unlink(missing_ok=True)
                     bundle, key = work / "bundle", work / "key"
-                    checked_members(plain_artifact, bundle, BUNDLE, {SFX: LIMIT})
+                    checked_members(plain_artifact, bundle, bundle_names, {sfx: LIMIT})
                     check_bundle(bundle, c)
                     checked_members(plain_backup, key, BACKUP, {name: 131072 for name in BACKUP})
                     plain_backup.unlink()
@@ -327,7 +350,7 @@ def authorized_sign(control, expected, host, host_pin, raw):
                     finally:
                         shutil.rmtree(key)
                     signed = work / "signed.tar.gz"
-                    names = BUNDLE | {SFX + ".sig", "RELEASE-trusted.gpg",
+                    names = bundle_names | {sfx + ".sig", "RELEASE-trusted.gpg",
                                       "RELEASE-fingerprint.txt", "SIGNING_EVIDENCE.json"}
                     if {p.name for p in bundle.iterdir()} != names:
                         raise ValueError()
