@@ -1008,6 +1008,37 @@ def main() -> None:
             os.environ.get("BRIDGE_BOOTSTRAP_HOST_FINGERPRINT", ""),
             mode, sys.modules[__name__]), flush=True)
         handler = PreflightHandler
+    elif mode == "signed-artifact-transfer":
+        import sys
+        from bridge.signed_artifact_delivery import signed_artifact_transfer
+        print(signed_artifact_transfer(
+            sys.modules[__name__],
+            os.environ.get("BRIDGE_BOOTSTRAP_PUBLIC_FINGERPRINT", ""),
+            os.environ.get("BRIDGE_SSH_HOST", ""),
+            os.environ.get("BRIDGE_BOOTSTRAP_HOST_FINGERPRINT", ""),
+            os.environ.get("BRIDGE_SIGNED_VERIFY_EXPECTED", "")), flush=True)
+        handler = PreflightHandler
+    elif mode in {"signed-verify", "signed-verify-status"}:
+        import sys
+        from bridge.signed_verify import signed_verify
+        print(signed_verify(
+            sys.modules[__name__],
+            os.environ.get("BRIDGE_BOOTSTRAP_PUBLIC_FINGERPRINT", ""),
+            os.environ.get("BRIDGE_SSH_HOST", ""),
+            os.environ.get("BRIDGE_BOOTSTRAP_HOST_FINGERPRINT", ""),
+            os.environ.get("BRIDGE_SIGNED_VERIFY_EXPECTED", ""),
+            "verify" if mode == "signed-verify" else "status"), flush=True)
+        handler = PreflightHandler
+    elif mode == "signer-status":
+        import sys
+        from bridge.artifact_signer import signer_status
+        print(signer_status(
+            sys.modules[__name__],
+            os.environ.get("BRIDGE_BOOTSTRAP_PUBLIC_FINGERPRINT", ""),
+            os.environ.get("BRIDGE_SSH_HOST", ""),
+            os.environ.get("BRIDGE_BOOTSTRAP_HOST_FINGERPRINT", ""),
+            os.environ.get("BRIDGE_SIGNER_EXPECTED", "")), flush=True)
+        handler = PreflightHandler
     elif mode == "signer-authorized":
         import sys
         from bridge.artifact_signer import authorized_sign

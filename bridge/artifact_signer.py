@@ -347,3 +347,28 @@ def authorized_sign(control, expected, host, host_pin, raw):
             OSError, ValueError, TypeError, KeyError, AttributeError, tarfile.TarError,
             subprocess.SubprocessError):
         return "BRIDGE_SIGNER_RECONCILE_REQUIRED"
+
+
+def signer_status(control, expected, host, host_pin, raw):
+    try:
+        c = config(raw)
+        with control.verified_bootstrap_identity(expected) as identity:
+            with tempfile.NamedTemporaryFile(mode="w+b") as known:
+                transport = PinnedTransport(control, host, expected, host_pin, c, known, identity)
+                argv = transport.command("status", c["artifact_size"], c["artifact_sha256"])
+                result = subprocess.run(argv, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                                        stderr=subprocess.DEVNULL, timeout=60, check=True,
+                                        env=COMMAND_ENV)
+        if len(result.stdout) > 512:
+            raise ValueError()
+        value = json.loads(result.stdout)
+        if value in ({"status": "NOT_STARTED"}, {"status": "RECONCILE_REQUIRED"}):
+            pass
+        elif (set(value) != {"status", "sha256", "size"} or value["status"] != "STORED"
+                or not HEX64.fullmatch(value["sha256"]) or type(value["size"]) is not int
+                or not 0 < value["size"] <= LIMIT):
+            raise ValueError()
+        return "BRIDGE_SIGNER_STATUS " + json.dumps(value, separators=(",", ":"))
+    except (control.BootstrapKeyError, control.Invalid, OSError, ValueError, TypeError,
+            KeyError, AttributeError, subprocess.SubprocessError):
+        return "BRIDGE_SIGNER_STATUS RECONCILE_REQUIRED"

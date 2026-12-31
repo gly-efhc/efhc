@@ -1,6 +1,7 @@
 """Fixed root-private artifact signing transport, not a remote signing agent."""
 import hashlib
 import hmac
+import json
 import os
 import re
 import stat
@@ -51,7 +52,7 @@ def checked_file(path, size, digest, expires):
 
 
 def operate(action, claim, expires, size, digest, stdin, stdout):
-    if (action not in {"claim", "read-artifact", "read-backup", "store-signed"}
+    if (action not in {"claim", "read-artifact", "read-backup", "store-signed", "status"}
             or not re.fullmatch(r"[0-9a-f]{64}", claim)
             or not re.fullmatch(r"[0-9a-f]{64}", digest)
             or not 0 < size <= LIMIT or not 0 < expires - time.time() <= 1800):
@@ -61,6 +62,26 @@ def operate(action, claim, expires, size, digest, stdin, stdout):
     protected(folder, directory=True)
     signing = folder / "signing"
     artifact = folder / "ciphertext.cms"
+    if action == "status":
+        with checked_file(artifact, size, digest, expires):
+            pass
+        if not signing.exists():
+            stdout.write(b'{"status":"NOT_STARTED"}\n')
+            return
+        protected(signing, directory=True)
+        final = signing / "signed.tar.gz"
+        if not final.exists():
+            stdout.write(b'{"status":"RECONCILE_REQUIRED"}\n')
+            return
+        protected(final)
+        length = final.stat().st_size
+        if not 0 < length <= LIMIT:
+            raise ValueError()
+        with final.open("rb") as stream:
+            checksum = hashlib.file_digest(stream, "sha256").hexdigest()
+        stdout.write((json.dumps({"status": "STORED", "sha256": checksum, "size": length},
+                                 separators=(",", ":")) + "\n").encode("ascii"))
+        return
     if action == "claim":
         with checked_file(artifact, size, digest, expires):
             pass

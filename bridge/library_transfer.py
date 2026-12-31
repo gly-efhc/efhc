@@ -77,3 +77,30 @@ def receive_fixture(url):
                 raise DeliveryUnavailable("transfer unavailable")
     except (OSError, ValueError, TypeError, urllib.error.URLError) as exc:
         raise DeliveryUnavailable("transfer unavailable") from exc
+
+
+def put_stream(source, size, mime, url, headers):
+    """One exact bounded file PUT; never emit the capability URL or content."""
+    try:
+        parsed = urllib.parse.urlsplit(url)
+        if (parsed.scheme != "https" or not parsed.hostname
+                or not parsed.hostname.endswith(".oaiusercontent.com")
+                or parsed.username or parsed.password or parsed.fragment
+                or parsed.port not in (None, 443) or not parsed.query
+                or not parsed.path or set(headers) != HEADER_NAMES
+                or headers["Content-Type"] != mime
+                or headers["x-ms-blob-content-type"] != mime
+                or headers["x-ms-blob-type"] != "BlockBlob"
+                or not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", headers["x-ms-version"])
+                or type(size) is not int or not 0 < size <= 128 * 1024 * 1024
+                or os.fstat(source.fileno()).st_size != size or source.tell() != 0):
+            raise DeliveryUnavailable("transfer unavailable")
+        request_headers = dict(headers)
+        request_headers["Content-Length"] = str(size)
+        request = urllib.request.Request(url, data=source, headers=request_headers, method="PUT")
+        opener = urllib.request.build_opener(NoRedirect())
+        with opener.open(request, timeout=120) as response:
+            if response.status not in (200, 201):
+                raise DeliveryUnavailable("transfer unavailable")
+    except (OSError, ValueError, TypeError, urllib.error.URLError) as exc:
+        raise DeliveryUnavailable("transfer unavailable") from exc
