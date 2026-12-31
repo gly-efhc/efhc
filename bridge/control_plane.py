@@ -1049,6 +1049,13 @@ def main() -> None:
             os.environ.get("BRIDGE_BOOTSTRAP_HOST_FINGERPRINT", ""),
             os.environ.get("BRIDGE_SIGNER_EXPECTED", "")), flush=True)
         handler = PreflightHandler
+    elif mode == "release-setup-claim-status":
+        import sys
+        from bridge.release_setup_bootstrap import claim_status
+        status = claim_status(sys.modules[__name__])
+        print("BRIDGE_SETUP_CLAIM_STATUS " + encode(status).decode("ascii"),
+              flush=True)
+        handler = PreflightHandler
     elif mode == "release-setup-renewal-status":
         import sys
         from bridge.release_setup_bootstrap import renewal_status
