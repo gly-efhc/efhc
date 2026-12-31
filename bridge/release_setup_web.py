@@ -93,7 +93,11 @@ def handler(owner, fixture):
             response = []
             output = b"".join(selected(env, lambda status, headers:
                                           response.extend([status, headers])))
-            headers = response[1]
+            # Native HTML POST with no-referrer sends Origin: null under
+            # Fetch. Preserve exact Origin validation using an origin-only
+            # referrer policy; no path, query, or secret is transmitted.
+            headers = [(k, "strict-origin" if k.lower() == "referrer-policy"
+                        else v) for k, v in response[1]]
             if synthetic:
                 output = output.replace(b'"/setup', b'"/setup-proof')
                 headers = [(k, v.replace("__Host-efhc_setup=",
