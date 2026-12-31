@@ -56,6 +56,14 @@ export function confirmTutorialLanguage() {
 }
 
 
+// Pre-auth presentation is allowed only for a settled, ownerless non-TEST shell.
+export function canStartPreAuthTutorial(
+  owner: string | null, authStatus: string, demo: boolean, hasDisplayOwner: boolean,
+): boolean {
+  return !demo && owner === null && !hasDisplayOwner &&
+    (authStatus === "anonymous" || authStatus === "error");
+}
+
 // Browser-only marker, deliberately not an owner identity or server privilege.
 const GUEST_TUTORIAL_KEY = "efhc.tutorial.guest.completed";
 let guestCompleted = false;

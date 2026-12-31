@@ -1,5 +1,5 @@
 import React,{useState,type ReactNode} from "react";
-import {useAuthSessionController} from "../../auth/AuthSessionProvider";
+import {useAuthOwnerGlobalId,useAuthSessionController} from "../../auth/AuthSessionProvider";
 import {currentDemoSessionScope,isDemoBackendMode,isDemoGuestSession} from "../../demo/session";
 import {getColorThemeDefinition} from "../../lib/colorThemeRegistry";
 import type {UserSettings} from "../../lib/settings";
@@ -11,6 +11,7 @@ import {TutorialHost} from "./TutorialHost";
 type Props={children:ReactNode;ready:boolean;disabled:boolean;settings:UserSettings;lang:Lang;locale:PortugueseLocale|null;t:(key:string)=>string;selectLanguage:(lang:Lang,locale?:PortugueseLocale)=>void};
 export function TutorialRoot(props:Props){
   const auth=useAuthSessionController();
+  const displayOwner=useAuthOwnerGlobalId();
   const [visualPreview,setVisualPreview]=useState<TutorialVisualPreview>(null);
   const [themePreview,setThemePreview]=useState(false);
   const [namePreview,setNamePreview]=useState(false);
@@ -20,7 +21,7 @@ export function TutorialRoot(props:Props){
     <TutorialPortfolioPreviewContext.Provider value={props.disabled?null:portfolioPreview}><TutorialNamePreviewContext.Provider value={namePreview&&!props.disabled}>
     <TutorialVisualPreviewContext.Provider value={props.disabled?null:visualPreview}>
     {props.children}
-    <TutorialHost owner={owner} authStatus={auth.status} ready={props.ready} disabled={props.disabled}
+    <TutorialHost owner={owner} authStatus={auth.status} hasDisplayOwner={displayOwner!==null} ready={props.ready} disabled={props.disabled}
       demo={isDemoBackendMode()} guest={auth.status==="authenticated"&&currentDemoSessionScope()==="guest"} lang={props.lang} locale={props.locale} t={props.t}
       accent={getColorThemeDefinition(props.settings.color_theme_id).accent}
       onThemePreview={setThemePreview} onNamePreview={setNamePreview} onPortfolioPreview={setPortfolioPreview} onVisualPreview={setVisualPreview} selectLanguage={props.selectLanguage}/>
