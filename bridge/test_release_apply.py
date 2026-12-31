@@ -22,6 +22,16 @@ class ApprovedApplyTests(unittest.TestCase):
         self.assertIn("--if-free", a.POST_WORK)
         self.assertNotIn('"--apply"', a.POST_WORK)
 
+    def test_generated_db_repair_is_fixed_and_validates_before_replace(self):
+        from bridge.release_apply_repair import REPAIR
+        compile(REPAIR, "<fixed-db-repair>", "exec")
+        self.assertIn('DSN_EMPTY_PASSWORD_INVARIANT_UNPROVEN', REPAIR)
+        self.assertIn('NON_DB_LINE_CHANGE_REFUSED', REPAIR)
+        self.assertIn('canonical_config(extracted,trial)', REPAIR)
+        self.assertLess(REPAIR.index('canonical_config(extracted,trial)'),
+                        REPAIR.index('os.replace(trial,env_file)'))
+        self.assertIn('owner_values_unchanged', REPAIR)
+
     def test_status_requires_exact_readback(self):
         good = {**a.REQUEST, "status":"SUCCEEDED",
                 "observed_release_sha":a.SOURCE, "observed_version":"1.0.0",
