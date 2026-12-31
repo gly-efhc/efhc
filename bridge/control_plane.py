@@ -1162,6 +1162,13 @@ def main() -> None:
         from bridge.artifact_receive import (
             PinnedArtifactStore, make_artifact_handler, read_config)
         token_digest, expires_at = read_config()
+        from bridge.signing_enrollment_worker import recipient_request
+        public, fingerprint = recipient_request(encode({
+            "public": os.environ["BRIDGE_SIGNING_RECIPIENT_PUBLIC_KEY"],
+            "fingerprint": os.environ["BRIDGE_SIGNING_RECIPIENT_FINGERPRINT"],
+        }))
+        print("BRIDGE_BUILD_RECIPIENT_PUBLIC " + encode({
+            "public": public, "fingerprint": fingerprint}).decode("ascii"), flush=True)
         store = PinnedArtifactStore(
             os.environ.get("BRIDGE_BOOTSTRAP_PUBLIC_FINGERPRINT", ""),
             os.environ.get("BRIDGE_SSH_HOST", ""),
