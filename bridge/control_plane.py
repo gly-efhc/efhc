@@ -1008,6 +1008,10 @@ def main() -> None:
             os.environ.get("BRIDGE_BOOTSTRAP_HOST_FINGERPRINT", ""),
             mode, sys.modules[__name__]), flush=True)
         handler = PreflightHandler
+    elif mode == "signer-preflight":
+        from bridge.signer_preflight import preflight
+        print(preflight(), flush=True)
+        handler = PreflightHandler
     elif mode == "artifact-receive":
         import sys
         from bridge.artifact_receive import (
