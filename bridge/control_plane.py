@@ -1049,6 +1049,14 @@ def main() -> None:
             os.environ.get("BRIDGE_BOOTSTRAP_HOST_FINGERPRINT", ""),
             os.environ.get("BRIDGE_SIGNER_EXPECTED", "")), flush=True)
         handler = PreflightHandler
+    elif mode == "release-apply-approved":
+        import sys
+        from bridge.release_apply import start
+        try:
+            start(sys.modules[__name__])
+        except Exception:
+            print("BRIDGE_RELEASE_APPLY_START_UNKNOWN_NO_RETRY", flush=True)
+        handler = PreflightHandler
     elif mode == "release-setup-claim-status":
         import sys
         from bridge.release_setup_bootstrap import claim_status
