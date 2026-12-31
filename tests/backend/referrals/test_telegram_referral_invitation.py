@@ -18,7 +18,8 @@ async def test_prepared_message_uses_authenticated_subject_and_existing_referral
     )
     monkeypatch.setattr(invite, "get_settings", lambda: SimpleNamespace(
         BOT_TOKEN="mock", BOT_USERNAME="ExampleInviteBot",
-        WEBAPP_URL="https://example.test/app/", FRONTEND_URL="", APP_URL="",
+        WEBAPP_URL="https://example.test/app/",
+        FRONTEND_URL="https://example.test/", APP_URL="",
     ))
     get_code = AsyncMock(return_value="ABCD1234")
     monkeypatch.setattr(invite, "read_referral_code", get_code)
@@ -42,7 +43,8 @@ async def test_prepared_message_uses_authenticated_subject_and_existing_referral
     assert kwargs["user_id"] == 777777
     assert kwargs["allow_user_chats"] and not kwargs["allow_bot_chats"]
     result = kwargs["result"]
-    assert result.mpeg4_url == "https://example.test/app/assets/referral-invite/efhc-daily-earth.mp4"
+    assert result.mpeg4_url == "https://example.test/assets/referral-invite/efhc-daily-earth.mp4"
+    assert result.thumbnail_url == "https://example.test/assets/referral-invite/efhc-city-lights-thumb.jpg"
     button = result.reply_markup.inline_keyboard[0][0]
     assert button.text == "Начать генерацию"
     assert button.url == "https://t.me/ExampleInviteBot?start=ref_ABCD1234"
@@ -59,3 +61,14 @@ async def test_non_telegram_identity_and_untrusted_fields_fail_closed():
     db.commit.assert_not_awaited()
     with pytest.raises(ValueError):
         TelegramInvitationRequest(locale="en", user_id=777777, link="https://example.test/")
+
+
+@pytest.mark.parametrize("webapp,frontend,expected", [
+    ("https://example.test/app/", "", "https://example.test/app/"),
+    ("https://example.test/efhc/", "https://example.test/efhc/", "https://example.test/efhc/"),
+])
+def test_invitation_media_root_preserves_test_base_path(monkeypatch, webapp, frontend, expected):
+    monkeypatch.setattr(invite, "get_settings", lambda: SimpleNamespace(
+        WEBAPP_URL=webapp, FRONTEND_URL=frontend, APP_URL="",
+    ))
+    assert invite._web_root() == expected
