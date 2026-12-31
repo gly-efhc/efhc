@@ -24,6 +24,7 @@ type RuntimeHealth = {
   ok?: boolean;
   backend?: { ok?: boolean };
   db?: { ok?: boolean; error?: string };
+  installed_build?: { mode?: string; version?: string | null; revision?: string | null };
   background?: SchedulerBackground | null;
   network_collection?: SchedulerNetwork | null;
 };
@@ -135,6 +136,16 @@ export function AdminSystemHealthDashboardRuntime({ refreshRevision = 0 }: { ref
     ];
   }, [snapshot]);
 
+  const build = snapshot.runtime?.installed_build;
+  const version = build?.mode === "sfx" && typeof build.version === "string"
+    && /^(0|[1-9][0-9]{0,5})\.(0|[1-9][0-9]{0,5})\.(0|[1-9][0-9]{0,5})$/.test(build.version)
+    && build.version !== "0.0.0" ? build.version : null;
+  const testRevision = build?.mode === "test" && typeof build.revision === "string"
+    && /^[0-9a-f]{40}$/.test(build.revision) ? build.revision.slice(0, 8) : null;
+  const versionLabel = version ? "VERSION · EFHC SFX"
+    : build?.mode === "test" ? "VERSION · EFHC TEST" : "VERSION · EFHC";
+  const versionValue = snapshot.loading ? "…" : version ?? testRevision ?? "—";
+
   return (
     <div className="space-y-4" data-admin-system-health-dashboard-runtime="simple-system-health" data-admin-system-owner-correction="owner-layout">
       <AdminSectionCard
@@ -142,6 +153,11 @@ export function AdminSystemHealthDashboardRuntime({ refreshRevision = 0 }: { ref
         centerActions
         actions={<Button variant="secondary" onClick={refresh} disabled={snapshot.loading}>{snapshot.loading ? "Проверка…" : "Проверить снова"}</Button>}
       >
+        <div className="mb-3 flex items-center justify-between gap-3 rounded-xl border px-3 py-2"
+          data-admin-system-installed-version data-admin-primitive="inset" data-owner-highlight="theme-highlight">
+          <span className="text-sm efhc-text-muted">{versionLabel}</span>
+          <strong className="tabular-nums">{versionValue}</strong>
+        </div>
         <div className="efhc-admin-system-health-cards space-y-2" data-admin-primitive="list" data-admin-system-card-layout="withdrawal-card-layout">
           {rows.map((row) => (
             <TelegramSectionRow

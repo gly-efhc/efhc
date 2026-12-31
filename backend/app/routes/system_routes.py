@@ -19,6 +19,7 @@ from __future__ import annotations
 import hmac
 import json
 import os
+import re
 import time
 from typing import Annotated, Any, cast
 
@@ -294,6 +295,35 @@ async def _health_db_schema(
     return {"ok": True, "status": "ok", "schema": schema}
 
 
+def installed_build_metadata() -> dict[str, str | None]:
+    """Identify the running package, not the frontend or pending release."""
+    settings = get_settings()
+    demo = os.getenv("EFHC_DEMO_ENABLED", "").strip().lower() in {
+        "1", "true", "yes", "on",
+    }
+    raw_version = str(getattr(settings, "APP_VERSION", "")).strip()
+    source = (
+        os.getenv("RENDER_GIT_COMMIT", "") if demo
+        else os.getenv("BUILD_SHA", "")
+    ).strip()
+    revision = source if re.fullmatch(r"[0-9a-f]{40}", source) else None
+    sfx = (
+        not demo
+        and getattr(settings, "env_normalized", "") == "prod"
+        and os.getenv("EFHC_PACKAGE_KIND") == "sfx"
+        and raw_version != "0.0.0"
+        and re.fullmatch(
+            r"(0|[1-9][0-9]{0,5})\.(0|[1-9][0-9]{0,5})"
+            r"\.(0|[1-9][0-9]{0,5})", raw_version,
+        )
+    )
+    return {
+        "mode": "test" if demo else "sfx" if sfx else "unknown",
+        "version": raw_version if sfx else None,
+        "revision": revision,
+    }
+
+
 @router.get("/health/runtime")
 async def health_runtime(
     request: Request,
@@ -307,6 +337,7 @@ async def health_runtime(
     out: dict[str, Any] = {
         "ok": False,
         "backend": {"ok": True},
+        "installed_build": installed_build_metadata(),
         "db": {"ok": False},
         "background": background_health.unknown_background(),
         "network_collection": background_health.unknown_network(),
