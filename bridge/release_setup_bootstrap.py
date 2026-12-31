@@ -667,3 +667,82 @@ except Exception as exc:
                               shlex.quote(script), b"", 180).decode("ascii").strip()
     except Exception:
         return "STAGE_TRANSPORT_UNAVAILABLE"
+
+# Owner-requested read-only reconciliation. Never read release.env, keys,
+# request bodies, or application data. Only validated operation metadata
+# and existence/permission checks may cross the fixed pinned SSH channel.
+CLAIM_STATUS = r"""
+import json, os, re, stat
+from pathlib import Path
+root = Path(ROOT)
+def safe(path, directory=False):
+    st = path.lstat()
+    return (path.resolve() == path and st.st_uid == 0
+            and not st.st_mode & 0o077
+            and (stat.S_ISDIR(st.st_mode) if directory else
+                 stat.S_ISREG(st.st_mode)))
+def read_metadata(path):
+    if not safe(path) or path.stat().st_size > 2048:
+        raise ValueError("unsafe metadata")
+    return json.loads(path.read_bytes())
+def status():
+    if not safe(root, True) or not safe(root / "state", True):
+        raise ValueError("unsafe stage")
+    if not safe(root / "stage-ready"):
+        raise ValueError("stage incomplete")
+    claim = root / "state/claim"
+    staged_env = root / "work/input/release.env"
+    present = os.path.lexists(staged_env)
+    secure = False
+    if present:
+        # Metadata only: do not open/read the file, even if valid.
+        secure = safe(staged_env) and stat.S_IMODE(staged_env.lstat().st_mode) == 0o600
+    redeemed = os.path.lexists(root / "owner-session.redeemed")
+    current = os.path.lexists(Path("/opt/efhc/current"))
+    reply = {"status": "SESSION_REDEEMED" if redeemed else "NO_CLAIM",
+             "env_present": present, "env_secure": secure,
+             "release_current": current, "redeemed": redeemed}
+    if os.path.lexists(claim):
+        if not safe(claim, True):
+            raise ValueError("unsafe claim")
+        state = read_metadata(claim / "state.json")
+        if (set(state) != set(META) | {"status", "operation_id"}
+                or any(state[k] != v for k, v in META.items())
+                or not isinstance(state["operation_id"], str)
+                or not re.fullmatch(r"[a-f0-9]{32}", state["operation_id"])
+                or state["status"] not in {"CLAIMED", "PREPARING",
+                                           "PREPARED", "RECONCILE_REQUIRED"}):
+            raise ValueError("invalid claim")
+        reply.update(status=state["status"], operation_id=state["operation_id"])
+    return reply
+try:
+    print(json.dumps(status(), separators=(",", ":")))
+except Exception:
+    print('{"status":"UNKNOWN"}')
+"""
+
+
+def claim_status(control):
+    transport = Bootstrap(control,
+        os.environ["BRIDGE_BOOTSTRAP_PUBLIC_FINGERPRINT"],
+        os.environ["BRIDGE_SSH_HOST"],
+        os.environ["BRIDGE_BOOTSTRAP_HOST_FINGERPRINT"])
+    try:
+        raw = transport.call(renewal_command(CLAIM_STATUS), b"", 30)
+        data = json.loads(raw)
+        if data == {"status": "UNKNOWN"}:
+            return data
+        state = data.get("status")
+        flags = {"env_present", "env_secure", "release_current", "redeemed"}
+        base = {"status"} | flags
+        if state in {"CLAIMED", "PREPARING", "PREPARED", "RECONCILE_REQUIRED"}:
+            if (set(data) != base | {"operation_id"}
+                    or not re.fullmatch(r"[a-f0-9]{32}", data["operation_id"])):
+                raise ValueError("invalid claim answer")
+        elif state not in {"SESSION_REDEEMED", "NO_CLAIM"} or set(data) != base:
+            raise ValueError("invalid status answer")
+        if any(type(data[key]) is not bool for key in flags):
+            raise ValueError("invalid flags")
+        return data
+    except Exception:
+        return {"status": "UNKNOWN"}
