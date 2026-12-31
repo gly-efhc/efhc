@@ -139,5 +139,72 @@ class EnrollmentTest(unittest.TestCase):
                 reply(line + data, "inspect")
 
 
+
+    def test_disposable_rsa4096_cms_gpg_recovery(self):
+        import io
+        import shutil
+        import tarfile
+        from bridge.signing_enrollment_worker import (
+            command_bytes, fingerprint, gpg, json_bytes, kill_agent,
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            work = Path(directory)
+            recipient = work / "recipient"
+            command_bytes(["/usr/bin/ssh-keygen", "-q", "-t", "rsa", "-b", "4096",
+                           "-N", "", "-f", str(recipient)])
+            public = " ".join((work / "recipient.pub").read_text().split()[:2])
+            expected = command_bytes(["/usr/bin/ssh-keygen", "-lf", "-", "-E", "sha256"],
+                                     (public + "\n").encode()).decode().split()[1]
+            payload = json_bytes({"public": public, "fingerprint": expected})
+            root = work / "managed"
+            meta, body = operate(root, "create-cms", payload)
+            self.assertEqual(body, b"")
+            self.assertEqual(meta["format"], "CMS")
+            self.assertEqual(meta["status"], "READY")
+            self.assertEqual(operate(root, "create-cms", payload), (meta, b""))
+            _, encrypted = operate(root, "download")
+            self.assertEqual(hashlib.sha256(encrypted).hexdigest(), meta["sha256"])
+            self.assertEqual({path.name for path in root.iterdir()},
+                             {"lock", "state.json", "backup.tar.gz.cms"})
+            private_copy = work / "recipient-copy.pem"
+            shutil.copyfile(recipient, private_copy)
+            private_copy.chmod(0o600)
+            command_bytes(["/usr/bin/ssh-keygen", "-p", "-m", "PEM",
+                           "-P", "", "-N", "", "-f", str(private_copy)])
+            decoded = command_bytes([
+                "/usr/bin/openssl", "cms", "-decrypt", "-binary", "-inform", "DER",
+                "-inkey", str(private_copy),
+            ], encrypted)
+            with tarfile.open(fileobj=io.BytesIO(decoded), mode="r:gz") as bundle:
+                self.assertEqual(set(bundle.getnames()), {
+                    "private-key.asc", "public-key.asc", "fingerprint.txt",
+                    "revocation-certificate.rev", "inner-passphrase.txt", "README.txt",
+                })
+                private = bundle.extractfile("private-key.asc").read()
+                public_gpg = bundle.extractfile("public-key.asc").read()
+                phrase = bundle.extractfile("inner-passphrase.txt").read().strip()
+                identity = bundle.extractfile("fingerprint.txt").read().decode().strip()
+            self.assertEqual(identity, meta["fingerprint"])
+            recovered, verifier = work / "recovered", work / "verified"
+            recovered.mkdir(mode=0o700)
+            verifier.mkdir(mode=0o700)
+            try:
+                gpg(recovered, ["--import"], data=private)
+                gpg(verifier, ["--import"], data=public_gpg)
+                self.assertEqual(fingerprint(recovered, secret=True), identity)
+                self.assertEqual(fingerprint(verifier), identity)
+                dummy = work / "dummy"
+                signature = work / "dummy.sig"
+                dummy.write_bytes(b"EFHC disposable CMS restore proof")
+                gpg(recovered, ["--local-user", identity, "--detach-sign",
+                               "--output", str(signature), str(dummy)], phrase)
+                status = gpg(verifier, ["--status-fd", "1", "--verify",
+                                        str(signature), str(dummy)])
+                self.assertIn(b"[GNUPG:] VALIDSIG " + identity.encode() + b" ", status)
+            finally:
+                kill_agent(recovered)
+                kill_agent(verifier)
+
+
 if __name__ == "__main__":
     unittest.main()

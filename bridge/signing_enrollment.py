@@ -90,14 +90,16 @@ def reply(raw, action):
             if set(meta) != {"status"} or data:
                 raise ValueError()
         elif status == "READY":
-            if (set(meta) != {"status", "fingerprint", "sha256", "size"}
+            if (set(meta) not in ({"status", "fingerprint", "sha256", "size"},
+                                         {"status", "fingerprint", "sha256", "size", "format"})
+                    or ("format" in meta and meta["format"] != "CMS")
                     or not FPR.fullmatch(meta["fingerprint"])
                     or not re.fullmatch(r"[a-f0-9]{64}", meta["sha256"])
                     or type(meta["size"]) is not int
                     or not 0 < meta["size"] <= LIMIT):
                 raise ValueError()
             if data:
-                if (action in {"status", "inspect"} or len(data) != meta["size"]
+                if (action in {"status", "inspect", "create-cms"} or len(data) != meta["size"]
                         or hashlib.sha256(data).hexdigest() != meta["sha256"]):
                     raise ValueError()
             elif action == "download":
@@ -121,10 +123,11 @@ class PinnedEnrollment:
         self.expected, self.host_pin, self.control = expected, host_pin, control
 
     def call(self, action, expires_at, password=b""):
-        if (action not in {"create", "status", "download", "inspect"}
+        if (action not in {"create", "status", "download", "inspect", "create-cms"}
                 or type(expires_at) is not int or not 0 < expires_at - time.time() <= 900
                 or (action == "create" and not PASS.fullmatch(password))
-                or (action != "create" and password)):
+                or (action == "create-cms" and not 0 < len(password) <= 2048)
+                or (action not in {"create", "create-cms"} and password)):
             raise DeliveryUnavailable("enrollment unavailable")
         worker = Path(__file__).with_name("signing_enrollment_worker.py").read_text()
         command = "/usr/bin/python3 -c " + shlex.quote(worker)
@@ -141,7 +144,9 @@ class PinnedEnrollment:
                     known.flush()
                     argv = c.bootstrap_ssh_argv(self.address, identity, known.name)
                     argv[-1] = command
-                    raw = ssh_exchange(argv, password + b"\n" if password else b"")
+                    payload = password if action == "create-cms" else (
+                        password + b"\n" if password else b"")
+                    raw = ssh_exchange(argv, payload)
             return reply(raw, action)
         except (c.BootstrapKeyError, c.BootstrapSSHError, c.Invalid,
                 OSError, ValueError, subprocess.SubprocessError) as exc:

@@ -186,6 +186,143 @@ def encrypted_archive(root, password):
                 kill_agent(home)
 
 
+
+def command_bytes(argv, data=None):
+    result = subprocess.run(argv, input=data, stdout=subprocess.PIPE,
+                            stderr=subprocess.DEVNULL, timeout=45, check=True,
+                            env={"PATH": "/usr/bin:/bin", "LC_ALL": "C"})
+    if len(result.stdout) > LIMIT:
+        raise EnrollmentError("unexpected output")
+    return result.stdout
+
+
+def recipient_request(data):
+    if not 0 < len(data) <= 2048:
+        raise EnrollmentError("invalid recipient")
+    value = json.loads(data)
+    if not isinstance(value, dict) or set(value) != {"public", "fingerprint"}:
+        raise EnrollmentError("invalid recipient")
+    public = value["public"]
+    expected = value["fingerprint"]
+    if (not isinstance(public, str) or not isinstance(expected, str)
+            or not re.fullmatch(r"ssh-rsa [A-Za-z0-9+/=]{500,1000}", public)
+            or not re.fullmatch(r"SHA256:[A-Za-z0-9+/]{43}", expected)):
+        raise EnrollmentError("invalid recipient")
+    observed = command_bytes(["/usr/bin/ssh-keygen", "-lf", "-", "-E", "sha256"],
+                             (public + "\n").encode("ascii")).decode("ascii").split()
+    if len(observed) < 3 or observed[0] != "4096" or observed[1] != expected:
+        raise EnrollmentError("recipient mismatch")
+    return public, expected
+
+
+def cms_encrypted_archive(root, public, expected):
+    # Recheck the exact provided RSA recipient before generating a GPG key.
+    recipient_request(json_bytes({"public": public, "fingerprint": expected}))
+    import secrets
+    password = secrets.token_urlsafe(32).encode("ascii")
+    with tempfile.TemporaryDirectory(dir=root) as scratch:
+        work = Path(scratch)
+        source, restored, verifier = [work / name for name in ("source", "restored", "verify")]
+        for home in (source, restored, verifier):
+            home.mkdir(mode=0o700)
+        try:
+            # The SSH public key is used only as an encryption recipient.
+            ssh_public = work / "recipient.pub"
+            ssh_public.write_text(public + "\n", encoding="ascii")
+            spki = command_bytes(["/usr/bin/ssh-keygen", "-e", "-m", "PKCS8",
+                                  "-f", str(ssh_public)])
+            spki_file = work / "recipient.pem"
+            spki_file.write_bytes(spki)
+            issuer = work / "issuer.key"
+            certificate = work / "recipient.crt"
+            command_bytes(["/usr/bin/openssl", "genpkey", "-algorithm", "ED25519",
+                           "-out", str(issuer)])
+            command_bytes(["/usr/bin/openssl", "x509", "-new", "-force_pubkey",
+                           str(spki_file), "-key", str(issuer), "-subj",
+                           "/CN=EFHC backup encryption recipient", "-days", "1",
+                           "-out", str(certificate)])
+            if command_bytes(["/usr/bin/openssl", "x509", "-in", str(certificate),
+                              "-pubkey", "-noout"]) != spki:
+                raise EnrollmentError("recipient certificate mismatch")
+
+            gpg(source, ["--quick-generate-key", "EFHC RELEASE signing",
+                         "ed25519", "sign", "0"], password)
+            identity = fingerprint(source, secret=True)
+            private = gpg(source, ["--armor", "--export-secret-keys", identity], password)
+            public_gpg = gpg(source, ["--armor", "--export", identity])
+            revocation = source / "openpgp-revocs.d" / (identity + ".rev")
+            protected(revocation)
+            revocation_bytes = revocation.read_bytes()
+            if not (private.startswith(b"-----BEGIN PGP PRIVATE KEY BLOCK-----")
+                    and public_gpg.startswith(b"-----BEGIN PGP PUBLIC KEY BLOCK-----")
+                    and b"-----BEGIN PGP PUBLIC KEY BLOCK-----" in revocation_bytes):
+                raise EnrollmentError("missing backup component")
+
+            gpg(restored, ["--import"], data=private)
+            gpg(verifier, ["--import"], data=public_gpg)
+            if fingerprint(restored, secret=True) != identity or fingerprint(verifier) != identity:
+                raise EnrollmentError("restored identity mismatch")
+            dummy = work / "dummy"
+            signature = work / "dummy.sig"
+            dummy.write_bytes(DUMMY)
+            gpg(restored, ["--local-user", identity, "--detach-sign",
+                           "--output", str(signature), str(dummy)], password)
+            status = gpg(verifier, ["--status-fd", "1", "--verify",
+                                    str(signature), str(dummy)])
+            marker = b"[GNUPG:] VALIDSIG " + identity.encode("ascii") + b" "
+            if not any(row.startswith(marker) for row in status.splitlines()):
+                raise EnrollmentError("restored signature mismatch")
+
+            components = {
+                "private-key.asc": private, "public-key.asc": public_gpg,
+                "fingerprint.txt": (identity + "\n").encode("ascii"),
+                "revocation-certificate.rev": revocation_bytes,
+                "inner-passphrase.txt": password + b"\n",
+                "README.txt": (
+                    "EFHC RELEASE signing backup. Keep the original RSA SSH private "
+                    "key even after server access is rotated. To recover, work in a "
+                    "protected directory. Make a COPY of the SSH private key and "
+                    "convert only that copy to PEM with ssh-keygen -p -m PEM. "
+                    "Decrypt: openssl cms -decrypt -binary -inform DER "
+                    "-in EFHC_RELEASE_SIGNING_BACKUP.tar.gz.cms -inkey COPY.pem "
+                    "| tar -xzf -. Import private-key.asc with GnuPG; the separate "
+                    "inner GPG passphrase is inside this encrypted archive. Verify "
+                    "the public fingerprint independently. Never expose decrypted files.\n"
+                ).encode("ascii"),
+            }
+            archive = io.BytesIO()
+            with tarfile.open(fileobj=archive, mode="w:gz") as bundle:
+                for name, data in components.items():
+                    item = tarfile.TarInfo(name)
+                    item.size = len(data)
+                    item.mode = 0o600
+                    bundle.addfile(item, io.BytesIO(data))
+            encrypted = command_bytes([
+                "/usr/bin/openssl", "cms", "-encrypt", "-binary", "-aes-256-gcm",
+                "-outform", "DER", "-recip", str(certificate),
+                "-keyopt", "rsa_padding_mode:oaep",
+                "-keyopt", "rsa_oaep_md:sha256",
+                "-keyopt", "rsa_mgf1_md:sha256",
+            ], archive.getvalue())
+            info = command_bytes(["/usr/bin/openssl", "cms", "-cmsout", "-print",
+                                  "-inform", "DER"], encrypted)
+            if not all(marker in info for marker in (
+                    b"id-smime-ct-authEnvelopedData", b"rsaesOaep",
+                    b"aes-256-gcm", b"sha256")):
+                raise EnrollmentError("CMS algorithm mismatch")
+            if not 0 < len(encrypted) <= LIMIT:
+                raise EnrollmentError("invalid CMS backup")
+            destination = root / "backup.tar.gz.cms"
+            write_atomic(destination, encrypted)
+            protected(destination)
+            if destination.read_bytes() != encrypted:
+                raise EnrollmentError("backup storage mismatch")
+            return identity, encrypted
+        finally:
+            for home in (source, restored, verifier):
+                kill_agent(home)
+
+
 def ready(root):
     state = root / "state.json"
     if not state.exists():
@@ -196,12 +333,15 @@ def ready(root):
     data = json.loads(state.read_bytes())
     if data == {"status": "STARTED"}:
         return {"status": "RECONCILE_REQUIRED"}, b""
-    if (set(data) != {"status", "fingerprint", "sha256", "size"}
+    if (set(data) not in ({"status", "fingerprint", "sha256", "size"},
+                         {"status", "fingerprint", "sha256", "size", "format"})
+            or ("format" in data and data["format"] != "CMS")
             or data["status"] != "READY" or not FPR.fullmatch(data["fingerprint"])
             or not re.fullmatch(r"[a-f0-9]{64}", data["sha256"])
             or type(data["size"]) is not int or not 0 < data["size"] <= LIMIT):
         raise EnrollmentError("invalid state")
-    backup = root / "backup.tar.gz.gpg"
+    backup = root / ("backup.tar.gz.cms" if data.get("format") == "CMS"
+                     else "backup.tar.gz.gpg")
     protected(backup)
     if backup.stat().st_size != data["size"]:
         raise EnrollmentError("backup integrity mismatch")
@@ -225,18 +365,27 @@ def operate(root, action, password=b""):
             return data, b""
         if action == "download":
             return data, backup
-        if action != "create" or not PASS.fullmatch(password):
+        if action == "create-cms":
+            public, expected = recipient_request(password)
+        elif action != "create" or not PASS.fullmatch(password):
             raise EnrollmentError("invalid request")
         if data["status"] != "NOT_STARTED":
             return data, b""  # no generation/replay on repeated create
-        if (root / "backup.tar.gz.gpg").exists():
+        if ((root / "backup.tar.gz.gpg").exists() or
+                (root / "backup.tar.gz.cms").exists()):
             raise EnrollmentError("review existing backup")
         write_atomic(root / "state.json", json_bytes({"status": "STARTED"}))
-        identity, encrypted = encrypted_archive(root, password)
+        if action == "create-cms":
+            identity, encrypted = cms_encrypted_archive(root, public, expected)
+        else:
+            identity, encrypted = encrypted_archive(root, password)
         data = {"status": "READY", "fingerprint": identity,
                 "sha256": hashlib.sha256(encrypted).hexdigest(), "size": len(encrypted)}
+        if action == "create-cms":
+            data["format"] = "CMS"
         write_atomic(root / "state.json", json_bytes(data))
-        return ready(root)
+        meta, backup = ready(root)
+        return (meta, b"") if action == "create-cms" else (meta, backup)
     finally:
         os.close(fd)
 
@@ -260,13 +409,15 @@ def inspect_state(root):
 def main():
     # The fixed SSH command supplies only action and validated expiry.
     if (len(sys.argv) != 3 or os.geteuid() != 0
-            or sys.argv[1] not in {"create", "status", "download", "inspect"}
+            or sys.argv[1] not in {"create", "status", "download", "inspect", "create-cms"}
             or not re.fullmatch(r"[0-9]{10}", sys.argv[2])
             or not 0 < int(sys.argv[2]) - time.time() <= 900):
         raise EnrollmentError("request unavailable")
     action = sys.argv[1]
-    password = sys.stdin.buffer.read(130)
-    if action == "create":
+    password = sys.stdin.buffer.read(2049 if action == "create-cms" else 130)
+    if action == "create-cms":
+        recipient_request(password)
+    elif action == "create":
         if not password.endswith(b"\n") or not PASS.fullmatch(password[:-1]):
             raise EnrollmentError("request unavailable")
         password = password[:-1]

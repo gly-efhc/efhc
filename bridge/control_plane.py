@@ -1008,6 +1008,36 @@ def main() -> None:
         except DeliveryUnavailable:
             print("BRIDGE_LIBRARY_TRANSFER_FIXTURE_FAILED", flush=True)
         handler = PreflightHandler
+    elif mode in {"signing-cms-create", "signing-cms-transfer"}:
+        import sys
+        from bridge.backup_delivery import DeliveryUnavailable
+        from bridge.signing_enrollment import PinnedEnrollment
+        from bridge.library_transfer import upload_configured
+        try:
+            transport = PinnedEnrollment(
+                os.environ.get("BRIDGE_BOOTSTRAP_PUBLIC_FINGERPRINT", ""),
+                os.environ.get("BRIDGE_SSH_HOST", ""),
+                os.environ.get("BRIDGE_BOOTSTRAP_HOST_FINGERPRINT", ""),
+                sys.modules[__name__],
+            )
+            if mode == "signing-cms-create":
+                payload = encode({
+                    "public": os.environ["BRIDGE_SIGNING_RECIPIENT_PUBLIC_KEY"],
+                    "fingerprint": os.environ["BRIDGE_SIGNING_RECIPIENT_FINGERPRINT"],
+                })
+                metadata, _ = transport.call("create-cms", int(time.time()) + 120, payload)
+                print("BRIDGE_SIGNING_CMS_STATUS " +
+                      encode(metadata).decode("ascii"), flush=True)
+            else:
+                metadata, ciphertext = transport.call("download", int(time.time()) + 120)
+                if metadata.get("format") != "CMS" or metadata["status"] != "READY":
+                    raise DeliveryUnavailable("transfer unavailable")
+                upload_configured(ciphertext, "application/octet-stream")
+                print("BRIDGE_SIGNING_CMS_TRANSFER_PASS " +
+                      encode(metadata).decode("ascii"), flush=True)
+        except (DeliveryUnavailable, KeyError):
+            print("BRIDGE_SIGNING_CMS_RECONCILE_REQUIRED", flush=True)
+        handler = PreflightHandler
     elif mode == "signing-enrollment-status":
         import sys
         from bridge.backup_delivery import DeliveryUnavailable
