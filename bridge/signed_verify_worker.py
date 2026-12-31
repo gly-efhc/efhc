@@ -28,12 +28,30 @@ HEX40 = re.compile(r"[a-f0-9]{40}", re.ASCII)
 FPR = re.compile(r"[A-F0-9]{40}", re.ASCII)
 
 
+def release_names(c):
+    explicit = ("version" in c, "series" in c)
+    if explicit[0] != explicit[1]:
+        raise ValueError()
+    version = c.get("version", "1.0.0")
+    series = c.get("series", "0001")
+    if (not isinstance(version, str) or not isinstance(series, str)
+            or not re.fullmatch(r"(0|[1-9][0-9]{0,5})\.(0|[1-9][0-9]{0,5})\.(0|[1-9][0-9]{0,5})", version, re.ASCII)
+            or not re.fullmatch(r"[0-9]{4}", series, re.ASCII) or series == "0000"):
+        raise ValueError()
+    sfx = "SFX_EFHC_" + series + ".run"
+    zip_name = "EFHC_Bot_v" + version.replace(".", "_") + ".zip"
+    bundle_names = {sfx, sfx + ".sha256", "SFX_MANIFEST.json", zip_name + ".sha256",
+                    "PACKAGING_EVIDENCE.json", "SOURCE_PROVENANCE.json", "sfx_verify.py"}
+    return version, series, sfx, zip_name, bundle_names | {sfx + ".sig", "RELEASE-trusted.gpg", "RELEASE-fingerprint.txt", "SIGNING_EVIDENCE.json"}
+
+
 def config(raw):
     c = json.loads(raw)
     hashes = {"claim", "signed_sha256", "sfx_sha256", "manifest_sha256", "inner_zip_sha256"}
     git = {"source_sha", "source_tree", "verifier_blob_sha"}
     sizes = {"signed_size", "sfx_bytes", "inner_zip_bytes"}
-    if (not isinstance(c, dict) or set(c) != hashes | git | sizes | {"fingerprint", "expires_at"}
+    keys = hashes | git | sizes | {"fingerprint", "expires_at"}
+    if (not isinstance(c, dict) or set(c) not in (keys, keys | {"version", "series"})
             or any(not HEX64.fullmatch(c[k]) for k in hashes)
             or any(not HEX40.fullmatch(c[k]) for k in git)
             or not FPR.fullmatch(c["fingerprint"])
@@ -41,6 +59,7 @@ def config(raw):
             or type(c["expires_at"]) is not int
             or not 0 < c["expires_at"] - time.time() <= 1800):
         raise ValueError()
+    release_names(c)
     return c
 
 
@@ -61,13 +80,14 @@ def blob(path):
     return hashlib.sha1(("blob " + str(len(data))).encode("ascii") + b"\0" + data).hexdigest()
 
 
-def extract(source, target, gid):
+def extract(source, target, gid, c=None):
+    _, _, sfx, _, members = release_names(c or {})
     seen, total = set(), 0
     with tarfile.open(fileobj=source, mode="r|gz") as bundle:
         for member in bundle:
             name = member.name
-            maximum = LIMIT if name == SFX else 8 * 1024 * 1024
-            if (name not in MEMBERS or name in seen or not member.isreg()
+            maximum = LIMIT if name == sfx else 8 * 1024 * 1024
+            if (name not in members or name in seen or not member.isreg()
                     or not 0 < member.size <= maximum):
                 raise ValueError()
             total += member.size
@@ -88,23 +108,26 @@ def extract(source, target, gid):
                 os.fchown(output.fileno(), 0, gid)
                 os.fchmod(output.fileno(), 0o440)
             seen.add(name)
-    if seen != MEMBERS:
+    if seen != members:
         raise ValueError()
 
 
 def validate_inputs(path, c):
-    if (digest(path / SFX) != c["sfx_sha256"]
-            or (path / SFX).stat().st_size != c["sfx_bytes"]
+    _, _, sfx, _, _ = release_names(c)
+    if (digest(path / sfx) != c["sfx_sha256"]
+            or (path / sfx).stat().st_size != c["sfx_bytes"]
             or digest(path / "SFX_MANIFEST.json") != c["manifest_sha256"]
             or blob(path / "sfx_verify.py") != c["verifier_blob_sha"]
             or (path / "RELEASE-fingerprint.txt").read_text("ascii") != c["fingerprint"] + "\n"):
         raise ValueError()
     receipt = json.loads((path / "SIGNING_EVIDENCE.json").read_bytes())
     expected = {"status": "SIGNED_CANDIDATE", "fingerprint": c["fingerprint"],
-                "sfx_sha256": c["sfx_sha256"], "signature_sha256": digest(path / (SFX + ".sig")),
+                "sfx_sha256": c["sfx_sha256"], "signature_sha256": digest(path / (sfx + ".sig")),
                 "keyring_sha256": digest(path / "RELEASE-trusted.gpg"), "source_sha": c["source_sha"],
                 "verification": "DETACHED_VALID", "inspect": "AFTER_SIGNATURE_NOT_RUN",
                 "runtime": "NOT_RUN", "publication": "NOT_PUBLISHED"}
+    if "version" in c:
+        expected.update(version=c["version"], series=c["series"])
     if receipt != expected:
         raise ValueError()
 
@@ -125,8 +148,8 @@ output = Path(sys.argv[2])
 c = json.loads(sys.argv[3])
 if os.geteuid() == 0:
     raise SystemExit(1)
-name = "SFX_EFHC_0001.run"
-zip_name = "EFHC_Bot_v" + "1.0.0".replace(".", "_") + ".zip"
+name = "SFX_EFHC_" + c.get("series", "0001") + ".run"
+zip_name = "EFHC_Bot_v" + c.get("version", "1.0.0").replace(".", "_") + ".zip"
 artifact = root / name
 def digest(path):
     with path.open("rb") as source:
@@ -163,6 +186,7 @@ print("VERIFIED")
 
 
 def verify(c):
+    _, _, sfx, _, _ = release_names(c)
     protected(ROOT, directory=True)
     claim = ROOT / c["claim"]
     protected(claim, directory=True)
@@ -204,7 +228,7 @@ def verify(c):
         output.mkdir(mode=0o700)
         os.chown(output, uid, gid)
         with archive.open("rb") as source:
-            extract(source, inputs, gid)
+            extract(source, inputs, gid, c)
         validate_inputs(inputs, c)
         command = [
             "/usr/bin/systemd-run", "--quiet", "--wait", "--pipe", "--collect",
@@ -231,13 +255,15 @@ def verify(c):
         receipt = {"status": "SIGNED_CANDIDATE_VERIFIED", "claim": c["claim"],
                    "signed_sha256": c["signed_sha256"], "signed_size": c["signed_size"],
                    "sfx_sha256": c["sfx_sha256"], "sfx_bytes": c["sfx_bytes"],
-                   "signature_sha256": digest(inputs / (SFX + ".sig")),
+                   "signature_sha256": digest(inputs / (sfx + ".sig")),
                    "keyring_sha256": digest(inputs / "RELEASE-trusted.gpg"),
                    "manifest_sha256": c["manifest_sha256"],
                    "inner_zip_sha256": c["inner_zip_sha256"], "inner_zip_bytes": c["inner_zip_bytes"],
                    "fingerprint": c["fingerprint"], "extract": "PASS", "inner_verify": "PASS",
                    "source_sha": c["source_sha"], "inspect": "PASS",
                    "runtime": "NOT_RUN", "publication": "NOT_PUBLISHED"}
+        if "version" in c:
+            receipt.update(version=c["version"], series=c["series"])
         with (signing / "verification.json").open("x", encoding="ascii") as final:
             json.dump(receipt, final, separators=(",", ":"))
             final.write("\n")
@@ -280,6 +306,8 @@ def stream_signed(c, stdout):
                 "inner_zip_bytes": c["inner_zip_bytes"], "fingerprint": c["fingerprint"],
                 "source_sha": c["source_sha"], "extract": "PASS", "inner_verify": "PASS",
                 "inspect": "PASS", "runtime": "NOT_RUN", "publication": "NOT_PUBLISHED"}
+    if "version" in c:
+        expected.update(version=c["version"], series=c["series"])
     if (set(receipt) != set(expected) | {"signature_sha256", "keyring_sha256"}
             or any(receipt[k] != v for k, v in expected.items())
             or any(not HEX64.fullmatch(receipt[k]) for k in ("signature_sha256", "keyring_sha256"))):
