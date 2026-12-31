@@ -37,8 +37,8 @@ class ReferralInviteUnavailable(RuntimeError):
 def _web_root() -> str:
     settings = get_settings()
     raw = str(
-        settings.WEBAPP_URL
-        or settings.FRONTEND_URL
+        settings.FRONTEND_URL
+        or settings.WEBAPP_URL
         or settings.APP_URL
         or ""
     ).strip()
