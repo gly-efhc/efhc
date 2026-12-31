@@ -84,7 +84,7 @@ class SetupCandidate:
 
     def __init__(self, *, origin, access_code, preview, logo,
                  now=time.monotonic, request=None, readiness=None,
-                 gate=None, handoff=None):
+                 gate=None, handoff=None, owner_session=None):
         parsed = urlsplit(origin)
         if (parsed.scheme != "https" or not parsed.netloc
                 or parsed.path or parsed.query or parsed.fragment
@@ -100,6 +100,9 @@ class SetupCandidate:
                     or not callable(readiness)
                     or not callable(gate) or not callable(handoff)):
                 raise ValueError("Pinned authorization and handoff required")
+        if owner_session is not None and not callable(owner_session):
+            raise ValueError("Trusted owner session adapter required")
+        self.owner_session = owner_session
         self.install_request = request
         self.readiness = readiness
         self.gate = gate
@@ -228,6 +231,14 @@ class SetupCandidate:
         start(status, headers + list(extra))
         return [body]
 
+    def issue_session(self):
+        self.access_code_hash = None
+        token = secrets.token_urlsafe(32)
+        csrf = secrets.token_urlsafe(32)
+        self.session = (token, csrf, self.now() + TTL)
+        return (("Location", PREFIX),
+                ("Set-Cookie", self.session_cookie(token)))
+
     def session_cookie(self, token, max_age=TTL):
         return (COOKIE + "=" + token + "; Path=/; Max-Age="
                 + str(max_age) + "; Secure; HttpOnly; SameSite=Strict")
@@ -286,6 +297,17 @@ class SetupCandidate:
                         or self.now() >= self.valid_until
                         or self.attempts >= ATTEMPTS):
                     return reply("410 Gone", "Сеанс недоступен.")
+                if self.owner_session is not None:
+                    # Only a trusted server-side same-origin OWNER session
+                    # adapter may authenticate a browser without access code.
+                    # Never accept bearer credentials from query/fragment.
+                    try:
+                        trusted = self.owner_session(env) is True
+                    except Exception:
+                        trusted = False
+                    if trusted and self.ready():
+                        return reply("303 See Other",
+                                     extra=self.issue_session())
                 return reply("200 OK", self.login_page())
             if method != "POST" or path not in (
                     PREFIX + "/auth", PREFIX + "/validate"):
@@ -305,13 +327,7 @@ class SetupCandidate:
                 ):
                     return reply("403 Forbidden", self.login_page(
                         "Код недействителен."))
-                self.access_code_hash = None
-                token = secrets.token_urlsafe(32)
-                csrf = secrets.token_urlsafe(32)
-                self.session = (token, csrf, self.now() + TTL)
-                return reply("303 See Other", extra=(
-                    ("Location", PREFIX),
-                    ("Set-Cookie", self.session_cookie(token))))
+                return reply("303 See Other", extra=self.issue_session())
             if not self.valid_session(env):
                 return reply("403 Forbidden", "Сеанс недоступен.")
             if not same(fields.pop("csrf", ""), self.session[1]):
@@ -354,7 +370,7 @@ class SetupCandidate:
                         return reply("503 Service Unavailable",
                                      "Проверьте статус установки.", expire)
                     return reply("202 Accepted",
-                                 "Запрос на установку принят.", expire)
+                                 "Данные приняты. Ожидается установка.", expire)
                 except Exception:
                     # Never expose/log exception details: may contain secrets.
                     return reply("503 Service Unavailable",
