@@ -84,6 +84,10 @@ class NativeSetupTests(unittest.TestCase):
         self.assertTrue(boot.gateway_command().endswith("/gateway.py"))
         self.assertNotIn("--apply", boot.gateway_command())
         self.assertNotIn(CODE, boot.init_command())
+        self.assertNotEqual(hashlib.sha256(boot.GATEWAY.encode()).hexdigest(),
+                            boot.PRIOR_GATEWAY_SHA)
+        self.assertIn('old_hash != PRIOR_GATEWAY_SHA', boot.INIT)
+        self.assertIn('access_digest', boot.GATEWAY)
 
 
 if __name__ == "__main__":
