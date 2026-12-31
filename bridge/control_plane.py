@@ -1008,6 +1008,16 @@ def main() -> None:
             os.environ.get("BRIDGE_BOOTSTRAP_HOST_FINGERPRINT", ""),
             mode, sys.modules[__name__]), flush=True)
         handler = PreflightHandler
+    elif mode == "signer-authorized":
+        import sys
+        from bridge.artifact_signer import authorized_sign
+        print(authorized_sign(
+            sys.modules[__name__],
+            os.environ.get("BRIDGE_BOOTSTRAP_PUBLIC_FINGERPRINT", ""),
+            os.environ.get("BRIDGE_SSH_HOST", ""),
+            os.environ.get("BRIDGE_BOOTSTRAP_HOST_FINGERPRINT", ""),
+            os.environ.get("BRIDGE_SIGNER_EXPECTED", "")), flush=True)
+        handler = PreflightHandler
     elif mode == "signer-preflight":
         from bridge.signer_preflight import preflight
         print(preflight(), flush=True)
