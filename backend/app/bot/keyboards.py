@@ -38,7 +38,7 @@ def _webapp_url(path: str = "") -> str:
 def kb_start_entry(
     *, referral_start_param: str | None = None
 ) -> InlineKeyboardMarkup:
-    """The entry window exposes only Start and FAQ, in that order."""
+    """The entry window exposes only Start Generation and FAQ, in that order."""
     root_url = _webapp_url("/")
     if root_url and referral_start_param:
         root_url += ("&" if "?" in root_url else "?") + urlencode(
@@ -50,7 +50,7 @@ def kb_start_entry(
         rows = [
             [
                 InlineKeyboardButton(
-                    text="Start", web_app=WebAppInfo(url=root_url)
+                    text="Start Generation", web_app=WebAppInfo(url=root_url)
                 )
             ],
             [

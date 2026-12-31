@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import {createHash} from "node:crypto";
-const { noteTutorialRegistration, noteTutorialFirstEntry, readTutorialProgress, writeTutorialProgress, hasGuestTutorialCompletion, markGuestTutorialCompletion, TUTORIAL_STEPS } = loadTestModule(new URL("../../../frontend/src/features/tutorial/tutorial-state.ts", import.meta.url));
+const { noteTutorialRegistration, noteTutorialFirstEntry, readTutorialProgress, writeTutorialProgress, hasGuestTutorialCompletion, markGuestTutorialCompletion, canStartPreAuthTutorial, TUTORIAL_STEPS } = loadTestModule(new URL("../../../frontend/src/features/tutorial/tutorial-state.ts", import.meta.url));
 const { tutorialCopy } = loadTestModule(new URL("../../../frontend/src/features/tutorial/tutorial-copy.ts", import.meta.url));
 const read=(path)=>fs.readFileSync(new URL("../../../"+path,import.meta.url),"utf8");
 test("only a server registration creates an opening tutorial; progress is isolated",()=>{
@@ -240,6 +240,26 @@ test("all 22 guided dictionaries carry all 44 canonical titles and descriptions 
   assert.match(loader,/edition==="pt-BR"|locale==="pt-BR"/);
 });
 
+
+test("only settled ownerless production shell may automatically open pre-auth tutorial",()=>{
+  for(const [owner,status,demo,displayOwner,expected] of [
+    [null,"anonymous",false,false,true], [null,"error",false,false,true],
+    [null,"restoring",false,false,false], [null,"authenticating",false,false,false],
+    [null,"authenticated",false,false,false], [null,"anonymous",true,false,false],
+    [null,"anonymous",false,true,false], [null,"error",false,true,false],
+    ["0000012345","authenticated",false,true,false],
+  ]) assert.equal(canStartPreAuthTutorial(owner,status,demo,displayOwner),expected,status);
+  const host=read("frontend/src/features/tutorial/TutorialHost.tsx");
+  const root=read("frontend/src/features/tutorial/TutorialRoot.tsx");
+  assert.match(root,/hasDisplayOwner=\{displayOwner!==null\}/);
+  assert.match(root,/const displayOwner=useAuthOwnerGlobalId\(\)/);
+  assert.match(host,/const preAuthGuest=canStartPreAuthTutorial\(props\.owner,props\.authStatus,props\.demo,props\.hasDisplayOwner\)/);
+  assert.match(host,/router\.pathname!=="\/" && router\.pathname!=="\/app"/);
+  assert.match(host,/start\(preAuthGuest\?"guest":"manual"\)/);
+  assert.match(host,/guide\.owner!==props\.owner \|\| guestDisplayOwnerChanged/);
+  assert.doesNotMatch(host,/void start\("signin"\)/);
+  assert.doesNotMatch(host,/requestAuthSession|issueSession|storeAuthSession|setAuthSession|createAccount|requestTonAccountLoginChallenge/);
+});
 
 test("a new TEST browser guest starts the full guide without becoming a signed account",()=>{
   const state=new Map(), previous=globalThis.window;

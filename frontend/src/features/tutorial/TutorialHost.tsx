@@ -8,7 +8,7 @@ import { getTelegramInitData } from "../../lib/telegram";
 import { tutorialCopy, type TutorialKey } from "./tutorial-copy";
 import { TUTORIAL_TARGETS } from "./tutorial-route";
 import { loadGuidedCopy, type GuidedCopy } from "./guided-copy";
-import { readTutorialProgress, writeTutorialProgress, TUTORIAL_STEPS, TUTORIAL_LAUNCH_EVENT, TUTORIAL_REGISTRATION_EVENT, launchTutorial, hasTutorialLanguageConfirmation, confirmTutorialLanguage, hasGuestTutorialCompletion, markGuestTutorialCompletion, type TutorialStep } from "./tutorial-state";
+import { readTutorialProgress, writeTutorialProgress, TUTORIAL_STEPS, TUTORIAL_LAUNCH_EVENT, TUTORIAL_REGISTRATION_EVENT, launchTutorial, hasTutorialLanguageConfirmation, confirmTutorialLanguage, hasGuestTutorialCompletion, markGuestTutorialCompletion, canStartPreAuthTutorial, type TutorialStep } from "./tutorial-state";
 import {RUSSIAN_TUTORIAL_STEPS,RUSSIAN_TUTORIAL_TARGETS,RUSSIAN_TUTORIAL_COPY,readRussianTutorialProgress,writeRussianTutorialProgress,type RussianTutorialStep,type TutorialTarget} from "./tutorial-russian";
 import styles from "./tutorial.module.css";
 import {useTutorialLaunchReady,type TutorialVisualPreview} from "./presentation-bridge";
@@ -17,7 +17,7 @@ type LanguageChoice = {lang: Lang; portuguese: PortugueseLocale | null};
 type Mode = "auto" | "manual" | "signin" | "guest";
 type GuideStep=TutorialStep|RussianTutorialStep;
 type Guide = {owner: string|null; step: GuideStep; mode: Mode; language: LanguageChoice};
-// All authenticated/manual guides use the accepted 44-step route; sign-in stays separate.
+// Authenticated and pre-auth guides share the accepted 44-step read-only route; sign-in stays separate.
 const guided=(guide:Guide|null)=>Boolean(guide&&guide.mode!=="signin");
 function targetForGuide(step:GuideStep, guidedMode:boolean):TutorialTarget{return guidedMode?RUSSIAN_TUTORIAL_TARGETS[step as RussianTutorialStep]:TUTORIAL_TARGETS[step as TutorialStep];}
 // Keep the old registration/resume marker readable without resurrecting removed chapters.
@@ -29,7 +29,7 @@ function migrateLegacyStep(step:TutorialStep):RussianTutorialStep|null{
   return RUSSIAN_TUTORIAL_STEPS.includes(step as RussianTutorialStep)?step as RussianTutorialStep:null;
 }
 type Bounds = {left:number;top:number;width:number;height:number;radius?:string};
-type Props = {owner:string|null; authStatus:string; ready:boolean; disabled:boolean; demo:boolean; guest:boolean; lang:Lang; locale:PortugueseLocale|null; accent:string; onVisualPreview:(preview:TutorialVisualPreview)=>void; onThemePreview:(preview:boolean)=>void; onNamePreview:(preview:boolean)=>void; onPortfolioPreview:(tab:"active"|"archive"|null)=>void; t:(key:string)=>string; selectLanguage:(lang:Lang, portuguese?:PortugueseLocale)=>void};
+type Props = {owner:string|null; authStatus:string; hasDisplayOwner:boolean; ready:boolean; disabled:boolean; demo:boolean; guest:boolean; lang:Lang; locale:PortugueseLocale|null; accent:string; onVisualPreview:(preview:TutorialVisualPreview)=>void; onThemePreview:(preview:boolean)=>void; onNamePreview:(preview:boolean)=>void; onPortfolioPreview:(tab:"active"|"archive"|null)=>void; t:(key:string)=>string; selectLanguage:(lang:Lang, portuguese?:PortugueseLocale)=>void};
 const usePresentationEffect=typeof window==="undefined"?useEffect:useLayoutEffect;
 function targetFor(step: GuideStep,guidedMode:boolean): HTMLElement|null {
   const selector = targetForGuide(step,guidedMode).selector;
@@ -101,12 +101,12 @@ export function TutorialHost(props: Props) {
   const [chapterFailure,setChapterFailure]=useState<string|null>(null);
   const [retryCount,setRetryCount]=useState(0);
   const seen=useRef<string|null>(null);
-  const signInSeen=useRef(false);
   const guestSeen=useRef(false);
   const dialog=useRef<HTMLDivElement|null>(null);
   const automaticRoute=router.pathname==="/" || router.pathname==="/app" ||
     (router.pathname==="/web-profile" && router.query.section==="providers");
-  const active=guide && guide.owner===props.owner;
+  const guestDisplayOwnerChanged=guide?.mode==="guest"&&!props.demo&&props.hasDisplayOwner;
+  const active=guide && guide.owner===props.owner && !guestDisplayOwnerChanged;
   const canShow=Boolean(active && props.ready && !props.disabled && !pageBlocked);
   const language=guide?.language ?? {lang:props.lang,portuguese};
   const guidedMode=guided(guide);
@@ -197,22 +197,26 @@ export function TutorialHost(props: Props) {
     guestSeen.current=true;
     void start("guest");
   },[props.ready,props.disabled,props.demo,props.guest,props.owner,props.authStatus,router.isReady,automaticRoute,guide,start]);
+  // Production browser and Telegram guests use the same read-only guide.
+  // Do not intercept a direct FAQ or explicit provider/login route.
+  const preAuthGuest=canStartPreAuthTutorial(props.owner,props.authStatus,props.demo,props.hasDisplayOwner);
   useEffect(()=>{
-    if(!props.ready || props.disabled || props.demo || props.owner || props.authStatus!=="anonymous" || router.pathname!=="/" || !router.isReady ||
-      router.asPath.includes("?") || getTelegramInitData() || signInSeen.current || guide) return;
-    signInSeen.current=true;
-    void start("signin");
-  },[props.ready,props.disabled,props.demo,props.owner,props.authStatus,router.pathname,router.isReady,router.asPath,guide,start]);
+    if(!props.ready || props.disabled || !router.isReady || !preAuthGuest ||
+      (router.pathname!=="/" && router.pathname!=="/app") ||
+      guestSeen.current || guide || hasGuestTutorialCompletion()) return;
+    guestSeen.current=true;
+    void start("guest");
+  },[props.ready,props.disabled,router.isReady,router.pathname,preAuthGuest,guide,start]);
   useEffect(()=>{
-    const launch=()=>{ if(!props.disabled && props.ready) void start("manual"); };
+    const launch=()=>{ if(!props.disabled && props.ready) void start(preAuthGuest?"guest":"manual"); };
     window.addEventListener(TUTORIAL_LAUNCH_EVENT,launch);
     return ()=>window.removeEventListener(TUTORIAL_LAUNCH_EVENT,launch);
-  },[props.disabled,props.ready,start]);
+  },[props.disabled,props.ready,preAuthGuest,start]);
   useEffect(()=>{
-    if(guide && guide.owner!==props.owner){
+    if(guide && (guide.owner!==props.owner || guestDisplayOwnerChanged)){
       setGuide(null);setNavigating(false);setFailedStep(null);setBounds(null);
     }
-  },[guide,props.owner]);
+  },[guide,props.owner,guestDisplayOwnerChanged]);
   // Measurement is scoped to the live tour. Scroll/resize updates are passive.
   useEffect(()=>{
     if(!canShow || !guide) {setBounds(null);setHighlights([]);return;}
@@ -386,7 +390,7 @@ export function TutorialHost(props: Props) {
   const stepTitle=stepCopy?.title??copy("tutorial.launch");
   const controls=guidedCopy?.controls;
   const retryCopy=()=>setRetryCount(count=>count+1);
-  return createPortal(<div className={styles.backdrop} data-tutorial-active={guide.step} lang={language.lang==="pt"?(language.portuguese??"pt-PT"):language.lang} style={style}
+  return createPortal(<div className={styles.backdrop} data-tutorial-active={guide.step} data-tutorial-preview={guide.mode==="guest"?"guest":undefined} lang={language.lang==="pt"?(language.portuguese??"pt-PT"):language.lang} style={style}
     onClick={event=>{if(!guidedMode||waitingForCopy||guide.step==="welcome"||navigating||busy.current)return;const target=event.target;if(target instanceof Element&&target.closest("button,input,textarea,select,a,[role=listbox],[contenteditable=true]"))return;void next();}}>
     {bounds&&highlights.length?<>
       <svg className={styles.multiShade} aria-hidden="true">

@@ -72,7 +72,7 @@ async def test_entry_keyboard_only_start_and_faq(monkeypatch, base):
     root = base.rstrip("/")
     entry = keyboards.kb_start_entry().inline_keyboard
     assert [[(b.text, b.web_app.url) for b in row] for row in entry] == [
-        [("Start", root + "/")], [("FAQ", root + "/faq")],
+        [("Start Generation", root + "/")], [("FAQ", root + "/faq")],
     ]
     faq = keyboards.kb_faq_entry().inline_keyboard
     assert [[(b.text, b.web_app.url) for b in row] for row in faq] == [
@@ -106,7 +106,7 @@ async def test_start_displays_canonical_banner_and_entry_keyboard(monkeypatch, c
     assert kwargs["animation"].path == start_handlers.DAILY_REPORT_ANIMATION
     banner = start_handlers.DAILY_REPORT_ANIMATION.read_bytes()
     assert sha256(banner).hexdigest() == "93be8ef438e912b21a040a8193887e339a1cf8e777fe6dc731b40e357aaa0f69"
-    expected_buttons = [["Start"], ["FAQ"]]
+    expected_buttons = [["Start Generation"], ["FAQ"]]
     if chat_type == "private" and chat_id == 10001:
         expected_buttons.append(["Referral link"])
     assert [[button.text for button in row] for row in kwargs["reply_markup"].inline_keyboard] == expected_buttons
