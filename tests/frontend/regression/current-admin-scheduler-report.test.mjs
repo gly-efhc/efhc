@@ -34,3 +34,13 @@ test("history is manual and requests only existing authorized runtime read",()=>
   for(const hours of [24,168,720]) assert.match(ui,new RegExp("hours:\\s*"+hours));
   assert.match(ui,/h.hours===historyHours/);
 });
+
+test("OWNER removed the duplicate health verdict and explanatory heading, not the four checks",()=>{
+  const page=read("components/admin/AdminSystemHealthDashboardRuntime.tsx");
+  assert.doesNotMatch(page,/data-admin-system-overall-summary|Четыре проверки, которые отвечают на вопрос|Можно работать/);
+  for(const key of ["app","db","schema","scheduler"]) assert.match(page,new RegExp('key: "'+key+'"'));
+  assert.match(page,/rows\.map\(\(row\)/);
+  assert.match(page,/Последняя проверка:/);
+  assert.match(page,/Проверить снова/);
+  assert.match(page,/<AdminSchedulerReport/);
+});
