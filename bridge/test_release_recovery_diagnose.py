@@ -2,6 +2,7 @@
 import json
 import subprocess
 import unittest
+import unittest.mock
 from bridge import release_recovery_diagnose as diag
 from bridge import release_update_next as update
 from bridge import release_apply_recovery as recovery
@@ -28,3 +29,17 @@ class RecoveryDiagnoseTest(unittest.TestCase):
         self.assertEqual(diag.validate(proof),proof)
         self.assertNotIn("secret",json.dumps(proof))
         with self.assertRaises(ValueError):diag.validate(dict(proof,raw="secret"))
+
+        op=update.FAILED_OPERATION
+        request={"operation_id":op,"target_id":ns["META"]["target_id"],"action":"update",
+                 "release_sha":update.APPROVED_TARGET["source_sha"],"artifact_sha256":update.APPROVED_TARGET["sfx_sha256"]}
+        row={"request":request,"status":"RECONCILE_REQUIRED","error_code":"MUTATION_UNCERTAIN","updated":10.0}
+        state={"schema":1,"active":op,"operations":{op:row}}
+        flags=ns["active_journal_flags"](state)
+        self.assertTrue(all(flags[k] for k in ("active_failed","active_reconcile_required","active_mutation_uncertain",
+                        "journal_consistent","failed_request_exact","new_operation_absent")))
+        self.assertFalse(flags["active_timeout_elapsed"])
+        self.assertFalse(ns["active_journal_flags"]({**state,"active":None})["journal_consistent"])
+        with unittest.mock.patch.object(ns["subprocess"],"run",return_value=subprocess.CompletedProcess([],0,
+                b"LoadState=not-found\nActiveState=inactive\nSubState=dead\n",b"")):
+            self.assertEqual(ns["unit_flags"](op),{"unit_known":True,"unit_quiescent":True})

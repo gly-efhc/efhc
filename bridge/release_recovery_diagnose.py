@@ -48,6 +48,87 @@ def old_marker_fields(stable):
         result["fields"]=set(marker)==set(pins)|set(stable)
         return result
     except Exception:return {}
+
+def active_journal_flags(j):
+    active=j.get("active")
+    statuses={"PENDING","RUNNING","RECONCILE_REQUIRED"}
+    records=j["operations"]
+    row=records.get(active,{})
+    valid_id=isinstance(active,str) and re.fullmatch(r"[0-9a-f]{32}",active) is not None
+    active_rows=[k for k,v in records.items() if v.get("status") in statuses]
+    result={
+        "active_failed":active==FAILED_OPERATION,
+        "active_new":active==NEW_OP,
+        "active_other":valid_id and active not in {FAILED_OPERATION,NEW_OP},
+        "active_pending":row.get("status")=="PENDING",
+        "active_running":row.get("status")=="RUNNING",
+        "active_reconcile_required":row.get("status")=="RECONCILE_REQUIRED",
+        "active_mutation_uncertain":row.get("error_code")=="MUTATION_UNCERTAIN",
+        "journal_consistent":set(j)=={"schema","active","operations"} and j["schema"]==1 and
+            active_rows==([] if active is None else [active]),
+        "active_timeout_elapsed":False,
+        "failed_request_exact":records.get(FAILED_OPERATION,{}).get("request")=={
+            "operation_id":FAILED_OPERATION,"target_id":META["target_id"],"action":"update",
+            "release_sha":FAILED_SOURCE,"artifact_sha256":FAILED_ARTIFACT},
+        "new_operation_absent":NEW_OP not in records,
+    }
+    age=time.time()-row.get("updated",time.time()) if type(row.get("updated")) in (int,float) else -1
+    result["active_timeout_elapsed"]=(age>=180 and result["active_pending"]) or (age>=9000 and result["active_running"])
+    return {k:bool(v) for k,v in result.items()}
+
+def unit_flags(active):
+    if not isinstance(active,str) or not re.fullmatch(r"[0-9a-f]{32}",active):
+        return {"unit_known":False,"unit_quiescent":False}
+    try:
+        r=subprocess.run(["/usr/bin/systemctl","show","--property=LoadState,ActiveState,SubState",
+            "efhc-bridge-"+active+".service"],stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,timeout=15,env=COMMAND_ENV,close_fds=True)
+        if len(r.stdout)>2048:raise ValueError("unit bound")
+        fields=dict(x.split("=",1) for x in r.stdout.decode("ascii").splitlines() if "=" in x)
+        known=set(fields)=={"LoadState","ActiveState","SubState"}
+        return {"unit_known":known,"unit_quiescent":known and fields["ActiveState"] in {"inactive","failed"}
+            and fields["SubState"] in {"dead","failed"} and fields["LoadState"] in {"loaded","not-found"}}
+    except Exception:return {"unit_known":False,"unit_quiescent":False}
+
+def prior_physical_readonly(flags):
+    active_is(ACTIVE_VERSION,ACTIVE_SOURCE)
+    flags["prior_active"]=True
+    stable=stable_state()
+    marker=old_marker_fields(stable)
+    flags["target_dir_absent"]=not os.path.lexists(release/"releases"/C["version"])
+    pack=release/"packages"/("EFHC_Bot_v"+C["version"].replace(".","_")+".zip")
+    flags["target_package_absent"]=not os.path.lexists(pack) and not os.path.lexists(Path(str(pack)+".sha256"))
+    update_state=release/"update.state";safe(update_state)
+    flags["failed_before_commit"]=update_state.stat().st_size<=1024 and update_state.read_text().splitlines()==[
+        "FAILED_BEFORE_COMMIT","from="+PRIOR_VERSION,"to="+C["version"]]
+    flags["prior_master_absent"]=stable.get("ton_master_present") is False
+    sql=("SELECT json_build_object('revision',(SELECT max(version_num) FROM efhc_core.alembic_version),"
+         "'revisions',(SELECT count(*) FROM efhc_core.alembic_version),"
+         "'monthly',to_regclass('efhc_core.economy_monthly_snapshot') IS NOT NULL,"
+         "'daily',to_regclass('efhc_core.economy_daily_snapshot') IS NOT NULL,"
+         "'credentials',to_regclass('efhc_core.ton_provider_credentials') IS NOT NULL,"
+         "'tables',(SELECT count(*) FROM information_schema.tables WHERE table_schema IN "
+         "('efhc_core','efhc_admin') AND table_type='BASE TABLE' AND table_name<>'alembic_version'))")
+    def capture(args):
+        out=subprocess.run(["/usr/bin/docker",*args],stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,check=True,timeout=20,env=COMMAND_ENV,close_fds=True).stdout
+        if len(out)>8192:raise ValueError("recovery probe bound")
+        return out
+    observed=json.loads(capture(["exec",stable["db_container"],"sh","-ceu",
+        'export PGUSER="$POSTGRES_USER" PGDATABASE="$POSTGRES_DB" PGOPTIONS="-c default_transaction_read_only=on -c statement_timeout=8000"; exec psql -X -v ON_ERROR_STOP=1 -Atc "$1"',
+        "efhc-read",sql]))
+    if observed!={"revision":"0001","revisions":1,"monthly":True,"daily":False,"credentials":False,"tables":61}:
+        raise ValueError("prior database changed")
+    for service in ("db","backend","scheduler","frontend","proxy"):
+        ids=capture(["ps","--filter","label=com.docker.compose.project="+stable["project"],
+            "--filter","label=com.docker.compose.service="+service,"--format","{{.ID}}"]).decode("ascii").splitlines()
+        if len(ids)!=1 or not re.fullmatch(r"[a-f0-9]{12,64}",ids[0]):raise ValueError("old service identity")
+        row=json.loads(capture(["inspect","--format","{{json .State}}",ids[0]]))
+        if row.get("Running") is not True or (row.get("Health") or {}).get("Status")!="healthy":
+            raise ValueError("old writer health")
+    flags["prior_db_and_writers_healthy"]=True
+    return marker
+
 def preflight_readonly():
     step="JOURNAL";flags={}
     try:
@@ -65,7 +146,13 @@ def preflight_readonly():
         flags["prior"]=success(prev,PRIOR_VERSION,PRIOR_SOURCE,"update",PRIOR_ARTIFACT)
         flags["journal_idle"]=j.get("active") is None
         if not flags["initial"] or not flags["prior"] or not flags["journal_idle"]:
-            return {"status":"BLOCKED","step":step,"reason":"PRIOR_JOURNAL","flags":flags,"marker":{}}
+            flags.update(active_journal_flags(j))
+            flags.update(unit_flags(j.get("active")))
+            marker={}
+            if flags["initial"] and flags["prior"]:
+                try:marker=prior_physical_readonly(flags)
+                except Exception:flags["prior_db_and_writers_healthy"]=False
+            return {"status":"BLOCKED","step":step,"reason":"PRIOR_JOURNAL","flags":flags,"marker":marker}
         step="ACTIVE";active_is(ACTIVE_VERSION,ACTIVE_SOURCE)
         flags["prior_active"]=True
         if os.path.lexists(release/"shared/domain-change.pending"):
@@ -151,7 +238,10 @@ REASONS={"JOURNAL_BOUND","FAILED_JOURNAL_NOT_RECONCILED","FAILED_PHASE_CHANGED",
          "FROZEN_MIGRATION_MISMATCH","COMPOSE_TOPOLOGY_MISMATCH","SIGNATURE_CHECK_FAILED","PENDING_OPERATION",
          "CANONICAL_CHECK_BLOCKED","READONLY_COMPATIBLE"}
 FLAGS={"initial","prior","journal_idle","prior_active","target_dir_absent","target_package_absent",
-       "recovery_guard","archive_pin","receipt_pin","keyring_pin","stage_marker_present","destination_present","compatible"}
+       "recovery_guard","archive_pin","receipt_pin","keyring_pin","stage_marker_present","destination_present","compatible",
+       "active_failed","active_new","active_other","active_pending","active_running","active_reconcile_required",
+       "active_mutation_uncertain","journal_consistent","active_timeout_elapsed","failed_request_exact","new_operation_absent",
+       "unit_known","unit_quiescent","failed_before_commit","prior_master_absent","prior_db_and_writers_healthy"}
 MARKER={"env_sha256","env_other_sha256","ton_master_present","project","db_volume","db_container","pins","fields"}
 def validate(data):
     if (not isinstance(data,dict) or set(data)!={"status","step","reason","flags","marker"}
