@@ -9,6 +9,7 @@ import { formatStorageBytes } from "../../lib/adminStorageStatus";
 import { useAdminLinkedTransport } from "../../queries/useAdminLinkedTransport";
 import { ADMIN_STORAGE_STATUS_PATH, type AdminStorageStatusResponse,
   type AdminStorageGrowth, type AdminStorageVolume } from "../../lib/api/generated/adminSeams";
+import { adminLinkedRequest } from "../../services/adminLinked.service";
 import { adminSafeLoadError } from "../../lib/adminError";
 
 function utcLabel(value: string): string {
@@ -85,6 +86,44 @@ function DatabaseCapacity({data}: {data:AdminStorageStatusResponse|null}) {
   </div>;
 }
 
+type DatabaseRuntime = {
+  current_connections:number|null; max_connections:number|null;
+  active_queries:number|null; long_running_queries:number|null;
+  waiting_locks:number|null;
+};
+
+function AdminDatabaseRuntime({refreshRevision}: {refreshRevision:number}) {
+  const {isAdmin} = useContext(LayoutContext);
+  const owner = useAuthOwnerGlobalId();
+  const proof = getAdminDisplayProof(owner);
+  const [snapshot,setSnapshot] = useState<{proof:object; data:DatabaseRuntime}|null>(null);
+  useEffect(() => {
+    setSnapshot(null);
+    if (!isAdmin || !owner || !proof || cachedAdminView(owner) !== "allowed") return;
+    const controller = new AbortController();
+    void adminLinkedRequest<DatabaseRuntime>({
+      path:"/admin/observability/database-runtime",method:"GET",
+      options:{signal:controller.signal},
+    }).then(data => {
+      if (!controller.signal.aborted && getAdminDisplayProof(owner) === proof) setSnapshot({proof,data});
+    }).catch(() => { /* No count is fabricated when unavailable. */ });
+    return () => controller.abort();
+  },[isAdmin,owner,proof,refreshRevision]);
+  const data = proof && snapshot?.proof === proof ? snapshot.data : null;
+  function count(value:number|null|undefined) {
+    return typeof value === "number" && Number.isSafeInteger(value) && value >= 0
+      ? value.toLocaleString("ru-RU") : "—";
+  }
+  return <div className="grid gap-2 min-w-0 border-t border-[color:var(--tg-hint)]/20 pt-3" data-admin-database-runtime>
+    <strong>Нагрузка PostgreSQL</strong>
+    <Row label="Соединения сервера">{count(data?.current_connections)} / {count(data?.max_connections)}</Row>
+    <Row label="Активные запросы">{count(data?.active_queries)}</Row>
+    <Row label="Запросы дольше 30 сек.">{count(data?.long_running_queries)}</Row>
+    <Row label="Ожидают блокировки">{count(data?.waiting_locks)}</Row>
+    <small className="efhc-text-muted">Запросы и блокировки — видимые сеансы текущей базы.</small>
+  </div>;
+}
+
 export function AdminStorageStatusCard({refreshRevision}: {refreshRevision: number}) {
   const ctx = useContext(LayoutContext);
   const owner = useAuthOwnerGlobalId();
@@ -126,6 +165,7 @@ export function AdminStorageStatusCard({refreshRevision}: {refreshRevision: numb
         <Row label="Среднесуточный рост"><Size value={data?.average_daily_growth_bytes ?? null} signed /></Row>
         {data ? <small className="efhc-text-muted">Срез базы: {utcLabel(data.observed_at)}</small> : null}
       </div>
+      <AdminDatabaseRuntime refreshRevision={refreshRevision} />
       <div className="grid gap-2 min-w-0 border-t border-[color:var(--tg-hint)]/20 pt-3" data-admin-storage-section="server">
         <div className="flex items-center justify-between gap-2">
           <strong>SSD сервера</strong>

@@ -187,6 +187,136 @@ def run_output(argv, *, source=None, destination=None, limit=65536, timeout=TIME
                 process.wait()
 
 
+
+def _host_cpu():
+    # /proc/stat counters on the host, guest time already in user.
+    with open("/proc/stat", encoding="ascii") as stream:
+        first = stream.readline(4096).split()
+        if first[0] != "cpu" or len(first) < 9:
+            raise ValueError("cpu counters unavailable")
+        values = [int(value) for value in first[1:9]]
+        count = 0
+        for row in stream:
+            if re.match(r"^cpu[0-9]+ ", row):
+                count += 1
+            else:
+                break
+    if not 0 < count <= 65536 or min(values) < 0:
+        raise ValueError("cpu counters unavailable")
+    return sum(values), values[3] + values[4], count
+
+
+def _host_memory():
+    fields = {}
+    wanted = {"MemTotal", "MemAvailable", "SwapTotal", "SwapFree"}
+    with open("/proc/meminfo", encoding="ascii") as stream:
+        for row in stream:
+            name, _, value = row.partition(":")
+            if name not in wanted:
+                continue
+            number, unit = value.split()
+            if unit != "kB":
+                raise ValueError("invalid memory unit")
+            fields[name] = int(number) * 1024
+    result = {}
+    for key, total_key, available_key in (
+        ("ram", "MemTotal", "MemAvailable"),
+        ("swap", "SwapTotal", "SwapFree"),
+    ):
+        total = fields.get(total_key)
+        free = fields.get(available_key)
+        if (
+            total is not None and free is not None
+            and 0 <= free <= total <= 2**63 - 1 and total > 0
+        ):
+            result[key] = {
+                "total_bytes": str(total),
+                "used_bytes": str(total - free),
+                "available_bytes": str(free),
+            }
+    return result
+
+
+def host_runtime_metrics():
+    """Host-only proc reads, solely for an authenticated live request."""
+    values = {}
+    try:
+        first_total, first_idle, count = _host_cpu()
+        time.sleep(0.25)
+        total, idle, final_count = _host_cpu()
+        elapsed, idle_elapsed = total - first_total, idle - first_idle
+        if count == final_count and elapsed > 0 and 0 <= idle_elapsed <= elapsed:
+            values.update(
+                cpu_cores=count,
+                cpu_percent=round((elapsed - idle_elapsed) * 100 / elapsed, 1),
+            )
+    except (OSError, ValueError, IndexError):
+        pass
+    try:
+        values.update(_host_memory())
+    except (OSError, ValueError):
+        pass
+    return {
+        "source": "vps_host",
+        "observed_at": dt.datetime.now(dt.timezone.utc).isoformat(),
+        "available": bool(values),
+        **values,
+    }
+
+
+def host_service_states(project):
+    """Only managed Compose services; never inspect Config.Env."""
+    if project is None or PROJECT.fullmatch(project) is None:
+        return {"services": []}
+    docker = ["docker", "--host", "unix:///var/run/docker.sock"]
+    ids = run_output(docker + [
+        "ps", "-aq", "--no-trunc", "--filter",
+        "label=com.docker.compose.project=" + project,
+    ], limit=2048, timeout=2).decode("ascii").splitlines()
+    if len(ids) > 20 or any(
+        CONTAINER_ID.fullmatch(identifier) is None for identifier in ids
+    ):
+        raise ValueError("invalid service identifiers")
+    if not ids:
+        return {"services": []}
+    template = (
+        '[{{json (index .Config.Labels "com.docker.compose.project")}},'
+        '{{json (index .Config.Labels "com.docker.compose.service")}},'
+        '{{json .State.Status}},{{json .RestartCount}},'
+        '{{json .State.StartedAt}}]'
+    )
+    rows = run_output(docker + [
+        "container", "inspect", "--format", template, *ids,
+    ], limit=8192, timeout=2).decode("ascii").splitlines()
+    allowed = {"backend", "frontend", "scheduler", "db", "proxy"}
+    states = {
+        "created", "running", "paused", "restarting",
+        "removing", "exited", "dead",
+    }
+    services = {}
+    for row in rows:
+        owner, name, state, restarts, started = json.loads(row)
+        if owner != project or name not in allowed:
+            continue
+        if (
+            name in services or state not in states
+            or type(restarts) is not int or not 0 <= restarts <= 2**53 - 1
+            or not isinstance(started, str)
+        ):
+            raise ValueError("invalid service state")
+        started_at = None
+        if not started.startswith("0001-01-01"):
+            observed = dt.datetime.fromisoformat(started)
+            if observed.tzinfo is None:
+                raise ValueError("invalid service start")
+            started_at = observed.isoformat()
+        services[name] = {
+            "name": name, "state": state, "restart_count": restarts,
+            "started_at": started_at,
+        }
+    return {"services": [services[name] for name in sorted(services)]}
+
+
 def extract_db_payload(archive, scratch, limit):
     """Equivalent full manifest verification without materializing release.env."""
     expected_simple = {"MANIFEST.sha256", "postgres.dump", "release.env"}
@@ -746,7 +876,11 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         try:
-            if self.path == "/backup/status":
+            if self.path == "/telemetry/runtime":
+                self.send_json(200, host_runtime_metrics())
+            elif self.path == "/telemetry/services":
+                self.send_json(200, host_service_states(self.server.project))
+            elif self.path == "/backup/status":
                 self.send_json(200, {"available": True, "active_job": self.server.jobs.active()})
             elif self.path == "/backup/backups":
                 self.send_json(200, {"items": self.server.jobs.repo.history()})
@@ -839,12 +973,14 @@ class Broker(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
     daemon_threads = True
     request_queue_size = 16
 
-    def __init__(self, address, jobs, uid, gid, container_id, backend_pid=None):
+    def __init__(self, address, jobs, uid, gid, container_id, backend_pid=None,
+                 project=None):
         self.jobs = jobs
         self.uid = uid
         self.gid = gid
         self.container_id = container_id
         self.backend_pid = backend_pid
+        self.project = project
         self.slots = threading.BoundedSemaphore(8)
         super().__init__(str(address), Handler, bind_and_activate=False)
 
@@ -922,7 +1058,7 @@ def main():
         jobs = Jobs(repo)
         with Broker(
             address, jobs, args.peer_uid, args.peer_gid, args.container_id,
-            backend_pid=args.backend_pid,
+            backend_pid=args.backend_pid, project=args.project,
         ) as server:
             try:
                 server.server_bind()

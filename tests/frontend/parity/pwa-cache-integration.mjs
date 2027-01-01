@@ -2741,7 +2741,7 @@ try {
       await page.getByRole("option",{name:"Русский",exact:true}).click();
       await page.getByRole("tab",{name:"Профиль",exact:true}).waitFor({state:"visible"});
       assert.equal(await page.locator(".efhc-shop-site_header a:is([href$='/shop/profile/'],[href$='/shop/profile'])").count(),0);
-      const currency=page.getByRole("combobox",{name:"Валюта магазина",exact:true});
+      const currency=page.getByRole("button",{name:"Валюта магазина",exact:true});
       const waitCurrency=async(expected,stage)=>{
         try {
           await page.waitForFunction(value=>new URLSearchParams(location.search).get("method")===value &&
@@ -2753,16 +2753,25 @@ try {
         }
       };
       await waitCurrency("TON","fresh entrance");
-      assert.equal(await currency.inputValue(),"TON","Fresh Shop ignores a technical external currency query");
-      assert.deepEqual(await currency.locator("option").allTextContents(),["GRAM","USDT","EFHC"]);
+      assert.equal(await currency.getAttribute("value"),"TON","Fresh Shop ignores a technical external currency query");
+      const triggerFrame=await currency.evaluate(el=>{const style=getComputedStyle(el);return [style.borderTopWidth,style.borderTopColor,style.borderTopLeftRadius];});
       const navGeometry=await page.locator('[data-shop-nav-layout="compact-row"]').evaluate(nav=>{
         const bounds=nav.getBoundingClientRect();
-        const controls=[...nav.querySelectorAll('[role="tab"],select')].map(node=>node.getBoundingClientRect());
+        const controls=[...nav.querySelectorAll('[role="tab"],[data-shop-currency-trigger]')].map(node=>node.getBoundingClientRect());
         return {count:controls.length,oneRow:Math.max(...controls.map(rect=>rect.top))-Math.min(...controls.map(rect=>rect.top))<=2,
           fits:controls.every(rect=>rect.left>=bounds.left-1&&rect.right<=bounds.right+1)};
       });
       assert.deepEqual(navGeometry,{count:3,oneRow:true,fits:true});
-      await currency.selectOption("USDT");
+      await currency.click();
+      const currencyDialog=page.getByRole("dialog",{name:"Валюта магазина",exact:true});
+      await currencyDialog.waitFor({state:"visible"});
+      assert.deepEqual(await currencyDialog.locator("[data-shop-currency-choice] > span:first-child").allTextContents(),["GRAM","USDT","EFHC"]);
+      assert.equal(await currencyDialog.getByRole("button",{name:"GRAM",exact:true}).getAttribute("aria-pressed"),"true");
+      const currencyGeometry=await currencyDialog.evaluate(el=>{const r=el.getBoundingClientRect();return {x:Math.abs(r.left+r.width/2-innerWidth/2),y:Math.abs(r.top+r.height/2-innerHeight/2),inside:r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight};});
+      assert.ok(currencyGeometry.inside&&currencyGeometry.x<=2&&currencyGeometry.y<=2,JSON.stringify(currencyGeometry));
+      assert.deepEqual(await currency.evaluate(el=>{const style=getComputedStyle(el);return [style.borderTopWidth,style.borderTopColor,style.borderTopLeftRadius];}),triggerFrame,"Currency trigger frame stays static");
+      await currencyDialog.getByRole("button",{name:"USDT",exact:true}).click();
+      await currencyDialog.waitFor({state:"hidden"});
       await waitCurrency("USDT","explicit choice");
       assert.match(await page.locator("#packages p").first().innerText(),/Выберите номинал\./);
       assert.doesNotMatch(await page.locator("#packages").innerText(),/Admin\s*→/);
@@ -2799,7 +2808,8 @@ try {
       assert.equal(await page.locator('[data-shop-profile-orders="inline"]').evaluate(el=>
         Boolean(el.querySelector("#profileTitle").compareDocumentPosition(el.querySelector("#ordersTitle")) & Node.DOCUMENT_POSITION_FOLLOWING)),true);
       await waitCurrency("USDT","Profile navigation");
-      assert.equal(await currency.inputValue(),"USDT","Explicit choice survives opening Profile");
+      assert.equal(await currency.getAttribute("value"),"USDT","Explicit choice survives opening Profile");
+      assert.equal((await currency.locator("span").first().innerText()).trim(),"USDT","Selected currency stays visible after opening Profile");
       await page.getByRole("tab",{name:"Магазин",exact:true}).click();
       await page.waitForURL(url => /\/shop\/?$/.test(url.pathname));
       await waitCurrency("USDT","return to Shop");

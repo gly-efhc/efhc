@@ -11,6 +11,7 @@
     --efhc-admin-ui-gap:clamp(8px,2.5vw,12px);
     --efhc-admin-ui-card-inset:clamp(10px,3vw,14px);
     --efhc-admin-ui-radius:14px;
+    --efhc-admin-row-radius:.78rem;
     --efhc-admin-ui-control-radius:12px;
     --efhc-admin-ui-edge:color-mix(in srgb,var(--efhc-admin-canon-accent) 30%,transparent);
   }

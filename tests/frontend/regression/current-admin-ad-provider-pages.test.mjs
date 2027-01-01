@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import { sourceRuntime } from "../helpers/source-runtime.mjs";
 const read = path => readFileSync(new URL("../../../" + path, import.meta.url), "utf8");
 const page = read("frontend/src/pages/admin/ads.tsx");
 const palette = read("frontend/src/styles/admin-active-palette.css");
@@ -40,4 +41,46 @@ test("seven approved TON provider schemas open independently with only required 
   assert.match(page, /provider\.source === "env"/);
   assert.doesNotMatch(page, /Настройки показа|Страны, языки и дополнительные настройки|Проверить показ|Проверить запрос|Сбросить ошибку/);
   assert.match(page, /adminPath\(ADMIN_ADS_PROVIDER_PATH, \{ code: selected\.code \}\)/);
+});
+
+
+test("compact ads analytics separates provider receipts from EFHC telemetry and avoids duplicate optimizer load", () => {
+  assert.match(page,/data-admin-ads-compact-analytics="true"/);
+  assert.match(page,/data-admin-ads-provider-performance="true"/);
+  assert.match(page,/Показы · сеть/);
+  assert.match(page,/Доход · сеть/);
+  assert.match(page,/Завершено · EFHC/);
+  assert.match(page,/revenue_per_impression_usd != null/);
+  assert.match(page,/data-admin-ads-optimizer="manual"/);
+  assert.match(page,/Внутренняя статистика · 30 дней/);
+  assert.match(page,/event\.currentTarget\.open && optimizer === null/);
+  assert.match(page,/if \(optimizerRequest\.current\) return optimizerRequest\.current/);
+  assert.match(page,/onClick=\{\(\) => void applyOptimizer\(\)\}/);
+  assert.match(page,/body: \{ period: "30d", min_requests: 20 \}/);
+  assert.match(page,/<details className=\{styles\.detail\} data-admin-ads-detail="telemetry"/);
+  assert.match(page,/<details className=\{styles\.detail\} data-admin-ads-detail="audience"/);
+  assert.doesNotMatch(page,/<details[^>]*data-admin-ads-detail[^>]*\bopen\b|<select\b|type=["']date["']/);
+  assert.doesNotMatch(page,/Фактическая доходность по сервисам|Рекомендация строится по внутренней телеметрии/);
+  assert.match(page,/appliedRange\.current = range/);
+  assert.match(page,/customFrom > customTo/);
+  const css=read("frontend/src/styles/admin-ads-analytics.module.css");
+  assert.match(css,/--efhc-admin-ui-radius,14px/);
+  assert.match(css,/--efhc-admin-row-radius,\.78rem/);
+  assert.match(css,/grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+  assert.match(css,/overflow-wrap:anywhere/);
+});
+
+test("ad metrics keep verified zeros and unknown values distinct with exact money", () => {
+  const { adsCount, adsMoney, adsRate } = sourceRuntime().load("lib/adminAdsMetrics");
+  for(const value of [null,undefined,"0",false,-1,Infinity,0.1]) assert.equal(adsCount(value),"—");
+  assert.equal(adsCount(0),"0");
+  assert.equal(adsCount(12),"12");
+  assert.equal(adsMoney("900719925474099299.12345678"),"$900719925474099299.12345678");
+  assert.equal(adsMoney("0.00000000"),"$0.00000000");
+  assert.equal(adsMoney(null),"—");
+  assert.equal(adsMoney(0),"—");
+  assert.equal(adsRate(0,0),"—");
+  assert.equal(adsRate(0,1),"0.0%");
+  assert.equal(adsRate(0.625,8),"62.5%");
+  assert.equal(adsRate(null,8),"—");
 });

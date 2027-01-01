@@ -7,7 +7,35 @@ out=pathlib.Path(os.environ['SHOP_EXPORT_DIRECTORY']).resolve()
 report_dir=pathlib.Path(os.environ['SHOP_REPORT_DIRECTORY']);report_dir.mkdir(parents=True,exist_ok=True)
 link=root/'efhc'
 if not link.exists():link.symlink_to(out,target_is_directory=True)
-httpd=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(http.server.SimpleHTTPRequestHandler,directory=str(root)))
+# The official desktop chooser eagerly creates an HTTP QR request before
+# selecting an injected wallet. A JS-only registry makes its universal
+# bridge list empty and starts an impossible upstream retry loop. Serve a
+# real, inert local SSE stream; it never emits wallet events or signs.
+qr_bridge_shutdown=threading.Event()
+class FixtureHttpHandler(http.server.SimpleHTTPRequestHandler):
+ def do_GET(self):
+  if urlsplit(self.path).path!='/fixture-bridge/events':
+   return super().do_GET()
+  self.close_connection=True
+  self.send_response(200)
+  self.send_header('Content-Type','text/event-stream')
+  self.send_header('Cache-Control','no-cache')
+  self.send_header('Connection','close')
+  self.end_headers()
+  try:
+   for _ in range(240):
+    self.wfile.write(b': synthetic read-only bridge heartbeat\\n\\n')
+    self.wfile.flush()
+    if qr_bridge_shutdown.wait(0.25):break
+  except (BrokenPipeError,ConnectionResetError,ConnectionAbortedError):
+   # The SDK closes this standby stream when an injected wallet is chosen.
+   pass
+ def log_request(self,code='-',size='-'):
+  if urlsplit(self.path).path=='/fixture-bridge/events':
+   self.log_message('Synthetic QR bridge GET %s',code)
+  else:super().log_request(code,size)
+
+httpd=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(FixtureHttpHandler,directory=str(root)))
 threading.Thread(target=httpd.serve_forever,daemon=True).start()
 origin=f'http://127.0.0.1:{httpd.server_port}'
 # Use the real browser display-cache storage identifier, not a separate test contract.
@@ -20,7 +48,7 @@ items=[dict(common,sku='EFHC_VIP_NFT_ANY',title='EFHC VIP NFT',item_type='NFT_VI
 bootstrap=dict(mode='handoff_bound',tg_linked=True,global_id='8000007351',wallet_linked=False,active_wallet_address=None,wallets=[],wallet_sync_required=False,bot_open_url=None,telegram_sync_url=None,wallet_sync_url=None,storefront_mode='browser_shop_mvp',access_mode='telegram_handoff',future_game_entry_enabled=False,available_modules=['catalog','checkout'],flow_truth=None,active_payment=None,intent_history=[])
 profile=dict(global_id='8000007351',username='Shop fixture',main_balance='100.00000000',bonus_balance='10.00000000',wallets=[],orders=[],access_mode='telegram_handoff',profile_mode='web_profile',bot_open_url=None,wallet_sync_url=None,telegram_sync_url=None,intent_history=[])
 def run_case(browser, label, width, height, mobile=False):
- requests=[];errors=[];registry_requests=[];error_evidence=[];network_failures=[]
+ requests=[];errors=[];registry_requests=[];error_evidence=[];network_failures=[];qr_bridge_requests=[]
  phase='initial'
  handoff='synthetic-local-session'
  scope='synthetic-verified-shop-scope-'+label
@@ -164,7 +192,17 @@ def run_case(browser, label, width, height, mobile=False):
     accepted=(host=='config.ton.org' and path.startswith('/wallets-')) or (host=='raw.githubusercontent.com' and path.startswith('/ton-connect/wallets-list/'))
     registry_requests.append({'host':host,'path':path,'intercepted':accepted})
     if not accepted: return r.abort()
-    return r.fulfill(status=200,content_type='application/json',headers={'Access-Control-Allow-Origin':'*'},body=json.dumps([{'name':wallet_name,'app_name':wallet_app,'image':'https://shop-fixture.invalid/wallet.png','about_url':'https://shop-fixture.invalid/','platforms':['chrome'],'features':[{'name':'SendTransaction','maxMessages':4}],'bridge':[{'type':'js','key':'efhcCiWallet'}]}]))
+    injected={'name':wallet_name,'app_name':wallet_app,'image':'https://shop-fixture.invalid/wallet.png','about_url':'https://shop-fixture.invalid/','platforms':['chrome'],'rank':1,'features':[{'name':'SendTransaction','maxMessages':4}],'bridge':[{'type':'js','key':'efhcCiWallet'}]}
+    # The second registry entry is a display-only local QR standby; no wallet
+    # bridge messages or transaction writes are permitted. The user action
+    # below still chooses the actual injected JS bridge by its exact name.
+    standby={'name':'Synthetic QR standby','app_name':'synthetic-qr-standby','image':origin+'/efhc/assets/efhc/efhc_coin_64.png','about_url':origin+'/fixture-wallet','universal_url':origin+'/fixture-wallet','platforms':['chrome','ios','android'],'rank':999,'features':[{'name':'SendTransaction','maxMessages':4}],'bridge':[{'type':'sse','url':origin+'/fixture-bridge'}]}
+    return r.fulfill(status=200,content_type='application/json',headers={'Access-Control-Allow-Origin':'*'},body=json.dumps([injected,standby]))
+   if path.startswith('/fixture-bridge/') or path=='/fixture-wallet':
+    qr_bridge_requests.append({'phase':phase,'method':method,'path':path})
+    if u.startswith(origin+'/') and method=='GET' and path=='/fixture-bridge/events':
+     return r.continue_()
+    return r.abort()
    if '/shopfront/' in u:
     path=urlsplit(u).path
     supplied=r.request.headers.get('x-efhc-handoff')
@@ -262,6 +300,14 @@ def run_case(browser, label, width, height, mobile=False):
   currency=page.locator('.efhc-shop-currency-select')
   expect(currency).to_be_visible()
   assert currency.evaluate("(el) => el.getBoundingClientRect().width > 0")
+  currency.click()
+  currency_dialog=page.locator('[role="dialog"][aria-labelledby="shopCurrencyTitle"]')
+  expect(currency_dialog).to_be_visible()
+  assert currency_dialog.locator('[data-shop-currency-choice] > span:first-child').all_text_contents()==['GRAM','USDT','EFHC']
+  expect(currency_dialog.locator('[data-shop-currency-choice][aria-pressed="true"]')).to_have_count(1)
+  page.keyboard.press('Escape')
+  expect(currency_dialog).to_have_count(0)
+  expect(currency).to_be_focused()
   report['render']='PASS';report['vip_elements']='PASS'
   expect(page.locator('[data-shop-payment-wallet-choice]')).to_have_count(0)
   if payment_case or picker_case or reload_review_case:
@@ -447,9 +493,14 @@ def run_case(browser, label, width, height, mobile=False):
    assert displayed_address(delivery)==beneficiary_wallet
    pay=checkout.get_by_role('button').last
    expect(pay).to_be_enabled(timeout=15000)
-   pay.click()
+   # Await the real standby EventSource response, not a fixed sleep. Otherwise
+   # choosing the JS wallet may intentionally abort an unopen QR bridge.
+   with page.expect_response(lambda response: urlsplit(response.url).path=='/fixture-bridge/events' and response.status==200,timeout=15000):
+    pay.click()
    official=page.locator('#efhc-wallet-overlay-root').get_by_role('dialog')
    expect(official).to_be_visible(timeout=15000)
+   page.evaluate("() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))")
+   report['synthetic_qr_bridge_open']='PASS'
    # The recommended list may omit an unfamiliar injected registry app;
    # native CI observed precisely the standard View all wallets control.
    tile=official.get_by_text(wallet_name,exact=True).first
@@ -634,6 +685,9 @@ def run_case(browser, label, width, height, mobile=False):
   assert all(x['scoped'] for x in writes[1:]),requests
   assert all(x['scoped'] and not x['native_bearer'] and not x['csrf'] for x in requests if x['method']=='GET'),requests
   assert not any('/checkout-requests/' in x['url'] for x in requests),requests
+  assert all(x['method']=='GET' and x['path']=='/fixture-bridge/events' for x in qr_bridge_requests),qr_bridge_requests
+  if payment_case:assert qr_bridge_requests and report.get('synthetic_qr_bridge_open')=='PASS',qr_bridge_requests
+  report['qr_bridge_requests']=qr_bridge_requests
   report['no_purchase_or_prepayment_request']='PASS' if not payment_case else 'synthetic_only'
   report['requests']=requests;report['pageerrors']=errors;report['registry_requests']=registry_requests
   if errors:
@@ -642,7 +696,7 @@ def run_case(browser, label, width, height, mobile=False):
   assert not errors,errors
   report['status']='PASS'
  except Exception as e:
-  report.update(status='FAIL',error=f'{type(e).__name__}: {e}',requests=requests,pageerrors=errors,registry_requests=registry_requests)
+  report.update(status='FAIL',error=f'{type(e).__name__}: {e}',requests=requests,pageerrors=errors,registry_requests=registry_requests,qr_bridge_requests=qr_bridge_requests)
   if errors:
    report['pageerror_evidence']=error_evidence
    report['network_failure_evidence']=network_failures[-40:]
@@ -681,7 +735,7 @@ try:
 except Exception as e:
  result['error']=str(e)
 finally:
- httpd.shutdown();httpd.server_close()
+ qr_bridge_shutdown.set();httpd.shutdown();httpd.server_close()
  result['status']='PASS' if (len(result['cases'])==11 and
   all(c['status']=='PASS' for c in result['cases'].values())) else 'FAIL'
  (report_dir/'shop-ui.json').write_text(json.dumps(result,ensure_ascii=False,indent=2))

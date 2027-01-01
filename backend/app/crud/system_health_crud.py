@@ -70,6 +70,34 @@ async def database_size(db: AsyncSession) -> int:
     return int(result.scalar_one())
 
 
+
+async def database_runtime_counts(db: AsyncSession) -> dict[str, int]:
+    # Aggregate counts only, no query text or client addresses.
+    result = await db.execute(text("""
+        SELECT current_setting('max_connections')::int
+                   AS max_connections,
+               count(*) FILTER (WHERE backend_type = 'client backend')
+                   AS current_connections,
+               count(*) FILTER (WHERE state = 'active'
+                   AND datname = current_database()
+                   AND pid <> pg_backend_pid()) AS active_queries,
+               count(*) FILTER (WHERE state = 'active'
+                   AND datname = current_database()
+                   AND pid <> pg_backend_pid()
+                   AND query_start <
+                       clock_timestamp() - interval '30 sec')
+                   AS long_running_queries,
+               count(*) FILTER (WHERE datname = current_database()
+                   AND wait_event_type = 'Lock') AS waiting_locks
+        FROM pg_stat_activity
+    """))
+    row = result.mappings().one()
+    return {key: int(row[key]) for key in (
+        "max_connections", "current_connections", "active_queries",
+        "long_running_queries", "waiting_locks",
+    )}
+
+
 async def try_storage_observation_lock(db: AsyncSession) -> bool:
     result = await db.execute(text(
         "SELECT pg_try_advisory_xact_lock(1162233923, 5456708)"
