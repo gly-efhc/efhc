@@ -139,13 +139,31 @@ stage_database_import() (
       --username=efhc_restore_drill --dbname="$1" |
       sed -E '/^\\(un)?restrict [A-Za-z0-9]+$/d'
   }
-  schema efhc_import_reference > "$scratch/reference.schema"
+  # A freshly migrated catalog and a restored catalog may be semantically
+  # identical but deparse CHECK expressions differently (PG19 flattens AND
+  # trees and moves varchar-array casts to individual elements on restore).
+  # Compare after applying the *same* native dump/restore lifecycle to the
+  # signed reference, before any untrusted input touches this cluster.
+  # No SQL normalization, constraint dropping, or comparison exception.
+  restore_isolated_dump() {
+    local database="$1" dump="$2" error_log="$3"
+    "${isolated[@]}" exec -T db pg_restore --exit-on-error --single-transaction \
+      --no-owner --no-acl --username=efhc_restore_drill \
+      --dbname="$database" < "$dump" 2> "$error_log"
+  }
+  "${isolated[@]}" exec -T db pg_dump --format=custom --no-owner --no-acl \
+    --username=efhc_restore_drill --dbname=efhc_import_reference \
+    > "$scratch/reference.dump"
+  "${isolated[@]}" exec -T db createdb -U efhc_restore_drill \
+    efhc_import_reference_roundtrip
+  restore_isolated_dump efhc_import_reference_roundtrip \
+    "$scratch/reference.dump" "$scratch/reference.error" ||
+    fail 'Signed reference roundtrip failed.'
+  schema efhc_import_reference_roundtrip > "$scratch/reference.schema"
   "${isolated[@]}" exec -T db pg_restore --list < "$input" > "$scratch/import.toc"
   grep -Eq '^;[[:space:]]+Dumped from database version: 19([.[:space:]]|$)' \
     "$scratch/import.toc" || fail 'Import dump PostgreSQL major mismatch.'
-  "${isolated[@]}" exec -T db pg_restore --exit-on-error --single-transaction \
-    --no-owner --no-acl --username=efhc_restore_drill \
-    --dbname=efhc_restore_drill < "$input" 2> "$scratch/import.error" ||
+  restore_isolated_dump efhc_restore_drill "$input" "$scratch/import.error" ||
     fail 'Isolated database import failed.'
   schema efhc_restore_drill > "$scratch/import.schema"
   if ! cmp -s "$scratch/reference.schema" "$scratch/import.schema"; then

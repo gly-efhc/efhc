@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import socket
+import stat
 import struct
 import subprocess
 import tarfile
@@ -192,7 +193,16 @@ class BackupBrokerTest(unittest.TestCase):
         private_write(info, b"#!/bin/sh\ncat >/dev/null\nprintf ';     Dumped from database version: 19.0\\n'\n")
         self.patch(repo, "script", lambda name: info if name == "backup_dump_info.sh" else None)
         identifier = str(uuid.uuid4())
-        size, digest = repo.export_database(BACKUP, identifier)
+        # Export must publish owner-only ciphertext even outside service umask.
+        previous_umask = os.umask(0o022)
+        try:
+            size, digest = repo.export_database(BACKUP, identifier)
+        finally:
+            os.umask(previous_umask)
+        published = (repo.state / (identifier + ".enc")).stat()
+        self.assertEqual(stat.S_IMODE(published.st_mode), 0o600)
+        self.assertEqual(published.st_uid, repo.owner)
+        self.assertEqual(published.st_nlink, 1)
         with repo.open_export(identifier, size, digest) as stream:
             encrypted = stream.read()
         plain = subprocess.run(

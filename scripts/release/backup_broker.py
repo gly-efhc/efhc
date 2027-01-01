@@ -433,7 +433,11 @@ class Repository:
                         plain_digest = digest_file(f)
                         f.seek(0)
                         encrypted = scratch / "database.tar.gz.enc"
-                        with encrypted.open("xb") as out:
+                        # The publisher must not rely on the process umask:
+                        # this file is moved out of the private scratch directory.
+                        flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW
+                        with os.fdopen(os.open(encrypted, flags, 0o600), "wb") as out:
+                            os.fchmod(out.fileno(), 0o600)
                             run_output(
                                 gpg + ["--cipher-algo", "AES256", "--compress-algo",
                                        "none", "--s2k-digest-algo", "SHA256",
@@ -445,7 +449,7 @@ class Repository:
                         @staticmethod
                         def write(_):
                             return None
-                    with encrypted.open("rb") as f:
+                    with private_file(encrypted, self.owner) as f:
                         actual = run_output(gpg + ["--decrypt"], source=f,
                                             destination=Sink(), limit=limit)
                         if actual != plain_digest:
