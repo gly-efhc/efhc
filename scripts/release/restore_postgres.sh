@@ -71,6 +71,9 @@ destination="$(postgres psql --no-psqlrc -v ON_ERROR_STOP=1 -Atc 'SELECT current
 postgres pg_restore --exit-on-error --single-transaction --no-owner --no-acl \
   --dbname="$destination" < "$scratch/payload/postgres.dump"
 "${compose[@]}" run --rm --no-deps -T migrate python -m app.release.database_validation
+if [[ -f "$root/backend/app/release/database_additive_upgrade.py" ]]; then
+  "${compose[@]}" run --rm --no-deps -T migrate python -m app.release.database_additive_upgrade --verify-credentials
+fi
 if ! start_existing_database_runtime || ! verify_https; then
   "${compose[@]}" stop proxy frontend scheduler backend
   fail 'Recovered database retained. Application services stopped after failed validation.'

@@ -32,6 +32,7 @@ scratch="$(mktemp -d "$release_home/.update.XXXXXXXX")"
 phase=PREPARING
 writers_stopped=false
 target_started=false
+additive=false
 
 write_state() {
   printf '%s\nfrom=%s\nto=%s\n' "$1" "$active_version" "${target_version:-unknown}" > "$scratch/state"
@@ -42,7 +43,7 @@ finish_update() {
   local code=$?
   trap - EXIT
   if (( code != 0 )); then
-    if [[ "$phase" == COMMITTED ]]; then
+    if [[ "$phase" == COMMITTED || "$phase" == MIGRATING ]]; then
       if "$target_started"; then
         "${compose[@]}" stop proxy frontend scheduler backend || true
       fi
@@ -68,6 +69,12 @@ write_state PREPARING
 snapshot_release
 identity="$(python3 "$script_dir/release_package.py" update "$package" "$checksum" \
   --current "$active" --extract "$scratch/release")"
+policy="$(python3 "$script_dir/release_package.py" policy "$package" "$checksum")"
+if [[ "$policy" == ADDITIVE_APPROVED_TABLES ]]; then
+  cmp -s -- "$script_dir/update.sh" "$scratch/release/scripts/release/update.sh" ||
+    fail 'Additive engine differs from the verified package.'
+  additive=true
+fi
 target_version="$(tr -d '\r\n' < "$scratch/release/VERSION")"
 target="$release_home/releases/$target_version"
 [[ ! -e "$target" && ! -L "$target" ]] || fail 'Target release directory already exists.'
@@ -82,13 +89,22 @@ release_config "$active_identity"
 old_compose=("${compose[@]}")
 existing="$(database_volumes)"
 [[ -n "$existing" ]] || fail 'Managed PostgreSQL volume is missing.'
-"${compose[@]}" exec -T backend python -m app.release.database_validation
+if ! "$additive"; then
+  "${compose[@]}" exec -T backend python -m app.release.database_validation
+fi
 
 root="$scratch/release"
 cd -- "$root"
 release_config "$identity"
 "${compose[@]}" build migrate backend scheduler frontend
-"${compose[@]}" run --rm --no-deps -T migrate python -m app.release.database_validation
+if "$additive"; then
+  # Observe the active database without writing. An existing encrypted
+  # credential must be readable with its original master before generation.
+  "${compose[@]}" run --rm --no-deps -T migrate python -m app.release.database_additive_upgrade --check
+  python3 "$root/scripts/release/credential_env.py" "$env_file" "$scratch/next-release.env"
+else
+  "${compose[@]}" run --rm --no-deps -T migrate python -m app.release.database_validation
+fi
 
 root="$active"
 cd -- "$root"
@@ -102,6 +118,18 @@ retained_package "$package" "$checksum"
 root="$scratch/release"
 cd -- "$root"
 release_config "$identity"
+if "$additive"; then
+  write_state MIGRATING
+  phase=MIGRATING
+  export EFHC_ENV_FILE="$scratch/next-release.env"
+  release_config "$identity"
+  # Atomic database transaction. On an uncertain/committed migration or
+  # activation failure, leave old writers stopped; do not drop new tables.
+  "${compose[@]}" run --rm --no-deps -T migrate python -m app.release.database_additive_upgrade --apply
+  "${compose[@]}" run --rm --no-deps -T migrate python -m app.release.database_validation
+  mv -T -- "$scratch/next-release.env" "$release_home/shared/release.env"
+  use_managed_env
+fi
 write_state COMMITTED
 phase=COMMITTED
 mv -T -- "$root" "$target"

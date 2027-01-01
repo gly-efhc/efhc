@@ -167,14 +167,32 @@ else
 fi
 source "$script_dir/backup.sh"
 require_verified_backup
+policy="$(python3 "$script_dir/release_package.py" policy "$package" "$checksum")"
 engine="$active/scripts/release/update.sh"
+if [[ "$policy" == ADDITIVE_APPROVED_TABLES ]]; then
+  # Old engines cannot verify an expanded exact database contract.
+  # Only this independently signed, verified additive candidate may own it.
+  signed_engine="$(mktemp -d "$release_home/.signed-engine.XXXXXXXX")"
+  trap 'rm -rf -- "$signed_engine"' EXIT
+  install -m 600 -- "$package" "$signed_engine/$name"
+  install -m 600 -- "$checksum" "$signed_engine/$name.sha256"
+  package="$signed_engine/$name"
+  checksum="$package.sha256"
+  [[ "$(python3 "$script_dir/release_package.py" verify "$package" "$checksum" --extract "$signed_engine/release")" == "$identity" ]] ||
+    fail 'Signed additive engine source differs from the verified package.'
+  engine="$signed_engine/release/scripts/release/update.sh"
+fi
 [[ -f "$engine" && -x "$engine" && ! -L "$engine" ]] || fail 'Штатный механизм обновления недоступен.'
 flock -u "$release_lock"
 exec {release_lock}>&-
-# The old active engine owns the update and all rollback/commit semantics.
+# The chosen verified engine owns the update and all commit semantics.
 # Only after it succeeds may the newly activated signed release provision
 # the backup broker. No broker process is started under the update lock.
 if [[ "$profile" != production || "$release_home" != /opt/efhc ]]; then
+  if [[ "$policy" == ADDITIVE_APPROVED_TABLES ]]; then
+    "$engine" --commit "$package" "$checksum"
+    exit 0
+  fi
   exec "$engine" --commit "$package" "$checksum"
 fi
 "$engine" --commit "$package" "$checksum"

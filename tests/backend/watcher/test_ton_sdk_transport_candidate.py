@@ -1324,7 +1324,7 @@ async def test_pinned_sdk_external_session_has_exact_credential(
     )
     # Actual pinned SDK external session; no HTTP request is made.
     async with opener(network="mainnet", api_key="synthetic-key") as reader:
-        headers = reader._client.session.headers
+        headers = reader._client._session.headers
         assert headers[header] == value
         assert not headers.get(
             "X-API-Key" if provider == "tonapi" else "Authorization"

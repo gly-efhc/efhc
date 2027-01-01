@@ -1,4 +1,5 @@
 import { LoadingIndicator } from "../components/ui/LoadingIndicator";
+import { hasConfirmedReadData } from "../lib/readLoadingPresentation";
 import React, { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 
@@ -171,6 +172,8 @@ export default function TasksPage(props: { snap: SyncSnapshot | null }) {
   }, [globalId, catalogQuery.data, statesByTaskId, myTasksQuery.isFetchedAfterMount,
       myTasksQuery.isSuccess, myTasksQuery.isFetching, myTasksQuery.dataUpdatedAt]);
   const loading = catalogQuery.isFetching || (Boolean(globalId) && myTasksQuery.isFetching);
+  const showLoading = loading && (!hasConfirmedReadData(catalogQuery) ||
+    (Boolean(globalId) && !hasConfirmedReadData(myTasksQuery)));
   const hasError = Boolean(catalogQuery.error || (globalId && myTasksQuery.error));
   const targetOf = (item: TaskCatalogItem): string => taskTemplateTarget(item.meta);
 
@@ -531,8 +534,8 @@ export default function TasksPage(props: { snap: SyncSnapshot | null }) {
       ) : null}
 
       <div className="efhc-tasks-grid" data-tasks-list-card-layout="compact">
-        {loading && visibleCatalog.length > 0 ? <LoadingIndicator /> : null}
-        {loading && !visibleCatalog.length ? (
+        {showLoading && visibleCatalog.length > 0 ? <LoadingIndicator /> : null}
+        {showLoading && !visibleCatalog.length ? (
           <LoadingIndicator />
         ) : !visibleCatalog.length && hasError ? null : !visibleCatalog.length ? (
           <EmptyState title={t("tasks.empty_title")} />

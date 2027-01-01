@@ -35,7 +35,7 @@ test("history is manual and requests only existing authorized runtime read",()=>
   assert.match(ui,/h.hours===historyHours/);
 });
 
-test("OWNER replaced the duplicate verdict with real installed version, retaining four checks",()=>{
+test("OWNER replaced the duplicate verdict with real installed version, retaining the three original checks and OWNER provider card",()=>{
   const page=read("components/admin/AdminSystemHealthDashboardRuntime.tsx");
   assert.doesNotMatch(page,/data-admin-system-overall-summary|Четыре проверки, которые отвечают на вопрос|Можно работать/);
   assert.match(page,/data-admin-system-installed-version/);
@@ -47,7 +47,12 @@ test("OWNER replaced the duplicate verdict with real installed version, retainin
   assert.doesNotMatch(page,/\.revision|\.slice\(0,\s*8\)/);
   assert.doesNotMatch(page,/VERSION · EFHC|versionLabel/);
   assert.doesNotMatch(page,/1\.0\.1/);
-  for(const key of ["app","db","schema","scheduler"]) assert.match(page,new RegExp('key: "'+key+'"'));
+  for(const key of ["db","schema","scheduler"]) assert.match(page,new RegExp('key: "'+key+'"'));
+  assert.doesNotMatch(page,/key: "app"/);
+  assert.match(page,/apiRequest<BasicHealth>\("\/api\/health", "GET"\)/);
+  assert.equal((page.match(/data-admin-ton-health>/g) || []).length, 1);
+  assert.match(page,/<ProviderStatusRow label="TON API"/);
+  assert.match(page,/<ProviderStatusRow label="TON Center"/);
   assert.match(page,/rows\.map\(\(row\)/);
   assert.match(page,/Последняя проверка:/);
   assert.match(page,/Проверить снова/);

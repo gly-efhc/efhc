@@ -1,4 +1,5 @@
 import { LoadingIndicator } from "../components/ui/LoadingIndicator";
+import { showReadLoading } from "../lib/readLoadingPresentation";
 import React, { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { useAuthOwnerGlobalId } from "../auth/AuthSessionProvider";
@@ -363,7 +364,7 @@ function RanksOwnerPage(props: RanksPageProps & { ownerGlobalId: string | null }
           <EmptyState intent="error" title={t("common.error")} detail={publicApiErrorMessage(findError, t)} />
         ) : null}
 
-        {rankQ.isFetching ? (
+        {showReadLoading(rankQ, refreshing) ? (
           <LoadingIndicator />
         ) : null}
 
