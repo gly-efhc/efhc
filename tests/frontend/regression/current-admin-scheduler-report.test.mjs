@@ -40,8 +40,11 @@ test("OWNER replaced the duplicate verdict with real installed version, retainin
   assert.doesNotMatch(page,/data-admin-system-overall-summary|Четыре проверки, которые отвечают на вопрос|Можно работать/);
   assert.match(page,/data-admin-system-installed-version/);
   assert.match(page,/snapshot\.runtime\?\.installed_build/);
-  assert.match(page,/VERSION · EFHC SFX/);
-  assert.match(page,/VERSION · EFHC TEST/);
+  assert.match(page,/rounded-xl border border-\[color:var\(--tg-hint\)\]\/20 px-3 py-2"\s+data-admin-system-installed-version/);
+  assert.match(page,/<span className="text-sm efhc-text-muted">Version<\/span>/);
+  assert.match(page,/build\?\.mode === "sfx"/);
+  assert.match(page,/build\?\.mode === "test"/);
+  assert.doesNotMatch(page,/VERSION · EFHC|versionLabel/);
   assert.doesNotMatch(page,/1\.0\.1/);
   for(const key of ["app","db","schema","scheduler"]) assert.match(page,new RegExp('key: "'+key+'"'));
   assert.match(page,/rows\.map\(\(row\)/);
