@@ -28,6 +28,9 @@ def settings(monkeypatch):
         TONCENTER_API_KEY="synthetic-env-toncenter",
     )
     monkeypatch.setattr(core, "get_settings", lambda: result)
+    monkeypatch.setattr(crud, "read_health", AsyncMock(return_value=None))
+    monkeypatch.setattr(crud, "write_health", AsyncMock())
+    monkeypatch.setattr(crud, "lock_health", AsyncMock())
     return result
 
 
@@ -70,9 +73,9 @@ async def test_preserves_existing_credential_when_connection_fails(
     monkeypatch.setattr(crud, "storage_present", AsyncMock(return_value=True))
     write = AsyncMock()
     monkeypatch.setattr(crud, "replace_credential", write)
-    probe = AsyncMock(return_value=False)
+    probe = AsyncMock(return_value="access_error")
     monkeypatch.setattr(svc, "_probe", probe)
-    with pytest.raises(core.TonCredentialError, match="CONNECTION_FAILED"):
+    with pytest.raises(core.TonCredentialError, match="CONNECTION_ACCESS_ERROR"):
         await svc.replace_key(db, "tonapi", "synthetic-rejected")
     write.assert_not_awaited()
     db.commit.assert_not_awaited()
@@ -87,7 +90,7 @@ async def test_successful_rotation_only_writes_encrypted_candidate(
     now = datetime.now(UTC)
     write = AsyncMock(return_value=now)
     monkeypatch.setattr(crud, "replace_credential", write)
-    probe = AsyncMock(return_value=True)
+    probe = AsyncMock(return_value="working")
     monkeypatch.setattr(svc, "_probe", probe)
     token = "synthetic-new-key"
     result = await svc.replace_key(db, "toncenter", token)
@@ -108,7 +111,7 @@ async def test_status_does_not_include_secret_or_probe_by_default(
     db = AsyncMock()
     monkeypatch.setattr(crud, "storage_present", AsyncMock(return_value=True))
     monkeypatch.setattr(crud, "read_credential", AsyncMock(return_value=None))
-    probe = AsyncMock(return_value=True)
+    probe = AsyncMock(return_value="working")
     monkeypatch.setattr(svc, "_probe", probe)
     result = await svc.read_status(db)
     probe.assert_not_awaited()
@@ -176,7 +179,7 @@ async def test_next_provider_resolution_reads_each_replacement(
     )
     monkeypatch.setattr(crud, "read_credential", read)
     monkeypatch.setattr(crud, "replace_credential", write)
-    monkeypatch.setattr(svc, "_probe", AsyncMock(return_value=True))
+    monkeypatch.setattr(svc, "_probe", AsyncMock(return_value="working"))
     assert await core.resolve_ton_provider_key("tonapi") == (
         settings.TON_API_KEY
     )
@@ -198,3 +201,99 @@ async def test_next_provider_resolution_reads_each_replacement(
         "synthetic-new-tonapi"
     )
     assert all("synthetic-new" not in row[0] for row in entries.values())
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("provider", ["tonapi", "toncenter"])
+@pytest.mark.parametrize("code,state", [
+    (401, "access_error"), (403, "access_error"), (429, "rate_limit"),
+    (504, "timeout"), (503, "network_error"),
+])
+async def test_provider_status_classifies_actual_sdk_http_error(
+    monkeypatch, provider, code, state,
+):
+    class UpstreamError(Exception):
+        status = code
+
+    @asynccontextmanager
+    async def fake_reader(**kwargs):
+        assert kwargs["api_key"] == "synthetic-probe"
+        assert kwargs["network"] == "mainnet"
+        yield SimpleNamespace(masterchain_head=AsyncMock(
+            side_effect=UpstreamError("private response must not escape"),
+        ))
+    monkeypatch.setattr(svc, "open_tonapi_reader", fake_reader)
+    monkeypatch.setattr(svc, "open_toncenter_reader", fake_reader)
+    assert await svc._probe(provider, "synthetic-probe") == state
+    assert await svc._probe(provider, "") == "not_configured"
+
+
+@pytest.mark.asyncio
+async def test_health_transition_is_deduplicated(settings, monkeypatch):
+    db = AsyncMock()
+    states = {}
+    async def read(_db, provider):
+        return states.get(provider)
+    async def write(_db, provider, value):
+        states[provider] = value
+    monkeypatch.setattr(crud, "read_health", read)
+    monkeypatch.setattr(crud, "write_health", write)
+    notify = AsyncMock(return_value=7)
+    monkeypatch.setattr(svc.AdminNotifier, "notify_generic", notify)
+    from datetime import timedelta
+    at = datetime.now(UTC)
+    assert await svc._save_health(
+        db, "tonapi", "opaque-revision", "access_error", at,
+    ) == 7
+    assert await svc._save_health(
+        db, "tonapi", "opaque-revision", "access_error",
+        at + timedelta(seconds=1),
+    ) is None
+    assert await svc._save_health(
+        db, "tonapi", "opaque-revision", "working",
+        at + timedelta(seconds=2),
+    ) == 7
+    assert notify.await_count == 2
+    assert all(call.kwargs["send_telegram"] is False
+               for call in notify.await_args_list)
+    assert "opaque-revision" not in str(notify.await_args_list)
+    assert svc._saved_state(states["tonapi"], "another-key") == (
+        "unchecked", None,
+    )
+    assert svc._saved_state(states["tonapi"], "opaque-revision")[0] == (
+        "working"
+    )
+
+
+@pytest.mark.asyncio
+async def test_failed_slot_claim_prevents_second_probe(monkeypatch):
+    db = AsyncMock()
+
+    @asynccontextmanager
+    async def db_session():
+        yield db
+    monkeypatch.setattr(svc, "db_session", db_session)
+    monkeypatch.setattr(crud, "admit_health_slot",
+                        AsyncMock(side_effect=[True, False]))
+    monkeypatch.setattr(crud, "storage_present", AsyncMock(return_value=True))
+    credential = core.TonCredential("fixture-key", "env")
+    monkeypatch.setattr(svc, "_resolve", AsyncMock(return_value=credential))
+    probe = AsyncMock(return_value="working")
+    monkeypatch.setattr(svc, "_probe", probe)
+    monkeypatch.setattr(svc, "_record_checked", AsyncMock(return_value=True))
+    await svc.check_failed_provider_slot("toncenter", 2700)
+    await svc.check_failed_provider_slot("toncenter", 2700)
+    probe.assert_awaited_once_with("toncenter", "fixture-key")
+
+
+@pytest.mark.asyncio
+async def test_owner_telegram_delivery_is_disabled_outside_release(monkeypatch):
+    from app.services.admin import admin_notifications as notification
+    monkeypatch.setattr(notification, "get_settings",
+                        lambda: SimpleNamespace(env_normalized="ci"))
+    send = AsyncMock()
+    monkeypatch.setattr(notification, "_send_telegram_message", send)
+    await notification.AdminNotifier.send_owner_telegram_after_commit(
+        notification_id=1, event="TEST", message="safe",
+    )
+    send.assert_not_awaited()

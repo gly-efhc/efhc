@@ -49,3 +49,45 @@ async def replace_credential(
         },
     ).returning(TonProviderCredential.updated_at))
     return cast(datetime, result.scalar_one())
+
+
+async def read_health(db: AsyncSession, provider: str) -> str | None:
+    result = await db.execute(text(
+        "SELECT value FROM efhc_core.app_settings WHERE key=:key"
+    ), {"key": f"ton.credentials.health.{provider}"})
+    return cast(str | None, result.scalar_one_or_none())
+
+
+async def write_health(
+    db: AsyncSession, provider: str, value: str,
+) -> None:
+    await db.execute(text(
+        "INSERT INTO efhc_core.app_settings(key,value) "
+        "VALUES(:key,:value) "
+        "ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value, "
+        "updated_at=NOW()"
+    ), {"key": f"ton.credentials.health.{provider}", "value": value})
+
+
+async def admit_health_slot(
+    db: AsyncSession, provider: str, slot: int,
+) -> bool:
+    # Single durable claim; no repeated query for the same failed slot.
+    result = await db.execute(text(
+        "INSERT INTO efhc_core.app_settings(key,value) "
+        "VALUES(:key,:slot) "
+        "ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value, "
+        "updated_at=NOW() WHERE app_settings.value::bigint < :number "
+        "RETURNING key"
+    ), {
+        "key": f"ton.credentials.health.slot.{provider}",
+        "slot": str(slot), "number": slot,
+    })
+    return result.scalar_one_or_none() is not None
+
+
+async def lock_health(db: AsyncSession, provider: str) -> None:
+    # Distinct lock from financial and runtime provider guards.
+    await db.execute(text(
+        "SELECT pg_advisory_xact_lock(198711, :provider)"
+    ), {"provider": 1 if provider == "tonapi" else 2})

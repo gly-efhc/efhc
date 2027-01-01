@@ -519,11 +519,15 @@ class SchedulerService:
         self._ton_candidate_running.add(provider)
         budget = ProviderPassBudget.start()
         outcome = "cancelled"
+        provider_failed = False
         try:
             result = await self._ton_candidate_jobs[provider](
                 slot, budget
             )
             if self._ton_runtime:
+                provider_failed = bool(
+                    result is not None and getattr(result, "errors", {})
+                )
                 transitions = getattr(
                     result, "progress_transitions", {}
                 )
@@ -546,8 +550,10 @@ class SchedulerService:
             raise
         except TimeoutError:
             outcome = "timeout"
+            provider_failed = True
         except Exception:
             outcome = "error"
+            provider_failed = True
             logger.warning("TON candidate %s slot failed", provider)
         finally:
             elapsed = budget.elapsed
@@ -577,6 +583,14 @@ class SchedulerService:
                         )
             finally:
                 self._ton_candidate_running.discard(provider)
+        if self._ton_runtime and provider_failed:
+            from app.services.admin import (
+                admin_ton_credentials_service as health,
+            )
+            try:
+                await health.check_failed_provider_slot(provider, slot)
+            except Exception:
+                logger.warning("TON credential check unavailable")
 
     async def _ton_candidate_loop(self, provider: Provider) -> None:
         (
@@ -596,6 +610,20 @@ class SchedulerService:
             if slot is not None and (
                 last_dispatched is None or slot > last_dispatched
             ):
+                if (
+                    self._ton_runtime and last_dispatched is not None
+                    and slot > last_dispatched + PERIOD_SEC
+                ):
+                    from app.services.admin import (
+                        admin_ton_credentials_service as health,
+                    )
+                    try:
+                        # Coalesce to the latest skipped phase.
+                        await health.check_missed_provider_slot(
+                            provider, slot - PERIOD_SEC
+                        )
+                    except Exception:
+                        logger.warning("TON missed check unavailable")
                 last_dispatched = slot
                 await self._run_ton_candidate_slot(provider, slot)
                 continue

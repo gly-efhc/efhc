@@ -35,11 +35,15 @@ type RuntimeServices = {
   backend_uptime_sec:number|null;
   services:{name:string;state:string;restart_count:number;started_at:string|null}[];
 };
+type ProviderStatus = "working" | "not_configured" | "unchecked" | "access_error" | "rate_limit" | "timeout" | "network_error" | "invalid_response" | "unavailable";
+type ProviderHealth = { status: ProviderStatus; checked_at: string | null };
+type ProviderHealthSnapshot = { tonapi: ProviderHealth; toncenter: ProviderHealth };
 type HealthSnapshot = {
   basic: BasicHealth | null;
   db: DbHealth | null;
   runtime: RuntimeHealth | null;
   services: RuntimeServices | null;
+  providers: ProviderHealthSnapshot | null;
   updatedAt: string | null;
   error: string | null;
   loading: boolean;
@@ -59,14 +63,11 @@ const initialSnapshot: HealthSnapshot = {
   db: null,
   runtime: null,
   services: null,
+  providers: null,
   updatedAt: null,
   error: null,
   loading: true,
 };
-
-function isOk(value: unknown): boolean {
-  return value === true || value === "ok";
-}
 
 function humanStatus(ok: boolean | undefined): string {
   if (ok === true) return "Работает";
@@ -78,11 +79,12 @@ function runtimePath(hours?: SchedulerHistoryHours): string {
   return hours === undefined ? "/api/health/runtime" : `/api/health/runtime?history_hours=${hours}`;
 }
 async function loadHealthSnapshot(apiRequest: LinkedRequest, hours?: SchedulerHistoryHours): Promise<Omit<HealthSnapshot, "loading">> {
-  const [basic, db, runtime, services] = await Promise.allSettled([
+  const [basic, db, runtime, services, providers] = await Promise.allSettled([
     apiRequest<BasicHealth>("/api/health", "GET"),
     apiRequest<DbHealth>("/api/health/db", "GET"),
     apiRequest<RuntimeHealth>(runtimePath(hours), "GET"),
     apiRequest<RuntimeServices>("/admin/observability/runtime-services", "GET"),
+    apiRequest<ProviderHealthSnapshot>("/admin/ton-credentials", "GET"),
   ]);
   const failed = [basic, db, runtime]
     .filter((item): item is PromiseRejectedResult => item.status === "rejected")
@@ -92,12 +94,36 @@ async function loadHealthSnapshot(apiRequest: LinkedRequest, hours?: SchedulerHi
     db: db.status === "fulfilled" ? db.value : null,
     runtime: runtime.status === "fulfilled" ? runtime.value : null,
     services: services.status === "fulfilled" ? services.value : null,
+    providers: providers.status === "fulfilled" ? providers.value : null,
     updatedAt: new Date().toISOString(),
     error: failed.length ? failed.join("; ") : null,
   };
 }
 
-export function AdminSystemHealthDashboardRuntime({ refreshRevision = 0 }: { refreshRevision?: number }) {
+function ProviderStatusRow({ label, provider }: { label: string; provider?: ProviderHealth }) {
+  const labels: Record<ProviderStatus, string> = {
+    working: "Работает", not_configured: "Не настроен", unchecked: "Нет данных",
+    access_error: "Ошибка доступа", rate_limit: "Лимит запросов",
+    timeout: "Нет ответа", network_error: "Нет связи",
+    invalid_response: "Ошибка ответа", unavailable: "Ключ недоступен",
+  };
+  const state = provider?.status ?? "unchecked";
+  const tone = state === "working" ? "connected" :
+    state === "not_configured" || state === "unchecked" ? "neutral" : "warning";
+  return (
+    <div className="flex items-center justify-between gap-3">
+      <div className="min-w-0">
+        <strong className="text-sm">{label}</strong>
+        {provider?.checked_at ? <small className="block efhc-text-muted">
+          {new Date(provider.checked_at).toLocaleString("ru-RU")}
+        </small> : null}
+      </div>
+      <TelegramStatusBadge label={labels[state] ?? "Нет данных"} tone={tone} />
+    </div>
+  );
+}
+
+export function AdminSystemHealthDashboardRuntime({ refreshRevision = 0, credentialRevision = 0 }: { refreshRevision?: number; credentialRevision?: number }) {
   const apiRequest = useAdminLinkedTransport();
   const [snapshot, setSnapshot] = useState<HealthSnapshot>(initialSnapshot);
   const historySelection = useRef<SchedulerHistoryHours | undefined>(undefined);
@@ -115,7 +141,7 @@ export function AdminSystemHealthDashboardRuntime({ refreshRevision = 0 }: { ref
         if (generation.current === requestId) setSnapshot({ ...next, loading: false });
       })
       .catch((error: unknown) => {
-        if (generation.current === requestId) setSnapshot({ basic: null, db: null, runtime: null, services: null, updatedAt: new Date().toISOString(), error: adminSafeLoadError(error), loading: false });
+        if (generation.current === requestId) setSnapshot({ basic: null, db: null, runtime: null, services: null, providers: null, updatedAt: new Date().toISOString(), error: adminSafeLoadError(error), loading: false });
       });
   }, [apiRequest]);
   const selectHistory = useCallback((hours: SchedulerHistoryHours) => {
@@ -130,17 +156,17 @@ export function AdminSystemHealthDashboardRuntime({ refreshRevision = 0 }: { ref
       .finally(()=>{if (generation.current === requestId) setHistoryLoading(false);});
   },[apiRequest]);
 
-  useEffect(() => { refresh(); return () => { generation.current += 1; }; }, [refresh, refreshRevision]);
+  useEffect(() => { refresh(); return () => { generation.current += 1; }; }, [refresh, refreshRevision, credentialRevision]);
 
   const rows = useMemo<HealthRow[]>(() => {
-    const appOk = isOk(snapshot.basic?.status) || snapshot.runtime?.backend?.ok === true;
+    // Application liveness is still fetched and aggregated above; OWNER
+    // replaced only its visible card with the shared provider card.
     const dbOk = snapshot.db?.db?.ok === true || snapshot.runtime?.db?.ok === true;
     const schemaMissing = snapshot.db?.schema?.missing || [];
     const background = snapshot.runtime?.background;
     const age = background?.heartbeat_age_sec;
     const schedulerDetail = age == null ? "Нет подтверждённого завершения" : `Последнее завершение: ${schedulerAge(age)} назад.`;
     return [
-      { key: "app", label: "Приложение", ok: appOk, detail: "Можно ли открыть и использовать основные функции Admin." },
       { key: "db", label: "База данных", ok: dbOk, detail: "Доступны ли актуальные данные пользователей, операций и настроек." },
       { key: "schema", label: "Структура базы", ok: snapshot.db?.schema?.ok, detail: schemaMissing.length ? `Не хватает объектов: ${schemaMissing.length}.` : "Ожидаемая структура базы на месте." },
       { key: "scheduler", label: "Фоновая обработка", ok: background?.ok ?? undefined, detail: schedulerDetail, statusLabel: schedulerStatus(background?.status) },
@@ -166,6 +192,10 @@ export function AdminSystemHealthDashboardRuntime({ refreshRevision = 0 }: { ref
           <strong className="tabular-nums">{versionValue}</strong>
         </div>
         <div className="efhc-admin-system-health-cards space-y-2" data-admin-primitive="list" data-admin-system-card-layout="withdrawal-card-layout">
+          <div className="w-full rounded-2xl border border-[color:var(--tg-hint)]/20 bg-[var(--tg-secondary-bg)] px-3 py-2.5 efhc-admin-system-health-row grid gap-2" data-admin-ton-health>
+            <ProviderStatusRow label="TON API" provider={snapshot.providers?.tonapi} />
+            <ProviderStatusRow label="TON Center" provider={snapshot.providers?.toncenter} />
+          </div>
           {rows.map((row) => (
             <TelegramSectionRow
               key={row.key}

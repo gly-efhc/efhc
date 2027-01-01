@@ -4,6 +4,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Literal
+import hashlib
+import hmac
 import json
 import re
 
@@ -118,3 +120,23 @@ async def resolve_ton_provider_key(provider: Provider) -> str:
         present = await crud.storage_present(db)
         result = await read_credential(db, provider, present=present)
     return result.api_key
+
+
+def credential_health_revision(
+    provider: Provider, credential: TonCredential,
+) -> str | None:
+    if credential.source == "override" and credential.updated_at:
+        return credential.updated_at.isoformat()
+    if credential.source != "env":
+        return None
+    settings = get_settings()
+    root = (settings.TON_PROVIDER_SECRETS_ENCRYPTION_KEY
+            or settings.SECRET_KEY)
+    if not root:
+        return None
+    # Only a purpose-separated keyed revision, never a key or raw hash.
+    return hmac.new(
+        root.encode(),
+        f"ton-health:{provider}:{credential.api_key}".encode(),
+        hashlib.sha256,
+    ).hexdigest()
