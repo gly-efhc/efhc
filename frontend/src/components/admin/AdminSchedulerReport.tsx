@@ -177,7 +177,7 @@ export function AdminSchedulerReport({background,network,historyHours,onHistory,
             <Row label="Ошибки" value={schedulerCount(h.errors)}/>
             <Row label="Без подтверждения завершения" value={schedulerCount(h.open_or_unconfirmed)}/>
             <Row label="Запоздавшие запуски" value={schedulerCount(h.late_launches)}/>
-            {h.recent_attention?.map((run,i)=><details key={`${run.started_at ?? ""}-${i}`} className="rounded-xl border border-[color:var(--tg-hint)]/20 p-2">
+            {h.recent_attention?.map((run,i)=><details key={`${run.started_at ?? ""}-${i}`} className="min-w-0 border-t border-[color:var(--tg-hint)]/20 py-2">
               <summary className="cursor-pointer text-sm">{schedulerDate(run.started_at)} · {schedulerStatus(run.status)}{run.late_launch?" · Запоздал":""}</summary>
               <div className="mt-2 grid gap-2"><Row label="Завершение" value={schedulerDate(run.finished_at)}/>
                 {run.run_error_code?<Row label="Ошибка" value={run.run_error_code}/>:null}<JobList jobs={run.jobs}/></div>

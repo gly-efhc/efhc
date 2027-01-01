@@ -11,7 +11,7 @@ import { TelegramSectionRow } from "../ui/telegram/TelegramSectionRow";
 import { TelegramStatusBadge } from "../ui/telegram/TelegramStatusBadge";
 import { AdminSectionCard } from "./AdminSectionCard";
 import {
-  AdminSchedulerReport, schedulerAge, schedulerStatus,
+  AdminSchedulerReport,
   type SchedulerBackground, type SchedulerHistoryHours, type SchedulerNetwork,
 } from "./AdminSchedulerReport";
 
@@ -55,7 +55,6 @@ type HealthRow = {
   label: string;
   ok: boolean | undefined;
   detail: string;
-  statusLabel?: string;
 };
 
 const initialSnapshot: HealthSnapshot = {
@@ -163,13 +162,9 @@ export function AdminSystemHealthDashboardRuntime({ refreshRevision = 0, credent
     // replaced only its visible card with the shared provider card.
     const dbOk = snapshot.db?.db?.ok === true || snapshot.runtime?.db?.ok === true;
     const schemaMissing = snapshot.db?.schema?.missing || [];
-    const background = snapshot.runtime?.background;
-    const age = background?.heartbeat_age_sec;
-    const schedulerDetail = age == null ? "Нет подтверждённого завершения" : `Последнее завершение: ${schedulerAge(age)} назад.`;
     return [
       { key: "db", label: "База данных", ok: dbOk, detail: "Доступны ли актуальные данные пользователей, операций и настроек." },
       { key: "schema", label: "Структура базы", ok: snapshot.db?.schema?.ok, detail: schemaMissing.length ? `Не хватает объектов: ${schemaMissing.length}.` : "Ожидаемая структура базы на месте." },
-      { key: "scheduler", label: "Фоновая обработка", ok: background?.ok ?? undefined, detail: schedulerDetail, statusLabel: schedulerStatus(background?.status) },
     ];
   }, [snapshot]);
 
@@ -204,7 +199,7 @@ export function AdminSystemHealthDashboardRuntime({ refreshRevision = 0, credent
               className="efhc-admin-system-health-row"
               title={row.label}
               subtitle={row.detail}
-              rightSlot={<TelegramStatusBadge label={row.statusLabel ?? humanStatus(row.ok)} tone={row.ok === true ? "connected" : row.ok === false ? "warning" : "neutral"} />}
+              rightSlot={<TelegramStatusBadge label={humanStatus(row.ok)} tone={row.ok === true ? "connected" : row.ok === false ? "warning" : "neutral"} />}
             />
           ))}
         </div>

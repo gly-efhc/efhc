@@ -3,15 +3,17 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 
 const read=p=>readFileSync(new URL("../../../frontend/src/"+p,import.meta.url),"utf8");
-test("general background indicator uses actual scheduler evidence, never legacy TON watcher age",()=>{
+test("detailed scheduler indicator uses actual scheduler evidence, never legacy TON watcher age",()=>{
   const page=read("components/admin/AdminSystemHealthDashboardRuntime.tsx");
   assert.match(page,/snapshot\.runtime\?\.background/);
   assert.doesNotMatch(page,/snapshot\.runtime\?\.watcher/);
-  assert.match(page,/schedulerAge\(age\)/);
-  assert.match(page,/schedulerStatus\(background\?\.status\)/);
+  assert.doesNotMatch(page,/key: "scheduler"|Фоновая обработка/);
+  assert.match(page,/background=\{snapshot\.runtime\?\.background\}/);
   assert.match(page,/network=\{snapshot.runtime\?\.network_collection\}/);
   assert.doesNotMatch(page,/setInterval\(/);
   const ui=read("components/admin/AdminSchedulerReport.tsx");
+  assert.match(ui,/schedulerStatus\(background\?\.status\)/);
+  assert.match(ui,/schedulerDate\(background\?\.last_heartbeat\)/);
   assert.match(ui,/jobs_failed/);
   assert.match(ui,/jobs_skipped/);
   assert.match(ui,/jobs_not_due/);
@@ -35,7 +37,7 @@ test("history is manual and requests only existing authorized runtime read",()=>
   assert.match(ui,/h.hours===historyHours/);
 });
 
-test("OWNER replaced the duplicate verdict with real installed version, retaining the three original checks and OWNER provider card",()=>{
+test("OWNER replaced the duplicate verdict with real installed version, retaining the database checks and OWNER provider card",()=>{
   const page=read("components/admin/AdminSystemHealthDashboardRuntime.tsx");
   assert.doesNotMatch(page,/data-admin-system-overall-summary|Четыре проверки, которые отвечают на вопрос|Можно работать/);
   assert.match(page,/data-admin-system-installed-version/);
@@ -47,7 +49,7 @@ test("OWNER replaced the duplicate verdict with real installed version, retainin
   assert.doesNotMatch(page,/\.revision|\.slice\(0,\s*8\)/);
   assert.doesNotMatch(page,/VERSION · EFHC|versionLabel/);
   assert.doesNotMatch(page,/1\.0\.1/);
-  for(const key of ["db","schema","scheduler"]) assert.match(page,new RegExp('key: "'+key+'"'));
+  for(const key of ["db","schema"]) assert.match(page,new RegExp('key: "'+key+'"'));
   assert.doesNotMatch(page,/key: "app"/);
   assert.match(page,/apiRequest<BasicHealth>\("\/api\/health", "GET"\)/);
   assert.equal((page.match(/data-admin-ton-health>/g) || []).length, 1);
@@ -73,4 +75,18 @@ test("OWNER scheduler history uses the in-app period selector and static themed 
   assert.match(frame,/border:1px solid var\(--efhc-admin-canon-border\)!important/);
   assert.match(frame,/border-radius:var\(--efhc-admin-ui-control-radius,12px\)!important/);
   assert.match(frame,/outline:none!important; transform:none!important; opacity:1!important/);
+});
+
+test("scheduler history keeps one disclosure frame and separator-only expandable run rows",()=>{
+  const ui=read("components/admin/AdminSchedulerReport.tsx");
+  const history=ui.split('<summary className="cursor-pointer">История запусков и ошибок</summary>')[1];
+  assert.ok(history);
+  assert.match(ui,/<details className="rounded-xl border border-\[color:var\(--tg-hint\)\]\/20 p-3">\s*<summary className="cursor-pointer">История запусков и ошибок<\/summary>/);
+  const row=history.match(/h\.recent_attention\?\.map\(\(run,i\)=><details[^\n]+className="([^"]+)"/);
+  assert.ok(row,"history run must remain expandable");
+  assert.match(row[1],/(?:^| )border-t(?: |$)/);
+  assert.doesNotMatch(row[1],/(?:^| )(?:rounded(?:-\S+)?|border)(?: |$)/);
+  assert.match(history,/<summary className="cursor-pointer text-sm">\{schedulerDate\(run.started_at\)\}/);
+  assert.match(history,/run\.run_error_code\?<Row label="Ошибка" value=\{run.run_error_code\}\/>:null/);
+  assert.match(history,/<JobList jobs=\{run.jobs\}\/>/);
 });
