@@ -503,7 +503,20 @@ export async function verifyAdminPanelCardParity({browser, base, settingsKey, ow
     assert.match(await statement.innerText(),/Дебет\s*8 EFHC/);
     assert.deepEqual(calls.periods,["all"]);
     assert.equal(calls.months,1,"annual selection does not duplicate same-year read");
+    // The currently visible annual flow can survive until React dispatches
+    // the refresh. Wait for the actual two GET responses, not old DOM.
+    const overviewRefresh=page.waitForResponse(response=>{
+      const url=new URL(response.url());
+      return response.request().method()==="GET" && response.ok() &&
+        /\/api\/admin\/reports\/economy\/?$/.test(url.pathname) && url.searchParams.get("period")==="all";
+    });
+    const yearRefresh=page.waitForResponse(response=>{
+      const url=new URL(response.url());
+      return response.request().method()==="GET" && response.ok() &&
+        /\/api\/admin\/reports\/economy\/monthly\/?$/.test(url.pathname) && url.searchParams.get("year")==="2026";
+    });
     await page.locator('[data-admin-page-refresh="true"]').click();
+    await Promise.all([overviewRefresh,yearRefresh]);
     await flow.waitFor({state:"visible"});
     assert.deepEqual(calls.periods,["all","all"]);
     await monthly.locator("table").first().waitFor({state:"visible"});
