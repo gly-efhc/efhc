@@ -81,6 +81,36 @@ class ArtifactSignerTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 config(json.dumps(dict(c, expires_at=1)))
 
+    def test_explicit_qualified_additive_policy_matches_exact_manifest(self):
+        with tempfile.TemporaryDirectory() as name:
+            bundle = Path(name)
+            legacy = self.fixture(bundle)
+            check_bundle(bundle, legacy)
+            check_bundle(bundle, config(json.dumps(dict(
+                legacy, migration_class="NO_DATABASE_CHANGE"))))
+            manifest_path = bundle / "SFX_MANIFEST.json"
+            manifest = json.loads(manifest_path.read_bytes())
+            manifest["update_policy"]["database_migration_class"] = (
+                "ADDITIVE_APPROVED_TABLES")
+            json_file(manifest_path, manifest)
+            pinned = dict(legacy, manifest_sha256=sha(manifest_path))
+            # A matching hash alone does not authorize additive migration.
+            with self.assertRaises(ValueError):
+                check_bundle(bundle, config(json.dumps(pinned)))
+            explicit = dict(pinned, migration_class="ADDITIVE_APPROVED_TABLES")
+            check_bundle(bundle, config(json.dumps(explicit)))
+            with self.assertRaises(ValueError):
+                check_bundle(bundle, config(json.dumps(dict(
+                    pinned, migration_class="NO_DATABASE_CHANGE"))))
+            for rejected in ("UNKNOWN", "", None, True, [], {}):
+                with self.assertRaises(ValueError):
+                    config(json.dumps(dict(pinned, migration_class=rejected)))
+            manifest["update_policy"]["unapproved"] = True
+            json_file(manifest_path, manifest)
+            with self.assertRaises(ValueError):
+                check_bundle(bundle, config(json.dumps(dict(
+                    explicit, manifest_sha256=sha(manifest_path)))))
+
     def test_disposable_signature_and_public_verification(self):
         with tempfile.TemporaryDirectory() as name:
             work = Path(name)
@@ -126,6 +156,9 @@ class ArtifactSignerTest(unittest.TestCase):
                 out = io.BytesIO()
                 remote.operate("claim", "a" * 64, expiry, len(data), digest, io.BytesIO(), out)
                 self.assertEqual(out.getvalue(), b"CLAIMED\n")
+                out = io.BytesIO()
+                remote.operate("status", "a" * 64, expiry, len(data), digest, io.BytesIO(), out)
+                self.assertEqual(json.loads(out.getvalue()), {"status": "RECONCILE_REQUIRED"})
                 with self.assertRaises(OSError):
                     remote.operate("claim", "a" * 64, expiry, len(data), digest, io.BytesIO(), out)
                 out = io.BytesIO()

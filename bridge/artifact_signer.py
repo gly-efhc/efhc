@@ -36,6 +36,7 @@ CONFIG_GIT = {"source_sha", "source_tree", "base_sha", "public_sha", "backend_sh
               "verifier_blob_sha"}
 CONFIG_SIZES = {"artifact_size", "backup_size", "sfx_bytes", "inner_zip_bytes"}
 COMMAND_ENV = {"PATH": "/usr/bin:/bin", "LC_ALL": "C"}
+MIGRATION_CLASSES = {"NO_DATABASE_CHANGE", "ADDITIVE_APPROVED_TABLES"}
 
 
 def release_names(c):
@@ -55,12 +56,21 @@ def release_names(c):
     return version, series, sfx, zip_name, bundle_names
 
 
+def migration_class(c):
+    value = c.get("migration_class", "NO_DATABASE_CHANGE")
+    if not isinstance(value, str) or value not in MIGRATION_CLASSES:
+        raise ValueError()
+    return value
+
+
 def config(raw):
     value = json.loads(raw)
     keys = CONFIG_HASHES | CONFIG_GIT | CONFIG_SIZES | {"expires_at", "fingerprint"}
-    if not isinstance(value, dict) or set(value) not in (keys, keys | {"version", "series"}):
+    if (not isinstance(value, dict) or not keys <= set(value)
+            or set(value) - keys - {"version", "series", "migration_class"}):
         raise ValueError()
     release_names(value)
+    migration_class(value)
     if (any(not HEX64.fullmatch(value[k]) for k in CONFIG_HASHES)
             or any(not HEX40.fullmatch(value[k]) for k in CONFIG_GIT)
             or not FPR.fullmatch(value["fingerprint"])
@@ -129,7 +139,7 @@ def check_bundle(bundle, c):
         "public_sha": c["public_sha"], "backend_sha": c["backend_sha"],
         "zip_name": zip_name, "zip_sha256": c["inner_zip_sha256"],
         "zip_bytes": c["inner_zip_bytes"],
-        "update_policy": {"database_migration_class": "NO_DATABASE_CHANGE"},
+        "update_policy": {"database_migration_class": migration_class(c)},
     }
     if (set(manifest) != set(expected_manifest) | {"platform"}
             or any(manifest[k] != v for k, v in expected_manifest.items())
