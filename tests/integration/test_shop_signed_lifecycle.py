@@ -662,6 +662,10 @@ async def test_signed_package_without_wallet_binding(
         )
 
         monkeypatch.setattr(submission, "db_session", factory)
+        # CI get_settings deliberately returns a new instance per call.
+        # Reuse the same isolated receiver configuration as Shop creation.
+        monkeypatch.setattr(submission, "get_settings",
+                            lambda: shop_service.settings)
         monkeypatch.setattr(watcher, "TON_MAIN_WALLET", "0:" + "11"*32)
         iid = envelope["intent_id"]
         oid = envelope["order_id"]
