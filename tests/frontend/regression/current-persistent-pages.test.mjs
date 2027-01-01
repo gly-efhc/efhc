@@ -285,3 +285,45 @@ test('Admin distinguishes permission denial from an expired session without expo
  assert.equal(adminSafeLoadError(new ApiError(403),key=>key),'Для этой учётной записи действие недоступно.');
  assert.equal(adminUiError(new ApiError(500)).i18nKey,'admin.errors.action_failed');
 });
+
+test('same Telegram principal restores its last confirmed display after closing the Mini App',()=>{
+ const disk=new Map(), first=sourceRuntime({storage:disk});
+ const launch=(runtime,id,signed=true)=>{
+  const initData=signed?new URLSearchParams({hash:'a'.repeat(64),user:JSON.stringify({id})}).toString():'';
+  runtime.window.Telegram={WebApp:{initData,initDataUnsafe:{user:{id}}}};
+  return runtime.load('lib/displayOwner.ts');
+ };
+ const display=launch(first,111);
+ display.recordResolvedDisplayOwner(A,'telegram');
+ const q1=first.load('lib/queryClient.ts'), client1=q1.createEfhcQueryClient();
+ q1.activateUserDataOwner(client1,A,false);
+ client1.setQueryData(['panels',A,'summary'],{active_count:9});
+ const snap=first.load('lib/browserFallback.ts').emptyOwnerSnapshot(A);
+ snap.profile.total_generated_kwh="6.00000000";
+ snap.profile.available_kwh="12.00000000";
+ snap.panels.active_count=9;
+ snap.meta.server_now_iso=new Date().toISOString();
+ snap.meta.gen_per_sec_effective="0.00006228";
+ client1.setQueryData(['syncSnapshot',A],snap);
+ const reopened=sourceRuntime({storage:disk,session:new Map()});
+ const restored=launch(reopened,111);
+ assert.equal(restored.resolvedDisplayOwner(),A,'cold Telegram launch with previously confirmed association');
+ restored.beginDisplayOwnerResolution();
+ assert.equal(restored.resolvedDisplayOwner(),A,'re-login does not blank the same display');
+ const q2=reopened.load('lib/queryClient.ts'),client2=q2.createEfhcQueryClient();
+ q2.activateUserDataOwner(client2,restored.resolvedDisplayOwner(),false);
+ assert.equal(client2.getQueryData(['panels',A,'summary']).active_count,9);
+ assert.equal(client2.getQueryData(['syncSnapshot',A]).profile.total_generated_kwh,"6.00000000");
+ assert.equal(client2.getQueryData(['syncSnapshot',A]).meta.gen_per_sec_effective,"0.00006228");
+ assert.equal(reopened.load('lib/auth-session.ts').readAuthSession(),null,'display is not authentication');
+ assert.equal(launch(sourceRuntime({storage:disk}),222).resolvedDisplayOwner(),null);
+ assert.equal(launch(sourceRuntime({storage:disk}),111,false).resolvedDisplayOwner(),null);
+ assert.equal(sourceRuntime({storage:disk}).load('lib/displayOwner.ts').resolvedDisplayOwner(),null);
+ restored.beginDisplayOwnerResolution(true);
+ assert.equal(restored.resolvedDisplayOwner(),null,'explicit transition hides the old identity');
+ restored.recordResolvedDisplayOwner(B,'telegram');
+ assert.equal(launch(sourceRuntime({storage:disk}),111).resolvedDisplayOwner(),B);
+ restored.forgetResolvedDisplayOwner();
+ assert.equal(launch(sourceRuntime({storage:disk}),111).resolvedDisplayOwner(),null);
+ client1.clear();client2.clear();
+});

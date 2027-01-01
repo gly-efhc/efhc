@@ -38,7 +38,7 @@ export async function fetchAuthSessionContext(
   if (expected && (context.provider !== expected.provider || context.global_id !== expected.global_id)) {
     throw new Error("AUTH_SESSION_CONTEXT_MISMATCH");
   }
-  recordResolvedDisplayOwner(context.global_id);
+  recordResolvedDisplayOwner(context.global_id, context.provider);
   return context;
 }
 
