@@ -107,12 +107,14 @@ function sfxSemVer(value: unknown): value is string {
 }
 
 export function formatAdminInstalledVersion(
-  build: InstalledBuild | null | undefined, target: unknown, loading: boolean,
+  build: InstalledBuild | null | undefined, target: unknown, loading: boolean, targetSeries: unknown,
 ): string {
   if (loading) return "…";
   // The beta target is never an installed RELEASE version.
   if (build?.mode === "test") {
-    return sfxSemVer(target) ? `${target} β` : "—";
+    // The signed package series remains separate from semantic versioning.
+    const validSeries = typeof targetSeries === "string" && /^0[0-9]{3}$/.test(targetSeries) && targetSeries !== "0000";
+    return sfxSemVer(target) && validSeries ? `${target}.${targetSeries.slice(1)} β` : "—";
   }
   return build?.mode === "sfx" && sfxSemVer(build.version)
     ? build.version : "—";

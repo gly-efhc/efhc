@@ -70,9 +70,12 @@ test("collapsed technical details make one owner-scoped pull and no mock charts"
 test("TEST target beta is separate from actual installed RELEASE version", () => {
   const policy = JSON.parse(readFileSync(new URL("../RELEASE.json", root), "utf8"));
   const target = policy.sfx_target_version;
+  const series = policy.sfx_target_series;
+  assert.equal(target, "1.0.2");
+  assert.equal(series, "0006");
   assert.match(target, /^(0|[1-9][0-9]{0,5})\.(0|[1-9][0-9]{0,5})\.(0|[1-9][0-9]{0,5})$/);
-  const display = (build, loading=false) => formatAdminInstalledVersion(build, target, loading);
-  assert.equal(display({mode:"test",version:null,revision:"a".repeat(40)}), `${target} β`);
+  const display = (build, loading=false) => formatAdminInstalledVersion(build, target, loading, series);
+  assert.equal(display({mode:"test",version:null,revision:"a".repeat(40)}), "1.0.2.006 β");
   assert.equal(display({mode:"sfx",version:"1.0.1",revision:"b".repeat(40)}), "1.0.1");
   assert.equal(display({mode:"sfx",version:"1.0.0"}), "1.0.0");
   assert.equal(display({mode:"unknown",version:target}), "—");
@@ -81,7 +84,13 @@ test("TEST target beta is separate from actual installed RELEASE version", () =>
   assert.equal(display({mode:"sfx",version:"1.0.2 β"}), "—");
   assert.equal(display(null), "—");
   assert.equal(display({mode:"test"},true), "…");
-  assert.equal(formatAdminInstalledVersion({mode:"test"}, "invalid", false), "—");
+  assert.equal(formatAdminInstalledVersion({mode:"test"}, "invalid", false, series), "—");
+  for (const invalidSeries of [undefined, null, "0000", "006", "1000", "bad", 6]) {
+    assert.equal(formatAdminInstalledVersion({mode:"test"}, target, false, invalidSeries), "—");
+  }
+  // A TEST series must never masquerade as the installed RELEASE series.
+  assert.equal(display({mode:"sfx",version:"1.0.2"}), "1.0.2");
+  assert.equal(display({mode:"sfx",version:"1.0.2.006"}), "—");
 });
 
 

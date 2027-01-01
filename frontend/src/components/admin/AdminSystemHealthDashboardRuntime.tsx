@@ -177,6 +177,7 @@ export function AdminSystemHealthDashboardRuntime({ refreshRevision = 0, credent
     snapshot.runtime?.installed_build,
     releaseIdentity.sfx_target_version,
     snapshot.loading,
+    releaseIdentity.sfx_target_series,
   );
 
   return (
