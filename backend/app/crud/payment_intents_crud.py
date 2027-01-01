@@ -216,3 +216,51 @@ async def read_pending_shop_submission(
         ),
         params,
     )
+
+
+async def read_shop_recovery_batch(
+    db: AsyncSession, params: dict[str, Any]
+):
+    """Rotate bounded unresolved, canonically linked orders."""
+    return await db.execute(
+        text("""
+            WITH eligible AS (
+                SELECT p.id
+                  FROM efhc_core.payment_intents p
+                  JOIN efhc_core.shop_orders o
+                    ON o.global_id = p.global_id
+                   AND o.idempotency_key = p.idempotency_key
+                   AND o.memo = p.payload
+                   AND o.extra->>'intent_id' = CAST(p.id AS text)
+                 WHERE p.purpose = 'shop_external'
+                   AND p.status IN ('PENDING', 'EXPIRED')
+                   AND o.status = 'PENDING'
+                   AND p.external_tx_hash IS NULL
+                   AND o.tx_hash IS NULL
+                   AND p.expires_at > :cutoff
+            ), batch AS (
+                SELECT id FROM eligible
+                ORDER BY id
+                LIMIT :limit
+                OFFSET (
+                    SELECT CASE WHEN count(*) = 0 THEN 0 ELSE
+                        MOD(MOD(GREATEST(
+                            CAST(:tick_no AS bigint) - 1, 0
+                        ), count(*)) * CAST(:limit AS bigint), count(*))
+                    END FROM eligible
+                )
+            )
+            SELECT p.id, p.global_id, p.purpose, p.asset,
+                   p.amount_asset_d8, p.payload, p.to_address,
+                   p.created_at, p.expires_at, o.extra
+              FROM batch b
+              JOIN efhc_core.payment_intents p ON p.id = b.id
+              JOIN efhc_core.shop_orders o
+                ON o.global_id = p.global_id
+               AND o.idempotency_key = p.idempotency_key
+               AND o.memo = p.payload
+               AND o.extra->>'intent_id' = CAST(p.id AS text)
+             ORDER BY p.id
+        """),
+        params,
+    )

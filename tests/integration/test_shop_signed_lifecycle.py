@@ -538,8 +538,10 @@ async def test_scoped_shop_insufficient_efhc_is_proven_unpaid(
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("asset", ["TON", "USDT"])
+@pytest.mark.parametrize("scheduled_recovery", [False, True])
 async def test_signed_package_without_wallet_binding(
-    db_clean, integration_session_factory, monkeypatch, asset
+    db_clean, integration_session_factory, monkeypatch, asset,
+    scheduled_recovery,
 ):
     factory = integration_session_factory
     from app.services import hub_shop_write_service
@@ -656,6 +658,7 @@ async def test_signed_package_without_wallet_binding(
             NativeObservation, TransferObservation,
         )
         from app.integrations.ton_sdk_provider_pass import ProviderPass
+        from app.integrations.ton_sdk_pagination import ProviderScan
         from app.contracts.ton_watcher_contract import TonAPIEvent
         from app.domain.finance.ton_assets import (
             USDT_JETTON_MASTER_ADDRESS,
@@ -684,7 +687,10 @@ async def test_signed_package_without_wallet_binding(
                 ("native",) if asset == "TON" else ("jetton",)
             )
             if not sent["proof"]:
-                return ProviderPass(provider)
+                return ProviderPass(provider, scans={
+                    cap: ProviderScan((), True, "end_of_history")
+                    for cap in kwargs["capabilities"]
+                })
             stamp = int(time.time())
             if asset == "TON":
                 obs = NativeObservation(
@@ -736,7 +742,11 @@ async def test_signed_package_without_wallet_binding(
             assert not kwargs["incoming_filter"](
                 replace(obs, source="0:"+"44"*32)
             )
-            return ProviderPass(provider, observations=[
+            return ProviderPass(provider, scans={
+                cap: ProviderScan(
+                    ({"hash": source_hash},), True, "end_of_history")
+                for cap in kwargs["capabilities"]
+            }, observations=[
                 {**expected, "memo": "wrong memo"}, expected,
             ])
 
@@ -771,6 +781,59 @@ async def test_signed_package_without_wallet_binding(
                 "VALUES ('EFHC_MAIN',100)"
             ))
             await db.commit()
+        if scheduled_recovery:
+            # Legacy/current issued order has no client submission
+            # marker. The 600s maintenance fallback must discover it
+            # through one bounded provider pass and canonical writer.
+            from datetime import datetime
+            from app.services import ton_inbox_service as inbox
+
+            class RecoveryClock(datetime):
+                @classmethod
+                def now(cls, tz=None):
+                    stamp = datetime.now(tz)
+                    if int(stamp.timestamp()) % 900 == 0:
+                        stamp += timedelta(seconds=1)
+                    return stamp
+
+            monkeypatch.setattr(submission, "datetime", RecoveryClock)
+            sent["proof"] = True
+            async with factory() as db, factory() as guard:
+                assert await inbox._try_acquire_advisory_lock(guard)
+                tick = await inbox.run_tick(
+                    db, scan_new=False, shop_recovery_tick=1)
+                await db.commit()
+                assert tick.status == "ok", tick
+                assert tick.stats["shop_tail_targets"] == 1
+                assert tick.stats["shop_tail_matched"] == 1
+                assert sent["passes"] == 1
+                # A subsequent tick does not repeat a completed order.
+                await inbox.run_tick(
+                    db, scan_new=False, shop_recovery_tick=2)
+                await db.commit()
+                await guard.rollback()
+                assert sent["passes"] == 1
+                assert (await db.execute(text(
+                    "SELECT main_balance FROM efhc_core.users "
+                    "WHERE global_id=:gid"
+                ), {"gid": owner})).scalar_one() == Decimal("110")
+                assert (await db.execute(text(
+                    "SELECT count(*) FROM efhc_core.scheduler_task_log "
+                    "WHERE global_id=:gid AND task_name IN "
+                    "('shop_payment_submitted','shop_payment_check')"
+                ), {"gid": owner})).scalar_one() == 0
+                journal = await list_orders_for_owner(
+                    db, global_id=owner, paid_only=True,
+                    include_submitted=True,
+                )
+                assert [(str(o.id),o.status) for o in journal] == [
+                    (oid,"PAID_AUTO")
+                ]
+            final = await client.get("/api/shopfront/intent-status",
+                headers=headers, params={"intent_id": iid})
+            assert final.json()["status"] == "CONFIRMED"
+            return
+
         endpoint = "/api/shopfront/intent-submitted"
         signal_headers = {**headers, "Idempotency-Key": "fixture-hint"}
         signal = {"intent_id": iid, "submitted": True}
