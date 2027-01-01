@@ -882,7 +882,7 @@ async def read_owner_orders(
                              p.status = 'PENDING'
                              OR (
                                  p.status = 'EXPIRED'
-                                 AND p.created_at >
+                                 AND p.expires_at >
                                      NOW() - INTERVAL '10 days'
                                  AND EXISTS (
                                      SELECT 1 FROM
