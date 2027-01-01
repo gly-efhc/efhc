@@ -161,19 +161,36 @@ export async function verifyAdminPanelCardParity({browser, base, settingsKey, ow
         }
         if(economyCalls && role==="admin" && /\/api\/admin\/reports\/economy\/monthly$/.test(api)){
           economyCalls.months++;
-          const values={gram_paid:null,gram_legacy_paid:null,usdt_paid:null,efhc_paid:null,gram_received:null,usdt_received:null,efhc_received:null,receipts_total:null,vip_gram_paid:null,vip_gram_legacy_paid:null,vip_usdt_paid:null,vip_efhc_paid:null,withdrawals_paid:null,generation_credited:null,bonus_awarded:null,stock_reserve:null,stock_users_main:null,stock_users_bonus:null,stock_circulation:null,stock_generated_kwh:null,stock_pending_kwh:null,stock_pending_held:null};
+          // Strict selected-period contract: dated stocks, absent values
+          // and independent Bank statement, never the live all-history data.
+          const values={gram_paid:null,gram_legacy_paid:null,usdt_paid:null,efhc_paid:null,
+            gram_received:null,usdt_received:null,efhc_received:null,receipts_total:null,
+            vip_gram_paid:null,vip_gram_legacy_paid:null,vip_usdt_paid:null,vip_efhc_paid:null,
+            withdrawals_paid:null,generation_credited:null,bonus_awarded:null,
+            stock_reserve:null,stock_users_main:null,stock_users_bonus:null,stock_circulation:null,
+            stock_generated_kwh:null,stock_pending_kwh:null,stock_pending_held:null,
+            stock_actual_mass:null,stock_panel_spent:null,stock_converted_kwh:null,
+            stock_new_obligations:null,stock_fixed_obligations:null,stock_integrity_delta:null,
+            bank_opening:null,bank_credit:null,bank_debit:null,bank_closing:null};
           assert.equal(url.searchParams.get("year"),"2026");
-          const month=(month_start,period_end,generation)=>({month_start,period_end,
+          const month=(month_start,period_end,generation,bank)=>({month_start,period_end,
             computed_at:period_end+"T00:05:00Z",coverage:"expired_possible",state:"closed",
+            stock_as_of:period_end+"T00:00:01Z",pending_as_of:null,
             values:{...values,gram_paid:"0.000000001",generation_credited:generation,
-              vip_usdt_paid:"1.234567"}});
-          const periods=[month("2026-10-01","2026-11-01","2.00000000"),
-            month("2026-11-01","2026-12-01","900719925474099299.12345678")];
+              vip_usdt_paid:"1.234567",stock_reserve:bank.bank_closing,...bank}});
+          const periods=[month("2026-10-01","2026-11-01","2.00000000",{
+              bank_opening:"11.00000000",bank_credit:"12.00000000",bank_debit:"3.00000000",bank_closing:"20.00000000"}),
+            month("2026-11-01","2026-12-01","900719925474099299.12345678",{
+              bank_opening:"20.00000000",bank_credit:"7.00000000",bank_debit:"5.00000000",bank_closing:"22.00000000"})];
+          const latest=periods[1];
           return r.fulfill({status:200,headers,json:{months:[],next_before:null,year_report:{
             year:2026,period_start:"2026-01-01",period_end:"2026-12-30",expected_months:12,
             periods,missing_months:["2026-01-01","2026-02-01","2026-03-01","2026-04-01","2026-05-01","2026-06-01","2026-07-01","2026-08-01","2026-09-01","2026-12-01"],coverage:"expired_possible",
-            values:{...values,gram_paid:"0.000000002",vip_usdt_paid:"2.469134",generation_credited:"900719925474099301.12345678"},
-            partial_fields:Object.keys(values).filter(key=>!key.startsWith("stock_")),
+            stock_as_of:latest.stock_as_of,pending_as_of:latest.pending_as_of,
+            values:{...values,stock_reserve:latest.values.stock_reserve,
+              gram_paid:"0.000000002",vip_usdt_paid:"2.469134",generation_credited:"900719925474099301.12345678",
+              bank_credit:"19.00000000",bank_debit:"8.00000000"},
+            partial_fields:Object.keys(values).filter(key=>!key.startsWith("stock_")&&key!=="bank_opening"&&key!=="bank_closing"),
           }}});
         }
         if(role==="admin"&&/\/api\/admin\/panels$/.test(api))return r.fulfill({status:200,headers,json:{ok:true,items:[active,archive],next_cursor:null}});
@@ -426,6 +443,11 @@ export async function verifyAdminPanelCardParity({browser, base, settingsKey, ow
     assert.ok(await monthly.locator('[aria-label="Нет подтверждённых данных"]').count()>0);
     assert.doesNotMatch(await current.textContent(),/−<0\.01 EFHC/,"no live stocks leak into closed month");
     assert.doesNotMatch(await statement.innerText(),/Кредит\s*4 EFHC/,"no live statement leaks into month");
+    assert.match(await current.innerText(),/22 EFHC/,"selected month shows its dated stock");
+    assert.match(await current.innerText(),/Снимок Банка/);
+    assert.equal(await current.locator('time[datetime="2026-12-01T00:00:01Z"]').count(),1);
+    assert.match(await statement.innerText(),/Кредит\s*7 EFHC/);
+    assert.match(await statement.innerText(),/Дебет\s*5 EFHC/);
     for (const width of [320,390,1280]) {
       await checkEconomyGeometry(width,8);
       picker=await openYear();
@@ -452,6 +474,9 @@ export async function verifyAdminPanelCardParity({browser, base, settingsKey, ow
     await monthly.getByText("Полный годовой срез",{exact:true}).waitFor();
     assert.match(await monthly.innerText(),/900719925474099301 EFHCm/);
     assert.match(await flow.innerText(),/Доступно периодов: 2\/12/);
+    assert.match(await current.innerText(),/22 EFHC/,"annual stock is the latest actual sample");
+    assert.match(await statement.innerText(),/Кредит\s*19 EFHC/);
+    assert.match(await statement.innerText(),/Дебет\s*8 EFHC/);
     assert.deepEqual(calls.periods,["all"]);
     assert.equal(calls.months,1,"annual selection does not duplicate same-year read");
     await page.locator('[data-admin-page-refresh="true"]').click();
