@@ -1,1 +1,1 @@
-{"pages":[{"bytes":22357,"max":"tests/backend/identity/test_ton_auth_session.py","min":"backend/app/crud/withdraw_crud.py","name":"page-0000.json","records":78,"sha256":"d616c8030da285457e0e03a19323012a4736250eedd653d8092913226afbb501"}]}
+{"pages":[{"bytes":25746,"max":"tests/frontend/regression/current-admin-bank-functions.test.mjs","min":"backend/app/crud/withdraw_crud.py","name":"page-0000.json","records":86,"sha256":"332ff141c8aefd475bd0d8d00f1f1966060caf80a3924dea3a7b2a4670a03250"}]}

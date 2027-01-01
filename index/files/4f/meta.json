@@ -1,1 +1,1 @@
-{"pages":[{"bytes":26220,"max":"frontend/src/workers/adminFilter.worker.ts","min":"backend/app/crud/reports_crud.py","name":"page-0000.json","records":89,"sha256":"4eaf8bd26aee91d1bd087d95275f71e5502052f4ccedafa4a3ec776287b870d9"}]}
+{"pages":[{"bytes":39949,"max":"tests/backend/architecture/test_orm_0001_critical_guard.py","min":"backend/app/crud/reports_crud.py","name":"page-0000.json","records":130,"sha256":"7d28e4c3b8d8560877c0a477735fb91ad85012e4ae3ec2c70a7a0c9d9cb3bb3c"}]}

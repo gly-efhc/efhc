@@ -1,1 +1,1 @@
-{"pages":[{"bytes":28449,"max":"tests/frontend/regression/current-locale-source-contract.test.mjs","min":"backend/app/crud/financial_retention_crud.py","name":"page-0000.json","records":94,"sha256":"77baa04db1d2420cea5ec1316de118bbd790d62270515f0d6a2bf18139b32f9c"}]}
+{"pages":[{"bytes":38015,"max":"tests/frontend/regression/current-shop-insufficient-funds-recovery.test.mjs","min":"backend/app/crud/financial_retention_crud.py","name":"page-0000.json","records":123,"sha256":"cc7be1bdbfa8a1ad195a015d921b14eac8e19031248b9aea3168d22df468defb"}]}

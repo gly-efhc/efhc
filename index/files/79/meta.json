@@ -1,1 +1,1 @@
-{"pages":[{"bytes":48756,"max":"tests/integration/test_global_owner_tasks_ranks_wallets_postgresql.py","min":"backend/app/crud/exchange_crud.py","name":"page-0000.json","records":148,"sha256":"404e4519949519b7e9b45c185d8b530f82b9b5b446aab87ba08cc85dc0ebd98d"}]}
+{"pages":[{"bytes":71011,"max":"tests/integration/test_global_owner_tasks_ranks_wallets_postgresql.py","min":"backend/app/crud/exchange_crud.py","name":"page-0000.json","records":205,"sha256":"0dfb6ea4826760da45070eb504e377f338f540c8920a7f2f8293d821e84a15c5"}]}

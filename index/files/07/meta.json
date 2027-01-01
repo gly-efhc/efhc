@@ -1,1 +1,1 @@
-{"pages":[{"bytes":12828,"max":"tests/frontend/regression/balance-panel-public-id.test.mjs","min":"frontend/src/components/admin/fitAdminLabel.ts","name":"page-0000.json","records":38,"sha256":"d4e67c53169a2ef281b31191cccdd8a490574066f2b4a9046ebbbdb3f00c22c2"}]}
+{"pages":[{"bytes":14338,"max":"tests/frontend/regression/balance-panel-public-id.test.mjs","min":"backend/app/core/daily_report_control.py","name":"page-0000.json","records":44,"sha256":"2431199eebbfc0964f82a447f62eda783b9624090223c4178e8862fcf3e301b5"}]}

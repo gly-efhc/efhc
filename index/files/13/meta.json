@@ -1,1 +1,1 @@
-{"pages":[{"bytes":36921,"max":"scripts/release/deploy.sh","min":"backend/app/models/hub_links_models.py","name":"page-0000.json","records":113,"sha256":"65196a2f5414bbd784c066087e7f396aceb2aa4d0a35476a6780eec9a0ee1d6c"}]}
+{"pages":[{"bytes":46029,"max":"tests/frontend/regression/current-admin-storage-status.test.mjs","min":"backend/app/models/hub_links_models.py","name":"page-0000.json","records":141,"sha256":"cff0f5d59fce99618e4b865ae9965260947ad627ee9ea392d969d73ac08f627e"}]}

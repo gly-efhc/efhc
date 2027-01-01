@@ -1,1 +1,1 @@
-{"pages":[{"bytes":23992,"max":"tests/backend/unit/test_telegram_init_data.py","min":"backend/app/identity/auth_transport_telemetry.py","name":"page-0000.json","records":76,"sha256":"4dd52d57b613100b4f65f6b9bb0f11687f5f81b1a66d8c6e9b133de35801f633"}]}
+{"pages":[{"bytes":27176,"max":"tests/backend/unit/test_telegram_init_data.py","min":"backend/app/identity/auth_transport_telemetry.py","name":"page-0000.json","records":86,"sha256":"75c25a90b91db67b92e1418fc2a19e797bf8a9c2f2fb86bde922ee9fb43200fc"}]}

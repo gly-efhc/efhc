@@ -1,1 +1,1 @@
-{"pages":[{"bytes":24423,"max":"tests/architecture/test_release_identity.py","min":"backend/app/crud/admin/admin_panel_protective_crud.py","name":"page-0000.json","records":81,"sha256":"8e9fe9a490c87e6e0c5a66ce3978953473fa44bf118635b219e971881999fb0c"}]}
+{"pages":[{"bytes":27353,"max":"tests/architecture/test_release_identity.py","min":"backend/app/schemas/tasks_api_schemas.py","name":"page-0000.json","records":90,"sha256":"3885c2ddf7011287f5c6d198e5dcf3b6d045882ce81328fc22ea1403cc00e734"}]}

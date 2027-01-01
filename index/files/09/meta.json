@@ -1,1 +1,1 @@
-{"pages":[{"bytes":44204,"max":"tests/integration/test_vip_collection_monitor_postgresql.py","min":"backend/app/routes/withdraw_routes.py","name":"page-0000.json","records":126,"sha256":"f9f139b24146eac39f0f1fc0e3e1347c353cd114c4e53e5ef5d6a7a7f209ba5c"}]}
+{"pages":[{"bytes":52262,"max":"tests/integration/test_vip_collection_monitor_postgresql.py","min":"backend/app/routes/withdraw_routes.py","name":"page-0000.json","records":152,"sha256":"169b128b2e19771180023774a23a81461341b06db2f36ec29267cf7cb9c33891"}]}

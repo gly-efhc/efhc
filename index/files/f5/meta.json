@@ -1,1 +1,1 @@
-{"pages":[{"bytes":16297,"max":"scripts/release/restore_drill.sh","min":"backend/app/crud/admin/admin_settings_crud.py","name":"page-0000.json","records":47,"sha256":"f1999fa00c5d54ae2359f0a2b8e5726e9a2e3cacb13fa22b15dc550524e09daa"}]}
+{"pages":[{"bytes":18206,"max":"tests/frontend/regression/current-admin-economy-export.test.mjs","min":"backend/app/crud/admin/admin_settings_crud.py","name":"page-0000.json","records":53,"sha256":"ef64d800d82a14a2baa26b3fcb46a7cfc0a20ec0175e1070444af8e3a15b433c"}]}

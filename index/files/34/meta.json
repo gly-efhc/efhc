@@ -1,1 +1,1 @@
-{"pages":[{"bytes":32333,"max":"tests/frontend/regression/current-withdraw-filter-disclosure.test.mjs","min":"backend/app/identity/financial_write_owner.py","name":"page-0000.json","records":94,"sha256":"84734bb8e2448ca3f5baec510e9d5685465f2d5a0c97d178acfa82345242aef2"}]}
+{"pages":[{"bytes":34239,"max":"tests/frontend/regression/current-withdraw-filter-disclosure.test.mjs","min":"backend/app/identity/financial_write_owner.py","name":"page-0000.json","records":96,"sha256":"a2b73677c8b67d549ea7d7bf6882e76640be72da6da173f017d77b09b8b640ae"}]}

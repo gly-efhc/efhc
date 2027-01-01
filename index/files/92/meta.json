@@ -1,1 +1,1 @@
-{"pages":[{"bytes":15867,"max":"tests/integration/test_ads_provider_report_postgresql.py","min":"backend/app/routes/admin_withdrawals_routes.py","name":"page-0000.json","records":48,"sha256":"0138a7c605d3f6e312af551b0cebab88c05ddb4f711daef5beb259b10a72c28a"}]}
+{"pages":[{"bytes":18371,"max":"tests/integration/test_ads_provider_report_postgresql.py","min":"backend/app/routes/admin_withdrawals_routes.py","name":"page-0000.json","records":53,"sha256":"d9cd387e683cd707a0467958413eb9c3e69157dcf764819e1fa566dcb419c0b0"}]}

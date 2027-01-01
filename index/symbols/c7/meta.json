@@ -1,1 +1,1 @@
-{"pages":[{"bytes":14688,"max":"создаёт deposit-intent и возвращает tonconnect transaction.","min":".onchange()","name":"page-0000.json","records":61,"sha256":"d6745a0e89f91fbc39ef842249c9e401c2b91d457549dc550f3b67f8835e23ec"}]}
+{"pages":[{"bytes":16025,"max":"создаёт deposit-intent и возвращает tonconnect transaction.","min":"._background_finish()","name":"page-0000.json","records":68,"sha256":"82fc34aae159edfef178e21957c02757df6dc8bc91d773749ef719c8c70f85aa"}]}

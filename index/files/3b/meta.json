@@ -1,1 +1,1 @@
-{"pages":[{"bytes":23040,"max":"tests/frontend/regression/current-base-tasks.test.mjs","min":"backend/app/scheduler/scheduler_context.py","name":"page-0000.json","records":74,"sha256":"7c8de532b1d615ea2d33a16e51afb856b159884d0ac4e2f21cfd0527f37f41e2"}]}
+{"pages":[{"bytes":30582,"max":"tests/frontend/regression/current-dependency-minimum-versions.test.mjs","min":"backend/app/scheduler/scheduler_context.py","name":"page-0000.json","records":100,"sha256":"72507149efc70d1ec9166f904ebe2021b9aaecf6c7d6ee480ef209a154c3c46f"}]}

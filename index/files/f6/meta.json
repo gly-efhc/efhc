@@ -1,1 +1,1 @@
-{"pages":[{"bytes":19931,"max":"tests/integration/test_global_owner_financial_services_postgresql.py","min":"backend/app/identity/account_registration.py","name":"page-0000.json","records":56,"sha256":"2165fd955424bcde50be97a351f88e5fa827fa30d6201dc7169402fe1bc64f77"}]}
+{"pages":[{"bytes":22133,"max":"tests/integration/test_global_owner_financial_services_postgresql.py","min":"backend/app/identity/account_registration.py","name":"page-0000.json","records":59,"sha256":"179f89f3a599ce59e5bbb99718c9e15ce3d1c7ef3e855a0339ca9463035ee979"}]}

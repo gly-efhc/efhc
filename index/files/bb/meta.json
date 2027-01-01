@@ -1,1 +1,1 @@
-{"pages":[{"bytes":29962,"max":"tests/frontend/reconstruction/verify-pages-quality-security.test.mjs","min":"backend/app/models/bank_metrics_snapshot_models.py","name":"page-0000.json","records":89,"sha256":"a53545ad5f744800946a353d708f77d6389b0ccef491185e8cd4966268b319d0"}]}
+{"pages":[{"bytes":34498,"max":"tests/frontend/reconstruction/verify-pages-quality-security.test.mjs","min":"backend/app/models/bank_metrics_snapshot_models.py","name":"page-0000.json","records":102,"sha256":"7e18513725008e6233c3df337ccdc1acbe4ce8a46f8cd24a8fc6c4e9f95a51ec"}]}

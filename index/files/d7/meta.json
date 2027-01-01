@@ -1,1 +1,1 @@
-{"pages":[{"bytes":34639,"max":"tests/backend/identity/test_admin_selected_avatar.py","min":"backend/app/integrations/ton_sdk_transport.py","name":"page-0000.json","records":101,"sha256":"73c23b21b00c2edf7b655437075482bf7c71170f6b0ae006ba5e61b787271999"}]}
+{"pages":[{"bytes":33876,"max":"tests/backend/identity/test_admin_selected_avatar.py","min":"backend/app/integrations/ton_sdk_transport.py","name":"page-0000.json","records":99,"sha256":"a55142376c6e867b697c654b9b370ff68e57198210bd08516a7997d3f0d2fe89"}]}

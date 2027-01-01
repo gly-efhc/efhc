@@ -1,1 +1,1 @@
-{"pages":[{"bytes":24192,"max":"tests/frontend/regression/current-shop-checkout-review.test.mjs","min":"backend/app/crud/shop_crud.py","name":"page-0000.json","records":82,"sha256":"94d85807446911d910d41919b7edf13483010d98ee06d1b8e7a87d5375e68bf0"}]}
+{"pages":[{"bytes":27691,"max":"tests/frontend/regression/current-shop-checkout-review.test.mjs","min":"backend/app/crud/shop_crud.py","name":"page-0000.json","records":91,"sha256":"314710a936b24a21449b27ea2963057de656a28a9564b35d3521a1db4dcb79f4"}]}

@@ -1,1 +1,1 @@
-{"pages":[{"bytes":31131,"max":"tests/integration/test_bot_registration_center_postgresql.py","min":"backend/app/models/ads_models.py","name":"page-0000.json","records":95,"sha256":"a7906397f274ba3b54c7faaed53df4da896f0e2616eb7db17e418e83a72b4209"}]}
+{"pages":[{"bytes":34800,"max":"tests/integration/test_bot_registration_center_postgresql.py","min":"backend/app/models/ads_models.py","name":"page-0000.json","records":104,"sha256":"6452d977f1441869bab1d3ed10f40862a4aa2771133f2f14c01719d296058ff8"}]}

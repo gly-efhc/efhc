@@ -1,1 +1,1 @@
-{"pages":[{"bytes":33648,"max":"tests/frontend/reconstruction/verify-gear-canon.test.mjs","min":"backend/app/lib/ton_address.py","name":"page-0000.json","records":103,"sha256":"83db8e6794e7af39c2a7127068231b3b73911638ac162c839862106246421a87"}]}
+{"pages":[{"bytes":28981,"max":"frontend/src/styles/localized-label-fit.css","min":"backend/app/lib/ton_address.py","name":"page-0000.json","records":85,"sha256":"bce8522b636c19de35240af3d251d2a34f17c8776a145abc069a649ff750db9d"}]}

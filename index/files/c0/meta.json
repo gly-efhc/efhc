@@ -1,1 +1,1 @@
-{"pages":[{"bytes":28012,"max":"tests/backend/unit/test_admin_vip_map_guard.py","min":"backend/app/services/profile_history_download.py","name":"page-0000.json","records":93,"sha256":"b7904832bf8f052a11d74d28f299739f286564af5aafee6cb0af69c28945bc4e"}]}
+{"pages":[{"bytes":34542,"max":"tests/backend/unit/test_admin_vip_map_guard.py","min":"backend/app/crud/admin/admin_economy_monthly_crud.py","name":"page-0000.json","records":113,"sha256":"cf986983520355c35e211aa6642551bc9522960aa3c55bf2d29aa0f4287ee557"}]}

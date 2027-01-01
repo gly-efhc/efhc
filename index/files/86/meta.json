@@ -1,1 +1,1 @@
-{"pages":[{"bytes":21848,"max":"tests/integration/test_provider_registration_center_postgresql.py","min":"backend/app/crud/ads_provider_reporting_crud.py","name":"page-0000.json","records":61,"sha256":"fc06d743efac10c1ed6330a7e4f108715e27da3096025de943b76e61c761b042"}]}
+{"pages":[{"bytes":20330,"max":"tests/integration/test_provider_registration_center_postgresql.py","min":"backend/app/crud/ads_provider_reporting_crud.py","name":"page-0000.json","records":56,"sha256":"e0f58ff9bdc6bf133112ff43a87ef1c3e9d9b45c961d7e7c4328fdc5f28dce5f"}]}

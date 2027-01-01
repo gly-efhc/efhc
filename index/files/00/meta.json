@@ -1,1 +1,1 @@
-{"pages":[{"bytes":7419,"max":"tests/backend/identity/test_ton_login_route.py","min":"frontend/src/components/RanksTable.tsx","name":"page-0000.json","records":24,"sha256":"ee4c8f1e740152e6a21b2f0bee28e5ec0d0dc73c9acc453e7fe5905fe93a0c20"}]}
+{"pages":[{"bytes":13119,"max":"tests/backend/identity/test_ton_login_route.py","min":"backend/app/services/journal_export_delivery.py","name":"page-0000.json","records":43,"sha256":"bb0976bd6cec5ddf28f56f2c0bab45357c986b4a7330982273614034739f4d4c"}]}

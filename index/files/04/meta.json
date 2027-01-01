@@ -1,1 +1,1 @@
-{"pages":[{"bytes":14816,"max":"tests/backend/bot/test_optional_update_receipt_boundary.py","min":"backend/app/models/referral_codes_models.py","name":"page-0000.json","records":40,"sha256":"c749a2d7f92702bf9576d897f46476f557c217591b0feddf453585bef2c63114"}]}
+{"pages":[{"bytes":23264,"max":"tests/frontend/regression/current-admin-panels-referrals-navigation.test.mjs","min":"backend/app/models/referral_codes_models.py","name":"page-0000.json","records":62,"sha256":"e3a0e7a1a271ba248922ff7a6ec3ccf1860e0c0e61e8eaa6e4529fbfb55bbe0a"}]}

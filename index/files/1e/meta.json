@@ -1,1 +1,1 @@
-{"pages":[{"bytes":26671,"max":"tests/frontend/regression/current-admin-header-navigation.test.mjs","min":"backend/app/routes/admin_bonus_routes.py","name":"page-0000.json","records":74,"sha256":"9efa97924deb6c186797002d209516179633b443521f33bd10fdb0025f88f70b"}]}
+{"pages":[{"bytes":32760,"max":"tests/frontend/regression/current-admin-header-navigation.test.mjs","min":"backend/app/routes/admin_bonus_routes.py","name":"page-0000.json","records":93,"sha256":"f1526ccc5c64057af19019e5a77358c810f03ac92ebe57f715ce5090ee82ed62"}]}

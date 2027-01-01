@@ -1,1 +1,1 @@
-{"pages":[{"bytes":20046,"max":"tests/frontend/regression/current-admin-visual-gate.test.mjs","min":"backend/app/bot/bot.py","name":"page-0000.json","records":59,"sha256":"d788c9c884e80bb94c5874ce2d28e844633acb60e1cfcc4b7b375b379cb74040"}]}
+{"pages":[{"bytes":19392,"max":"tests/frontend/regression/current-admin-visual-gate.test.mjs","min":"backend/app/bot/bot.py","name":"page-0000.json","records":57,"sha256":"55731d846c77beac3cf2cc5b0679e0bfbd641e7f7128695d4499d8db25146050"}]}

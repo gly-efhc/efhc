@@ -1,1 +1,1 @@
-{"pages":[{"bytes":9730,"max":"чтение карточек магазина по каноничной схеме shop_items.","min":".provider_tenant()","name":"page-0000.json","records":39,"sha256":"86a1d0dd57cb2addf9162dbed93f416a889d2aae0dfc867e43650f5d457ed60d"}]}
+{"pages":[{"bytes":9049,"max":"чтение карточек магазина по каноничной схеме shop_items.","min":".process_request()","name":"page-0000.json","records":38,"sha256":"5c23135a05709a2f47635a9a9240629497bb3e8687ce573031caf5b0b2c2d934"}]}

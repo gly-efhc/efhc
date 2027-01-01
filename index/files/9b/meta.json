@@ -1,1 +1,1 @@
-{"pages":[{"bytes":13286,"max":"tests/backend/test_adapter/test_env_admin_global_ids.py","min":"backend/app/services/panels_purchase_read_service.py","name":"page-0000.json","records":39,"sha256":"3cf930ed60320df516a0a8b7ff15486d5b10937f9db3012a02578cad409fc718"}]}
+{"pages":[{"bytes":16254,"max":"tests/frontend/regression/current-admin-payout-decision-backdrop.test.mjs","min":"backend/app/services/panels_purchase_read_service.py","name":"page-0000.json","records":48,"sha256":"62c7418916e973d27943bf9dd62db07401abc91523c12046e39fbacf84322880"}]}

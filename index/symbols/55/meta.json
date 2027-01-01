@@ -1,1 +1,1 @@
-{"pages":[{"bytes":15533,"max":"преобразовать допустимые ton-адреса в единый ``ton_wallet_id``.","min":".displayad()","name":"page-0000.json","records":64,"sha256":"72d860c27d728b316588dfc3d031878428da2c961f663b5f60ba8bc15c059d52"}]}
+{"pages":[{"bytes":14369,"max":"построить flags; отсутствие значения всегда означает deny.","min":".displayad()","name":"page-0000.json","records":62,"sha256":"a0cb6b94bc37dd6fee1f2ba251a1da08a319326aaab5c67b5f29de7db0615b9d"}]}

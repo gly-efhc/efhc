@@ -1,1 +1,1 @@
-{"pages":[{"bytes":13395,"max":"разрешить ton account и выдать hashed session атомарно.","min":".grant()","name":"page-0000.json","records":57,"sha256":"ac3a4c15fb52761f7c334500d498e9a2f065b27e8f30cad2baab76dbb1ae0575"}]}
+{"pages":[{"bytes":14636,"max":"разрешить ton account и выдать hashed session атомарно.","min":"._write()","name":"page-0000.json","records":63,"sha256":"570bec78f8b1e9755ca35bd40673a39da4acb557a28d129ae8d1089e03683204"}]}

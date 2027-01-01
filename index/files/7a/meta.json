@@ -1,1 +1,1 @@
-{"pages":[{"bytes":31863,"max":"tests/backend/unit/test_finance_spend_rules.py","min":"backend/app/core/async_tasks.py","name":"page-0000.json","records":101,"sha256":"4a6cb8d9cf9276e973e1811553829924a429ac69b48b293d47ba8ba6a9334748"}]}
+{"pages":[{"bytes":38259,"max":"tests/backend/unit/test_finance_spend_rules.py","min":"backend/app/core/async_tasks.py","name":"page-0000.json","records":115,"sha256":"9f692a79871dc8fe3f49c65458f84ad9ed83b7cfa93e4fb487adbafc34af1208"}]}

@@ -1,1 +1,1 @@
-{"pages":[{"bytes":20731,"max":"tests/integration/conftest.py","min":"backend/app/services/admin/admin_domain_report_service.py","name":"page-0000.json","records":76,"sha256":"0399f724ed3174bd5e0196ae6c3eeb93a3595906831439ed67af2334f8e6fe6a"}]}
+{"pages":[{"bytes":33444,"max":"tests/integration/conftest.py","min":"backend/app/services/admin/admin_domain_report_service.py","name":"page-0000.json","records":118,"sha256":"fbcb08396a191afe2a5752b8553096f256c65ec8eff41f4f0f0fb18a2f944700"}]}

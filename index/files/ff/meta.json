@@ -1,1 +1,1 @@
-{"pages":[{"bytes":20740,"max":"frontend/src/lib/ton/constants.ts","min":"backend/app/identity/auth_errors.py","name":"page-0000.json","records":64,"sha256":"44638aa3feacf3dd74491752912c39411722f7c9dfffd7b1986dfd7fc180dd90"}]}
+{"pages":[{"bytes":24636,"max":"tests/frontend/regression/current-tonconnect-native-legacy-adoption.test.mjs","min":"backend/app/identity/auth_errors.py","name":"page-0000.json","records":76,"sha256":"36bcd9b7df33be8337d0d50e1834a649422f5b6015a60ca46531c14ed8af0e68"}]}

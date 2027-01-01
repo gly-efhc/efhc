@@ -1,1 +1,1 @@
-{"pages":[{"bytes":14134,"max":"scripts/release/sfx_setup.sh","min":"backend/app/models/ton_logs_models.py","name":"page-0000.json","records":45,"sha256":"ebf2ff17afef3670876a418eb226508ca3a04f07515f31cc3a5747b5f973da06"}]}
+{"pages":[{"bytes":19733,"max":"tests/backend/admin/test_admin_release_proxy_routes.py","min":"backend/app/models/ton_logs_models.py","name":"page-0000.json","records":63,"sha256":"b203fb78d47eadca13c9f4d613b9b7d97521f8e01c9ff2caeb6788d57419bcfd"}]}

@@ -1,1 +1,1 @@
-{"pages":[{"bytes":40751,"max":"scripts/release/release_package.py","min":"backend/app/crud/admin/admin_log_export_crud.py","name":"page-0000.json","records":107,"sha256":"b2e727f008264fe80258370c1c694d44cb655e7ae7f6ce9bcbd1ab35bd14036a"}]}
+{"pages":[{"bytes":46041,"max":"tests/frontend/regression/current-notification-language-conflict.test.mjs","min":"backend/app/crud/admin/admin_log_export_crud.py","name":"page-0000.json","records":122,"sha256":"814f912663f99cc0e6d642b25b41ae40f08a26c733bffade7b1951f9ff1034ba"}]}

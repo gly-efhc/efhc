@@ -1,1 +1,1 @@
-{"pages":[{"bytes":7117,"max":"tests/frontend/regression/current-pwa-full-cache.test.mjs","min":"backend/app/services/intent_payload_parsing_service.py","name":"page-0000.json","records":24,"sha256":"d848bd24a982c2cb08c374a437456a23e3c9ab80d5e946eb71a8362b2fdcb5f4"}]}
+{"pages":[{"bytes":7307,"max":"tests/frontend/regression/current-pwa-full-cache.test.mjs","min":"backend/app/services/intent_payload_parsing_service.py","name":"page-0000.json","records":24,"sha256":"7811fdf977d73012c8bedcf27c2bec64e19827946170b188704a0bd9c6e3b9ef"}]}

@@ -1,1 +1,1 @@
-{"pages":[{"bytes":29713,"max":"tests/frontend/reconstruction/verify-browser-shop-currency-parity.test.mjs","min":"backend/app/services/watcher_service.py","name":"page-0000.json","records":84,"sha256":"cc87d6a3a1891f48a5cb888bfbd5c4b289b1518fba1ff26f6d497c2c6a7f689d"}]}
+{"pages":[{"bytes":30682,"max":"tests/frontend/reconstruction/verify-browser-shop-currency-parity.test.mjs","min":"backend/app/services/watcher_service.py","name":"page-0000.json","records":86,"sha256":"d95bcad36f8300a01e962b9cf1c8a5822f19681e882233a79275eac45e29236a"}]}

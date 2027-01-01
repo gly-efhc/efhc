@@ -1,1 +1,1 @@
-{"pages":[{"bytes":38546,"max":"tests/integration/test_telegram_webhook_transaction_postgresql.py","min":"backend/app/routes/shop_routes.py","name":"page-0000.json","records":133,"sha256":"51e3ad0741226180615a9a45d0a8453f023c44550cff459233d131adac1b2e58"}]}
+{"pages":[{"bytes":39360,"max":"tests/integration/test_telegram_webhook_transaction_postgresql.py","min":"backend/app/routes/shop_routes.py","name":"page-0000.json","records":134,"sha256":"507c35c1c00b2476455b3b4f18636792c0c302c6de7949252fb28197a0d1583e"}]}

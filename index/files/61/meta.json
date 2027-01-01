@@ -1,1 +1,1 @@
-{"pages":[{"bytes":13401,"max":"tests/frontend/parity/frame-thickness.mjs","min":"frontend/src/components/admin/AdminDomainReportsDashboardRuntime.tsx","name":"page-0000.json","records":42,"sha256":"0f260ad27f7f57fba3e72ddc96d6b294ee70c9a4e502774fb8d4ea2ac5f56ef1"}]}
+{"pages":[{"bytes":16769,"max":"tests/frontend/parity/frame-thickness.mjs","min":"backend/app/services/daily_report_control.py","name":"page-0000.json","records":53,"sha256":"5a185762e8e74eebdbf788167bfa53bcd1df0193185709c78feef000c94c0e86"}]}

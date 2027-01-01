@@ -1,1 +1,1 @@
-{"pages":[{"bytes":24436,"max":"tests/frontend/regression/pwa-sites-index-redirect.mjs","min":"backend/app/crud/panels_purchase_read_crud.py","name":"page-0000.json","records":74,"sha256":"47e292daf7018080338c9225bbf3e374d44e8e46a5843ff84a2a069e79d3c705"}]}
+{"pages":[{"bytes":26321,"max":"tests/frontend/regression/pwa-sites-index-redirect.mjs","min":"backend/app/crud/panels_purchase_read_crud.py","name":"page-0000.json","records":78,"sha256":"aee791f587fab15c854dffe37a1ba7341269eae65e0b805a423aa49f130c2091"}]}

@@ -1,1 +1,1 @@
-{"pages":[{"bytes":26022,"max":"tests/frontend/regression/current-header-account-truth.test.mjs","min":"backend/app/release/database_bootstrap.py","name":"page-0000.json","records":82,"sha256":"88cfd42b5ca54430c9af33febfbe9bb9bba4b0566977b7223d6b480c9bf3700a"}]}
+{"pages":[{"bytes":29683,"max":"tests/frontend/regression/current-header-account-truth.test.mjs","min":"backend/app/models/economy_monthly_snapshot_models.py","name":"page-0000.json","records":92,"sha256":"6a9bac9923d7e664fd08466eace4b4aa53cddd83dd63099482a7259d5d4369ae"}]}

@@ -1,1 +1,1 @@
-{"pages":[{"bytes":29238,"max":"tests/frontend/regression/telegram-sdk-bootstrap.test.mjs","min":"backend/app/identity/user_identities_storage_contract.py","name":"page-0000.json","records":75,"sha256":"72c6bb5dfb661787fa5ec3c04d6f4f8034daa1febfcec963937c25fb6e76c8d0"}]}
+{"pages":[{"bytes":30348,"max":"tests/frontend/regression/telegram-sdk-bootstrap.test.mjs","min":"backend/app/identity/user_identities_storage_contract.py","name":"page-0000.json","records":81,"sha256":"4a7296a845ceea5082706020c6c9e0aaa16707dfa60dbc81ddca7ca1d5703fc5"}]}

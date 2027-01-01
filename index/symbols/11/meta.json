@@ -1,1 +1,1 @@
-{"pages":[{"bytes":13860,"max":"создать account только при отсутствии provider identity. post-migration runtime...","min":".listwallets()","name":"page-0000.json","records":57,"sha256":"9c12fef7fbe51e5e9a2bb8066ae2dd293b9127a4b0e8b2091587555033c1d0cd"}]}
+{"pages":[{"bytes":13523,"max":"возвращает список панелей пользователя для админки. параметры: • global_id —...","min":".listwallets()","name":"page-0000.json","records":57,"sha256":"f966d6cebc799a2ba6dbfc367853418aa1d361be7e03c032ce7d869700ffe6fb"}]}

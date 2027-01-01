@@ -1,1 +1,1 @@
-{"pages":[{"bytes":13719,"max":"разобрать legacy efhc v1 или atomic efhc2 paymentintent payload.","min":".asyncsetup()","name":"page-0000.json","records":57,"sha256":"31ff1b6bb9379adbdb11b841e829be5e3905a9cc366c4a1933dba0ecc86d58d7"}]}
+{"pages":[{"bytes":13847,"max":"парсер строк вида \"10:1,100:10\" → [(10, decimal('1')), (100, decimal('10'))]...","min":".asyncsetup()","name":"page-0000.json","records":59,"sha256":"ae6e8ddc1efb9128dfe3c843d550740d5e2b9310f69d0a2abcdfa19b9036e04e"}]}

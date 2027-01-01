@@ -1,1 +1,1 @@
-{"pages":[{"bytes":30895,"max":"tests/frontend/regression/current-balance-exchange-rate.test.mjs","min":"backend/app/main.py","name":"page-0000.json","records":102,"sha256":"4196836a134e3d2567980f7688c03fe0eb94ac1c80fc0d50980708c6e997cf8c"}]}
+{"pages":[{"bytes":29726,"max":"tests/frontend/regression/current-balance-exchange-rate.test.mjs","min":"backend/app/main.py","name":"page-0000.json","records":96,"sha256":"e6b01e08af83d7dcab4a0577fb39420676b150947c4d8f07baca8d8bdc0ef6ad"}]}

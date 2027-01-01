@@ -1,1 +1,1 @@
-{"pages":[{"bytes":8037,"max":"tests/frontend/regression/current-profile-history-download-contract.test.mjs","min":"backend/app/models/bank_balance_models.py","name":"page-0000.json","records":24,"sha256":"7d4ca8cd7b220cd60b9ef66ff7188c48baee6b771798cf4b62b19851eb4385e8"}]}
+{"pages":[{"bytes":10020,"max":"tests/frontend/regression/current-profile-history-download-contract.test.mjs","min":"backend/app/models/bank_balance_models.py","name":"page-0000.json","records":31,"sha256":"df04d7c129b77fb3a24253ae5f7a7aa646526d5df6635b6541f6dd69c0bc2f1b"}]}

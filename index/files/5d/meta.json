@@ -1,1 +1,1 @@
-{"pages":[{"bytes":24897,"max":"tests/frontend/regression/current-serwist-migration-contract.test.mjs","min":"backend/app/services/admin/admin_panel_protective_service.py","name":"page-0000.json","records":76,"sha256":"4e816a85955054d582c3705e4c1366f2cd3530e7d5c63bc8ec89152bddfcf2f4"}]}
+{"pages":[{"bytes":17338,"max":"tests/frontend/regression/current-serwist-migration-contract.test.mjs","min":"backend/app/services/reports_service.py","name":"page-0000.json","records":54,"sha256":"d1472527f687965276821ab844f5b977f05de3dcb77aeb578f54766c2513bdb0"}]}

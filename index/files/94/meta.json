@@ -1,1 +1,1 @@
-{"pages":[{"bytes":28720,"max":"tests/integration/test_extended_domain_owner_postgresql.py","min":"backend/app/crud/auth_runtime_crud.py","name":"page-0000.json","records":96,"sha256":"0b3333da0e394b822392b214478183b05681d80dcd2b12f4d9d3d32f6b5a6726"}]}
+{"pages":[{"bytes":27448,"max":"tests/integration/test_extended_domain_owner_postgresql.py","min":"backend/app/crud/auth_runtime_crud.py","name":"page-0000.json","records":91,"sha256":"bd1f6b81c440acc3987322def7f900d3d9839f21dc690f99cb31427dad2d3400"}]}

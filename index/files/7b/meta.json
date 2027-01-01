@@ -1,1 +1,1 @@
-{"pages":[{"bytes":35852,"max":"tests/frontend/regression/current-static-observer.test.mjs","min":"backend/app/routes/panels_routes.py","name":"page-0000.json","records":112,"sha256":"648be10f7adf7889bd2af1c47aa04863ad775219f8598dcc3dfce427211ba3ea"}]}
+{"pages":[{"bytes":44255,"max":"tests/frontend/regression/current-static-observer.test.mjs","min":"backend/app/routes/panels_routes.py","name":"page-0000.json","records":141,"sha256":"b1350e8f4f11d465eaa7b8230781abfd704946dc6d28c2af20efb1ac8d08c954"}]}

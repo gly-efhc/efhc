@@ -1,1 +1,1 @@
-{"pages":[{"bytes":14679,"max":"tests/frontend/regression/current-adaptive-panel-generation.test.mjs","min":"backend/app/scheduler/scheduler_metrics.py","name":"page-0000.json","records":49,"sha256":"dacd6cd4a59022938d5844a9b2cf28d61c84bb40da67929a79bb77a699fb7b3c"}]}
+{"pages":[{"bytes":18366,"max":"tests/frontend/regression/current-adaptive-panel-generation.test.mjs","min":"backend/app/scheduler/scheduler_metrics.py","name":"page-0000.json","records":59,"sha256":"b8373f8a39be752a282b0e8e619d073236df8c7bdedb7fdcbb4e3a00d7e87c85"}]}

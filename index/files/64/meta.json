@@ -1,1 +1,1 @@
-{"pages":[{"bytes":13701,"max":"frontend/src/lib/adminError.ts","min":"backend/app/standards/financial_reason_registry.py","name":"page-0000.json","records":37,"sha256":"677136b768fe5ba990f4f3d6b9d49e696194c85ca410ecfc7bb7c7101b7d7e22"}]}
+{"pages":[{"bytes":17552,"max":"tests/frontend/regression/current-admin-scheduler-report.test.mjs","min":"backend/app/standards/financial_reason_registry.py","name":"page-0000.json","records":49,"sha256":"e8362c55515d3188f355682a573b4a7007170c692a504a6c6a42f7a62187b91a"}]}

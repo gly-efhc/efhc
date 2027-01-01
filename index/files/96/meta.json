@@ -1,1 +1,1 @@
-{"pages":[{"bytes":18301,"max":"tests/backend/panels/test_panel_protective_rules.py","min":"backend/app/domain/finance/__init__.py","name":"page-0000.json","records":55,"sha256":"fb76ebab86e8d386d13ac32d3850b230a106dc47fc832da5a42f09343b212e13"}]}
+{"pages":[{"bytes":22490,"max":"tests/frontend/regression/current-withdraw-cancel-verification.test.mjs","min":"backend/app/domain/finance/__init__.py","name":"page-0000.json","records":69,"sha256":"4c7d98b98362943dd28eb3e19d96089b9d8d3147c1a8a725038bcef24a1e5d2a"}]}

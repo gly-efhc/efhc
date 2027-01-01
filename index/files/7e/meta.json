@@ -1,1 +1,1 @@
-{"pages":[{"bytes":21626,"max":"tests/frontend/regression/current-shop-prepayment-wire-guards.test.mjs","min":"backend/app/scheduler/check_vip_nft.py","name":"page-0000.json","records":66,"sha256":"ec9175ef8dd93774a8feef6315851f825b762a58eaaa8ee40473554c51105739"}]}
+{"pages":[{"bytes":39611,"max":"tests/integration/test_journal_export_quota_postgresql.py","min":"backend/app/scheduler/check_vip_nft.py","name":"page-0000.json","records":112,"sha256":"78b6007cc9b0ed9dbcfca24702bf22d583029fbee3148305f1db8c09a6e180ec"}]}

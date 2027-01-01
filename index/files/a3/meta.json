@@ -1,1 +1,1 @@
-{"pages":[{"bytes":36412,"max":"frontend/src/reconstruction/pages_ci/verify-production-assets.mjs","min":"backend/app/contracts/shop_contract.py","name":"page-0000.json","records":107,"sha256":"8a37e217a99c0a13d61b740cec41030084659b40731b3fa1e880fbb2e3210bde"}]}
+{"pages":[{"bytes":38050,"max":"tests/frontend/regression/current-admin-hub-shop-display.test.mjs","min":"backend/app/contracts/shop_contract.py","name":"page-0000.json","records":111,"sha256":"affade72ab37920838bfe10c2904551f63a5f09ed144cb5c49439a25c3e504cd"}]}

@@ -1,1 +1,1 @@
-{"pages":[{"bytes":66338,"max":"tests/backend/architecture/test_wallet_panels_nft_persistence_boundaries.py","min":"backend/app/lib/ton_tx_hash.py","name":"page-0000.json","records":201,"sha256":"3468bd359b006ff3fd6f16e2c4e967854fd609ca65329daa2da33633a71a3369"}]}
+{"pages":[{"bytes":68147,"max":"tests/frontend/regression/current-admin-task-audience-list.test.mjs","min":"backend/app/lib/ton_tx_hash.py","name":"page-0000.json","records":208,"sha256":"5322dfa4a0f21f00a3bb8ed9973162403d87df2a354e81f3ce1f552325485bc6"}]}
