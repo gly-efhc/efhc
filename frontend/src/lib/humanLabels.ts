@@ -61,6 +61,9 @@ export function balanceHistoryReasonLabel(
   if (value.includes("withdraw")) return t("history.reason.withdraw");
   if (value.includes("deposit")) return t("history.reason.deposit");
   if (value.includes("payment")) return t("history.reason.payment");
+  if (value === "shop_external_efhc_confirm") {
+    return t("history.reason.shop_efhc_purchase");
+  }
   if (value.includes("order") || value.includes("shop")) {
     return t("history.reason.shop_purchase");
   }

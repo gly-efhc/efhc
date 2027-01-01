@@ -795,6 +795,27 @@ async def test_signed_package_without_wallet_binding(
                 "VALUES ('EFHC_MAIN',100)"
             ))
             await db.commit()
+        async def assert_coin_history():
+            from app.services.profile_history_service import list_profile_history_page
+            from app.routes.profile_history_routes import _row_values
+            async with factory() as db:
+                for category in ("all", "purchases"):
+                    page = await list_profile_history_page(
+                        db, global_id=owner, category=category,
+                    )
+                    credits = [row for row in page.items
+                               if row.reason == "shop_external_efhc_confirm"]
+                    assert len(credits) == 1
+                    record = credits[0]
+                    assert record.direction == "credit"
+                    assert record.asset == "EFHCm"
+                    assert Decimal(record.amount_efhc) == Decimal("10")
+                    # Both CSV and XLSX use the same immutable raw row.
+                    exported = _row_values(record, category)
+                    assert exported[9:11] == [
+                        "EFHCm", "shop_external_efhc_confirm",
+                    ]
+
         if scheduled_recovery:
             # Legacy/current issued order has no client submission
             # marker. The 600s maintenance fallback must discover it
@@ -870,6 +891,7 @@ async def test_signed_package_without_wallet_binding(
             final = await client.get("/api/shopfront/intent-status",
                 headers=headers, params={"intent_id": iid})
             assert final.json()["status"] == "CONFIRMED"
+            await assert_coin_history()
             return
 
         endpoint = "/api/shopfront/intent-submitted"
@@ -933,6 +955,7 @@ async def test_signed_package_without_wallet_binding(
         assert (await client.post(endpoint, headers=signal_headers,
             json=signal)).json()["state"] == "terminal"
         assert sent["passes"] == 2
+        await assert_coin_history()
 
 
 @pytest.mark.asyncio

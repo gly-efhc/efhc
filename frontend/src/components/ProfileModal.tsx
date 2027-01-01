@@ -358,6 +358,7 @@ export function ProfileModal(props: Props) {
       withdraw_hold: t("profile.reason.withdraw_hold"),
       withdraw_refund: t("profile.reason.withdraw_refund"),
       withdraw_payout: t("profile.reason.withdraw_payout"),
+      shop_external_efhc_confirm: t("history.reason.shop_efhc_purchase"),
       shop_purchase: t("profile.reason.hub_operation"),
       journal_export: t("history.reason.journal_export"),
     };
