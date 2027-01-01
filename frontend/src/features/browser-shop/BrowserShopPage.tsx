@@ -1600,9 +1600,17 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
       if (samePaymentScope()) {
         recordTonConnectReceipt(scopedShopOwner, "shop", walletResult);
         setWalletTxPhase("signed");
+      }
+      // If the wallet returns to Profile rather than the original tab,
+      // the same verified owner can still request this exact read/verify
+      // pass. UI state updates above retain the original tab guard.
+      const sameSubmissionScope = () => submissionMounted.current &&
+        latestPrepaymentPayer.current.owner === paymentScope.owner &&
+        latestPrepaymentPayer.current.token === paymentScope.token &&
+        latestPrepaymentPayer.current.verifiedCheckoutOwner;
+      if (sameSubmissionScope()) {
         void notifyBrowserShopSubmitted(paymentScope.token, parsed.intent_id,
-          () => submissionMounted.current && samePaymentScope() &&
-            latestPrepaymentPayer.current.verifiedCheckoutOwner,
+          sameSubmissionScope,
           () => { void profileQ.refetch({ cancelRefetch: false }); },
         );
       }

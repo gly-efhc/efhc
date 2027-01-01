@@ -123,6 +123,12 @@ test("Shop launches verification only after TonConnect success; journal includes
   const page = readFileSync(new URL("features/browser-shop/BrowserShopPage.tsx", root), "utf8");
   assert.match(page, /await sendTransaction\([\s\S]*?recordTonConnectReceipt\([\s\S]*?notifyBrowserShopSubmitted\(paymentScope\.token, parsed\.intent_id/);
   assert.equal((page.match(/notifyBrowserShopSubmitted\(/g) || []).length, 1);
+  const predicate = page.match(/const sameSubmissionScope = \(\) => ([\s\S]*?);/)[1];
+  assert.match(predicate, /owner === paymentScope\.owner/);
+  assert.match(predicate, /token === paymentScope\.token/);
+  assert.match(predicate, /verifiedCheckoutOwner/);
+  assert.doesNotMatch(predicate, /\.tab|samePaymentScope/);
+  assert.match(page, /if \(sameSubmissionScope\(\)\) \{\s*void notifyBrowserShopSubmitted/);
   assert.match(page, /order\.status === "PENDING" \|\| isPaidOrder\(order\)/);
   assert.match(page, /normalized === "PENDING"\) return tr\("portal\.browser_shop\.status_awaiting_confirmation"\)/);
   assert.match(page, /normalized === "PAID_AUTO"\) return tr\("portal\.browser_shop\.status_confirmed"\)/);
