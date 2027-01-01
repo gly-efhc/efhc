@@ -31,7 +31,7 @@ SOURCE_PATHS = [
 METADATA = {"RELEASE_METADATA.json", "UPDATE_POLICY.json", "release-manifest.json", "SHA256SUMS"}
 SHA256 = re.compile(r"[0-9a-f]{64}")
 VERSION = re.compile(r"[0-9]{1,6}\.[0-9]{1,6}")
-MIGRATION_CLASS = "ADDITIVE_0001_ECONOMY_TON_V1"
+MIGRATION_CLASS = "ADDITIVE_APPROVED_TABLES"
 LEGACY_MIGRATION_CLASS = "NO_DATABASE_CHANGE"
 MIGRATION_CLASSES = {MIGRATION_CLASS, LEGACY_MIGRATION_CLASS}
 
@@ -188,9 +188,9 @@ def verify_update(current, target, checksum, directory):
            for path in (current / prefix).rglob("*") if path.is_file() and "__pycache__" not in path.parts}
     new = {name: data for name, data in files.items() if name.startswith(prefix)}
     if old != new:
-        raise ValueError("frozen migration files changed")
+        raise ValueError("migration files changed under NO_DATABASE_CHANGE")
     if (current / "docker-compose.yml").read_bytes() != files["docker-compose.yml"]:
-        raise ValueError("Compose topology changed")
+        raise ValueError("Compose topology changed under NO_DATABASE_CHANGE")
     return metadata
 
 

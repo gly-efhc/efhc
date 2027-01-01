@@ -70,7 +70,7 @@ snapshot_release
 identity="$(python3 "$script_dir/release_package.py" update "$package" "$checksum" \
   --current "$active" --extract "$scratch/release")"
 policy="$(python3 "$script_dir/release_package.py" policy "$package" "$checksum")"
-if [[ "$policy" == ADDITIVE_0001_ECONOMY_TON_V1 ]]; then
+if [[ "$policy" == ADDITIVE_APPROVED_TABLES ]]; then
   cmp -s -- "$script_dir/update.sh" "$scratch/release/scripts/release/update.sh" ||
     fail 'Additive engine differs from the verified package.'
   additive=true

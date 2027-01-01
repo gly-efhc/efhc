@@ -169,7 +169,7 @@ source "$script_dir/backup.sh"
 require_verified_backup
 policy="$(python3 "$script_dir/release_package.py" policy "$package" "$checksum")"
 engine="$active/scripts/release/update.sh"
-if [[ "$policy" == ADDITIVE_0001_ECONOMY_TON_V1 ]]; then
+if [[ "$policy" == ADDITIVE_APPROVED_TABLES ]]; then
   # Old engines cannot verify an expanded exact database contract.
   # Only this independently signed, verified additive candidate may own it.
   signed_engine="$(mktemp -d "$release_home/.signed-engine.XXXXXXXX")"
@@ -189,7 +189,7 @@ exec {release_lock}>&-
 # Only after it succeeds may the newly activated signed release provision
 # the backup broker. No broker process is started under the update lock.
 if [[ "$profile" != production || "$release_home" != /opt/efhc ]]; then
-  if [[ "$policy" == ADDITIVE_0001_ECONOMY_TON_V1 ]]; then
+  if [[ "$policy" == ADDITIVE_APPROVED_TABLES ]]; then
     "$engine" --commit "$package" "$checksum"
     exit 0
   fi
