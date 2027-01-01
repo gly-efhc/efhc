@@ -463,8 +463,10 @@ jobs:
           test "$(basename "$(realpath "$EFHC_RELEASE_HOME/current")")" = 1.0.2.0006
           test -d "$EFHC_RELEASE_HOME/releases/1.0.2"
           test -d "$EFHC_RELEASE_HOME/releases/1.0.2.0006"
-          test -f "$EFHC_RELEASE_HOME/packages/EFHC_Bot_v1_0_2.zip"
-          test -f "$EFHC_RELEASE_HOME/packages/EFHC_Bot_v1_0_2_0006.zip"
+          legacy_id=1.0.2
+          series_id=1.0.2.0006
+          test -f "$EFHC_RELEASE_HOME/packages/EFHC_Bot_v${legacy_id//./_}.zip"
+          test -f "$EFHC_RELEASE_HOME/packages/EFHC_Bot_v${series_id//./_}.zip"
           scripts/release/sfx_entry.sh "$NEXT_PACKAGE" "$NEXT_PACKAGE.sha256" --apply | grep -F IDEMPOTENT_NOOP
           find "$EFHC_RELEASE_HOME/backups" -maxdepth 1 -name '*.tar.gz.enc' -printf '%f\n' | sort > "$RUNNER_TEMP/before-series-backup"
           "$EFHC_RELEASE_HOME/current/scripts/release/backup_postgres.sh"
