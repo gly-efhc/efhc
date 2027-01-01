@@ -300,12 +300,24 @@ def verify_fresh_backup(stable,cutoff,selected_archive=None):
             or hashes[package]!=expected_package or hashes[package+".sha256"]!=digest(retained_sum)
             or hashes["release.env"]!=stable["env_sha256"]):
             raise ValueError("backup not exact current release")
-        with dump.open("rb") as source:
+        # Child stdin is the OS descriptor, not Python's logical buffered position.
+        # Buffered read(5)+seek(0) can retain the buffer and leave raw offset nonzero.
+        with dump.open("rb",buffering=0) as source:
             if source.read(5)!=b"PGDMP":raise ValueError("backup dump format")
             source.seek(0)
-            subprocess.run(["/usr/bin/docker","exec","-i",stable["db_container"],"pg_restore","--list"],
-                stdin=source,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,check=True,
+            if os.lseek(source.fileno(),0,os.SEEK_CUR)!=0:raise ValueError("backup dump offset")
+            result=subprocess.run(["/usr/bin/docker","exec","-i",stable["db_container"],"pg_restore","--list"],
+                stdin=source,stdout=subprocess.DEVNULL,stderr=subprocess.PIPE,check=False,
                 timeout=30,env=COMMAND_ENV,close_fds=True)
+            if result.returncode!=0:
+                detail=result.stderr[-8192:].lower()
+                if any(x in detail for x in (b"magic string",b"valid archive",b"input file is too short",
+                                              b"unexpected end",b"could not read from input file",b"end of file")):
+                    raise ValueError("backup pg_restore archive input")
+                if b"unsupported version" in detail:raise ValueError("backup pg_restore version")
+                if b"no such container" in detail:raise ValueError("backup pg_restore container")
+                if b"permission denied" in detail:raise ValueError("backup pg_restore permissions")
+                raise ValueError("backup pg_restore list failed")
     return True
 def check_files(folder):
     safe(folder,True)

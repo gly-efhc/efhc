@@ -3,6 +3,7 @@ import datetime
 import hashlib
 import io
 import json
+import os
 from pathlib import Path
 import shutil
 import tarfile
@@ -103,7 +104,7 @@ class ReleaseUpdateRecoveryTest(unittest.TestCase):
             (release/"shared"/"backup.key").write_bytes(b"fixture")
             ns.update(root=root,release=release,safe=lambda *a:None)
             package="EFHC_Bot_v"+update.PRIOR_VERSION.replace(".","_")+".zip"
-            payload={"postgres.dump":b"PGDMP synthetic archive","release.env":b"synthetic env",
+            payload={"postgres.dump":b"PGDMP"+b"synthetic archive"*2048,"release.env":b"synthetic env",
                      package:b"synthetic retained package"}
             digest=lambda data:hashlib.sha256(data).hexdigest()
             payload[package+".sha256"]=(digest(payload[package])+"  "+package+"\n").encode()
@@ -123,7 +124,9 @@ class ReleaseUpdateRecoveryTest(unittest.TestCase):
                     return SimpleNamespace(stdout=b"[GNUPG:] DECRYPTION_INFO 2 9 0\n[GNUPG:] GOODMDC\n[GNUPG:] DECRYPTION_OKAY\n")
                 if args[0]=="/usr/bin/gpgconf":return SimpleNamespace(stdout=b"")
                 if args[0]=="/usr/bin/docker":
-                    self.assertEqual(kw["stdin"].read(5),b"PGDMP");return SimpleNamespace(stdout=b"")
+                    self.assertEqual(os.lseek(kw["stdin"].fileno(),0,os.SEEK_CUR),0)
+                    self.assertEqual(os.read(kw["stdin"].fileno(),5),b"PGDMP")
+                    return SimpleNamespace(stdout=b"",stderr=b"",returncode=0)
                 raise AssertionError("unexpected process")
             ns["subprocess"]=SimpleNamespace(run=fake,DEVNULL=None,PIPE=None)
             stable={"env_sha256":digest(payload["release.env"]),"db_container":"a"*12}

@@ -1,5 +1,8 @@
 """Synthetic post proof failure classification; no network or VPS."""
 import subprocess
+import os
+from pathlib import Path
+import tempfile
 import unittest
 from bridge import release_update_post_diagnose as post
 from bridge import release_apply_recovery as recovery
@@ -36,6 +39,24 @@ class PostDiagnoseTest(unittest.TestCase):
         self.assertEqual(ns["backup_result"]({},{"db_container":"live"},1),(False,"BACKUP_SCAN_BOUND",3))
         self.assertEqual(ns["reason"](ValueError("private text")),"VALUE_INVALID")
         self.assertEqual(ns["reason"](subprocess.CalledProcessError(1,["/usr/bin/gpg","secret"])),"BACKUP_DECRYPT_FAILED")
+    def test_buffered_header_check_does_not_rewind_inherited_fd(self):
+        # Reproduce the actual old verifier's descriptor bug independently
+        # of Docker/PG: child stdin inherits raw offset, not tell().
+        with tempfile.TemporaryDirectory() as temp:
+            dump=Path(temp)/"dump"
+            dump.write_bytes(b"PGDMP"+b"x"*16384)
+            with dump.open("rb") as old:
+                self.assertEqual(old.read(5),b"PGDMP")
+                old.seek(0)
+                self.assertEqual(old.tell(),0)
+                self.assertGreater(os.lseek(old.fileno(),0,os.SEEK_CUR),0)
+                self.assertNotEqual(os.read(old.fileno(),5),b"PGDMP")
+            with dump.open("rb",buffering=0) as fixed:
+                self.assertEqual(fixed.read(5),b"PGDMP")
+                fixed.seek(0)
+                self.assertEqual(os.lseek(fixed.fileno(),0,os.SEEK_CUR),0)
+                self.assertEqual(os.read(fixed.fileno(),5),b"PGDMP")
+
     def test_complete_pass_requires_all_facts(self):
         report={"status":"PASS","step":"COMPLETE","flags":dict.fromkeys(post.FLAGS,True),"errors":{},"fresh_candidates":1}
         self.assertEqual(post.validate(report),report)
