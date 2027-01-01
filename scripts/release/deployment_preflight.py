@@ -20,9 +20,13 @@ COMMON = {
 }
 PRODUCTION = {
     "BOT_USERNAME", "NEXT_PUBLIC_TWA_RETURN_URL", "TELEGRAM_BOT_TOKEN",
-    "AUTH_PROVIDER_FLAGS", "TON_NETWORK", "TON_API_KEY", "TON_MAIN_WALLET", "TON_NFT_COLLECTION",
+    "AUTH_PROVIDER_FLAGS", "TON_NETWORK", "TON_MAIN_WALLET", "TON_NFT_COLLECTION",
 }
-OBSERVED = COMMON | PRODUCTION | {"ALLOW_REAL_FUNDS", "ADS_TEST_MODE"}
+OPTIONAL_PROVIDER_KEYS = {"TON_API_KEY", "TONCENTER_API_KEY"}
+OBSERVED = (
+    COMMON | PRODUCTION | OPTIONAL_PROVIDER_KEYS
+    | {"ALLOW_REAL_FUNDS", "ADS_TEST_MODE"}
+)
 PLACEHOLDERS = {"", "changeme", "change_me", "placeholder", "fill", "fill_me"}
 
 
@@ -130,6 +134,10 @@ def validate(path):
         if value("ENV") not in {"prod", "production"}:
             invalid.add("ENV")
         require(PRODUCTION)
+        # OWNER may configure either provider after commissioning. Reject
+        # an explicitly supplied placeholder, but not an absent key.
+        require(name for name in OPTIONAL_PROVIDER_KEYS
+                if value(name).strip())
         if not auth_flags_enabled(value("AUTH_PROVIDER_FLAGS")):
             invalid.add("AUTH_PROVIDER_FLAGS")
         for name in ("APP_DOMAIN", "API_DOMAIN"):

@@ -42,3 +42,29 @@ def test_duplicate_and_invalid_master_fail_without_destination(tmp_path):
     with pytest.raises(ValueError):
         module.prepare(source, output)
     assert not output.exists()
+
+
+def test_production_bootstraps_without_provider_keys():
+    from app.core.config_core import Settings
+
+    values = {
+        "ENV": "prod",
+        "AUTH_PROVIDER_FLAGS": {"telegram": True, "ton": True},
+        "AUTH_PROVIDER_TEST_FLAGS": {},
+        "TON_NETWORK": "mainnet",
+        "TON_MAIN_WALLET": "0:" + "a" * 64,
+        "TON_API_KEY": "",
+        "TONCENTER_API_KEY": "",
+        "SECRET_KEY": "a" * 32,
+        "CRON_SECRET": "b" * 32,
+        "TELEGRAM_WEBHOOK_SECRET": "fixture",
+        "ADS_TEST_MODE": False,
+    }
+    settings = Settings(_env_file=None, **values)
+    assert settings.env_normalized == "prod"
+    assert settings.TON_API_KEY == ""
+    assert settings.TONCENTER_API_KEY == ""
+    with pytest.raises(ValueError, match="SECRET_KEY"):
+        Settings(_env_file=None, **{**values, "SECRET_KEY": ""})
+    with pytest.raises(ValueError, match="TON_MAIN_WALLET"):
+        Settings(_env_file=None, **{**values, "TON_MAIN_WALLET": ""})
