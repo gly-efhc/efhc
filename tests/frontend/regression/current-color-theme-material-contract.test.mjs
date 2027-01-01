@@ -196,7 +196,13 @@ test("shared refresh indicator reuses the theme-aware canonical logo without cha
   assert.equal((avatar.match(/fill="#000000"/g) || []).length, 2);
   assert.equal(catalog.length, 10);
   assert.equal(new Set(catalog.map(theme => theme.accent)).size, 10);
-  assert.match(style, /prefers-reduced-motion: reduce/);
+  // The global preference still disables non-functional motion. Only the
+  // actual pending-read spinner is exempt from both preference sources.
+  assert.match(css, /@media \(prefers-reduced-motion: reduce\)\s*\{\s*\*,\*::before,\*::after\s*\{\s*animation:none !important;/);
+  assert.match(css, /html\[data-reduce-motion="1"\][\s\S]*?animation:none !important;/);
+  assert.match(style, /\.efhc-loading-indicator-ring\s*\{[^}]*animation:\s*efhc-loading-ring-spin 1\.15s linear infinite !important;/);
+  assert.match(style, /html\[data-reduce-motion="1"\]\s*:is\(#__next, \[data-modal-portal="body"\]\)\s*\.efhc-loading-indicator\s*>\s*\.efhc-loading-indicator-ring\s*\{\s*animation:\s*efhc-loading-ring-spin 1\.15s linear infinite !important;/);
+  assert.doesNotMatch(style, /animation:\s*none/);
 });
 
 

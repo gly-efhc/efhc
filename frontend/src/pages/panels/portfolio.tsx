@@ -1,7 +1,7 @@
 import {useTutorialPortfolioPreview} from "../../features/tutorial/presentation-bridge";
 import { fitPortfolioText } from "../../components/ui/fitPortfolioText";
 import { LoadingIndicator } from "../../components/ui/LoadingIndicator";
-import { showReadLoading } from "../../lib/readLoadingPresentation";
+import { showReadLoading, showUnconfirmedReadLoading } from "../../lib/readLoadingPresentation";
 import React, {
   useContext,
   useEffect,
@@ -492,7 +492,7 @@ export default function PanelsPortfolioPage(props: {
             <LoadingIndicator label={t("common.loading")} />
           ) : null}
 
-          {items.length === 0 && !showLoading ? (
+          {items.length === 0 && !showUnconfirmedReadLoading(listQuery) ? (
             <EmptyState
               intent={err ? "error" : "neutral"}
               title={err ? t("common.error") : t("common.empty")}

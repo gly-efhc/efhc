@@ -534,10 +534,8 @@ export default function TasksPage(props: { snap: SyncSnapshot | null }) {
       ) : null}
 
       <div className="efhc-tasks-grid" data-tasks-list-card-layout="compact">
-        {showLoading && visibleCatalog.length > 0 ? <LoadingIndicator /> : null}
-        {showLoading && !visibleCatalog.length ? (
-          <LoadingIndicator />
-        ) : !visibleCatalog.length && hasError ? null : !visibleCatalog.length ? (
+        {loading ? <LoadingIndicator /> : null}
+        {showLoading && !visibleCatalog.length ? null : !visibleCatalog.length && hasError ? null : !visibleCatalog.length ? (
           <EmptyState title={t("tasks.empty_title")} />
         ) : visibleCatalog.map(({ item, template }) => {
           const state = statesByTaskId.get(item.id);

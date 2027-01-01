@@ -67,7 +67,7 @@ export async function verifyAdminPanelCardParity({browser, base, settingsKey, ow
   async function fixture(ct, role, proofPath = "/admin/panels", economyCalls = null) {
     const context = await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"block"});
     const who = role==="admin" ? admin : owner;
-    await context.route("**/*",r=>{
+    await context.route("**/*",async r=>{
       const req=r.request(), url=new URL(req.url());
       const verb=req.method(), api=url.pathname.replace(/\/$/,"");
       const headers={"access-control-allow-origin":origin,"access-control-allow-credentials":"true",
@@ -129,6 +129,7 @@ export async function verifyAdminPanelCardParity({browser, base, settingsKey, ow
         }
         if(economyCalls && role==="admin" && /\/api\/admin\/reports\/economy$/.test(api)){
           const period=url.searchParams.get("period"); economyCalls.periods.push(period);
+          if(economyCalls.initialPending) { await economyCalls.initialPending; economyCalls.initialPending=null; }
           const amount="900719925474099299.12345678";
           const income=[{currency:"GRAM",paid:"0.000000001",legacy_gram_paid_d8:"1.00000001"},
             {currency:"USDT",paid:"1.234567",legacy_gram_paid_d8:null},
@@ -367,7 +368,9 @@ export async function verifyAdminPanelCardParity({browser, base, settingsKey, ow
   // The same protected Admin fixture covers the new read-only economic page.
   // Synthetic responses include D9, D6, huge D8, true zero, absent data, and
   // a signed Bank snapshot. No live API request, polling, wallet or mutation.
-  const calls={periods:[],months:0,overview:0,writes:[]};
+  let releaseInitial;
+  const initialPending=new Promise(resolve=>{releaseInitial=resolve;});
+  const calls={periods:[],months:0,overview:0,writes:[],initialPending};
   const economy=await fixture("CT-03","admin","/admin/economy",calls);
   try {
     const page=await economy.newPage();
@@ -375,7 +378,28 @@ export async function verifyAdminPanelCardParity({browser, base, settingsKey, ow
     const screen=page.locator('[data-admin-economy="true"]');
     const flow=screen.locator('[data-admin-economy-flow="true"]');
     const current=screen.locator('[data-admin-economy-current="true"]');
+    const ring=screen.locator(".efhc-loading-indicator-ring");
+    await ring.waitFor({state:"visible",timeout:25000});
+    // Real pending Admin GET: functional indicator rotates in normal, app,
+    // and device motion-reduction modes; no other animation is exempt.
+    for(const [device,app] of [["no-preference",false],["no-preference",true],["reduce",false],["reduce",true]]){
+      await page.emulateMedia({reducedMotion:device});
+      await page.evaluate(value=>{if(value)document.documentElement.dataset.reduceMotion="1";else delete document.documentElement.dataset.reduceMotion;},app);
+      const animation=await ring.evaluate(async el=>{
+        const before=getComputedStyle(el).transform;
+        await new Promise(resolve=>setTimeout(resolve,120));
+        const style=getComputedStyle(el);
+        return {before,after:style.transform,name:style.animationName,state:style.animationPlayState};
+      });
+      assert.notEqual(animation.name,"none",`functional ring animation ${device}/${app}`);
+      assert.equal(animation.state,"running");
+      assert.notEqual(animation.before,animation.after,`functional ring physically rotates ${device}/${app}`);
+    }
+    await page.emulateMedia({reducedMotion:"no-preference"});
+    await page.evaluate(()=>delete document.documentElement.dataset.reduceMotion);
+    releaseInitial();
     await flow.waitFor({state:"visible",timeout:25000});
+    await ring.waitFor({state:"hidden"});
     await current.waitFor({state:"visible"});
     const monthly=screen.locator('[data-admin-economy-monthly="true"]');
     assert.equal(calls.months,0,"all-history view does not mix in a monthly slice");
@@ -487,7 +511,7 @@ export async function verifyAdminPanelCardParity({browser, base, settingsKey, ow
     assert.equal(calls.overview,0);
     assert.deepEqual(calls.writes,[]);
     console.log("ADMIN_ECONOMY_READONLY_PARITY_PASS widths=320,390,1280 no_write=true");
-  } finally { await economy.close(); }
+  } finally { releaseInitial(); await economy.close(); }
 
   // Compact analytics: actual native 320/390 layout, no synthetic financial writes.
   const adsCalls={ads:{providers:0,dashboard:[],optimizer:0},overview:0,writes:[]};

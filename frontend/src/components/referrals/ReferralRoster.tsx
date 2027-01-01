@@ -1,5 +1,5 @@
 import { LoadingIndicator } from "../ui/LoadingIndicator";
-import { showReadLoading } from "../../lib/readLoadingPresentation";
+import { showReadLoading, showUnconfirmedReadLoading } from "../../lib/readLoadingPresentation";
 import React, { useContext, useMemo } from "react";
 
 import { LayoutContext } from "../Layout";
@@ -102,7 +102,7 @@ export function ReferralRoster(props: Props) {
         <LoadingIndicator />
       ) : null}
 
-      {items.length === 0 && !loading && !listQ.isError ? (
+      {items.length === 0 && !showUnconfirmedReadLoading(listQ) && !listQ.isError ? (
         <EmptyState
           title={emptyTitle}
           detail={emptyDetail}

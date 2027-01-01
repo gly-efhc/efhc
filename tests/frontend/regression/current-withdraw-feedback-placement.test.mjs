@@ -14,7 +14,7 @@ test("withdraw operation feedback belongs to the amount field before wallet acti
 test("list read error belongs to history, not an empty state",()=>{
  const history=source.slice(source.indexOf('className="efhc-withdraw-requests-history"'));
  assert.match(history,/data-withdraw-history-error="true"\>\{historyError\}/);
- assert.match(history,/!loading && !historyError && items\.length === 0/);
+ assert.match(history,/!showUnconfirmedReadLoading\(withdrawalsQ\) && !historyError && items\.length === 0/);
 });
 test("unknown balance has its own message while monetary guards remain",()=>{
  assert.match(source,/balanceKnown \? balanceHint : unknownBalanceHint/);
