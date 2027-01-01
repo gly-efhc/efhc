@@ -161,8 +161,28 @@ async def test_shop_proof_capability_cannot_cross_source_or_native_route(
         await service.check_proof(
             **{**args, "payload_token": native.payload_token}, shop_scope=scope
         )
-    result = await service.check_proof(**args, shop_scope=scope)
-    assert result.cryptographically_verified
+    for sdk_key in (public_key.hex(), None):
+        result = await service.check_proof(
+            **{**args, "public_key": sdk_key}, shop_scope=scope,
+        )
+        assert result.cryptographically_verified
+
+    with pytest.raises(service.TonProofInvalid, match="PUBLIC_KEY_MISMATCH"):
+        await service.check_proof(
+            **{**args, "public_key": "ff" * 32}, shop_scope=scope,
+        )
+
+    async def unresolved_key(**_kwargs):
+        return None, "unit_unresolved_key"
+
+    monkeypatch.setattr(service, "_resolve_public_key", unresolved_key)
+    for sdk_key in (public_key.hex(), None):
+        with pytest.raises(
+            service.TonProofInvalid, match="PUBLIC_KEY_UNRESOLVED"
+        ):
+            await service.check_proof(
+                **{**args, "public_key": sdk_key}, shop_scope=scope,
+            )
 
 
 @pytest.mark.asyncio
@@ -249,6 +269,7 @@ async def test_binding_recovers_proof_after_storage_loss(
         ({"host": "other.example"}, "DOMAIN_MISMATCH"),
         ({"network": "-3"}, "NETWORK_MISMATCH"),
         ({"network": None}, "NETWORK_MISMATCH"),
+        ({"public_key": None}, "PUBLIC_KEY_INVALID"),
         ({"binding_global_id": None}, "SCOPE_MISMATCH"),
         ({"shop_scope": "a" * 64}, "SCOPE_MISMATCH"),
         ({"payload_token": forged}, "INVALID_TOKEN_SIG"),

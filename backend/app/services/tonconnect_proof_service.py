@@ -631,12 +631,16 @@ async def check_proof(
     )
     if resolved_key is None:
         raise TonProofInvalid("PUBLIC_KEY_UNRESOLVED")
-    try:
-        client_key = parse_ton_public_key(public_key)
-    except TonProofVerificationError as err:
-        raise TonProofInvalid(err.reason) from err
-    if resolved_key != client_key:
-        raise TonProofInvalid("PUBLIC_KEY_MISMATCH")
+    # The SDK Account.publicKey is optional; a signed Shop scope can
+    # rely on the independently resolved key. Other proof contracts are
+    # unchanged, and a supplied key must always match that trusted key.
+    if public_key is not None or shop_scope is None:
+        try:
+            client_key = parse_ton_public_key(public_key)
+        except TonProofVerificationError as err:
+            raise TonProofInvalid(err.reason) from err
+        if resolved_key != client_key:
+            raise TonProofInvalid("PUBLIC_KEY_MISMATCH")
     msg_hash = build_ton_proof_message(
         address=parsed_addr,
         domain=proof_domain,

@@ -23,13 +23,22 @@ class WalletMeOut(EfhcBaseModel):
     wallets: list[WalletItemOut]
 
 
-class WalletConnectIn(EfhcBaseModel):
+class _WalletConnectScopeIn(EfhcBaseModel):
     address: str = Field(..., min_length=1, max_length=256)
     wallet_app: str | None = Field(default=None, max_length=32)
     payload_token: str = Field(..., min_length=20, max_length=2048)
     proof: WalletTonProofProofIn
-    public_key: str = Field(..., min_length=64, max_length=64)
     network: str = Field(..., pattern=r"^(?:-239|-3)$")
+
+
+class WalletConnectIn(_WalletConnectScopeIn):
+    public_key: str = Field(..., min_length=64, max_length=64)
+
+
+class ShopWalletConnectIn(_WalletConnectScopeIn):
+    # The official SDK account may omit publicKey. The scoped verifier
+    # resolves the authoritative key independently before checking proof.
+    public_key: str | None = Field(default=None, min_length=64, max_length=64)
 
 
 class WalletConnectOut(EfhcBaseModel):
