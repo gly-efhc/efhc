@@ -13,7 +13,10 @@ from contextlib import asynccontextmanager
 from typing import Any, Literal, cast
 
 import aiohttp
-from app.domain.ton_provider_schedule import ProviderPassBudget
+from app.domain.ton_provider_schedule import Provider, ProviderPassBudget
+from app.core.ton_request_admission import (
+    admit_provider_request, record_provider_response,
+)
 
 NetworkName = Literal["mainnet", "testnet"]
 
@@ -42,6 +45,7 @@ async def _reject_redirect(
 def _trace_config(
     budget: ProviderPassBudget | None = None,
     credential_header: tuple[str, str] | None = None,
+    *, provider: Provider | None = None, interactive: bool = False,
 ) -> aiohttp.TraceConfig:
     config = aiohttp.TraceConfig()
     config.on_request_redirect.append(_reject_redirect)
@@ -65,6 +69,21 @@ def _trace_config(
         # Before the HTTP request starts; does not cancel a request
         # already admitted.
         config.on_request_start.append(admit)
+    if provider is not None:
+        async def pace(session: Any, context: Any, params: Any) -> None:
+            await admit_provider_request(
+                provider, interactive=interactive,
+                authenticated=credential_header is not None, budget=budget,
+            )
+
+        async def observe(session: Any, context: Any, params: Any) -> None:
+            await record_provider_response(
+                provider, params.response.status,
+                params.response.headers.get("Retry-After"),
+            )
+
+        config.on_request_start.append(pace)
+        config.on_request_end.append(observe)
     return config
 
 
@@ -541,6 +560,7 @@ async def open_tonapi_reader(
     api_key: str,
     timeout: float = 20.0,
     budget: ProviderPassBudget | None = None,
+    interactive: bool = False,
 ) -> AsyncIterator[TonapiSdkReader]:
     (
         'Open a provider-specific read session; no custom origin or '
@@ -565,6 +585,7 @@ async def open_tonapi_reader(
                 budget,
                 ("Authorization", f"Bearer {api_key}")
                 if api_key else None,
+                provider="tonapi", interactive=interactive,
             )],
         ) as session,
         TonapiRestClient(
@@ -585,6 +606,7 @@ async def open_toncenter_reader(
     api_key: str,
     timeout: float = 20.0,
     budget: ProviderPassBudget | None = None,
+    interactive: bool = False,
 ) -> AsyncIterator[ToncenterSdkReader]:
     (
         'Open an isolated TON Center SDK session with its own '
@@ -601,6 +623,7 @@ async def open_toncenter_reader(
             headers={"X-API-Key": api_key} if api_key else {},
             trace_configs=[_trace_config(
                 budget, ("X-API-Key", api_key) if api_key else None,
+                provider="toncenter", interactive=interactive,
             )],
         ) as session,
         ToncenterRestClient(

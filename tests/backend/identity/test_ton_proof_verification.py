@@ -102,6 +102,9 @@ async def test_tonapi_resolver_проверяет_authoritative_address(
     captured: dict[str, object] = {}
 
     class FakeResponse:
+        status_code = 200
+        headers = {}
+
         def raise_for_status(self) -> None:
             return None
 
@@ -133,6 +136,11 @@ async def test_tonapi_resolver_проверяет_authoritative_address(
             )
             return FakeResponse()
 
+    from unittest.mock import AsyncMock
+    admit = AsyncMock()
+    observe = AsyncMock()
+    monkeypatch.setattr(proof_module, "admit_provider_request", admit)
+    monkeypatch.setattr(proof_module, "record_provider_response", observe)
     monkeypatch.setattr(proof_module.httpx, "AsyncClient", FakeClient)
     resolver = TonApiStateInitResolver(
         base_url="https://tonapi.io",
@@ -154,6 +162,8 @@ async def test_tonapi_resolver_проверяет_authoritative_address(
         address=TON_PROOF_ADDRESS,
         network="mainnet",
     )
+    admit.assert_awaited_once_with("tonapi", interactive=True, authenticated=True)
+    observe.assert_awaited_once_with("tonapi", 200, None)
     assert result.address == TON_PROOF_ADDRESS
     assert result.public_key == vector.public_key
     assert captured["url"] == (

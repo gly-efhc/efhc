@@ -27,7 +27,8 @@ from app.lib.ton_address import canonicalize_ton_address
 
 @asynccontextmanager
 async def open_provider_reader(
-    provider: Provider, *, budget: ProviderPassBudget
+    provider: Provider, *, budget: ProviderPassBudget,
+    interactive: bool = False,
 ):
     settings = get_settings()
     network = cast(NetworkName, settings.TON_NETWORK)
@@ -36,8 +37,9 @@ async def open_provider_reader(
         open_tonapi_reader if provider == "tonapi"
         else open_toncenter_reader
     )
+    options = {"interactive": True} if interactive else {}
     async with opener(
-        network=network, api_key=key, budget=budget
+        network=network, api_key=key, budget=budget, **options
     ) as reader:
         yield reader
 

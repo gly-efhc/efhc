@@ -162,7 +162,8 @@ def _submission_target(row) -> SubmissionTarget | None:
 
 
 async def _targeted_provider_batch(
-    targets: tuple[SubmissionTarget, ...], provider: Provider
+    targets: tuple[SubmissionTarget, ...], provider: Provider,
+    *, interactive: bool = False,
 ) -> tuple[dict[str, int], int, bool]:
     """Read one bounded exact incoming evidence batch; no coverage."""
     now = datetime.now(UTC)
@@ -207,7 +208,9 @@ async def _targeted_provider_batch(
 
     budget = ProviderPassBudget.start()
     settings = get_settings()
-    async with open_provider_reader(provider, budget=budget) as reader:
+    async with open_provider_reader(
+        provider, budget=budget, interactive=interactive,
+    ) as reader:
         result = await run_provider_pass(
             reader,
             provider=provider,
@@ -270,7 +273,7 @@ async def _targeted_provider_check(
 ) -> None:
     """Retain the single-intent on-demand completion contract."""
     outcomes, matched, incomplete = await _targeted_provider_batch(
-        (target,), provider
+        (target,), provider, interactive=True,
     )
     if matched:
         if outcomes.get("unresolved") or watcher_retry_error(outcomes):

@@ -1361,3 +1361,74 @@ async def test_failed_runtime_provider_slot_probes_only_after_real_failure(
     check.assert_not_awaited()
     await scheduler._run_ton_candidate_slot("tonapi", 5400)
     check.assert_awaited_once_with("tonapi", 5400)
+
+
+def test_shared_ton_admission_prefers_interactive_but_grants_due_background():
+    from app.core.ton_request_admission import GateState, decide
+    state = GateState()
+    # Two logical workers observe the same serialized state.
+    first = decide(state, now=10000, interval=2500, interactive=False)
+    assert first.wait_ms == 0
+    blocked = decide(first.state, now=10001, interval=2500, interactive=False)
+    assert blocked.wait_ms >= 2499
+    interactive = decide(blocked.state, now=12500, interval=2500, interactive=True)
+    assert interactive.wait_ms == 0
+    foreground_again = decide(
+        interactive.state, now=15001, interval=2500, interactive=True
+    )
+    assert foreground_again.wait_ms > 0
+    due = decide(foreground_again.state, now=15001, interval=2500, interactive=False)
+    assert due.wait_ms == 0
+    assert due.state.next_ms == 17501
+    assert due.state.background_since_ms == 0
+
+
+def test_ton_admission_cooldown_does_not_grant_or_extend_the_gate():
+    from app.core.ton_request_admission import GateState, decide, cooldown_ms
+    state = GateState(next_ms=1000, cooldown_until_ms=40000)
+    for interactive in (True, False):
+        result = decide(state, now=2000, interval=2500, interactive=interactive)
+        assert result.cooldown and result.wait_ms == 38000
+        assert result.state == state
+    assert cooldown_ms(None) == 30000
+    assert cooldown_ms("120") == 120000
+    assert cooldown_ms("invalid") == 30000
+    assert cooldown_ms("9999999999999999999") == 86400000
+
+
+@pytest.mark.asyncio
+async def test_sdk_trace_gates_physical_start_and_observes_actual_429(monkeypatch):
+    from app.integrations import ton_sdk_transport as transport
+    from app.domain.ton_provider_schedule import ProviderPassBudget
+    admit = AsyncMock()
+    observe = AsyncMock()
+    monkeypatch.setattr(transport, "admit_provider_request", admit)
+    monkeypatch.setattr(transport, "record_provider_response", observe)
+    budget = ProviderPassBudget.start()
+    gate = transport._trace_config(
+        budget, ("Authorization", "Bearer fixture"),
+        provider="tonapi", interactive=True,
+    )
+    params = SimpleNamespace(headers={"Authorization": "Bearer fixture"})
+    for hook in gate.on_request_start:
+        await hook(None, None, params)
+    admit.assert_awaited_once_with(
+        "tonapi", interactive=True, authenticated=True, budget=budget,
+    )
+    for hook in gate.on_request_end:
+        await hook(None, None, SimpleNamespace(response=SimpleNamespace(
+            status=429, headers={"Retry-After": "42"},
+        )))
+    observe.assert_awaited_once_with("tonapi", 429, "42")
+
+
+@pytest.mark.asyncio
+async def test_ton_admission_never_admits_after_pass_budget(monkeypatch):
+    from app.core import ton_request_admission as gate
+    from app.domain.ton_provider_schedule import ProviderPassBudget, RequestAdmissionClosed
+    attempt = AsyncMock(return_value=gate.Decision(gate.GateState(), 2500))
+    monkeypatch.setattr(gate, "_attempt", attempt)
+    budget = ProviderPassBudget(0, lambda: 779)
+    with pytest.raises(RequestAdmissionClosed):
+        await gate.admit_provider_request("tonapi", budget=budget)
+    attempt.assert_awaited_once()

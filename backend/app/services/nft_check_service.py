@@ -23,6 +23,9 @@ from typing import Any, cast
 
 from app.core.config_core import get_settings
 from app.core.ton_provider_credentials import resolve_ton_provider_key
+from app.core.ton_request_admission import (
+    admit_provider_request, record_provider_response,
+)
 from app.core.database_core import get_session_factory
 from app.core.logging_core import get_logger
 from app.core.sql_aliases_core import canon_admin_table, canon_schema
@@ -163,7 +166,14 @@ async def _http_get_json(
             timeout=15.0,
             http2=True,
         ) as client:
+            await admit_provider_request(
+                "tonapi",
+                authenticated=bool((headers or {}).get("Authorization")),
+            )
             r = await client.get(url, headers=headers, params=params)
+            await record_provider_response(
+                "tonapi", r.status_code, r.headers.get("Retry-After"),
+            )
             r.raise_for_status()
             return r.json()  # type: ignore[no-any-return]
     except Exception as exc:  # noqa: BLE001
