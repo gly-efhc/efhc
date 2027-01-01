@@ -2808,7 +2808,8 @@ try {
       assert.equal(await page.locator('[data-shop-profile-orders="inline"]').evaluate(el=>
         Boolean(el.querySelector("#profileTitle").compareDocumentPosition(el.querySelector("#ordersTitle")) & Node.DOCUMENT_POSITION_FOLLOWING)),true);
       await waitCurrency("USDT","Profile navigation");
-      assert.equal(await currency.inputValue(),"USDT","Explicit choice survives opening Profile");
+      assert.equal(await currency.getAttribute("value"),"USDT","Explicit choice survives opening Profile");
+      assert.equal((await currency.locator("span").first().innerText()).trim(),"USDT","Selected currency stays visible after opening Profile");
       await page.getByRole("tab",{name:"Магазин",exact:true}).click();
       await page.waitForURL(url => /\/shop\/?$/.test(url.pathname));
       await waitCurrency("USDT","return to Shop");
