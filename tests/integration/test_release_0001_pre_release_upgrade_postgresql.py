@@ -385,9 +385,10 @@ def test_0001_создаёт_exact_greenfield_schema() -> None:
             assert revision == "0001"
 
             physical = _physical_tables(connection)
-            assert len(physical) == EXPECTED_TABLE_COUNT - 1
+            assert len(physical) == EXPECTED_TABLE_COUNT - 2
             assert physical == expected_tables() - {
-                ("efhc_core", "economy_daily_snapshot")
+                ("efhc_core", "economy_daily_snapshot"),
+                ("efhc_core", "ton_provider_credentials"),
             }
             assert not {
                 table
@@ -459,7 +460,8 @@ def test_0001_second_upgrade_остаётся_idempotent_noop() -> None:
         command.upgrade(config, "head")
         with psycopg.connect(psycopg_url) as connection:
             assert _physical_tables(connection) == expected_tables() - {
-                ("efhc_core", "economy_daily_snapshot")
+                ("efhc_core", "economy_daily_snapshot"),
+                ("efhc_core", "ton_provider_credentials"),
             }
             revision = connection.execute(
                 "SELECT version_num FROM efhc_core.alembic_version"

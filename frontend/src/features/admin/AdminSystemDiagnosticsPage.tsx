@@ -1,5 +1,6 @@
 import React from "react";
 
+import { AdminTonProviderCredentials } from "../../components/admin/AdminTonProviderCredentials";
 import { AdminTaskManager } from "../../components/admin/AdminTaskManager";
 import { AdminDailyReportControl } from "../../components/admin/AdminDailyReportControl";
 import { AdminPage } from "../../components/admin/AdminPage";
@@ -19,6 +20,7 @@ export function AdminSystemDiagnosticsPage(props: { routeScope: "/admin/system" 
       >
         <AdminSystemHealthDashboardRuntime refreshRevision={refreshRevision} />
         <AdminTaskManager />
+        <AdminTonProviderCredentials refreshRevision={refreshRevision} />
         <AdminDailyReportControl refreshRevision={refreshRevision} />
         <AdminStorageStatusCard refreshRevision={refreshRevision} />
         <AdminTechnicalDiagnosticsEvidence />

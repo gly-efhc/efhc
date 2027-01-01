@@ -14,6 +14,7 @@ from datetime import UTC, datetime
 from typing import Any, Literal
 
 from app.core.config_core import get_settings
+from app.core.ton_provider_credentials import resolve_ton_provider_key
 from app.crud.admin import admin_vip_nft_crud as crud
 from app.integrations.ton_sdk_transport import open_toncenter_reader
 from app.lib.ton_address import (
@@ -243,7 +244,7 @@ async def verify_nft_delivery_recipient(
     try:
         async with open_toncenter_reader(
             network="mainnet",
-            api_key=settings.TONCENTER_API_KEY,
+            api_key=await resolve_ton_provider_key("toncenter"),
             timeout=8.0,
         ) as reader:
             page = await reader.nft_transfer_actions(tx_hash)

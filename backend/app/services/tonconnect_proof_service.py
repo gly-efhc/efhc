@@ -13,6 +13,7 @@ from urllib.parse import urlsplit
 
 import httpx
 from app.core.config_core import get_settings
+from app.core.ton_provider_credentials import resolve_ton_provider_key
 from app.core.logging_core import get_logger
 from app.core.security_core import _get_secret_key
 from app.core.utils_core import hmac_sha256_hex
@@ -349,9 +350,8 @@ def _candidate_api_bases() -> list[str]:
     return out
 
 
-def _auth_headers() -> dict[str, str]:
-    settings = get_settings()
-    key = str(getattr(settings, "TON_API_KEY", "") or "").strip()
+async def _auth_headers() -> dict[str, str]:
+    key = await resolve_ton_provider_key("tonapi")
     if not key:
         return {}
     return {"Authorization": f"Bearer {key}"}
@@ -433,7 +433,7 @@ async def _tonapi_stateinit_lookup(
         resp = await client.post(
             url,
             json={"state_init": state_init},
-            headers=_auth_headers(),
+            headers=await _auth_headers(),
         )
         resp.raise_for_status()
         data = resp.json()
@@ -453,7 +453,7 @@ async def _toncenter_get_public_key(
         "method": "get_public_key",
         "stack": "[]",
     }
-    headers = _auth_headers()
+    headers = await _auth_headers()
     async with httpx.AsyncClient(timeout=10.0) as client:
         resp = await client.get(url, params=params, headers=headers)
         resp.raise_for_status()
@@ -479,7 +479,7 @@ async def _resolve_public_key(
         )
         resolver = TonApiStateInitResolver(
             base_url=str(settings.TON_API_BASE_URL),
-            api_key=str(settings.TON_API_KEY or ""),
+            api_key=await resolve_ton_provider_key("tonapi"),
             configured_network=str(settings.TON_NETWORK),
         )
         material = await resolver.resolve(
