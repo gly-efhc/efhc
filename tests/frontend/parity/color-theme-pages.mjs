@@ -35,6 +35,9 @@ const layoutSelectors = [
 
 export async function verifyColorThemePages(page, { base, artifacts }) {
   assert.equal(catalog.length, 10, "All ten color themes are required");
+  const tasksSource = readFileSync(new URL("../../../frontend/src/pages/tasks.tsx", import.meta.url), "utf8");
+  assert.match(tasksSource,/disabled=\{!enabled \|\| busyCode === item.code\}/);
+  assert.match(tasksSource,/data-task-loading=\{adTask && busyCode === item.code \? "true" : undefined\}/);
   assert.deepEqual(routes, ["/", "/app", "/panels", "/panels/portfolio", "/exchange", "/tasks", "/referrals", "/referrals/my", "/ranks", "/hub", "/web-profile", "/faq", "/withdraw"], "all OWNER-retained USER routes must be covered");
   const outcomes = [];
   const failures = [];
@@ -75,12 +78,32 @@ export async function verifyColorThemePages(page, { base, artifacts }) {
           historyProbe.setAttribute("aria-hidden", "true");
           historyHost.appendChild(historyProbe);
         }
+        // Style-only ad action probe uses the mounted Tasks host and exact
+        // Button classes; no provider, reward or click is invoked.
+        const taskHost = pageRoute === "/tasks" ? shell.querySelector(".efhc-tasks-shell[data-tg]") : null;
+        const adProbe = taskHost ? document.createElement("article") : null;
+        const adButton = adProbe ? document.createElement("button") : null;
+        if (adProbe && adButton) {
+          adProbe.className = "efhc-task-card is-ad is-ready";
+          adProbe.setAttribute("data-task-card","earning");
+          adProbe.setAttribute("aria-hidden","true");
+          adProbe.style.cssText = "position:absolute;visibility:hidden;pointer-events:none";
+          const row = document.createElement("div");
+          row.className = "efhc-task-card_bottom";
+          row.setAttribute("data-task-action-row","primary");
+          adButton.className = "inline-flex items-center justify-center rounded-2xl px-4 py-2 border text-sm font-semibold disabled:opacity-50 disabled:cursor-not-allowed transition active:scale-[0.99] efhc-btn-primary";
+          adButton.type = "button";
+          adButton.setAttribute("data-task-action","watch-ad");
+          adButton.textContent = "Ad action";
+          row.appendChild(adButton); adProbe.appendChild(row); taskHost.appendChild(adProbe);
+        }
         const expectedRGB = hex => "rgb(" + [1,3,5].map(i => parseInt(hex.slice(i, i + 2),16)).join(", ") + ")";
         // Disable transitions for diagnostic computed-style probes only.
         // Production UI and Theme03 styles are unchanged.
         const motionProbe = document.createElement("style");
         motionProbe.textContent = `
           .efhc-independent-shell.efhc-frontend-shell,
+          .efhc-tasks-shell [data-task-action="watch-ad"],
           .efhc-withdraw-shell [data-withdraw-action="connect-wallet"],
           .efhc-withdraw-shell .efhc-withdraw-history-row,
           .efhc-exchange-shell :is([data-exchange-submit-action="true"],.efhc-exchange-withdraw-button) {
@@ -129,6 +152,32 @@ export async function verifyColorThemePages(page, { base, artifacts }) {
                 const expected=getComputedStyle(reference), actual=getComputedStyle(node);
                 if (actual.borderTopWidth !== "1px" || actual.borderTopColor !== expected.borderTopColor) {
                   throw new Error(label+" has non-theme border in "+entry.id+" "+actual.borderTopColor+" expected "+expected.borderTopColor);
+                }
+              } finally { reference.remove(); }
+            }
+            if (pageRoute === "/tasks") {
+              if (!adProbe || !adButton) throw new Error("Missing actual Tasks shell for ad material probe");
+              const reference = document.createElement("span");
+              reference.style.cssText="position:absolute;visibility:hidden;border:1px solid rgba(var(--efhc-ct-accent-rgb),.24);color:var(--efhc-color-text,#f8fafc)";
+              taskHost.appendChild(reference);
+              try {
+                for (const state of ["ready","loading"]) {
+                  const loading = state === "loading";
+                  adButton.disabled = loading;
+                  adButton.classList.toggle("opacity-50",loading);
+                  adButton.classList.toggle("pointer-events-none",loading);
+                  if (loading) adButton.setAttribute("data-task-loading","true");
+                  else adButton.removeAttribute("data-task-loading");
+                  reference.style.borderColor = "rgba(var(--efhc-ct-accent-rgb),"+(loading?".13":".24")+")";
+                  const actual = getComputedStyle(adButton);
+                  const expected = getComputedStyle(reference);
+                  if (actual.borderTopColor !== expected.borderTopColor || actual.borderTopWidth !== "1px" ||
+                      actual.opacity !== "1" || getComputedStyle(adProbe).opacity !== "1" ||
+                      (loading && actual.color !== expected.color) || adButton.disabled !== loading) {
+                    throw new Error("Ad action "+state+" "+entry.id+" border="+actual.borderTopColor+
+                      " expected="+expected.borderTopColor+" opacity="+actual.opacity+
+                      " parent opacity="+getComputedStyle(adProbe).opacity+" ink="+actual.color);
+                  }
                 }
               } finally { reference.remove(); }
             }
@@ -258,6 +307,7 @@ export async function verifyColorThemePages(page, { base, artifacts }) {
         } finally {
           motionProbe.remove();
           historyProbe?.remove();
+          adProbe?.remove();
           for (const {node,color,legacy} of previous) {
             if (color === null) node.removeAttribute("data-color-theme-id");
             else node.setAttribute("data-color-theme-id", color);

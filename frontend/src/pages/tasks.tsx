@@ -571,6 +571,7 @@ export default function TasksPage(props: { snap: SyncSnapshot | null }) {
                 <Button
                   disabled={!enabled || busyCode === item.code}
                   data-task-preview-ready={previewReady ? "true" : undefined}
+                  data-task-loading={adTask && busyCode === item.code ? "true" : undefined}
                   aria-label={buttonLabel(item)}
                   data-task-action={adTask ? "watch-ad" : item.kind === "join_channel" ? "open-telegram" : "claim-bonus"}
                   onClick={() => void executeTask(item, state)}
