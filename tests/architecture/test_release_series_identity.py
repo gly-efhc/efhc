@@ -69,3 +69,15 @@ def test_legacy_sequential_compatibility_preserved():
     assert not release.is_next_version("175.48", "175.50")
     assert release.is_next_version("1.0.2", "1.0.3")
     assert not release.is_next_version("1.0.2", "1.0.2")
+
+
+def test_signed_series_engine_selection_does_not_change_database_policy():
+    scripts = Path(release.__file__).parent
+    wrapper = (scripts / "sfx_entry.sh").read_text()
+    engine = (scripts / "update.sh").read_text()
+    guard = 'if [[ "$policy" == ADDITIVE_APPROVED_TABLES || "$target_release_id" =~'
+    assert guard in wrapper and guard in engine
+    assert wrapper.index('--previous-package "$active_package"') < wrapper.index(guard)
+    assert wrapper.index(guard) < wrapper.index('verify "$package" "$checksum" --extract "$signed_engine/release"')
+    assert 'if "$candidate_engine"; then' in wrapper  # keep extracted package alive through child exit
+    assert engine.index(guard) < engine.index('if [[ "$policy" == ADDITIVE_APPROVED_TABLES ]]; then\n  additive=true')

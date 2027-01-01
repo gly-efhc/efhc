@@ -69,13 +69,15 @@ snapshot_release
 identity="$(python3 "$script_dir/release_package.py" update "$package" "$checksum" \
   --current "$active" --previous-package "$active_package" --previous-checksum "$active_package.sha256" --extract "$scratch/release")"
 policy="$(python3 "$script_dir/release_package.py" policy "$package" "$checksum")"
-if [[ "$policy" == ADDITIVE_APPROVED_TABLES ]]; then
-  cmp -s -- "$script_dir/update.sh" "$scratch/release/scripts/release/update.sh" ||
-    fail 'Additive engine differs from the verified package.'
-  additive=true
-fi
 target_version="$(tr -d '\r\n' < "$scratch/release/VERSION")"
 target_release_id="$(python3 "$script_dir/release_package.py" identity "$package" "$checksum")"
+if [[ "$policy" == ADDITIVE_APPROVED_TABLES || "$target_release_id" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.0[0-9]{3}$ ]]; then
+  cmp -s -- "$script_dir/update.sh" "$scratch/release/scripts/release/update.sh" ||
+    fail 'Candidate engine differs from the verified package.'
+fi
+if [[ "$policy" == ADDITIVE_APPROVED_TABLES ]]; then
+  additive=true
+fi
 target="$release_home/releases/$target_release_id"
 [[ ! -e "$target" && ! -L "$target" ]] || fail 'Target release directory already exists.'
 phase=PREPARING
