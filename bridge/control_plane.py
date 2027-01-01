@@ -1057,7 +1057,7 @@ def main() -> None:
         handler = PreflightHandler
     elif mode == "release-ads-task-diagnose-readonly":
         import sys
-        from bridge.release_shop_gram_readonly import start
+        from bridge.release_shop_destination_hotfix import start
         start(sys.modules[__name__])
         handler = PreflightHandler
     elif mode == "release-data-audit-readonly":
