@@ -101,7 +101,7 @@ async def _record_submission(
 ) -> tuple[Literal["pending", "terminal"], SubmissionTarget | None]:
     # This guard is distinct from provider/ledger locks. Record the
     # hint even if every provider happens to be busy.
-    params = {"owner": owner, "iid": intent_id}
+    params = {"owner": owner, "iid": str(intent_id)}
     async with db_session() as db:
         guard = await maintenance.try_ton_advisory_lock(
             db, *_intent_guard(owner, intent_id)
@@ -253,7 +253,7 @@ async def check_shop_submission(
                 return "pending"
         async with db_session() as db:
             admitted = await maintenance.admit_shop_submission_check(
-                db, {"owner": owner, "iid": intent_id}
+                db, {"owner": owner, "iid": str(intent_id)}
             )
             attempt_id = admitted.scalar_one_or_none()
             if attempt_id is None:
