@@ -79,6 +79,7 @@ ROUTERS_EXPECTED: tuple[str, ...] = (
     "admin_logs_routes",
     "admin_backup_routes",
     "admin_observability_routes",
+    "admin_ton_credentials_routes",
     "admin_reports_routes",
     "admin_bonus_routes",
     "admin_withdrawals_routes",

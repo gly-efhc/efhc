@@ -11,6 +11,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 from app.core.config_core import get_settings
+from app.core.ton_provider_credentials import resolve_ton_provider_key
 from app.crud import scheduler_maintenance_crud as progress_crud
 from app.crud import vip_registry_crud as crud
 from app.domain.finance.ton_assets import TON_MAINNET
@@ -63,7 +64,7 @@ async def observe_collection(
     # is only invoked with a dedicated scheduler session.
     await db.rollback()
     snapshots, events = await read_collection(
-        api_key=settings.TONCENTER_API_KEY,
+        api_key=await resolve_ton_provider_key("toncenter"),
         start_utime=start,
         end_utime=end,
     )

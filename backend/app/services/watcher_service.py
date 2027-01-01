@@ -44,6 +44,7 @@ from typing import Any, cast
 
 from app.contracts.ton_watcher_contract import IncomingTx, TonAPIEvent
 from app.core.config_core import get_settings
+from app.core.ton_provider_credentials import resolve_ton_provider_key
 from app.core.logging_core import get_logger
 from app.crud import watcher_crud as crud
 from app.deps import d8
@@ -1764,11 +1765,7 @@ async def run_sdk_candidate_pass(
         if provider == "tonapi"
         else open_toncenter_reader
     )
-    api_key = (
-        cfg.TON_API_KEY
-        if provider == "tonapi"
-        else cfg.TONCENTER_API_KEY
-    )
+    api_key = await resolve_ton_provider_key(provider)
     async with db_session() as lock_db:
         try:
             acquired = await maintenance.try_ton_advisory_lock(

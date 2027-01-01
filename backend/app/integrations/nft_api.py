@@ -28,7 +28,6 @@ from __future__ import annotations
 
 import asyncio
 import json
-import os
 import secrets
 from dataclasses import dataclass
 from typing import Any, cast
@@ -39,6 +38,7 @@ except Exception:  # pragma: no cover
     httpx = cast(Any, None)
 
 from app.core.config_core import get_settings
+from app.core.ton_provider_credentials import resolve_ton_provider_key
 from app.core.logging_core import get_logger
 from app.integrations.ton_api_urls import ton_api_v2
 
@@ -52,9 +52,6 @@ settings = get_settings()
 TON_API_URL = ton_api_v2(
     getattr(settings, "TON_API_BASE_URL", "https://tonapi.io")
 )
-TON_API_KEY: str = getattr(
-    settings, "TON_API_KEY", ""
-) or os.environ.get("TON_API_KEY", "")
 
 GETGEMS_API_URL: str = (
     getattr(settings, "GETGEMS_API_URL", "") or "https://api.getgems.io"
@@ -154,11 +151,12 @@ async def _http_get_json(
 # --- TonAPI (primary) ---
 
 
-def _tonapi_headers() -> dict[str, str]:
+async def _tonapi_headers() -> dict[str, str]:
     """HTTP headers для TonAPI."""
     h = {"Accept": "application/json"}
-    if TON_API_KEY:
-        h["Authorization"] = f"Bearer {TON_API_KEY}"
+    key = await resolve_ton_provider_key("tonapi")
+    if key:
+        h["Authorization"] = f"Bearer {key}"
     return h
 
 
@@ -176,11 +174,12 @@ async def _tonapi_list_wallet_nfts(
     """
     path = f"/blockchain/accounts/{wallet}/nfts"
     params = {"limit": int(max(1, min(limit, 1000)))}
+    headers = await _tonapi_headers()
     data = await _with_backoff(
         lambda: _http_get_json(
             TON_API_URL,
             path,
-            headers=_tonapi_headers(),
+            headers=headers,
             params=params,
         )
     )

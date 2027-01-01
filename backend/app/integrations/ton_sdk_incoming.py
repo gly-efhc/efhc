@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import asyncio
+from contextlib import asynccontextmanager
 from typing import cast
 
 from app.contracts.ton_watcher_contract import TonAPIEvent
 from app.core.config_core import get_settings
+from app.core.ton_provider_credentials import resolve_ton_provider_key
 from app.domain.ton_provider_schedule import (
     Provider,
     ProviderPassBudget,
@@ -23,20 +25,21 @@ from app.integrations.ton_sdk_transport import (
 from app.lib.ton_address import canonicalize_ton_address
 
 
-def open_provider_reader(
+@asynccontextmanager
+async def open_provider_reader(
     provider: Provider, *, budget: ProviderPassBudget
 ):
     settings = get_settings()
     network = cast(NetworkName, settings.TON_NETWORK)
-    if provider == "tonapi":
-        return open_tonapi_reader(
-            network=network, api_key=settings.TON_API_KEY, budget=budget
-        )
-    return open_toncenter_reader(
-        network=network,
-        api_key=settings.TONCENTER_API_KEY,
-        budget=budget,
+    key = await resolve_ton_provider_key(provider)
+    opener = (
+        open_tonapi_reader if provider == "tonapi"
+        else open_toncenter_reader
     )
+    async with opener(
+        network=network, api_key=key, budget=budget
+    ) as reader:
+        yield reader
 
 
 def configured_jetton_masters() -> dict[str, str]:

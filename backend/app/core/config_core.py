@@ -787,6 +787,7 @@ class Settings(BaseSettings):
     )
     TON_API_KEY: str = Field(
         default="",
+        repr=False,
         description="TonAPI key",
     )
     TONCENTER_API_KEY: str = Field(
@@ -795,6 +796,10 @@ class Settings(BaseSettings):
         description=(
             'Independent TON Center credential; never reuse TonAPI key'
         ),
+    )
+    TON_PROVIDER_SECRETS_ENCRYPTION_KEY: str = Field(
+        default="", repr=False,
+        description="Independent ENV Fernet master for TON credentials",
     )
     TON_MAIN_WALLET: str = Field(
         default="",

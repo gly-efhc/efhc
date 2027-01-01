@@ -6,6 +6,7 @@ import hashlib
 from typing import Annotated
 
 from app.core.config_core import get_settings
+from app.core.ton_provider_credentials import resolve_ton_provider_key
 from app.core.database_core import get_session_factory
 from app.identity.auth_errors import (
     AuthChallengeRateLimited,
@@ -110,14 +111,14 @@ def get_ton_auth_session_service() -> TonAuthSessionService:
     return TonAuthSessionService(get_session_factory())
 
 
-def get_ton_proof_verification_service() -> TonProofVerificationService:
+async def get_ton_proof_verification_service() -> TonProofVerificationService:
     """Создать verifier с authoritative TonAPI resolver."""
 
     settings = get_settings()
     challenge_service = AuthChallengeService(get_session_factory())
     key_resolver = TonApiStateInitResolver(
         base_url=str(settings.TON_API_BASE_URL),
-        api_key=str(settings.TON_API_KEY),
+        api_key=await resolve_ton_provider_key("tonapi"),
         configured_network=str(settings.TON_NETWORK),
     )
     return TonProofVerificationService(

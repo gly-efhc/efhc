@@ -22,6 +22,7 @@ from datetime import datetime, timedelta
 from typing import Any, cast
 
 from app.core.config_core import get_settings
+from app.core.ton_provider_credentials import resolve_ton_provider_key
 from app.core.database_core import get_session_factory
 from app.core.logging_core import get_logger
 from app.core.sql_aliases_core import canon_admin_table, canon_schema
@@ -55,7 +56,6 @@ SCHEMA_ADMIN: str = (
 )
 
 TON_API_BASE: str = ton_api_v2(S.TON_API_BASE_URL)
-TON_API_KEY: str = str(getattr(S, "TON_API_KEY", "") or "")
 
 TON_NFT_COLLECTION: str = EFHC_VIP_NFT_COLLECTION_ADDRESS
 TON_ADMIN_NFT_IDS: tuple[str, ...] = tuple(
@@ -727,11 +727,8 @@ async def _read_ton_assets_payload(
     *,
     fresh: bool = False,
 ) -> dict[str, Any]:
-    headers = (
-        {"Authorization": f"Bearer {TON_API_KEY}"}
-        if TON_API_KEY
-        else {}
-    )
+    key = await resolve_ton_provider_key("tonapi")
+    headers = {"Authorization": f"Bearer {key}"} if key else {}
     if fresh:
         headers["Cache-Control"] = "no-cache"
     url = f"{TON_API_BASE.rstrip('/')}/accounts/{address}/nfts"

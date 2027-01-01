@@ -91,6 +91,20 @@ _tg_id_var = contextvars.ContextVar(
     "tg_id",
     default=None,
 )  # global_id (строкой, чтобы не типизировать в логах)
+# Task-local keys loaded from encrypted runtime storage; never persisted.
+_runtime_secrets: contextvars.ContextVar[tuple[str, ...]] = (
+    contextvars.ContextVar("runtime_secrets", default=())
+)
+
+
+def remember_runtime_secret(value: str) -> None:
+    if value:
+        current = tuple(
+            item for item in _runtime_secrets.get() if item != value
+        )
+        _runtime_secrets.set((*current[-7:], value))
+
+
 _route_var: contextvars.ContextVar[str | None] = contextvars.ContextVar(
     "route_template", default=None,
 )
@@ -220,6 +234,7 @@ class RedactingFilter(logging.Filter):
         "SCHED_CRON_SECRET",
         "TON_API_KEY",
         "TONCENTER_API_KEY",
+        "TON_PROVIDER_SECRETS_ENCRYPTION_KEY",
         "TON_CENTER_API_KEY",
         "TONAPI_KEY",
         "ADMAVEN_API_KEY",
@@ -293,7 +308,7 @@ class RedactingFilter(logging.Filter):
             pattern=self._secret_assignment_re,
             mask=self.MASK,
         )
-        for secret in self._secrets:
+        for secret in (*self._secrets, *_runtime_secrets.get()):
             if secret and secret in redacted:
                 redacted = redacted.replace(secret, self.MASK)
         return redacted
