@@ -52,3 +52,19 @@ test("OWNER replaced the duplicate verdict with real installed version, retainin
   assert.match(page,/Проверить снова/);
   assert.match(page,/<AdminSchedulerReport/);
 });
+
+
+test("OWNER scheduler history uses the in-app period selector and static themed frame",()=>{
+  const ui=read("components/admin/AdminSchedulerReport.tsx");
+  const css=read("styles/admin-primitives.css");
+  assert.doesNotMatch(ui,/<select\b/);
+  assert.match(ui,/<AdminThemedSelect className="efhc-admin-scheduler-period" aria-label="Период журнала планировщика"/);
+  assert.match(ui,/disabled=\{historyLoading\}/);
+  assert.match(ui,/if\(choice\) onHistory\(choice.hours\)/);
+  const frame=css.split('[data-admin-scheduler-report="true"] .efhc-admin-scheduler-period {')[1]?.split("}")[0];
+  assert.ok(frame);
+  assert.match(frame,/block-size:var\(--efhc-admin-ui-action-height,40px\)/);
+  assert.match(frame,/border:1px solid var\(--efhc-admin-canon-border\)!important/);
+  assert.match(frame,/border-radius:var\(--efhc-admin-ui-control-radius,12px\)!important/);
+  assert.match(frame,/outline:none!important; transform:none!important; opacity:1!important/);
+});

@@ -761,3 +761,13 @@ html[data-admin-active-color-theme-id] body > .efhc-modal-overlay[data-modal-sur
   outline:none!important;
   box-shadow:none!important;
 }
+
+/* Scheduler history period: preserve the static Admin control frame in all states. */
+html[data-admin-active-color-theme-id] [data-admin-scheduler-report="true"] .efhc-admin-scheduler-period {
+  inline-size:100%; block-size:var(--efhc-admin-ui-action-height,40px); padding:0 .75rem;
+  border:1px solid var(--efhc-admin-canon-border)!important;
+  border-radius:var(--efhc-admin-ui-control-radius,12px)!important;
+  box-shadow:none!important; outline:none!important; transform:none!important; opacity:1!important;
+}
+html[data-admin-active-color-theme-id] [data-admin-scheduler-report="true"] .efhc-admin-scheduler-period:disabled :is(.efhc-admin-themed-select-label,.efhc-admin-themed-select-chevron) {opacity:.55;}
+html[data-admin-active-color-theme-id] [data-admin-scheduler-report="true"] .efhc-admin-scheduler-period:focus-visible .efhc-admin-themed-select-label {text-decoration:underline;}

@@ -1,5 +1,6 @@
 import React from "react";
 import { AdminSectionCard } from "./AdminSectionCard";
+import { AdminThemedSelect } from "./AdminThemedSelect";
 import { TelegramStatusBadge } from "../ui/telegram/TelegramStatusBadge";
 
 export type SchedulerJob = { name: string; status: string; error_code?: string | null };
@@ -158,14 +159,14 @@ export function AdminSchedulerReport({background,network,historyHours,onHistory,
       <details className="rounded-xl border border-[color:var(--tg-hint)]/20 p-3">
         <summary className="cursor-pointer">История запусков и ошибок</summary>
         <div className="mt-3 grid gap-2">
-          <select className="w-full rounded-xl border bg-transparent p-2" aria-label="Период журнала планировщика" value={historyHours ?? ""}
+          <AdminThemedSelect className="efhc-admin-scheduler-period" aria-label="Период журнала планировщика" value={historyHours ?? ""}
             disabled={historyLoading} onChange={event=>{
               const choice=SCHEDULER_PERIODS.find(item=>String(item.hours)===event.target.value);
               if(choice) onHistory(choice.hours);
             }}>
             <option value="" disabled>Выбрать период</option>
             {SCHEDULER_PERIODS.map(item=><option key={item.hours} value={item.hours}>{item.label}</option>)}
-          </select>
+          </AdminThemedSelect>
           {historyLoading?<small role="status">Загрузка…</small>:null}
           {historyError?<p role="alert" data-admin-feedback="error">{historyError}</p>:null}
           {h && h.hours===historyHours ? <>
