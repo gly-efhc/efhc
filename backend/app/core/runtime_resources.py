@@ -52,11 +52,11 @@ def _usage(root: Path) -> int:
 
 
 def _scope() -> Path:
-    # Linux cgroup v2 self-relative scope. Resolve only inside sysfs.
+    # Linux unified cgroup self-relative scope. Resolve only inside sysfs.
     lines = _read(Path("/proc/self/cgroup")).splitlines()
     items = [row[3:] for row in lines if row.startswith("0::")]
     if len(items) != 1 or not items[0].startswith("/"):
-        raise ValueError("cgroup v2 required")
+        raise ValueError("Unified cgroup hierarchy required")
     relative = items[0].lstrip("/")
     candidate = (_ROOT / relative).resolve(strict=True)
     if not candidate.is_relative_to(_ROOT):
