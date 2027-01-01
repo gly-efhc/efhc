@@ -2,8 +2,71 @@ from __future__ import annotations
 
 from typing import Any
 
+from app.domain.finance.shop_payment_window import (
+    CONFIRMATION_INTERVAL_SQL,
+    PAYMENT_SECONDS,
+)
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
+
+# Narrow historical cutoff recovery only. This predicate selects
+# previously verified atomic Inbox rows for the existing Watcher retry;
+# it grants no settlement permission. The canonical 10-day and
+# exact time/owner/amount/claim checks still run before any mutation.
+_CLOCK_ONLY_SHOP_TAIL = f"""
+    CASE WHEN i.status = 'pending_manual'
+        AND i.last_error IN (
+            'SHOP_CONFIRMATION_WINDOW_EXPIRED', 'INTENT_NOT_PENDING'
+        )
+    THEN COALESCE(
+        i.meta->>'transport_version' = '2'
+        AND i.trusted_operation_at > NOW() - INTERVAL '864000 seconds'
+        AND i.created_at > NOW() - INTERVAL '864000 seconds'
+        AND i.created_at <= NOW()
+        AND i.trusted_operation_at <= i.created_at
+        AND NOT EXISTS (
+            SELECT 1 FROM efhc_core.tx_hash_locks h
+             WHERE h.tx_hash = i.tx_hash
+        )
+        AND EXISTS (
+            SELECT 1
+              FROM efhc_core.payment_intents p
+              JOIN efhc_core.shop_orders o
+                ON o.global_id = p.global_id
+               AND o.idempotency_key = p.idempotency_key
+               AND o.extra->>'intent_id' = CAST(p.id AS text)
+               AND o.memo = p.payload
+             WHERE p.purpose = 'shop_external'
+               AND p.external_tx_hash IS NULL
+               AND o.status = 'PENDING'
+               AND o.tx_hash IS NULL AND o.paid_at IS NULL
+               AND o.extra->>'intent_payload' = p.payload
+               AND (
+                   i.resolved_global_id IS NULL
+                   OR i.resolved_global_id = p.global_id
+               )
+               AND p.created_at + {CONFIRMATION_INTERVAL_SQL} <= NOW()
+               AND (
+                   (p.status = 'PENDING' AND i.last_error =
+                       'SHOP_CONFIRMATION_WINDOW_EXPIRED')
+                   OR (p.status = 'EXPIRED' AND p.updated_at >=
+                       p.created_at + {CONFIRMATION_INTERVAL_SQL})
+               )
+               AND i.memo IN (
+                   p.payload,
+                   'JETTON_TRANSFER|FORWARD_PAYLOAD=' || p.payload,
+                   'JETTON_TRANSFER_NOTIFICATION|FORWARD_PAYLOAD='
+                       || p.payload
+               )
+               AND i.trusted_operation_at >=
+                   date_trunc('second', p.created_at)
+               AND i.trusted_operation_at < p.expires_at
+               AND i.trusted_operation_at < p.created_at +
+                   INTERVAL '{PAYMENT_SECONDS} seconds'
+        ),
+        FALSE
+    ) ELSE FALSE END
+"""
 
 
 async def read_inbox_retry_count(
@@ -114,8 +177,9 @@ async def read_ton_final_status(
 ):
     return await db.execute(
         text(
-            "SELECT status FROM efhc_core.ton_inbox_logs "
-            "WHERE tx_hash = :h LIMIT 1"
+            "SELECT status FROM efhc_core.ton_inbox_logs i "
+            f"WHERE tx_hash = :h AND NOT ({_CLOCK_ONLY_SHOP_TAIL}) "
+            "LIMIT 1"
         ),
         params,
     )
@@ -269,16 +333,19 @@ async def read_retry_candidates(
     db: AsyncSession, params: dict[str, Any]
 ):
     return await db.execute(
-        text(
-            '\n            SELECT tx_hash, from_address, to_address, '
-            'amount, memo,\n                   EXTRACT(EPOCH FROM '
-            'trusted_operation_at)::bigint AS utime,\n                 '
-            '  meta\n              FROM efhc_core.ton_inbox_logs\n     '
-            '        WHERE status NOT IN (:s1, :s2, :s3, :s4, :s5)\n   '
-            '            AND (next_retry_at IS NULL OR next_retry_at '
-            '<= NOW())\n             ORDER BY COALESCE(updated_at, '
-            'created_at) ASC\n             LIMIT :lim\n        '
-        ),
+        text(f"""
+            SELECT tx_hash, from_address, to_address, amount, memo,
+                   EXTRACT(EPOCH FROM trusted_operation_at)::bigint
+                       AS utime, meta
+              FROM efhc_core.ton_inbox_logs i
+             WHERE (
+                 status NOT IN (:s1, :s2, :s3, :s4, :s5)
+                 OR ({_CLOCK_ONLY_SHOP_TAIL})
+             )
+               AND (next_retry_at IS NULL OR next_retry_at <= NOW())
+             ORDER BY COALESCE(updated_at, created_at) ASC
+             LIMIT :lim
+        """),
         params,
     )
 

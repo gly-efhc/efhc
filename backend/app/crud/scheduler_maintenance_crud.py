@@ -312,3 +312,73 @@ async def insert_ton_candidate_diagnostic(
         ),
         params,
     )
+
+async def mark_shop_submission(
+    db: AsyncSession, params: dict[str, Any]
+):
+    """A durable wallet-submission hint, not chain proof."""
+    return await db.execute(
+        text(
+            """
+            INSERT INTO efhc_core.scheduler_task_log
+               (global_id, task_name, status, payload)
+            SELECT :owner, 'shop_payment_submitted', 'submitted',
+                   json_build_object('intent_id',
+                                     CAST(:iid AS text))
+             WHERE NOT EXISTS (
+                SELECT 1 FROM efhc_core.scheduler_task_log
+                 WHERE global_id = :owner
+                   AND task_name = 'shop_payment_submitted'
+                   AND payload->>'intent_id' = CAST(:iid AS text)
+             )
+            """
+        ),
+        params,
+    )
+
+
+async def admit_shop_submission_check(
+    db: AsyncSession, params: dict[str, Any]
+):
+    """Under the existing provider guard: hard per-intent quota."""
+    return await db.execute(
+        text(
+            """
+            INSERT INTO efhc_core.scheduler_task_log
+                (global_id, task_name, status, payload, executed_at)
+            SELECT :owner, 'shop_payment_check', 'running',
+                   json_build_object('intent_id',
+                                     CAST(:iid AS text)), NOW()
+              FROM (
+                 SELECT COUNT(*) AS attempts,
+                        MAX(created_at) AS recent
+                   FROM efhc_core.scheduler_task_log
+                  WHERE global_id = :owner
+                    AND task_name = 'shop_payment_check'
+                    AND payload->>'intent_id' = CAST(:iid AS text)
+              ) prior
+             WHERE attempts < 4
+               AND (recent IS NULL OR
+                    recent <= NOW() - INTERVAL '5 seconds')
+             RETURNING id
+            """
+        ),
+        params,
+    )
+
+
+async def finish_shop_submission_check(
+    db: AsyncSession, params: dict[str, Any]
+):
+    return await db.execute(
+        text(
+            """
+            UPDATE efhc_core.scheduler_task_log
+               SET status = :status, error_text = :error_text,
+                   updated_at = NOW(),
+                   duration_sec = :duration
+             WHERE id = :id AND task_name = 'shop_payment_check'
+            """
+        ),
+        params,
+    )

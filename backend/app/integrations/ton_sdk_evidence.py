@@ -139,6 +139,8 @@ class NativeObservation:
     atomic: int
     utime: int
     lt: int
+    initial_credit: bool = False
+    initial_credit_memo: str | None = None
 
 
 def nondeposit_external_command(
@@ -282,6 +284,89 @@ def external_command_outgoing_evidence(
     return tuple(verified[k] for k in sorted(verified))
 
 
+def _initial_native_credit(
+    provider: Literal["tonapi", "toncenter"],
+    row: dict[str, Any],
+    message: dict[str, Any],
+) -> bool:
+    """Narrow first funding exception for a nonexist -> uninit account.
+
+    Only explicit non-bounceable, full-value, zero-fee credit without
+    compute or outgoing messages qualifies. History, trace and finality
+    must still be independently verified.
+    """
+    if (
+        row.get("orig_status") != "nonexist"
+        or row.get("end_status") != "uninit"
+        or row.get("out_msgs") != []
+        or message.get("bounce") is not False
+        or message.get("bounced") is not False
+        or unsigned_int(row.get("total_fees")) != 0
+        or _opcode(provider, message) != 0
+        or not decoded_native_memo(provider, message)
+    ):
+        return False
+    if provider == "tonapi":
+        if (
+            row.get("success") is not True
+            or row.get("aborted") is not True
+            or row.get("destroyed") is not False
+            or row.get("emulated", False) is not False
+            or message.get("msg_type") != "int_msg"
+            or any(
+                row.get(key) is not None
+                for key in (
+                    "storage_phase", "action_phase", "bounce_phase"
+                )
+            )
+        ):
+            return False
+        credit = row.get("credit_phase")
+        compute = row.get("compute_phase")
+        if (
+            not isinstance(credit, dict)
+            or unsigned_int(credit.get("fees_collected")) != 0
+            or not isinstance(compute, dict)
+            or compute.get("skipped") is not True
+            or compute.get("skip_reason") != "cskip_no_state"
+        ):
+            return False
+    else:
+        desc = row.get("description")
+        if (
+            not isinstance(desc, dict)
+            or desc.get("aborted") is not True
+            or desc.get("destroyed") is not False
+            or row.get("emulated") is not False
+            or message.get("msg_type") not in (None, "int_msg")
+            or any(
+                desc.get(key) is not None
+                for key in ("action", "action_ph", "bounce", "bounce_ph")
+            )
+        ):
+            return False
+        credit = desc.get("credit_ph")
+        compute = desc.get("compute_ph")
+        storage = desc.get("storage_ph")
+        if (
+            not isinstance(credit, dict)
+            or unsigned_int(credit.get("fees_collected", 0)) != 0
+            or unsigned_int(credit.get("due_fees_collected", 0)) != 0
+            or not isinstance(compute, dict)
+            or compute.get("skipped") is not True
+            or compute.get("reason") != "no_state"
+            or not isinstance(storage, dict)
+            or unsigned_int(storage.get("storage_fees_collected")) != 0
+            or storage.get("status_change") != "unchanged"
+        ):
+            return False
+    amount = unsigned_int(message.get("value"))
+    return (
+        0 < amount < 2**120
+        and unsigned_int(credit.get("credit")) == amount
+    )
+
+
 def native_observation(
     provider: Literal["tonapi", "toncenter"],
     row: dict[str, Any],
@@ -297,10 +382,15 @@ def native_observation(
     message = row.get("in_msg")
     if not isinstance(message, dict):
         raise ValueError("missing inbound message")
+    initial_credit = False
     if provider == "tonapi":
+        if row.get("aborted") is True:
+            initial_credit = _initial_native_credit(
+                provider, row, message
+            )
         if (
             row.get("success") is not True
-            or row.get("aborted") is not False
+            or (row.get("aborted") is not False and not initial_credit)
             or message.get("msg_type") != "int_msg"
         ):
             raise ValueError("unqualified TonAPI transaction")
@@ -308,8 +398,18 @@ def native_observation(
     elif provider == "toncenter":
         description = row.get("description")
         if (
+            isinstance(description, dict)
+            and description.get("aborted") is True
+        ):
+            initial_credit = _initial_native_credit(
+                provider, row, message
+            )
+        if (
             not isinstance(description, dict)
-            or description.get("aborted") is not False
+            or (
+                description.get("aborted") is not False
+                and not initial_credit
+            )
             or row.get("emulated") is True
         ):
             raise ValueError("unqualified TON Center transaction")
@@ -344,6 +444,12 @@ def native_observation(
         atomic=amount,
         utime=timestamp,
         lt=lt,
+        initial_credit=initial_credit,
+        initial_credit_memo=(
+            decoded_native_memo(provider, message)
+            if initial_credit
+            else None
+        ),
     )
 
 
@@ -362,6 +468,8 @@ def same_native_observation(
         left.atomic,
         left.utime,
         left.lt,
+        left.initial_credit,
+        left.initial_credit_memo,
     ) == (
         right.hash_binary,
         right.message_hash,
@@ -370,6 +478,8 @@ def same_native_observation(
         right.atomic,
         right.utime,
         right.lt,
+        right.initial_credit,
+        right.initial_credit_memo,
     )
 
 
@@ -400,6 +510,8 @@ def native_trace_evidence(
         trace.atomic,
         trace.utime,
         trace.lt,
+        trace.initial_credit,
+        trace.initial_credit_memo,
     ) != (
         history.provider,
         history.hash_binary,
@@ -409,6 +521,8 @@ def native_trace_evidence(
         history.atomic,
         history.utime,
         history.lt,
+        history.initial_credit,
+        history.initial_credit_memo,
     ):
         raise ValueError("native history/trace evidence conflict")
     message = tx["in_msg"]

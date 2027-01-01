@@ -88,6 +88,7 @@ async def read_pending_shop_order(
                     "       o.type AS order_type,",
                     "       o.quantity_efhc AS quantity_efhc,",
                     "       o.idempotency_key AS idempotency_key,",
+                    "       o.tx_hash, o.paid_at,",
                     "       o.extra AS extra_json",
                     "  FROM efhc_core.shop_orders o",
                     " WHERE o.global_id = :global_id",
@@ -142,6 +143,7 @@ async def mark_shop_order_paid(
             "updated_at = NOW() "
             "WHERE id = :oid "
             "AND status = 'PENDING' "
+            "AND tx_hash IS NULL AND paid_at IS NULL "
             "RETURNING type AS order_type, "
             "status AS order_status, "
             "quantity_efhc AS quantity_efhc"
