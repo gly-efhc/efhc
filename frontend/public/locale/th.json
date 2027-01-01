@@ -533,7 +533,6 @@
   "referrals.inactive": "สถานะไม่ใช้งาน",
   "referrals.inactive_page": "ผู้ใช้ที่ได้รับการแนะนำ (ไม่ใช้งาน)",
   "referrals.inactive_page_hint": "ผู้ใช้ที่ได้รับการแนะนำลงทะเบียนแล้ว แต่ยังไม่เปลี่ยนเป็นสถานะใช้งาน",
-  "referrals.invite_user_detail": "ใช้ลิงก์ส่วนตัว ระบบจะเชื่อมโยงกับผู้แนะนำเฉพาะเมื่อลงทะเบียนครั้งแรกเท่านั้น",
   "referrals.invite_user_title": "เชิญผู้ใช้",
   "referrals.level_title": "ระดับการแนะนำผู้ใช้",
   "referrals.link_copied": "คัดลอกลิงก์แล้ว",
