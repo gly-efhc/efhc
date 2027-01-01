@@ -667,7 +667,7 @@ function AppInner(props: {
     const visualRoutes = new Set([
       "/admin", "/admin/ads", "/admin/api-workbench", "/admin/bonuses", "/admin/bank",
       "/admin/diagnostics", "/admin/efhc-deposits", "/admin/emergency", "/admin/hub",
-      "/admin/logs", "/admin/panels", "/admin/referrals",
+      "/admin/logs", "/admin/panels", "/admin/panels-referrals", "/admin/referrals",
       "/admin/reports", "/admin/shop",
       "/admin/system", "/admin/tasks", "/admin/users",
       "/admin/vip-nft", "/admin/user-history", "/admin/withdrawals",
@@ -700,7 +700,7 @@ function AppInner(props: {
       "/admin", "/admin/ads", "/admin/api-workbench", "/admin/bonuses",
       "/admin/bank", "/admin/diagnostics", "/admin/efhc-deposits",
       "/admin/emergency", "/admin/hub", "/admin/logs", "/admin/panels",
-      "/admin/referrals", "/admin/reports",
+      "/admin/panels-referrals", "/admin/referrals", "/admin/reports",
       "/admin/shop", "/admin/system", "/admin/tasks", "/admin/users",
       "/admin/vip-nft", "/admin/user-history", "/admin/withdrawals",
     ].includes(router.pathname)

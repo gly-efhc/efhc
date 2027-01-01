@@ -29,6 +29,9 @@ const ADMIN_PROOF_COMPONENTS: Record<string, AdminPageComponent> = {
   "/admin/panels": proofPage(
     () => import("../pages/admin/panels"),
   ),
+  "/admin/panels-referrals": proofPage(
+    () => import("../pages/admin/panels-referrals"),
+  ),
   "/admin/referrals": proofPage(
     () => import("../pages/admin/referrals"),
   ),

@@ -2,12 +2,14 @@
   "pages": [
     "/admin/ads",
     "/admin/bank",
+    "/admin/backup",
     "/admin/bonuses",
     "/admin/economy",
     "/admin/efhc-deposits",
     "/admin/hub",
     "/admin",
     "/admin/panels",
+    "/admin/panels-referrals",
     "/admin/referrals",
     "/admin/reports",
     "/admin/shop",
@@ -72,6 +74,21 @@
     ],
     "/admin/ads/revenue-optimizer/apply": [
       "POST"
+    ],
+    "/admin/backups": [
+      "GET"
+    ],
+    "/admin/backups/download-ticket": [
+      "POST"
+    ],
+    "/admin/backups/export-download": [
+      "GET"
+    ],
+    "/admin/backups/jobs": [
+      "POST"
+    ],
+    "/admin/backups/jobs/{job_id}": [
+      "GET"
     ],
     "/admin/bank/balance": [
       "GET"
@@ -496,6 +513,9 @@
     "/shopfront/create-intent": [
       "POST"
     ],
+    "/shopfront/intent-abort": [
+      "POST"
+    ],
     "/shopfront/intent-status": [
       "GET"
     ],
@@ -509,6 +529,12 @@
       "POST"
     ],
     "/shopfront/session/exchange": [
+      "POST"
+    ],
+    "/shopfront/wallet-bind": [
+      "POST"
+    ],
+    "/shopfront/wallet-proof": [
       "POST"
     ],
     "/skins/activate/{skin_id}": [
@@ -602,15 +628,6 @@
       "GET"
     ],
     "/withdraw/{request_id}/cancel": [
-      "POST"
-    ],
-    "/shopfront/intent-abort": [
-      "POST"
-    ],
-    "/shopfront/wallet-proof": [
-      "POST"
-    ],
-    "/shopfront/wallet-bind": [
       "POST"
     ]
   },

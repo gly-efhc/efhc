@@ -23,6 +23,11 @@ if [[ -f "$state" ]]; then
     *) fail 'A previous update needs operator recovery before another attempt.' ;;
   esac
 fi
+# A prior verified generation is required even for direct engine invocation.
+root="$active"
+cd -- "$root"
+release_config "$active_identity"
+require_verified_backup
 scratch="$(mktemp -d "$release_home/.update.XXXXXXXX")"
 phase=PREPARING
 writers_stopped=false

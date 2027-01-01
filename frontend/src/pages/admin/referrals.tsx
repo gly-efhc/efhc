@@ -119,7 +119,7 @@ export default function AdminReferralsPage() {
       title={t("admin.referrals")}
       onRefresh={() => { if (searchedId) return search(String(searchedId)); }} refreshBusy={loading || !searchedId}
       compactNavigation
-      backHref="/admin"
+      backHref="/admin/panels-referrals"
     >
       <div className="space-y-4" data-admin-referrals-surface="global-id-stats-export">
         <AdminSectionCard title="Статистика по Global ID">

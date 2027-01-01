@@ -18,7 +18,7 @@ command -v systemctl >/dev/null || fail 'The server must use systemd.'
 prepare_release_home
 
 if [[ $# -eq 1 ]]; then
-  for pending in current shared/release.env shared/compose-project update.state; do
+  for pending in current shared/release.env shared/compose-project shared/initial-import.json update.state; do
     [[ ! -e "$release_home/$pending" && ! -L "$release_home/$pending" ]] ||
       fail 'Existing installation requires operator recovery, not first-install preparation.'
   done
@@ -95,3 +95,4 @@ if [[ $# -eq 1 && ! -e "$key" ]]; then
   printf '[EFHC] Backup key created in the protected release home. Store a separate owner copy.\n'
 fi
 printf '[EFHC] Ubuntu and Docker prerequisites verified.\n'
+

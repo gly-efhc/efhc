@@ -10,6 +10,8 @@ on:
       - scripts/release/**
       - backend/migrations/**
       - backend/app/release/**
+      - tests/architecture/test_database_import_bundle.py
+      - tests/architecture/test_initial_setup_portal.py
       - backend/app/crud/identity_registration_crud.py
       - backend/app/services/scheduler_service.py
       - backend/app/crud/temporal_energy_projection.py
@@ -49,7 +51,7 @@ jobs:
           if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
             while IFS= read -r path; do
               case "$path" in
-                scripts/release/systemd/*|scripts/release/install_backup_timer.sh|scripts/release/restore_drill.sh|scripts/release/compose.restore-drill.yml)
+                scripts/release/systemd/*|scripts/release/install_backup_timer.sh|scripts/release/restore_drill.sh|scripts/release/compose.restore-drill.yml|scripts/release/database_import_bundle.py|scripts/release/database_import_stage.sh|scripts/release/database_import_fixture.sh|tests/architecture/test_database_import_bundle.py|tests/architecture/test_initial_setup_portal.py)
                   drill=true ;;
                 scripts/release/install_server.sh|scripts/release/change_domain.sh|scripts/release/domain_config.py|scripts/release/set_telegram_webhook.sh|scripts/release/telegram_webhook.py|.env.example)
                   hosting=true ;;
@@ -389,6 +391,7 @@ jobs:
           PY
           docker compose --env-file "$COMPOSE_ENV_FILE" ps -q backend | xargs docker inspect --format '{{json .Mounts}}' | python3 -c 'import json,sys; rows=json.load(sys.stdin); assert len(rows)==1 and rows[0]["Destination"]=="/run/efhc-storage" and rows[0]["RW"] is False'
           echo "PORTABLE_STORAGE_METRIC_PASS isolated=true no_db_mount=true readonly=true"
+          sudo python3 -B scripts/release/backup_broker_socket_fixture.py "$COMPOSE_PROJECT_NAME" "$(docker compose --env-file "$COMPOSE_ENV_FILE" ps --quiet backend)"
           scripts/release/sfx_entry.sh "$FIRST_PACKAGE" "$FIRST_PACKAGE.sha256" --apply | grep -F IDEMPOTENT_NOOP
           scripts/release/sfx_entry.sh "$NEXT_PACKAGE" "$NEXT_PACKAGE.sha256" --check | grep -F COMPATIBLE
           test ! -e "$EFHC_RELEASE_HOME/update.state"
@@ -396,6 +399,22 @@ jobs:
           docker compose --env-file "$COMPOSE_ENV_FILE" exec -T db \
             psql -U efhc_local_smoke -d efhc_local_smoke -v ON_ERROR_STOP=1 \
             -c "INSERT INTO efhc_core.app_settings (key, value) VALUES ('release_smoke_fixture', 'retained')"
+          # A normal update must be blocked until an existing full archive
+          # really verifies; an apparently well-formed checksum is insufficient.
+          if scripts/release/sfx_entry.sh "$NEXT_PACKAGE" "$NEXT_PACKAGE.sha256" --apply > "$RUNNER_TEMP/backup-gate-result" 2>&1; then exit 1; fi
+          grep -F BACKUP_REQUIRED "$RUNNER_TEMP/backup-gate-result"
+          test ! -e "$EFHC_RELEASE_HOME/update.state"
+          if scripts/release/update.sh --commit "$NEXT_PACKAGE" "$NEXT_PACKAGE.sha256" > "$RUNNER_TEMP/backup-gate-result" 2>&1; then exit 1; fi
+          grep -F BACKUP_REQUIRED "$RUNNER_TEMP/backup-gate-result"
+          test ! -e "$EFHC_RELEASE_HOME/update.state"
+          corrupt=efhc-recovery-20000101T000000Z-gatefixture.tar.gz.enc
+          (cd "$EFHC_RELEASE_HOME/backups"; umask 077; printf 'not encrypted' > "$corrupt"; sha256sum "$corrupt" > "$corrupt.sha256")
+          if scripts/release/sfx_entry.sh "$NEXT_PACKAGE" "$NEXT_PACKAGE.sha256" --apply > "$RUNNER_TEMP/backup-gate-result" 2>&1; then exit 1; fi
+          grep -F BACKUP_REQUIRED "$RUNNER_TEMP/backup-gate-result"
+          test ! -e "$EFHC_RELEASE_HOME/update.state"
+          rm -- "$EFHC_RELEASE_HOME/backups/$corrupt" "$EFHC_RELEASE_HOME/backups/$corrupt.sha256"
+          "$EFHC_RELEASE_HOME/current/scripts/release/backup_postgres.sh"
+          echo "PORTABLE_PRIOR_BACKUP_GATE_PASS missing=true corrupt=true direct=true"
           if scripts/release/update.sh --commit "$FIRST_PACKAGE" "$FIRST_PACKAGE.sha256"; then
             exit 1
           fi
@@ -489,6 +508,13 @@ jobs:
           fi
           cat "$RUNNER_TEMP/valid-drill.sha256" > "$checksum"
           test -z "$(docker volume ls -q --filter name=efhc-restore-drill-)"
+
+      - name: Verify DB-only import with a fresh disposable PostgreSQL volume
+        if: steps.scope.outputs.drill == 'true'
+        run: |
+          python3 -m unittest discover -s tests/architecture -p 'test_database_import_bundle.py'
+          python3 -m unittest discover -s tests/architecture -p 'test_initial_setup_portal.py'
+          bash scripts/release/database_import_fixture.sh
 
       - name: Verify Ubuntu host preparation
         if: steps.scope.outputs.hosting == 'true'
@@ -614,7 +640,7 @@ jobs:
         if: failure()
         run: |
           if test -f "$COMPOSE_ENV_FILE"; then
-            for project in efhc-portable-fixture efhc-portable-recovery efhc-portable-backup-drill efhc-portable-domain; do
+            for project in efhc-portable-fixture efhc-portable-recovery efhc-portable-backup-drill efhc-portable-domain efhc-portable-import-target; do
               docker compose --project-name "$project" --env-file "$COMPOSE_ENV_FILE" \
                 logs --tail 60 migrate backend scheduler frontend proxy
             done
@@ -624,7 +650,7 @@ jobs:
         if: always()
         run: |
           if test -f "$COMPOSE_ENV_FILE"; then
-            for project in efhc-portable-fixture efhc-portable-recovery efhc-portable-backup-drill efhc-portable-domain; do
+            for project in efhc-portable-fixture efhc-portable-recovery efhc-portable-backup-drill efhc-portable-domain efhc-portable-import-target; do
               docker compose --project-name "$project" --env-file "$COMPOSE_ENV_FILE" down --volumes
             done
             rm -f "$COMPOSE_ENV_FILE" "$EFHC_BACKUP_KEY_FILE"
