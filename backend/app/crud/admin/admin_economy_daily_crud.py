@@ -1,14 +1,11 @@
 """Daily economy storage; only the aggregate table may be mutated."""
 from __future__ import annotations
 
-from datetime import date, datetime, timedelta
+from datetime import date, datetime
 from typing import cast
 
 from app.models.economy_monthly_snapshot_models import (
     EconomyDailySnapshot,
-)
-from app.services.financial_retention_foundation_service import (
-    FINANCIAL_EXECUTION_DAYS,
 )
 from sqlalchemy import select, text
 from sqlalchemy.dialects.postgresql import insert
@@ -41,11 +38,10 @@ async def read_days(
 
 
 async def missing_day(
-    db: AsyncSession, *, now: datetime,
+    db: AsyncSession, *, today: date, cutoff: date,
 ) -> date | None:
     # Inspect at most 370 calendar keys; choose one absent flow day.
     # Do not invent history before activation or after retention.
-    cutoff = (now - timedelta(days=FINANCIAL_EXECUTION_DAYS)).date()
     row = await db.execute(text("""
         SELECT candidate.day::date FROM generate_series(
             greatest(CAST(:cutoff AS date), (SELECT
@@ -59,7 +55,7 @@ async def missing_day(
           AND EXISTS (SELECT 1 FROM efhc_core.bank_balance
                      WHERE key='EFHC_MAIN')
         ORDER BY candidate.day LIMIT 1
-    """), {"cutoff": cutoff + timedelta(days=1), "today": now.date()})
+    """), {"cutoff": cutoff, "today": today})
     return cast(date | None, row.scalar_one_or_none())
 
 

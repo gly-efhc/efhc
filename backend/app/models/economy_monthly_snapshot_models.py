@@ -163,6 +163,7 @@ class EconomyDailySnapshot(Base):
             "(flows IS NULL AND computed_at IS NULL "
             "AND coverage IS NULL) "
             "OR (flows IS NOT NULL AND computed_at IS NOT NULL "
+            "AND coverage IS NOT NULL AND jsonb_typeof(flows)='object' "
             "AND coverage IN ('retained_verified', "
             "'expired_possible'))",
             name="ck_economy_daily_flows",
@@ -170,6 +171,7 @@ class EconomyDailySnapshot(Base):
         CheckConstraint(
             "(stocks IS NULL AND stock_as_of IS NULL) OR "
             "(stocks IS NOT NULL AND stock_as_of IS NOT NULL "
+            "AND jsonb_typeof(stocks)='object' "
             "AND (stock_as_of AT TIME ZONE 'UTC')::date = day_start)",
             name="ck_economy_daily_stocks",
         ),

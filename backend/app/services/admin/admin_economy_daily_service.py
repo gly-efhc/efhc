@@ -14,6 +14,9 @@ from app.crud.admin import admin_economy_daily_crud as crud
 from app.services.admin.admin_economy_period_values import (
     STOCK_KEYS, bank_values, stock_values,
 )
+from app.services.financial_retention_foundation_service import (
+    FINANCIAL_EXECUTION_DAYS,
+)
 from sqlalchemy.ext.asyncio import AsyncSession
 
 _RETRY = timedelta(seconds=600)
@@ -56,8 +59,9 @@ async def collect_one(
 
     if not await crud.try_lock(db):
         return "locked", now + _RETRY
-    day = await crud.missing_day(db, now=now)
     today = now.date()
+    cutoff = today - timedelta(days=FINANCIAL_EXECUTION_DAYS-1)
+    day = await crud.missing_day(db, today=today, cutoff=cutoff)
     observed = await crud.read_day(db, day=today)
     if (day is None and observed is not None and
             observed.stocks is not None):

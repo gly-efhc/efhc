@@ -19,7 +19,7 @@ async def test_daily_snapshot_seals_parts_once(db_session):
         db, day=day, computed_at=next_day, coverage="retained_verified",
         values={"bank_credit": "100.00000001"},
     )
-    await daily._save_flow(
+    await crud.save_flow(
         db, day=day, computed_at=next_day, coverage="expired_possible",
         values={"bank_credit": "0.00000000"},
     )
@@ -76,7 +76,7 @@ async def test_year_bank_uses_retained_boundary_not_present_balance(db_session):
             VALUES ('BANK_EFHC', CAST(:amount AS numeric), :direction,
                     'main', 'test', :key, CAST(:moment AS timestamptz))
         """), {"amount": amount, "direction": direction, "key": key,
-               "moment": moment})
+               "moment": datetime.fromisoformat(moment)})
     result = await period.bank_values(
         db, start=datetime(2026, 1, 1, tzinfo=UTC),
         end=datetime(2027, 1, 1, tzinfo=UTC),
