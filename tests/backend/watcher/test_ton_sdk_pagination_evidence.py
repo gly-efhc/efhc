@@ -275,3 +275,172 @@ async def test_pagination_cancellation_propagates():
     with pytest.raises(asyncio.CancelledError):
         await scan_tonapi(fetch, jetton=True, since_utime=90,
                           limit=1, max_pages=3)
+
+
+def _initial_credit_rows():
+    """Sanitized provider shapes for actual first native wallet funding."""
+    a, b, receiver = _native_rows()
+    for row in (a, b):
+        row.update(orig_status="nonexist", end_status="uninit", out_msgs=[])
+        row["in_msg"].update(bounce=False)
+    a.update(
+        aborted=True, destroyed=False, total_fees=0,
+        credit_phase={"credit": 450000000, "fees_collected": 0},
+        compute_phase={"skipped": True, "skip_reason": "cskip_no_state"},
+    )
+    a["in_msg"].update(
+        value=450000000, op_code="0x00000000",
+        decoded_op_name="text_comment", decoded_body={"text": "ORDER_TEST"},
+    )
+    b.update(
+        total_fees="0", finality="finalized", mc_block_seqno=10,
+        description={
+            "aborted": True, "destroyed": False, "credit_first": True,
+            "credit_ph": {"credit": "450000000"},
+            "compute_ph": {"skipped": True, "reason": "no_state"},
+            "storage_ph": {
+                "storage_fees_collected": "0", "status_change": "unchanged",
+            },
+        },
+    )
+    b["in_msg"].update(
+        value="450000000", opcode="0x00000000",
+        message_content={"decoded": {"type": "text_comment", "comment": "ORDER_TEST"}},
+    )
+    return a, b, receiver
+
+
+def test_aborted_initial_credit_is_proven_on_both_providers():
+    from app.integrations.ton_sdk_evidence import native_trace_evidence
+    a, b, receiver = _initial_credit_rows()
+    x = native_observation("tonapi", a, expected_account=receiver)
+    y = native_observation("toncenter", b, expected_account=receiver)
+    assert x.initial_credit and y.initial_credit
+    assert x.atomic == y.atomic == 450000000
+    assert same_native_observation(x, y)
+    assert native_trace_evidence("tonapi", x, a, expected_account=receiver) == (
+        "text_comment_candidate", "ORDER_TEST",
+    )
+    assert native_trace_evidence("toncenter", y, b, expected_account=receiver) == (
+        "text_comment_candidate", "ORDER_TEST",
+    )
+
+
+@pytest.mark.parametrize("provider", ["tonapi", "toncenter"])
+@pytest.mark.parametrize("path,value", [
+    (("orig_status",), "active"),
+    (("end_status",), "nonexist"),
+    (("total_fees",), 1),
+    (("total_fees",), None),
+    (("out_msgs",), None),
+    (("out_msgs",), [{"hash": "00"*32}]),
+    (("in_msg", "bounce"), True),
+    (("in_msg", "bounce"), None),
+    (("in_msg", "bounced"), True),
+    (("in_msg", "bounced"), None),
+    (("in_msg", "value"), 450000001),
+    (("in_msg", "source"), None),
+    (("in_msg", "destination"), "0:" + "3"*64),
+    (("in_msg", "hash"), None),
+    (("emulated",), True),
+])
+def test_initial_credit_rejects_missing_or_conflicting_common_evidence(provider, path, value):
+    a, b, receiver = _initial_credit_rows()
+    row = a if provider == "tonapi" else b
+    target = row
+    for key in path[:-1]:
+        target = target[key]
+    target[path[-1]] = value
+    with pytest.raises(ValueError):
+        native_observation(provider, row, expected_account=receiver)
+
+
+@pytest.mark.parametrize("provider,path,value", [
+    ("tonapi", ("destroyed",), True),
+    ("tonapi", ("success",), False),
+    ("tonapi", ("credit_phase",), None),
+    ("tonapi", ("credit_phase", "credit"), 449999999),
+    ("tonapi", ("credit_phase", "fees_collected"), None),
+    ("tonapi", ("credit_phase", "fees_collected"), 1),
+    ("tonapi", ("compute_phase",), None),
+    ("tonapi", ("compute_phase", "skipped"), False),
+    ("tonapi", ("compute_phase", "skip_reason"), "cskip_no_gas"),
+    ("tonapi", ("action_phase",), {}),
+    ("tonapi", ("storage_phase",), {}),
+    ("tonapi", ("bounce_phase",), {}),
+    ("tonapi", ("in_msg", "op_code"), "0x7362d09c"),
+    ("tonapi", ("in_msg", "decoded_body"), {}),
+    ("toncenter", ("description", "destroyed"), True),
+    ("toncenter", ("description", "credit_ph"), None),
+    ("toncenter", ("description", "credit_ph", "credit"), "449999999"),
+    ("toncenter", ("description", "credit_ph", "due_fees_collected"), "1"),
+    ("toncenter", ("description", "compute_ph"), None),
+    ("toncenter", ("description", "compute_ph", "skipped"), False),
+    ("toncenter", ("description", "compute_ph", "reason"), "no_gas"),
+    ("toncenter", ("description", "storage_ph"), None),
+    ("toncenter", ("description", "storage_ph", "storage_fees_collected"), "1"),
+    ("toncenter", ("description", "storage_ph", "status_change"), "deleted"),
+    ("toncenter", ("description", "action"), {}),
+    ("toncenter", ("description", "bounce"), {}),
+    ("toncenter", ("in_msg", "opcode"), "0x7362d09c"),
+    ("toncenter", ("in_msg", "message_content"), {}),
+])
+def test_initial_credit_rejects_unproven_provider_phase(provider, path, value):
+    a, b, receiver = _initial_credit_rows()
+    row = a if provider == "tonapi" else b
+    target = row
+    for key in path[:-1]:
+        target = target[key]
+    target[path[-1]] = value
+    with pytest.raises(ValueError):
+        native_observation(provider, row, expected_account=receiver)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("provider", ["tonapi", "toncenter"])
+@pytest.mark.parametrize("conflict", [None, "partial_credit", "nonaborted", "memo", "no_finality"])
+async def test_initial_credit_requires_independent_reference(provider, conflict):
+    from copy import deepcopy
+    from decimal import Decimal
+    from types import SimpleNamespace
+    from app.domain.ton_provider_schedule import ProviderPassBudget
+    from app.integrations.ton_sdk_provider_pass import ProviderPass, resolve_settlement_references
+    from app.services.watcher_service import _sdk_verified_incoming
+
+    a, b, receiver = _initial_credit_rows()
+    row = a if provider == "tonapi" else b
+    obs = native_observation(provider, row, expected_account=receiver)
+    item = {
+        "observation": obs, "block_membership": conflict != "no_finality",
+        "path_finality": {obs.hash_binary.hex(): 10},
+        "native_payload_class": "text_comment_candidate", "memo": "ORDER_TEST",
+    }
+    exact = deepcopy(row)
+    if provider == "tonapi":
+        if conflict == "partial_credit":
+            exact["credit_phase"]["credit"] -= 1
+        elif conflict == "nonaborted":
+            exact["aborted"] = False
+        elif conflict == "memo":
+            exact["in_msg"]["decoded_body"]["text"] = "OTHER_ORDER"
+    else:
+        if conflict == "partial_credit":
+            exact["description"]["credit_ph"]["credit"] = "449999999"
+        elif conflict == "nonaborted":
+            exact["description"]["aborted"] = False
+        elif conflict == "memo":
+            exact["in_msg"]["message_content"]["decoded"]["comment"] = "OTHER_ORDER"
+    reader = SimpleNamespace(exact_transaction=AsyncMock(
+        return_value=exact if provider == "tonapi" else {"transactions": [exact]},
+    ))
+    result = ProviderPass(provider, observations=[item])
+    refs = await resolve_settlement_references(
+        reader, result, wallet=receiver, masters={}, budget=ProviderPassBudget.start(),
+    )
+    if conflict is not None:
+        assert not refs
+    else:
+        assert len(refs) == 1 and refs[0].amount == Decimal("0.45")
+        tx = _sdk_verified_incoming(item, legacy_reference=refs[0])
+        assert tx.tx_hash == obs.hash_binary.hex()
+        assert tx.memo == "ORDER_TEST"
