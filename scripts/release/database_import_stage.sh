@@ -1,0 +1,75 @@
+#!/usr/bin/env bash
+# Source under install_release's shared lock. No application service starts.
+# The returned dump is generated from an isolated validated database.
+stage_database_import() (
+  set -euo pipefail
+  umask 077
+  local input="$1" output="$2" fingerprint="$3"
+  local source_project="$project"
+  local stage_project="efhc-import-${scratch##*.}"
+  stage_project="${stage_project,,}"
+  [[ "$stage_project" != "$source_project" ]] || fail 'Invalid isolation project.'
+  local cleanup_stack=false
+  local -a isolated
+  cleanup_import_stage() {
+    local status=$?
+    trap - EXIT
+    if "$cleanup_stack" && ! "${isolated[@]}" down --volumes --remove-orphans; then
+      printf '[EFHC] Isolated import cleanup failed.\n' >&2
+      status=1
+    fi
+    exit "$status"
+  }
+  trap cleanup_import_stage EXIT
+  trap 'exit 130' INT
+  trap 'exit 143' TERM
+  export EFHC_DRILL_DB_PASSWORD="$(python3 -c 'import secrets; print(secrets.token_hex(32))')"
+  export EFHC_DRILL_SOURCE_COMMIT="$identity" EFHC_DRILL_SOURCE_DIR="$root"
+  isolated=(docker compose --env-file /dev/null --file "$root/scripts/release/compose.restore-drill.yml" --project-name "$stage_project")
+  local resource existing
+  for resource in ps network volume; do
+    case "$resource" in
+      ps) existing="$(docker ps -aq --filter "label=com.docker.compose.project=$stage_project")" ;;
+      *) existing="$(docker "$resource" ls --quiet --filter "label=com.docker.compose.project=$stage_project")" ;;
+    esac
+    [[ -z "$existing" ]] || fail 'Import project already has resources.'
+  done
+  cleanup_stack=true
+  # Build from the verified signed context; a local tag is not proof.
+  "${isolated[@]}" build validator
+  "${isolated[@]}" up --detach --wait --wait-timeout 120 db
+  # Independently generate the signed migration's canonical schema in the
+  # isolated cluster before any untrusted archive is passed to pg_restore.
+  "${isolated[@]}" exec -T db createdb -U efhc_restore_drill efhc_import_reference
+  local reference_url="postgresql+psycopg2://efhc_restore_drill:$EFHC_DRILL_DB_PASSWORD@db:5432/efhc_import_reference"
+  "${isolated[@]}" run --rm --no-deps -T \
+    -e POSTGRES_DB=efhc_import_reference \
+    -e "SYNC_DATABASE_URL=$reference_url" \
+    --entrypoint python validator -c \
+    'from app.release.database_bootstrap import _upgrade_head; _upgrade_head()'
+  schema() {
+    "${isolated[@]}" exec -T db pg_dump --schema-only --no-owner --no-acl \
+      --username=efhc_restore_drill --dbname="$1" |
+      sed -E '/^\\(un)?restrict [A-Za-z0-9]+$/d'
+  }
+  schema efhc_import_reference > "$scratch/reference.schema"
+  "${isolated[@]}" exec -T db pg_restore --list < "$input" > "$scratch/import.toc"
+  grep -Eq '^;[[:space:]]+Dumped from database version: 19([.[:space:]]|$)' \
+    "$scratch/import.toc" || fail 'Import dump PostgreSQL major mismatch.'
+  "${isolated[@]}" exec -T db pg_restore --exit-on-error --single-transaction \
+    --no-owner --no-acl --username=efhc_restore_drill \
+    --dbname=efhc_restore_drill < "$input" 2> "$scratch/import.error" ||
+    fail 'Isolated database import failed.'
+  schema efhc_restore_drill > "$scratch/import.schema"
+  cmp -s "$scratch/reference.schema" "$scratch/import.schema" ||
+    fail 'Imported schema differs from signed migration contract.'
+  "${isolated[@]}" run --rm --no-deps -T --entrypoint python validator \
+    -m app.release.initial_import_validation > "$fingerprint"
+  [[ "$(cat "$fingerprint")" =~ ^[0-9a-f]{64}$ ]] ||
+    fail 'Invalid isolated database fingerprint.'
+  # Re-export instead of replaying attacker-supplied executable archive
+  # on the destination cluster. It contains only inspected schema/data.
+  "${isolated[@]}" exec -T db pg_dump --format=custom --no-owner --no-acl \
+    --username=efhc_restore_drill --dbname=efhc_restore_drill > "$output"
+  "${isolated[@]}" exec -T db pg_restore --list < "$output" >/dev/null
+)

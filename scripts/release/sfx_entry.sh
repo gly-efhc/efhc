@@ -86,7 +86,7 @@ fi
 prepare_release_home
 if [[ ! -e "$release_home/current" && ! -L "$release_home/current" ]]; then
   [[ $# -eq 2 ]] || fail 'First installation requires --env-file with an owner-only configuration.'
-  for pending in shared/release.env shared/compose-project update.state; do
+  for pending in shared/release.env shared/compose-project shared/initial-import.json update.state; do
     [[ ! -e "$release_home/$pending" && ! -L "$release_home/$pending" ]] ||
       fail 'Обнаружена незавершённая установка; требуется восстановление оператором.'
   done
@@ -151,4 +151,16 @@ engine="$active/scripts/release/update.sh"
 [[ -f "$engine" && -x "$engine" && ! -L "$engine" ]] || fail 'Штатный механизм обновления недоступен.'
 flock -u "$release_lock"
 exec {release_lock}>&-
-exec "$engine" --commit "$package" "$checksum"
+# The old active engine owns the update and all rollback/commit semantics.
+# Only after it succeeds may the newly activated signed release provision
+# the backup broker. No broker process is started under the update lock.
+if [[ "$profile" != production || "$release_home" != /opt/efhc ]]; then
+  exec "$engine" --commit "$package" "$checksum"
+fi
+"$engine" --commit "$package" "$checksum"
+new_active="$(realpath -e -- "$release_home/current")"
+if [[ "$new_active" != "$release_home/releases/$target_version" ]] ||
+   ! bash "$new_active/scripts/release/install_backup_broker.sh" --enable; then
+  printf '[EFHC] Обновление выполнено; служба/таймер бэкапа недоступны.\n' >&2
+fi
+
