@@ -228,13 +228,15 @@ def recovery_evidence(stable):
         if row.get("Running") is not True or (row.get("Health") or {}).get("Status")!="healthy":
             raise ValueError("old writer health")
     return float(record["updated"])
-def verify_fresh_backup(stable,cutoff):
+def verify_fresh_backup(stable,cutoff,selected_archive=None):
     import datetime
     directory=release/"backups";safe(directory,True)
     candidates=sorted((x for x in directory.iterdir() if re.fullmatch(
         r"efhc-recovery-[0-9]{8}T[0-9]{6}Z-[A-Za-z0-9]+\.tar\.gz\.enc",x.name)),reverse=True)
     if not candidates:raise ValueError("fresh backup missing")
-    archive=candidates[0];safe(archive)
+    archive=candidates[0] if selected_archive is None else selected_archive
+    if archive not in candidates:raise ValueError("backup candidate pin")
+    safe(archive)
     timestamp=datetime.datetime.strptime(archive.name.split("-")[2],"%Y%m%dT%H%M%SZ").replace(tzinfo=datetime.timezone.utc).timestamp()
     if timestamp<int(cutoff) or timestamp>time.time()+5:raise ValueError("fresh backup required")
     sidecar=archive.with_suffix(archive.suffix+".sha256");safe(sidecar)
