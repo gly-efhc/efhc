@@ -540,6 +540,11 @@ async def admin_backup_download(
         raise
     return StreamingResponse(
         _verified_stream(upstream, client, artifact),
-        headers=_artifact_headers(artifact),
+        headers={
+            **_artifact_headers(artifact),
+            # Telegram Web download uses this fixed origin for encrypted
+            # single-use artifact delivery only, not authenticated API calls.
+            "Access-Control-Allow-Origin": "https://web.telegram.org",
+        },
         background=BackgroundTask(_close_download, upstream, client),
     )

@@ -20,6 +20,8 @@ test("backup routes use authenticated commands and independently scoped one-use 
   assert.match(source, /isAdminSessionCurrent\(session.current\)/);
   assert.match(source, /beforeSend: stillCurrent/);
   assert.match(source, /tar\\\.gz\\\.enc/);
+  assert.match(source, /webApp\.downloadFile\(\{ url: url\.href, file_name: filename \}, onTelegramDecision\)/);
+  assert.match(source, /url\.protocol !== "https:"/);
   assert.match(source, /openTelegramLink\(url.href\)/);
   assert.match(source, /link.referrerPolicy = "no-referrer"/);
   assert.doesNotMatch(source, /new Blob|createObjectURL|runPreparedDownload|telegram_sent|localStorage/);
@@ -33,7 +35,8 @@ test("backup view limits polling to a live pending visible job and preserves exp
   assert.match(source, /controller.abort\(\)/);
   assert.match(source, /visibilityEpoch.current\+\+/);
   assert.match(source, /autoDownload.current === job.id && visible\(\)/);
-  assert.match(source, /actionVisibility === visibilityEpoch.current/);
+  assert.match(source, /!isTelegramMiniApp\(\) && visible\(\) && actionVisibility === visibilityEpoch.current/);
+  assert.doesNotMatch(source, /setJob\(previous => pending\(previous\) \? null : previous\)/);
   assert.match(source, /completedJob.current === job.id/);
   assert.match(source, /Скачать подготовленную БД/);
   assert.match(source, /load\(false\)/);
@@ -94,4 +97,31 @@ test("backup idempotency and database job IDs use cryptographic UUIDv4 only", ()
   assert.equal(fallback, "ffffffff-ffff-4fff-bfff-ffffffffffff");
   assert.ok(uuid.test(fallback));
   assert.throws(() => generate({}, uuid), /BACKUP_SECURE_RANDOM_UNAVAILABLE/);
+});
+
+test("Telegram uses official native download with the verified HTTPS ticket and explicit confirmation; legacy and browser paths remain separate", () => {
+  const implementation = source.match(/function requestBackupDownload\([^]*?\): "telegram" \| "external" \| "browser" \{([\s\S]*?)\n\}/);
+  assert.ok(implementation, "official native backup download dispatch missing");
+  const request = new Function("url","filename","onTelegramDecision","isTelegramMiniApp","getTelegramWebApp","openTelegramLink","document",implementation[1]);
+  const filename = "efhc-recovery-20270101T010203Z-A9z.tar.gz.enc";
+  const url = new URL("https://example.invalid/api/admin/backups/export-download?download_token=" + "a".repeat(43));
+  let native = 0, external = 0, accepted, clicked = 0;
+  const callback = value => { accepted = value; };
+  const webApp = { isVersionAtLeast: v => v === "8.0", downloadFile: (params, cb) => {
+    native++; assert.deepEqual(params,{url:url.href,file_name:filename}); cb(false);
+  }};
+  const fallback = () => { external++; };
+  const document = { createElement: name => { assert.equal(name,"a"); return {click(){clicked++; assert.equal(this.download,filename); assert.equal(this.href,url.href); assert.equal(this.referrerPolicy,"no-referrer");},remove(){}}; }, body:{appendChild(){}} };
+  assert.equal(request(url,filename,callback,()=>true,()=>webApp,fallback,document),"telegram");
+  assert.equal(native,1); assert.equal(accepted,false); assert.equal(external,0);
+  assert.equal(request(url,filename,callback,()=>true,()=>({...webApp,downloadFile(params,cb){native++; cb(true);}}),fallback,document),"telegram");
+  assert.equal(native,2); assert.equal(accepted,true); assert.equal(external,0);
+  assert.throws(()=>request(new URL("http://example.invalid"),filename,callback,()=>true,()=>webApp,fallback,document));
+  assert.equal(native,2);
+  assert.throws(()=>request(url,filename,callback,()=>true,()=>({...webApp,downloadFile(){throw Error("native rejected");}}),fallback,document));
+  assert.equal(external,0,"native failure must never replay a one-use ticket via fallback");
+  assert.equal(request(url,filename,callback,()=>true,()=>({...webApp,isVersionAtLeast:()=>false}),fallback,document),"external");
+  assert.equal(external,1); assert.equal(native,2);
+  assert.equal(request(url,filename,callback,()=>false,()=>webApp,fallback,document),"browser");
+  assert.equal(clicked,1);
 });

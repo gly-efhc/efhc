@@ -7,7 +7,7 @@ import { Button } from "../../components/ui/Button";
 import { transportRawRequest } from "../../data/transport";
 import { apiRequest } from "../../lib/api";
 import { allowAdminCommand, captureAdminSession, isAdminSessionCurrent, subscribeAdminView } from "../../lib/adminViewState";
-import { isTelegramMiniApp, openTelegramLink } from "../../lib/telegram";
+import { getTelegramWebApp, isTelegramMiniApp, openTelegramLink } from "../../lib/telegram";
 
 const PATH = "/admin/backups";
 const TICKET_PATH = "/api/admin/backups/download-ticket";
@@ -117,10 +117,21 @@ function verifiedDownloadUrl(responseUrl: string, token: string): URL {
   return url;
 }
 
-function requestBrowserDownload(url: URL, filename: string): void {
+function requestBackupDownload(
+  url: URL, filename: string, onTelegramDecision: (accepted: boolean) => void,
+): "telegram" | "external" | "browser" {
   if (isTelegramMiniApp()) {
+    const webApp = getTelegramWebApp();
+    if (typeof webApp?.downloadFile === "function" &&
+        (typeof webApp.isVersionAtLeast !== "function" || webApp.isVersionAtLeast("8.0"))) {
+      if (url.protocol !== "https:") throw new Error("BACKUP_TELEGRAM_HTTPS_REQUIRED");
+      // The Telegram callback confirms acceptance, not completion.
+      // Never replay the single-use grant through another channel.
+      webApp.downloadFile({ url: url.href, file_name: filename }, onTelegramDecision);
+      return "telegram";
+    }
     openTelegramLink(url.href);
-    return;
+    return "external";
   }
   const link = document.createElement("a");
   link.href = url.href;
@@ -129,6 +140,7 @@ function requestBrowserDownload(url: URL, filename: string): void {
   link.referrerPolicy = "no-referrer";
   document.body.appendChild(link);
   try { link.click(); } finally { link.remove(); }
+  return "browser";
 }
 
 export default function AdminBackupPage() {
@@ -177,7 +189,9 @@ export default function AdminBackupPage() {
         const active = result.active_job;
         setJob(previous => previous?.id === active.id && previous.state === active.state
           ? previous : active);
-      } else setJob(previous => pending(previous) ? null : previous);
+      }
+      // A known job can have completed between the list and status requests.
+      // Keep its ID so the existing scoped poll can obtain the final state.
     } catch {
       if (stillCurrent()) {
         setData(null);
@@ -270,10 +284,18 @@ export default function AdminBackupPage() {
       }
       const url = verifiedDownloadUrl(response.url, grant.ticket);
       if (!stillCurrent()) return;
-      requestBrowserDownload(url, grant.filename);
-      setNotice("Скачивание запрошено. Проверьте загрузки браузера.");
+      setNotice("Подтвердите скачивание файла.");
+      const mode = requestBackupDownload(url, grant.filename, accepted => {
+        if (stillCurrent()) setNotice(accepted
+          ? "Скачивание подтверждено. Проверьте загрузки устройства."
+          : "Скачивание отменено.");
+      });
+      if (mode !== "telegram") setNotice("Скачивание запрошено. Проверьте загрузки браузера.");
     } catch {
-      if (stillCurrent()) setError("Не удалось начать скачивание. Повторите действие.");
+      if (stillCurrent()) {
+        setNotice(null);
+        setError("Не удалось начать скачивание. Повторите действие.");
+      }
     } finally {
       if (lifecycle.current === controller && current()) {
         actionLock.current = false;
@@ -305,7 +327,7 @@ export default function AdminBackupPage() {
       }
       pollCount.current = 0;
       setPollPaused(false);
-      if (kind === "database" && visible() && actionVisibility === visibilityEpoch.current) {
+      if (kind === "database" && !isTelegramMiniApp() && visible() && actionVisibility === visibilityEpoch.current) {
         autoDownload.current = result.id;
       }
       setJob(result);

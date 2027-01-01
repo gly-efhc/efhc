@@ -156,6 +156,7 @@ async def test_verified_single_use_ticket(setup):
         assert response.status_code == 200
         ticket = response.json()["ticket"]
         assert len(ticket) == 43
+        assert "Access-Control-Allow-Origin" not in response.headers
         assert response.headers["Cache-Control"] == (
             "private, no-store"
         )
@@ -168,14 +169,22 @@ async def test_verified_single_use_ticket(setup):
         result = await client.get(
             "/admin/backups/export-download",
             params={"download_token": ticket},
+            headers={"Origin": "https://web.telegram.org"},
         )
         assert result.content == BYTES
         assert result.headers["X-Checksum-SHA256"] == HASH
+        assert result.headers["Access-Control-Allow-Origin"] == (
+            "https://web.telegram.org"
+        )
+        assert result.headers["Content-Disposition"] == (
+            f'attachment; filename="{BACKUP}"'
+        )
         result = await client.get(
             "/admin/backups/export-download",
             params={"download_token": ticket},
         )
         assert result.status_code == 404
+        assert "Access-Control-Allow-Origin" not in result.headers
 
 
 @pytest.mark.asyncio
