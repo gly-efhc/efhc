@@ -157,9 +157,9 @@ async def _targeted_provider_check(
 ) -> None:
     """Only select this intent's evidence; never claim a full scan."""
     start = int(target.issued_at.timestamp())
-    end = int(datetime.now(UTC).timestamp())
-    if end <= start:
-        return
+    # Provider windows require distinct endpoints; include a payment
+    # confirmed in the same integer second as intent issuance.
+    end = max(start + 1, int(datetime.now(UTC).timestamp()))
     masters = (
         {"USDT": canonicalize_ton_address(
             get_settings().USDT_JETTON_MASTER_ADDRESS
