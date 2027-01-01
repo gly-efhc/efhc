@@ -131,18 +131,8 @@ if "$import_database"; then
      "$(sha256sum -- "$release_home/shared/backup.key" | cut -d' ' -f1)" == "$key_hash" ]] ||
     fail 'New release settings or key changed during commissioning.'
   "${compose[@]}" build migrate backend scheduler frontend
-  "${compose[@]}" up --detach --wait --wait-timeout 240 db
-  destination="$(postgres psql --no-psqlrc -v ON_ERROR_STOP=1 -Atc 'SELECT current_database()')"
-  [[ "$destination" =~ ^[a-zA-Z0-9_]+$ ]] || fail 'Invalid PostgreSQL database name.'
-  [[ "$(postgres psql --no-psqlrc -v ON_ERROR_STOP=1 -Atc \
-    "SELECT count(*) FROM pg_namespace WHERE nspname NOT LIKE 'pg_%' AND nspname NOT IN ('information_schema', 'public')")" == 0 ]] ||
-    fail 'Initial import database is not empty.'
-  postgres pg_restore --exit-on-error --single-transaction --no-owner --no-acl \
-    --dbname="$destination" < "$scratch/verified.dump"
-  "${compose[@]}" run --rm --no-deps -T --entrypoint python migrate \
-    -m app.release.initial_import_validation > "$scratch/destination.digest"
-  cmp -s "$scratch/verified.digest" "$scratch/destination.digest" ||
-    fail 'Destination data differs from validated staging data.'
+  restore_database_import_target "$scratch/verified.dump" \
+    "$scratch/verified.digest" "$scratch/destination.digest"
   python3 "$script_dir/database_import_bundle.py" advance "$release_home" validated committed
   if ! start_existing_database_runtime || ! verify_https; then
     "${compose[@]}" stop proxy frontend scheduler backend

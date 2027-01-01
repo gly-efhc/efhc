@@ -10,6 +10,8 @@ on:
       - scripts/release/**
       - backend/migrations/**
       - backend/app/release/**
+      - tests/architecture/test_database_import_bundle.py
+      - tests/architecture/test_initial_setup_portal.py
       - backend/app/crud/identity_registration_crud.py
       - backend/app/services/scheduler_service.py
       - backend/app/crud/temporal_energy_projection.py
@@ -49,7 +51,7 @@ jobs:
           if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
             while IFS= read -r path; do
               case "$path" in
-                scripts/release/systemd/*|scripts/release/install_backup_timer.sh|scripts/release/restore_drill.sh|scripts/release/compose.restore-drill.yml)
+                scripts/release/systemd/*|scripts/release/install_backup_timer.sh|scripts/release/restore_drill.sh|scripts/release/compose.restore-drill.yml|scripts/release/database_import_bundle.py|scripts/release/database_import_stage.sh|scripts/release/database_import_fixture.sh|tests/architecture/test_database_import_bundle.py|tests/architecture/test_initial_setup_portal.py)
                   drill=true ;;
                 scripts/release/install_server.sh|scripts/release/change_domain.sh|scripts/release/domain_config.py|scripts/release/set_telegram_webhook.sh|scripts/release/telegram_webhook.py|.env.example)
                   hosting=true ;;
@@ -491,6 +493,13 @@ jobs:
           cat "$RUNNER_TEMP/valid-drill.sha256" > "$checksum"
           test -z "$(docker volume ls -q --filter name=efhc-restore-drill-)"
 
+      - name: Verify DB-only import with a fresh disposable PostgreSQL volume
+        if: steps.scope.outputs.drill == 'true'
+        run: |
+          python3 -m unittest discover -s tests/architecture -p 'test_database_import_bundle.py'
+          python3 -m unittest discover -s tests/architecture -p 'test_initial_setup_portal.py'
+          bash scripts/release/database_import_fixture.sh
+
       - name: Verify Ubuntu host preparation
         if: steps.scope.outputs.hosting == 'true'
         run: |
@@ -615,7 +624,7 @@ jobs:
         if: failure()
         run: |
           if test -f "$COMPOSE_ENV_FILE"; then
-            for project in efhc-portable-fixture efhc-portable-recovery efhc-portable-backup-drill efhc-portable-domain; do
+            for project in efhc-portable-fixture efhc-portable-recovery efhc-portable-backup-drill efhc-portable-domain efhc-portable-import-target; do
               docker compose --project-name "$project" --env-file "$COMPOSE_ENV_FILE" \
                 logs --tail 60 migrate backend scheduler frontend proxy
             done
@@ -625,7 +634,7 @@ jobs:
         if: always()
         run: |
           if test -f "$COMPOSE_ENV_FILE"; then
-            for project in efhc-portable-fixture efhc-portable-recovery efhc-portable-backup-drill efhc-portable-domain; do
+            for project in efhc-portable-fixture efhc-portable-recovery efhc-portable-backup-drill efhc-portable-domain efhc-portable-import-target; do
               docker compose --project-name "$project" --env-file "$COMPOSE_ENV_FILE" down --volumes
             done
             rm -f "$COMPOSE_ENV_FILE" "$EFHC_BACKUP_KEY_FILE"

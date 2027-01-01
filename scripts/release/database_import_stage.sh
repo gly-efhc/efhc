@@ -73,3 +73,23 @@ stage_database_import() (
     --username=efhc_restore_drill --dbname=efhc_restore_drill > "$output"
   "${isolated[@]}" exec -T db pg_restore --list < "$output" >/dev/null
 )
+# The target must be a fresh project; no bootstrap or application service.
+restore_database_import_target() {
+  local verified_dump="$1" expected_digest="$2" destination_digest="$3"
+  local destination existing
+  existing="$(database_volumes)"
+  [[ -z "$existing" ]] || fail 'Import destination already has a database volume.'
+  "${compose[@]}" up --detach --wait --wait-timeout 240 db
+  destination="$(postgres psql --no-psqlrc -v ON_ERROR_STOP=1 -Atc 'SELECT current_database()')"
+  [[ "$destination" =~ ^[a-zA-Z0-9_]+$ ]] || fail 'Invalid PostgreSQL database name.'
+  [[ "$(postgres psql --no-psqlrc -v ON_ERROR_STOP=1 -Atc \
+    "SELECT count(*) FROM pg_namespace WHERE nspname NOT LIKE 'pg_%' AND nspname NOT IN ('information_schema', 'public')")" == 0 ]] ||
+    fail 'Initial import database is not empty.'
+  postgres pg_restore --exit-on-error --single-transaction --no-owner --no-acl \
+    --dbname="$destination" < "$verified_dump"
+  "${compose[@]}" run --rm --no-deps -T --entrypoint python migrate \
+    -m app.release.initial_import_validation > "$destination_digest"
+  cmp -s "$expected_digest" "$destination_digest" ||
+    fail 'Destination data differs from validated staging data.'
+
+}
