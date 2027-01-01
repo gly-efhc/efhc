@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 
 import releaseIdentity from "../../../RELEASE.json";
 import type { ApiRequestOptions, HttpMethod } from "../../lib/api";
-import { formatAdminInstalledVersion } from "../../lib/adminRuntimeEvidence";
+import { formatRuntimeUptime, formatAdminInstalledVersion } from "../../lib/adminRuntimeEvidence";
 import { adminSafeLoadError, adminUiErrorMessage } from "../../lib/adminError";
 import { useAdminLinkedTransport } from "../../queries/useAdminLinkedTransport";
 import { Button } from "../ui/Button";
@@ -30,10 +30,16 @@ type RuntimeHealth = {
   background?: SchedulerBackground | null;
   network_collection?: SchedulerNetwork | null;
 };
+type RuntimeServices = {
+  source:"vps_host"|"test_process";
+  backend_uptime_sec:number|null;
+  services:{name:string;state:string;restart_count:number;started_at:string|null}[];
+};
 type HealthSnapshot = {
   basic: BasicHealth | null;
   db: DbHealth | null;
   runtime: RuntimeHealth | null;
+  services: RuntimeServices | null;
   updatedAt: string | null;
   error: string | null;
   loading: boolean;
@@ -52,6 +58,7 @@ const initialSnapshot: HealthSnapshot = {
   basic: null,
   db: null,
   runtime: null,
+  services: null,
   updatedAt: null,
   error: null,
   loading: true,
@@ -71,10 +78,11 @@ function runtimePath(hours?: SchedulerHistoryHours): string {
   return hours === undefined ? "/api/health/runtime" : `/api/health/runtime?history_hours=${hours}`;
 }
 async function loadHealthSnapshot(apiRequest: LinkedRequest, hours?: SchedulerHistoryHours): Promise<Omit<HealthSnapshot, "loading">> {
-  const [basic, db, runtime] = await Promise.allSettled([
+  const [basic, db, runtime, services] = await Promise.allSettled([
     apiRequest<BasicHealth>("/api/health", "GET"),
     apiRequest<DbHealth>("/api/health/db", "GET"),
     apiRequest<RuntimeHealth>(runtimePath(hours), "GET"),
+    apiRequest<RuntimeServices>("/admin/observability/runtime-services", "GET"),
   ]);
   const failed = [basic, db, runtime]
     .filter((item): item is PromiseRejectedResult => item.status === "rejected")
@@ -83,6 +91,7 @@ async function loadHealthSnapshot(apiRequest: LinkedRequest, hours?: SchedulerHi
     basic: basic.status === "fulfilled" ? basic.value : null,
     db: db.status === "fulfilled" ? db.value : null,
     runtime: runtime.status === "fulfilled" ? runtime.value : null,
+    services: services.status === "fulfilled" ? services.value : null,
     updatedAt: new Date().toISOString(),
     error: failed.length ? failed.join("; ") : null,
   };
@@ -106,7 +115,7 @@ export function AdminSystemHealthDashboardRuntime({ refreshRevision = 0 }: { ref
         if (generation.current === requestId) setSnapshot({ ...next, loading: false });
       })
       .catch((error: unknown) => {
-        if (generation.current === requestId) setSnapshot({ basic: null, db: null, runtime: null, updatedAt: new Date().toISOString(), error: adminSafeLoadError(error), loading: false });
+        if (generation.current === requestId) setSnapshot({ basic: null, db: null, runtime: null, services: null, updatedAt: new Date().toISOString(), error: adminSafeLoadError(error), loading: false });
       });
   }, [apiRequest]);
   const selectHistory = useCallback((hours: SchedulerHistoryHours) => {
@@ -167,6 +176,23 @@ export function AdminSystemHealthDashboardRuntime({ refreshRevision = 0 }: { ref
               rightSlot={<TelegramStatusBadge label={row.statusLabel ?? humanStatus(row.ok)} tone={row.ok === true ? "connected" : row.ok === false ? "warning" : "neutral"} />}
             />
           ))}
+        </div>
+        <div className="mt-3 grid gap-2 border-t border-[color:var(--tg-hint)]/20 pt-3">
+          <div className="flex items-baseline justify-between gap-3">
+            <span className="efhc-text-muted">Время работы процесса</span>
+            <strong>{formatRuntimeUptime(snapshot.services?.backend_uptime_sec ?? null)}</strong>
+          </div>
+          {snapshot.services?.services?.length ? <>
+            <small className="efhc-text-muted">Состояние контейнеров · при проверке</small>
+            {snapshot.services.services.map(service => {
+              const labels:Record<string,string> = {backend:"Backend",frontend:"Frontend",scheduler:"Scheduler",db:"PostgreSQL",proxy:"Прокси"};
+              const states:Record<string,string> = {running:"Работает",restarting:"Перезапуск",exited:"Остановлен",paused:"Пауза",created:"Создан",dead:"Ошибка",removing:"Удаляется"};
+              if (!labels[service.name] || !states[service.state]) return null;
+              return <TelegramSectionRow key={service.name} compact title={labels[service.name]}
+                subtitle={`Перезапуски: ${service.restart_count}${service.started_at ? " · Запуск: " + new Date(service.started_at).toLocaleString("ru-RU") : ""}`}
+                rightSlot={<TelegramStatusBadge label={states[service.state]} tone={service.state === "running"?"connected":"warning"}/>} />;
+            })}
+          </> : <small className="efhc-text-muted">{snapshot.services?.source === "test_process" ? "TEST · состояние хоста недоступно" : "Состояние контейнеров недоступно"}</small>}
         </div>
         <div className="mt-3 text-center text-xs efhc-text-muted">Последняя проверка: {snapshot.updatedAt ? new Date(snapshot.updatedAt).toLocaleString() : "—"}</div>
       </AdminSectionCard>

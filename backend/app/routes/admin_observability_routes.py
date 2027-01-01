@@ -29,6 +29,12 @@ from app.schemas.admin.admin_storage_status_schemas import (
 )
 from app.services.admin import admin_observability_service as service
 from app.services.admin import admin_storage_status_service
+from app.services.admin import admin_runtime_diagnostics_service as diag
+from app.schemas.admin.admin_runtime_diagnostics_schemas import (
+    DatabaseRuntimeOut,
+    RuntimeResourcesOut,
+    RuntimeServicesOut,
+)
 from fastapi import APIRouter, Depends, Query, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -113,3 +119,40 @@ async def admin_observability_storage(
 ) -> AdminStorageStatusOut:
     response.headers["Cache-Control"] = "private, no-store"
     return await admin_storage_status_service.read_storage_status(db)
+
+
+@router.get(
+    "/runtime-resources",
+    response_model=RuntimeResourcesOut,
+)
+async def admin_runtime_resources(
+    response: Response,
+    _auth: Annotated[AuthContext, Depends(require_admin)],
+) -> RuntimeResourcesOut:
+    response.headers["Cache-Control"] = "private, no-store"
+    return await diag.read_runtime_resources()
+
+
+@router.get(
+    "/runtime-services",
+    response_model=RuntimeServicesOut,
+)
+async def admin_runtime_services(
+    response: Response,
+    _auth: Annotated[AuthContext, Depends(require_admin)],
+) -> RuntimeServicesOut:
+    response.headers["Cache-Control"] = "private, no-store"
+    return await diag.read_runtime_services()
+
+
+@router.get(
+    "/database-runtime",
+    response_model=DatabaseRuntimeOut,
+)
+async def admin_database_runtime(
+    response: Response,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    _auth: Annotated[AuthContext, Depends(require_admin)],
+) -> DatabaseRuntimeOut:
+    response.headers["Cache-Control"] = "private, no-store"
+    return await diag.read_database_runtime()

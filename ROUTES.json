@@ -162,10 +162,19 @@
     "/admin/logs/transfers": [
       "GET"
     ],
+    "/admin/observability/database-runtime": [
+      "GET"
+    ],
     "/admin/observability/events": [
       "GET"
     ],
     "/admin/observability/health": [
+      "GET"
+    ],
+    "/admin/observability/runtime-resources": [
+      "GET"
+    ],
+    "/admin/observability/runtime-services": [
       "GET"
     ],
     "/admin/observability/storage": [

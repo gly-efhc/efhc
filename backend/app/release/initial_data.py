@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import json
 import os
 from decimal import Decimal
+from typing import Any
 
 from app.release.database_connection import connect
 
@@ -74,6 +76,107 @@ USER_MANAGED_HUB_LINK_CODES: frozenset[str] = frozenset(
 )
 
 
+# OWNER Q1395: approved clean-install price baseline, 29.12.2026.
+# OWNER 01.01.2027: the fresh catalog starts active as in TEST.
+# Never reset an existing catalog or import TEST NFT-number stock.
+SHOP_START_FIXED_PRICES: tuple[tuple[int, str, str, int], ...] = (
+    (10, "4.41", "2.94", 2),
+    (50, "21.83", "14.55", 3),
+    (100, "43.65", "29.10", 3),
+    (150, "65.48", "43.65", 3),
+    (200, "87.30", "58.20", 3),
+    (250, "109.13", "72.75", 3),
+    (300, "130.95", "87.30", 3),
+    (350, "152.78", "101.85", 3),
+    (500, "213.75", "142.50", 5),
+    (750, "320.63", "213.75", 5),
+    (1000, "405.00", "270.00", 10),
+    (1500, "607.50", "405.00", 10),
+    (2000, "810.00", "540.00", 10),
+    (2500, "1012.50", "675.00", 10),
+    (3000, "1147.50", "765.00", 15),
+)
+SHOP_START_CUSTOM_PRICES = ("0.45", "0.30")
+SHOP_START_VIP_PRICES = ("250.00", "180.00", "720.00000000")
+SHOP_START_VIP_SELECTED_PRICES = ("300.00", "220.00", "880.00000000")
+
+
+def seed_shop_start_prices(cur: Any) -> int:
+    """Insert the 18 approved price rows on a pristine installation."""
+    rows: list[tuple[
+        str, str, Decimal | None, str, str, str, int,
+        dict[str, object],
+    ]] = []
+    for qty, gram, usdt, discount in SHOP_START_FIXED_PRICES:
+        rows.append((
+            f"EFHC_PACKAGE_{qty}", f"{qty} EFHCm", Decimal(qty),
+            "EFHC_PACKAGE", "efhc", "bank_credit", qty,
+            {
+                "price_ton": gram,
+                "price_usdt": usdt,
+                "discount_percent_ton": discount,
+                "discount_percent_usdt": discount,
+                "quantity_efhc": f"{qty}.00000000",
+            },
+        ))
+    rows.append((
+        "EFHC_PACKAGE_CUSTOM", "Свободный выбор EFHCm", None,
+        "EFHC_PACKAGE", "efhc", "bank_credit", 1500,
+        {
+            "price_ton": SHOP_START_CUSTOM_PRICES[0],
+            "price_usdt": SHOP_START_CUSTOM_PRICES[1],
+        },
+    ))
+    for sku, title, kind, order, values in (
+        ("EFHC_VIP_NFT_ANY", "EFHC VIP NFT", "NFT_VIP", 2000,
+         SHOP_START_VIP_PRICES),
+        (
+            "EFHC_VIP_NFT_ANY_SELECTED_PRICE",
+            "EFHC VIP NFT · выбор номера",
+            "NFT_VIP_SELECTED_PRICE", 2001,
+            SHOP_START_VIP_SELECTED_PRICES,
+        ),
+    ):
+        price_values: dict[str, object] = dict(zip(
+            ("price_ton", "price_usdt", "price_efhc"),
+            values, strict=True,
+        ))
+        if kind == "NFT_VIP":
+            price_values["reference_price_efhc"] = "800.00000000"
+        rows.append((
+            sku, title, None, kind,
+            "vip" if kind == "NFT_VIP" else "vip_price",
+            "manual", order, price_values,
+        ))
+    inserted = 0
+    for row in rows:
+        sku, title, qty, kind, category, delivery, order, values = row
+        extra = {
+            "item_type": kind,
+            "status": "live",
+            "category": category,
+            "badge": "",
+            "action_mode": "checkout",
+            "delivery_mode": delivery,
+            "pay_currencies": (
+                ["TON", "USDT"] if kind == "EFHC_PACKAGE"
+                else ["TON", "USDT", "EFHC"]
+            ),
+            "sort_order": order,
+            **values,
+        }
+        cur.execute(
+            "INSERT INTO efhc_core.shop_items "
+            "(sku, title, quantity_efhc, is_active, extra, "
+            "created_at, updated_at) "
+            "VALUES (%s, %s, %s, TRUE, CAST(%s AS jsonb), "
+            "NOW(), NOW()) ON CONFLICT (sku) DO NOTHING RETURNING sku",
+            (sku, title, qty, json.dumps(extra, ensure_ascii=False)),
+        )
+        inserted += int(cur.fetchone() is not None)
+    return inserted
+
+
 def initial_bank_balance() -> Decimal:
     (
         'Validate the canonical clean-install amount, never the live '
@@ -128,7 +231,9 @@ def seed_initial_data() -> dict[str, object]:
                 "AND NOT EXISTS (SELECT 1 FROM efhc_core.app_settings) "
                 "AND NOT EXISTS "
                 "(SELECT 1 FROM efhc_core.system_templates) "
-                "AND NOT EXISTS (SELECT 1 FROM efhc_core.users)"
+                "AND NOT EXISTS (SELECT 1 FROM efhc_core.users) "
+                "AND NOT EXISTS (SELECT 1 FROM efhc_core.shop_items) "
+                "AND NOT EXISTS (SELECT 1 FROM efhc_core.shop_orders)"
             )
             fresh_install = bool(cur.fetchone()[0])
         links = dict(SYSTEM_MANAGED_HUB_LINKS)
@@ -168,6 +273,9 @@ def seed_initial_data() -> dict[str, object]:
                     row["icon_key"],
                 ),
             )
+        shop_prices_inserted = (
+            seed_shop_start_prices(cur) if fresh_install else 0
+        )
         conn.commit()
 
     return {
@@ -175,6 +283,7 @@ def seed_initial_data() -> dict[str, object]:
         "settings": len(scheduler_defaults),
         "templates": len(templates),
         "hub_links": len(links),
+        "shop_start_prices_inserted": shop_prices_inserted,
         "status": "ok",
     }
 

@@ -655,6 +655,10 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
     catch { /* The in-page choice still works in privacy mode. */ }
   };
   const [globalMethod, setGlobalMethod] = useState<PayMethod>("TON");
+  const [currencyChooserOpen, setCurrencyChooserOpen] = useState(false);
+  const currencyTriggerRef = useRef<HTMLButtonElement>(null);
+  const currencyBackdropRef = useRef<HTMLDivElement>(null);
+  const currencyDialogRef = useRef<HTMLElement>(null);
   const [shopContextRestored, setShopContextRestored] = useState(false);
   const [activeIntentId, setActiveIntentId] = useState<DbId | null>(null);
   const [acknowledgedAbort, setAcknowledgedAbort] = useState<{ owner: string; id: DbId } | null>(null);
@@ -2138,6 +2142,82 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
 
   const orderDetailOpen = Boolean(selectedOrder);
   useEffect(() => {
+    if (currencyChooserOpen && (currencySelectionLocked || orderDetailOpen || walletChooserOpen || walletModalOpened)) {
+      setCurrencyChooserOpen(false);
+    }
+  }, [currencyChooserOpen, currencySelectionLocked, orderDetailOpen, walletChooserOpen, walletModalOpened]);
+
+  // Shop owns the currency chooser; never delegate selection to Android's
+  // native select sheet. Restore all inherited inert/focus state on close.
+  useEffect(() => {
+    if (!currencyChooserOpen || currencySelectionLocked || orderDetailOpen || walletChooserOpen || walletModalOpened) return;
+    const backdrop = currencyBackdropRef.current;
+    const dialog = currencyDialogRef.current;
+    if (!backdrop || !dialog) return;
+    const inertSnapshots = new Map<HTMLElement, ShopCheckoutInertSnapshot>();
+    const restore = (element: HTMLElement, old: ShopCheckoutInertSnapshot) => {
+      if (old.hadAttribute) element.setAttribute("inert", old.value ?? "");
+      else element.removeAttribute("inert");
+    };
+    const sync = () => {
+      const desired = shopRenderedDialogs().at(-1) === dialog
+        ? shopCheckoutBackgroundTargets(backdrop) : new Set<HTMLElement>();
+      for (const [element, old] of inertSnapshots) {
+        if (desired.has(element)) continue;
+        restore(element, old);
+        inertSnapshots.delete(element);
+      }
+      for (const element of desired) {
+        if (!inertSnapshots.has(element)) inertSnapshots.set(element, {
+          hadAttribute: element.hasAttribute("inert"), value: element.getAttribute("inert"),
+        });
+        element.setAttribute("inert", "");
+      }
+    };
+    sync();
+    const selected = dialog.querySelector<HTMLElement>('[data-shop-currency-choice][aria-pressed="true"]');
+    (selected ?? dialog).focus({ preventScroll: true });
+    const observer = new MutationObserver(sync);
+    observer.observe(document.body, { childList: true, subtree: true });
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (shopRenderedDialogs().at(-1) !== dialog) return;
+      if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopPropagation();
+        setCurrencyChooserOpen(false);
+        return;
+      }
+      const options = Array.from(dialog.querySelectorAll<HTMLButtonElement>("[data-shop-currency-choice]"));
+      if (["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key) && options.length) {
+        event.preventDefault();
+        const index = options.findIndex(option => option === document.activeElement);
+        const next = event.key === "Home" ? 0 : event.key === "End" ? options.length - 1
+          : (index + (event.key === "ArrowDown" ? 1 : options.length - 1) + options.length) % options.length;
+        options[next].focus({ preventScroll: true });
+        return;
+      }
+      if (event.key !== "Tab") return;
+      const tabbables = shopCheckoutTabbables(dialog);
+      const first = tabbables[0];
+      const last = tabbables[tabbables.length - 1];
+      const active = document.activeElement;
+      if (!first || !last) { event.preventDefault(); dialog.focus({ preventScroll: true }); return; }
+      if (!(active instanceof HTMLElement) || !dialog.contains(active) || (event.shiftKey && active === first) || (!event.shiftKey && active === last)) {
+        event.preventDefault();
+        (event.shiftKey ? last : first).focus({ preventScroll: true });
+      }
+    };
+    document.addEventListener("keydown", onKeyDown, true);
+    return () => {
+      observer.disconnect();
+      document.removeEventListener("keydown", onKeyDown, true);
+      for (const [element, old] of inertSnapshots) restore(element, old);
+      if (currencyTriggerRef.current?.isConnected && !currencyTriggerRef.current.disabled) {
+        currencyTriggerRef.current.focus({ preventScroll: true });
+      }
+    };
+  }, [currencyChooserOpen, currencySelectionLocked, orderDetailOpen, walletChooserOpen, walletModalOpened]);
+  useEffect(() => {
     if (walletChooserOpen && (!checkout || itemType(checkout.item) === "EFHC_PACKAGE" || !verifiedCheckoutOwner)) setWalletChooserOpen(false);
   }, [walletChooserOpen, checkout, verifiedCheckoutOwner]);
 
@@ -2354,15 +2434,23 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
             <button type="button" role="tab" aria-selected={activeTab === "shop"} onClick={() => navigateShopPage("shop")}>{t("portal.browser_shop.nav_shop")}</button>
             <button type="button" role="tab" aria-selected={activeTab === "profile"} onClick={() => navigateShopPage("profile")}>{t("portal.browser_shop.nav_profile")}</button>
           </div>
-          <select
+          <button
+            ref={currencyTriggerRef}
+            type="button"
             className="efhc-shop-currency-select"
+            data-shop-currency-trigger="true"
+            aria-haspopup="dialog"
+            aria-expanded={currencyChooserOpen}
+            aria-controls={currencyChooserOpen ? "shopCurrencyDialog" : undefined}
             aria-label={t("portal.browser_shop.currency_label")}
+            aria-description={methodLabel(globalMethod)}
             value={globalMethod}
             disabled={currencySelectionLocked}
-            onChange={(event) => { const method = validPayMethod(event.target.value); if (method) chooseGlobalMethod(method); }}
+            onClick={() => setCurrencyChooserOpen(open => !open)}
           >
-            {(["TON", "USDT", "EFHC"] as PayMethod[]).map((method) => <option key={method} value={method}>{methodLabel(method)}</option>)}
-          </select>
+            <span>{methodLabel(globalMethod)}</span>
+            <span aria-hidden="true">▾</span>
+          </button>
         </section>
 
         {loading ? <LoadingIndicator /> : null}
@@ -2457,6 +2545,28 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
 
       </div>
 
+      {currencyChooserOpen && !currencySelectionLocked && !orderDetailOpen && !walletChooserOpen && !walletModalOpened ? (
+        <div ref={currencyBackdropRef} className="efhc-shop-modal-backdrop" role="presentation"
+          data-shop-currency-backdrop="true" onPointerDown={event => {
+            if (event.target === event.currentTarget) setCurrencyChooserOpen(false);
+          }}>
+          <section ref={currencyDialogRef} id="shopCurrencyDialog" className="efhc-shop-wallet-modal efhc-shop-currency-modal"
+            role="dialog" aria-modal="true" aria-labelledby="shopCurrencyTitle" tabIndex={-1}>
+            <button type="button" className="efhc-shop-modal-close" onClick={() => setCurrencyChooserOpen(false)}
+              aria-label={t("portal.browser_shop.close")}>×</button>
+            <h2 id="shopCurrencyTitle">{t("portal.browser_shop.currency_label")}</h2>
+            <div className="efhc-shop-currency-options" role="group" aria-labelledby="shopCurrencyTitle">
+              {(["TON", "USDT", "EFHC"] as PayMethod[]).map(method => (
+                <button type="button" key={method} data-shop-currency-choice={method}
+                  aria-pressed={method === globalMethod} disabled={currencySelectionLocked}
+                  onClick={() => { chooseGlobalMethod(method); setCurrencyChooserOpen(false); }}>
+                  <span>{methodLabel(method)}</span><span aria-hidden="true">{method === globalMethod ? "✓" : ""}</span>
+                </button>
+              ))}
+            </div>
+          </section>
+        </div>
+      ) : null}
       {checkout ? <div ref={checkoutBackdropRef} className="efhc-shop-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !busy) cancelPendingWalletConnection(false); }}><section ref={checkoutDialogRef} className="efhc-shop-checkout-modal" role="dialog" aria-modal="true" aria-labelledby="checkoutTitle" aria-describedby={localError ? "checkoutSummary checkoutError" : localNotice ? "checkoutSummary checkoutNotice" : "checkoutSummary"} tabIndex={-1}><button ref={checkoutCloseButtonRef} className="efhc-shop-modal-close" type="button" disabled={busy} onClick={() => cancelPendingWalletConnection(false)} aria-label={t("portal.browser_shop.close")}>×</button><span>EFHC · {t("portal.browser_shop.checkout_label")}</span>{isCustomEfhcPackage(checkout.item) ? <label className="efhc-shop-exchange-title" id="checkoutTitle"><span>{t("portal.browser_shop.custom_exchange_title")}</span><input disabled={SHOP_PREPAYMENT_ENABLED && (prepared || prepaymentFenced || prepaymentPending)} data-shop-checkout-initial-focus inputMode="numeric" pattern="[0-9]*" value={customEfhcAmount} onChange={(event) => updateCustomExchangeAmount(event.target.value)} placeholder={t("portal.browser_shop.custom_amount_placeholder")} aria-label={t("portal.browser_shop.custom_amount_aria")} /></label> : <h2 id="checkoutTitle">{checkout.vipMode === "selected" ? `EFHC VIP NFT #${checkout.vipNumber}` : localized(checkout.item, "title", checkout.item.title)}</h2>}<div className="efhc-shop-checkout-summary" id="checkoutSummary">{isCustomEfhcPackage(checkout.item) ? <><div><small>{t("portal.browser_shop.custom_rate_label")}</small><strong>{customRateLabel(checkout.item, checkout.method)}</strong></div><div data-exchange-total="true"><small>{t("portal.browser_shop.custom_total_label")}</small><strong>{authoritativeAmountLabel ?? checkoutPriceLabel(checkout)}</strong></div></> : <div><small>{t("portal.browser_shop.price_label")}</small><strong>{authoritativeAmountLabel ?? checkoutPriceLabel(checkout)}</strong></div>}<div><small>{t("portal.browser_shop.profile_label")}</small><strong data-notification={!linkedGlobalId || undefined}>{linkedGlobalId ? `Global ID ${linkedGlobalId}` : t("portal.browser_shop.login_required")}</strong></div>{checkout.vipMode ? <div><small>{t("portal.browser_shop.delivery_label")}</small><strong>{checkout.vipMode === "selected" ? `${t("portal.browser_shop.number_prefix")} ${checkout.vipNumber}` : t("portal.browser_shop.vip_any_title")}</strong></div> : null}{itemType(checkout.item) !== "EFHC_PACKAGE" ? <div data-shop-nft-delivery-wallet="true"><small>{t("portal.browser_shop.delivery_label")} · {t("wallet.title")}</small>{deliveryWallets.length ? <Button variant="secondary" onClick={openDeliveryWalletChooser} disabled={busy || pendingWalletConnection || prepaymentPending || prepaymentFenced} data-shop-nft-delivery-choice="true" title={deliveryWalletAddress || undefined} style={{ overflowWrap: "anywhere", minWidth: 0 }}>{deliveryWalletAddress ? shortWalletAddress(deliveryWalletAddress) : t("portal.browser_shop.choose_wallet")}</Button> : <><strong className="is-wallet" style={{ overflowWrap: "anywhere" }}>{t("portal.browser_shop.not_connected")}</strong>{verifiedCheckoutOwner && bootstrap?.wallet_sync_url ? <Button variant="secondary" onClick={syncWallet}>{t("portal.browser_shop.open_sync")}</Button> : null}</>}</div> : null}{checkout.method !== "EFHC" ? <div data-shop-payment-payer-wallet="true"><small>{t("portal.browser_shop.payment_wallet_label")}</small>{paymentWalletAddress ? <WalletAddressVerification address={paymentWalletAddress} walletApp={walletSession?.providerName} walletRegistry={walletRegistry} /> : <strong>{t("portal.browser_shop.choose_ton_wallet")}</strong>}</div> : <div><small>{t("portal.browser_shop.debit_label")}</small><strong>EFHCb → EFHCm</strong></div>}</div>{localError ? <section id="checkoutError" className="efhc-shop-landing_notice is-error efhc-shop-checkout-error" role="alert"><div><strong>{t("common.error")}</strong><p>{localError}</p></div></section> : null}{localNotice && !localError ? <section id="checkoutNotice" className="efhc-shop-landing_notice" role="status"><strong>{localNotice}</strong></section> : null}{checkout.method !== "EFHC" ? <BrowserShopPreSignChecklist asset={checkout.method} amount={authoritativeAmountLabel ?? checkoutPriceLabel(checkout)} ready={verifiedCheckoutOwner && paymentSessionReady && !busy && !purchaseBlocked} /> : null}{checkout.method !== "EFHC" ? <div data-shop-payment-wallets="true">{deliveryWallets.map(wallet => <WalletAddressVerification key={String(wallet.id)} address={wallet.wallet_address} walletApp={wallet.wallet_app} walletRegistry={walletRegistry} label={wallet.is_primary ? t("portal.browser_shop.primary_wallet") : t("portal.browser_shop.additional_wallet")} selection={{onSelect: () => chooseStoredPaymentWallet(wallet.wallet_address, checkout), disabled: busy || walletRestoreWaiting, pressed: payerChoice?.owner === scopedShopOwner && sameTonAddress(payerChoice.address, wallet.wallet_address)}} />)}<Button variant="secondary" onClick={() => void openWalletChooser(checkout)} disabled={busy || purchaseBlocked || !walletTransportReady || walletRestoreWaiting || pendingWalletConnection}>{t("wallet.connect_button")}</Button></div> : null}{paymentRecoveryRequired ? <Button variant="secondary" disabled={bootstrapQ.isFetching} onClick={() => void refreshPaymentRecovery()}>{t("common.refresh")}</Button> : null}{SHOP_PREPAYMENT_ENABLED && prepared && !prepaymentFenced ? <Button variant="secondary" disabled={prepaymentPending} onClick={() => void cancelPreparedCheckout()}>{t("common.cancel")}</Button> : null}{SHOP_PREPAYMENT_ENABLED && prepayment.session && (!prepared || prepaymentFenced) && !prepaymentFinished ? <Button variant="secondary" disabled={prepaymentPending} onClick={() => { void prepayment.run("status").catch(() => setLocalError(t("portal.browser_shop.active_intent_error"))); }}>{t("common.refresh")}</Button> : null}<Button onClick={() => void payCheckout()} disabled={busy || purchaseBlocked || walletRestoreWaiting || Boolean(pendingWalletConnection) || !isCanonicalCheckout(checkout) || (SHOP_PREPAYMENT_ENABLED && (prepaymentPending || prepaymentFenced || reviewPresentForAnotherSelection || (!!token && !scopedShopOwner))) || !methodAllowed(checkout.item, checkout.method) || (isCustomEfhcPackage(checkout.item) && !checkout.customEfhcAmountD8)}>{t(walletRestoreWaiting || pendingWalletConnection ? "wallet.connection_waiting" : SHOP_PREPAYMENT_ENABLED && !prepared ? "onboarding.next" : "portal.browser_shop.pay_button")}</Button></section></div> : null}
       {walletChooserOpen && checkout && verifiedCheckoutOwner && itemType(checkout.item) !== "EFHC_PACKAGE" ? <div ref={walletChooserBackdropRef} className="efhc-shop-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) closeWalletChooser(); }}><section ref={walletChooserDialogRef} className="efhc-shop-wallet-modal" data-shop-nft-delivery-wallet-picker="true" role="dialog" aria-modal="true" aria-labelledby="walletChooserTitle" tabIndex={-1}><button ref={walletChooserCloseButtonRef} className="efhc-shop-modal-close" type="button" onClick={closeWalletChooser} aria-label={t("portal.browser_shop.close")}>×</button><span>EFHC</span><h2 id="walletChooserTitle">{t("portal.browser_shop.wallet_address_chooser_title")}</h2><div className="efhc-shop-wallet-list">{deliveryWallets.map((wallet, index) => <WalletAddressVerification key={String(wallet.id)} address={wallet.wallet_address} walletApp={wallet.wallet_app} walletRegistry={walletRegistry} label={wallet.is_primary ? t("portal.browser_shop.primary_wallet") : `${t("portal.browser_shop.additional_wallet")} ${index + 1}`} selection={{onSelect: () => chooseDeliveryWallet(wallet.wallet_address), pressed: sameTonAddress(wallet.wallet_address, deliveryWalletAddress), linkedWalletId: String(wallet.id)}} />)}</div></section></div> : null}
 
@@ -2499,7 +2609,26 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
           text-align: center;
           cursor: pointer;
         }
+        .efhc-shop-currency-select { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: .2rem; }
+        .efhc-shop-currency-select:is(:hover,:active,:focus,:disabled) { border-color: var(--shop-line); }
         .efhc-shop-currency-select:disabled { cursor: not-allowed; }
+        .efhc-shop-currency-select > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; padding-inline-start: .65rem; }
+        .efhc-shop-currency-select > span:last-child { padding-inline-end: .3rem; }
+        .efhc-shop-currency-modal { width: min(100%, 19rem); gap: .65rem; }
+        .efhc-shop-currency-modal > h2 { font-size: 1.05rem; min-height: 2rem; display: flex; align-items: center; }
+        .efhc-shop-currency-options { display: grid; gap: .45rem; }
+        .efhc-shop-currency-options > button {
+          display: grid; grid-template-columns: 1fr 1.1rem; align-items: center;
+          min-height: 2.5rem; width: 100%; min-width: 0; padding: .5rem .75rem;
+          border: 1px solid var(--shop-line); border-radius: .72rem;
+          background: var(--shop-soft); color: var(--shop-ink);
+          text-align: center; font: inherit; cursor: pointer;
+        }
+        .efhc-shop-currency-options > button > span:first-child { padding-inline-start: 1.1rem; }
+        .efhc-shop-currency-options > button[aria-pressed="true"] > span:last-child { color: var(--shop-accent); }
+        .efhc-shop-currency-options > button:focus-visible, .efhc-shop-currency-select:focus-visible {
+          outline: 2px solid var(--shop-accent); outline-offset: 2px;
+        }
         .efhc-shop-profile-orders { display: grid; gap: .65rem; margin-top: .65rem; }
         .efhc-shop-profile-orders > .efhc-shop-account-panel {
           gap: .55rem;

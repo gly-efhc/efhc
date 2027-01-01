@@ -83,6 +83,44 @@ export async function verifyAdminPanelCardParity({browser, base, settingsKey, ow
           ?{status:200,headers,json:{global_id:who,role:"SuperAdmin"}}
           :{status:403,headers,json:{detail:"denied"}});
         if(economyCalls && /\/api\/admin\/reports\/overview$/.test(api)) economyCalls.overview++;
+        // ADS analytics: only local synthetic reports and telemetry; writes are aborted above.
+        if(economyCalls?.ads && role==="admin" && /\/api\/admin\/ads\/providers$/.test(api)){
+          economyCalls.ads.providers++;
+          const names=[["adsgram","AdsGram"],["monetag","Monetag"],["adexium","Adexium"],["gigapub","GigaPub"],["cleanads","CleanAds"],["adloop","Adloop"],["adsun","Adsun"]];
+          return r.fulfill({status:200,headers,json:names.map(([code,title],priority)=>({
+            code,title,priority,enabled:priority<2,is_active:priority<2,miniapp_enabled:true,
+            bot_enabled:false,rewarded_enabled:true,is_configured:priority<2,
+            health:priority<2?"healthy":"unknown",public_config:{},secret_masks:{},config_schema:[],
+            contract_status:"READY",source:"db",
+          }))});
+        }
+        if(economyCalls?.ads && role==="admin" && /\/api\/admin\/ads\/dashboard$/.test(api)){
+          const period=url.searchParams.get("period"); economyCalls.ads.dashboard.push(period);
+          const empty={days:0,impressions:null,revenue_usd:null,revenue_per_impression_usd:null};
+          const known={days:period==="30d"?30:7,impressions:21,revenue_usd:"1.23456789",revenue_per_impression_usd:"0.05878895"};
+          const zero={days:1,impressions:0,revenue_usd:"0.00000000",revenue_per_impression_usd:null};
+          return r.fulfill({status:200,headers,json:{period,overall:{completed_rewarded_views:12},
+            provider_reports:{from_date:"2026-12-24",to_date:"2026-12-30",contributing_providers:2,
+              overall:known,providers:[
+                {provider:"adsgram",period:known,lifetime:known,supported:true,updated_at:null},
+                {provider:"monetag",period:zero,lifetime:zero,supported:true,updated_at:null},
+                {provider:"adexium",period:empty,lifetime:empty,supported:true,updated_at:null},
+                ...["gigapub","cleanads","adloop","adsun"].map(provider=>({provider,period:empty,lifetime:empty,supported:false,updated_at:null})),
+              ]},
+            providers:[
+              {provider:"adsgram",requests:20,fill_rate:0.75,shows:15,completion_rate:0.8,completions:12,valued_rate:1,clicks:0,no_fill:5,errors:0,fallback_out:0},
+              {provider:"monetag",requests:0,fill_rate:0,shows:0,completion_rate:0,completions:0,valued_rate:0,clicks:0,no_fill:0,errors:0,fallback_out:0},
+            ],
+            geo:[{country:"UA",successful_views:12,best_provider:"adsgram"}],
+            languages:[{language:"uk",successful_views:12}],
+            tasks:[{task:"ad_view",primary_provider:"adsgram",actual_provider:"adsgram",completions:12}],timeline:[],
+          }});
+        }
+        if(economyCalls?.ads && role==="admin" && /\/api\/admin\/ads\/revenue-optimizer$/.test(api)){
+          economyCalls.ads.optimizer++;
+          return r.fulfill({status:200,headers,json:{metric:"observed_revenue_per_request",min_requests:20,
+            recommended_order:["adsgram"],ranked:[],insufficient_data:[],auto_apply_enabled:false}});
+        }
         if(economyCalls?.storage && role==="admin" && /\/api\/admin\/observability\/storage$/.test(api)){
           economyCalls.storage.reads++;
           return economyCalls.storage.mode==="unavailable"
@@ -425,6 +463,73 @@ export async function verifyAdminPanelCardParity({browser, base, settingsKey, ow
     assert.deepEqual(calls.writes,[]);
     console.log("ADMIN_ECONOMY_READONLY_PARITY_PASS widths=320,390,1280 no_write=true");
   } finally { await economy.close(); }
+
+  // Compact analytics: actual native 320/390 layout, no synthetic financial writes.
+  const adsCalls={ads:{providers:0,dashboard:[],optimizer:0},overview:0,writes:[]};
+  const adsContext=await fixture("CT-03","admin","/admin/ads",adsCalls);
+  try {
+    const page=await adsContext.newPage();
+    await page.goto(base+"admin/ads/",{waitUntil:"domcontentloaded",timeout:25000});
+    const surface=page.locator('[data-admin-ads-surface="tasks-simple"]');
+    await surface.locator('[data-admin-ads-map]').waitFor({state:"visible",timeout:25000});
+    await surface.locator('[data-admin-ads-provider-cards], .efhc-admin-ads-provider-cards').waitFor({state:"visible"});
+    const details=surface.locator('[data-admin-ads-analytics]');
+    assert.equal(await details.getAttribute("open"),null);
+    assert.equal(adsCalls.ads.optimizer,0);
+    await details.locator(":scope > summary").click();
+    const analytics=details.locator('[data-admin-ads-compact-analytics]');
+    const optimization=analytics.locator('[data-admin-ads-optimizer]');
+    await optimization.getByText("Есть рекомендация",{exact:true}).waitFor();
+    assert.equal(adsCalls.ads.optimizer,1);
+    assert.deepEqual(adsCalls.ads.dashboard,["7d"]);
+    await analytics.locator('[data-admin-ads-performance-provider="adsgram"]').waitFor({state:"visible"});
+    assert.equal(await analytics.locator('[data-admin-ads-performance-provider]').count(),7);
+    const known=analytics.locator('[data-admin-ads-performance-provider="adsgram"]');
+    assert.match(await known.innerText(),/21/);
+    assert.match(await known.innerText(),/\$1\.23456789/);
+    assert.match(await known.innerText(),/Завершено · EFHC/);
+    const zero=analytics.locator('[data-admin-ads-performance-provider="monetag"]');
+    assert.match(await zero.innerText(),/\$0\.00000000/);
+    assert.doesNotMatch(await zero.innerText(),/Доход за показ/);
+    const absent=analytics.locator('[data-admin-ads-performance-provider="adexium"]');
+    assert.match(await absent.innerText(),/Нет отчёта/);
+    assert.doesNotMatch(await absent.innerText(),/\$0/);
+    const telemetry=analytics.locator('[data-admin-ads-detail="telemetry"]');
+    const audience=analytics.locator('[data-admin-ads-detail="audience"]');
+    assert.equal(await telemetry.getAttribute("open"),null);
+    assert.equal(await audience.getAttribute("open"),null);
+    await telemetry.locator(":scope > summary").click();
+    await audience.locator(":scope > summary").click();
+    assert.match(await telemetry.locator('[data-admin-ads-telemetry-provider="monetag"]').innerText(),/—/);
+    assert.match(await audience.innerText(),/UA/);
+    for(const width of [320,390]){
+      await page.setViewportSize({width,height:844});
+      await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+      const fit=await analytics.evaluate(node=>{
+        const box=node.getBoundingClientRect();
+        const visible=[...node.querySelectorAll("section,details,dl,dt,dd,button")].filter(el=>el.getClientRects().length>0);
+        return box.left>=-1&&box.right<=innerWidth+1&&node.scrollWidth<=node.clientWidth+1&&
+          visible.every(el=>{const r=el.getBoundingClientRect();return r.left>=box.left-1&&r.right<=box.right+1&&el.scrollWidth<=el.clientWidth+1});
+      });
+      assert.ok(fit,`ads analytics exceeds ${width}px`);
+    }
+    assert.equal(adsCalls.ads.optimizer,1,"local detail expand does not read optimizer");
+    assert.deepEqual(adsCalls.ads.dashboard,["7d"]);
+    await details.locator(":scope > summary").click();
+    await details.locator(":scope > summary").click();
+    await optimization.getByText("Есть рекомендация",{exact:true}).waitFor();
+    assert.equal(adsCalls.ads.optimizer,1,"reopen reuses recommendation");
+    await analytics.getByRole("button",{name:"30 дней",exact:true}).click();
+    await known.getByText("30 дн.",{exact:true}).waitFor();
+    assert.deepEqual(adsCalls.ads.dashboard,["7d","30d"]);
+    assert.equal(adsCalls.ads.optimizer,1);
+    await analytics.getByRole("button",{name:"Свой период",exact:true}).click();
+    assert.equal(await analytics.locator('select,input[type="date"]').count(),0);
+    assert.ok(await analytics.getByRole("button",{name:"Применить период",exact:true}).isDisabled());
+    assert.deepEqual(adsCalls.ads.dashboard,["7d","30d"],"custom draft does not relabel or fetch");
+    assert.deepEqual(adsCalls.writes,[]);
+    console.log("ADMIN_ADS_COMPACT_ANALYTICS_PASS widths=320,390 no_write=true");
+  } finally { await adsContext.close(); }
 
   // Scoped emergency inventory only on deliberate opening.
   const retentionCalls={retention:0,overview:0,writes:[]};

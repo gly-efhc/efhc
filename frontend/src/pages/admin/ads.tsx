@@ -7,7 +7,9 @@ import { AdminDateField } from "../../components/admin/AdminDateField";
 import { AdminSectionCard } from "../../components/admin/AdminSectionCard";
 import { Button } from "../../components/ui/Button";
 import { AdminConfirmDialog } from "../../components/admin/AdminConfirmDialog";
-import { Card } from "../../components/ui/Card";
+import { TelegramStatusBadge } from "../../components/ui/telegram/TelegramStatusBadge";
+import { adsCount, adsMoney, adsRate } from "../../lib/adminAdsMetrics";
+import styles from "../../styles/admin-ads-analytics.module.css";
 import { TelegramEmptyState } from "../../components/ui/telegram/TelegramEmptyState";
 import { TelegramInfoBlock } from "../../components/ui/telegram/TelegramInfoBlock";
 import { TelegramSectionRow } from "../../components/ui/telegram/TelegramSectionRow";
@@ -199,10 +201,20 @@ function healthLabel(value: string): string {
   return map[String(value || "").toLowerCase()] || "Статус не определён";
 }
 
-function number(value: unknown): number {
-  const parsed = Number(value || 0);
-  return Number.isFinite(parsed) ? parsed : 0;
+function Metric({ label, value }: { label: string; value: string }) {
+  return <div className={styles.metric}>
+    <dt>{label}</dt>
+    <dd><AdminDecimalText value={value} /></dd>
+  </div>;
 }
+
+function Metrics({ rows }: { rows: Array<[string, string]> }) {
+  return <dl className={styles.metrics}>{rows.map(([label, value]) => <Metric key={label} label={label} value={value} />)}</dl>;
+}
+
+const PERIOD_OPTIONS = [
+  ["24h", "24 ч"], ["7d", "7 дней"], ["30d", "30 дней"],
+] as const;
 
 export default function AdminAdsPage() {
   const adminApiRequest = useAdminLinkedTransport();
@@ -218,6 +230,11 @@ export default function AdminAdsPage() {
   const [period, setPeriod] = useState("7d");
   const [customFrom, setCustomFrom] = useState("");
   const [customTo, setCustomTo] = useState("");
+  const [customOpen, setCustomOpen] = useState(false);
+  const [periodBusy, setPeriodBusy] = useState(false);
+  const [optimizerBusy, setOptimizerBusy] = useState(false);
+  const appliedRange = useRef({ customFrom: "", customTo: "" });
+  const optimizerRequest = useRef<Promise<void> | null>(null);
   const [loading, setLoading] = useState(false);
   const [busyAction, setBusyAction] = useState<string | null>(null);
   const [secretDeletePending, setSecretDeletePending] = useState<{ code: string; field: string; title: string } | null>(null);
@@ -237,32 +254,59 @@ export default function AdminAdsPage() {
   }
 
   const dashboardRequest = useRef(0);
-  async function loadDashboard(nextPeriod = period, mode: "page" | "display-refresh" = "display-refresh") {
+  async function loadDashboard(nextPeriod = period, mode: "page" | "display-refresh" = "display-refresh",
+    range = appliedRange.current) {
     const request = ++dashboardRequest.current;
     const query = new URLSearchParams({ period: nextPeriod });
+    const { customFrom, customTo } = range;
     if (nextPeriod === "custom") {
-      if (!customFrom || !customTo) throw new Error("Укажите начало и окончание периода.");
+      if (!customFrom || !customTo || customFrom > customTo) throw new Error("Укажите корректный период.");
       query.set("date_from", `${customFrom}T00:00:00Z`);
       query.set("date_to", `${customTo}T23:59:59Z`);
     }
     const data = await adminApiRequest<Dashboard>(`${ADMIN_ADS_DASHBOARD_PATH}?${query.toString()}`, "GET", {}, mode);
-    if (request === dashboardRequest.current) setDashboard(data);
+    if (request === dashboardRequest.current) {
+      setDashboard(data);
+      setPeriod(nextPeriod);
+      if (nextPeriod === "custom") appliedRange.current = range;
+    }
   }
 
   async function selectPeriod(value: string) {
-    setPeriod(value);
+    if (periodBusy || busyAction !== null) return;
     setErrorMessage(null);
+    if (value === period && value !== "custom") { setCustomOpen(false); return; }
+    if (value === "custom" && period === "custom" && customFrom === appliedRange.current.customFrom &&
+        customTo === appliedRange.current.customTo) return;
+    if (value === "custom" && (!customFrom || !customTo || customFrom > customTo)) {
+      setErrorMessage("Укажите корректный период.");
+      return;
+    }
+    setPeriodBusy(true);
     try {
-      await loadDashboard(value, "page");
+      await loadDashboard(value, "page", { customFrom, customTo });
+      if (value !== "custom") setCustomOpen(false);
     } catch (error: unknown) {
       setErrorMessage(adminSafeLoadError(error, t));
+    } finally {
+      setPeriodBusy(false);
     }
   }
 
   async function loadOptimizer(mode: "page" | "display-refresh" = "display-refresh") {
     if (!analytics.current?.open) return;
-    const data = await adminApiRequest<Optimizer>(`${ADMIN_ADS_REVENUE_OPTIMIZER_PATH}?period=30d&min_requests=20`, "GET", {}, mode);
-    setOptimizer(data);
+    if (optimizerRequest.current) return optimizerRequest.current;
+    setOptimizerBusy(true);
+    const pending = adminApiRequest<Optimizer>(`${ADMIN_ADS_REVENUE_OPTIMIZER_PATH}?period=30d&min_requests=20`, "GET", {}, mode)
+      .then(data => { setOptimizer(data); })
+      .finally(() => { optimizerRequest.current = null; setOptimizerBusy(false); });
+    optimizerRequest.current = pending;
+    return pending;
+  }
+
+  function recalculateOptimizer() {
+    setErrorMessage(null);
+    void loadOptimizer().catch(error => setErrorMessage(adminSafeLoadError(error, t)));
   }
 
   async function load(mode: "page" | "display-refresh" = "display-refresh") {
@@ -362,16 +406,23 @@ export default function AdminAdsPage() {
   const periodRevenue = report?.overall.revenue_usd;
   const revenueLabel = periodRevenue == null ? "Нет данных" : /^[+-]?0+(?:\.0*)?(?:e[+-]?\d+)?$/i.test(String(periodRevenue)) ? "$0.00" : "$" + periodRevenue;
   const periodLabel = period === "24h" ? "24 часа" : period === "7d" ? "7 дней" : period === "30d" ? "30 дней" : "выбранный период";
-  function reportedMoney(value: string | null | undefined) {
-    return value == null ? "Нет данных" : "$" + value;
+  function providerTitle(code: unknown): string {
+    if (typeof code !== "string" || !code) return "—";
+    return providers.find(provider => provider.code === code)?.title || code;
   }
+  const reportRows = providers.filter(provider => provider.code !== "builtin_timer").map(provider => ({
+    provider,
+    reported: report?.providers.find(row => row.provider === provider.code),
+    telemetry: dashboard?.providers.find(row => row.provider === provider.code),
+  }));
+  const periodBusyOrAction = periodBusy || loading || busyAction !== null;
   function openProvider(provider: ProviderRow) {
     if (busyAction !== null) return;
     void router.push({ pathname: "/admin/ads", query: { provider: provider.code } }, undefined, { shallow: true });
   }
 
   return (
-    <AdminPage title={selected?.title || t("admin.ads")} compactNavigation backHref={selectedCode ? "/admin/ads" : "/admin"} onRefresh={() => load()} refreshBusy={loading || Boolean(busyAction)}>
+    <AdminPage title={selected?.title || t("admin.ads")} compactNavigation backHref={selectedCode ? "/admin/ads" : "/admin"} onRefresh={() => load()} refreshBusy={loading || periodBusy || Boolean(busyAction)}>
       <div className="space-y-4" data-eam-family="EAM-ADMIN-023" data-admin-ads-surface="tasks-simple" data-admin-ads-owner-correction="owner-layout">
         {errorMessage ? <TelegramEmptyState notification title="Не удалось обновить данные рекламных сервисов." detail={errorMessage} /> : null}
         {message ? <TelegramInfoBlock title="Результат">{message}</TelegramInfoBlock> : null}
@@ -455,28 +506,126 @@ export default function AdminAdsPage() {
         {!selectedCode ? <details
           ref={analytics}
           onToggle={event => {
-            if (event.currentTarget.open) void loadOptimizer("page").catch(error => setErrorMessage(adminSafeLoadError(error, t)));
+            if (event.currentTarget.open && optimizer === null) void loadOptimizer("page").catch(error => setErrorMessage(adminSafeLoadError(error, t)));
           }}
           className="efhc-admin-ads-analytics-card rounded-3xl border border-[color:var(--tg-hint)]/20 p-4" data-admin-ads-analytics="collapsed">
           <summary className="cursor-pointer text-sm font-semibold">Статистика и оптимизация рекламы</summary>
-          <div className="mt-4 space-y-4">
-            <Card title="Период статистики">
-              <div className="flex flex-wrap gap-2">{(["24h", "7d", "30d"] as const).map((value) => <Button key={value} variant={period === value ? "primary" : "secondary"} onClick={() => void selectPeriod(value)}>{value}</Button>)}<Button variant={period === "custom" ? "primary" : "secondary"} onClick={() => setPeriod("custom")}>Свой период</Button></div>
-              {period === "custom" ? <div className="mt-3 flex flex-wrap gap-2"><AdminDateField className={fieldClass()} value={customFrom} onChange={setCustomFrom} label="Начало периода" /><AdminDateField className={fieldClass()} value={customTo} onChange={setCustomTo} label="Окончание периода" /><Button onClick={() => void selectPeriod("custom")}>Применить период</Button></div> : null}
-            </Card>
+          <div className={styles.analytics} data-admin-ads-compact-analytics="true">
+            <section className={styles.block} aria-label="Период статистики">
+              <h3>Период статистики</h3>
+              <div className={styles.periodButtons}>
+                {PERIOD_OPTIONS.map(([value,label]) => <Button key={value} variant="secondary"
+                  aria-pressed={!customOpen && period === value} disabled={periodBusyOrAction}
+                  onClick={() => void selectPeriod(value)}>{label}</Button>)}
+                <Button variant="secondary" aria-pressed={customOpen || period === "custom"}
+                  disabled={periodBusyOrAction} onClick={() => setCustomOpen(true)}>Свой период</Button>
+              </div>
+              {customOpen || period === "custom" ? <div className={styles.customPeriod}>
+                <AdminDateField className={fieldClass()} value={customFrom} onChange={setCustomFrom} label="Начало периода" />
+                <AdminDateField className={fieldClass()} value={customTo} onChange={setCustomTo} label="Окончание периода" />
+                <Button disabled={periodBusyOrAction || !customFrom || !customTo || customFrom > customTo}
+                  onClick={() => void selectPeriod("custom")}>Применить период</Button>
+              </div> : null}
+            </section>
 
-            <Card title="Фактическая доходность по сервисам">
-              <p className="text-xs efhc-text-muted">{report ? `${report.from_date} — ${report.to_date} · отчёты ${report.contributing_providers} из 7 сетей` : "Отчёты пока недоступны"}.</p>
-              <div className="efhc-admin-table-wrap"><table className="efhc-admin-table"><thead><tr><th>Сервис</th><th>Всего доход</th><th>Доход за период</th><th>Показы за период</th><th>Доход за показ</th></tr></thead><tbody>
-                {(report?.providers || []).map(row => <tr key={row.provider}><td>{providers.find(provider => provider.code === row.provider)?.title || row.provider}</td><td><AdminDecimalText value={reportedMoney(row.lifetime.revenue_usd)} /></td><td><AdminDecimalText value={reportedMoney(row.period.revenue_usd)} /></td><td>{row.period.impressions == null ? "Нет данных" : String(row.period.impressions)}</td><td><AdminDecimalText value={reportedMoney(row.period.revenue_per_impression_usd)} /></td></tr>)}
-              </tbody></table></div>
-              <p className="text-xs efhc-text-muted">Данные за завершённые отчётные дни; отсутствие API или отчёта не считается нулевым доходом.</p>
-            </Card>
-            <Card title="Внутренняя статистика показов"><div className="efhc-admin-table-wrap"><table className="efhc-admin-table"><thead><tr><th>Сервис</th><th>Запросы</th><th>Заполнение</th><th>Показы</th><th>Завершение</th><th>Учтено</th><th>Клики</th><th>Нет рекламы</th><th>Резервные переходы</th></tr></thead><tbody>{(dashboard?.providers || []).map((row) => <tr key={String(row.provider)}><td>{String(row.provider)}</td><td>{String(row.requests || 0)}</td><td><AdminDecimalText value={(number(row.fill_rate) * 100).toFixed(1)} />%</td><td>{String(row.shows || 0)}</td><td><AdminDecimalText value={(number(row.completion_rate) * 100).toFixed(1)} />%</td><td><AdminDecimalText value={(number(row.valued_rate) * 100).toFixed(1)} />%</td><td>{String(row.clicks || 0)}</td><td>{String(row.no_fill || 0)}</td><td>{String(row.fallback_out || 0)}</td></tr>)}</tbody></table></div></Card>
+            <section className={styles.block} data-admin-ads-provider-performance="true">
+              <h3>Результаты сервисов</h3>
+              <p className={styles.hint}>Отчёты сетей · {report ? `${report.from_date} — ${report.to_date} UTC` : "нет данных"}
+                {report && <> · {report.contributing_providers} из 7 сетей</>}</p>
+              {reportRows.length === 0 && <p className={styles.hint}>Нет данных о сервисах.</p>}
+              <div className={styles.rows}>
+                {reportRows.map(({ provider, reported, telemetry }) => {
+                  const selectedReport = reported?.period;
+                  const hasReport = Boolean(selectedReport && selectedReport.days > 0 &&
+                    selectedReport.impressions != null && selectedReport.revenue_usd != null);
+                  const status = hasReport ? `${selectedReport?.days} дн.` : reported?.supported ? "Нет отчёта" : "Отчёт недоступен";
+                  return <div className={styles.row} key={provider.code} data-admin-ads-performance-provider={provider.code}>
+                    <div className={styles.rowHeader}>
+                      <strong>{provider.title}</strong>
+                      <TelegramStatusBadge label={status} tone={hasReport ? "connected" : "neutral"} />
+                    </div>
+                    {hasReport ? <Metrics rows={[
+                      ["Показы · сеть", adsCount(selectedReport?.impressions)],
+                      ["Доход · сеть", adsMoney(selectedReport?.revenue_usd)],
+                      ...(selectedReport?.revenue_per_impression_usd != null ? [["Доход за показ", adsMoney(selectedReport.revenue_per_impression_usd)] as [string,string]] : []),
+                      ...(telemetry?.completions != null ? [["Завершено · EFHC", adsCount(telemetry.completions)] as [string,string]] : []),
+                    ]} /> : telemetry?.completions != null ? <Metrics rows={[
+                      ["Завершено · EFHC", adsCount(telemetry.completions)],
+                    ]} /> : null}
+                  </div>;
+                })}
+              </div>
+            </section>
 
-            <Card title="Автоматическая оптимизация дохода"><p className="text-sm efhc-text-muted">Рекомендация строится по внутренней телеметрии, включая оценки дохода на рекламный запрос. Это общий порядок сервисов, а не персональный рейтинг по стране или языку.</p><div className="mt-3 rounded-xl border p-3 text-sm">Рекомендуемый порядок: <b>{optimizer?.recommended_order?.join(" → ") || "пока недостаточно данных"}</b></div><div className="mt-3 flex flex-wrap gap-2"><Button variant="secondary" onClick={() => void loadOptimizer()} disabled={busyAction !== null}>Пересчитать</Button><Button onClick={() => void applyOptimizer()} disabled={!optimizer?.recommended_order?.length || busyAction !== null}>Применить порядок</Button></div></Card>
+            <section className={styles.block} data-admin-ads-optimizer="manual">
+              <div className={styles.rowHeader}>
+                <h3>Оптимизация</h3>
+                <TelegramStatusBadge label={optimizerBusy ? "Расчёт…" : optimizer?.recommended_order?.length ? "Есть рекомендация" : optimizer ? "Мало данных" : "Нет данных"} tone={optimizer?.recommended_order?.length ? "connected" : "neutral"} />
+              </div>
+              <p className={styles.hint}>Внутренняя статистика · 30 дней</p>
+              {optimizer?.recommended_order?.length ? <ol className={styles.order}>
+                {optimizer.recommended_order.map(code => <li key={code}>{providerTitle(code)}</li>)}
+              </ol> : null}
+              <div className={styles.optimizerActions}>
+                <Button variant="secondary" onClick={recalculateOptimizer} disabled={optimizerBusy || busyAction !== null}>Пересчитать</Button>
+                <Button onClick={() => void applyOptimizer()} disabled={optimizerBusy || !optimizer?.recommended_order?.length || busyAction !== null}>Применить порядок</Button>
+              </div>
+            </section>
 
-            <Card title="Страны, языки и задания"><div className="grid gap-4 lg:grid-cols-3"><div><h3 className="mb-2 font-semibold">Страны</h3>{(dashboard?.geo || []).slice(0,20).map((row) => <div key={String(row.country)} className="mb-1 text-sm">{String(row.country)} · просмотров {String(row.successful_views || 0)} · лучший по статистике {String(row.best_provider || "—")}</div>)}</div><div><h3 className="mb-2 font-semibold">Языки</h3>{(dashboard?.languages || []).map((row) => <div key={String(row.language)} className="mb-1 text-sm">{String(row.language)} · просмотров {String(row.successful_views || 0)}</div>)}</div><div><h3 className="mb-2 font-semibold">Задания</h3>{(dashboard?.tasks || []).slice(0,20).map((row,index) => <div key={`${String(row.task)}:${index}`} className="mb-1 text-sm">{String(row.task)} · основной {String(row.primary_provider || "авто")} → фактический {String(row.actual_provider || "—")} · выполнено {String(row.completions || 0)}</div>)}</div></div></Card>
+            <details className={styles.detail} data-admin-ads-detail="telemetry">
+              <summary>Внутренние показатели</summary>
+              <div className={styles.rows}>
+                {(dashboard?.providers || []).length === 0 && <p className={styles.hint}>Нет данных за период.</p>}
+                {(dashboard?.providers || []).map(row => <div key={String(row.provider)} className={styles.row} data-admin-ads-telemetry-provider={String(row.provider)}>
+                  <strong>{providerTitle(row.provider)}</strong>
+                  <Metrics rows={[
+                    ["Запросы", adsCount(row.requests)],
+                    ["Заполнение", adsRate(row.fill_rate, row.requests)],
+                    ["Показы · EFHC", adsCount(row.shows)],
+                    ["Завершение", adsRate(row.completion_rate, row.shows)],
+                    ["Учтено", adsRate(row.valued_rate, row.completions)],
+                    ["Клики", adsCount(row.clicks)],
+                    ["Нет рекламы", adsCount(row.no_fill)],
+                    ["Ошибки", adsCount(row.errors)],
+                    ["Резервные переходы", adsCount(row.fallback_out)],
+                  ]} />
+                </div>)}
+                {(report?.providers || []).some(row => row.lifetime.revenue_usd != null) ? <div className={styles.row}>
+                  <strong>Доход сетей за всё время</strong>
+                  <Metrics rows={(report?.providers || []).filter(row => row.lifetime.revenue_usd != null)
+                    .map(row => [providerTitle(row.provider), adsMoney(row.lifetime.revenue_usd)] as [string,string])} />
+                </div> : null}
+              </div>
+            </details>
+
+            <details className={styles.detail} data-admin-ads-detail="audience">
+              <summary>Страны, языки и задания</summary>
+              <div className={styles.rows}>
+                <div className={styles.row}>
+                  <div className={styles.rowHeader}><strong>Страны</strong><span className={styles.hint}>Просмотры</span></div>
+                  {(dashboard?.geo || []).length === 0 ? <p className={styles.hint}>Нет данных.</p> : null}
+                  {(dashboard?.geo || []).slice(0,20).map(row => <div key={String(row.country)} className={styles.dimensionRow}>
+                    <span>{String(row.country)}{row.best_provider ? <small>По статистике: {providerTitle(row.best_provider)}</small> : null}</span>
+                    <strong>{adsCount(row.successful_views)}</strong>
+                  </div>)}
+                </div>
+                <div className={styles.row}>
+                  <div className={styles.rowHeader}><strong>Языки</strong><span className={styles.hint}>Просмотры</span></div>
+                  {(dashboard?.languages || []).length === 0 ? <p className={styles.hint}>Нет данных.</p> : null}
+                  {(dashboard?.languages || []).map(row => <div key={String(row.language)} className={styles.dimensionRow}>
+                    <span>{String(row.language)}</span><strong>{adsCount(row.successful_views)}</strong>
+                  </div>)}
+                </div>
+                <div className={styles.row}>
+                  <div className={styles.rowHeader}><strong>Задания</strong><span className={styles.hint}>Выполнено</span></div>
+                  {(dashboard?.tasks || []).length === 0 ? <p className={styles.hint}>Нет данных.</p> : null}
+                  {(dashboard?.tasks || []).slice(0,20).map((row,index) => <div key={`${String(row.task)}:${index}`} className={styles.dimensionRow}>
+                    <span>{String(row.task)}<small>Основной: {row.primary_provider ? providerTitle(row.primary_provider) : "авто"} · фактический: {providerTitle(row.actual_provider)}</small></span>
+                    <strong>{adsCount(row.completions)}</strong>
+                  </div>)}
+                </div>
+              </div>
+            </details>
           </div>
         </details> : null}
       </div>

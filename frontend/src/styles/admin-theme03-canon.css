@@ -1160,9 +1160,25 @@
   min-height:3.4rem;
   padding:.68rem .76rem;
   border:1px solid var(--efhc-admin-canon-border);
-  border-radius:.78rem;
   background:var(--efhc-admin-canon-inset);
   color:var(--efhc-admin-canon-text);
+}
+
+/* One compact-position radius: the existing Database/Withdrawal row
+   geometry also owns the System technical disclosure and Ads editor.
+   Keep material, padding, behavior and open/closed states independent. */
+.efhc-admin-shell[data-admin-page-marker="ADM-13"] .efhc-admin-ads-provider-cards .efhc-admin-ads-provider-row,
+.efhc-admin-shell[data-admin-page-marker="ADM-13"] .efhc-admin-ads-editor-card,
+.efhc-admin-shell:has([data-admin-system-route="/admin/system"]) .efhc-admin-system-health-cards .efhc-admin-system-health-row,
+.efhc-admin-shell:has([data-admin-system-route="/admin/system"]) .efhc-admin-system-technical-details,
+.efhc-admin-shell:has([data-admin-system-route="/admin/diagnostics"]) .efhc-admin-system-health-cards .efhc-admin-system-health-row,
+.efhc-admin-shell:has([data-admin-system-route="/admin/diagnostics"]) .efhc-admin-system-technical-details {
+  border-radius:var(--efhc-admin-row-radius,.78rem);
+}
+
+/* The Ads analytics disclosure is an outer section, not a 24px pill. */
+.efhc-admin-shell[data-admin-page-marker="ADM-13"] .efhc-admin-ads-analytics-card {
+  border-radius:var(--efhc-admin-ui-radius,14px);
 }
 
 /* VIP NFT historical top-summary material owner.

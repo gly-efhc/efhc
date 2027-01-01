@@ -262,6 +262,14 @@ def run_case(browser, label, width, height, mobile=False):
   currency=page.locator('.efhc-shop-currency-select')
   expect(currency).to_be_visible()
   assert currency.evaluate("(el) => el.getBoundingClientRect().width > 0")
+  currency.click()
+  currency_dialog=page.locator('[role="dialog"][aria-labelledby="shopCurrencyTitle"]')
+  expect(currency_dialog).to_be_visible()
+  assert currency_dialog.locator('[data-shop-currency-choice] > span:first-child').all_text_contents()==['GRAM','USDT','EFHC']
+  expect(currency_dialog.locator('[data-shop-currency-choice][aria-pressed="true"]')).to_have_count(1)
+  page.keyboard.press('Escape')
+  expect(currency_dialog).to_have_count(0)
+  expect(currency).to_be_focused()
   report['render']='PASS';report['vip_elements']='PASS'
   expect(page.locator('[data-shop-payment-wallet-choice]')).to_have_count(0)
   if payment_case or picker_case or reload_review_case:

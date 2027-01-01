@@ -5,7 +5,6 @@ import { adminSafeLoadError } from "../../lib/adminError";
 import {
   formatRuntimeCount,
   formatRuntimeLatency,
-  formatRuntimeUptime,
   normalizeAdminRuntimeEvidence,
   type AdminRuntimeEvidence,
 } from "../../lib/adminRuntimeEvidence";
@@ -58,8 +57,7 @@ export function AdminRuntimePosturePanel({ active = true }: { active?: boolean }
       {loading ? <small role="status" className="efhc-text-muted">Проверка…</small> : null}
       {error ? <p role="alert" data-admin-feedback="error">{error}</p> : null}
       <div className="grid gap-2 min-w-0">
-        <strong>Работа сервера</strong>
-        <Row label="Время работы процесса" value={formatRuntimeUptime(data?.uptimeSec ?? null)} />
+        <strong>Запросы с запуска процесса</strong>
         <Row label="Запросов с запуска" value={formatRuntimeCount(data?.totalRequests ?? null)} />
       </div>
       <div className="grid gap-2 min-w-0 border-t border-[color:var(--tg-hint)]/20 pt-3">

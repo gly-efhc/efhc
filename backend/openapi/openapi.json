@@ -1080,6 +1080,32 @@
         "x-efhc-admin-route": true
       }
     },
+    "/admin/observability/database-runtime": {
+      "get": {
+        "tags": [
+          "admin:observability"
+        ],
+        "summary": "Admin database runtime",
+        "operationId": "admin_database_runtime",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DatabaseRuntimeOut"
+                }
+              }
+            }
+          }
+        },
+        "x-efhc-ssot-handler": "admin_database_runtime",
+        "x-efhc-ssot-file": "backend/app/routes/admin_observability_routes.py",
+        "x-efhc-ssot-line": "148",
+        "x-efhc-generated-from": "backend route source static scan",
+        "x-efhc-admin-route": true
+      }
+    },
     "/admin/observability/events": {
       "get": {
         "tags": [
@@ -1114,6 +1140,58 @@
         "x-efhc-ssot-handler": "admin_observability_health",
         "x-efhc-ssot-file": "backend/app/routes/admin_observability_routes.py",
         "x-efhc-ssot-line": "436",
+        "x-efhc-generated-from": "backend route source static scan",
+        "x-efhc-admin-route": true
+      }
+    },
+    "/admin/observability/runtime-resources": {
+      "get": {
+        "tags": [
+          "admin:observability"
+        ],
+        "summary": "Admin runtime resources",
+        "operationId": "admin_runtime_resources",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RuntimeResourcesOut"
+                }
+              }
+            }
+          }
+        },
+        "x-efhc-ssot-handler": "admin_runtime_resources",
+        "x-efhc-ssot-file": "backend/app/routes/admin_observability_routes.py",
+        "x-efhc-ssot-line": "124",
+        "x-efhc-generated-from": "backend route source static scan",
+        "x-efhc-admin-route": true
+      }
+    },
+    "/admin/observability/runtime-services": {
+      "get": {
+        "tags": [
+          "admin:observability"
+        ],
+        "summary": "Admin runtime services",
+        "operationId": "admin_runtime_services",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RuntimeServicesOut"
+                }
+              }
+            }
+          }
+        },
+        "x-efhc-ssot-handler": "admin_runtime_services",
+        "x-efhc-ssot-file": "backend/app/routes/admin_observability_routes.py",
+        "x-efhc-ssot-line": "136",
         "x-efhc-generated-from": "backend route source static scan",
         "x-efhc-admin-route": true
       }
@@ -17321,6 +17399,291 @@
         ],
         "title": "EconomyYearReport",
         "type": "object"
+      },
+      "DatabaseRuntimeOut": {
+        "properties": {
+          "observed_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Observed At"
+          },
+          "current_connections": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 9007199254740991,
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Connections"
+          },
+          "max_connections": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 9007199254740991,
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Connections"
+          },
+          "active_queries": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 9007199254740991,
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Active Queries"
+          },
+          "long_running_queries": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 9007199254740991,
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Long Running Queries"
+          },
+          "waiting_locks": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 9007199254740991,
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Waiting Locks"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "observed_at"
+        ],
+        "title": "DatabaseRuntimeOut"
+      },
+      "RuntimeMemoryOut": {
+        "properties": {
+          "total_bytes": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]{0,18})$",
+            "title": "Total Bytes"
+          },
+          "used_bytes": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]{0,18})$",
+            "title": "Used Bytes"
+          },
+          "available_bytes": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]{0,18})$",
+            "title": "Available Bytes"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "total_bytes",
+          "used_bytes",
+          "available_bytes"
+        ],
+        "title": "RuntimeMemoryOut"
+      },
+      "RuntimeResourcesOut": {
+        "properties": {
+          "source": {
+            "type": "string",
+            "enum": [
+              "vps_host",
+              "test_cgroup"
+            ],
+            "title": "Source"
+          },
+          "observed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Observed At"
+          },
+          "available": {
+            "type": "boolean",
+            "title": "Available",
+            "default": false
+          },
+          "cpu_cores": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 65536,
+                "exclusiveMinimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cpu Cores"
+          },
+          "cpu_percent": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cpu Percent"
+          },
+          "ram": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RuntimeMemoryOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "swap": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RuntimeMemoryOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "source"
+        ],
+        "title": "RuntimeResourcesOut"
+      },
+      "RuntimeServiceOut": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "enum": [
+              "backend",
+              "frontend",
+              "scheduler",
+              "db",
+              "proxy"
+            ],
+            "title": "Name"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "created",
+              "running",
+              "paused",
+              "restarting",
+              "removing",
+              "exited",
+              "dead"
+            ],
+            "title": "State"
+          },
+          "restart_count": {
+            "type": "integer",
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "title": "Restart Count"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "state",
+          "restart_count"
+        ],
+        "title": "RuntimeServiceOut"
+      },
+      "RuntimeServicesOut": {
+        "properties": {
+          "source": {
+            "type": "string",
+            "enum": [
+              "vps_host",
+              "test_process"
+            ],
+            "title": "Source"
+          },
+          "observed_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Observed At"
+          },
+          "backend_uptime_sec": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Backend Uptime Sec"
+          },
+          "services": {
+            "items": {
+              "$ref": "#/components/schemas/RuntimeServiceOut"
+            },
+            "type": "array",
+            "maxItems": 5,
+            "title": "Services"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "source",
+          "observed_at"
+        ],
+        "title": "RuntimeServicesOut"
       }
     },
     "securitySchemes": {

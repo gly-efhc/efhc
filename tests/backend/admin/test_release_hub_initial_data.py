@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import sqlite3
 import unittest
 from contextlib import contextmanager
@@ -35,6 +36,12 @@ class SeedConnection:
                 is_active INTEGER, sort_order INTEGER, icon_key TEXT
             );
             CREATE TABLE efhc_core.users (global_id INTEGER);
+            CREATE TABLE efhc_core.shop_items (
+                sku TEXT PRIMARY KEY, title TEXT, quantity_efhc TEXT,
+                is_active INTEGER, extra TEXT, created_at TEXT,
+                updated_at TEXT
+            );
+            CREATE TABLE efhc_core.shop_orders (id INTEGER);
             """
         )
         self.result = self.db.cursor()
@@ -57,6 +64,8 @@ class SeedConnection:
             str(v) if isinstance(v, Decimal) else v
             for v in params
         )
+        sql = sql.replace("CAST(%s AS jsonb)", "%s")
+        sql = sql.replace("NOW()", "CURRENT_TIMESTAMP")
         self.result.execute(sql.replace("%s", "?"), params)
 
     def fetchone(self):
@@ -67,6 +76,15 @@ class SeedConnection:
 
     def commit(self):
         self.db.commit()
+
+    def shop(self):
+        rows = self.db.execute(
+            "SELECT sku, is_active, extra FROM efhc_core.shop_items"
+        )
+        return {
+            sku: (active, json.loads(extra))
+            for sku, active, extra in rows
+        }
 
     def links(self):
         rows = self.db.execute(
@@ -170,3 +188,79 @@ class ReleaseHubInitialDataTest(unittest.TestCase):
             set(self.conn.links()),
             set(initial_data.SYSTEM_MANAGED_HUB_LINKS)
         )
+
+    def test_fresh_catalog_matches_approved_prices(self):
+        result = initial_data.seed_initial_data()
+        self.assertEqual(result["shop_start_prices_inserted"], 18)
+        rows = self.conn.shop()
+        self.assertEqual(len(rows), 18)
+        for active, data in rows.values():
+            self.assertTrue(active)
+            self.assertEqual(data["status"], "live")
+            self.assertNotEqual(data["item_type"], "NFT_VIP_NUMBER")
+        for qty, ton, usdt, discount in (
+            initial_data.SHOP_START_FIXED_PRICES
+        ):
+            data = rows[f"EFHC_PACKAGE_{qty}"][1]
+            self.assertEqual(data["price_ton"], ton)
+            self.assertEqual(data["price_usdt"], usdt)
+            self.assertEqual(data["discount_percent_ton"], discount)
+            self.assertEqual(data["discount_percent_usdt"], discount)
+            self.assertEqual(data["pay_currencies"], ["TON", "USDT"])
+            for value, rate in ((ton, "0.45"), (usdt, "0.30")):
+                ordinary = Decimal(rate) * qty
+                final = ordinary * Decimal(100 - discount) / 100
+                self.assertEqual(
+                    Decimal(value), final.quantize(
+                        Decimal("0.01"), rounding="ROUND_CEILING"
+                    ),
+                )
+        custom = rows["EFHC_PACKAGE_CUSTOM"][1]
+        self.assertEqual(
+            (custom["price_ton"], custom["price_usdt"]),
+            ("0.45", "0.30"),
+        )
+        vip = rows["EFHC_VIP_NFT_ANY"][1]
+        self.assertEqual(
+            tuple(vip[k] for k in (
+                "price_ton", "price_usdt", "price_efhc",
+                "reference_price_efhc",
+            )),
+            ("250.00", "180.00", "720.00000000", "800.00000000"),
+        )
+        tier = rows["EFHC_VIP_NFT_ANY_SELECTED_PRICE"][1]
+        self.assertEqual(
+            tuple(tier[k] for k in (
+                "price_ton", "price_usdt", "price_efhc",
+            )),
+            ("300.00", "220.00", "880.00000000"),
+        )
+
+    def test_upgrade_never_resets_existing_catalog(self):
+        initial_data.seed_initial_data()
+        self.conn.db.execute(
+            "UPDATE efhc_core.shop_items SET is_active = 0, extra = ? "
+            "WHERE sku = 'EFHC_PACKAGE_10'",
+            (json.dumps({"status": "hidden", "price_ton": "0.00"}),),
+        )
+        self.conn.db.execute(
+            "DELETE FROM efhc_core.shop_items "
+            "WHERE sku = 'EFHC_PACKAGE_CUSTOM'"
+        )
+        self.conn.db.commit()
+        before = self.conn.shop()
+        result = initial_data.seed_initial_data()
+        self.assertEqual(result["shop_start_prices_inserted"], 0)
+        self.assertEqual(self.conn.shop(), before)
+
+    def test_existing_shop_alone_blocks_fresh_catalog(self):
+        self.conn.db.execute(
+            "INSERT INTO efhc_core.shop_items (sku, is_active, extra) "
+            "VALUES ('EFHC_10', 0, ?)",
+            (json.dumps({"status": "hidden", "price_ton": "0"}),),
+        )
+        self.conn.db.commit()
+        before = self.conn.shop()
+        result = initial_data.seed_initial_data()
+        self.assertEqual(result["shop_start_prices_inserted"], 0)
+        self.assertEqual(self.conn.shop(), before)
