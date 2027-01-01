@@ -109,7 +109,8 @@ async def main():
         proof = await client.get("/api/wallets/tonconnect/proof-payload", headers=headers)
         assert proof.status_code == 200, proof.text
         proof_data = proof.json()
-        assert proof_data["ton_proof_payload"].startswith("efhc_bind_recover.")
+        assert proof_data["ton_proof_payload"].startswith("efhc_bind_v3.")
+        assert len(proof_data["ton_proof_payload"].encode("utf-8")) <= 128
         assert proof_data["ton_proof_payload"] == proof_data["payload_token"]
         assert proof_data["domain"] == "gly-efhc.github.io"
         # The real owner dependency must still refuse proof issuance if the

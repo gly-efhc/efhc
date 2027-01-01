@@ -116,14 +116,24 @@ export function loadPendingTonProof(
  * authenticates the opaque owner tag, HMAC, nonce and wallet signature. */
 function bindingClaims(token: unknown, hostname: string, nowMs = Date.now()): { n: string; e: number } | null {
   if (typeof token !== "string" || token.length > 768) return null;
+  const host = hostname.toLowerCase().replace(/\.$/, "");
+  if (!host) return null;
+  const compact = /^efhc_bind_v3\.([A-Za-z0-9_-]{24})\.([1-9][0-9]{0,11})\.[0-9a-f]{64}$/.exec(token);
+  if (compact) {
+    const e = Number(compact[2]);
+    // This is only a recovery hint. Compact HMAC binds the canonical
+    // domain, owner and network on the backend, never in the browser.
+    return token.length <= 128 && Number.isSafeInteger(e)
+      && e * 1000 > nowMs + 30_000 && e * 1000 <= nowMs + 11 * 60_000
+      ? { n: compact[1], e } : null;
+  }
   const parts = /^efhc_bind_recover\.([A-Za-z0-9_-]+)\.[0-9a-f]{64}$/.exec(token);
   if (!parts) return null;
   try {
     const encoded = parts[1];
     const raw = atob(encoded.replace(/-/g, "+").replace(/_/g, "/"));
     const claims = JSON.parse(raw) as { v?: unknown; d?: unknown; n?: unknown; e?: unknown; c?: unknown };
-    const host = hostname.toLowerCase().replace(/\.$/, "");
-    if (claims.v !== 2 || !host || claims.d !== host || claims.c !== "-239"
+    if (claims.v !== 2 || claims.d !== host || claims.c !== "-239"
       || typeof claims.n !== "string" || !/^[A-Za-z0-9_-]{16,128}$/.test(claims.n)
       || typeof claims.e !== "number" || !Number.isSafeInteger(claims.e)
       || claims.e * 1000 <= nowMs + 30_000 || claims.e * 1000 > nowMs + 11 * 60_000) return null;

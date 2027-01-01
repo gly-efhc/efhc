@@ -38,6 +38,23 @@ test("Signed SDK payload recovers only exact Mainnet binding hint; HMAC remains 
   assert.equal(proof.recoverSignedBindingProof(sdk(wire),"other.example"),null);
   assert.equal(proof.recoverSignedBindingProof({account:{chain:"-239"}},hostname),null);
 });
+test("Compact proof preserves one-shot recovery without an oversized SDK payload",()=>{
+  const expiry=Math.floor(Date.now()/1000)+540;
+  const wire="efhc_bind_v3."+nonce+"."+expiry+"."+"a".repeat(64);
+  assert.equal(Buffer.byteLength(wire,"utf8"),113);
+  const recovered=proof.recoverSignedBindingProof(sdk(wire),hostname);
+  assert.equal(recovered.value.domain,hostname);
+  assert.equal(recovered.value.payload_token,wire);
+  assert.equal(recovered.value.ton_proof_payload,wire);
+  assert.equal(proof.bindingChallengeId(recovered,hostname),nonce);
+  // Browser hint is not owner/domain authority: the server verifies the
+  // full HMAC against the authenticated owner and canonical request domain.
+  assert.equal(proof.recoverSignedBindingProof(sdk(wire,"-3"),hostname),null);
+  for(const invalid of [wire+"x",wire.replace(nonce,"short"),wire.replace(String(expiry),String(expiry-700)),wire.replace(String(expiry),String(expiry+5000)),wire.replace("efhc_bind_v3","efhc_login_v3")]) {
+    assert.equal(proof.recoverSignedBindingProof(sdk(invalid),hostname),null);
+  }
+  assert.equal(proof.bindingChallengeId({...recovered,value:{...recovered.value,payload_token:"different"}},hostname),null);
+});
 function storage(){
   const map=new Map();
   return {getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,v),removeItem:k=>map.delete(k),

@@ -164,6 +164,41 @@ test("five independent official HTTP TonConnect sessions restore and route a dec
     return connector;
   };
 
+  // Exercise the exact browser-only guard and actual official SDK link
+  // generation. The universal link is a fixture string, never navigated.
+  const proofConnector = new TonConnect({
+    manifestUrl: "https://efhc.link/tonconnect-manifest.json",
+    storage: storage(), walletsListSource: origin + "/wallets.json",
+    analytics: { mode: "off" }, disableAutoPauseConnection: true,
+  });
+  proofConnector.setConnectionNetwork(CHAIN.MAINNET);
+  const savedWindow=Object.getOwnPropertyDescriptor(globalThis,"window");
+  const abortProof=new AbortController();
+  try {
+    Object.defineProperty(globalThis,"window",{configurable:true,writable:true,value:{
+      location:{hostname:"efhc.link",origin:"https://efhc.link",pathname:"/"},
+      addEventListener(){},removeEventListener(){},dispatchEvent(){return true;},
+    }});
+    const expiry=Math.floor(Date.now()/1000)+540;
+    const nonce="aBcD1234_567890-12345678";
+    const oldClaims={v:2,d:"efhc.link",n:nonce,e:expiry,o:"a".repeat(64),c:"-239"};
+    const oversized="efhc_bind_recover."+Buffer.from(JSON.stringify(oldClaims)).toString("base64url")+"."+"a".repeat(64);
+    const compact="efhc_bind_v3."+nonce+"."+expiry+"."+"a".repeat(64);
+    const wallet={universalLink:"https://fixture.invalid/connect",bridgeUrl:origin+"/bridge"};
+    assert.equal(Buffer.byteLength(oversized,"utf8"),285);
+    assert.equal(Buffer.byteLength(compact,"utf8"),113);
+    assert.throws(()=>proofConnector.connect(wallet,{request:{tonProof:oversized},signal:abortProof.signal}),/tonProof.*exceeds 128 bytes limit/);
+    const link=proofConnector.connect(wallet,{request:{tonProof:compact},signal:abortProof.signal});
+    const request=JSON.parse(new URL(link).searchParams.get("r"));
+    assert.deepEqual(request.items.find(item=>item.name==="ton_proof"),{name:"ton_proof",payload:compact});
+    assert.equal(new URL(link).origin,"https://fixture.invalid");
+    assert.equal(request.items.find(item=>item.name==="ton_addr").network,CHAIN.MAINNET);
+  } finally {
+    abortProof.abort();
+    if(savedWindow)Object.defineProperty(globalThis,"window",savedWindow);
+    else delete globalThis.window;
+  }
+
   const first = stores.map(makeConnector);
   for (let i = 0; i < first.length; i++) {
     const connector = first[i];
