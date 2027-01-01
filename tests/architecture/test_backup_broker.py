@@ -281,8 +281,25 @@ class BackupBrokerTest(unittest.TestCase):
         def request(method, path, body=None, headers=None):
             connection = Connection("localhost", timeout=3)
             try:
-                connection.request(method, path, body=body, headers=headers or {})
-                response = connection.getresponse()
+                if body is None:
+                    connection.request(method, path, headers=headers or {})
+                    response = connection.getresponse()
+                else:
+                    # The broker deliberately rejects unknown POST routes before
+                    # reading their bodies. Deliver the tiny fixture request in
+                    # one write so the client cannot race that immediate close.
+                    connection.connect()
+                    request_headers = [
+                        f"{method} {path} HTTP/1.1",
+                        "Host: localhost",
+                        f"Content-Length: {len(body)}",
+                        "Connection: close",
+                    ]
+                    request_headers.extend(f"{k}: {v}" for k, v in (headers or {}).items())
+                    wire = ("\r\n".join(request_headers) + "\r\n\r\n").encode("ascii") + body
+                    connection.sock.sendall(wire)
+                    response = http.client.HTTPResponse(connection.sock, method=method)
+                    response.begin()
                 return response.status, dict(response.headers), response.read()
             finally:
                 connection.close()
