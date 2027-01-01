@@ -47,12 +47,12 @@ test("Gregorian calendar preserves exact dates including leap years, empty and b
   assert.equal(parseAdminCalendarDate("1900-02-29"), null);
   assert.equal(parseAdminCalendarDate("0000-01-01"), null);
   assert.equal(parseAdminCalendarDate("2027-01-1"), null);
-  assert.deepEqual(parseAdminCalendarDate("2000-02-29"), {year: 2000, month: 2, day: 29});
+  assert.deepEqual(structuredClone(parseAdminCalendarDate("2000-02-29")), {year: 2000, month: 2, day: 29});
   assert.equal(adminCalendarDateString(1, 2, 3), "0001-02-03");
-  assert.deepEqual(shiftAdminCalendarMonth({year: 2026, month: 12}, 1), {year: 2027, month: 1});
-  assert.deepEqual(shiftAdminCalendarMonth({year: 2027, month: 1}, -1), {year: 2026, month: 12});
-  assert.deepEqual(shiftAdminCalendarMonth({year: 1, month: 1}, -1), {year: 1, month: 1});
-  assert.deepEqual(shiftAdminCalendarMonth({year: 9999, month: 12}, 1), {year: 9999, month: 12});
+  assert.deepEqual(structuredClone(shiftAdminCalendarMonth({year: 2026, month: 12}, 1)), {year: 2027, month: 1});
+  assert.deepEqual(structuredClone(shiftAdminCalendarMonth({year: 2027, month: 1}, -1)), {year: 2026, month: 12});
+  assert.deepEqual(structuredClone(shiftAdminCalendarMonth({year: 1, month: 1}, -1)), {year: 1, month: 1});
+  assert.deepEqual(structuredClone(shiftAdminCalendarMonth({year: 9999, month: 12}, 1)), {year: 9999, month: 12});
   const cells = adminCalendarCells({year: 2027, month: 1});
   assert.equal(cells.findIndex(Boolean), 4);
   assert.equal(cells.filter(Boolean).length, 31);
