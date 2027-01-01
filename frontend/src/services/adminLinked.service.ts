@@ -8,6 +8,7 @@ import {
   type HttpMethod,
 } from "../lib/api";
 import { ADMIN_REPORTS_ECONOMY_PATH, ADMIN_REPORTS_ECONOMY_MONTHLY_PATH, ADMIN_STORAGE_STATUS_PATH, ADMIN_RETENTION_PREVIEW_PATH } from "../lib/api/generated/adminSeams";
+import { parseAdminEconomyYearResponse } from "../lib/adminEconomyYearReport";
 import { parseAdminStorageStatus } from "../lib/adminStorageStatus";
 import { parseAdminRetentionPreview } from "../lib/adminRetentionPreview";
 import {
@@ -50,7 +51,15 @@ function parseAdminLinkedResponse(
   const clean = cleanPath(path);
   if (method === "GET" && clean === "/admin/reports/overview") return requireBankSnapshot(value);
   if (method === "GET" && clean === ADMIN_REPORTS_ECONOMY_PATH) return parseAdminEconomyResponse(value);
-  if (method === "GET" && clean === ADMIN_REPORTS_ECONOMY_MONTHLY_PATH) return parseAdminEconomyMonthlyResponse(value);
+  if (method === "GET" && clean === ADMIN_REPORTS_ECONOMY_MONTHLY_PATH) {
+    const params = new URLSearchParams(path.split("?")[1] ?? "");
+    if (params.has("year")) {
+      const years = params.getAll("year");
+      if (years.length !== 1 || params.has("before")) throw new Error("ADMIN_ECONOMY_YEAR_INVALID_SCOPE");
+      return parseAdminEconomyYearResponse(value, years[0] ?? "");
+    }
+    return parseAdminEconomyMonthlyResponse(value);
+  }
   if (method === "GET" && clean === ADMIN_STORAGE_STATUS_PATH) return parseAdminStorageStatus(value);
   if (method === "GET" && clean === ADMIN_RETENTION_PREVIEW_PATH) return parseAdminRetentionPreview(value);
 

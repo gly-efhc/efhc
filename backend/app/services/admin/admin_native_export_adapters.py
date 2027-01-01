@@ -21,6 +21,7 @@ from app.lib.ton_address import (
 from app.services.admin.admin_bonus_service import AdminBonusesService
 from app.services.admin.admin_economy_monthly_export import (
     economy_month_rows,
+    economy_year_rows,
 )
 from app.services.admin.admin_deposit_read_service import list_inbox
 from app.services.admin.admin_referral_scope_service import (
@@ -621,13 +622,20 @@ def prepare_other_adapter(
     meta: dict[str, Any] = {"generated_at": generated, "global_id": gid}
     delimiter, bom, quote_all = ",", False, False
     if scope == "economy_monthly":
-        assert request.month_start is not None
         headers = ["Раздел", "Показатель", "Значение", "Единица", "Статус"]
-        rows = economy_month_rows(
-            date.fromisoformat(request.month_start), now=now,
-        )
-        meta = {"generated_at": generated, "month": request.month_start}
-        base = f"EFHC_economy_monthly_{request.month_start}"
+        if request.year is not None:
+            rows = economy_year_rows(request.year, now=now)
+            meta = {"generated_at": generated, "year": request.year}
+            base = f"EFHC_economy_yearly_{request.year}-01-01"
+        else:
+            assert request.month_start is not None
+            rows = economy_month_rows(
+                date.fromisoformat(request.month_start), now=now,
+            )
+            meta = {
+                "generated_at": generated, "month": request.month_start,
+            }
+            base = f"EFHC_economy_monthly_{request.month_start}"
         sheet = "Экономика проекта"
     elif scope == "bonuses":
         assert gid is not None

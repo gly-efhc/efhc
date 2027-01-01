@@ -1,6 +1,6 @@
 import React, { useContext, useEffect, useRef, useState } from "react";
 import { AdminPage } from "../../components/admin/AdminPage";
-import { AdminThemedSelect } from "../../components/admin/AdminThemedSelect";
+import { Modal } from "../../components/ui/Modal";
 import { AdminDecimalText } from "../../components/admin/AdminDecimalText";
 import { LayoutContext } from "../../components/Layout";
 import { Button } from "../../components/ui/Button";
@@ -8,19 +8,14 @@ import { LoadingIndicator } from "../../components/ui/LoadingIndicator";
 import { TelegramInfoBlock } from "../../components/ui/telegram/TelegramInfoBlock";
 import { fitAdminLabel } from "../../components/admin/fitAdminLabel";
 import { formatEconomyAmount } from "../../lib/adminEconomyAmount";
+import type { AdminEconomyYearResponse, EconomyYearReport, EconomyPeriodMetricValues } from "../../lib/adminEconomyYearReport";
 import { useAdminLinkedTransport } from "../../queries/useAdminLinkedTransport";
-import { ADMIN_REPORTS_ECONOMY_PATH, ADMIN_REPORTS_ECONOMY_MONTHLY_PATH, type AdminEconomyResponse, type AdminEconomyPeriod, type AdminEconomyClosedMonth, type AdminEconomyMonthlyResponse } from "../../lib/api/generated/adminSeams";
+import { ADMIN_REPORTS_ECONOMY_PATH, ADMIN_REPORTS_ECONOMY_MONTHLY_PATH, type AdminEconomyResponse } from "../../lib/api/generated/adminSeams";
 import { adminSafeLoadError, adminUiErrorMessage } from "../../lib/adminError";
 import { downloadNativeAdminLog } from "../../services/adminLogExport.service";
 import { useT } from "../../hooks/useT";
 import styles from "../../styles/admin-economy.module.css";
 
-const PERIODS: readonly { value: AdminEconomyPeriod; label: string }[] = [
-  { value: "all", label: "История" },
-  { value: "24h", label: "24 ч" },
-  { value: "7d", label: "7 дней" },
-  { value: "30d", label: "30 дней" },
-];
 
 function Amount({ value, unit }: { value: string | null; unit: string }) {
   return value === null
@@ -55,7 +50,9 @@ function MetricTable({ title, rows }: { title: string; rows: readonly Metric[] }
   </table>;
 }
 
-function monthMetrics(month: AdminEconomyClosedMonth): readonly Metric[] {
+type MetricValues = EconomyPeriodMetricValues;
+
+function monthMetrics(month: MetricValues): readonly Metric[] {
   return [
     { label: "Входящие GRAM", value: month.gram_paid, unit: "GRAM" },
     { label: "Входящие GRAM (8 знаков)", value: month.gram_legacy_paid, unit: "GRAM" },
@@ -72,139 +69,211 @@ function monthMetrics(month: AdminEconomyClosedMonth): readonly Metric[] {
     { label: "Выплачено", value: month.withdrawals_paid, unit: "EFHC" },
     { label: "Зачислено за обмен энергии", value: month.generation_credited, unit: "EFHCm" },
     { label: "Начислено бонусов", value: month.bonus_awarded, unit: "EFHCb" },
-    { label: "Резерв Банка на конец месяца", value: month.stock_reserve, unit: "EFHC" },
-    { label: "Основные балансы на конец месяца", value: month.stock_users_main, unit: "EFHCm" },
-    { label: "Бонусные обязательства на конец месяца", value: month.stock_users_bonus, unit: "EFHCb" },
-    { label: "В обороте на конец месяца", value: month.stock_circulation, unit: "EFHC" },
-    { label: "Сгенерировано на конец месяца", value: month.stock_generated_kwh, unit: "kWh" },
-    { label: "Энергия к обмену на конец месяца", value: month.stock_pending_kwh, unit: "kWh" },
-    { label: "Ожидает выплаты на конец месяца", value: month.stock_pending_held, unit: "EFHC" },
+    { label: "Резерв Банка на границе периода", value: month.stock_reserve, unit: "EFHC" },
+    { label: "Основные балансы на границе периода", value: month.stock_users_main, unit: "EFHCm" },
+    { label: "Бонусные обязательства на границе периода", value: month.stock_users_bonus, unit: "EFHCb" },
+    { label: "В обороте на границе периода", value: month.stock_circulation, unit: "EFHC" },
+    { label: "Сгенерировано на границе периода", value: month.stock_generated_kwh, unit: "kWh" },
+    { label: "Энергия к обмену на границе периода", value: month.stock_pending_kwh, unit: "kWh" },
+    { label: "Ожидает выплаты на границе периода", value: month.stock_pending_held, unit: "EFHC" },
   ];
 }
 
-function MonthlyEconomy({ refreshRevision, isAdmin, currentAsOf }: {
-  refreshRevision: number;
-  isAdmin: boolean;
-  currentAsOf: string | null;
+
+const YEARS = [2026, 2027, 2028, 2029] as const;
+const MONTHS = ["01", "02", "03", "04", "05", "06", "07", "08", "09", "10", "11", "12"] as const;
+type Selection = { year: number; month: string | null } | null;
+type YearReport = EconomyYearReport;
+
+function monthLabel(start: string) {
+  return new Intl.DateTimeFormat("ru-RU", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(start+"T00:00:00Z"));
+}
+
+function PeriodPicker({ selection, today, onSelect }: {
+  selection: Selection; today: string | null; onSelect: (value: Selection) => void;
 }) {
-  const adminApiRequest = useAdminLinkedTransport();
+  const [open, setOpen] = useState(false);
+  const [year, setYear] = useState<number | null>(null);
+  const selectedLabel = selection === null ? "Весь период"
+    : selection.month === null ? String(selection.year) : monthLabel(selection.month);
+  const todayYear = today?.slice(0, 4);
+  const choose = (value: Selection) => { onSelect(value); setOpen(false); setYear(null); };
+  return <>
+    <button type="button" className={`efhc-admin-themed-select-trigger ${styles.monthSelect}`}
+      aria-label="Период отчёта" aria-haspopup="dialog" aria-expanded={open}
+      disabled={!today} onClick={() => { setYear(null); setOpen(true); }}>
+      <span className="efhc-admin-themed-select-label">{selectedLabel}</span>
+      <span className="efhc-admin-themed-select-chevron" aria-hidden="true">⌄</span>
+    </button>
+    <Modal surface="admin-select" open={open && Boolean(today)}
+      onClose={() => setOpen(false)} title={year === null ? "Выбрать год" : String(year)}>
+      <div data-admin-primitive="modal" data-admin-economy-period-picker="true" className={styles.picker}>
+        {year === null ? <>
+          <div className={styles.periodGrid} data-admin-economy-year-grid="true">
+            {YEARS.map(item => <button type="button" key={item} className={styles.periodSquare}
+              disabled={!todayYear || String(item) > todayYear}
+              onClick={() => setYear(item)}>{item}</button>)}
+          </div>
+          <button type="button" className={styles.pickerAction} onClick={() => choose(null)}>Весь период</button>
+        </> : <>
+          <div className={styles.periodGrid} data-admin-economy-month-grid="true">
+            {MONTHS.map(item => {
+              const start = `${year}-${item}-01`;
+              return <button type="button" key={item} className={styles.periodSquare}
+                aria-label={monthLabel(start)} disabled={!today || start >= today}
+                onClick={() => choose({ year, month: start })}>{item}</button>;
+            })}
+          </div>
+          <button type="button" className={styles.pickerAction}
+            disabled={!today || `${year}-01-01` >= today}
+            onClick={() => choose({ year, month: null })}>Весь год</button>
+          <button type="button" className={styles.pickerAction} onClick={() => setYear(null)}>← К годам</button>
+        </>}
+      </div>
+    </Modal>
+  </>;
+}
+
+function PeriodEconomy({ selection, report, isAdmin, refreshRevision }: {
+  selection: NonNullable<Selection>; report: YearReport; isAdmin: boolean; refreshRevision: number;
+}) {
   const t = useT();
-  const [data, setData] = useState<AdminEconomyMonthlyResponse | null>(null);
-  const [before, setBefore] = useState<string | null>(null);
-  const [selected, setSelected] = useState("");
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
-  const [exportError, setExportError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const exportRequest = useRef<AbortController | null>(null);
-
-  // The date is from the last live server report, not the device clock.
-  const today = currentAsOf && Number.isFinite(Date.parse(currentAsOf))
-    ? new Date(currentAsOf).toISOString().slice(0, 10) : null;
-  const currentMonth = before === null && today
-    ? today.slice(0, 7) + "-01" : null;
-  const completedDays = currentMonth && today ? new Date(today+"T00:00:00Z").getUTCDate() - 1 : 0;
-  const completedThrough = today && completedDays > 0
-    ? new Date(Date.parse(today+"T00:00:00Z") - 86400000).toISOString().slice(0, 10) : null;
-  const selectedMonth = data?.months.some(row => row.month_start === selected)
-    || (currentMonth !== null && selected === currentMonth)
-    ? selected : data?.months[0]?.month_start ?? currentMonth ?? "";
-  const month = data?.months.find(row => row.month_start === selectedMonth);
-  const partial = currentMonth !== null && currentMonth === selectedMonth;
-  const canExport = isAdmin && Boolean(data) && !loading
-    && Boolean(month || (partial && completedDays > 0));
-
+  const annual = selection.month === null;
+  const month = report.periods.find(item => item.month_start === selection.month);
+  const values = annual ? report.values : month?.values;
+  const start = annual ? report.period_start : selection.month;
+  const end = annual ? report.period_end : month?.period_end;
+  const coverage = annual ? report.coverage : month?.coverage;
+  const canExport = isAdmin && (annual ? report.periods.length > 0 : Boolean(month));
+  const key: (name: keyof MetricValues) => string | null = name => values?.[name] ?? null;
+  const partial = annual && (report.partial_fields.length > 0 || report.missing_months.length > 0);
+  const boundary = end ? new Date(Date.parse(end+"T00:00:00Z") - 86400000).toISOString().slice(0, 10) : null;
   useEffect(() => {
-    setExportError(null); setExporting(false);
+    setError(null); setExporting(false);
     return () => { exportRequest.current?.abort(); exportRequest.current = null; };
-  }, [selectedMonth, before, refreshRevision, isAdmin]);
-
-  async function exportMonth() {
+  }, [selection.year, selection.month, refreshRevision, isAdmin]);
+  async function exportPeriod() {
     if (!canExport || exportRequest.current) return;
     const controller = new AbortController();
     exportRequest.current = controller;
-    setExporting(true); setExportError(null);
+    setExporting(true); setError(null);
     const stillCurrent = () => exportRequest.current === controller && !controller.signal.aborted;
     try {
       await downloadNativeAdminLog({
-        scope: "economy_monthly", format: "xlsx", rows: "all", month_start: selectedMonth
+        scope: "economy_monthly", format: "xlsx", rows: "all",
+        ...(selection.month === null ? { year: selection.year } : { month_start: selection.month }),
       }, { signal: controller.signal, stillCurrent });
     } catch (reason) {
       if (stillCurrent()) {
         const detail = reason instanceof Error ? reason.message : "";
-        setExportError(detail === "ECONOMY_MONTH_NO_COMPLETED_DAYS"
-          ? "Нет завершённых дней текущего месяца."
-          : detail === "ECONOMY_MONTH_NOT_AVAILABLE" ? "Отчёт за выбранный месяц недоступен."
-          : adminUiErrorMessage(reason, t));
+        setError(detail.startsWith("ECONOMY_") ? "Отчёт за выбранный период недоступен." : adminUiErrorMessage(reason, t));
       }
     } finally {
       if (stillCurrent()) { exportRequest.current = null; setExporting(false); }
     }
   }
-
-  useEffect(() => {
-    if (!isAdmin) { setData(null); setSelected(""); setError(null); setLoading(false); return; }
-    let active = true;
-    setData(null); setError(null); setLoading(true);
-    const path = before === null ? ADMIN_REPORTS_ECONOMY_MONTHLY_PATH
-      : `${ADMIN_REPORTS_ECONOMY_MONTHLY_PATH}?before=${encodeURIComponent(before)}`;
-    void adminApiRequest<AdminEconomyMonthlyResponse>(path, "GET", {}, "live")
-      .then(result => {
-        if (!active) return;
-        setData(result);
-      }).catch(reason => {
-        if (active) setError(adminSafeLoadError(reason, t));
-      }).finally(() => { if (active) setLoading(false); });
-    return () => { active = false; };
-  }, [isAdmin, before, refreshRevision, adminApiRequest, t]);
-
-  if (!isAdmin) return null;
-  return <section className={styles.section} data-admin-economy-monthly="true">
-    <h2>Динамика по месяцам</h2>
-    {loading ? <LoadingIndicator /> : error ? <TelegramInfoBlock role="alert" description={error} /> : data ? <>
-      {data.months.length > 0 || currentMonth ? <>
-        <AdminThemedSelect className={styles.monthSelect} aria-label="Месяц отчёта"
-          value={selectedMonth} onChange={event => setSelected(event.target.value)}>
-          {currentMonth && <option value={currentMonth}>
-            {new Intl.DateTimeFormat("ru-RU", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(currentMonth+"T00:00:00Z"))} · текущий
-          </option>}
-          {data.months.map(row => <option value={row.month_start} key={row.month_start}>
-            {new Intl.DateTimeFormat("ru-RU", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(row.month_start+"T00:00:00Z"))}
-          </option>)}
-        </AdminThemedSelect>
-        {partial && <p className={styles.hint}>{completedDays === 0
-          ? "Нет завершённых дней текущего месяца." : <>Завершённые дни: {completedDays} · {currentMonth} — {completedThrough} UTC</>}</p>}
-        <Button variant="secondary" className="w-full min-w-0" data-admin-economy-monthly-export="true"
-          disabled={exporting || !canExport} aria-busy={exporting}
-          onClick={() => void exportMonth()}>Скачать XLSX</Button>
-        {exportError && <TelegramInfoBlock role="alert" description={exportError} />}
-        {month && <>
-          <MetricTable title="Изменения за закрытый месяц" rows={[
-            { label: "Зачислено EFHCm", value: month.receipts_total, unit: "EFHCm" },
-            { label: "Обмен энергии", value: month.generation_credited, unit: "EFHCm" },
-            { label: "Выведено", value: month.withdrawals_paid, unit: "EFHC" },
-          ]} />
-          <details className={styles.monthlyDetails}>
-            <summary>Полный месячный срез</summary>
-            <p className={styles.hint}>Зафиксировано <DateLabel value={month.computed_at} />.
-              {month.external_proof_coverage === "expired_possible" && " Часть исторических подтверждений могла истечь."}</p>
-            <MetricTable title="Финансовый срез" rows={monthMetrics(month)} />
-          </details>
-        </>}
-      </> : <p className={styles.hint}>Нет закрытых срезов.</p>}
-      {(before !== null || data.next_before !== null) && <div className={styles.monthNav}>
-        {before !== null && <Button variant="secondary" onClick={() => setBefore(null)}>Последние месяцы</Button>}
-        {data.next_before !== null && <Button variant="secondary" onClick={() => setBefore(data.next_before)}>Ранее</Button>}
-      </div>}
-    </> : null}
-  </section>;
+  return <>
+    <section className={styles.section} data-admin-economy-current="true">
+      <h2>Состояние экономики</h2>
+      <div className={styles.overview} aria-label="Банковское состояние">
+        <div><span>Резерв Банка</span><Amount value={key("stock_reserve")} unit="EFHC" /></div>
+        <div><span>В обороте</span><Amount value={key("stock_circulation")} unit="EFHC" /></div>
+      </div>
+      <MetricTable title="Баланс и обязательства" rows={[
+        { label: "Общая масса", value: null, unit: "EFHC" },
+        { label: "EFHCm пользователей", value: key("stock_users_main"), unit: "EFHCm" },
+        { label: "EFHCb пользователей", value: key("stock_users_bonus"), unit: "EFHCb" },
+        { label: "Ожидает выплаты", value: key("stock_pending_held"), unit: "EFHC" },
+        { label: "Новые обязательства", value: null, unit: "EFHCm" },
+        { label: "Зафиксированные обязательства", value: null, unit: "EFHCm" },
+        { label: "Отклонение денежной массы", value: null, unit: "EFHC" },
+      ]} />
+      <MetricTable title="Панели и энергия" rows={[
+        { label: "Потрачено на панели", value: null, unit: "EFHC" },
+        { label: "Сгенерировано", value: key("stock_generated_kwh"), unit: "kWh" },
+        { label: "Обменено энергии", value: null, unit: "kWh" },
+        { label: "В ожидании обмена", value: key("stock_pending_kwh"), unit: "kWh" },
+      ]} />
+      {end && <p className={styles.hint}>Граница периода: {end} 00:00 UTC</p>}
+    </section>
+    <section className={styles.section} data-admin-economy-statement="true">
+      <MetricTable title="Движение Банка за выбранный период" rows={[
+        { label: "Начальный остаток (расчётный)", value: null, unit: "EFHC" },
+        { label: "Кредит", value: null, unit: "EFHC" },
+        { label: "Дебет", value: null, unit: "EFHC" },
+        { label: "Конечный остаток", value: null, unit: "EFHC" },
+      ]} />
+    </section>
+    <section className={styles.section} data-admin-economy-flow="true">
+      <h2>Операции за период</h2>
+      {boundary && <p className={styles.hint}>{start} — {boundary} UTC</p>}
+      {annual && <p className={styles.hint}>Доступно периодов: {report.periods.length}/{report.expected_months}</p>}
+      {(partial || coverage === "expired_possible") && <p className={styles.hint}>Полнота истории не гарантирована. Показаны подтверждённые суммы.</p>}
+      {!canExport && <p className={styles.hint}>Нет подтверждённых данных за выбранный период.</p>}
+      <table className={styles.table}>
+        <caption>Входящие платежи</caption>
+        <colgroup><col className={styles.currency} /><col /><col /></colgroup>
+        <thead><tr><th scope="col">Валюта</th><th scope="col">Оплачено</th><th scope="col">Зачислено EFHCm</th></tr></thead>
+        <tbody>{(["gram", "usdt", "efhc"] as const).map(currency => <tr key={currency}>
+          <th scope="row">{currency.toUpperCase()}</th>
+          <td><Amount value={key(`${currency}_paid`)} unit={currency.toUpperCase()} />{currency === "gram" && <LegacyGramAmount value={key("gram_legacy_paid")} />}</td>
+          <td><Amount value={key(`${currency}_received`)} unit="EFHCm" /></td>
+        </tr>)}</tbody>
+        <tfoot><tr><th scope="row" colSpan={2}>Всего зачислено</th><td><Amount value={key("receipts_total")} unit="EFHCm" /></td></tr></tfoot>
+      </table>
+      <table className={styles.table}>
+        <caption>Продажа EFHC VIP NFT</caption>
+        <colgroup><col className={styles.metricLabel} /><col /></colgroup>
+        <thead><tr><th scope="col">Валюта</th><th scope="col">Оплачено</th></tr></thead>
+        <tbody>{(["gram", "usdt", "efhc"] as const).map(currency => <tr key={currency}>
+          <th scope="row">{currency.toUpperCase()}</th>
+          <td><Amount value={key(`vip_${currency}_paid`)} unit={currency.toUpperCase()} />{currency === "gram" && <LegacyGramAmount value={key("vip_gram_legacy_paid")} />}</td>
+        </tr>)}</tbody>
+      </table>
+      <MetricTable title="Выплаты, генерация и бонусы" rows={[
+        { label: "Выплачено", value: key("withdrawals_paid"), unit: "EFHC" },
+        { label: "Зачислено за обмен энергии", value: key("generation_credited"), unit: "EFHCm" },
+        { label: "Начислено бонусов", value: key("bonus_awarded"), unit: "EFHCb" },
+      ]} />
+    </section>
+    <section className={styles.section} data-admin-economy-monthly="true">
+      <MetricTable title={annual ? "Изменения за год" : "Изменения за месяц"} rows={[
+        { label: "Зачислено EFHCm", value: key("receipts_total"), unit: "EFHCm" },
+        { label: "Обмен энергии", value: key("generation_credited"), unit: "EFHCm" },
+        { label: "Выведено", value: key("withdrawals_paid"), unit: "EFHC" },
+      ]} />
+      {values && <details className={styles.monthlyDetails}>
+        <summary>{annual ? "Полный годовой срез" : "Полный месячный срез"}</summary>
+        {month && <p className={styles.hint}>Зафиксировано <DateLabel value={month.computed_at} />.
+          {month.coverage === "expired_possible" && " Часть исторических подтверждений могла истечь."}</p>}
+        <MetricTable title="Финансовый срез" rows={monthMetrics(values)} />
+        {annual && report.periods.map(item => <MetricTable key={item.month_start}
+          title={monthLabel(item.month_start)} rows={[
+            { label: "Зачислено EFHCm", value: item.values.receipts_total, unit: "EFHCm" },
+            { label: "Обмен энергии", value: item.values.generation_credited, unit: "EFHCm" },
+            { label: "Выведено", value: item.values.withdrawals_paid, unit: "EFHC" },
+          ]} />)}
+      </details>}
+      <Button variant="secondary" className="w-full min-w-0" data-admin-economy-monthly-export="true"
+        disabled={exporting || !canExport} aria-busy={exporting}
+        onClick={() => void exportPeriod()}>Скачать XLSX</Button>
+      {error && <TelegramInfoBlock role="alert" description={error} />}
+    </section>
+  </>;
 }
 
 export default function AdminEconomyPage() {
   const ctx = useContext(LayoutContext);
   const adminApiRequest = useAdminLinkedTransport();
   const t = useT();
-  const [period, setPeriod] = useState<AdminEconomyPeriod>("all");
+  const [selection, setSelection] = useState<Selection>(null);
+  const [yearReport, setYearReport] = useState<YearReport | null>(null);
+  const [yearLoading, setYearLoading] = useState(false);
+  const [yearError, setYearError] = useState<string | null>(null);
+  const selectedYear = selection?.year ?? null;
   const [refreshRevision, setRefreshRevision] = useState(0);
   const [data, setData] = useState<AdminEconomyResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -217,9 +286,9 @@ export default function AdminEconomyPage() {
     setError(null);
     setLoading(true);
     void adminApiRequest<AdminEconomyResponse>(
-      `${ADMIN_REPORTS_ECONOMY_PATH}?period=${period}`, "GET", {}, "live",
+      `${ADMIN_REPORTS_ECONOMY_PATH}?period=all`, "GET", {}, "live",
     ).then(result => {
-      if (result.period !== period) throw new Error("ADMIN_ECONOMY_PERIOD_MISMATCH");
+      if (result.period !== "all") throw new Error("ADMIN_ECONOMY_PERIOD_MISMATCH");
       if (active) setData(result);
     }).catch(reason => {
       if (active) setError(adminSafeLoadError(reason, t));
@@ -227,20 +296,33 @@ export default function AdminEconomyPage() {
       if (active) setLoading(false);
     });
     return () => { active = false; };
-  }, [ctx.isAdmin, period, refreshRevision, adminApiRequest, t]);
+  }, [ctx.isAdmin, refreshRevision, adminApiRequest, t]);
 
+  useEffect(() => {
+    if (ctx.isAdmin !== true || selectedYear === null) { setYearReport(null); setYearError(null); setYearLoading(false); return; }
+    let active = true;
+    setYearReport(null); setYearError(null); setYearLoading(true);
+    void adminApiRequest<AdminEconomyYearResponse>(
+      `${ADMIN_REPORTS_ECONOMY_MONTHLY_PATH}?year=${selectedYear}`, "GET", {}, "live",
+    ).then(result => {
+      if (result.year_report?.year !== selectedYear) throw new Error("ADMIN_ECONOMY_PERIOD_MISMATCH");
+      if (active) setYearReport(result.year_report);
+    }).catch(reason => { if (active) setYearError(adminSafeLoadError(reason, t)); })
+      .finally(() => { if (active) setYearLoading(false); });
+    return () => { active = false; };
+  }, [ctx.isAdmin, selectedYear, refreshRevision, adminApiRequest, t]);
+  const today = data?.as_of && Number.isFinite(Date.parse(data.as_of))
+    ? new Date(data.as_of).toISOString().slice(0, 10) : null;
   const refresh = () => { setData(null); setError(null); setLoading(true); setRefreshRevision(value => value + 1); };
   return <AdminPage title="Экономика проекта" compactNavigation backHref="/admin"
-    refreshBankSnapshot={false} onRefresh={refresh} refreshBusy={loading}>
+    refreshBankSnapshot={false} onRefresh={refresh} refreshBusy={loading || yearLoading}>
     <div className={styles.root} data-admin-economy="true">
-      <div role="group" aria-label="Период движения средств" className={styles.periods}>
-        {PERIODS.map(option => <Button key={option.value} variant="secondary"
-          aria-pressed={period === option.value} onClick={() => {
-            if (period === option.value) return;
-            setData(null); setError(null); setLoading(true); setPeriod(option.value);
-          }}><span ref={fitAdminLabel}>{option.label}</span></Button>)}
-      </div>
-      {ctx.isAdmin !== true ? null : loading ? <LoadingIndicator /> : error
+      {ctx.isAdmin === true && <PeriodPicker selection={selection} today={today} onSelect={setSelection} />}
+      {ctx.isAdmin !== true ? null : selection !== null
+        ? yearLoading || yearReport?.year !== selectedYear && !yearError ? <LoadingIndicator />
+          : yearError ? <TelegramInfoBlock role="alert" description={yearError} />
+          : yearReport ? <PeriodEconomy selection={selection} report={yearReport} isAdmin={true} refreshRevision={refreshRevision} /> : null
+        : loading ? <LoadingIndicator /> : error
         ? <TelegramInfoBlock role="alert" description={error} /> : data ? <>
         <section className={styles.section} data-admin-economy-current="true">
           <h2>Состояние экономики</h2>
@@ -277,7 +359,7 @@ export default function AdminEconomyPage() {
           <h2>Операции за период</h2>
           <p className={styles.hint}>{data.period_start ? <>С <DateLabel value={data.period_start} /> по </> : "Сохранённая подтверждённая история · по "}
             <DateLabel value={data.as_of} /></p>
-          {period === "all" && <p className={styles.hint}>Полнота истории не гарантирована.</p>}
+          <p className={styles.hint}>Полнота истории не гарантирована.</p>
           <table className={styles.table}>
             <caption>Входящие платежи</caption>
             <colgroup><col className={styles.currency} /><col /><col /></colgroup>
@@ -306,7 +388,6 @@ export default function AdminEconomyPage() {
         </section>
 
       </> : null}
-      <MonthlyEconomy refreshRevision={refreshRevision} isAdmin={ctx.isAdmin === true} currentAsOf={data?.as_of ?? null} />
     </div>
   </AdminPage>;
 }

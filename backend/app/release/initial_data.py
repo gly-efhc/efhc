@@ -52,9 +52,26 @@ SYSTEM_MANAGED_HUB_LINKS: dict[str, dict[str, object]] = {
         "icon_key": "link",
     },
 }
-# Every code not listed above is user-managed.
-# Seed never changes it.
-USER_MANAGED_HUB_LINK_CODES: frozenset[str] = frozenset()
+# Ordinary start links are installed once, not protected or repaired.
+# Preserve their deletion, destination and visibility on every upgrade.
+INITIAL_USER_MANAGED_HUB_LINKS: dict[str, dict[str, object]] = {
+    "hub_mxtvuqcl_6v6h7q": {
+        "title": "EFHC DYOR",
+        "subtitle": None,
+        "url": (
+            "https://dyor.io/token/"
+            "EQDNcpWf9mXgSPDubDCzvuaX-juL4p8MuUwrQC-36sARRBuw"
+        ),
+        "target_kind": "external_url",
+        "open_mode": "external_browser",
+        "sort_order": 60,
+        "is_active": True,
+        "icon_key": "link",
+    },
+}
+USER_MANAGED_HUB_LINK_CODES: frozenset[str] = frozenset(
+    INITIAL_USER_MANAGED_HUB_LINKS
+)
 
 
 def initial_bank_balance() -> Decimal:
@@ -74,7 +91,7 @@ def initial_bank_balance() -> Decimal:
 
 
 def seed_initial_data() -> dict[str, object]:
-    """Insert only missing system rows; never reset user data."""
+    """Create protected rows and ordinary defaults on first install."""
     initial_balance = initial_bank_balance()
     scheduler_defaults = {
         "scheduler.enabled": "true",
@@ -98,9 +115,25 @@ def seed_initial_data() -> dict[str, object]:
         cur.execute(
             "INSERT INTO efhc_core.bank_balance "
             "(key, balance) VALUES (%s, %s) "
-            "ON CONFLICT (key) DO NOTHING",
+            "ON CONFLICT (key) DO NOTHING RETURNING key",
             ("EFHC_MAIN", initial_balance),
         )
+        # Initial capitalization is created in the same transaction.
+        # A repaired/corrupt bank row alone is not a clean installation.
+        bank_created = cur.fetchone() is not None
+        fresh_install = False
+        if bank_created:
+            cur.execute(
+                "SELECT NOT EXISTS (SELECT 1 FROM efhc_core.hub_links) "
+                "AND NOT EXISTS (SELECT 1 FROM efhc_core.app_settings) "
+                "AND NOT EXISTS "
+                "(SELECT 1 FROM efhc_core.system_templates) "
+                "AND NOT EXISTS (SELECT 1 FROM efhc_core.users)"
+            )
+            fresh_install = bool(cur.fetchone()[0])
+        links = dict(SYSTEM_MANAGED_HUB_LINKS)
+        if fresh_install:
+            links.update(INITIAL_USER_MANAGED_HUB_LINKS)
         for key, value in scheduler_defaults.items():
             cur.execute(
                 "INSERT INTO efhc_core.app_settings "
@@ -116,7 +149,7 @@ def seed_initial_data() -> dict[str, object]:
                 "ON CONFLICT (key) DO NOTHING",
                 (key, content, description),
             )
-        for code, row in SYSTEM_MANAGED_HUB_LINKS.items():
+        for code, row in links.items():
             cur.execute(
                 "INSERT INTO efhc_core.hub_links "
                 "(code, title, subtitle, url, target_kind, open_mode, "
@@ -141,7 +174,7 @@ def seed_initial_data() -> dict[str, object]:
         "bank_efhc": BANK_SYSTEM_ENTITY,
         "settings": len(scheduler_defaults),
         "templates": len(templates),
-        "hub_links": len(SYSTEM_MANAGED_HUB_LINKS),
+        "hub_links": len(links),
         "status": "ok",
     }
 

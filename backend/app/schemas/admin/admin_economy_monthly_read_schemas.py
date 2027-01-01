@@ -37,6 +37,28 @@ class EconomyClosedMonth(BaseModel):
     stock_pending_held: str | None
 
 
+class EconomyPeriodSlice(BaseModel):
+    month_start: str
+    period_end: str
+    computed_at: str
+    state: Literal["closed", "partial"]
+    coverage: str
+    values: dict[str, str | None]
+
+
+class EconomyYearReport(BaseModel):
+    year: int
+    period_start: str
+    period_end: str
+    expected_months: int
+    periods: list[EconomyPeriodSlice]
+    missing_months: list[str]
+    coverage: str
+    values: dict[str, str | None]
+    partial_fields: list[str]
+
+
 class AdminEconomyMonthlyOut(BaseModel):
     months: list[EconomyClosedMonth]
     next_before: str | None
+    year_report: EconomyYearReport | None = None

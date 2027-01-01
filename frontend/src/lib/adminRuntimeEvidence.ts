@@ -98,3 +98,22 @@ export function formatRuntimeUptime(value: number | null): string {
   return [days ? `${days} дн.` : "", hours ? `${hours} ч` : "",
     `${minutes % 60} мин.`].filter(Boolean).join(" ");
 }
+
+type InstalledBuild = { mode?: string; version?: string | null };
+
+function sfxSemVer(value: unknown): value is string {
+  return typeof value === "string" && value !== "0.0.0"
+    && /^(0|[1-9][0-9]{0,5})\.(0|[1-9][0-9]{0,5})\.(0|[1-9][0-9]{0,5})$/.test(value);
+}
+
+export function formatAdminInstalledVersion(
+  build: InstalledBuild | null | undefined, target: unknown, loading: boolean,
+): string {
+  if (loading) return "…";
+  // The beta target is never an installed RELEASE version.
+  if (build?.mode === "test") {
+    return sfxSemVer(target) ? `${target} β` : "—";
+  }
+  return build?.mode === "sfx" && sfxSemVer(build.version)
+    ? build.version : "—";
+}

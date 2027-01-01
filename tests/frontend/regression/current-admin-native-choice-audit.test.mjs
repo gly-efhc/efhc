@@ -14,8 +14,12 @@ test("Admin selectors retain application modal, source values and static frames"
   const date = read("components/admin/AdminDateField.tsx");
   const theme = read("styles/admin-primitives.css");
   const economyTheme = read("styles/admin-economy.module.css");
-  assert.match(economy, /<AdminThemedSelect className=\{styles\.monthSelect\}/);
-  assert.match(economy, /value=\{selectedMonth\} onChange=\{event => setSelected\(event\.target\.value\)\}/);
+  assert.match(economy, /<Modal[^>]*surface="admin-select"/);
+  assert.match(economy, /data-admin-economy-year-grid="true"/);
+  assert.match(economy, /data-admin-economy-month-grid="true"/);
+  assert.match(economy, /choose\(\{ year, month: start \}\)/);
+  assert.match(economyTheme, /\.periodGrid \.periodSquare \{[^}]*aspect-ratio:1/);
+  assert.doesNotMatch(economy, /<AdminThemedSelect|Период движения средств/);
   assert.match(dashboard, /props\.options && props\.options\.length > 0/);
   assert.match(dashboard, /<AdminThemedSelect/);
   assert.match(dashboard, /props\.onIntervalChange\?\.\(event\.target\.value\)/);

@@ -5,15 +5,27 @@ import test from "node:test";
 const root = new URL("../../../frontend/src/", import.meta.url);
 const read = path => readFileSync(new URL(path, root), "utf8");
 
-test("monthly economy export is explicit, scoped to selected month and uses standard native download", () => {
+test("one period selector controls the whole economy and protected workbook", () => {
   const page = read("pages/admin/economy.tsx");
   const service = read("services/adminLogExport.service.ts");
-  assert.match(page, /downloadNativeAdminLog\(\{\s*scope: "economy_monthly", format: "xlsx", rows: "all", month_start: selectedMonth\s*\}/);
+  const css = read("styles/admin-economy.module.css");
+  assert.match(page, /downloadNativeAdminLog\(\{\s*scope: "economy_monthly", format: "xlsx", rows: "all"/);
+  assert.match(page, /selection\.month === null \? \{ year: selection\.year \} : \{ month_start: selection\.month \}/);
   assert.match(page, /data-admin-economy-monthly-export="true"/);
   assert.match(page, /disabled=\{exporting \|\| !canExport\}/);
-  assert.match(page, /completedDays === 0/);
-  assert.doesNotMatch(page, /— нет точного подтверждения\. Остатки показаны только при зафиксированном состоянии на границе месяца\./);
-  assert.match(service, /grant\?\.filename !== \x60EFHC_economy_monthly_\$\{request\.month_start\}\.xlsx\x60/);
+  assert.match(page, /const YEARS = \[2026, 2027, 2028, 2029\]/);
+  assert.match(page, /month-grid="true"/);
+  assert.match(page, /start >= today/);
+  assert.match(page, /const selectedYear = selection\?\.year/);
+  assert.match(page, /\?year=\$\{selectedYear\}/);
+  assert.match(page, /selection !== null[\s\S]*<PeriodEconomy selection=\{selection\}/);
+  assert.match(page, /const values = annual \? report\.values : month\?\.values/);
+  assert.doesNotMatch(page, /<select\b|AdminThemedSelect|const PERIODS/);
+  assert.match(css, /grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/);
+  assert.match(css, /aspect-ratio:1/);
+  assert.match(service, /EFHC_economy_monthly_\$\{request\.month_start\}\.xlsx/);
+  assert.match(service, /EFHC_economy_yearly_\$\{request\.year\}-01-01\.xlsx/);
+  assert.match(service, /grant\?\.filename !== economyFilename/);
   assert.match(service, /runPreparedDownload/);
 });
 

@@ -41,9 +41,10 @@ test("OWNER replaced the duplicate verdict with real installed version, retainin
   assert.match(page,/data-admin-system-installed-version/);
   assert.match(page,/snapshot\.runtime\?\.installed_build/);
   assert.match(page,/rounded-xl border border-\[color:var\(--tg-hint\)\]\/20 px-3 py-2"\s+data-admin-system-installed-version/);
-  assert.match(page,/<span className="text-sm efhc-text-muted">Version<\/span>/);
-  assert.match(page,/build\?\.mode === "sfx"/);
-  assert.match(page,/build\?\.mode === "test"/);
+  assert.match(page,/<span className="text-sm efhc-text-muted">VERSION EFHC SFX<\/span>/);
+  assert.match(page,/formatAdminInstalledVersion\(/);
+  assert.match(page,/releaseIdentity\.sfx_target_version/);
+  assert.doesNotMatch(page,/\.revision|\.slice\(0,\s*8\)/);
   assert.doesNotMatch(page,/VERSION · EFHC|versionLabel/);
   assert.doesNotMatch(page,/1\.0\.1/);
   for(const key of ["app","db","schema","scheduler"]) assert.match(page,new RegExp('key: "'+key+'"'));

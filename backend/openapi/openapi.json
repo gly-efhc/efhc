@@ -1385,11 +1385,29 @@
               ],
               "default": null
             }
+          },
+          {
+            "name": "year",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 2029,
+                  "minimum": 2026
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            }
           }
         ],
         "x-efhc-ssot-handler": "reports_economy_monthly",
         "x-efhc-ssot-file": "backend/app/routes/admin_reports_routes.py",
-        "x-efhc-ssot-line": "153",
+        "x-efhc-ssot-line": "160",
         "x-efhc-generated-from": "backend route source static scan",
         "x-efhc-admin-route": true
       }
@@ -16704,6 +16722,17 @@
               }
             ],
             "title": "Next Before"
+          },
+          "year_report": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EconomyYearReport"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
           }
         },
         "required": [
@@ -17168,6 +17197,130 @@
         "additionalProperties": false,
         "type": "object",
         "title": "BackupTicketRequest"
+      },
+      "EconomyPeriodSlice": {
+        "properties": {
+          "month_start": {
+            "title": "Month Start",
+            "type": "string"
+          },
+          "period_end": {
+            "title": "Period End",
+            "type": "string"
+          },
+          "computed_at": {
+            "title": "Computed At",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "closed",
+              "partial"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "coverage": {
+            "title": "Coverage",
+            "type": "string"
+          },
+          "values": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Values",
+            "type": "object"
+          }
+        },
+        "required": [
+          "month_start",
+          "period_end",
+          "computed_at",
+          "state",
+          "coverage",
+          "values"
+        ],
+        "title": "EconomyPeriodSlice",
+        "type": "object"
+      },
+      "EconomyYearReport": {
+        "properties": {
+          "year": {
+            "title": "Year",
+            "type": "integer"
+          },
+          "period_start": {
+            "title": "Period Start",
+            "type": "string"
+          },
+          "period_end": {
+            "title": "Period End",
+            "type": "string"
+          },
+          "expected_months": {
+            "title": "Expected Months",
+            "type": "integer"
+          },
+          "periods": {
+            "items": {
+              "$ref": "#/components/schemas/EconomyPeriodSlice"
+            },
+            "title": "Periods",
+            "type": "array"
+          },
+          "missing_months": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Missing Months",
+            "type": "array"
+          },
+          "coverage": {
+            "title": "Coverage",
+            "type": "string"
+          },
+          "values": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Values",
+            "type": "object"
+          },
+          "partial_fields": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Partial Fields",
+            "type": "array"
+          }
+        },
+        "required": [
+          "year",
+          "period_start",
+          "period_end",
+          "expected_months",
+          "periods",
+          "missing_months",
+          "coverage",
+          "values",
+          "partial_fields"
+        ],
+        "title": "EconomyYearReport",
+        "type": "object"
       }
     },
     "securitySchemes": {
