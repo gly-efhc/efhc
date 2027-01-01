@@ -30,7 +30,7 @@ def validate(root):
     deferred = {"APP_DOMAIN", "API_DOMAIN", "ACME_EMAIL", "BOT_USERNAME", "NEXT_PUBLIC_TWA_RETURN_URL"}
     secrets = {"POSTGRES_PASSWORD", "SECRET_KEY", "CRON_SECRET", "TELEGRAM_BOT_TOKEN",
                "TELEGRAM_WEBHOOK_SECRET", "TON_API_KEY", "TONCENTER_API_KEY",
-               "ADS_SECRETS_ENCRYPTION_KEY", "ADS_BUILTIN_SECRET", "ADSGRAM_BOT_TOKEN",
+               "ADS_SECRETS_ENCRYPTION_KEY", "TON_PROVIDER_SECRETS_ENCRYPTION_KEY", "ADS_BUILTIN_SECRET", "ADSGRAM_BOT_TOKEN",
                "MONETAG_POSTBACK_SECRET", "ADMAVEN_API_KEY", "ADMAVEN_POSTBACK_SECRET"}
     if (deferred | secrets) - names:
         raise ValueError("Missing deployment or secret slots")

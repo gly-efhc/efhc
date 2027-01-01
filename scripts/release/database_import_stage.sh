@@ -171,6 +171,12 @@ stage_database_import() (
       "$scratch/reference.schema" "$scratch/import.schema"
     fail 'Imported schema differs from signed migration contract.'
   fi
+  # Verify encrypted overrides with the source master from the protected
+  # configuration. Only that one service key is inherited by the validator.
+  python3 "$root/scripts/release/credential_env.py" --exec-with-master "$EFHC_ENV_FILE" -- \
+    "${isolated[@]}" run --rm --no-deps -T \
+    -e TON_PROVIDER_SECRETS_ENCRYPTION_KEY --entrypoint python validator \
+    -m app.release.database_additive_upgrade --verify-credentials
   capture_database_import_fingerprint "$fingerprint" \
     "${isolated[@]}" run --rm --no-deps -T --entrypoint python validator \
     -m app.release.initial_import_validation
@@ -194,6 +200,8 @@ restore_database_import_target() {
     fail 'Initial import database is not empty.'
   postgres pg_restore --exit-on-error --single-transaction --no-owner --no-acl \
     --dbname="$destination" < "$verified_dump"
+  "${compose[@]}" run --rm --no-deps -T --entrypoint python migrate \
+    -m app.release.database_additive_upgrade --verify-credentials
   capture_database_import_fingerprint "$destination_digest" \
     "${compose[@]}" run --rm --no-deps -T --entrypoint python migrate \
     -m app.release.initial_import_validation

@@ -32,6 +32,8 @@ scratch="$(mktemp -d "$release_home/.install.XXXXXXXX")"
 trap 'rm -rf -- "$scratch"' EXIT
 snapshot_release
 identity="$(python3 "$script_dir/release_package.py" verify "$package" "$checksum" --extract "$scratch/release")"
+python3 "$scratch/release/scripts/release/credential_env.py" "$configuration" "$scratch/initial-release.env"
+configuration="$scratch/initial-release.env"
 target_version="$(tr -d '\r\n' < "$scratch/release/VERSION")"
 target="$release_home/releases/$target_version"
 [[ ! -e "$target" && ! -L "$target" ]] || fail 'Target release directory already exists.'
