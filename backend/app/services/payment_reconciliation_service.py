@@ -55,6 +55,22 @@ class _ShopSettlementRejected(Exception):
         self.note = note
 
 
+def _shop_destination_matches(
+    to_address: object, expected_to: object
+) -> bool:
+    """Compare account identity, not TON display/address flags.
+
+    The intent keeps its original configured receiver, while the SDK
+    supplies canonical raw addresses. Both must parse strictly.
+    """
+    try:
+        return canonicalize_ton_address(
+            to_address
+        ) == canonicalize_ton_address(expected_to)
+    except ValueError:
+        return False
+
+
 async def confirm_payment_intent(
     db: AsyncSession,
     *,
@@ -239,12 +255,20 @@ async def confirm_payment_intent(
             asset_guard.reason,
         )
 
-    to_guard = guard_destination_exact(
-        to_address=str(to_address or ""),
-        expected_to=str(row.get("to_address") or ""),
-    )
-    if not to_guard.ok:
-        return ConfirmPaymentResult(status_error_sys, to_guard.reason)
+    if purpose == "shop_external":
+        if not _shop_destination_matches(
+            to_address, row.get("to_address")
+        ):
+            return ConfirmPaymentResult(
+                status_error_sys, "DESTINATION_MISMATCH"
+            )
+    else:
+        to_guard = guard_destination_exact(
+            to_address=str(to_address or ""),
+            expected_to=str(row.get("to_address") or ""),
+        )
+        if not to_guard.ok:
+            return ConfirmPaymentResult(status_error_sys, to_guard.reason)
 
     parsed_payload = parse_intent_payload(str(row.get("payload") or ""))
     if (
@@ -437,10 +461,10 @@ async def confirm_payment_intent(
             != str(parsed_payload.get("external_amount_atomic"))
             or str(extra_json.get("external_decimals"))
             != str(parsed_payload.get("external_decimals"))
-            or not guard_destination_exact(
-                to_address=str(extra_json.get("to_address") or ""),
-                expected_to=str(row.get("to_address") or ""),
-            ).ok
+            or not _shop_destination_matches(
+                extra_json.get("to_address"),
+                row.get("to_address"),
+            )
         ):
             return ConfirmPaymentResult(
                 status_pending_manual, "SHOP_TAIL_LINK_MISMATCH"

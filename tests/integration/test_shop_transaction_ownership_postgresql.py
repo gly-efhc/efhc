@@ -757,6 +757,12 @@ async def test_nft_issuance_requires_proven_payment_and_keeps_history(
         ("historical-clock", None),
         ("historical-expired", None),
         ("historical-expired-usdt", None),
+        ("historical-address-bounce", None),
+        ("historical-address-nonbounce", None),
+        ("expired-snapshot-friendly", None),
+        ("wrong-destination", "DESTINATION_MISMATCH"),
+        ("invalid-destination", "DESTINATION_MISMATCH"),
+        ("wrong-destination-snapshot", "SHOP_TAIL_LINK_MISMATCH"),
         ("historical-canceled", "INTENT_NOT_PENDING"),
         ("historical-unrelated-note", "SHOP_PAYER_MISMATCH"),
     ],
@@ -773,10 +779,17 @@ async def test_timely_shop_tail_settlement(
     from app.crud.payment_intents_crud import expire_shop_intents
     from app.domain.finance.ton_assets import USDT_JETTON_MASTER_ADDRESS
     from app.lib.time import utcnow
+    from app.lib.ton_address import to_friendly_ton_address
     from app.services import shop_service, wallets_service, watcher_service
 
     sender = "0:" + "22" * 32
     recipient = "0:" + "11" * 32
+    configured_recipient = (
+        to_friendly_ton_address(
+            recipient, bounceable=case == "historical-address-bounce"
+        )
+        if case.startswith("historical-address-") else recipient
+    )
     key = "fixture-shop-timely-tail-" + case
     asset = "USDT" if case.endswith("-usdt") else "TON"
 
@@ -791,8 +804,12 @@ async def test_timely_shop_tail_settlement(
 
     monkeypatch.setattr(deps, "require_wallet_connected", wallet_ok)
     monkeypatch.setattr(wallets_service, "list_wallets", primary_wallets)
-    monkeypatch.setattr(shop_service.settings, "TON_MAIN_WALLET", recipient)
-    monkeypatch.setattr(watcher_service, "TON_MAIN_WALLET", recipient)
+    monkeypatch.setattr(
+        shop_service.settings, "TON_MAIN_WALLET", configured_recipient
+    )
+    monkeypatch.setattr(
+        watcher_service, "TON_MAIN_WALLET", configured_recipient
+    )
     monkeypatch.setattr(
         watcher_service,
         "_dispatch_shop_notifications_after_settlement", wallet_ok,
@@ -857,6 +874,26 @@ async def test_timely_shop_tail_settlement(
                 "SET extra=jsonb_set(extra,'{intent_id}','99999999'::jsonb)"
                 " WHERE id=:oid"
             ), {"oid": oid})
+        if case in {"wrong-destination", "invalid-destination"}:
+            wrong_receiver = (
+                "0:" + "44" * 32 if case == "wrong-destination"
+                else "invalid_wallet"
+            )
+            await db.execute(text(
+                "UPDATE efhc_core.payment_intents SET to_address=:recipient "
+                "WHERE idempotency_key=:key AND global_id=:gid"
+            ), {"recipient": wrong_receiver, "key": key, "gid": gid})
+        if case in {"expired-snapshot-friendly", "wrong-destination-snapshot"}:
+            snapshot_receiver = to_friendly_ton_address(
+                recipient if case == "expired-snapshot-friendly"
+                else "0:" + "44" * 32,
+                bounceable=False,
+            )
+            await db.execute(text(
+                "UPDATE efhc_core.shop_orders "
+                "SET extra=jsonb_set(extra,'{to_address}',"
+                "to_jsonb(CAST(:recipient AS text))) WHERE id=:oid"
+            ), {"recipient": snapshot_receiver, "oid": oid})
         await db.commit()
 
         paid = deadline if case == "late" else issued + timedelta(minutes=10)
@@ -895,6 +932,7 @@ async def test_timely_shop_tail_settlement(
 
         before = await snapshot()
         if case.startswith("historical-"):
+            prior_status = watcher_service.STATUS_PENDING_MANUAL
             prior_note = (
                 "SHOP_CONFIRMATION_WINDOW_EXPIRED"
                 if case == "historical-clock"
@@ -902,11 +940,19 @@ async def test_timely_shop_tail_settlement(
                       if case == "historical-unrelated-note"
                       else "INTENT_NOT_PENDING")
             )
+            if case.startswith("historical-address-"):
+                # Exact production representation mismatch: recorded
+                # friendly receiver, SDK canonical raw, retryable Inbox.
+                prior_status = watcher_service.STATUS_ERROR_SYS
+                prior_note = "DESTINATION_MISMATCH"
+                assert (await db.execute(text(
+                    "SELECT to_address FROM efhc_core.payment_intents "
+                    "WHERE idempotency_key=:key AND global_id=:gid"
+                ), {"key": key, "gid": gid})).scalar_one() == configured_recipient
             # Emulate a durable Watcher observation already classified
             # by the old cutoff, not a new client/wallet assertion.
             await watcher_service._ton_log_upsert(
-                db, tx=tx, status=watcher_service.STATUS_PENDING_MANUAL,
-                note=prior_note,
+                db, tx=tx, status=prior_status, note=prior_note,
             )
             await db.commit()
             stats = await watcher_service.reprocess_unfinished_logs(db)
@@ -920,7 +966,10 @@ async def test_timely_shop_tail_settlement(
                 watcher_service.STATUS_PAID_AUTO
                 if expected_note is None else
                 (watcher_service.STATUS_EXPIRED_NO_CREDIT
-                 if case == "old" else watcher_service.STATUS_PENDING_MANUAL)
+                 if case == "old" else
+                 watcher_service.STATUS_ERROR_SYS
+                 if expected_note == "DESTINATION_MISMATCH" else
+                 watcher_service.STATUS_PENDING_MANUAL)
             )
         await db.commit()
         after = await snapshot()
@@ -954,3 +1003,22 @@ async def test_timely_shop_tail_settlement(
         else:
             assert after == before
             assert claim_count == 0
+
+
+async def test_shop_destination_canonical_comparison_remains_fail_closed():
+    from app.lib.ton_address import to_friendly_ton_address
+    from app.services.payment_reconciliation_service import _shop_destination_matches
+
+    raw = "0:" + "ab" * 32
+    friendly = to_friendly_ton_address(raw, bounceable=False)
+    bounceable = to_friendly_ton_address(raw, bounceable=True)
+    bad_crc = friendly[:-1] + ("A" if friendly[-1] != "A" else "B")
+    assert _shop_destination_matches(raw, friendly)
+    assert _shop_destination_matches(bounceable, friendly)
+    assert not _shop_destination_matches(raw, bad_crc)
+    assert not _shop_destination_matches(bad_crc, bad_crc)
+    assert not _shop_destination_matches(raw, "-1:" + "ab" * 32)
+    assert not _shop_destination_matches(raw, "")
+    assert not _shop_destination_matches("", "")
+    assert not _shop_destination_matches(raw, " " + raw)
+    assert not _shop_destination_matches(raw, None)
