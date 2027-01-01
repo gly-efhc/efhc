@@ -160,6 +160,26 @@ def stable_state():
             if st.st_uid!=0 or st.st_mode&0o077 or not stat.S_ISREG(st.st_mode):raise ValueError("env path")
             proof=env_proof(source.read(1024*1024+1))
     return {**proof,"project":project,"db_volume":volume,"db_container":db}
+def failed_reconciliation_receipt(stable,record):
+    path=root/("update-"+FAILED_SERIES+"-reconciliation.json")
+    receipt=read_metadata(path)
+    if not isinstance(receipt,dict) or set(receipt)!={"schema","decision","owner_approval","prior_version","prior_source","original_record","next_request","stable"}:
+        raise ValueError("reconciliation receipt shape")
+    old=receipt["original_record"]
+    request={"operation_id":FAILED_OPERATION,"target_id":META["target_id"],"action":"update",
+             "release_sha":FAILED_SOURCE,"artifact_sha256":FAILED_ARTIFACT}
+    if (receipt["schema"]!=1 or receipt["decision"]!="CONFIRMED_PRECOMMIT_FAILURE"
+            or not isinstance(receipt["owner_approval"],str) or not re.fullmatch(r"Sentinel_[0-9a-f]{32}",receipt["owner_approval"])
+            or receipt["prior_version"]!=PRIOR_VERSION or receipt["prior_source"]!=PRIOR_SOURCE
+            or receipt["next_request"]!=NEW_REQUEST or receipt["stable"]!=stable
+            or not isinstance(old,dict) or old.get("request")!=request
+            or old.get("status")!="RECONCILE_REQUIRED" or old.get("error_code")!="MUTATION_UNCERTAIN"
+            or record.get("status")!="FAILED" or record.get("error_code")!="MUTATION_UNCERTAIN"
+            or {k:v for k,v in old.items() if k not in {"status","updated"}}!={k:v for k,v in record.items() if k not in {"status","updated"}}
+            or type(old.get("updated")) not in (int,float) or type(record.get("updated")) not in (int,float)
+            or record["updated"]<old["updated"]):
+        raise ValueError("reconciliation receipt mismatch")
+    return receipt
 def recovery_evidence(stable):
     if not RECOVERY:return
     journal=state/"state.json";safe(journal)
@@ -169,8 +189,9 @@ def recovery_evidence(stable):
     failed_request={"operation_id":FAILED_OPERATION,"target_id":META["target_id"],"action":"update",
                     "release_sha":FAILED_SOURCE,"artifact_sha256":FAILED_ARTIFACT}
     if (entries.get("active") is not None or record.get("request")!=failed_request
-            or record.get("status")!="RECONCILE_REQUIRED" or record.get("error_code")!="MUTATION_UNCERTAIN"):
+            or record.get("status")!="FAILED" or record.get("error_code")!="MUTATION_UNCERTAIN"):
         raise ValueError("failed operation not reconciled")
+    failed_reconciliation_receipt(stable,record)
     update_state=release/"update.state";safe(update_state)
     if (update_state.stat().st_size>1024
             or update_state.read_text().splitlines()!=["FAILED_BEFORE_COMMIT","from="+PRIOR_VERSION,"to="+C["version"]]):

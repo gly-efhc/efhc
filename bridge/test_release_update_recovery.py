@@ -65,8 +65,13 @@ class ReleaseUpdateRecoveryTest(unittest.TestCase):
             request={"operation_id":update.FAILED_OPERATION,"target_id":prior.META["target_id"],
                     "action":"update","release_sha":update.APPROVED_TARGET["source_sha"],
                     "artifact_sha256":update.APPROVED_TARGET["sfx_sha256"]}
-            record={"request":request,"status":"RECONCILE_REQUIRED","error_code":"MUTATION_UNCERTAIN","updated":time.time()}
+            original={"request":request,"status":"RECONCILE_REQUIRED","error_code":"MUTATION_UNCERTAIN","updated":time.time()}
+            record={**original,"status":"FAILED","updated":original["updated"]+1}
             journal={"active":None,"operations":{update.FAILED_OPERATION:record}}
+            companion={"schema":1,"decision":"CONFIRMED_PRECOMMIT_FAILURE","owner_approval":"Sentinel_"+"a"*32,
+                       "prior_version":update.PRIOR_VERSION,"prior_source":update.PRIOR_SOURCE,"original_record":original,
+                       "next_request":ns["NEW_REQUEST"],"stable":stable}
+            (root/"update-0004-reconciliation.json").write_text(json.dumps(companion))
             (state/"state.json").write_text(json.dumps(journal))
             (release/"update.state").write_text("FAILED_BEFORE_COMMIT\nfrom="+update.PRIOR_VERSION+"\nto=1.0.2\n")
             marker={"operation_id":update.FAILED_OPERATION,"artifact_sha256":request["artifact_sha256"],
