@@ -798,6 +798,12 @@ class Settings(BaseSettings):
             'Independent TON Center credential; never reuse TonAPI key'
         ),
     )
+    TON_PROVIDER_REQUEST_INTERVAL_MS: int = Field(
+        default=2500, ge=1250, le=10000,
+        description=(
+            "Minimum shared request spacing per TON provider and deployment"
+        ),
+    )
     TON_PROVIDER_SECRETS_ENCRYPTION_KEY: str = Field(
         default="", repr=False,
         description="Independent ENV Fernet master for TON credentials",

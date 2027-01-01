@@ -9,6 +9,7 @@ from typing import cast
 
 from app.core.database_core import db_session
 from app.core.logging_core import remember_runtime_secret
+from app.core.ton_request_admission import ProviderCooldownActive
 from app.core.ton_provider_credentials import (
     TonCredential, TonCredentialError, credential_health_revision,
     encrypt_key, encryption_available, read_credential, validate_key,
@@ -50,6 +51,8 @@ async def _probe(provider: Provider, api_key: str) -> CredentialStatus:
                     provider, page, network="mainnet"
                 )
         return "working"
+    except ProviderCooldownActive:
+        raise
     except TimeoutError:
         return "timeout"
     except Exception as exc:
@@ -69,6 +72,17 @@ async def _probe(provider: Provider, api_key: str) -> CredentialStatus:
         ):
             return "invalid_response"
         return "network_error"
+
+
+async def _checked_probe(
+    provider: Provider, api_key: str,
+) -> tuple[CredentialStatus, datetime]:
+    try:
+        state = await _probe(provider, api_key)
+        return state, datetime.now(UTC)
+    except ProviderCooldownActive as exc:
+        # Reuse factual 429 evidence, not the time of a blocked request.
+        return "rate_limit", exc.observed_at
 
 
 def _decode_health(raw: str | None) -> dict:
@@ -240,8 +254,7 @@ async def read_status(
         if credential is None:
             return _view(None, "unavailable", None)
         if check and credential.api_key:
-            state = await _probe(provider, credential.api_key)
-            at = datetime.now(UTC)
+            state, at = await _checked_probe(provider, credential.api_key)
             if await _record_checked(
                 db, provider, credential, state, at,
             ):
@@ -273,12 +286,11 @@ async def replace_key(
         raise TonCredentialError("TON_CREDENTIAL_STORAGE_UNAVAILABLE")
     ciphertext = encrypt_key(provider, key)
     await db.rollback()
-    state = await _probe(provider, key)
+    state, at = await _checked_probe(provider, key)
     if state != "working":
         raise TonCredentialError(
             "TON_CREDENTIAL_CONNECTION_" + state.upper()
         )
-    at = datetime.now(UTC)
     # Serialize the credential+health transaction against a late check.
     await crud.lock_health(db, provider)
     updated = await crud.replace_credential(db, provider, ciphertext)
@@ -314,9 +326,9 @@ async def check_failed_provider_slot(
             await db.commit()
             await _deliver(notification_id, provider, state)
             return
-        state = await _probe(provider, credential.api_key)
+        state, at = await _checked_probe(provider, credential.api_key)
         await _record_checked(
-            db, provider, credential, state, datetime.now(UTC)
+            db, provider, credential, state, at
         )
 
 

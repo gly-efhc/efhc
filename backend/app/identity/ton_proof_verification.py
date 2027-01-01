@@ -7,6 +7,7 @@ Account, identity и session здесь не создаются.
 
 from __future__ import annotations
 
+import asyncio
 import base64
 import binascii
 import re
@@ -19,6 +20,10 @@ from urllib.parse import urlsplit
 from uuid import UUID
 
 import httpx
+from app.core.ton_request_admission import (
+    ProviderAdmissionUnavailable, ProviderCooldownActive,
+    admit_provider_request, record_provider_response,
+)
 from app.identity.auth_errors import AuthChallengeNotConsumable
 from app.identity.auth_provider import AuthProvider
 from app.identity.auth_runtime_services import ConsumedAuthChallenge
@@ -336,17 +341,29 @@ class TonApiStateInitResolver:
         if self._api_key:
             headers["Authorization"] = f"Bearer {self._api_key}"
         try:
-            async with httpx.AsyncClient(
-                timeout=self._timeout_seconds
-            ) as client:
-                response = await client.post(
-                    endpoint,
-                    json={"state_init": state_init_value},
-                    headers=headers,
-                )
-                response.raise_for_status()
-                data = response.json()
-        except (httpx.HTTPError, ValueError) as exc:
+            async with asyncio.timeout(self._timeout_seconds):
+                async with httpx.AsyncClient(
+                    timeout=self._timeout_seconds
+                ) as client:
+                    await admit_provider_request(
+                        "tonapi", interactive=True,
+                        authenticated=bool(self._api_key),
+                    )
+                    response = await client.post(
+                        endpoint,
+                        json={"state_init": state_init_value},
+                        headers=headers,
+                    )
+                    await record_provider_response(
+                        "tonapi", response.status_code,
+                        response.headers.get("Retry-After"),
+                    )
+                    response.raise_for_status()
+                    data = response.json()
+        except (
+            httpx.HTTPError, ValueError, TimeoutError,
+            ProviderAdmissionUnavailable, ProviderCooldownActive,
+        ) as exc:
             raise TonProofVerificationError(
                 "STATE_INIT_RESOLUTION_FAILED"
             ) from exc

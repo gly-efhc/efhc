@@ -297,3 +297,13 @@ async def test_owner_telegram_delivery_is_disabled_outside_release(monkeypatch):
         notification_id=1, event="TEST", message="safe",
     )
     send.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_shared_cooldown_reports_actual_rate_limit_timestamp(monkeypatch):
+    from app.core.ton_request_admission import ProviderCooldownActive
+    prior = ProviderCooldownActive(1798819200000)
+    monkeypatch.setattr(svc, "_probe", AsyncMock(side_effect=prior))
+    state, checked_at = await svc._checked_probe("tonapi", "fixture-key")
+    assert state == "rate_limit"
+    assert checked_at == prior.observed_at

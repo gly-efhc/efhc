@@ -501,3 +501,59 @@ async def test_runtime_recent_payment_checked_before_stalled_history(
             await db.execute(text(
                 "DELETE FROM efhc_core.app_settings WHERE key = :key"),
                 {"key": f"{native.key}.dispatch"})
+
+
+async def test_provider_http_admission_is_shared_by_independent_db_sessions(
+    integration_session_factory, monkeypatch,
+):
+    """No upstream requests; two simulated workers and exact DB gate."""
+    from types import SimpleNamespace
+    from app.core import ton_request_admission as gate
+    from app.crud import ton_request_admission_crud as crud
+
+    factory = integration_session_factory
+    monkeypatch.setattr(gate, "db_session", factory)
+    monkeypatch.setattr(gate, "get_settings", lambda: SimpleNamespace(
+        TON_PROVIDER_REQUEST_INTERVAL_MS=2500,
+    ))
+    keys = ("ton.request.admission.tonapi", "ton.request.admission.toncenter")
+
+    async def cleanup():
+        async with factory() as db, db.begin():
+            await db.execute(text(
+                "DELETE FROM efhc_core.app_settings WHERE key IN (:a,:b)"
+            ), {"a": keys[0], "b": keys[1]})
+
+    await cleanup()
+    try:
+        a, b = await asyncio.gather(
+            gate._attempt("tonapi", interactive=False, authenticated=True),
+            gate._attempt("tonapi", interactive=False, authenticated=True),
+        )
+        assert sum(x.wait_ms == 0 for x in (a, b)) == 1
+        # Grant persisted across session lifetime. No transaction or
+        # advisory lock is retained after recording the request start.
+        async with factory() as db:
+            assert await crud.try_lock(db, "tonapi")
+            now, raw = await crud.read_state(db, "tonapi")
+            saved = gate.GateState.decode(raw)
+            assert now < saved.next_ms <= now + 2500
+            await db.rollback()
+        next_start = await gate._attempt(
+            "tonapi", interactive=True, authenticated=True,
+        )
+        assert next_start.wait_ms > 0
+        assert (await gate._attempt(
+            "toncenter", interactive=False, authenticated=True,
+        )).wait_ms == 0
+        # Actual 429 evidence sets a cooldown, and further probes are
+        # refused immediately without another HTTP attempt.
+        await gate.record_provider_response("tonapi", 429, "40")
+        rejected = await gate._attempt(
+            "tonapi", interactive=True, authenticated=True,
+        )
+        assert rejected.cooldown and rejected.wait_ms > 30000
+        with pytest.raises(gate.ProviderCooldownActive):
+            await gate.admit_provider_request("tonapi", interactive=True)
+    finally:
+        await cleanup()
