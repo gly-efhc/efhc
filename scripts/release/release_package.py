@@ -31,7 +31,9 @@ SOURCE_PATHS = [
 METADATA = {"RELEASE_METADATA.json", "UPDATE_POLICY.json", "release-manifest.json", "SHA256SUMS"}
 SHA256 = re.compile(r"[0-9a-f]{64}")
 VERSION = re.compile(r"[0-9]{1,6}\.[0-9]{1,6}")
-MIGRATION_CLASS = "NO_DATABASE_CHANGE"
+MIGRATION_CLASS = "ADDITIVE_0001_ECONOMY_TON_V1"
+LEGACY_MIGRATION_CLASS = "NO_DATABASE_CHANGE"
+MIGRATION_CLASSES = {MIGRATION_CLASS, LEGACY_MIGRATION_CLASS}
 
 
 def digest(data):
@@ -148,8 +150,15 @@ def verify(path, sidecar, extract=None):
                 or files["VERSION"].decode().strip() != version or path.name != package_name(version)):
             raise ValueError("release version or source mismatch")
         policy = json.loads(files["UPDATE_POLICY.json"])
-        if policy != {"database_migration_class": MIGRATION_CLASS}:
+        if (not isinstance(policy, dict)
+                or set(policy) != {"database_migration_class"}
+                or policy["database_migration_class"] not in MIGRATION_CLASSES):
             raise ValueError("database migration class is unsupported")
+        if policy["database_migration_class"] == MIGRATION_CLASS and not {
+            "backend/app/release/database_additive_upgrade.py",
+            "scripts/release/credential_env.py",
+        } <= names:
+            raise ValueError("signed additive upgrade sources missing")
         if extract is not None:
             extract_verified(extract, members, files | {"SHA256SUMS": checksum_data})
     return metadata, files
@@ -179,15 +188,15 @@ def verify_update(current, target, checksum, directory):
            for path in (current / prefix).rglob("*") if path.is_file() and "__pycache__" not in path.parts}
     new = {name: data for name, data in files.items() if name.startswith(prefix)}
     if old != new:
-        raise ValueError("migration files changed under NO_DATABASE_CHANGE")
+        raise ValueError("frozen migration files changed")
     if (current / "docker-compose.yml").read_bytes() != files["docker-compose.yml"]:
-        raise ValueError("Compose topology changed under NO_DATABASE_CHANGE")
+        raise ValueError("Compose topology changed")
     return metadata
 
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("action", choices=("build", "verify", "update"))
+    parser.add_argument("action", choices=("build", "verify", "update", "policy"))
     parser.add_argument("path", type=Path)
     parser.add_argument("checksum", type=Path, nargs="?")
     parser.add_argument("--extract", type=Path)
@@ -196,6 +205,9 @@ def main():
     try:
         if args.action == "build":
             build(args.path)
+        elif args.action == "policy":
+            _, files = verify(args.path, args.checksum)
+            print(json.loads(files["UPDATE_POLICY.json"])["database_migration_class"])
         elif args.action == "update":
             print(verify_update(args.current, args.path, args.checksum, args.extract)["source_commit"])
         else:

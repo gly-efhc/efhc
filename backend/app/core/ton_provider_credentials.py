@@ -5,19 +5,17 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Literal
 import json
-import re
 
 from app.core.config_core import get_settings
 from app.core.database_core import db_session
 from app.core.logging_core import remember_runtime_secret
 from app.crud import ton_provider_credentials_crud as crud
 from app.domain.ton_provider_schedule import Provider
-from cryptography.fernet import Fernet, InvalidToken
+from cryptography.fernet import Fernet
+from app.domain.ton_provider_credentials_crypto import (
+    TonCredentialError, decrypt_with_cipher, validate_key,
+)
 from sqlalchemy.ext.asyncio import AsyncSession
-
-
-class TonCredentialError(RuntimeError):
-    """Constant error codes, without tokens or DB contents."""
 
 
 @dataclass(frozen=True)
@@ -54,14 +52,6 @@ def encryption_available() -> bool:
         return False
 
 
-def validate_key(value: str) -> str:
-    if not isinstance(value, str) or not re.fullmatch(
-        r"[!-~]{1,512}", value
-    ):
-        raise TonCredentialError("TON_CREDENTIAL_INPUT_INVALID")
-    return value
-
-
 def encrypt_key(provider: Provider, api_key: str) -> str:
     key = validate_key(api_key)
     return _cipher().encrypt(json.dumps(
@@ -71,21 +61,7 @@ def encrypt_key(provider: Provider, api_key: str) -> str:
 
 
 def decrypt_key(provider: Provider, ciphertext: str) -> str:
-    try:
-        value = json.loads(_cipher().decrypt(
-            ciphertext.encode("ascii")
-        ).decode("ascii"))
-        if (
-            not isinstance(value, dict)
-            or set(value) != {"v", "provider", "api_key"}
-            or value["v"] != 1 or value["provider"] != provider
-        ):
-            raise ValueError
-        return validate_key(value["api_key"])
-    except (InvalidToken, ValueError, TypeError, UnicodeError):
-        raise TonCredentialError(
-            "TON_CREDENTIAL_DECRYPT_FAILED"
-        ) from None
+    return decrypt_with_cipher(provider, ciphertext, _cipher())
 
 
 def env_key(provider: Provider) -> str:

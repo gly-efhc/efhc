@@ -542,3 +542,76 @@ def test_daily_table_forward_upgrade_fails_closed_on_mismatch() -> None:
     finally:
         engine.dispose()
         _drop_database(admin_url, database)
+
+
+def test_signed_additive_upgrade_preserves_rows_and_master(monkeypatch) -> None:
+    from cryptography.fernet import Fernet
+    from app.release.database_additive_upgrade import inventory, upgrade
+
+    base = _base_url_or_skip()
+    database = f"efhc_signed_upgrade_{uuid.uuid4().hex[:12]}"
+    admin_url, sqlalchemy_url, _ = _urls(base, database)
+    _create_database(admin_url, database)
+    engine = sa.create_engine(sqlalchemy_url)
+    try:
+        command.upgrade(_config(sqlalchemy_url), "head")
+        with engine.begin() as conn:
+            conn.exec_driver_sql("DROP TABLE efhc_core.economy_monthly_snapshot")
+            conn.exec_driver_sql(
+                "INSERT INTO efhc_core.bank_balance(key,balance) "
+                "VALUES ('EFHC_MAIN',123.45678901)"
+            )
+        with engine.begin() as conn:
+            assert expected_tables() - inventory(conn) == {
+                ("efhc_core", "economy_monthly_snapshot"),
+                ("efhc_core", "economy_daily_snapshot"),
+                ("efhc_core", "ton_provider_credentials"),
+            }
+            assert upgrade(conn) is True
+            assert inventory(conn) == expected_tables()
+            assert conn.execute(sa.text(
+                "SELECT balance FROM efhc_core.bank_balance WHERE key='EFHC_MAIN'"
+            )).scalar_one() == Decimal("123.45678901")
+        original = Fernet.generate_key()
+        cipher = Fernet(original).encrypt(
+            b'{"v":1,"provider":"tonapi","api_key":"synthetic-only"}'
+        ).decode()
+        with engine.begin() as conn:
+            conn.execute(sa.text(
+                "INSERT INTO efhc_core.ton_provider_credentials"
+                "(provider,encrypted_api_key) VALUES ('tonapi',:cipher)"
+            ), {"cipher": cipher})
+        monkeypatch.setenv(
+            "TON_PROVIDER_SECRETS_ENCRYPTION_KEY",
+            Fernet.generate_key().decode(),
+        )
+        with pytest.raises(RuntimeError, match="SOURCE_MASTER_REQUIRED"):
+            with engine.begin() as conn:
+                upgrade(conn)
+        monkeypatch.setenv(
+            "TON_PROVIDER_SECRETS_ENCRYPTION_KEY", original.decode(),
+        )
+        with engine.begin() as conn:
+            assert upgrade(conn) is False
+            assert conn.execute(sa.text(
+                "SELECT encrypted_api_key "
+                "FROM efhc_core.ton_provider_credentials WHERE provider='tonapi'"
+            )).scalar_one() == cipher
+        with engine.begin() as conn:
+            conn.exec_driver_sql("DROP TABLE efhc_core.economy_monthly_snapshot")
+            conn.exec_driver_sql(
+                "ALTER TABLE efhc_core.economy_daily_snapshot "
+                "ADD COLUMN wrong_contract integer"
+            )
+        with pytest.raises(RuntimeError, match="MONTHLY_SCHEMA_MISMATCH"):
+            with engine.begin() as conn:
+                upgrade(conn)
+        with engine.begin() as conn:
+            assert ("efhc_core", "economy_monthly_snapshot") not in inventory(conn)
+            assert conn.execute(sa.text(
+                "SELECT balance FROM efhc_core.bank_balance "
+                "WHERE key='EFHC_MAIN'"
+            )).scalar_one() == Decimal("123.45678901")
+    finally:
+        engine.dispose()
+        _drop_database(admin_url, database)
