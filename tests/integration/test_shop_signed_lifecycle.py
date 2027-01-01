@@ -665,6 +665,10 @@ async def test_signed_package_without_wallet_binding(
         )
 
         monkeypatch.setattr(submission, "db_session", factory)
+        # CI get_settings deliberately returns a new instance per call.
+        # Reuse the same isolated receiver configuration as Shop creation.
+        monkeypatch.setattr(submission, "get_settings",
+                            lambda: shop_service.settings)
         monkeypatch.setattr(watcher, "TON_MAIN_WALLET", "0:" + "11"*32)
         iid = envelope["intent_id"]
         oid = envelope["order_id"]
@@ -895,6 +899,77 @@ async def test_signed_package_without_wallet_binding(
         assert (await client.post(endpoint, headers=signal_headers,
             json=signal)).json()["state"] == "terminal"
         assert sent["passes"] == 2
+
+
+@pytest.mark.asyncio
+async def test_shop_recovery_batch_rotates_between_payment_windows(
+    db_clean, integration_session_factory
+):
+    """Actual PostgreSQL: no new marker, bounded, separated windows."""
+    from datetime import datetime, UTC
+    from app.crud.payment_intents_crud import read_shop_recovery_batch
+
+    factory = integration_session_factory
+    now = datetime.now(UTC)
+    cutoff = now - timedelta(days=10)
+    async with factory() as db:
+        owner = (await db.execute(text(
+            "INSERT INTO efhc_core.users(main_balance,bonus_balance) "
+            "VALUES(0,0) RETURNING global_id"
+        ))).scalar_one()
+
+        async def add(when, *, status="PENDING", linked=True,
+                      order_status="PENDING"):
+            key = uuid.uuid4().hex
+            memo = f"fixture:{key}"
+            iid = (await db.execute(text(
+                "INSERT INTO efhc_core.payment_intents "
+                "(global_id,purpose,asset,amount_asset_d8,"
+                "efhc_amount_d8,status,idempotency_key,payload,"
+                "to_address,created_at,expires_at,updated_at) "
+                "VALUES(:owner,'shop_external','TON',1,10,:status,"
+                ":key,:memo,:receiver,:created,:expiry,:created) "
+                "RETURNING id"
+            ), {"owner": owner, "status": status, "key": key,
+                "memo": memo, "receiver": "0:"+"11"*32,
+                "created": when,
+                "expiry": when + timedelta(minutes=15)})).scalar_one()
+            await db.execute(text(
+                "INSERT INTO efhc_core.shop_orders "
+                "(global_id,type,status,quantity_efhc,expected_amount,"
+                "memo,idempotency_key,extra,created_at,updated_at) "
+                "VALUES(:owner,'EFHC',:status,10,1,:memo,:key,"
+                "CAST(:extra AS jsonb),:created,:created)"
+            ), {"owner": owner, "status": order_status,
+                "memo": memo if linked else "wrong", "key": key,
+                "extra": json.dumps({"intent_id": iid}),
+                "created": when})
+            return iid
+
+        old = await add(now - timedelta(days=2), status="EXPIRED")
+        current = await add(now - timedelta(hours=1))
+        near = await add(now - timedelta(minutes=55))
+        await add(now - timedelta(minutes=54), status="CANCELED")
+        await add(now - timedelta(minutes=53), linked=False)
+        await add(now - timedelta(minutes=52), order_status="PAID_AUTO")
+        await add(now - timedelta(days=11), status="EXPIRED")
+        await db.commit()
+
+        async def batch(tick, limit=32):
+            return [
+                row["id"] for row in (
+                    await read_shop_recovery_batch(db, {
+                        "cutoff": cutoff, "tick_no": tick,
+                        "limit": limit,
+                    })
+                ).mappings().all()
+            ]
+
+        assert await batch(1) == [old]
+        assert await batch(2) == [current, near]
+        assert await batch(3) == [near]
+        assert await batch(4) == [old]
+        assert await batch(2, 1) == [current]
 
 
 @pytest.mark.asyncio

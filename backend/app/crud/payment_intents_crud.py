@@ -225,7 +225,7 @@ async def read_shop_recovery_batch(
     return await db.execute(
         text("""
             WITH eligible AS (
-                SELECT p.id
+                SELECT p.id, p.created_at, p.expires_at
                   FROM efhc_core.payment_intents p
                   JOIN efhc_core.shop_orders o
                     ON o.global_id = p.global_id
@@ -238,17 +238,24 @@ async def read_shop_recovery_batch(
                    AND p.external_tx_hash IS NULL
                    AND o.tx_hash IS NULL
                    AND p.expires_at > :cutoff
-            ), batch AS (
-                SELECT id FROM eligible
+                   AND p.expires_at > p.created_at
+            ), pivot AS (
+                SELECT id, created_at, expires_at FROM eligible
                 ORDER BY id
-                LIMIT :limit
+                LIMIT 1
                 OFFSET (
                     SELECT CASE WHEN count(*) = 0 THEN 0 ELSE
-                        MOD(MOD(GREATEST(
+                        MOD(GREATEST(
                             CAST(:tick_no AS bigint) - 1, 0
-                        ), count(*)) * CAST(:limit AS bigint), count(*))
+                        ), count(*))
                     END FROM eligible
                 )
+            ), batch AS (
+                SELECT e.id FROM eligible e
+                JOIN pivot p ON e.id >= p.id
+                 AND e.created_at >= p.created_at
+                 AND e.created_at <= p.expires_at
+                ORDER BY e.id LIMIT :limit
             )
             SELECT p.id, p.global_id, p.purpose, p.asset,
                    p.amount_asset_d8, p.payload, p.to_address,
