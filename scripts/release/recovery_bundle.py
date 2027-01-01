@@ -19,7 +19,7 @@ def extract(archive, directory):
             if not member.isfile() or member.name in members or len(members) == 5:
                 raise ValueError("invalid recovery member")
             if member.name not in {"MANIFEST.sha256", "postgres.dump", "release.env"} and not re.fullmatch(
-                r"EFHC_Bot_v[0-9]+_[0-9]+\.zip(?:\.sha256)?", member.name
+                r"EFHC_Bot_v[0-9]+_[0-9]+(?:_[0-9]+(?:_0[0-9]{3})?)?\.zip(?:\.sha256)?", member.name
             ):
                 raise ValueError("unexpected recovery path")
             if member.name == "MANIFEST.sha256" and member.size > 2048:

@@ -91,6 +91,8 @@ def main():
         if metadata["source_commit"] != args.expected_sha or files[".env.example"] != (root / ".env.example").read_bytes():
             raise ValueError("embedded source or ENV mismatch")
         manifest = expected(package, checksum, source["public_sha"], source["backend_projection_sha"])
+        if "series" in manifest and source["provenance"]["release_semver_transition"]["official_series"] != manifest["series"]:
+            raise ValueError("source lock series differs from signed package")
         (stage / "SFX_MANIFEST.json").write_text(json.dumps(manifest, sort_keys=True, indent=2) + "\n")
         for filename in STAGE_SCRIPTS:
             target = stage / filename

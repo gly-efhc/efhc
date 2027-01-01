@@ -46,7 +46,7 @@ case "${1:---help}" in
     active_release
     use_project existing
     use_managed_env
-    printf '[EFHC] VERSION=%s SOURCE=%s\n' "$active_version" "$active_identity"
+    printf '[EFHC] VERSION=%s RELEASE_ID=%s SOURCE=%s\n' "$active_version" "$active_release_id" "$active_identity"
     state="$release_home/update.state"
     if [[ -f "$state" ]]; then
       check_private_file "$state"
@@ -56,7 +56,7 @@ case "${1:---help}" in
           printf '[EFHC] UPDATE=%s\n' "$result" ;;
         *) printf '[EFHC] UPDATE=UNKNOWN\n' ;;
       esac
-      previous="$(sed -n '2s/^from=\([0-9][0-9]*\.[0-9][0-9]*\)$/\1/p' "$state")"
+      previous="$(sed -nE '2s/^from=([0-9]+\.[0-9]+(\.[0-9]+(\.0[0-9]{3})?)?)$/\1/p' "$state")"
       [[ -z "$previous" ]] || printf '[EFHC] PREVIOUS_UPDATE_SOURCE=%s\n' "$previous"
     fi
     root="$active"

@@ -208,26 +208,53 @@ jobs:
           test ! -e "$EFHC_RELEASE_HOME"
           rm -f "$invalid" "$RUNNER_TEMP/preflight-result"
 
-      - name: Assemble two sequential disposable release packages
+      - name: Assemble disposable legacy and signed-series-compatible releases
         if: steps.scope.outputs.lifecycle == 'true'
         run: |
           packages="$RUNNER_TEMP/portable-packages"
-          first="$(python3 scripts/release/release_package.py build "$packages")"
           checkout="$RUNNER_TEMP/portable-target"
+          export GNUPGHOME="$RUNNER_TEMP/portable-series-gnupg"
+          mkdir -m 700 "$GNUPGHOME"
+          gpg --batch --pinentry-mode loopback --passphrase '' --quick-generate-key 'EFHC disposable series fixture <fixture@example.invalid>' ed25519 sign 1d
+          gpg --batch --with-colons --list-keys | awk -F: '$1 == "fpr" {print $10; exit}' > "$RUNNER_TEMP/portable-series-fingerprint"
           git worktree add --quiet --detach "$checkout" HEAD
           (
             cd "$checkout"
-            python3 - <<'PY'
+            printf '1.0.2\n' > VERSION
+            git -c user.name=Fixture -c user.email=fixture@example.invalid commit -q -am 'Isolated legacy SemVer fixture'
+            first="$(python3 scripts/release/release_package.py build "$packages")"
+            printf '%s\n' "$first" > "$RUNNER_TEMP/portable-first-path"
+            python3 - "$first" <<'PY'
+          import hashlib
+          import json
+          import os
           from pathlib import Path
+          import subprocess
+          import sys
+          sys.path.insert(0, "scripts/release")
+          from sfx_manifest import expected
 
-          path = Path("VERSION")
-          major, minor = path.read_text().strip().split(".")
-          path.write_text(f"{major}.{int(minor) + 1}\n")
+          first = Path(sys.argv[1])
+          source = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
+          Path("backend/EFHC_PACKAGE_SERIES").write_text("0006\n")
+          pin = os.environ["GITHUB_SHA"]
+          manifest = expected(first, first.with_suffix(".zip.sha256"), pin, pin)
+          manifest_bytes = (json.dumps(manifest, sort_keys=True, indent=2) + "\n").encode()
+          fingerprint = (Path(os.environ["RUNNER_TEMP"]) / "portable-series-fingerprint").read_text().strip()
+          predecessor = {
+              "version": "1.0.2", "series": "0005", "source_commit": source,
+              "zip_sha256": hashlib.sha256(first.read_bytes()).hexdigest(),
+              "manifest_sha256": hashlib.sha256(manifest_bytes).hexdigest(),
+              "signer_fingerprint": fingerprint,
+          }
+          # Synthetic fixture attestation, not a production predecessor.
+          Path("scripts/release/series_predecessor.json").write_text(json.dumps(predecessor))
           PY
-            git -c user.name=Fixture -c user.email=fixture@example.invalid commit -q -am 'Bump isolated fixture version'
+            git add backend/EFHC_PACKAGE_SERIES scripts/release/series_predecessor.json
+            git -c user.name=Fixture -c user.email=fixture@example.invalid commit -qm 'Isolated same SemVer signed-series fixture'
             python3 scripts/release/release_package.py build "$packages" > "$RUNNER_TEMP/portable-target-path"
           )
-          printf 'FIRST_PACKAGE=%s\nNEXT_PACKAGE=%s\n' "$first" "$(cat "$RUNNER_TEMP/portable-target-path")" >> "$GITHUB_ENV"
+          printf 'FIRST_PACKAGE=%s\nNEXT_PACKAGE=%s\n' "$(cat "$RUNNER_TEMP/portable-first-path")" "$(cat "$RUNNER_TEMP/portable-target-path")" >> "$GITHUB_ENV"
 
       - name: Verify SFX inner stage and incompatible update without deployment
         if: steps.scope.outputs.lifecycle == 'true'
@@ -267,14 +294,14 @@ jobs:
               target.write_text(json.dumps(manifest))
               assert subprocess.run([str(stage / "sfx_setup.sh"), "--inspect"]).returncode != 0
               current = root / "current"
-              verify_update(current, next_package, sidecar(next_package), None)
+              verify_update(current, next_package, sidecar(next_package), None, first, sidecar(first))
               compose = current / "docker-compose.yml"
               original = compose.read_bytes()
               for changed, data in ((compose, original), (current / "backend/migrations/env.py",
                                                           (current / "backend/migrations/env.py").read_bytes())):
                   changed.write_bytes(data + b"\n# isolated incompatibility fixture\n")
                   try:
-                      verify_update(current, next_package, sidecar(next_package), None)
+                      verify_update(current, next_package, sidecar(next_package), None, first, sidecar(first))
                   except ValueError as exc:
                       assert "NO_DATABASE_CHANGE" in str(exc), str(exc)
                   else:
@@ -284,51 +311,60 @@ jobs:
               assert not Path(os.environ["EFHC_RELEASE_HOME"]).exists()
           PY
 
-      - name: Verify actual unnumbered SFX wrapper from exact PUBLIC payload
+      - name: Verify actual signed disposable legacy and numbered SFX wrappers
         if: steps.scope.outputs.lifecycle == 'true'
         run: |
           set -euo pipefail
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends makeself gnupg
           test "$(makeself --version)" = 'Makeself version 2.5.0'
-          work="$(mktemp -d "$RUNNER_TEMP/efhc-sfx-public.XXXXXXXX")"
-          trap 'rm -rf -- "$work"' EXIT
-          export GNUPGHOME="$work/gnupg"
-          mkdir -m 700 "$GNUPGHOME" "$work/stage"
-          python3 - "$work/stage" <<'PY'
-          import json, os, shutil, sys
+          work="$RUNNER_TEMP/portable-series-wrappers"
+          mkdir -m 700 "$work"
+          export GNUPGHOME="$RUNNER_TEMP/portable-series-gnupg"
+          fingerprint="$(cat "$RUNNER_TEMP/portable-series-fingerprint")"
+          gpg --batch --export "$fingerprint" > "$work/trusted.gpg"
+          python3 - "$work" <<'PY'
+          import hashlib, json, os, shutil, subprocess, sys
           from pathlib import Path
           sys.path.insert(0, "scripts/release")
           from release_package import verify
           from sfx_manifest import expected
-          stage = Path(sys.argv[1])
-          package = Path(os.environ["FIRST_PACKAGE"])
-          checksum = package.with_suffix(".zip.sha256")
-          metadata, files = verify(package, checksum)
-          identity = os.environ["GITHUB_SHA"]
-          assert metadata["source_commit"] == identity
-          for filename in ("sfx_setup.sh", "release_package.py", "sfx_manifest.py"):
-              target = stage / filename
-              target.write_bytes(files["scripts/release/" + filename])
-              target.chmod(0o700 if filename.endswith(".sh") else 0o600)
-          for path in (package, checksum):
-              shutil.copyfile(path, stage / path.name)
-          # PUBLIC qualification fixture: not a clean-private release identity
-          # or production signature; source parity is checked separately.
-          (stage / "SFX_MANIFEST.json").write_text(json.dumps(expected(package, checksum, identity, identity), sort_keys=True, indent=2) + "\n")
-          (stage / "README.txt").write_text("PUBLIC disposable SFX qualification fixture; not an official release.\n")
+          root = Path(sys.argv[1])
+          checkout = Path(os.environ["RUNNER_TEMP"]) / "portable-target"
+          first_path, next_path = (Path(os.environ[name]) for name in ("FIRST_PACKAGE", "NEXT_PACKAGE"))
+          pin = os.environ["GITHUB_SHA"]
+          for label, package, revision in (("legacy", first_path, "HEAD~1"), ("series", next_path, "HEAD")):
+              stage = root / (label + "-stage")
+              stage.mkdir(mode=0o700)
+              checksum = package.with_suffix(".zip.sha256")
+              metadata, files = verify(package, checksum)
+              exact = subprocess.check_output(["git", "-C", str(checkout), "rev-parse", revision], text=True).strip()
+              assert metadata["source_commit"] == exact
+              for filename in ("sfx_setup.sh", "release_package.py", "sfx_manifest.py"):
+                  target = stage / filename
+                  target.write_bytes(files["scripts/release/" + filename])
+                  target.chmod(0o700 if filename.endswith(".sh") else 0o600)
+              for path in (package, checksum):
+                  shutil.copyfile(path, stage / path.name)
+              manifest = expected(package, checksum, pin, pin)
+              (stage / "SFX_MANIFEST.json").write_text(json.dumps(manifest, sort_keys=True, indent=2) + "\n")
+              (stage / "README.txt").write_text("PUBLIC disposable SFX qualification fixture; not an official release.\n")
+              if label == "legacy":
+                  legacy_hash = hashlib.sha256((stage / "SFX_MANIFEST.json").read_bytes()).hexdigest()
+              else:
+                  assert manifest["series"] == "0006"
+                  assert manifest["legacy_predecessor"]["manifest_sha256"] == legacy_hash
           PY
-          makeself --nocomp --sha256 --nochown --nox11 --noprogress "$work/stage" "$work/public-fixture.run" "EFHC PUBLIC qualification" ./sfx_setup.sh
-          (cd "$work" && sha256sum public-fixture.run > public-fixture.run.sha256)
-          gpg --batch --pinentry-mode loopback --passphrase '' --quick-generate-key 'EFHC PUBLIC CI fixture <fixture@example.invalid>' ed25519 sign 1d
-          fingerprint="$(gpg --batch --with-colons --list-keys | awk -F: '$1 == "fpr" {print $10; exit}')"
-          gpg --batch --export "$fingerprint" > "$work/trusted.gpg"
-          gpg --batch --detach-sign --output "$work/public-fixture.run.sig" "$work/public-fixture.run"
-          python3 scripts/release/sfx_verify.py verify "$work/public-fixture.run" --checksum "$work/public-fixture.run.sha256" --signature "$work/public-fixture.run.sig" --keyring "$work/trusted.gpg" --fingerprint "$fingerprint"
-          bash "$work/public-fixture.run" --check
-          bash "$work/public-fixture.run" --noexec --target "$work/extracted"
-          diff -qr "$work/stage" "$work/extracted"
-          bash "$work/public-fixture.run" -- --inspect
+          for label in legacy series; do
+            makeself --nocomp --sha256 --nochown --nox11 --noprogress "$work/$label-stage" "$work/$label.run" "EFHC PUBLIC qualification" ./sfx_setup.sh
+            (cd "$work" && sha256sum "$label.run" > "$label.run.sha256")
+            gpg --batch --detach-sign --output "$work/$label.run.sig" "$work/$label.run"
+            python3 scripts/release/sfx_verify.py verify "$work/$label.run" --checksum "$work/$label.run.sha256" --signature "$work/$label.run.sig" --keyring "$work/trusted.gpg" --fingerprint "$fingerprint"
+            bash "$work/$label.run" --check
+            bash "$work/$label.run" --noexec --target "$work/$label-extracted"
+            diff -qr "$work/$label-stage" "$work/$label-extracted"
+            bash "$work/$label.run" -- --inspect
+          done
           echo "PUBLIC_SFX_WRAPPER_PASS source=$GITHUB_SHA test_only=true"
           test ! -e "$EFHC_RELEASE_HOME"
 
@@ -418,13 +454,31 @@ jobs:
           if scripts/release/update.sh --commit "$FIRST_PACKAGE" "$FIRST_PACKAGE.sha256"; then
             exit 1
           fi
-          scripts/release/sfx_entry.sh "$NEXT_PACKAGE" "$NEXT_PACKAGE.sha256" --apply
+          work="$RUNNER_TEMP/portable-series-wrappers"
+          fingerprint="$(cat "$RUNNER_TEMP/portable-series-fingerprint")"
+          python3 scripts/release/sfx_verify.py apply "$work/series.run" --checksum "$work/series.run.sha256" --signature "$work/series.run.sig" --keyring "$work/trusted.gpg" --fingerprint "$fingerprint"
           grep -Fx SUCCESS "$EFHC_RELEASE_HOME/update.state"
+          grep -Fx 'from=1.0.2' "$EFHC_RELEASE_HOME/update.state"
+          grep -Fx 'to=1.0.2.0006' "$EFHC_RELEASE_HOME/update.state"
+          test "$(basename "$(realpath "$EFHC_RELEASE_HOME/current")")" = 1.0.2.0006
+          test -d "$EFHC_RELEASE_HOME/releases/1.0.2"
+          test -d "$EFHC_RELEASE_HOME/releases/1.0.2.0006"
+          legacy_id=1.0.2
+          series_id=1.0.2.0006
+          test -f "$EFHC_RELEASE_HOME/packages/EFHC_Bot_v${legacy_id//./_}.zip"
+          test -f "$EFHC_RELEASE_HOME/packages/EFHC_Bot_v${series_id//./_}.zip"
+          scripts/release/sfx_entry.sh "$NEXT_PACKAGE" "$NEXT_PACKAGE.sha256" --apply | grep -F IDEMPOTENT_NOOP
+          find "$EFHC_RELEASE_HOME/backups" -maxdepth 1 -name '*.tar.gz.enc' -printf '%f\n' | sort > "$RUNNER_TEMP/before-series-backup"
+          "$EFHC_RELEASE_HOME/current/scripts/release/backup_postgres.sh"
+          find "$EFHC_RELEASE_HOME/backups" -maxdepth 1 -name '*.tar.gz.enc' -printf '%f\n' | sort > "$RUNNER_TEMP/after-series-backup"
+          comm -13 "$RUNNER_TEMP/before-series-backup" "$RUNNER_TEMP/after-series-backup" > "$RUNNER_TEMP/series-backup"
+          test "$(wc -l < "$RUNNER_TEMP/series-backup")" = 1
           docker compose --env-file "$COMPOSE_ENV_FILE" exec -T db \
             psql -U efhc_local_smoke -d efhc_local_smoke -At -c \
             "SELECT value FROM efhc_core.app_settings WHERE key='release_smoke_fixture'" | grep -Fx retained
           scripts/release/rollback_release.sh --confirm-app-only
           grep -Fx ROLLED_BACK "$EFHC_RELEASE_HOME/update.state"
+          test "$(basename "$(realpath "$EFHC_RELEASE_HOME/current")")" = 1.0.2
           docker compose --env-file "$COMPOSE_ENV_FILE" exec -T db \
             psql -U efhc_local_smoke -d efhc_local_smoke -At -c \
             "SELECT value FROM efhc_core.app_settings WHERE key='release_smoke_fixture'" | grep -Fx retained
@@ -446,13 +500,14 @@ jobs:
       - name: Recover full release into a different PostgreSQL volume
         if: steps.scope.outputs.lifecycle == 'true'
         run: |
-          artifact="$(find "$EFHC_RELEASE_HOME/backups" -name '*.tar.gz.enc' -print -quit)"
+          artifact="$EFHC_RELEASE_HOME/backups/$(cat "$RUNNER_TEMP/series-backup")"
           test -n "$artifact"
           docker volume inspect efhc-portable-fixture_efhc_postgres_data >/dev/null
           export EFHC_RELEASE_HOME="$RUNNER_TEMP/efhc-recovered"
           export COMPOSE_PROJECT_NAME=efhc-portable-recovery
           scripts/release/restore_postgres.sh --confirm-empty-target "$artifact" "$artifact.sha256"
-          test "$(cat "$EFHC_RELEASE_HOME/current/VERSION")" = "$(cat VERSION)"
+          test "$(cat "$EFHC_RELEASE_HOME/current/VERSION")" = 1.0.2
+          test "$(basename "$(realpath "$EFHC_RELEASE_HOME/current")")" = 1.0.2.0006
           docker volume inspect efhc-portable-recovery_efhc_postgres_data >/dev/null
           docker compose --env-file "$COMPOSE_ENV_FILE" exec -T db \
             psql -U efhc_local_smoke -d efhc_local_smoke -At -c \

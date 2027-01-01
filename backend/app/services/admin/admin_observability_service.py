@@ -19,6 +19,9 @@ from app.schemas.admin.admin_observability_schemas import (
     MetricName,
     Severity,
 )
+from app.services.admin.admin_runtime_diagnostics_service import (
+    read_release_build_identity,
+)
 from sqlalchemy.ext.asyncio import AsyncSession
 
 _settings = get_settings()
@@ -155,8 +158,11 @@ async def read_timeseries(
 async def read_health() -> AdminObservabilityHealthOut:
     metrics = runtime_observability.snapshot()
     environment = str(getattr(_settings, "ENV", "dev") or "dev")
-    image_digest = str(getattr(_settings, "IMAGE_DIGEST", "") or "")
-    build_sha = str(getattr(_settings, "BUILD_SHA", "") or "")
+    if _settings.env_normalized == "prod":
+        build_sha, image_digest = await read_release_build_identity()
+    else:
+        image_digest = str(getattr(_settings, "IMAGE_DIGEST", "") or "")
+        build_sha = str(getattr(_settings, "BUILD_SHA", "") or "")
     alerts = list(metrics.get("alerts") or [])
     posture = {
         "dependencies": "verified",
