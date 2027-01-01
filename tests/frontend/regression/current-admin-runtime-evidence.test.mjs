@@ -90,6 +90,11 @@ test("TEST target beta is separate from actual installed RELEASE version", () =>
   }
   // A TEST series must never masquerade as the installed RELEASE series.
   assert.equal(display({mode:"sfx",version:"1.0.2"}), "1.0.2");
+  assert.equal(display({mode:"sfx",version:"1.0.2",series:"0005"}), "1.0.2.005");
+  assert.equal(display({mode:"sfx",version:"1.0.2",series:"0006"}), "1.0.2.006");
+  for (const invalid of ["0000","006","1000","0006 β",null]) {
+    assert.equal(display({mode:"sfx",version:"1.0.2",series:invalid}), "1.0.2");
+  }
   assert.equal(display({mode:"sfx",version:"1.0.2.006"}), "—");
 });
 

@@ -3,6 +3,10 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 import json
+import os
+from pathlib import Path
+import re
+import stat
 from typing import Any
 
 import httpx
@@ -24,7 +28,10 @@ from app.schemas.admin.admin_runtime_diagnostics_schemas import (
 
 async def _host(path: str) -> dict[str, Any] | None:
     # Fixed authenticated Unix-socket broker. No path from the caller.
-    if path not in {"/telemetry/runtime", "/telemetry/services"}:
+    if path not in {
+        "/telemetry/runtime", "/telemetry/services",
+        "/telemetry/backend-image",
+    }:
         return None
     try:
         async with httpx.AsyncClient(
@@ -52,6 +59,54 @@ async def _host(path: str) -> dict[str, Any] | None:
 
 def _production() -> bool:
     return get_settings().env_normalized == "prod"
+
+
+def _packaged_source() -> str:
+    # Generated only in the signed RELEASE package, protected in the image.
+    marker = Path(__file__).resolve().parents[3] / "EFHC_PACKAGE_SOURCE"
+    try:
+        parent = marker.parent.stat()
+        if parent.st_uid != 0 or parent.st_mode & 0o022:
+            return ""
+        with os.fdopen(
+            os.open(marker, os.O_RDONLY | os.O_NOFOLLOW), "rb",
+        ) as stream:
+            info = os.fstat(stream.fileno())
+            if (
+                not stat.S_ISREG(info.st_mode)
+                or info.st_uid != 0 or info.st_mode & 0o222
+                or info.st_size != 41
+            ):
+                return ""
+            raw = stream.read(42)
+        if re.fullmatch(rb"[0-9a-f]{40}\n", raw) is None:
+            return ""
+        return raw[:-1].decode("ascii")
+    except (OSError, ValueError):
+        return ""
+
+
+async def read_release_build_identity() -> tuple[str, str]:
+    """Source marker plus broker-attested actual image ID, never guessed."""
+    if not _production():
+        return "", ""
+    source = _packaged_source()
+    if not source:
+        return "", ""
+    data = await _host("/telemetry/backend-image")
+    if (
+        data is None
+        or set(data) != {"source_sha", "image_digest"}
+        or data["source_sha"] != source
+    ):
+        return source, ""
+    image = data["image_digest"]
+    if (
+        not isinstance(image, str)
+        or re.fullmatch(r"sha256:[0-9a-f]{64}", image) is None
+    ):
+        return source, ""
+    return source, image
 
 
 async def read_runtime_resources() -> RuntimeResourcesOut:

@@ -35,10 +35,9 @@ esac
 
 identity="$(python3 "$script_dir/release_package.py" verify "$package" "$checksum")"
 name="$(basename -- "$package")"
-[[ "$name" =~ ^EFHC_Bot_v([0-9]+)_([0-9]+)\.zip$ ]] || fail 'Некорректное имя пакета.'
-target_version="${BASH_REMATCH[1]}.${BASH_REMATCH[2]}"
+target_release_id="$(python3 "$script_dir/release_package.py" identity "$package" "$checksum")"
 if [[ "$action" == --inspect ]]; then
-  printf '[EFHC] Внутренний пакет проверен: %s (%s). Сервер не изменён.\n' "$target_version" "$identity"
+  printf '[EFHC] Внутренний пакет проверен: %s (%s). Сервер не изменён.\n' "$target_release_id" "$identity"
   exit 0
 fi
 
@@ -59,13 +58,13 @@ if [[ "$action" == --check ]]; then
       *) fail 'Незавершённая операция требует восстановления оператором.' ;;
     esac
   fi
-  if [[ "$target_version" == "$active_version" ]]; then
+  if [[ "$target_release_id" == "$active_release_id" ]]; then
     [[ "$identity" == "$active_identity" ]] && cmp -s -- "$package" "$active_package" &&
       cmp -s -- "$checksum" "$active_package.sha256" || fail 'Та же VERSION содержит другой пакет.'
-    printf '[EFHC] IDEMPOTENT_NOOP: %s уже установлена.\n' "$active_version"
+    printf '[EFHC] IDEMPOTENT_NOOP: %s уже установлена.\n' "$active_release_id"
   else
-    python3 "$script_dir/release_package.py" update "$package" "$checksum" --current "$active" >/dev/null
-    printf '[EFHC] COMPATIBLE: %s -> %s. Изменений нет.\n' "$active_version" "$target_version"
+    python3 "$script_dir/release_package.py" update "$package" "$checksum" --current "$active" --previous-package "$active_package" --previous-checksum "$active_package.sha256" >/dev/null
+    printf '[EFHC] COMPATIBLE: %s -> %s. Изменений нет.\n' "$active_release_id" "$target_release_id"
   fi
   exit 0
 fi
@@ -135,18 +134,15 @@ if [[ -f "$state" ]]; then
     *) fail 'Незавершённая операция требует восстановления оператором.' ;;
   esac
 fi
-if [[ "$target_version" == "$active_version" ]]; then
+if [[ "$target_release_id" == "$active_release_id" ]]; then
   [[ "$identity" == "$active_identity" ]] && cmp -s -- "$package" "$active_package" &&
     cmp -s -- "$checksum" "$active_package.sha256" || fail 'Та же VERSION содержит другой пакет.'
-  printf '[EFHC] IDEMPOTENT_NOOP: %s уже установлена.\n' "$active_version"
+  printf '[EFHC] IDEMPOTENT_NOOP: %s уже установлена.\n' "$active_release_id"
   exit 0
 fi
 # Do not touch update.state for a stale or non-sequential candidate.
-python3 - "$active_version" "$target_version" <<'PY' || fail 'Поддерживается только следующая последовательная версия.'
-import sys
-before, after = (tuple(map(int, value.split("."))) for value in sys.argv[1:])
-sys.exit(after != (before[0], before[1] + 1))
-PY
+python3 "$script_dir/release_package.py" update "$package" "$checksum" --current "$active" \
+  --previous-package "$active_package" --previous-checksum "$active_package.sha256" >/dev/null
 check_private_file "$release_home/shared/release.env"
 profile="$(python3 "$script_dir/deployment_preflight.py" --profile "$release_home/shared/release.env")"
 # Enforce the prior-backup rule here as well: a legacy installed update
@@ -197,7 +193,7 @@ if [[ "$profile" != production || "$release_home" != /opt/efhc ]]; then
 fi
 "$engine" --commit "$package" "$checksum"
 new_active="$(realpath -e -- "$release_home/current")"
-if [[ "$new_active" != "$release_home/releases/$target_version" ]] ||
+if [[ "$new_active" != "$release_home/releases/$target_release_id" ]] ||
    ! bash "$new_active/scripts/release/install_backup_broker.sh" --enable; then
   printf '[EFHC] Обновление выполнено; служба/таймер бэкапа недоступны.\n' >&2
 fi

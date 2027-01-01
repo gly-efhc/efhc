@@ -30,7 +30,7 @@ BACKUP_ID = re.compile(
     r"efhc-recovery-([0-9]{8}T[0-9]{6}Z)-"
     r"[a-zA-Z0-9]{1,64}\.tar\.gz\.enc"
 )
-PACKAGE = re.compile(r"EFHC_Bot_v([0-9]{1,6}(?:_[0-9]{1,6}){1,2})\.zip")
+PACKAGE = re.compile(r"EFHC_Bot_v([0-9]{1,6}(?:_[0-9]{1,6}){1,2}(?:_0[0-9]{3})?)\.zip")
 SHA256 = re.compile(r"[0-9a-f]{64}")
 PROJECT = re.compile(r"[a-z0-9][a-z0-9_-]{0,127}")
 CONTAINER_ID = re.compile(r"[0-9a-f]{64}")
@@ -317,6 +317,41 @@ def host_service_states(project):
     return {"services": [services[name] for name in sorted(services)]}
 
 
+def host_backend_image(project, container_id):
+    """Actual image of the authenticated managed backend only."""
+    if (not isinstance(project, str) or PROJECT.fullmatch(project) is None
+            or not isinstance(container_id, str)
+            or CONTAINER_ID.fullmatch(container_id) is None):
+        return {}
+    template = (
+        '[{{json .Id}},'
+        '{{json (index .Config.Labels "com.docker.compose.project")}},'
+        '{{json (index .Config.Labels "com.docker.compose.service")}},'
+        '{{json .State.Running}},{{json .State.Status}},'
+        '{{json .Image}},{{json .Config.Image}}]'
+    )
+    rows = run_output([
+        "docker", "--host", "unix:///var/run/docker.sock",
+        "container", "inspect", "--format", template, container_id,
+    ], limit=1024, timeout=2).decode("ascii").splitlines()
+    if len(rows) != 1:
+        return {}
+    row = json.loads(rows[0])
+    if not isinstance(row, list) or len(row) != 7:
+        return {}
+    actual, owner, service, running, state, image, tag = row
+    if (actual != container_id or owner != project or service != "backend"
+            or running is not True or state != "running"
+            or not isinstance(image, str)
+            or re.fullmatch(r"sha256:[0-9a-f]{64}", image) is None
+            or not isinstance(tag, str)):
+        return {}
+    source = re.fullmatch(r"efhc-backend:([0-9a-f]{40})", tag)
+    if source is None:
+        return {}
+    return {"source_sha": source.group(1), "image_digest": image}
+
+
 def extract_db_payload(archive, scratch, limit):
     """Equivalent full manifest verification without materializing release.env."""
     expected_simple = {"MANIFEST.sha256", "postgres.dump", "release.env"}
@@ -379,8 +414,19 @@ def extract_db_payload(archive, scratch, limit):
         if len(versions) != 1 or versions[0].file_size > 64:
             raise ValueError("invalid release VERSION")
         version = z.read(versions[0]).decode("ascii").strip()
+        markers = [m for m in z.infolist() if m.filename == "backend/EFHC_PACKAGE_SERIES"]
+        suffix = ""
+        if markers:
+            if len(markers) != 1 or markers[0].file_size != 5:
+                raise ValueError("invalid release series")
+            series = z.read(markers[0]).decode("ascii")
+            if series == "0000\n" or not re.fullmatch(r"0[0-9]{3}\n", series):
+                raise ValueError("invalid release series")
+            if not re.fullmatch(r"[0-9]{1,6}\.[0-9]{1,6}\.[0-9]{1,6}", version):
+                raise ValueError("invalid series semantic version")
+            suffix = "_" + series.strip()
     if (not re.fullmatch(r"[0-9]{1,6}(?:\.[0-9]{1,6}){1,2}", version)
-            or version.replace(".", "_") != PACKAGE.fullmatch(package).group(1)):
+            or version.replace(".", "_") + suffix != PACKAGE.fullmatch(package).group(1)):
         raise ValueError("release version mismatch")
     return version
 
@@ -880,6 +926,10 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_json(200, host_runtime_metrics())
             elif self.path == "/telemetry/services":
                 self.send_json(200, host_service_states(self.server.project))
+            elif self.path == "/telemetry/backend-image":
+                self.send_json(200, host_backend_image(
+                    self.server.project, self.server.container_id,
+                ))
             elif self.path == "/backup/status":
                 self.send_json(200, {"available": True, "active_job": self.server.jobs.active()})
             elif self.path == "/backup/backups":

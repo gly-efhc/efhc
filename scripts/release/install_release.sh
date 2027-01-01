@@ -35,7 +35,8 @@ identity="$(python3 "$script_dir/release_package.py" verify "$package" "$checksu
 python3 "$scratch/release/scripts/release/credential_env.py" "$configuration" "$scratch/initial-release.env"
 configuration="$scratch/initial-release.env"
 target_version="$(tr -d '\r\n' < "$scratch/release/VERSION")"
-target="$release_home/releases/$target_version"
+target_release_id="$(python3 "$script_dir/release_package.py" identity "$package" "$checksum")"
+target="$release_home/releases/$target_release_id"
 [[ ! -e "$target" && ! -L "$target" ]] || fail 'Target release directory already exists.'
 selected_env="$EFHC_ENV_FILE"
 root="$scratch/release"

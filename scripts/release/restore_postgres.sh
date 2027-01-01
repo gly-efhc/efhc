@@ -32,7 +32,8 @@ setup_encryption
 package="$(python3 "$script_dir/recovery_bundle.py" "$scratch/recovery.tar.gz" "$scratch/payload")"
 identity="$(python3 "$script_dir/release_package.py" verify "$package" "$package.sha256" --extract "$scratch/release")"
 target_version="$(tr -d '\r\n' < "$scratch/release/VERSION")"
-target="$release_home/releases/$target_version"
+target_release_id="$(python3 "$script_dir/release_package.py" identity "$package" "$package.sha256")"
+target="$release_home/releases/$target_release_id"
 [[ ! -e "$target" && ! -L "$target" ]] || fail 'Recovery target version already exists.'
 root="$scratch/release"
 cd -- "$root"

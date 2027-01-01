@@ -26,7 +26,7 @@ type RuntimeHealth = {
   ok?: boolean;
   backend?: { ok?: boolean };
   db?: { ok?: boolean; error?: string };
-  installed_build?: { mode?: string; version?: string | null };
+  installed_build?: { mode?: string; version?: string | null; series?: string | null };
   background?: SchedulerBackground | null;
   network_collection?: SchedulerNetwork | null;
 };

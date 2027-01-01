@@ -99,7 +99,11 @@ export function formatRuntimeUptime(value: number | null): string {
     `${minutes % 60} мин.`].filter(Boolean).join(" ");
 }
 
-type InstalledBuild = { mode?: string; version?: string | null };
+type InstalledBuild = { mode?: string; version?: string | null; series?: string | null };
+
+function validSfxSeries(value: unknown): value is string {
+  return typeof value === "string" && /^0[0-9]{3}$/.test(value) && value !== "0000";
+}
 
 function sfxSemVer(value: unknown): value is string {
   return typeof value === "string" && value !== "0.0.0"
@@ -113,9 +117,9 @@ export function formatAdminInstalledVersion(
   // The beta target is never an installed RELEASE version.
   if (build?.mode === "test") {
     // The signed package series remains separate from semantic versioning.
-    const validSeries = typeof targetSeries === "string" && /^0[0-9]{3}$/.test(targetSeries) && targetSeries !== "0000";
+    const validSeries = validSfxSeries(targetSeries);
     return sfxSemVer(target) && validSeries ? `${target}.${targetSeries.slice(1)} β` : "—";
   }
-  return build?.mode === "sfx" && sfxSemVer(build.version)
-    ? build.version : "—";
+  if (build?.mode !== "sfx" || !sfxSemVer(build.version)) return "—";
+  return validSfxSeries(build.series) ? `${build.version}.${build.series.slice(1)}` : build.version;
 }
