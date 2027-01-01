@@ -19,7 +19,7 @@ from app.schemas.payment_intents_schemas import (
 )
 from app.schemas.shop_schemas import ShopOrderViewOut
 from app.schemas.wallet_schemas import WalletItemOut
-from pydantic import Field, field_validator
+from pydantic import ConfigDict, Field, field_validator
 
 
 class HubLinkOut(EfhcBaseModel):
@@ -52,6 +52,24 @@ class ShopfrontSessionOut(EfhcBaseModel):
 
 class ShopfrontPrimaryWalletIn(EfhcBaseModel):
     wallet_id: ApiLifetimeId
+
+
+class ShopfrontIntentSubmittedIn(EfhcBaseModel):
+    model_config = ConfigDict(extra="forbid")
+    intent_id: ApiLifetimeId
+    submitted: Literal[True]
+
+    @field_validator("submitted", mode="before")
+    @classmethod
+    def _submitted_literal(cls, value):
+        if value is not True:
+            raise ValueError("SHOP_SUBMISSION_REQUIRED")
+        return value
+
+
+class ShopfrontIntentSubmittedOut(EfhcBaseModel):
+    intent_id: ApiLifetimeId
+    state: Literal["pending", "terminal"]
 
 
 class ShopfrontIntentAbortIn(EfhcBaseModel):

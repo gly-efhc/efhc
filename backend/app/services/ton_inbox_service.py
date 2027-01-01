@@ -170,6 +170,7 @@ async def run_tick(
     *,
     do_reconcile: bool = False,
     scan_new: bool = True,
+    shop_recovery_tick: int | None = None,
 ) -> TickResult:
     start = time.perf_counter()
     stats: dict[str, int] = {}
@@ -185,6 +186,20 @@ async def run_tick(
         for k, v in incoming.items():
             kk = f"new_{k}"
             stats[kk] = stats.get(kk, 0) + int(v)
+
+        recovery: dict[str, int] = {}
+        if shop_recovery_tick is not None:
+            from app.services.shop_submission_service import (
+                recover_pending_shop_tail,
+            )
+
+            recovery = await recover_pending_shop_tail(
+                shop_recovery_tick
+            )
+            stats.update({
+                f"shop_tail_{key}": int(value)
+                for key, value in recovery.items()
+            })
 
         retry = await watcher.reprocess_unfinished_logs(
             db,
@@ -217,7 +232,7 @@ async def run_tick(
 
         stats["expired_shop_intents"] = await expire_shop_intents(db)
         error_text = watcher.watcher_retry_error(
-            incoming, retry, reconciled
+            incoming, retry, reconciled, recovery
         )
         status = "error" if error_text else "ok"
         dur = time.perf_counter() - start
@@ -422,7 +437,12 @@ async def run_once(
             tick_no, do_reconcile = await _next_reconcile_tick(db)
             async with asyncio.timeout(TASK_TIMEOUT_SEC):
                 res = await run_tick(
-                    db, do_reconcile=do_reconcile, scan_new=scan_new
+                    db,
+                    do_reconcile=do_reconcile,
+                    scan_new=scan_new,
+                    shop_recovery_tick=(
+                        None if scan_new else tick_no
+                    ),
                 )
             await db.commit()
             return {
@@ -464,6 +484,7 @@ async def run_scheduled_maintenance() -> dict[str, object]:
     (
         'Retry and reconcile under the legacy-compatible maintenance '
         'lock.\n\n    New transactions are collected by the two '
-        'independently phased SDK jobs.\n    '
+        'independently phased SDK jobs. Unresolved Shop orders also '
+        'receive bounded exact evidence recovery.\n    '
     )
     return await run_once(scan_new=False)

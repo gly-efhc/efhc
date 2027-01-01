@@ -1,4 +1,4 @@
-import { apiRequest } from "../lib/api";
+import { ApiError, apiRequest } from "../lib/api";
 import { newIdempotencyKey } from "../lib/idempotency";
 import {
   SHOPFRONT_ACCESS_KEY_PATH,
@@ -193,5 +193,37 @@ export async function abortBrowserShopIntent(
   );
   if (result?.ok !== true || result.status !== "CANCELED" || result.intent_id !== intentId) {
     throw new Error("SHOP_ABORT_RESPONSE_INVALID");
+  }
+}
+
+
+// This signal can only wake a read-and-verify pass. It cannot create,
+// transfer, confirm or retry a wallet payment.
+export async function notifyBrowserShopSubmitted(
+  token: string,
+  intentId: DbId,
+  isCurrent: () => boolean,
+  afterCheck: () => void,
+): Promise<void> {
+  for (const delay of [0, 6_000, 12_000, 24_000]) {
+    if (delay) await new Promise<void>(resolve => setTimeout(resolve, delay));
+    if (!isCurrent()) return;
+    try {
+      const result = await apiRequest<{ intent_id: DbId; state: "pending" | "terminal" }>(
+        "/shopfront/intent-submitted", "POST", {
+          ...shopScopeOptions(token), idempotencyKey: newIdempotencyKey(),
+          body: { intent_id: intentId, submitted: true },
+          beforeSend: isCurrent,
+        },
+      );
+      if (!isCurrent()) return;
+      afterCheck();
+      if (result?.intent_id !== intentId || result.state !== "pending") return;
+    } catch (error) {
+      if (!isCurrent() || error instanceof ApiError &&
+          [400, 401, 403, 404, 409, 422].includes(error.status)) return;
+      // A bounded retry can only verify the same intent. The scheduled
+      // Watcher owns recovery if the network remains unavailable.
+    }
   }
 }

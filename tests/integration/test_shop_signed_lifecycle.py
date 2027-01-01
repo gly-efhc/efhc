@@ -538,8 +538,10 @@ async def test_scoped_shop_insufficient_efhc_is_proven_unpaid(
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("asset", ["TON", "USDT"])
+@pytest.mark.parametrize("scheduled_recovery", [False, True])
 async def test_signed_package_without_wallet_binding(
-    db_clean, integration_session_factory, monkeypatch, asset
+    db_clean, integration_session_factory, monkeypatch, asset,
+    scheduled_recovery,
 ):
     factory = integration_session_factory
     from app.services import hub_shop_write_service
@@ -646,6 +648,328 @@ async def test_signed_package_without_wallet_binding(
         assert resumed["flow_truth"]["next_step"] == "resume_intent"
         assert resumed["flow_truth"]["action_allowed"]
         assert resumed["wallets"] == []
+
+        # The new hint is an owner-scoped read trigger, not payment
+        # proof. A verified observation alone reaches the existing
+        # settlement writer, even after provider cursor lag.
+        from contextlib import asynccontextmanager
+        from app.services import shop_submission_service as submission
+        from app.integrations.ton_sdk_evidence import (
+            NativeObservation, TransferObservation,
+        )
+        from app.integrations.ton_sdk_provider_pass import ProviderPass
+        from app.integrations.ton_sdk_pagination import ProviderScan
+        from app.contracts.ton_watcher_contract import TonAPIEvent
+        from app.domain.finance.ton_assets import (
+            USDT_JETTON_MASTER_ADDRESS,
+        )
+
+        monkeypatch.setattr(submission, "db_session", factory)
+        # CI get_settings deliberately returns a new instance per call.
+        # Reuse the same isolated receiver configuration as Shop creation.
+        monkeypatch.setattr(submission, "get_settings",
+                            lambda: shop_service.settings)
+        monkeypatch.setattr(watcher, "TON_MAIN_WALLET", "0:" + "11"*32)
+        iid = envelope["intent_id"]
+        oid = envelope["order_id"]
+        address = "0:" + "11"*32
+        master = canonicalize_ton_address(USDT_JETTON_MASTER_ADDRESS)
+        sent = {"proof": False, "passes": 0}
+        source_hash, receiver_hash = "12"*32, "34"*32
+        authoritative_memo = envelope["memo"]
+        atomic = int(envelope["external_amount_atomic"])
+
+        @asynccontextmanager
+        async def fake_reader(*args, **kwargs):
+            yield object()
+
+        async def fake_pass(reader, **kwargs):
+            sent["passes"] += 1
+            provider = kwargs["provider"]
+            assert kwargs["wallet"] == address
+            assert kwargs["capabilities"] == (
+                ("native",) if asset == "TON" else ("jetton",)
+            )
+            if not sent["proof"]:
+                return ProviderPass(provider, scans={
+                    cap: ProviderScan((), True, "end_of_history")
+                    for cap in kwargs["capabilities"]
+                })
+            stamp = int(time.time())
+            if asset == "TON":
+                obs = NativeObservation(
+                    provider, source_hash, bytes.fromhex(source_hash),
+                    bytes.fromhex("56"*32), payer, address, atomic,
+                    stamp, 50,
+                )
+                expected = {
+                    "observation": obs, "block_membership": True,
+                    "path_finality": {source_hash: 10},
+                    "native_payload_class": "text_comment_candidate",
+                    "memo": authoritative_memo,
+                }
+            else:
+                observed = (
+                    receiver_hash if provider == "tonapi"
+                    else source_hash
+                )
+                obs = TransferObservation(
+                    provider, observed, bytes.fromhex(observed),
+                    payer, address, master, atomic, stamp, 50,
+                )
+                expected = {
+                    "observation": obs, "asset": "USDT",
+                    "block_membership": True,
+                    "transfer_direction": "incoming",
+                    "path_finality": {
+                        source_hash: 10, receiver_hash: 10,
+                    },
+                    "jetton_path": {
+                        "source_transaction": observed,
+                        "sender_tx": source_hash,
+                        "receiver_tx": receiver_hash,
+                        "notification_tx": None,
+                        "internal_body_agreement": True,
+                    },
+                    "jetton_payload": {
+                        "atomic": atomic, "sender": payer,
+                        "payload_kind": "text",
+                        "memo": authoritative_memo,
+                    },
+                    "memo": authoritative_memo,
+                }
+            assert kwargs["incoming_filter"](obs)
+            from dataclasses import replace
+            assert not kwargs["incoming_filter"](
+                replace(obs, atomic=atomic+1)
+            )
+            assert not kwargs["incoming_filter"](
+                replace(obs, source="0:"+"44"*32)
+            )
+            return ProviderPass(provider, scans={
+                cap: ProviderScan(
+                    ({"hash": source_hash},), True, "end_of_history")
+                for cap in kwargs["capabilities"]
+            }, observations=[
+                {**expected, "memo": "wrong memo"}, expected,
+            ])
+
+        async def fake_reference(reader, result, **kwargs):
+            assert len(kwargs["observations"]) == int(sent["proof"])
+            if not sent["proof"]:
+                return ()
+            item = kwargs["observations"][0]
+            assert item["memo"] == authoritative_memo
+            obs = item["observation"]
+            item["reference_resolution"] = "resolved"
+            return (TonAPIEvent(
+                source_hash if asset == "TON" else receiver_hash,
+                payer, address,
+                Decimal(atomic).scaleb(-9) if asset == "TON"
+                else Decimal(0),
+                authoritative_memo, obs.utime,
+                "TON" if asset == "TON" else "JETTON",
+                "" if asset == "TON" else master,
+                Decimal(0) if asset == "TON" else Decimal(atomic),
+            ),)
+
+        monkeypatch.setattr(
+            submission, "open_provider_reader", fake_reader
+        )
+        monkeypatch.setattr(submission, "run_provider_pass", fake_pass)
+        monkeypatch.setattr(submission, "resolve_settlement_references",
+                            fake_reference)
+        async with factory() as db:
+            await db.execute(text(
+                "INSERT INTO efhc_core.bank_balance(key,balance) "
+                "VALUES ('EFHC_MAIN',100)"
+            ))
+            await db.commit()
+        if scheduled_recovery:
+            # Legacy/current issued order has no client submission
+            # marker. The 600s maintenance fallback must discover it
+            # through one bounded provider pass and canonical writer.
+            from datetime import datetime
+            from app.services import ton_inbox_service as inbox
+
+            class RecoveryClock(datetime):
+                @classmethod
+                def now(cls, tz=None):
+                    stamp = datetime.now(tz)
+                    if int(stamp.timestamp()) % 900 == 0:
+                        stamp += timedelta(seconds=1)
+                    return stamp
+
+            monkeypatch.setattr(submission, "datetime", RecoveryClock)
+            sent["proof"] = True
+            async with factory() as db, factory() as guard:
+                assert await inbox._try_acquire_advisory_lock(guard)
+                tick = await inbox.run_tick(
+                    db, scan_new=False, shop_recovery_tick=1)
+                await db.commit()
+                assert tick.status == "ok", tick
+                assert tick.stats["shop_tail_targets"] == 1
+                assert tick.stats["shop_tail_matched"] == 1
+                assert sent["passes"] == 1
+                # A subsequent tick does not repeat a completed order.
+                await inbox.run_tick(
+                    db, scan_new=False, shop_recovery_tick=2)
+                await db.commit()
+                await guard.rollback()
+                assert sent["passes"] == 1
+                assert (await db.execute(text(
+                    "SELECT main_balance FROM efhc_core.users "
+                    "WHERE global_id=:gid"
+                ), {"gid": owner})).scalar_one() == Decimal("110")
+                assert (await db.execute(text(
+                    "SELECT count(*) FROM efhc_core.scheduler_task_log "
+                    "WHERE global_id=:gid AND task_name IN "
+                    "('shop_payment_submitted','shop_payment_check')"
+                ), {"gid": owner})).scalar_one() == 0
+                journal = await list_orders_for_owner(
+                    db, global_id=owner, paid_only=True,
+                    include_submitted=True,
+                )
+                assert [(str(o.id),o.status) for o in journal] == [
+                    (oid,"PAID_AUTO")
+                ]
+            final = await client.get("/api/shopfront/intent-status",
+                headers=headers, params={"intent_id": iid})
+            assert final.json()["status"] == "CONFIRMED"
+            return
+
+        endpoint = "/api/shopfront/intent-submitted"
+        signal_headers = {**headers, "Idempotency-Key": "fixture-hint"}
+        signal = {"intent_id": iid, "submitted": True}
+        assert (await client.post(endpoint, headers=signal_headers,
+            json={**signal,"submitted":False})).status_code == 422
+        assert (await client.post(endpoint, headers=signal_headers,
+            json={**signal,"tx_hash":"client-hash"})).status_code == 422
+        assert (await client.post(endpoint, headers=signal_headers,
+            json={**signal,"intent_id":"999999"})).status_code == 404
+        first = await client.post(endpoint, headers=signal_headers,
+                                  json=signal)
+        assert first.status_code == 200, first.text
+        assert first.json()["state"] == "pending"
+        assert sent["passes"] == 1
+        async with factory() as db:
+            assert (await db.execute(text(
+                "SELECT main_balance FROM efhc_core.users "
+                "WHERE global_id=:gid"
+            ), {"gid":owner})).scalar_one() == Decimal("100")
+            journal = await list_orders_for_owner(
+                db, global_id=owner, paid_only=True,
+                include_submitted=True,
+            )
+            assert [(str(o.id),o.status) for o in journal] == [
+                (oid,"PENDING")
+            ]
+        # A duplicate or malicious hint cannot start another pass
+        # within the durable per-intent cooldown.
+        again = await client.post(endpoint, headers=signal_headers,
+                                  json=signal)
+        assert again.status_code == 200 and sent["passes"] == 1
+        async with factory() as db:
+            await db.execute(text(
+                "UPDATE efhc_core.scheduler_task_log "
+                "SET created_at=NOW()-interval '6 seconds' "
+                "WHERE task_name='shop_payment_check'"
+            ))
+            await db.commit()
+        sent["proof"] = True
+        verified = await client.post(endpoint, headers=signal_headers,
+                                     json=signal)
+        assert verified.status_code == 200, verified.text
+        assert verified.json()["state"] == "terminal"
+        final = await client.get("/api/shopfront/intent-status",
+            headers=headers, params={"intent_id":iid})
+        assert final.json()["status"] == "CONFIRMED"
+        async with factory() as db:
+            assert (await db.execute(text(
+                "SELECT main_balance FROM efhc_core.users "
+                "WHERE global_id=:gid"
+            ), {"gid":owner})).scalar_one() == Decimal("110")
+            journal = await list_orders_for_owner(
+                db, global_id=owner, paid_only=True,
+                include_submitted=True,
+            )
+            assert [(str(o.id),o.status) for o in journal] == [
+                (oid,"PAID_AUTO")
+            ]
+        assert (await client.post(endpoint, headers=signal_headers,
+            json=signal)).json()["state"] == "terminal"
+        assert sent["passes"] == 2
+
+
+@pytest.mark.asyncio
+async def test_shop_recovery_batch_rotates_between_payment_windows(
+    db_clean, integration_session_factory
+):
+    """Actual PostgreSQL: no new marker, bounded, separated windows."""
+    from datetime import datetime, UTC
+    from app.crud.payment_intents_crud import read_shop_recovery_batch
+
+    factory = integration_session_factory
+    now = datetime.now(UTC)
+    cutoff = now - timedelta(days=10)
+    async with factory() as db:
+        owner = (await db.execute(text(
+            "INSERT INTO efhc_core.users(main_balance,bonus_balance) "
+            "VALUES(0,0) RETURNING global_id"
+        ))).scalar_one()
+
+        async def add(when, *, status="PENDING", linked=True,
+                      order_status="PENDING"):
+            key = uuid.uuid4().hex
+            memo = f"fixture:{key}"
+            iid = (await db.execute(text(
+                "INSERT INTO efhc_core.payment_intents "
+                "(global_id,purpose,asset,amount_asset_d8,"
+                "efhc_amount_d8,status,idempotency_key,payload,"
+                "to_address,created_at,expires_at,updated_at) "
+                "VALUES(:owner,'shop_external','TON',1,10,:status,"
+                ":key,:memo,:receiver,:created,:expiry,:created) "
+                "RETURNING id"
+            ), {"owner": owner, "status": status, "key": key,
+                "memo": memo, "receiver": "0:"+"11"*32,
+                "created": when,
+                "expiry": when + timedelta(minutes=15)})).scalar_one()
+            await db.execute(text(
+                "INSERT INTO efhc_core.shop_orders "
+                "(global_id,type,status,quantity_efhc,expected_amount,"
+                "memo,idempotency_key,extra,created_at,updated_at) "
+                "VALUES(:owner,'EFHC',:status,10,1,:memo,:key,"
+                "CAST(:extra AS jsonb),:created,:created)"
+            ), {"owner": owner, "status": order_status,
+                "memo": memo if linked else "wrong", "key": key,
+                "extra": json.dumps({"intent_id": iid}),
+                "created": when})
+            return iid
+
+        old = await add(now - timedelta(days=2), status="EXPIRED")
+        current = await add(now - timedelta(hours=1))
+        near = await add(now - timedelta(minutes=55))
+        await add(now - timedelta(minutes=54), status="CANCELED")
+        await add(now - timedelta(minutes=53), linked=False)
+        await add(now - timedelta(minutes=52), order_status="PAID_AUTO")
+        await add(now - timedelta(days=11), status="EXPIRED")
+        await db.commit()
+
+        async def batch(tick, limit=32):
+            return [
+                row["id"] for row in (
+                    await read_shop_recovery_batch(db, {
+                        "cutoff": cutoff, "tick_no": tick,
+                        "limit": limit,
+                    })
+                ).mappings().all()
+            ]
+
+        assert await batch(1) == [old]
+        assert await batch(2) == [current, near]
+        assert await batch(3) == [near]
+        assert await batch(4) == [old]
+        assert await batch(2, 1) == [current]
 
 
 @pytest.mark.asyncio
