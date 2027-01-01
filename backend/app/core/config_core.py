@@ -675,8 +675,9 @@ class Settings(BaseSettings):
                 raise ValueError(
                     "Production assets require TON mainnet"
                 )
+            # Provider credentials may be configured by OWNER after install.
+            # A missing key never replaces the existing TON evidence checks.
             required = {
-                "TON_API_KEY": self.TON_API_KEY,
                 "TON_MAIN_WALLET": self.TON_MAIN_WALLET,
                 "TON_NFT_COLLECTION": self.TON_NFT_COLLECTION,
                 "TON_WALLET_ADDRESS": self.TON_WALLET_ADDRESS,

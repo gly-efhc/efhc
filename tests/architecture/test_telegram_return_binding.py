@@ -67,6 +67,21 @@ class TelegramReturnBindingTests(unittest.TestCase):
                 base["NEXT_PUBLIC_TWA_RETURN_URL"] = url
                 path.write_text("".join(f"{key}='{val}'\n" for key, val in base.items()))
                 self.assertEqual(validate(path), "production")
+            # Production may commission before OWNER enters provider keys.
+            base["NEXT_PUBLIC_TWA_RETURN_URL"] = "https://t.me/example_bot/app"
+            for value in (None, ""):
+                for key in ("TON_API_KEY", "TONCENTER_API_KEY"):
+                    if value is None:
+                        base.pop(key, None)
+                    else:
+                        base[key] = value
+                path.write_text("".join(f"{key}='{val}'\n" for key, val in base.items()))
+                self.assertEqual(validate(path), "production")
+            base["TON_API_KEY"] = "placeholder"
+            path.write_text("".join(f"{key}='{val}'\n" for key, val in base.items()))
+            with self.assertRaisesRegex(ValueError, "TON_API_KEY"):
+                validate(path)
+            base.pop("TON_API_KEY")
             base["NEXT_PUBLIC_TWA_RETURN_URL"] = "https://t.me/other_bot/app"
             path.write_text("".join(f"{key}='{val}'\n" for key, val in base.items()))
             with self.assertRaisesRegex(ValueError, "NEXT_PUBLIC_TWA_RETURN_URL"):
