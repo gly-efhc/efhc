@@ -44,6 +44,8 @@ class EconomyPeriodSlice(BaseModel):
     state: Literal["closed", "partial"]
     coverage: str
     values: dict[str, str | None]
+    stock_as_of: str | None = None
+    pending_as_of: str | None = None
 
 
 class EconomyYearReport(BaseModel):
@@ -56,6 +58,8 @@ class EconomyYearReport(BaseModel):
     coverage: str
     values: dict[str, str | None]
     partial_fields: list[str]
+    stock_as_of: str | None = None
+    pending_as_of: str | None = None
 
 
 class AdminEconomyMonthlyOut(BaseModel):

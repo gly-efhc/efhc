@@ -1,6 +1,6 @@
-"""Explicit, pre-release TEST-only additive upgrade for the 0001 table.
+"""Explicit additive economy schema upgrades, preserving frozen 0001.
 
-Never imported or called by runtime startup. No re-stamping, table drops,
+Never called by API/scheduler startup. No re-stamping, table drops,
 or edits to existing tables. CLI requires exact Neon TEST identity and
 explicit --apply; an isolated PG fixture calls the lower-level verifier.
 """
@@ -12,6 +12,7 @@ import os
 from typing import Any
 
 import sqlalchemy as sa
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.engine import Connection, make_url
 
 _SCHEMA = "efhc_core"
@@ -22,14 +23,48 @@ _LOCK = 386924107651
 _TEST_IDENTITY = ("noisy-lake-52210282", "br-dawn-hill-bj0y46s0", "neondb")
 
 
-def _frozen_table() -> sa.Table:
+def _frozen_table(name: str = _TABLE) -> sa.Table:
+    if name == "economy_daily_snapshot":
+        return _daily_table()
     module = importlib.import_module(
         "migrations.versions.0001_initial_release_schema"
     )
     metadata = getattr(module, "RELEASE_METADATA")
     if not isinstance(metadata, sa.MetaData):
         raise RuntimeError("MONTHLY_FROZEN_METADATA_MISSING")
-    return metadata.tables[f"{_SCHEMA}.{_TABLE}"]
+    return metadata.tables[f"{_SCHEMA}.{name}"]
+
+
+def _daily_table() -> sa.Table:
+    """Forward-only frozen aggregate table, separate from 0001."""
+    return sa.Table(
+        "economy_daily_snapshot", sa.MetaData(),
+        sa.Column("day_start", sa.Date(), primary_key=True, nullable=False),
+        sa.Column("computed_at", sa.DateTime(timezone=True), nullable=True),
+        sa.Column("coverage", sa.String(24), nullable=True),
+        sa.Column("flows", JSONB(none_as_null=True), nullable=True),
+        sa.Column("stock_as_of", sa.DateTime(timezone=True), nullable=True),
+        sa.Column("pending_held_as_of", sa.DateTime(timezone=True),
+                  nullable=True),
+        sa.Column("stocks", JSONB(none_as_null=True), nullable=True),
+        sa.CheckConstraint(
+            "(flows IS NULL AND computed_at IS NULL "
+            "AND coverage IS NULL) "
+            "OR (flows IS NOT NULL AND computed_at IS NOT NULL "
+            "AND coverage IS NOT NULL AND jsonb_typeof(flows)='object' "
+            "AND coverage IN ('retained_verified', "
+            "'expired_possible'))",
+            name="ck_economy_daily_flows",
+        ),
+        sa.CheckConstraint(
+            "(stocks IS NULL AND stock_as_of IS NULL) OR "
+            "(stocks IS NOT NULL AND stock_as_of IS NOT NULL "
+            "AND jsonb_typeof(stocks)='object' "
+            "AND (stock_as_of AT TIME ZONE 'UTC')::date = day_start)",
+            name="ck_economy_daily_stocks",
+        ),
+        schema=_SCHEMA,
+    )
 
 
 def _physical_signature(
@@ -65,7 +100,7 @@ def _physical_signature(
     return tuple(columns), tuple(constraints), tuple(indexes)
 
 
-def ensure_monthly_schema(conn: Connection) -> bool:
+def _ensure_schema(conn: Connection, name: str) -> bool:
     """Explicitly add one frozen table to a stamped pre-release database."""
     if conn.dialect.name != "postgresql" or not conn.in_transaction():
         raise RuntimeError("MONTHLY_POSTGRES_TRANSACTION_REQUIRED")
@@ -75,23 +110,25 @@ def ensure_monthly_schema(conn: Connection) -> bool:
     if versions != ["0001"]:
         raise RuntimeError("MONTHLY_0001_STAMP_REQUIRED")
     conn.execute(sa.text("SELECT pg_advisory_xact_lock(:key)"), {"key": _LOCK})
-    table = _frozen_table()
-    present = sa.inspect(conn).has_table(_TABLE, schema=_SCHEMA)
+    table = _frozen_table(name)
+    present = sa.inspect(conn).has_table(name, schema=_SCHEMA)
     if not present:
         table.create(conn, checkfirst=False)
 
     # Temporary relation is session-local, removed explicitly and on
     # transaction end. It cannot change persistent schema on re-run.
     ddl = str(sa.schema.CreateTable(table).compile(dialect=conn.dialect))
-    source = f"CREATE TABLE {_SCHEMA}.{_TABLE}"
+    source = f"CREATE TABLE {_SCHEMA}.{name}"
     if ddl.count(source) != 1:
         raise RuntimeError("MONTHLY_FROZEN_DDL_UNEXPECTED")
     probe_ddl = ddl.replace(source, f"CREATE TEMP TABLE {_PROBE}", 1)
     conn.exec_driver_sql(probe_ddl.strip() + " ON COMMIT DROP")
-    actual = _physical_signature(conn, schema=_SCHEMA, name=_TABLE)
+    actual = _physical_signature(conn, schema=_SCHEMA, name=name)
     expected = _physical_signature(conn, schema="pg_temp", name=_PROBE)
     # PK/check names are independently fixed by the frozen schema.
-    checks = sa.inspect(conn).get_check_constraints(_TABLE, schema=_SCHEMA)
+    checks = sa.inspect(conn).get_check_constraints(
+        name, schema=_SCHEMA
+    )
     expected_names = {
         str(item.name) for item in table.constraints
         if isinstance(item, sa.CheckConstraint)
@@ -100,6 +137,14 @@ def ensure_monthly_schema(conn: Connection) -> bool:
         raise RuntimeError("MONTHLY_SCHEMA_MISMATCH")
     conn.exec_driver_sql("DROP TABLE pg_temp.efhc_monthly_contract_probe")
     return not present
+
+
+def ensure_monthly_schema(conn: Connection) -> bool:
+    return _ensure_schema(conn, _TABLE)
+
+
+def ensure_daily_schema(conn: Connection) -> bool:
+    return _ensure_schema(conn, "economy_daily_snapshot")
 
 
 def main() -> int:
@@ -127,7 +172,9 @@ def main() -> int:
             if tuple(identity) != expected:
                 raise RuntimeError("MONTHLY_TEST_TARGET_MISMATCH")
             changed = ensure_monthly_schema(conn)
-        print("monthly schema: created" if changed else "monthly schema: verified, no-op")
+            changed = ensure_daily_schema(conn) or changed
+        print("economy schema: created" if changed
+              else "economy schema: verified, no-op")
     finally:
         engine.dispose()
     return 0

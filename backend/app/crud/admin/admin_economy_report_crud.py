@@ -456,3 +456,75 @@ async def read_monthly_economy_source(
          "period_end": period_end, "confirmation_time": True,
          "include_closed": False},
     )).mappings().one()
+
+# Retained, single-sided Bank ledger only; closing is reconstructed by
+# reverse entries after the boundary from the current balance.
+# Retention may remove records beyond the execution window.
+async def read_period_bank_statement(
+    db: AsyncSession, *, period_start: datetime, period_end: datetime,
+    retained_since: datetime,
+) -> Mapping[str, Any] | None:
+    row = (await db.execute(text("""
+        WITH source AS (
+            SELECT balance, created_at
+              FROM efhc_core.bank_balance WHERE key='EFHC_MAIN'
+               AND created_at < :period_end
+               AND greatest(created_at, :period_start)
+                   >= :retained_since
+               AND :period_start < :period_end
+        )
+        SELECT s.balance AS current_balance,
+               coalesce(sum(e.amount) FILTER (
+                 WHERE e.direction='credit'
+                   AND e.created_at < :period_end),0) AS credit,
+               coalesce(sum(e.amount) FILTER (
+                 WHERE e.direction='debit'
+                   AND e.created_at < :period_end),0) AS debit,
+               coalesce(sum(e.amount) FILTER (
+                 WHERE e.direction='credit'
+                   AND e.created_at >= :period_end),0) AS later_credit,
+               coalesce(sum(e.amount) FILTER (
+                 WHERE e.direction='debit'
+                   AND e.created_at >= :period_end),0) AS later_debit
+          FROM source s LEFT JOIN efhc_core.efhc_transfers_log e
+            ON e.system_entity='BANK_EFHC' AND e.global_id IS NULL
+           AND e.created_at >= greatest(s.created_at, :period_start)
+           AND e.created_at <= statement_timestamp()
+         GROUP BY s.balance
+    """), {"period_start": period_start, "period_end": period_end,
+           "retained_since": retained_since})).mappings().one_or_none()
+    return row
+
+async def read_retained_stock_components(
+    db: AsyncSession, *, observed_at: datetime,
+    retained_since: datetime,
+) -> Mapping[str, Any] | None:
+    # A historical sample lacks these ledger-based components. Only
+    # reconstruct them if the bank's entire lifetime is still retained.
+    row = await db.execute(text("""
+        WITH source AS (
+            SELECT created_at FROM efhc_core.bank_balance
+             WHERE key='EFHC_MAIN' AND created_at >= :retained_since
+               AND created_at <= :observed_at
+        )
+        SELECT coalesce(sum(e.amount) FILTER (
+            WHERE e.reason IN ('panel_purchase','panel_activation',
+                'panel_reactivation','panel_protective_reversal')
+              AND e.direction='debit' AND e.global_id IS NOT NULL
+              AND e.system_entity IS NULL),0) AS panel_spent,
+            coalesce(sum(e.amount) FILTER (
+                WHERE e.system_entity='BANK_EFHC'
+                  AND e.reason='admin_bank_mint'),0) AS minted,
+            coalesce(sum(e.amount) FILTER (
+                WHERE e.system_entity='BANK_EFHC'
+                  AND e.reason='admin_bank_burn'),0) AS burned
+          FROM source s LEFT JOIN efhc_core.efhc_transfers_log e
+            ON e.created_at >= s.created_at
+           AND e.created_at <= :observed_at
+           AND e.reason IN ('panel_purchase','panel_activation',
+                 'panel_reactivation','panel_protective_reversal',
+                 'admin_bank_mint','admin_bank_burn')
+         GROUP BY s.created_at
+    """), {"observed_at": observed_at,
+           "retained_since": retained_since})
+    return row.mappings().one_or_none()

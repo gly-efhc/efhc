@@ -385,8 +385,10 @@ def test_0001_создаёт_exact_greenfield_schema() -> None:
             assert revision == "0001"
 
             physical = _physical_tables(connection)
-            assert len(physical) == EXPECTED_TABLE_COUNT
-            assert physical == expected_tables()
+            assert len(physical) == EXPECTED_TABLE_COUNT - 1
+            assert physical == expected_tables() - {
+                ("efhc_core", "economy_daily_snapshot")
+            }
             assert not {
                 table
                 for schema, table in physical
@@ -456,7 +458,9 @@ def test_0001_second_upgrade_остаётся_idempotent_noop() -> None:
         command.upgrade(config, "head")
         command.upgrade(config, "head")
         with psycopg.connect(psycopg_url) as connection:
-            assert _physical_tables(connection) == expected_tables()
+            assert _physical_tables(connection) == expected_tables() - {
+                ("efhc_core", "economy_daily_snapshot")
+            }
             revision = connection.execute(
                 "SELECT version_num FROM efhc_core.alembic_version"
             ).fetchone()[0]
@@ -506,4 +510,33 @@ def test_monthly_table_additive_upgrade_on_already_stamped_fixture() -> None:
         finally:
             engine.dispose()
     finally:
+        _drop_database(admin_url, database)
+
+
+def test_daily_table_forward_upgrade_fails_closed_on_mismatch() -> None:
+    from app.release.economy_monthly_schema_upgrade import ensure_daily_schema
+
+    base = _base_url_or_skip()
+    database = f"efhc_daily_{uuid.uuid4().hex[:12]}"
+    admin_url, sqlalchemy_url, _ = _urls(base, database)
+    _create_database(admin_url, database)
+    engine = sa.create_engine(sqlalchemy_url)
+    try:
+        command.upgrade(_config(sqlalchemy_url), "head")
+        with engine.begin() as conn:
+            assert ensure_daily_schema(conn) is True
+            assert ensure_daily_schema(conn) is False
+            assert conn.execute(sa.text(
+                "SELECT version_num FROM efhc_core.alembic_version"
+            )).scalar_one() == "0001"
+        with engine.begin() as conn:
+            conn.exec_driver_sql(
+                "ALTER TABLE efhc_core.economy_daily_snapshot "
+                "ADD COLUMN wrong_contract integer"
+            )
+        with engine.begin() as conn:
+            with pytest.raises(RuntimeError, match="MONTHLY_SCHEMA_MISMATCH"):
+                ensure_daily_schema(conn)
+    finally:
+        engine.dispose()
         _drop_database(admin_url, database)

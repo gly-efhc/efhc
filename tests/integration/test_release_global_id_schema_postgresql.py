@@ -12,7 +12,9 @@ from alembic import command
 from alembic.config import Config
 from app.models.base import Base
 from app.release.database_contract import load_all_models
+from sqlalchemy import create_engine
 from sqlalchemy.engine import make_url
+from app.release.economy_monthly_schema_upgrade import ensure_daily_schema
 
 psycopg = pytest.importorskip("psycopg")
 
@@ -92,6 +94,13 @@ def test_clean_release_0001_создаёт_финальную_global_id_schema()
         # Plain PostgreSQL URL is the portable install contract; SQLAlchemy
         # 2.1 otherwise defaults to an uninstalled psycopg3 runtime driver.
         command.upgrade(_config(_to_psycopg(sqlalchemy_url)), "head")
+        engine = create_engine(_to_psycopg(sqlalchemy_url))
+        try:
+            with engine.begin() as conn:
+                assert ensure_daily_schema(conn) is True
+                assert ensure_daily_schema(conn) is False
+        finally:
+            engine.dispose()
         with psycopg.connect(psycopg_url) as connection:
             revision = connection.execute(
                 "SELECT version_num FROM efhc_core.alembic_version"

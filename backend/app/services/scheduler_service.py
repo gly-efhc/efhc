@@ -367,6 +367,14 @@ class SchedulerService:
             _factory_or_skip(economy_monthly_run_once, "economy_monthly"),
         )
 
+        from app.services.admin.admin_economy_daily_service import (
+            run_once as economy_daily_run_once,
+        )
+        self._add_job(
+            "economy_daily",
+            _factory_or_skip(economy_daily_run_once, "economy_daily"),
+        )
+
         from app.services.admin.admin_storage_status_service import (
             run_once as storage_size_run_once,
         )
@@ -845,6 +853,13 @@ class SchedulerService:
                 from app.services.admin.admin_economy_monthly_service import is_due
 
                 if not is_due(now):
+                    continue
+            if job.name == "economy_daily":
+                from app.services.admin import (
+                    admin_economy_daily_service as daily_service,
+                )
+
+                if not daily_service.is_due(now):
                     continue
             if job.name == "storage_database_size":
                 from app.services.admin import (

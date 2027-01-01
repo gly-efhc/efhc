@@ -194,7 +194,7 @@ async def schemas_ready(
 
 @pytest_asyncio.fixture(scope="session")
 async def db_migrated(
-    schemas_ready,
+    schemas_ready, async_engine,
 ) -> None:
     # Make DB tests self-contained: ensure alembic upgraded to head.
     repo = Path(__file__).resolve().parents[1]
@@ -222,6 +222,9 @@ async def db_migrated(
         out = (p.stdout or "") + (p.stderr or "")
         msg = "alembic upgrade head failed:\n" + out
         raise RuntimeError(msg)
+    from app.release.economy_monthly_schema_upgrade import ensure_daily_schema
+    async with async_engine.begin() as conn:
+        await conn.run_sync(ensure_daily_schema)
 
 
 async def _ensure_schema(conn, schema: str) -> None:

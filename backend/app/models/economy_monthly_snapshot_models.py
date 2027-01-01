@@ -8,6 +8,7 @@ from sqlalchemy import (
     BigInteger, Boolean, CheckConstraint, Date, DateTime, Numeric, SmallInteger,
     String, text,
 )
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from .base import Base, SCHEMA
@@ -150,4 +151,49 @@ class EconomyMonthlySnapshot(Base):
     )
     sample_pending_held_d8: Mapped[Decimal | None] = mapped_column(
         Numeric(48, 0), nullable=True
+    )
+
+
+class EconomyDailySnapshot(Base):
+    """Compact financial aggregates, independent of immutable months."""
+
+    __tablename__ = "economy_daily_snapshot"
+    __table_args__ = (
+        CheckConstraint(
+            "(flows IS NULL AND computed_at IS NULL "
+            "AND coverage IS NULL) "
+            "OR (flows IS NOT NULL AND computed_at IS NOT NULL "
+            "AND coverage IS NOT NULL AND jsonb_typeof(flows)='object' "
+            "AND coverage IN ('retained_verified', "
+            "'expired_possible'))",
+            name="ck_economy_daily_flows",
+        ),
+        CheckConstraint(
+            "(stocks IS NULL AND stock_as_of IS NULL) OR "
+            "(stocks IS NOT NULL AND stock_as_of IS NOT NULL "
+            "AND jsonb_typeof(stocks)='object' "
+            "AND (stock_as_of AT TIME ZONE 'UTC')::date = day_start)",
+            name="ck_economy_daily_stocks",
+        ),
+        {"schema": SCHEMA},
+    )
+
+    day_start: Mapped[date] = mapped_column(Date, primary_key=True)
+    computed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    coverage: Mapped[str | None] = mapped_column(
+        String(24), nullable=True
+    )
+    flows: Mapped[dict[str, str | None] | None] = mapped_column(
+        JSONB(none_as_null=True), nullable=True
+    )
+    stock_as_of: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    pending_held_as_of: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    stocks: Mapped[dict[str, str | None] | None] = mapped_column(
+        JSONB(none_as_null=True), nullable=True
     )
