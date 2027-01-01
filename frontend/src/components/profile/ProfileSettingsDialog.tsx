@@ -16,6 +16,7 @@ import {
   preferredCountryOptions,
 } from "../../lib/preferredCountry";
 import type { UserSettings } from "../../lib/settings";
+import { profileSettingActive } from "../../lib/profileSettingPresentation";
 import { InterfaceCustomizationContext } from "../interface-settings/InterfaceCustomizationProvider";
 import { Modal } from "../ui/Modal";
 import { CompactCountryCarousel } from "./CompactCountryCarousel";
@@ -209,7 +210,7 @@ export function ProfileSettingsDialog(props: {
         <>
           <div className="efhc-profile-source-settings" data-profile-settings-compact="four">
             {SETTINGS.map(({ key, title }) => {
-              const active = props.settings[key];
+              const active = profileSettingActive(key, props.settings[key]);
               return (
                 <div className="standalone-settings-row" key={key} data-setting-row={key}>
                   <span>{t(title)}</span>
@@ -220,7 +221,7 @@ export function ProfileSettingsDialog(props: {
                     data-setting={key}
                     data-active={active ? "true" : "false"}
                     aria-pressed={active}
-                    onClick={() => props.setSettings({ ...props.settings, [key]: !active })}
+                    onClick={() => props.setSettings({ ...props.settings, [key]: !props.settings[key] })}
                   >
                     <SettingsActionLabel>{t(active ? "common.on" : "common.off")}</SettingsActionLabel>
                   </button>

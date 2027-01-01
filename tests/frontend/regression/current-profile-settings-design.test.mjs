@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import { sourceRuntime } from "../helpers/source-runtime.mjs";
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 const dialog = read("../../../frontend/src/components/profile/ProfileSettingsDialog.tsx");
@@ -69,4 +70,30 @@ test("The legacy Balance-active tint is neutralized on that tab, not on history 
   const tabs = read("../../../frontend/src/features/profile/profile-navigation.module.css");
   assert.match(tabs, /#profilePage\[data-profile-active-tab="history"\][^}]*\[data-profile-trust-tab="history"\][^}]*background:\s*transparent\s*!important/);
   assert.doesNotMatch(tabs, /history-filter/);
+});
+
+test("Animation is a positive toggle while persisted reduce_motion and other settings retain their meaning", () => {
+  const { profileSettingActive } = sourceRuntime().load("lib/profileSettingPresentation");
+  assert.equal(profileSettingActive("reduce_motion", false), true, "existing false enables animation");
+  assert.equal(profileSettingActive("reduce_motion", true), false, "existing true disables animation");
+  for (const key of ["sfx_enabled", "haptics_enabled", "music_enabled"]) {
+    assert.equal(profileSettingActive(key, true), true);
+    assert.equal(profileSettingActive(key, false), false);
+  }
+  assert.match(dialog, /const active = profileSettingActive\(key, props\.settings\[key\]\);/);
+  assert.match(dialog, /data-active=\{active \? "true" : "false"\}/);
+  assert.match(dialog, /aria-pressed=\{active\}/);
+  assert.match(dialog, /onClick=\{\(\) => props\.setSettings\(\{ \.\.\.props\.settings, \[key\]: !props\.settings\[key\] \}\)\}/);
+  assert.match(dialog, /t\(active \? "common.on" : "common.off"\)/);
+  const store = read("../../../frontend/src/lib/settings.ts");
+  assert.match(store, /reduce_motion: false,/);
+  assert.match(store, /reduce_motion: source\.reduce_motion,/);
+  const app = read("../../../frontend/src/pages/_app.tsx");
+  assert.match(app, /if \(settings\.reduce_motion\) \{\s*document\.documentElement\.dataset\.reduceMotion = "1";/);
+  const expected = {"en":"Animation","da":"Animation","nl":"Animatie","fil":"Animasyon","fr":"Animations","de":"Animationen","hi":"एनिमेशन","id":"Animasi","it":"Animazioni","ja":"アニメーション","ko":"애니메이션","ms":"Animasi","pl":"Animacja","pt":"Animação","ru":"Анимация","es":"Animación","sw":"Uhuishaji","th":"ภาพเคลื่อนไหว","tr":"Animasyon","uk":"Анімація","vi":"Hiệu ứng động"};
+  for (const [lang, label] of Object.entries(expected)) {
+    const dict = JSON.parse(read(`../../../frontend/public/locale/${lang}.json`));
+    assert.equal(dict["profile.reduce_motion"], label, lang);
+  }
+  assert.equal(JSON.parse(read("../../../frontend/src/lib/portuguese-brazil.json"))["profile.reduce_motion"], "Animação");
 });

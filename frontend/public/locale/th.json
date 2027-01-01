@@ -480,7 +480,7 @@
   "profile.reason.withdraw_hold": "กันยอดไว้สำหรับการถอนเงิน",
   "profile.reason.withdraw_payout": "จ่ายเงินตามคำขอถอน",
   "profile.reason.withdraw_refund": "คืนยอดที่ขอถอน",
-  "profile.reduce_motion": "ลดภาพเคลื่อนไหว",
+  "profile.reduce_motion": "ภาพเคลื่อนไหว",
   "profile.section_history_tab": "ยอดคงเหลือ",
   "profile.section_note": "วอลเล็ต ประวัติ และ FAQ รวมอยู่ในโปรไฟล์",
   "profile.section_profile_tab": "โปรไฟล์",
