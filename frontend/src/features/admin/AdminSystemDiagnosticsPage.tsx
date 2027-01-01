@@ -10,6 +10,7 @@ import { AdminTechnicalDiagnosticsEvidence } from "../../components/admin/AdminT
 
 export function AdminSystemDiagnosticsPage(props: { routeScope: "/admin/system" }) {
   const [refreshRevision, setRefreshRevision] = React.useState(0);
+  const [credentialRevision, setCredentialRevision] = React.useState(0);
   return (
     <AdminPage title="Система и диагностика" compactNavigation backHref="/admin" onRefresh={() => setRefreshRevision(value => value + 1)}>
       <div
@@ -18,9 +19,9 @@ export function AdminSystemDiagnosticsPage(props: { routeScope: "/admin/system" 
         data-admin-system-route={props.routeScope}
         data-eam-family="EAM-ADMIN-024"
       >
-        <AdminSystemHealthDashboardRuntime refreshRevision={refreshRevision} />
+        <AdminSystemHealthDashboardRuntime refreshRevision={refreshRevision} credentialRevision={credentialRevision} />
         <AdminTaskManager />
-        <AdminTonProviderCredentials refreshRevision={refreshRevision} />
+        <AdminTonProviderCredentials refreshRevision={refreshRevision} onHealthUpdated={() => setCredentialRevision(value => value + 1)} />
         <AdminDailyReportControl refreshRevision={refreshRevision} />
         <AdminStorageStatusCard refreshRevision={refreshRevision} />
         <AdminTechnicalDiagnosticsEvidence />

@@ -41,9 +41,20 @@ async def _reject_redirect(
 
 def _trace_config(
     budget: ProviderPassBudget | None = None,
+    credential_header: tuple[str, str] | None = None,
 ) -> aiohttp.TraceConfig:
     config = aiohttp.TraceConfig()
     config.on_request_redirect.append(_reject_redirect)
+    if credential_header is not None:
+        name, expected = credential_header
+
+        async def ensure_auth(
+            session: Any, context: Any, params: Any,
+        ) -> None:
+            if params.headers.get(name) != expected:
+                raise RuntimeError("TON credential not attached")
+
+        config.on_request_start.append(ensure_auth)
     if budget is not None:
 
         async def admit(
@@ -546,7 +557,15 @@ async def open_tonapi_reader(
     async with (
         aiohttp.ClientSession(
             timeout=aiohttp.ClientTimeout(total=timeout),
-            trace_configs=[_trace_config(budget)],
+            headers=(
+                {"Authorization": f"Bearer {api_key}"}
+                if api_key else {}
+            ),
+            trace_configs=[_trace_config(
+                budget,
+                ("Authorization", f"Bearer {api_key}")
+                if api_key else None,
+            )],
         ) as session,
         TonapiRestClient(
             network=Network(network_id),
@@ -579,7 +598,10 @@ async def open_toncenter_reader(
     async with (
         aiohttp.ClientSession(
             timeout=aiohttp.ClientTimeout(total=timeout),
-            trace_configs=[_trace_config(budget)],
+            headers={"X-API-Key": api_key} if api_key else {},
+            trace_configs=[_trace_config(
+                budget, ("X-API-Key", api_key) if api_key else None,
+            )],
         ) as session,
         ToncenterRestClient(
             network=Network(network_id),

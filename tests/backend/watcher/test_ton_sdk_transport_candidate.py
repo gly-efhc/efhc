@@ -1304,3 +1304,60 @@ async def test_paid_outgoing_uses_receiver_identity_and_linked_native_command(mo
         assert not watcher._sdk_row_has_durable_disposition(item)
         assert not watcher._sdk_row_has_durable_disposition(nitem)
     db.commit.assert_not_called()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("provider,header,value", [
+    ("tonapi", "Authorization", "Bearer synthetic-key"),
+    ("toncenter", "X-API-Key", "synthetic-key"),
+])
+async def test_pinned_sdk_external_session_has_exact_credential(
+    provider, header, value,
+):
+    from app.integrations.ton_sdk_transport import (
+        open_tonapi_reader, open_toncenter_reader, _trace_config,
+    )
+    from types import SimpleNamespace
+    opener = (
+        open_tonapi_reader if provider == "tonapi"
+        else open_toncenter_reader
+    )
+    # Actual pinned SDK external session; no HTTP request is made.
+    async with opener(network="mainnet", api_key="synthetic-key") as reader:
+        headers = reader._client._session.headers
+        assert headers[header] == value
+        assert not headers.get(
+            "X-API-Key" if provider == "tonapi" else "Authorization"
+        )
+    trace = _trace_config(credential_header=(header, value))
+    await trace.on_request_start[0](
+        None, None, SimpleNamespace(headers={header: value})
+    )
+    with pytest.raises(RuntimeError, match="credential not attached"):
+        await trace.on_request_start[0](
+            None, None, SimpleNamespace(headers={})
+        )
+
+
+@pytest.mark.asyncio
+async def test_failed_runtime_provider_slot_probes_only_after_real_failure(
+    monkeypatch,
+):
+    from types import SimpleNamespace
+    from unittest.mock import AsyncMock
+    from app.services.scheduler_service import SchedulerService
+    from app.services.admin import admin_ton_credentials_service as health
+    scheduler = SchedulerService()
+    scheduler._ton_runtime = True
+    scheduler._ton_candidate_jobs["tonapi"] = AsyncMock(side_effect=[
+        None, SimpleNamespace(errors={}, progress_transitions={}),
+        SimpleNamespace(errors={"masterchain": "TimeoutError"},
+                        progress_transitions={}),
+    ])
+    check = AsyncMock()
+    monkeypatch.setattr(health, "check_failed_provider_slot", check)
+    await scheduler._run_ton_candidate_slot("tonapi", 1800)
+    await scheduler._run_ton_candidate_slot("tonapi", 3600)
+    check.assert_not_awaited()
+    await scheduler._run_ton_candidate_slot("tonapi", 5400)
+    check.assert_awaited_once_with("tonapi", 5400)

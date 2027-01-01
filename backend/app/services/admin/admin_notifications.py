@@ -113,8 +113,11 @@ async def _store_notification(
     return int(r.scalar_one())
 
 
-async def _send_telegram_message(text_message: str) -> None:
-    chat_ids = _notification_chat_ids()
+async def _send_telegram_message(
+    text_message: str, *, chat_ids: list[str] | None = None,
+) -> None:
+    if chat_ids is None:
+        chat_ids = _notification_chat_ids()
     if not BOT_TOKEN or not chat_ids:
         return
     if httpx is None:  # type: ignore[truthy-function]
@@ -198,6 +201,38 @@ class AdminNotifier:
         await _send_telegram_message(
             f"🔔 {event}\n{message}\nNID: {int(notification_id)}"
         )
+
+    @staticmethod
+    async def send_owner_telegram_after_commit(
+        *, notification_id: int, event: str, message: str,
+    ) -> None:
+        """Only active verified OWNER, never configured chat fan-out."""
+        if get_settings().env_normalized != "prod":
+            return
+        from app.core.database_core import db_session
+        from app.identity.telegram_channel import (
+            resolve_verified_telegram_subject,
+        )
+        from app.services.admin.admin_rbac import AdminRole, RBAC
+
+        try:
+            async with db_session() as db:
+                admin = await RBAC.resolve_admin(db, 88)
+                subject = await resolve_verified_telegram_subject(
+                    db, global_id=88,
+                )
+                if (
+                    admin.role != AdminRole.SUPERADMIN
+                    or subject is None
+                    or str(admin.tg_id) != str(subject)
+                ):
+                    return
+            await _send_telegram_message(
+                f"🔔 {event}\n{message}\nNID: {int(notification_id)}",
+                chat_ids=[str(subject)],
+            )
+        except Exception:
+            logger.warning("Owner TON notification unavailable")
 
     @staticmethod
     async def notify_new_withdrawal(

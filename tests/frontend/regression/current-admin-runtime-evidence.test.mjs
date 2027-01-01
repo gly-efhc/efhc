@@ -83,3 +83,21 @@ test("TEST target beta is separate from actual installed RELEASE version", () =>
   assert.equal(display({mode:"test"},true), "…");
   assert.equal(formatAdminInstalledVersion({mode:"test"}, "invalid", false), "—");
 });
+
+
+test("TON provider health replaces only the visible application card", () => {
+  const dashboard = readFileSync(new URL("../../../frontend/src/components/admin/AdminSystemHealthDashboardRuntime.tsx", import.meta.url), "utf8");
+  const credentials = readFileSync(new URL("../../../frontend/src/components/admin/AdminTonProviderCredentials.tsx", import.meta.url), "utf8");
+  const page = readFileSync(new URL("../../../frontend/src/features/admin/AdminSystemDiagnosticsPage.tsx", import.meta.url), "utf8");
+  assert.match(dashboard, /apiRequest<BasicHealth>\("\/api\/health", "GET"\)/);
+  assert.doesNotMatch(dashboard, /label: "Приложение"/);
+  assert.equal((dashboard.match(/data-admin-ton-health>/g) || []).length, 1);
+  assert.match(dashboard, /<ProviderStatusRow label="TON API" provider=\{snapshot\.providers\?\.tonapi\}/);
+  assert.match(dashboard, /<ProviderStatusRow label="TON Center" provider=\{snapshot\.providers\?\.toncenter\}/);
+  assert.match(dashboard, /working: "Работает", not_configured: "Не настроен"/);
+  assert.match(dashboard, /access_error: "Ошибка доступа"/);
+  assert.match(dashboard, /apiRequest<ProviderHealthSnapshot>\("\/admin\/ton-credentials", "GET"\)/);
+  assert.match(credentials, /endpoint \+ "\?check=true"/);
+  assert.match(credentials, /onHealthUpdated\?\.\(\)/);
+  assert.match(page, /credentialRevision=\{credentialRevision\}/);
+});

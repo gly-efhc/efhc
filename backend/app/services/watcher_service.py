@@ -2161,9 +2161,24 @@ async def run_sdk_candidate_pass(
                 except BaseException:
                     await audit_db.rollback()
                     raise
-            return result
         finally:
             await lock_db.rollback()
+    if runtime and result.masterchain is not None and not result.errors:
+        try:
+            from app.integrations.ton_sdk_evidence import (
+                masterchain_head_seqno,
+            )
+            from app.services.admin import (
+                admin_ton_credentials_service as health,
+            )
+
+            masterchain_head_seqno(
+                provider, result.masterchain, network="mainnet"
+            )
+            await health.record_working_provider_pass(provider, api_key)
+        except Exception:
+            logger.warning("TON provider health evidence unavailable")
+    return result
 
 
 async def run_scheduled_sdk_pass(provider, slot: int, budget):

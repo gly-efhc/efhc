@@ -13,28 +13,24 @@ const item = z.object({
   source: z.enum(["env", "override", "none", "unavailable"]),
   configured: z.boolean().nullable(),
   connected: z.boolean().nullable(),
+  status: z.enum(["working", "not_configured", "unchecked", "access_error", "rate_limit", "timeout", "network_error", "invalid_response", "unavailable"]),
+  checked_at: z.string().nullable(),
   updated_at: z.string().nullable(),
 });
 const snapshot = z.object({ editable: z.boolean(), tonapi: item, toncenter: item });
 type Snapshot = z.infer<typeof snapshot>;
 type Provider = "tonapi" | "toncenter";
 
-function ProviderRow({ label, value, editable, disabled, onSave }: {
-  label: string; value: z.infer<typeof item> | undefined;
+function ProviderRow({ label, editable, disabled, onSave }: {
+  label: string;
   editable: boolean; disabled: boolean;
   onSave: (key: string) => void;
 }) {
   const input = useRef<HTMLInputElement>(null);
-  const status = value?.connected === true ? "Связь подтверждена"
-    : value?.connected === false ? "Связь не подтверждена"
-    : value?.configured === true ? "Ключ задан"
-    : value?.configured === false ? "Ключ не задан"
-    : "Нет данных";
   return (
     <div className="grid gap-2 min-w-0 efhc-admin-system-health-row">
       <div className="flex items-center justify-between gap-3">
         <strong>{label}</strong>
-        <small className="efhc-text-muted">{status}</small>
       </div>
       <form className="flex items-center gap-2 min-w-0" onSubmit={event => {
         event.preventDefault();
@@ -54,7 +50,7 @@ function ProviderRow({ label, value, editable, disabled, onSave }: {
   );
 }
 
-export function AdminTonProviderCredentials({ refreshRevision }: { refreshRevision: number }) {
+export function AdminTonProviderCredentials({ refreshRevision, onHealthUpdated }: { refreshRevision: number; onHealthUpdated?: () => void }) {
   const { isAdmin } = useContext(LayoutContext);
   const owner = useAuthOwnerGlobalId();
   const proof = getAdminDisplayProof(owner);
@@ -88,7 +84,7 @@ export function AdminTonProviderCredentials({ refreshRevision }: { refreshRevisi
     setBusy(true); setMessage("");
     try {
       const raw = await adminLinkedRequest<unknown>({ path: endpoint + "?check=true", method: "GET" });
-      if (current(n)) setData(snapshot.parse(raw));
+      if (current(n)) { setData(snapshot.parse(raw)); onHealthUpdated?.(); }
     } catch { if (current(n)) setMessage("Проверка связи временно недоступна."); }
     finally {
       inFlight.current = false; setBusy(false);
@@ -112,6 +108,7 @@ export function AdminTonProviderCredentials({ refreshRevision }: { refreshRevisi
         const next = item.parse(raw);
         setData(previous => previous ? { ...previous, [provider]: next } : null);
         setMessage("Ключ сохранён. Связь подтверждена.");
+        onHealthUpdated?.();
       }
     } catch {
       // A lost response is not proof of a failed save. Do not replay.
@@ -139,9 +136,9 @@ export function AdminTonProviderCredentials({ refreshRevision }: { refreshRevisi
       }}>
       <summary className="cursor-pointer text-sm font-semibold">API-ключи TON</summary>
       {expanded ? <div className="mt-4 grid gap-4">
-        <ProviderRow label="TonAPI" value={data?.tonapi} editable={data?.editable === true}
+        <ProviderRow label="TON API" editable={data?.editable === true}
           disabled={busy} onSave={key => void save("tonapi", key)} />
-        <ProviderRow label="TON Center" value={data?.toncenter} editable={data?.editable === true}
+        <ProviderRow label="TON Center" editable={data?.editable === true}
           disabled={busy} onSave={key => void save("toncenter", key)} />
         <Button variant="secondary" disabled={busy || !data} onClick={() => void check()}>
           {busy ? "Проверка…" : "Проверить связь"}
