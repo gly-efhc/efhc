@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import json
-from typing import Any
+from typing import Any, get_args
 
 from app.bot.bot import get_bot
 from app.core.logging_core import get_logger
@@ -10,28 +10,17 @@ from app.identity.notification_channel import (
     NotificationChannelError,
     resolve_telegram_notification_channel,
 )
+from app.schemas.notification_preferences_schemas import (
+    NotificationLanguage,
+)
+from app.services.notification_preferences_service import (
+    read_synced_notification_language,
+)
 from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger(__name__)
 
-SHOP_NOTIFY_LANGS = (
-    "en",
-    "ru",
-    "uk",
-    "de",
-    "fr",
-    "es",
-    "it",
-    "tr",
-    "pl",
-    "da",
-    "hi",
-    "id",
-    "sw",
-    "pt",
-    "ko",
-    "ja",
-)
+SHOP_NOTIFY_LANGS = get_args(NotificationLanguage)
 
 _SHOP_ORDER_TEXTS: dict[str, dict[str, str]] = {
     "success": {
@@ -94,6 +83,30 @@ _SHOP_ORDER_TEXTS: dict[str, dict[str, str]] = {
         "상품이 적립되었습니다. Telegram으로 돌아가세요.",
         "ja": "✅ 支払いが確認されました。"
         "商品が反映されました。Telegramに戻ってください。",
+        "fil": (
+            "✅ Nakumpirma ang bayad. Na-credit na ang item. "
+            "Bumalik sa Telegram."
+        ),
+        "ms": (
+            "✅ Pembayaran disahkan. Item telah dikreditkan. "
+            "Kembali ke Telegram."
+        ),
+        "th": (
+            "✅ ยืนยันการชำระเงินแล้ว เพิ่มสินค้าเข้าบัญชีเรียบร้อยแล้ว "
+            "กลับไปที่ Telegram"
+        ),
+        "vi": (
+            "✅ Thanh toán đã được xác nhận. Sản phẩm đã được ghi có. "
+            "Quay lại Telegram."
+        ),
+        "nl": (
+            "✅ Betaling bevestigd. Het artikel is bijgeschreven. "
+            "Keer terug naar Telegram."
+        ),
+        "pt-BR": (
+            "✅ Pagamento confirmado. O item foi creditado. "
+            "Volte ao Telegram."
+        ),
     },
     "error": {
         "en": "⚠️ Payment error. Contact support.",
@@ -112,16 +125,29 @@ _SHOP_ORDER_TEXTS: dict[str, dict[str, str]] = {
         "pt": "⚠️ Erro de pagamento. Contacte o suporte.",
         "ko": "⚠️ 결제 오류입니다. 지원팀에 문의하세요.",
         "ja": "⚠️ 支払いエラーです。サポートにお問い合わせください。",
+        "fil": (
+            "⚠️ Nagkaroon ng error sa pagbabayad. "
+            "Makipag-ugnayan sa suporta."
+        ),
+        "ms": "⚠️ Ralat pembayaran. Hubungi sokongan.",
+        "th": "⚠️ การชำระเงินผิดพลาด โปรดติดต่อฝ่ายสนับสนุน",
+        "vi": "⚠️ Lỗi thanh toán. Liên hệ bộ phận hỗ trợ.",
+        "nl": (
+            "⚠️ Betalingsfout. Neem contact op met de klantenservice."
+        ),
+        "pt-BR": (
+            "⚠️ Erro de pagamento. Entre em contato com o suporte."
+        ),
     },
 }
 
 
 def _normalize_shop_notify_lang(lang: str | None) -> str:
-    lc = str(lang or "").strip().lower()
-    for code in SHOP_NOTIFY_LANGS:
-        if lc.startswith(code):
-            return code
-    return "en"
+    raw = str(lang or "").strip().lower().replace("_", "-")
+    if raw == "pt-br":
+        return "pt-BR"
+    base = raw.split("-", 1)[0]
+    return base if base in SHOP_NOTIFY_LANGS else "en"
 
 
 def _shop_order_text(kind: str, lang: str | None) -> str:
@@ -150,6 +176,13 @@ async def _get_user_shop_notify_lang(
     global_id: int,
     extra_json: dict[str, Any],
 ) -> str:
+    # The authenticated application selection is authoritative.
+    # Legacy order metadata is only a fallback before the first sync.
+    language = await read_synced_notification_language(
+        db, global_id=global_id,
+    )
+    if language is not None:
+        return _normalize_shop_notify_lang(language)
     from_extra = _extract_lang_from_extra(extra_json)
     if from_extra:
         return _normalize_shop_notify_lang(from_extra)
