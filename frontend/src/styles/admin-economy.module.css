@@ -5,9 +5,10 @@
 .section {display:grid;gap:.65rem;min-width:0}
 .section h2 {margin:0;font-size:1rem;font-weight:600;color:var(--tg-text)}
 .hint {margin:0;font-size:.8125rem;color:var(--tg-hint);line-height:1.4;overflow-wrap:anywhere}
-.table {width:100%;min-width:0;table-layout:fixed;border-collapse:collapse;border:1px solid color-mix(in srgb,var(--efhc-admin-canon-accent) 24%,transparent);font-size:.8125rem}
+.table {width:100%;min-width:0;table-layout:fixed;border-collapse:separate;border-spacing:0;border:1px solid color-mix(in srgb,var(--efhc-admin-canon-accent) 24%,transparent);border-radius:var(--efhc-admin-canon-radius,12px);font-size:.8125rem}
 .table caption {text-align:start;padding:.35rem 0;font-weight:600;color:var(--tg-text)}
 .table :is(th,td) {min-width:0;padding:.32rem .4rem;border-bottom:1px solid color-mix(in srgb,var(--efhc-admin-canon-accent) 18%,transparent);vertical-align:middle;overflow-wrap:anywhere}
+.table :is(tbody,tfoot):last-child tr:last-child :is(th,td) {border-bottom:0}
 .table th {text-align:start;font-weight:400;color:var(--tg-text)}
 .table thead th {color:var(--tg-hint);font-weight:500}
 .table td,.table thead th:not(:first-child) {text-align:end}
@@ -21,7 +22,8 @@
 .unavailable {color:var(--tg-hint)}
 @media(min-width:768px){.table :is(th,td){padding:.45rem .65rem}.metricLabel {width:50%}}
 @media(max-width:380px){.table :is(th,td){padding:.28rem .25rem}.currency{width:17%}}
-.monthSelect {width:100%;min-width:0;padding:.55rem .65rem;color:var(--tg-text);background:var(--tg-bg,#08070e);border:1px solid color-mix(in srgb,var(--efhc-admin-canon-accent) 24%,transparent);border-radius:var(--efhc-admin-canon-radius,12px);font:inherit}
+.monthSelect {width:100%;min-width:0;box-sizing:border-box;block-size:var(--efhc-admin-ui-action-height,40px);padding:0 .65rem;color:var(--tg-text);background:var(--tg-bg,#08070e);border:1px solid var(--efhc-admin-canon-border)!important;border-radius:var(--efhc-admin-ui-control-radius,12px)!important;font:inherit;box-shadow:none!important;outline:none!important;transform:none!important;opacity:1!important}
+.monthSelect:focus-visible :global(.efhc-admin-themed-select-label) {text-decoration:underline}
 .monthNav {display:flex;gap:.4rem;flex-wrap:wrap}
 
 .overview {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem;min-width:0}

@@ -1,5 +1,6 @@
-import React, { useContext, useEffect, useState } from "react";
+import React, { useContext, useEffect, useRef, useState } from "react";
 import { AdminPage } from "../../components/admin/AdminPage";
+import { AdminThemedSelect } from "../../components/admin/AdminThemedSelect";
 import { AdminDecimalText } from "../../components/admin/AdminDecimalText";
 import { LayoutContext } from "../../components/Layout";
 import { Button } from "../../components/ui/Button";
@@ -9,7 +10,8 @@ import { fitAdminLabel } from "../../components/admin/fitAdminLabel";
 import { formatEconomyAmount } from "../../lib/adminEconomyAmount";
 import { useAdminLinkedTransport } from "../../queries/useAdminLinkedTransport";
 import { ADMIN_REPORTS_ECONOMY_PATH, ADMIN_REPORTS_ECONOMY_MONTHLY_PATH, type AdminEconomyResponse, type AdminEconomyPeriod, type AdminEconomyClosedMonth, type AdminEconomyMonthlyResponse } from "../../lib/api/generated/adminSeams";
-import { adminSafeLoadError } from "../../lib/adminError";
+import { adminSafeLoadError, adminUiErrorMessage } from "../../lib/adminError";
+import { downloadNativeAdminLog } from "../../services/adminLogExport.service";
 import { useT } from "../../hooks/useT";
 import styles from "../../styles/admin-economy.module.css";
 
@@ -80,9 +82,10 @@ function monthMetrics(month: AdminEconomyClosedMonth): readonly Metric[] {
   ];
 }
 
-function MonthlyEconomy({ refreshRevision, isAdmin }: {
+function MonthlyEconomy({ refreshRevision, isAdmin, currentAsOf }: {
   refreshRevision: number;
   isAdmin: boolean;
+  currentAsOf: string | null;
 }) {
   const adminApiRequest = useAdminLinkedTransport();
   const t = useT();
@@ -91,6 +94,53 @@ function MonthlyEconomy({ refreshRevision, isAdmin }: {
   const [selected, setSelected] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState<string | null>(null);
+  const exportRequest = useRef<AbortController | null>(null);
+
+  // The date is from the last live server report, not the device clock.
+  const today = currentAsOf && Number.isFinite(Date.parse(currentAsOf))
+    ? new Date(currentAsOf).toISOString().slice(0, 10) : null;
+  const currentMonth = before === null && today
+    ? today.slice(0, 7) + "-01" : null;
+  const completedDays = currentMonth && today ? new Date(today+"T00:00:00Z").getUTCDate() - 1 : 0;
+  const completedThrough = today && completedDays > 0
+    ? new Date(Date.parse(today+"T00:00:00Z") - 86400000).toISOString().slice(0, 10) : null;
+  const selectedMonth = data?.months.some(row => row.month_start === selected)
+    || (currentMonth !== null && selected === currentMonth)
+    ? selected : data?.months[0]?.month_start ?? currentMonth ?? "";
+  const month = data?.months.find(row => row.month_start === selectedMonth);
+  const partial = currentMonth !== null && currentMonth === selectedMonth;
+  const canExport = isAdmin && Boolean(data) && !loading
+    && Boolean(month || (partial && completedDays > 0));
+
+  useEffect(() => {
+    setExportError(null); setExporting(false);
+    return () => { exportRequest.current?.abort(); exportRequest.current = null; };
+  }, [selectedMonth, before, refreshRevision, isAdmin]);
+
+  async function exportMonth() {
+    if (!canExport || exportRequest.current) return;
+    const controller = new AbortController();
+    exportRequest.current = controller;
+    setExporting(true); setExportError(null);
+    const stillCurrent = () => exportRequest.current === controller && !controller.signal.aborted;
+    try {
+      await downloadNativeAdminLog({
+        scope: "economy_monthly", format: "xlsx", rows: "all", month_start: selectedMonth
+      }, { signal: controller.signal, stillCurrent });
+    } catch (reason) {
+      if (stillCurrent()) {
+        const detail = reason instanceof Error ? reason.message : "";
+        setExportError(detail === "ECONOMY_MONTH_NO_COMPLETED_DAYS"
+          ? "Нет завершённых дней текущего месяца."
+          : detail === "ECONOMY_MONTH_NOT_AVAILABLE" ? "Отчёт за выбранный месяц недоступен."
+          : adminUiErrorMessage(reason, t));
+      }
+    } finally {
+      if (stillCurrent()) { exportRequest.current = null; setExporting(false); }
+    }
+  }
 
   useEffect(() => {
     if (!isAdmin) { setData(null); setSelected(""); setError(null); setLoading(false); return; }
@@ -102,8 +152,6 @@ function MonthlyEconomy({ refreshRevision, isAdmin }: {
       .then(result => {
         if (!active) return;
         setData(result);
-        setSelected(value => result.months.some(month => month.month_start === value)
-          ? value : result.months[0]?.month_start ?? "");
       }).catch(reason => {
         if (active) setError(adminSafeLoadError(reason, t));
       }).finally(() => { if (active) setLoading(false); });
@@ -111,17 +159,25 @@ function MonthlyEconomy({ refreshRevision, isAdmin }: {
   }, [isAdmin, before, refreshRevision, adminApiRequest, t]);
 
   if (!isAdmin) return null;
-  const month = data?.months.find(row => row.month_start === selected);
   return <section className={styles.section} data-admin-economy-monthly="true">
     <h2>Динамика по месяцам</h2>
     {loading ? <LoadingIndicator /> : error ? <TelegramInfoBlock role="alert" description={error} /> : data ? <>
-      {data.months.length > 0 ? <>
-        <select className={styles.monthSelect} aria-label="Закрытый месяц"
-          value={selected} onChange={event => setSelected(event.target.value)}>
+      {data.months.length > 0 || currentMonth ? <>
+        <AdminThemedSelect className={styles.monthSelect} aria-label="Месяц отчёта"
+          value={selectedMonth} onChange={event => setSelected(event.target.value)}>
+          {currentMonth && <option value={currentMonth}>
+            {new Intl.DateTimeFormat("ru-RU", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(currentMonth+"T00:00:00Z"))} · текущий
+          </option>}
           {data.months.map(row => <option value={row.month_start} key={row.month_start}>
             {new Intl.DateTimeFormat("ru-RU", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(row.month_start+"T00:00:00Z"))}
           </option>)}
-        </select>
+        </AdminThemedSelect>
+        {partial && <p className={styles.hint}>{completedDays === 0
+          ? "Нет завершённых дней текущего месяца." : <>Завершённые дни: {completedDays} · {currentMonth} — {completedThrough} UTC</>}</p>}
+        <Button variant="secondary" className="w-full min-w-0" data-admin-economy-monthly-export="true"
+          disabled={exporting || !canExport} aria-busy={exporting}
+          onClick={() => void exportMonth()}>Скачать XLSX</Button>
+        {exportError && <TelegramInfoBlock role="alert" description={exportError} />}
         {month && <>
           <MetricTable title="Изменения за закрытый месяц" rows={[
             { label: "Зачислено EFHCm", value: month.receipts_total, unit: "EFHCm" },
@@ -131,9 +187,8 @@ function MonthlyEconomy({ refreshRevision, isAdmin }: {
           <details className={styles.monthlyDetails}>
             <summary>Полный месячный срез</summary>
             <p className={styles.hint}>Зафиксировано <DateLabel value={month.computed_at} />.
-              {month.external_proof_coverage === "expired_possible" && " Часть исторических подтверждений могла истечь; показаны только доказанные суммы."}</p>
+              {month.external_proof_coverage === "expired_possible" && " Часть исторических подтверждений могла истечь."}</p>
             <MetricTable title="Финансовый срез" rows={monthMetrics(month)} />
-            <p className={styles.hint}>— нет точного подтверждения. Остатки показаны только при зафиксированном состоянии на границе месяца.</p>
           </details>
         </>}
       </> : <p className={styles.hint}>Нет закрытых срезов.</p>}
@@ -217,13 +272,12 @@ export default function AdminEconomyPage() {
             { label: "Дебет", value: data.bank_statement?.debit_efhc ?? null, unit: "EFHC" },
             { label: "Конечный остаток", value: data.bank_statement?.closing_efhc ?? null, unit: "EFHC" },
           ]} />
-          <p className={styles.hint}>По сохранённым проводкам Банка; расчётный остаток не является историческим срезом.</p>
         </section>
         <section className={styles.section} data-admin-economy-flow="true">
           <h2>Операции за период</h2>
           <p className={styles.hint}>{data.period_start ? <>С <DateLabel value={data.period_start} /> по </> : "Сохранённая подтверждённая история · по "}
             <DateLabel value={data.as_of} /></p>
-          {period === "all" && <p className={styles.hint}>Только подтверждённые суммы; полнота истории не гарантирована.{data.history_archived_through && <> Закрытые месяцы учтены до <DateLabel value={data.history_archived_through} /> (не включая границу); далее текущие подтверждённые операции.</>}</p>}
+          {period === "all" && <p className={styles.hint}>Полнота истории не гарантирована.</p>}
           <table className={styles.table}>
             <caption>Входящие платежи</caption>
             <colgroup><col className={styles.currency} /><col /><col /></colgroup>
@@ -251,9 +305,8 @@ export default function AdminEconomyPage() {
           ]} />
         </section>
 
-        <p className={styles.hint}>— нет подтверждённых данных.</p>
       </> : null}
-      <MonthlyEconomy refreshRevision={refreshRevision} isAdmin={ctx.isAdmin === true} />
+      <MonthlyEconomy refreshRevision={refreshRevision} isAdmin={ctx.isAdmin === true} currentAsOf={data?.as_of ?? null} />
     </div>
   </AdminPage>;
 }

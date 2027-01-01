@@ -92,3 +92,9 @@ async def read_months(
         next_before=(page[-1].month_start.isoformat()
                      if len(rows) > page_size else None),
     )
+
+async def read_closed_month(
+    db: AsyncSession, *, month_start: date,
+) -> EconomyClosedMonth | None:
+    row = await crud.get_closed_month(db, month_start=month_start)
+    return _month(row) if row is not None else None

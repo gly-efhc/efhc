@@ -13,7 +13,7 @@ import re
 import shutil
 import tempfile
 from collections.abc import AsyncIterator
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import Any, Literal
 
@@ -52,6 +52,7 @@ ExportScope = Literal[
     "vip_issuance",
     "deposits",
     "vip_map",
+    "economy_monthly",
 ]
 ExportFormat = Literal["json", "csv", "txt", "xlsx"]
 ExportRows = Literal["100", "1000", "100000", "1000000", "all"]
@@ -78,6 +79,9 @@ class AdminNativeExportRequest(BaseModel):
     format: ExportFormat
     rows: ExportRows = "100000"
     global_id: ApiExternalGlobalId | None = None
+    month_start: str | None = Field(
+        default=None, pattern=r"^[0-9]{4}-[0-9]{2}-01$"
+    )
     source: ReportSource = "all"
     severity: ReportSeverity = "all"
     time: ReportTime = "latest"
@@ -98,6 +102,13 @@ class AdminNativeExportRequest(BaseModel):
 
     @model_validator(mode="after")
     def check_scope(self) -> AdminNativeExportRequest:
+        if self.scope == "economy_monthly":
+            if (self.month_start is None or self.global_id is not None
+                    or self.format != "xlsx" or self.rows != "all"):
+                raise ValueError("ADMIN_LOG_EXPORT_FILTER_INVALID")
+            date.fromisoformat(self.month_start)
+        elif self.month_start is not None:
+            raise ValueError("ADMIN_LOG_EXPORT_FILTER_INVALID")
         if (
             self.scope
             in {"reports", "bonuses", "referrals", "user_orders"}
@@ -711,6 +722,7 @@ async def _write_xlsx(
     adapter: NativeAdapter | None = None,
 ) -> None:
     from openpyxl import Workbook
+    from openpyxl.cell import WriteOnlyCell
 
     workbook = Workbook(write_only=True)
     sheet_base = (
@@ -765,16 +777,27 @@ async def _write_xlsx(
                 )
                 sheet.append(headers)
                 row_count = 1
-            sheet.append(
-                [
-                    _safe_cell(value)
-                    if isinstance(value, str)
-                    else value
-                    for value in row
-                ]
-                if adapter is not None or request.scope == "reports"
-                else row
-            )
+            if request.scope == "economy_monthly":
+                # The dedicated aggregate adapter only emits text.
+                # Never let Excel round decimal strings or execute
+                # formulas, including values starting with a minus.
+                cells = []
+                for value in row:
+                    cell = WriteOnlyCell(sheet, value=str(value))
+                    cell.data_type = "s"
+                    cells.append(cell)
+                sheet.append(cells)
+            else:
+                sheet.append(
+                    [
+                        _safe_cell(value)
+                        if isinstance(value, str)
+                        else value
+                        for value in row
+                    ]
+                    if adapter is not None or request.scope == "reports"
+                    else row
+                )
             row_count += 1
         sheet.close()
         # The compressed archive is bounded by its existing XML sheet
