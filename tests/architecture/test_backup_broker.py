@@ -94,6 +94,40 @@ class BackupBrokerTest(unittest.TestCase):
     def patch(self, target, attribute, value):
         return self.enterContext(mock.patch.object(target, attribute, value))
 
+    def test_backend_image_only_attests_exact_managed_peer(self):
+        container = "a" * 64
+        source = "b" * 40
+        image = "sha256:" + "c" * 64
+        row = [container, "efhc-fixture", "backend", True, "running",
+               image, "efhc-backend:" + source]
+        with mock.patch.object(
+            broker, "run_output", return_value=json.dumps(row).encode(),
+        ) as call:
+            self.assertEqual(
+                broker.host_backend_image("efhc-fixture", container),
+                {"source_sha": source, "image_digest": image},
+            )
+            argv = call.call_args.args[0]
+            self.assertEqual(argv[-1], container)
+            self.assertNotIn("Config.Env", " ".join(argv))
+            self.assertEqual(call.call_args.kwargs,
+                             {"limit": 1024, "timeout": 2})
+            for i, invalid in ((0, "d" * 64), (1, "other"),
+                               (2, "scheduler"), (3, False),
+                               (4, "exited"), (5, "latest"),
+                               (6, "efhc-backend:latest")):
+                wrong = row.copy()
+                wrong[i] = invalid
+                call.return_value = json.dumps(wrong).encode()
+                self.assertEqual(
+                    broker.host_backend_image("efhc-fixture", container),
+                    {},
+                )
+            call.reset_mock()
+            self.assertEqual(broker.host_backend_image("other/../", container), {})
+            self.assertEqual(broker.host_backend_image("efhc-fixture", "bad"), {})
+            call.assert_not_called()
+
     def test_history_and_download_verify_private_file_and_checksum(self):
         repo = self.repo
         checksum = artifact(repo)
@@ -247,8 +281,25 @@ class BackupBrokerTest(unittest.TestCase):
         def request(method, path, body=None, headers=None):
             connection = Connection("localhost", timeout=3)
             try:
-                connection.request(method, path, body=body, headers=headers or {})
-                response = connection.getresponse()
+                if body is None:
+                    connection.request(method, path, headers=headers or {})
+                    response = connection.getresponse()
+                else:
+                    # The broker deliberately rejects unknown POST routes before
+                    # reading their bodies. Deliver the tiny fixture request in
+                    # one write so the client cannot race that immediate close.
+                    connection.connect()
+                    request_headers = [
+                        f"{method} {path} HTTP/1.1",
+                        "Host: localhost",
+                        f"Content-Length: {len(body)}",
+                        "Connection: close",
+                    ]
+                    request_headers.extend(f"{k}: {v}" for k, v in (headers or {}).items())
+                    wire = ("\r\n".join(request_headers) + "\r\n\r\n").encode("ascii") + body
+                    connection.sock.sendall(wire)
+                    response = http.client.HTTPResponse(connection.sock, method=method)
+                    response.begin()
                 return response.status, dict(response.headers), response.read()
             finally:
                 connection.close()

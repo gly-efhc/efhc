@@ -29,20 +29,20 @@ cd -- "$root"
 release_config "$active_identity"
 require_verified_backup
 scratch="$(mktemp -d "$release_home/.update.XXXXXXXX")"
-phase=PREPARING
+phase=PREFLIGHT
 writers_stopped=false
 target_started=false
 additive=false
 
 write_state() {
-  printf '%s\nfrom=%s\nto=%s\n' "$1" "$active_version" "${target_version:-unknown}" > "$scratch/state"
+  printf '%s\nfrom=%s\nto=%s\n' "$1" "$active_release_id" "${target_release_id:-unknown}" > "$scratch/state"
   mv -T -- "$scratch/state" "$state"
 }
 
 finish_update() {
   local code=$?
   trap - EXIT
-  if (( code != 0 )); then
+  if (( code != 0 )) && [[ "$phase" != PREFLIGHT ]]; then
     if [[ "$phase" == COMMITTED || "$phase" == MIGRATING ]]; then
       if "$target_started"; then
         "${compose[@]}" stop proxy frontend scheduler backend || true
@@ -65,19 +65,23 @@ trap finish_update EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
-write_state PREPARING
 snapshot_release
 identity="$(python3 "$script_dir/release_package.py" update "$package" "$checksum" \
-  --current "$active" --extract "$scratch/release")"
+  --current "$active" --previous-package "$active_package" --previous-checksum "$active_package.sha256" --extract "$scratch/release")"
 policy="$(python3 "$script_dir/release_package.py" policy "$package" "$checksum")"
-if [[ "$policy" == ADDITIVE_APPROVED_TABLES ]]; then
+target_version="$(tr -d '\r\n' < "$scratch/release/VERSION")"
+target_release_id="$(python3 "$script_dir/release_package.py" identity "$package" "$checksum")"
+if [[ "$policy" == ADDITIVE_APPROVED_TABLES || "$target_release_id" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.0[0-9]{3}$ ]]; then
   cmp -s -- "$script_dir/update.sh" "$scratch/release/scripts/release/update.sh" ||
-    fail 'Additive engine differs from the verified package.'
+    fail 'Candidate engine differs from the verified package.'
+fi
+if [[ "$policy" == ADDITIVE_APPROVED_TABLES ]]; then
   additive=true
 fi
-target_version="$(tr -d '\r\n' < "$scratch/release/VERSION")"
-target="$release_home/releases/$target_version"
+target="$release_home/releases/$target_release_id"
 [[ ! -e "$target" && ! -L "$target" ]] || fail 'Target release directory already exists.'
+phase=PREPARING
+write_state PREPARING
 # This path supports only unchanged infrastructure and migrations. Provider
 # changes and database-changing policy require a separately verified path.
 cmp -s -- "$active/docker-compose.yml" "$scratch/release/docker-compose.yml" ||
@@ -141,4 +145,4 @@ start_existing_database_runtime
 verify_https
 activate_release "$target"
 write_state SUCCESS
-printf '[EFHC] Full release updated from %s to %s.\n' "$active_version" "$target_version"
+printf '[EFHC] Full release updated from %s to %s.\n' "$active_release_id" "$target_release_id"

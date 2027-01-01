@@ -11,6 +11,14 @@ RUN python -m pip install --no-cache-dir -r requirements.lock \
 
 COPY --chown=efhc:efhc backend/ ./
 COPY --chown=efhc:efhc VERSION ./EFHC_PACKAGE_VERSION
+# Signed package markers are immutable to the unprivileged runtime.
+RUN chown root:root /app/backend && chmod 0755 /app/backend \
+    && for marker in EFHC_PACKAGE_SOURCE EFHC_PACKAGE_SERIES; do \
+        if [ -e "$marker" ]; then \
+            test -f "$marker" && test ! -L "$marker" \
+            && chown root:root "$marker" && chmod 0444 "$marker" || exit 1; \
+        fi; \
+    done
 USER efhc
 EXPOSE 8000
 ENTRYPOINT ["sh", "-c", "python -m app.release.deployment_config && exec \"$@\"", "efhc-backend"]

@@ -33,7 +33,7 @@ release_config() {
   fi
   [[ "$source_commit" =~ ^[0-9a-f]{40}$ ]] || fail 'A full release source commit is required.'
   version="$(tr -d '\r\n' < VERSION)"
-  [[ "$version" =~ ^v?[0-9]+\.[0-9]+$ ]] || fail 'Invalid release VERSION.'
+  [[ "$version" =~ ^(v?[0-9]+\.[0-9]+|(0|[1-9][0-9]{0,5})\.(0|[1-9][0-9]{0,5})\.(0|[1-9][0-9]{0,5}))$ ]] || fail 'Invalid release VERSION.'
   export EFHC_SOURCE_COMMIT="$source_commit" APP_VERSION="$version"
   export EFHC_BACKEND_IMAGE="efhc-backend:$source_commit" EFHC_FRONTEND_IMAGE="efhc-frontend:$source_commit"
   project="${COMPOSE_PROJECT_NAME:-efhc}"

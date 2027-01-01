@@ -305,6 +305,16 @@ def _packaged_version() -> str:
         return ""
 
 
+def _packaged_series() -> str | None:
+    path = Path(__file__).resolve().parents[2] / "EFHC_PACKAGE_SERIES"
+    try:
+        raw = path.read_bytes().decode("ascii")
+    except (OSError, UnicodeError):
+        return None
+    value = raw.rstrip("\n")
+    return value if raw == value + "\n" and value != "0000" and re.fullmatch(r"0[0-9]{3}", value) else None
+
+
 def installed_build_metadata() -> dict[str, str | None]:
     """Identify the running package, not the frontend or pending release."""
     settings = get_settings()
@@ -329,6 +339,7 @@ def installed_build_metadata() -> dict[str, str | None]:
     return {
         "mode": "test" if demo else "sfx" if sfx else "unknown",
         "version": raw_version if sfx else None,
+        "series": _packaged_series() if sfx else None,
         "revision": revision,
     }
 

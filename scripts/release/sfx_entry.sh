@@ -35,10 +35,9 @@ esac
 
 identity="$(python3 "$script_dir/release_package.py" verify "$package" "$checksum")"
 name="$(basename -- "$package")"
-[[ "$name" =~ ^EFHC_Bot_v([0-9]+)_([0-9]+)\.zip$ ]] || fail 'Некорректное имя пакета.'
-target_version="${BASH_REMATCH[1]}.${BASH_REMATCH[2]}"
+target_release_id="$(python3 "$script_dir/release_package.py" identity "$package" "$checksum")"
 if [[ "$action" == --inspect ]]; then
-  printf '[EFHC] Внутренний пакет проверен: %s (%s). Сервер не изменён.\n' "$target_version" "$identity"
+  printf '[EFHC] Внутренний пакет проверен: %s (%s). Сервер не изменён.\n' "$target_release_id" "$identity"
   exit 0
 fi
 
@@ -59,13 +58,13 @@ if [[ "$action" == --check ]]; then
       *) fail 'Незавершённая операция требует восстановления оператором.' ;;
     esac
   fi
-  if [[ "$target_version" == "$active_version" ]]; then
+  if [[ "$target_release_id" == "$active_release_id" ]]; then
     [[ "$identity" == "$active_identity" ]] && cmp -s -- "$package" "$active_package" &&
       cmp -s -- "$checksum" "$active_package.sha256" || fail 'Та же VERSION содержит другой пакет.'
-    printf '[EFHC] IDEMPOTENT_NOOP: %s уже установлена.\n' "$active_version"
+    printf '[EFHC] IDEMPOTENT_NOOP: %s уже установлена.\n' "$active_release_id"
   else
-    python3 "$script_dir/release_package.py" update "$package" "$checksum" --current "$active" >/dev/null
-    printf '[EFHC] COMPATIBLE: %s -> %s. Изменений нет.\n' "$active_version" "$target_version"
+    python3 "$script_dir/release_package.py" update "$package" "$checksum" --current "$active" --previous-package "$active_package" --previous-checksum "$active_package.sha256" >/dev/null
+    printf '[EFHC] COMPATIBLE: %s -> %s. Изменений нет.\n' "$active_release_id" "$target_release_id"
   fi
   exit 0
 fi
@@ -135,18 +134,15 @@ if [[ -f "$state" ]]; then
     *) fail 'Незавершённая операция требует восстановления оператором.' ;;
   esac
 fi
-if [[ "$target_version" == "$active_version" ]]; then
+if [[ "$target_release_id" == "$active_release_id" ]]; then
   [[ "$identity" == "$active_identity" ]] && cmp -s -- "$package" "$active_package" &&
     cmp -s -- "$checksum" "$active_package.sha256" || fail 'Та же VERSION содержит другой пакет.'
-  printf '[EFHC] IDEMPOTENT_NOOP: %s уже установлена.\n' "$active_version"
+  printf '[EFHC] IDEMPOTENT_NOOP: %s уже установлена.\n' "$active_release_id"
   exit 0
 fi
 # Do not touch update.state for a stale or non-sequential candidate.
-python3 - "$active_version" "$target_version" <<'PY' || fail 'Поддерживается только следующая последовательная версия.'
-import sys
-before, after = (tuple(map(int, value.split("."))) for value in sys.argv[1:])
-sys.exit(after != (before[0], before[1] + 1))
-PY
+python3 "$script_dir/release_package.py" update "$package" "$checksum" --current "$active" \
+  --previous-package "$active_package" --previous-checksum "$active_package.sha256" >/dev/null
 check_private_file "$release_home/shared/release.env"
 profile="$(python3 "$script_dir/deployment_preflight.py" --profile "$release_home/shared/release.env")"
 # Enforce the prior-backup rule here as well: a legacy installed update
@@ -169,9 +165,12 @@ source "$script_dir/backup.sh"
 require_verified_backup
 policy="$(python3 "$script_dir/release_package.py" policy "$package" "$checksum")"
 engine="$active/scripts/release/update.sh"
-if [[ "$policy" == ADDITIVE_APPROVED_TABLES ]]; then
-  # Old engines cannot verify an expanded exact database contract.
-  # Only this independently signed, verified additive candidate may own it.
+candidate_engine=false
+if [[ "$policy" == ADDITIVE_APPROVED_TABLES || "$target_release_id" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.0[0-9]{3}$ ]]; then
+  # Legacy engines cannot verify numbered identities or the expanded database contract.
+  # The compatibility check above has validated the signed candidate and predecessor.
+  # Only the independently verified extracted candidate may own this transition.
+  candidate_engine=true
   signed_engine="$(mktemp -d "$release_home/.signed-engine.XXXXXXXX")"
   trap 'rm -rf -- "$signed_engine"' EXIT
   install -m 600 -- "$package" "$signed_engine/$name"
@@ -179,7 +178,7 @@ if [[ "$policy" == ADDITIVE_APPROVED_TABLES ]]; then
   package="$signed_engine/$name"
   checksum="$package.sha256"
   [[ "$(python3 "$script_dir/release_package.py" verify "$package" "$checksum" --extract "$signed_engine/release")" == "$identity" ]] ||
-    fail 'Signed additive engine source differs from the verified package.'
+    fail 'Signed candidate engine source differs from the verified package.'
   engine="$signed_engine/release/scripts/release/update.sh"
 fi
 [[ -f "$engine" && -x "$engine" && ! -L "$engine" ]] || fail 'Штатный механизм обновления недоступен.'
@@ -189,7 +188,7 @@ exec {release_lock}>&-
 # Only after it succeeds may the newly activated signed release provision
 # the backup broker. No broker process is started under the update lock.
 if [[ "$profile" != production || "$release_home" != /opt/efhc ]]; then
-  if [[ "$policy" == ADDITIVE_APPROVED_TABLES ]]; then
+  if "$candidate_engine"; then
     "$engine" --commit "$package" "$checksum"
     exit 0
   fi
@@ -197,7 +196,7 @@ if [[ "$profile" != production || "$release_home" != /opt/efhc ]]; then
 fi
 "$engine" --commit "$package" "$checksum"
 new_active="$(realpath -e -- "$release_home/current")"
-if [[ "$new_active" != "$release_home/releases/$target_version" ]] ||
+if [[ "$new_active" != "$release_home/releases/$target_release_id" ]] ||
    ! bash "$new_active/scripts/release/install_backup_broker.sh" --enable; then
   printf '[EFHC] Обновление выполнено; служба/таймер бэкапа недоступны.\n' >&2
 fi

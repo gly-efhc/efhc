@@ -21,9 +21,9 @@ case "${last_update[0]}" in
 esac
 version="${last_update[1]#from=}"
 updated_version="${last_update[2]#to=}"
-[[ "$version" =~ ^[0-9]+\.[0-9]+$ && "$updated_version" =~ ^[0-9]+\.[0-9]+$ ]] ||
+[[ "$version" =~ ^[0-9]+\.[0-9]+(\.[0-9]+(\.0[0-9]{3})?)?$ && "$updated_version" =~ ^[0-9]+\.[0-9]+(\.[0-9]+(\.0[0-9]{3})?)?$ ]] ||
   fail 'Invalid update version.'
-[[ "$active_version" == "$version" || "$active_version" == "$updated_version" ]] ||
+[[ "$active_release_id" == "$version" || "$active_release_id" == "$updated_version" ]] ||
   fail 'Active release differs from the last recorded update.'
 previous="$release_home/releases/$version"
 candidate="$release_home/releases/$updated_version"
@@ -37,7 +37,7 @@ target_package="$release_home/packages/EFHC_Bot_v${updated_version//./_}.zip"
 previous_identity="$(python3 "$script_dir/release_package.py" verify "$package" "$package.sha256" \
   --extract "$scratch/previous")"
 python3 "$script_dir/release_package.py" update "$target_package" "$target_package.sha256" \
-  --current "$scratch/previous" --extract "$scratch/candidate" >/dev/null
+  --current "$scratch/previous" --previous-package "$package" --previous-checksum "$package.sha256" --extract "$scratch/candidate" >/dev/null
 cmp -s -- "$previous/docker-compose.yml" "$candidate/docker-compose.yml" ||
   fail 'Rollback is limited to unchanged Compose topology.'
 diff -qr --exclude='__pycache__' "$previous/backend/migrations" "$scratch/previous/backend/migrations" >/dev/null ||

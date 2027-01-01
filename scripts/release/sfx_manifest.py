@@ -23,7 +23,7 @@ def expected(package, checksum, public_sha, backend_sha):
     if not SHA.fullmatch(public_sha) or not SHA.fullmatch(backend_sha):
         raise ValueError("invalid source pin")
     metadata, files = verify(package, checksum)
-    return {
+    result = {
         "schema": 1, "platform": "ubuntu-24.04-amd64-arm64",
         "version": metadata["version"], "release_sha": metadata["source_commit"],
         "public_sha": public_sha, "backend_sha": backend_sha,
@@ -31,6 +31,11 @@ def expected(package, checksum, public_sha, backend_sha):
         "zip_bytes": package.stat().st_size,
         "update_policy": json.loads(files["UPDATE_POLICY.json"]),
     }
+    if "series" in metadata:
+        result["series"] = metadata["series"]
+        if "legacy_predecessor" in metadata:
+            result["legacy_predecessor"] = metadata["legacy_predecessor"]
+    return result
 
 
 def main():
@@ -48,6 +53,8 @@ def main():
             regular(args.source_lock, 65536)
             source = json.loads(args.source_lock.read_bytes())
             data = expected(args.package, args.checksum, source["public_sha"], source["backend_projection_sha"])
+            if "series" in data and source["provenance"]["release_semver_transition"]["official_series"] != data["series"]:
+                raise ValueError("source lock series differs from signed package")
             with args.manifest.open("x", encoding="utf-8") as output:
                 json.dump(data, output, sort_keys=True, indent=2)
                 output.write("\n")

@@ -43,7 +43,7 @@ save_project() {
 snapshot_release() {
   local name
   name="$(basename -- "$package")"
-  [[ "$name" =~ ^EFHC_Bot_v[0-9]+_[0-9]+\.zip$ ]] || fail 'Unexpected release ZIP name.'
+  [[ "$name" =~ ^EFHC_Bot_v[0-9]+_[0-9]+(_[0-9]+(_0[0-9]{3})?)?\.zip$ ]] || fail 'Unexpected release ZIP name.'
   [[ -f "$package" && -f "$checksum" ]] || fail 'Missing release ZIP or checksum.'
   [[ "$(stat -c '%s' -- "$package")" -le 536870912 && "$(stat -c '%s' -- "$checksum")" -le 256 ]] ||
     fail 'Release package exceeds size limit.'
@@ -58,7 +58,7 @@ retained_package() {
   local checksum="$2"
   local name
   name="$(basename -- "$candidate")"
-  [[ "$name" =~ ^EFHC_Bot_v[0-9]+_[0-9]+\.zip$ ]] || fail 'Unexpected release ZIP name.'
+  [[ "$name" =~ ^EFHC_Bot_v[0-9]+_[0-9]+(_[0-9]+(_0[0-9]{3})?)?\.zip$ ]] || fail 'Unexpected release ZIP name.'
   retained="$release_home/packages/$name"
   if [[ -e "$retained" ]]; then
     cmp -s -- "$retained" "$candidate" && cmp -s -- "$retained.sha256" "$checksum" ||
@@ -74,9 +74,12 @@ active_release() {
   active="$(realpath -e -- "$release_home/current")"
   [[ "$active" == "$release_home/releases/"* && -d "$active" ]] || fail 'Active release is outside the release directory.'
   active_version="$(tr -d '\r\n' < "$active/VERSION")"
-  [[ "$active_version" =~ ^[0-9]+\.[0-9]+$ ]] || fail 'Invalid active VERSION.'
-  active_package="$release_home/packages/EFHC_Bot_v${active_version//./_}.zip"
+  active_release_id="$(python3 "$script_dir/release_package.py" installed-identity "$active")"
+  [[ "$active" == "$release_home/releases/$active_release_id" ]] || fail 'Active release path differs from signed identity.'
+  active_package="$release_home/packages/EFHC_Bot_v${active_release_id//./_}.zip"
   active_identity="$(python3 "$script_dir/release_package.py" verify "$active_package" "$active_package.sha256")"
+  [[ "$(python3 "$script_dir/release_package.py" identity "$active_package" "$active_package.sha256")" == "$active_release_id" ]] ||
+    fail 'Retained package identity differs from active release.'
 }
 
 use_managed_env() {

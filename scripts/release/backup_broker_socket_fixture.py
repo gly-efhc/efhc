@@ -35,7 +35,8 @@ client = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
 client.settimeout(5)
 try:
     client.connect(path)
-    client.sendall(b'GET /backup/status HTTP/1.1\\r\\nHost: local\\r\\nConnection: close\\r\\n\\r\\n')
+    endpoint = sys.argv[2].encode('ascii') if len(sys.argv) > 2 else b'/backup/status'
+    client.sendall(b'GET ' + endpoint + b' HTTP/1.1\\r\\nHost: local\\r\\nConnection: close\\r\\n\\r\\n')
     result = bytearray()
     while block := client.recv(4096):
         result.extend(block)
@@ -45,9 +46,14 @@ finally:
     client.close()
 if sys.argv[1] == 'allow':
     assert os.getuid() > 0 and os.getgid() > 0
+    identity_root = os.stat('/app/backend')
+    assert identity_root.st_uid == 0 and not identity_root.st_mode & 0o022
     headers, payload = result.split(b'\\r\\n\\r\\n', 1)
     assert headers.startswith(b'HTTP/1.1 200 ')
-    assert json.loads(payload) == {'available': True, 'active_job': None}
+    if len(sys.argv) > 2:
+        assert json.loads(payload) == {'source_sha': sys.argv[3], 'image_digest': sys.argv[4]}
+    else:
+        assert json.loads(payload) == {'available': True, 'active_job': None}
 else:
     assert os.getuid() == 0
     assert not result
@@ -89,7 +95,12 @@ def main():
     assert mount["Destination"] == "/run/efhc-storage" and not mount["RW"]
     path = directory / "backup.sock"
     assert not path.exists() and not path.is_symlink()
-    with Broker(path, StatusOnly(), uid, gid, container, backend_pid=pid) as server:
+    source = re.fullmatch(r"efhc-backend:([0-9a-f]{40})", row["Config"]["Image"])
+    assert source is not None
+    image = row["Image"]
+    assert re.fullmatch(r"sha256:[0-9a-f]{64}", image)
+    with Broker(path, StatusOnly(), uid, gid, container, backend_pid=pid,
+                project=project) as server:
         server.server_bind()
         try:
             os.chown(path, 0, gid)
@@ -101,6 +112,10 @@ def main():
             try:
                 docker("exec", container, "python", "-c", PROBE, "allow")
                 docker("exec", "--user", "0", container, "python", "-c", PROBE, "deny")
+                docker("exec", container, "python", "-c", PROBE, "allow",
+                       "/telemetry/backend-image", source.group(1), image)
+                docker("exec", "--user", "0", container, "python", "-c", PROBE, "deny",
+                       "/telemetry/backend-image")
             finally:
                 server.shutdown()
                 worker.join(timeout=10)
