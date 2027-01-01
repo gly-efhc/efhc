@@ -1,6 +1,27 @@
 #!/usr/bin/env bash
 # Source under install_release's shared lock. No application service starts.
 # The returned dump is generated from an isolated validated database.
+# Application logging is intentionally stdout (logging_core). Keep diagnostics,
+# but accept only a single explicit digest marker after a successful validator.
+capture_database_import_fingerprint() {
+  local fingerprint="$1" report
+  shift
+  local -a markers
+  report="$(mktemp "$scratch/.digest.XXXXXXXX")"
+  if ! "$@" > "$report"; then
+    sed '/^EFHC_IMPORT_DIGEST=/d' "$report" >&2
+    rm -f -- "$report"
+    fail 'Database fingerprint validator exited unsuccessfully.'
+  fi
+  sed '/^EFHC_IMPORT_DIGEST=/d' "$report" >&2
+  mapfile -t markers < <(grep '^EFHC_IMPORT_DIGEST=' "$report" || true)
+  rm -f -- "$report"
+  [[ "${#markers[@]}" == 1 ]] || fail 'Expected exactly one database fingerprint.'
+  [[ "${markers[0]}" =~ ^EFHC_IMPORT_DIGEST=[0-9a-f]{64}$ ]] ||
+    fail 'Invalid database fingerprint marker.'
+  printf '%s\n' "${markers[0]#EFHC_IMPORT_DIGEST=}" > "$fingerprint"
+}
+
 stage_database_import() (
   set -euo pipefail
   umask 077
@@ -63,10 +84,9 @@ stage_database_import() (
   schema efhc_restore_drill > "$scratch/import.schema"
   cmp -s "$scratch/reference.schema" "$scratch/import.schema" ||
     fail 'Imported schema differs from signed migration contract.'
-  "${isolated[@]}" run --rm --no-deps -T --entrypoint python validator \
-    -m app.release.initial_import_validation > "$fingerprint"
-  [[ "$(cat "$fingerprint")" =~ ^[0-9a-f]{64}$ ]] ||
-    fail 'Invalid isolated database fingerprint.'
+  capture_database_import_fingerprint "$fingerprint" \
+    "${isolated[@]}" run --rm --no-deps -T --entrypoint python validator \
+    -m app.release.initial_import_validation
   # Re-export instead of replaying attacker-supplied executable archive
   # on the destination cluster. It contains only inspected schema/data.
   "${isolated[@]}" exec -T db pg_dump --format=custom --no-owner --no-acl \
@@ -87,8 +107,9 @@ restore_database_import_target() {
     fail 'Initial import database is not empty.'
   postgres pg_restore --exit-on-error --single-transaction --no-owner --no-acl \
     --dbname="$destination" < "$verified_dump"
-  "${compose[@]}" run --rm --no-deps -T --entrypoint python migrate \
-    -m app.release.initial_import_validation > "$destination_digest"
+  capture_database_import_fingerprint "$destination_digest" \
+    "${compose[@]}" run --rm --no-deps -T --entrypoint python migrate \
+    -m app.release.initial_import_validation
   cmp -s "$expected_digest" "$destination_digest" ||
     fail 'Destination data differs from validated staging data.'
 

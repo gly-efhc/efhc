@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Temporary first-install commissioning UI; HTTPS or private SSH.
+"""Temporary first-install commissioning UI: HTTPS only.
 
 Only a trusted signed SFX launcher may invoke this wrapper. It never starts
 the ordinary application until a single authenticated setup choice is made.
@@ -400,15 +400,12 @@ def wait_for_https(domain, proxy_identity):
         raise ValueError("public HTTPS setup is not available")
 
 
-def await_setup(server, token, domain, port, console, proxy_identity):
+def await_setup(server, token, domain, console, proxy_identity):
     worker = threading.Thread(target=server.serve_forever, daemon=True)
     worker.start()
     try:
-        if domain:
-            wait_for_https(domain, proxy_identity)
-            print(f"[EFHC] Open https://{domain}/", file=console, flush=True)
-        else:
-            print("[EFHC] Forward this port over private SSH only:", port, file=console)
+        wait_for_https(domain, proxy_identity)
+        print(f"[EFHC] Open https://{domain}/", file=console, flush=True)
         print("[EFHC] Temporary setup code:", token, file=console, flush=True)
         while (
             server.selection is None and server.failed_auth < 5
@@ -429,9 +426,9 @@ def main():
     parser.add_argument("configuration", type=Path)
     parser.add_argument("--port", type=int, default=8787)
     parser.add_argument("--operator-console-fd", type=int)
-    modes = parser.add_mutually_exclusive_group(required=True)
-    modes.add_argument("--private-ssh-setup", action="store_true")
-    modes.add_argument("--mobile-https-setup", action="store_true")
+    parser.add_argument(
+        "--mobile-https-setup", action="store_true", required=True,
+    )
     args = parser.parse_args()
     if (
         os.geteuid() != 0 or not 1024 <= args.port <= 65535
@@ -441,7 +438,10 @@ def main():
         raise SystemExit("[EFHC] Private setup requires local root.")
     home = Path(os.getenv("EFHC_RELEASE_HOME", "/opt/efhc"))
     try:
-        if home.is_symlink() or not home.is_dir() or ":" in str(home):
+        if (
+            home != Path("/opt/efhc")
+            or home.is_symlink() or not home.is_dir()
+        ):
             raise ValueError("host not prepared by signed installer")
         info = home.stat()
         if info.st_uid != 0 or info.st_mode & 0o022:
@@ -472,16 +472,13 @@ def main():
                     raise ValueError("insufficient storage")
                 token = secrets.token_urlsafe(32)
                 deadline = time.monotonic() + 3600
-                domain = None
-                proxy = contextlib.nullcontext()
-                if args.mobile_https_setup:
-                    domain, email = https_settings(files[2])
-                    proxy = temporary_https(private, domain, email, args.port)
+                domain, email = https_settings(files[2])
+                proxy = temporary_https(private, domain, email, args.port)
                 with SetupServer(
                     args.port, token, private, limit, deadline, domain,
                 ) as server, proxy as proxy_identity:
                     selection = await_setup(
-                        server, token, domain, args.port, console, proxy_identity,
+                        server, token, domain, console, proxy_identity,
                     )
                 if selection is None:
                     raise ValueError("setup did not complete")

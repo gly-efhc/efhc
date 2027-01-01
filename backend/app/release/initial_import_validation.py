@@ -88,4 +88,4 @@ def fingerprint_database() -> str:
 
 
 if __name__ == "__main__":
-    print(fingerprint_database())
+    print("EFHC_IMPORT_DIGEST=" + fingerprint_database())

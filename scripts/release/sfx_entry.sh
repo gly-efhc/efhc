@@ -15,7 +15,8 @@ EFHC — управление проверенной поставкой
   sfx_entry.sh RELEASE.zip RELEASE.zip.sha256 --check
   sfx_entry.sh RELEASE.zip RELEASE.zip.sha256 --apply --env-file FILE
   sfx_entry.sh RELEASE.zip RELEASE.zip.sha256 --apply
-Первый запуск требует защищённого ENV; обновление сохраняет действующий ENV.
+Первый запуск требует защищённого ENV и открывает защищённую HTTPS-настройку.
+Обновление сохраняет действующий ENV и не открывает импорт базы.
 Перед запуском внешнего .run обязательно проверьте подпись доверенным ключом.
 HELP
 }
@@ -99,7 +100,22 @@ if [[ ! -e "$release_home/current" && ! -L "$release_home/current" ]]; then
   if [[ "$profile" == production ]]; then
     # The canonical host engine obtains the same release lock. Its new-install
     # guard and install_release.sh independently recheck state after handoff.
+    [[ "$release_home" == /opt/efhc ]] ||
+      fail 'Первичная HTTPS-настройка требует стандартного /opt/efhc.'
     "$script_dir/install_server.sh" --initialize-backup-key
+    check_private_file "$release_home/shared/backup.key"
+    # No working app starts until the OWNER makes one authenticated choice.
+    # The signed launcher's dedicated descriptor is optional; otherwise
+    # the portal requires the protected controlling terminal.
+    setup_args=()
+    if [[ -n "${EFHC_SETUP_OWNER_CONSOLE_FD:-}" ]]; then
+      [[ "$EFHC_SETUP_OWNER_CONSOLE_FD" =~ ^[0-9]+$ ]] ||
+        fail 'Некорректный защищённый канал OWNER.'
+      setup_args+=(--operator-console-fd "$EFHC_SETUP_OWNER_CONSOLE_FD")
+    fi
+    exec python3 "$script_dir/initial_setup_portal.py" \
+      "$package" "$checksum" "$configuration" --mobile-https-setup \
+      "${setup_args[@]}"
   else
     # Only the validated isolated .localhost fixture uses a preprepared runner.
     command -v docker >/dev/null || fail 'Docker отсутствует на изолированном стенде.'
@@ -133,12 +149,14 @@ sys.exit(after != (before[0], before[1] + 1))
 PY
 check_private_file "$release_home/shared/release.env"
 profile="$(python3 "$script_dir/deployment_preflight.py" --profile "$release_home/shared/release.env")"
+# Enforce the prior-backup rule here as well: a legacy installed update
+# engine cannot know this new rule. The candidate is the signed wrapper.
+use_project existing
+use_managed_env
+root="$active"
+cd -- "$root"
+release_config "$active_identity"
 if [[ "$profile" == production ]]; then
-  use_project existing
-  use_managed_env
-  root="$active"
-  cd -- "$root"
-  release_config "$active_identity"
   image_bytes="$(docker image inspect --format '{{.Size}}' "efhc-backend:$active_identity" "efhc-frontend:$active_identity" | python3 -c 'import sys; print(sum(int(line) for line in sys.stdin))')"
   database_bytes="$(postgres psql --no-psqlrc -v ON_ERROR_STOP=1 -Atc 'SELECT pg_database_size(current_database())')"
   [[ "$database_bytes" =~ ^[0-9]+$ && "$image_bytes" =~ ^[0-9]+$ ]] || fail 'Не удалось определить ресурсы активного релиза.'
@@ -147,6 +165,8 @@ if [[ "$profile" == production ]]; then
 else
   python3 "$script_dir/host_preflight.py" "$package" "$release_home" "$profile" update
 fi
+source "$script_dir/backup.sh"
+require_verified_backup
 engine="$active/scripts/release/update.sh"
 [[ -f "$engine" && -x "$engine" && ! -L "$engine" ]] || fail 'Штатный механизм обновления недоступен.'
 flock -u "$release_lock"

@@ -56,8 +56,9 @@ VALUES ('import_fixture_history', 'preserve')
 ON CONFLICT (key) DO UPDATE SET value = excluded.value;
 SELECT setval('efhc_core.users_global_id_seq', 1000, true);
 SQL
-"${compose[@]}" run --rm --no-deps -T --entrypoint python migrate \
-  -m app.release.initial_import_validation > "$scratch/source.digest"
+capture_database_import_fingerprint "$scratch/source.digest" \
+  "${compose[@]}" run --rm --no-deps -T --entrypoint python migrate \
+  -m app.release.initial_import_validation
 [[ "$(cat "$scratch/source.digest")" =~ ^[0-9a-f]{64}$ ]] ||
   fail 'Invalid source fingerprint.'
 mkdir -m 700 "$scratch/payload" "$scratch/gnupg"
@@ -195,7 +196,8 @@ target_started=false
 export COMPOSE_PROJECT_NAME="$source_project"
 export EFHC_ENV_FILE="$COMPOSE_ENV_FILE"
 release_config "$identity"
-"${compose[@]}" run --rm --no-deps -T --entrypoint python migrate \
-  -m app.release.initial_import_validation > "$scratch/source-after.digest"
+capture_database_import_fingerprint "$scratch/source-after.digest" \
+  "${compose[@]}" run --rm --no-deps -T --entrypoint python migrate \
+  -m app.release.initial_import_validation
 cmp "$scratch/source.digest" "$scratch/source-after.digest"
 printf 'PORTABLE_DB_IMPORT_PASS source=%s isolated=true tamper_rejected=true no_bootstrap=true\n' "$identity"

@@ -16,7 +16,11 @@ import tarfile
 
 MEMBERS = ("postgres.dump", "metadata.json", "MANIFEST.sha256")
 FORMAT = "EFHC_DB_BACKUP"
-VERSION = r"[0-9]+\.[0-9]+\.[0-9]+"
+VERSION = (
+    r"(?:0|[1-9][0-9]{0,5})\."
+    r"(?:0|[1-9][0-9]{0,5})\."
+    r"(?:0|[1-9][0-9]{0,5})"
+)
 BACKUP_ID = (
     r"efhc-recovery-[0-9]{8}T[0-9]{6}Z-"
     r"[A-Za-z0-9]+\.tar\.gz\.enc"
@@ -60,8 +64,16 @@ def verify_metadata(path, expected_version, database_major):
         or data["database_major"] != database_major
     ):
         raise ValueError("incompatible database backup")
-    if data["version"] != expected_version:
-        raise IncompatibleVersion("different signed SFX version")
+    archive_version = data["version"]
+    if (
+        not isinstance(archive_version, str)
+        or not re.fullmatch(VERSION, archive_version)
+    ):
+        raise ValueError("invalid archive SFX version")
+    if archive_version != expected_version:
+        before = tuple(map(int, archive_version.split(".")))
+        after = tuple(map(int, expected_version.split(".")))
+        raise IncompatibleVersion("newer" if before > after else "older")
     if not isinstance(data["source_backup_id"], str):
         raise ValueError("invalid source backup ID")
     if not re.fullmatch(BACKUP_ID, data["source_backup_id"]):
@@ -259,11 +271,15 @@ def main():
             )
         else:
             ImportState(args.home).advance(args.before, args.after)
-    except IncompatibleVersion:
-        raise SystemExit(
-            "[EFHC] Версия архива отличается от SFX. "
-            "Установите совместимую версию, затем обновитесь."
-        ) from None
+    except IncompatibleVersion as exc:
+        message = (
+            "Архив создан более новой версией SFX. "
+            "Сначала установите совместимую версию."
+            if str(exc) == "newer"
+            else "Переход со старой версии архива ещё не квалифицирован. "
+            "Установите совместимую версию SFX, затем обновитесь."
+        )
+        raise SystemExit("[EFHC] " + message) from None
     except (ValueError, OSError, tarfile.TarError, EOFError):
         # Do not expose archive content or application configuration.
         raise SystemExit("[EFHC] Database import validation failed.") from None
