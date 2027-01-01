@@ -3,6 +3,7 @@ import { AdminDecimalText } from "../../components/admin/AdminDecimalText";
 import { useRouter } from "next/router";
 
 import { AdminPage } from "../../components/admin/AdminPage";
+import { AdminDateField } from "../../components/admin/AdminDateField";
 import { AdminSectionCard } from "../../components/admin/AdminSectionCard";
 import { Button } from "../../components/ui/Button";
 import { AdminConfirmDialog } from "../../components/admin/AdminConfirmDialog";
@@ -461,7 +462,7 @@ export default function AdminAdsPage() {
           <div className="mt-4 space-y-4">
             <Card title="Период статистики">
               <div className="flex flex-wrap gap-2">{(["24h", "7d", "30d"] as const).map((value) => <Button key={value} variant={period === value ? "primary" : "secondary"} onClick={() => void selectPeriod(value)}>{value}</Button>)}<Button variant={period === "custom" ? "primary" : "secondary"} onClick={() => setPeriod("custom")}>Свой период</Button></div>
-              {period === "custom" ? <div className="mt-3 flex flex-wrap gap-2"><input className={fieldClass()} type="date" value={customFrom} onChange={(e) => setCustomFrom(e.target.value)} aria-label="Начало периода" /><input className={fieldClass()} type="date" value={customTo} onChange={(e) => setCustomTo(e.target.value)} aria-label="Окончание периода" /><Button onClick={() => void selectPeriod("custom")}>Применить период</Button></div> : null}
+              {period === "custom" ? <div className="mt-3 flex flex-wrap gap-2"><AdminDateField className={fieldClass()} value={customFrom} onChange={setCustomFrom} label="Начало периода" /><AdminDateField className={fieldClass()} value={customTo} onChange={setCustomTo} label="Окончание периода" /><Button onClick={() => void selectPeriod("custom")}>Применить период</Button></div> : null}
             </Card>
 
             <Card title="Фактическая доходность по сервисам">

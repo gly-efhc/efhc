@@ -29,6 +29,9 @@ from app.identity.api_contract import ApiExternalGlobalId
 from app.schemas.admin.admin_transfer_log_schemas import (
     TransferLogsOut,
 )
+from app.services.admin.admin_economy_monthly_export import (
+    MonthlyEconomyUnavailable,
+)
 from app.services.admin.admin_log_export_service import (
     AdminLogExportScope,
     export_headers,
@@ -369,6 +372,10 @@ async def admin_logs_export_ticket(
             {"ticket": ticket, "filename": file.filename},
             headers=headers,
         )
+    except MonthlyEconomyUnavailable as exc:
+        if path is not None:
+            path.unlink(missing_ok=True)
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
     except ExportTooLarge as exc:
         if path is not None:
             path.unlink(missing_ok=True)

@@ -771,3 +771,34 @@ html[data-admin-active-color-theme-id] [data-admin-scheduler-report="true"] .efh
 }
 html[data-admin-active-color-theme-id] [data-admin-scheduler-report="true"] .efhc-admin-scheduler-period:disabled :is(.efhc-admin-themed-select-label,.efhc-admin-themed-select-chevron) {opacity:.55;}
 html[data-admin-active-color-theme-id] [data-admin-scheduler-report="true"] .efhc-admin-scheduler-period:focus-visible .efhc-admin-themed-select-label {text-decoration:underline;}
+
+/* OWNER: native Android calendar is not an EFHC selection surface. */
+html[data-admin-active-color-theme-id] [data-admin-module-root="true"] .efhc-admin-date-field {
+  inline-size:100%; block-size:var(--efhc-admin-ui-action-height,40px); padding:0 .65rem;
+  border:1px solid var(--efhc-admin-canon-border)!important;
+  border-radius:var(--efhc-admin-ui-control-radius,12px)!important;
+  box-shadow:none!important; outline:none!important; transform:none!important; opacity:1!important;
+}
+html[data-admin-active-color-theme-id] [data-admin-module-root="true"] .efhc-admin-date-field:focus-visible .efhc-admin-themed-select-label {text-decoration:underline;}
+html[data-admin-active-color-theme-id] [data-admin-module-root="true"] .efhc-admin-date-field:disabled :is(.efhc-admin-themed-select-label,.efhc-admin-themed-select-chevron) {opacity:.55;}
+.efhc-admin-date-calendar {display:grid;gap:.6rem;min-width:0;}
+.efhc-admin-date-calendar-navigation {display:grid;grid-template-columns:repeat(2,minmax(1.6rem,2rem)) minmax(0,1fr) repeat(2,minmax(1.6rem,2rem));gap:.2rem;align-items:center;}
+.efhc-admin-date-calendar-navigation strong {font-size:.85rem;text-align:center;overflow-wrap:anywhere;}
+.efhc-admin-date-calendar-grid {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:.2rem;}
+.efhc-admin-date-weekday {text-align:center;font-size:.72rem;color:var(--efhc-admin-canon-text-muted,var(--tg-hint));}
+html[data-admin-active-color-theme-id] .efhc-admin-date-calendar :is(.efhc-admin-date-calendar-navigation,.efhc-admin-date-calendar-grid) button {
+  justify-content:center; min-width:0;min-height:2rem;padding:.2rem;box-sizing:border-box;
+  border:1px solid var(--efhc-admin-canon-border)!important;
+  border-radius:var(--efhc-admin-ui-control-radius,12px)!important;
+  box-shadow:none!important; outline:none!important; transform:none!important;
+}
+html[data-admin-active-color-theme-id] .efhc-admin-date-calendar button[aria-pressed="true"] {color:var(--efhc-admin-canon-accent);font-weight:600;}
+html[data-admin-active-color-theme-id] .efhc-admin-date-calendar button:focus-visible {text-decoration:underline;}
+
+html[data-admin-active-color-theme-id] [data-admin-module-root="true"] .efhc-admin-dashboard-refresh-period {
+  block-size:var(--efhc-admin-ui-action-height,40px); padding:0 .65rem;
+  border:1px solid var(--efhc-admin-canon-border)!important;
+  border-radius:var(--efhc-admin-ui-control-radius,12px)!important;
+  box-shadow:none!important; outline:none!important; transform:none!important;
+}
+html[data-admin-active-color-theme-id] [data-admin-module-root="true"] .efhc-admin-dashboard-refresh-period:focus-visible .efhc-admin-themed-select-label {text-decoration:underline;}

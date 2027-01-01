@@ -146,3 +146,13 @@ async def list_closed_months(
     if before is not None:
         stmt = stmt.where(EconomyMonthlySnapshot.month_start < before)
     return list((await db.execute(stmt)).scalars())
+
+async def get_closed_month(
+    db: AsyncSession, *, month_start: date
+) -> EconomyMonthlySnapshot | None:
+    stmt = (
+        select(EconomyMonthlySnapshot)
+        .where(EconomyMonthlySnapshot.month_start == month_start)
+        .where(EconomyMonthlySnapshot.state == "closed")
+    )
+    return (await db.execute(stmt)).scalar_one_or_none()

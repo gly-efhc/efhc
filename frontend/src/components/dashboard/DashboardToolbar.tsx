@@ -1,4 +1,5 @@
 import React from "react";
+import { AdminThemedSelect } from "../admin/AdminThemedSelect";
 
 import type {
   DashboardFreshness,
@@ -133,6 +134,9 @@ export function DashboardTimeRangePicker(
 export function DashboardRefreshPicker(
   props: DashboardRefreshPickerProps,
 ) {
+  const [chosenInterval, setChosenInterval] = React.useState<string | undefined>(undefined);
+  const firstInterval = props.options?.[0]?.key ?? "";
+  const visibleInterval = props.value ?? (props.options?.some(option => option.key === chosenInterval) ? chosenInterval : firstInterval) ?? "";
   return (
     <div
       className="efhc-dashboard-toolbar-picker"
@@ -150,9 +154,12 @@ export function DashboardRefreshPicker(
       {props.options && props.options.length > 0 ? (
         <label>
           <span>{props.label}</span>
-          <select
-            value={props.value}
+          <AdminThemedSelect
+            className="efhc-admin-dashboard-refresh-period"
+            aria-label={typeof props.label === "string" ? props.label : "Обновление"}
+            value={visibleInterval}
             onChange={(event) => {
+              if (props.value === undefined) setChosenInterval(event.target.value);
               props.onIntervalChange?.(event.target.value);
             }}
           >
@@ -161,7 +168,7 @@ export function DashboardRefreshPicker(
                 {option.label}
               </option>
             ))}
-          </select>
+          </AdminThemedSelect>
         </label>
       ) : null}
     </div>

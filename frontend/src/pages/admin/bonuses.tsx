@@ -6,6 +6,7 @@ import {
   type AdminBonusSummary,
 } from "../../components/admin/AdminBonusesAnalytics";
 import { AdminPage } from "../../components/admin/AdminPage";
+import { AdminDateField } from "../../components/admin/AdminDateField";
 import { useAdminDisplayCheckboxes } from "../../hooks/admin/useAdminDisplayCheckboxes";
 import { AdminSectionCard } from "../../components/admin/AdminSectionCard";
 import { Button } from "../../components/ui/Button";
@@ -139,21 +140,11 @@ export default function AdminBonusesPage() {
             <div className="efhc-bonuses-filter-grid">
                 <label className="grid gap-1">
                   <span className="text-xs opacity-75">С даты</span>
-                  <input
-                    className="efhc-input"
-                    type="date"
-                    value={dateFrom}
-                    onChange={(event) => setDateFrom(event.target.value)}
-                  />
+                  <AdminDateField className="efhc-input" label="С даты" value={dateFrom} onChange={setDateFrom} />
                 </label>
                 <label className="grid gap-1">
                   <span className="text-xs opacity-75">По дату</span>
-                  <input
-                    className="efhc-input"
-                    type="date"
-                    value={dateTo}
-                    onChange={(event) => setDateTo(event.target.value)}
-                  />
+                  <AdminDateField className="efhc-input" label="По дату" value={dateTo} onChange={setDateTo} />
                 </label>
             </div>
           ) : null}

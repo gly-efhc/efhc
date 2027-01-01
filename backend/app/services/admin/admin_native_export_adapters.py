@@ -10,7 +10,7 @@ from __future__ import annotations
 import re
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime
 from typing import TYPE_CHECKING, Any
 
 from app.core.database_core import db_session
@@ -19,6 +19,9 @@ from app.lib.ton_address import (
     canonicalize_ton_address,
 )
 from app.services.admin.admin_bonus_service import AdminBonusesService
+from app.services.admin.admin_economy_monthly_export import (
+    economy_month_rows,
+)
 from app.services.admin.admin_deposit_read_service import list_inbox
 from app.services.admin.admin_referral_scope_service import (
     selected_referral_logs,
@@ -617,7 +620,16 @@ def prepare_other_adapter(
     scope = request.scope
     meta: dict[str, Any] = {"generated_at": generated, "global_id": gid}
     delimiter, bom, quote_all = ",", False, False
-    if scope == "bonuses":
+    if scope == "economy_monthly":
+        assert request.month_start is not None
+        headers = ["Раздел", "Показатель", "Значение", "Единица", "Статус"]
+        rows = economy_month_rows(
+            date.fromisoformat(request.month_start), now=now,
+        )
+        meta = {"generated_at": generated, "month": request.month_start}
+        base = f"EFHC_economy_monthly_{request.month_start}"
+        sheet = "Экономика проекта"
+    elif scope == "bonuses":
         assert gid is not None
         headers = [
             "global_id",
