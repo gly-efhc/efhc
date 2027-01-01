@@ -1618,6 +1618,117 @@ async def reprocess_single_tx(db: AsyncSession, tx_hash: str) -> str:
 # =====================================================================
 
 
+async def _settle_recent_provider_tail(
+    reader,
+    *,
+    provider,
+    network,
+    wallet,
+    masters,
+    progress,
+    window_start: int,
+    window_end: int,
+    limit: int,
+    max_pages: int,
+    budget,
+):
+    """Settle fresh evidence without claiming uncovered history."""
+    from app.core.database_core import db_session
+    from app.domain.ton_provider_schedule import (
+        PHASE_RESERVE_SEC,
+        REQUEST_ADMISSION_SEC,
+        ProviderPassBudget,
+        ProviderProgress,
+    )
+    from app.integrations.ton_sdk_provider_pass import (
+        resolve_settlement_references,
+        run_provider_pass,
+    )
+
+    oldest_end = min(state.window_end for state in progress.values())
+    if oldest_end >= window_end:
+        return None
+    start = max(window_start, oldest_end - PHASE_RESERVE_SEC)
+    # Bound recent discovery within the original provider budget. Keep
+    # sufficient admission time for the durable historical pass.
+    recent_budget = ProviderPassBudget(
+        min(
+            budget.started_at,
+            budget.clock() - (
+                REQUEST_ADMISSION_SEC - PHASE_RESERVE_SEC
+            ),
+        ),
+        budget.clock,
+    )
+    recent = {
+        cap: ProviderProgress(start, window_end) for cap in progress
+    }
+    diagnostic: dict[str, Any] = {
+        "window_start": start,
+        "window_end": window_end,
+        "coverage_proven": False,
+    }
+    try:
+        result = await run_provider_pass(
+            reader,
+            provider=provider,
+            network=network,
+            wallet=wallet,
+            masters=masters,
+            progress=recent,
+            limit=limit,
+            max_pages=min(max_pages, 2),
+            budget=recent_budget,
+        )
+        # Individual canonical evidence can settle even if another
+        # asset's history is unproven. Never attest this recent range
+        # or stage a cursor from this opportunistic recovery pass.
+        references = await resolve_settlement_references(
+            reader,
+            result,
+            wallet=wallet,
+            masters=masters,
+            budget=recent_budget,
+        )
+        counts = await settle_sdk_verified_observations(
+            result,
+            references=references,
+            session_factory=db_session,
+            require_resolved=True,
+        )
+        diagnostic.update({
+            "status": (
+                "checked"
+                if result.complete_scan
+                and not counts.get("unresolved")
+                and watcher_retry_error(counts) is None
+                else "partial"
+            ),
+            "settlement_results": counts,
+            "scans": {
+                cap: {
+                    "exhausted": scan.exhausted,
+                    "reason": scan.reason,
+                    "count": len(scan.records),
+                }
+                for cap, scan in result.scans.items()
+            },
+            "error_count": len(result.errors),
+            "admission_closed": result.admission_closed,
+        })
+    except Exception as exc:
+        logger.warning(
+            "TON SDK %s recent tail check failed: %s",
+            provider,
+            type(exc).__name__,
+        )
+        diagnostic.update({
+            "status": "error",
+            "error": type(exc).__name__,
+        })
+    return diagnostic
+
+
 async def run_sdk_candidate_pass(
     *,
     provider,
@@ -1833,10 +1944,25 @@ async def run_sdk_candidate_pass(
             ):
                 return None
             settlement_observations = None
+            recent_tail = None
             # No work/financial database session held during network IO.
             async with opener(
                 network=network, api_key=api_key, budget=budget
             ) as reader:
+                if runtime:
+                    recent_tail = await _settle_recent_provider_tail(
+                        reader,
+                        provider=provider,
+                        network=network,
+                        wallet=wallet,
+                        masters=masters,
+                        progress=progress,
+                        window_start=window_start,
+                        window_end=window_end,
+                        limit=limit,
+                        max_pages=max_pages,
+                        budget=budget,
+                    )
                 result = await run_provider_pass(
                     reader,
                     provider=provider,
@@ -2002,13 +2128,16 @@ async def run_sdk_candidate_pass(
                             progress,
                             runtime=runtime,
                         )
+                    diagnostic = result.diagnostic_payload(
+                        slot=slot,
+                        network=network,
+                        wallet=wallet,
+                        runtime=runtime,
+                    )
+                    if recent_tail is not None:
+                        diagnostic["recent_tail"] = recent_tail
                     payload = json.dumps(
-                        result.diagnostic_payload(
-                            slot=slot,
-                            network=network,
-                            wallet=wallet,
-                            runtime=runtime,
-                        ),
+                        diagnostic,
                         ensure_ascii=False,
                         allow_nan=False,
                     )
@@ -2020,7 +2149,10 @@ async def run_sdk_candidate_pass(
                         scope,
                         status="observed"
                         if (
-                            completed
+                            completed and (
+                                recent_tail is None
+                                or recent_tail["status"] == "checked"
+                            )
                             if runtime
                             else result.complete_scan
                         )
