@@ -1,3 +1,4 @@
+import type { DirectDepositIntent, DirectDepositContinuation } from "../lib/ton/direct-deposit-intent";
 import { publicRuntimeValue } from "../lib/public-runtime";
 import type { TonWalletRawTransaction } from "../lib/ton/tx";
 import { createDirectDepositReview, type DirectDepositReview } from "../lib/ton/direct-deposit-review";
@@ -92,11 +93,16 @@ export function DepositModal(props: {
   open: boolean;
   onClose: () => void;
   walletConnectionPhase: WalletConnectionPhase;
-  onRequestWallet: (mode: "binding" | "execution_fallback") => Promise<void>;
+  restoreIntent: DirectDepositIntent | null;
+  continuation: DirectDepositContinuation | null;
+  onCancelIntent: () => void;
+  claimContinuation: (grant: DirectDepositContinuation, amount: string, address: string) => boolean;
+  onRequestWallet: (mode: "binding" | "execution_fallback", amount: string) => Promise<void>;
 }) {
   const t = useT();
   const authSession = useAuthSessionController();
   const globalId = authSession.status === "authenticated" ? authSession.context?.global_id ?? null : null;
+  const amountOwner = useRef(globalId);
   const latestOwner = useRef(globalId);
   latestOwner.current = globalId;
   const { colorThemeId } = useContext(InterfaceCustomizationContext);
@@ -110,6 +116,15 @@ export function DepositModal(props: {
   const walletsMe = useProfileWallets(props.open);
   const [amount, setAmount] = useState("100.00000000");
   const [walletOpened, setWalletOpened] = useState(false);
+  const [foreground, setForeground] = useState(false);
+  const restoredIntentId = useRef<string | null>(null);
+  useEffect(() => {
+    const refresh = () => setForeground(document.visibilityState === "visible");
+    refresh();
+    document.addEventListener("visibilitychange", refresh);
+    return () => document.removeEventListener("visibilitychange", refresh);
+  }, []);
+
   const [manualStatusRequested, setManualStatusRequested] = useState(false);
   const [preparing, setPreparing] = useState(false);
   const [preparedDeposit, setPreparedDeposit] = useState<PreparedDirectDeposit | null>(null);
@@ -124,6 +139,26 @@ export function DepositModal(props: {
   const openDeposit = useDirectDepositOpen();
   const openDepositMetadata = openDeposit.mutateAsync;
 
+  useEffect(() => {
+    if (authSession.status !== "anonymous" && (!globalId || amountOwner.current === globalId)) return;
+    amountOwner.current = globalId;
+    restoredIntentId.current = null;
+    setAmount("100.00000000");
+    setPreparedDeposit(null);
+    setWalletOpened(false);
+    setManualStatusRequested(false);
+    setTransactionPhase("idle");
+  }, [authSession.status, globalId]);
+  useEffect(() => {
+    const intent = props.restoreIntent;
+    if (!props.open || !intent || intent.owner !== String(globalId) || restoredIntentId.current === intent.id) return;
+    restoredIntentId.current = intent.id;
+    preparationRevision.current += 1;
+    setPreparedDeposit(null);
+    setPreparing(false);
+    setPreparationFailures(0);
+    setAmount(intent.amount);
+  }, [props.open, props.restoreIntent, globalId]);
   const amountValid = useMemo(() => validEfhcAmount(amount), [amount]);
   const creditAmount = useMemo(() => normalizedEfhcAmount(amount), [amount]);
   const creditDisplay = depositCreditD8(creditAmount);
@@ -294,8 +329,9 @@ export function DepositModal(props: {
   }, [preparedDeposit, props.open, transactionPhase, walletOpened, manualStatusRequested]);
 
   const sendPreparedDirectDeposit = useCallback((ready: PreparedDirectDeposit) => {
-    // The wallet must receive sendTransaction directly in the user click
-    // gesture. Metadata and Jetton-wallet RPC work have already completed.
+    // The wallet receives a fresh unsigned transaction after an explicit
+    // Transfer click, or one in-memory continuation of that same click.
+    // Metadata and Jetton-wallet RPC work have already completed.
     if (sendInProgress.current) return;
     const validUntil = ready.tx.validUntil;
     if (!verifiedSessionReady || !sameTonAddress(ready.senderAddress, walletAddress)
@@ -310,7 +346,7 @@ export function DepositModal(props: {
     }
     sendInProgress.current = true;
     setTransactionPhase("signing");
-    // This call must occur before the first await following the click.
+    // Dispatch directly after the synchronous explicit-action/continuation guard.
     void sendTransaction(ready.tx).then(result => {
       // TonConnect may finish after leaving the original account. Never
       // apply the resulting UI state or wake-up to a different Global ID.
@@ -355,6 +391,7 @@ export function DepositModal(props: {
     if (!transferActionEnabled || sendInProgress.current || walletRequestInProgress.current) return;
     // Keep the synchronous wallet gesture for a ready payment.
     if (transferReady && preparedDeposit) {
+      props.onCancelIntent();
       sendPreparedDirectDeposit(preparedDeposit);
       return;
     }
@@ -369,12 +406,13 @@ export function DepositModal(props: {
       try {
         const hasVerifiedPrimary = walletsMe.data.wallets.some(wallet =>
           wallet.is_primary && wallet.is_active && wallet.proof_verified === true);
-        await props.onRequestWallet(hasVerifiedPrimary ? "execution_fallback" : "binding");
+        if (creditAmount) await props.onRequestWallet(hasVerifiedPrimary ? "execution_fallback" : "binding", creditAmount);
       } finally {
         walletRequestInProgress.current = false;
         setOpeningWallet(false);
       }
-      // Connection never signs a transfer. Require a separate explicit click.
+      // Connection never signs a transfer. An exact fresh server bind can
+      // resume this original request; the wallet still confirms the payment.
       return;
     }
     // Recover a failed or expired unsigned preparation from the same button.
@@ -382,9 +420,23 @@ export function DepositModal(props: {
     await prepareDirectEfhcDeposit();
   }
 
+  // Only the exact freshly server-bound continuation can dispatch once.
+  // Reopened/restored drafts contain no grant and never dispatch silently.
+  useEffect(() => {
+    const grant = props.continuation;
+    if (!grant || !foreground || !transferReady || walletsMe.isFetching || !walletsMe.isSuccess || !preparedDeposit
+      || sendInProgress.current || walletRequestInProgress.current
+      || !sameTonAddress(grant.address, preparedDeposit.senderAddress)
+      || grant.intent.amount !== preparedDeposit.amount || grant.intent.owner !== preparedDeposit.ownerGlobalId) return;
+    if (props.claimContinuation(grant, preparedDeposit.amount, preparedDeposit.senderAddress)) {
+      sendPreparedDirectDeposit(preparedDeposit);
+    }
+  }, [props.continuation, props.claimContinuation, foreground, transferReady, walletsMe.isFetching, walletsMe.isSuccess, preparedDeposit, sendPreparedDirectDeposit]);
+
+
   return (
     <Modal
-      open={props.open}
+      open={props.open && Boolean(globalId) && (amountOwner.current === globalId || amountOwner.current === null)}
       onClose={props.onClose}
       closeDisabled={openingWallet || preparing || openDeposit.isPending || transactionPhase === "signing"}
       title={t("deposit.direct_title")}
@@ -412,6 +464,7 @@ export function DepositModal(props: {
                   placeholder={t("deposit.amount_placeholder")}
                   aria-invalid={!amountValid}
                   onChange={(event) => {
+                    props.onCancelIntent();
                     preparationRevision.current += 1;
                     setPreparedDeposit(null);
                     setPreparing(false);

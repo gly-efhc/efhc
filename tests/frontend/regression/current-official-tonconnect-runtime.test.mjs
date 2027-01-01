@@ -295,8 +295,8 @@ test("Telegram return routing is configured before the one official provider, wi
   const mod = { exports: {} };
   new Function("exports", "module", compiled)(mod.exports, mod);
   const link = mod.exports.resolveTonConnectReturnUrl;
-  assert.equal(link("https://t.me/example_bot/app?startapp=abc"), "https://t.me/example_bot/app?startapp=abc");
-  for (const value of [undefined, "", "https://other.example/bot/app", "http://t.me/example_bot/app", "https://t.me/", "https://name@t.me/app", "https://t.me/app#fragment"]) assert.equal(link(value), undefined);
+  for (const value of ["https://t.me/example_bot/app?startapp=abc", "https://t.me/example_bot?startapp", "https://t.me/example_bot?startapp=command", "https://t.me/example_bot?startapp=command&mode=compact", "https://t.me/example_bot?mode=fullscreen&startapp"]) assert.equal(link(value), value);
+  for (const value of [undefined, "", "https://other.example/bot/app", "http://t.me/example_bot/app", "https://t.me/", "https://name@t.me/app", "https://t.me/app#fragment", "https://t.me/example_bot", "https://t.me/example_bot/x", "https://t.me/example_bot/app/other", "https://t.me/example_bot/app%2fother", "https://t.me/example_bot/../example_bot/app", "https://t.me:443/example_bot/app", "https://t.me/example_bot?start=ref", "https://t.me/example_bot?mode=compact", "https://t.me/example_bot?startapp&start=ref", "https://t.me/example_bot?startapp&startapp=abc"]) assert.equal(link(value), undefined);
 });
 
 test("official lifecycle observes all applicable signals and closes only explicit connection cancellations",()=>{
