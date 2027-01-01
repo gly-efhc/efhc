@@ -118,7 +118,7 @@ function bindingClaims(token: unknown, hostname: string, nowMs = Date.now()): { 
   if (typeof token !== "string" || token.length > 768) return null;
   const host = hostname.toLowerCase().replace(/\.$/, "");
   if (!host) return null;
-  const compact = /^efhc_bind_v3\.([A-Za-z0-9_-]{24})\.([1-9][0-9]{0,11})\.[0-9a-f]{64}$/.exec(token);
+  const compact = /^efhc_bind_compact\.([A-Za-z0-9_-]{24})\.([1-9][0-9]{0,11})\.[0-9a-f]{64}$/.exec(token);
   if (compact) {
     const e = Number(compact[2]);
     // This is only a recovery hint. Compact HMAC binds the canonical

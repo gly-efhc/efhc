@@ -48,7 +48,7 @@ TTL_MINUTES = 10
 MAX_CLOCK_SKEW_SECONDS = 15 * 60
 BINDING_PROOF_PREFIX = "efhc_bind_recover."  # Legacy verification only.
 BINDING_PROOF_MAX_LENGTH = 768
-BINDING_COMPACT_PROOF_PREFIX = "efhc_bind_v3."
+BINDING_COMPACT_PROOF_PREFIX = "efhc_bind_compact."
 BINDING_COMPACT_PROOF_MAX_LENGTH = 128
 _BINDING_COMPACT_CONTEXT = "efhc.wallet.bind.compact.token\x00"
 _BINDING_TOKEN_CONTEXT = "efhc.wallet.bind.recover.token\x00"
@@ -255,7 +255,7 @@ def _verify_binding_token(
         return {"exp": expiry, "tg_id": tg_id,
                 "domain": domain, "payload": token}
 
-    # Previously issued v2 proofs are accepted only under their exact
+    # Previously issued recoverable proofs are accepted only under their exact
     # existing signature / owner / domain / expiry / network checks.
     if len(token) > BINDING_PROOF_MAX_LENGTH:
         raise TonProofInvalid("INVALID_TOKEN")

@@ -205,10 +205,10 @@ async def test_binding_recovers_proof_after_storage_loss(
     token = issued.payload
     assert issued.payload_token == token
     assert token.startswith(service.BINDING_COMPACT_PROOF_PREFIX)
-    assert len(token.encode("utf-8")) == 113
+    assert len(token.encode("utf-8")) == 118
     assert len(token.encode("utf-8")) <= 128
     prefix, nonce, expiry, sig = token.split(".")
-    assert prefix == "efhc_bind_v3"
+    assert prefix == "efhc_bind_compact"
     assert len(nonce) == 24 and len(sig) == 64
     assert expiry == str(int(issued.expires_at.timestamp()))
     next_token = service.issue_payload(
@@ -285,7 +285,7 @@ async def test_binding_recovers_proof_after_storage_loss(
         with pytest.raises(service.TonProofInvalid, match=reason):
             await service.check_proof(**{**args, **changes})
 
-    # A previously issued v2 recoverable proof can still verify if actually
+    # A previously issued recoverable proof can still verify if actually
     # signed before the migration. We no longer issue its oversized payload.
     old_claims = {
         "v": 2, "d": domain, "n": nonce, "e": int(expiry),

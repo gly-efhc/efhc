@@ -96,13 +96,13 @@ export async function verifyOfficialWalletViewport(browser, page, {base,artifact
             const nonce='aBcD1234_567890-12345678',expiry=Math.floor(Date.now()/1000)+540;
             const oldClaims={v:2,d:'efhc.link',n:nonce,e:expiry,o:'a'.repeat(64),c:'-239'};
             const oversized='efhc_bind_recover.'+Buffer.from(JSON.stringify(oldClaims)).toString('base64url')+'.'+'a'.repeat(64);
-            const compact='efhc_bind_v3.'+nonce+'.'+expiry+'.'+'a'.repeat(64);
+            const compact='efhc_bind_compact.'+nonce+'.'+expiry+'.'+'a'.repeat(64);
             const results=await probe.evaluate(({oversized,compact})=>({old:window.probeOfficialBindingLink(oversized),next:window.probeOfficialBindingLink(compact)}),{oversized,compact});
             assert.match(results.old.error,/tonProof.*exceeds 128 bytes limit/);
             assert.equal(results.next.error,undefined);
             assert.equal(new URL(results.next.link).origin,'https://fixture.invalid');
             assert.deepEqual(results.next.request.items.find(item=>item.name==='ton_proof'),{name:'ton_proof',payload:compact});
-            console.log('TONCONNECT_BROWSER_BINDING_LINK_PASS old_bytes=285 new_bytes=113 no_wallet=true');
+            console.log('TONCONNECT_BROWSER_BINDING_LINK_PASS old_bytes=285 new_bytes=118 no_wallet=true');
           }
           let interaction=null;
           if(host==='efhc'){

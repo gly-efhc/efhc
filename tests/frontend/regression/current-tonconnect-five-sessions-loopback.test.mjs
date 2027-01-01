@@ -183,10 +183,10 @@ test("five independent official HTTP TonConnect sessions restore and route a dec
     const nonce="aBcD1234_567890-12345678";
     const oldClaims={v:2,d:"efhc.link",n:nonce,e:expiry,o:"a".repeat(64),c:"-239"};
     const oversized="efhc_bind_recover."+Buffer.from(JSON.stringify(oldClaims)).toString("base64url")+"."+"a".repeat(64);
-    const compact="efhc_bind_v3."+nonce+"."+expiry+"."+"a".repeat(64);
+    const compact="efhc_bind_compact."+nonce+"."+expiry+"."+"a".repeat(64);
     const wallet={universalLink:"https://fixture.invalid/connect",bridgeUrl:origin+"/bridge"};
     assert.equal(Buffer.byteLength(oversized,"utf8"),285);
-    assert.equal(Buffer.byteLength(compact,"utf8"),113);
+    assert.equal(Buffer.byteLength(compact,"utf8"),118);
     assert.throws(()=>proofConnector.connect(wallet,{request:{tonProof:oversized},signal:abortProof.signal}),/tonProof.*exceeds 128 bytes limit/);
     const link=proofConnector.connect(wallet,{request:{tonProof:compact},signal:abortProof.signal});
     const request=JSON.parse(new URL(link).searchParams.get("r"));
