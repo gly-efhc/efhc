@@ -14,6 +14,7 @@ import { userNeutralShade, verifySharedUserBackings } from "./user-shared-backin
 import { verifyOrdinaryHubAcrossThemes } from "./header-material.mjs";
 import { verifyWithdrawFeedback } from "./withdraw-feedback-placement.mjs";
 import { verifyAdminPanelCardParity, verifyAdminStorageParity } from "./admin-panel-card-parity.mjs";
+import { verifyTelegramNativeCache } from "./telegram-device-cache.mjs";
 
 const { chromium } = createRequire(process.env.EFHC_BROWSER_TOOLS || new URL('../../../frontend/package.json',import.meta.url))("playwright-core");
 const base = localPagesBase();
@@ -135,6 +136,7 @@ const check = async (name,fn) => {
   }
 };
 try {
+  await check("Telegram DeviceStorage restores confirmed Energy after fresh WebView and sleeping API",()=>verifyTelegramNativeCache({browser,base,authSessionKey}));
   await check("OWNER Admin panels match USER PC05 cards across themes and widths",()=>verifyAdminPanelCardParity({browser,base,settingsKey,ownerCacheKey,authSessionKey}));
   await check("OWNER Admin storage displays truthful local capacity, TEST fixture and confirmed stale values",()=>verifyAdminStorageParity({browser,base,settingsKey,ownerCacheKey,authSessionKey}));
   await check("OWNER Withdraw feedback remains stable across three templates",()=>verifyWithdrawFeedback({browser,base,settingsKey,ownerCacheKey}));
