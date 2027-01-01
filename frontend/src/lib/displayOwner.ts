@@ -1,6 +1,7 @@
 import {parseGlobalId, type GlobalId} from "../types/identity";
 import {getTelegramInitData,getTelegramUser} from "./telegram";
 import {windowStateStorage} from "./windowState";
+import {confirmTelegramDeviceOwner,forgetTelegramDeviceCache,suspendTelegramDeviceCache} from "./telegramDeviceCache";
 const KEY = "efhc:resolved-display-owner";
 const EVENT = "efhc:display-owner-changed";
 // A durable hint selects local read-only data, never a credential or permission.
@@ -39,16 +40,28 @@ export function resolvedDisplayOwner(): GlobalId | null {
 }
 export function recordResolvedDisplayOwner(globalId: string, provider?: string) {
   const value={global_id:parseGlobalId(globalId),principal:principal()};
+  if (provider === "telegram") confirmTelegramDeviceOwner(value.global_id,durableTelegramOwner().global_id);
   write(value);
   if (provider !== "telegram") return;
   const key = telegramDisplayKey();
   if (key) try { window.localStorage.setItem(key,JSON.stringify(value)); } catch { /* optional storage */ }
 }
-export function beginDisplayOwnerResolution(force=false) {if(force||!resolvedDisplayOwner())write({...read(),pending:true});}
+export function beginDisplayOwnerResolution(force=false) {
+  if (force) suspendTelegramDeviceCache();
+  if(force||!resolvedDisplayOwner())write({...read(),pending:true});
+}
+/** Only called after validating the native owner-scoped cache envelope. */
+export function restoreTelegramDisplayOwner(globalId: string): boolean {
+  const value=read(), known=resolvedDisplayOwner();
+  if (!telegramDisplayKey() || value.pending || (known && known !== globalId)) return false;
+  recordResolvedDisplayOwner(globalId);
+  return true;
+}
 export function forgetResolvedDisplayOwner(): void {
   const key = telegramDisplayKey();
   if (key) try { window.localStorage.removeItem(key); } catch { /* optional storage */ }
   beginDisplayOwnerResolution(true);
+  forgetTelegramDeviceCache();
 }
 export function needsTelegramOwnerResolution(): boolean {return Boolean(getTelegramUser()?.id)&&!resolvedDisplayOwner();}
 export function subscribeDisplayOwner(listener:()=>void):()=>void {

@@ -6,6 +6,8 @@ import { selectMyTasks } from "../services/tasks.service";
 import { myPlusTopSchema, topPageSchema } from "../services/ranks.service";
 import { PanelsPageResponseSchema, WithdrawPageResponseSchema } from "./api/generated/economicUserSeamValidators";
 import { windowStateStorage } from "./windowState";
+import { clearTelegramDeviceCache, readTelegramDeviceCache, writeTelegramDeviceCache } from "./telegramDeviceCache";
+import { restoreTelegramDisplayOwner } from "./displayOwner";
 
 const KEY = "EFHC_USER_DATA_CACHE_V1";
 const MAX_BYTES = 3_000_000;
@@ -144,13 +146,43 @@ function durable(owner: string): Cache {
 function persist(cache: Cache, publish = true) {
   try {
     const entries: Entry[] = [];
-    for (const entry of cache.entries) {
+    // Energy is the warm-start anchor even if other read pages fill the budget.
+    const order = [...cache.entries.filter(entry => entry.key[0] === "syncSnapshot"),
+      ...cache.entries.filter(entry => entry.key[0] !== "syncSnapshot")];
+    for (const entry of order) {
       if (new Blob([JSON.stringify([...entries, entry])]).size <= MAX_BYTES) entries.push(entry);
     }
     const raw = JSON.stringify({owner: cache.owner, entries});
-    windowStateStorage().setItem(KEY, raw);
-    if (publish && cache.owner && entries.length) window.localStorage.setItem(`${KEY}:${cache.owner}`, raw);
+    // A WebView can permit reads but reject one storage write. The native
+    // Telegram path must still receive the same validated envelope.
+    try { windowStateStorage().setItem(KEY, raw); } catch { /* optional */ }
+    if (publish && cache.owner && entries.length) {
+      try { window.localStorage.setItem(`${KEY}:${cache.owner}`, raw); } catch { /* optional */ }
+      writeTelegramDeviceCache(cache.owner, raw);
+    }
   } catch { /* Keep the current in-memory model if disk storage is unavailable. */ }
+}
+/** Cold Mini App launch: rehydrate the same existing read cache, not an auth
+ * session. Never overwrite a current foreign owner or fresher confirmed read. */
+export async function restoreTelegramDeviceCache(client: QueryClient): Promise<void> {
+  const current = controllers.get(client);
+  if (!current) return;
+  const raw = await readTelegramDeviceCache();
+  if (!raw) return;
+  const restored = decode(raw);
+  const owner = restored.owner;
+  if (!owner || !restored.entries.length || (current.owner && current.owner !== owner) ||
+      !restoreTelegramDisplayOwner(owner)) return;
+  const merged = new Map<string, Entry>();
+  for (const entry of [...restored.entries, ...durable(owner).entries, ...current.entries]) {
+    if (entry.key[1] !== owner) continue;
+    const key = JSON.stringify(entry.key);
+    const old = merged.get(key);
+    if (!old || entry.updatedAt >= old.updatedAt) merged.set(key, entry);
+  }
+  current.owner = owner;
+  current.entries = [...merged.values()].sort((a,b)=>b.updatedAt-a.updatedAt);
+  activateUserCache(client, owner, false);
 }
 export function currentUserDataOwner(): string | null {
   return settingsOwner ?? (typeof window === "undefined" ? null : read().owner);
@@ -245,10 +277,11 @@ export function clearUserDisplaySnapshots(client: QueryClient): Promise<void> {
   if (!owner) return Promise.resolve();
   const filters = {predicate: (query: {queryKey: QueryKey}) =>
     (userKey(query.queryKey) && query.queryKey[1] === owner) || memoryDisplayFor(query.queryKey, owner)};
+  const nativeClear = clearTelegramDeviceCache(owner);
   const canceled = client.cancelQueries(filters, {silent: true, revert: false});
   if (cache?.owner === owner) cache.entries = [];
   client.removeQueries(filters);
   windowStateStorage().setItem(KEY, JSON.stringify({owner, entries: []}));
   if (typeof window !== "undefined") window.localStorage.removeItem(`${KEY}:${owner}`);
-  return canceled;
+  return Promise.all([canceled, nativeClear]).then(() => undefined);
 }

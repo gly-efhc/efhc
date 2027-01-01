@@ -34,6 +34,7 @@ import {
 } from "../lib/referral-start-param";
 import {beginDisplayOwnerResolution,forgetResolvedDisplayOwner,resolvedDisplayOwner,subscribeDisplayOwner} from "../lib/displayOwner";
 import {forgetSignedOutUser} from "../lib/queryClient";
+import {restoreTelegramDeviceCache} from "../lib/userDataCache";
 import { clearDemoSession, currentDemoSessionScope, isDemoBackendMode, loginDemoGuest as issueDemoGuest, loginDemo as issueDemoLogin, loginDemoVisual as issueDemoVisual, selectDemoGlobalId as issueDemoSelection, logoutDemo as revokeDemoLogin } from "../demo/session";
 
 export type AuthBootstrapStatus =
@@ -215,17 +216,23 @@ export function AuthSessionProvider(props: {
   const bootstrapTelegram = useCallback(() => {
     if (!getTelegramInitData() || telegramBootstrapStarted.current) return;
     telegramBootstrapStarted.current = true;
-    const owner = getTelegramUser()?.id ? resolvedDisplayOwner() : null;
-    if (readAuthSession() && !currentDemoSessionScope() && owner) {
-      // The local association selects a restore attempt; the server must confirm
-      // its provider and Global ID. It never grants authorization.
-      void restoreSession({provider: "telegram", global_id: owner}).then((context) => {
-        if (!context && !readAuthSession()) void loginTelegram().catch(() => undefined);
-      });
-    } else {
-      void loginTelegram().catch(() => undefined);
-    }
-  }, [loginTelegram, restoreSession]);
+    void (async () => {
+      // The native bridge can restore the previously verified display before
+      // waiting on Render. It never supplies or restores API credentials.
+      await restoreTelegramDeviceCache(queryClient).catch(() => undefined);
+      if (!getTelegramInitData() || explicitLogout.current) return;
+      const owner = getTelegramUser()?.id ? resolvedDisplayOwner() : null;
+      if (readAuthSession() && !currentDemoSessionScope() && owner) {
+        // The local association selects a restore attempt; the server must confirm
+        // its provider and Global ID. It never grants authorization.
+        void restoreSession({provider: "telegram", global_id: owner}).then((context) => {
+          if (!context && !readAuthSession()) void loginTelegram().catch(() => undefined);
+        });
+      } else {
+        void loginTelegram().catch(() => undefined);
+      }
+    })();
+  }, [loginTelegram, restoreSession, queryClient]);
 
   useEffect(() => {
     const credential = readAuthSession();

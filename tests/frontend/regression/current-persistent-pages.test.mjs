@@ -327,3 +327,56 @@ test('same Telegram principal restores its last confirmed display after closing 
  assert.equal(launch(sourceRuntime({storage:disk}),111).resolvedDisplayOwner(),null);
  client1.clear();client2.clear();
 });
+
+test('Telegram native storage preserves the same confirmed display when all WebView storage disappears',async()=>{
+ const A='0000000042',B='0000000043',disk=new Map();
+ const confirmed=(runtime,id)=>{
+  runtime.window.location={origin:"https://fixture.test"};
+  runtime.window.Telegram={WebApp:{
+   initData:new URLSearchParams({hash:'a'.repeat(64),user:JSON.stringify({id})}).toString(),
+   initDataUnsafe:{user:{id}},isVersionAtLeast:()=>true,
+   DeviceStorage:{
+    setItem:(key,value,callback)=>{disk.set(key,value);callback(null,true);},
+    getItem:(key,callback)=>callback(null,disk.get(key)??null),
+    removeItem:(key,callback)=>{disk.delete(key);callback(null,true);},
+   },
+  }};
+  return {
+   display:runtime.load('lib/displayOwner.ts'),
+   cache:runtime.load('lib/userDataCache.ts'),
+   q:runtime.load('lib/queryClient.ts'),
+  };
+ };
+ const first=sourceRuntime({storage:new Map(),session:new Map()}), f=confirmed(first,111);
+ const client=f.q.createEfhcQueryClient();
+ f.q.activateUserDataOwner(client,A,false);
+ f.display.recordResolvedDisplayOwner(A,'telegram');
+ const snap=first.load('lib/browserFallback.ts').emptyOwnerSnapshot(A);
+ snap.profile.total_generated_kwh="6.00000000";
+ snap.profile.available_kwh="12.00000000";
+ snap.panels.active_count=9;
+ snap.meta.server_now_iso=new Date().toISOString();
+ snap.meta.gen_per_sec_effective="0.00006228";
+ client.setQueryData(['syncSnapshot',A],snap);
+ client.setQueryData(['panels',A,'summary'],{active_count:9});
+ const saved=[...disk.values()].join('');
+ assert.ok(saved.includes("6.00000000")&&saved.includes("0.00006228"));
+ assert.ok(!saved.includes("access_token")&&!saved.includes("roles"));
+ // This is a new WebView with no prior localStorage or sessionStorage.
+ const second=sourceRuntime({storage:new Map(),session:new Map()}), s=confirmed(second,111);
+ const next=s.q.createEfhcQueryClient();
+ await s.cache.restoreTelegramDeviceCache(next);
+ assert.equal(s.display.resolvedDisplayOwner(),A);
+ assert.equal(next.getQueryData(['syncSnapshot',A]).profile.total_generated_kwh,"6.00000000");
+ assert.equal(next.getQueryData(['panels',A,'summary']).active_count,9);
+ assert.equal(second.load('lib/auth-session.ts').readAuthSession(),null);
+ // Deliberately return A's native envelope to a different SDK principal.
+ const foreign=sourceRuntime({storage:new Map(),session:new Map()}), x=confirmed(foreign,222);
+ const rejected=x.q.createEfhcQueryClient();
+ await x.cache.restoreTelegramDeviceCache(rejected);
+ assert.equal(x.display.resolvedDisplayOwner(),null);
+ assert.equal(rejected.getQueryData(['syncSnapshot',A]),undefined);
+ s.display.forgetResolvedDisplayOwner();
+ assert.equal(disk.size,0);
+ client.clear();next.clear();rejected.clear();
+});
