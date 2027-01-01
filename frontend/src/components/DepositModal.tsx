@@ -436,7 +436,7 @@ export function DepositModal(props: {
 
   return (
     <Modal
-      open={props.open && Boolean(globalId) && (amountOwner.current === globalId || amountOwner.current === null)}
+      open={props.open && (amountOwner.current === globalId || amountOwner.current === null)}
       onClose={props.onClose}
       closeDisabled={openingWallet || preparing || openDeposit.isPending || transactionPhase === "signing"}
       title={t("deposit.direct_title")}
