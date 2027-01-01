@@ -21,6 +21,14 @@ async def try_lock(db: AsyncSession) -> bool:
     return bool(result.scalar_one())
 
 
+async def has_bank(db: AsyncSession) -> bool:
+    row = await db.execute(text(
+        "SELECT EXISTS (SELECT 1 FROM efhc_core.bank_balance "
+        "WHERE key='EFHC_MAIN')"
+    ))
+    return bool(row.scalar_one())
+
+
 async def read_day(
     db: AsyncSession, *, day: date,
 ) -> EconomyDailySnapshot | None:

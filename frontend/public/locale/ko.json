@@ -533,7 +533,6 @@
   "referrals.inactive": "비활성",
   "referrals.inactive_page": "비활성 추천인",
   "referrals.inactive_page_hint": "등록은 되었지만 아직 상태를 활성화하지 않은 추천인입니다.",
-  "referrals.invite_user_detail": "개인 링크를 사용하세요. 추천인 연결은 최초 등록 시에만 생성됩니다.",
   "referrals.invite_user_title": "사용자 초대",
   "referrals.level_title": "추천 레벨",
   "referrals.link_copied": "링크 복사됨",

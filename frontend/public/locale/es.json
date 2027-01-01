@@ -533,7 +533,6 @@
   "referrals.inactive": "Inactivo",
   "referrals.inactive_page": "Referidos inactivos",
   "referrals.inactive_page_hint": "Los referidos están registrados, pero aún no han activado su estado.",
-  "referrals.invite_user_detail": "Usa tu enlace personal. La vinculación de referido se crea solo en el primer registro.",
   "referrals.invite_user_title": "Invitar a un usuario",
   "referrals.level_title": "Nivel de referido",
   "referrals.link_copied": "Enlace copiado",

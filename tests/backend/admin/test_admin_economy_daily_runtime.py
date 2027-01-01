@@ -1,6 +1,7 @@
 """Daily aggregate persistence is idempotent, dated, and non-financial."""
 from datetime import UTC, date, datetime
 from decimal import Decimal
+from unittest.mock import AsyncMock
 
 import pytest
 from sqlalchemy import text
@@ -94,3 +95,39 @@ async def test_year_bank_uses_retained_boundary_not_present_balance(db_session):
         now=datetime(2028, 1, 2, tzinfo=UTC),
     )
     assert all(value is None for value in expired.values())
+
+
+@pytest.mark.asyncio
+async def test_daily_observation_independent_of_admin_singleton(
+    db_session, monkeypatch,
+):
+    db = db_session
+    now = datetime(2027, 1, 1, 1, tzinfo=UTC)
+    projection = AsyncMock(return_value={
+        "as_of": now, "pending_held_efhc": "2.00000000",
+    })
+    source = AsyncMock(return_value={
+        "source_as_of": now, "reserve_efhc_d8": 600000000000000,
+        "users_main_efhc_d8": 400000000000000,
+        "users_bonus_efhc_d8": 0, "panel_spent_efhc_d8": 100000000,
+        "generated_kwh_d8": 300000000, "converted_kwh_d8": 100000000,
+        "fixed_generated_kwh_d8": 0, "fixed_population": 0,
+        "minted_efhc_d8": 500000000000000, "burned_efhc_d8": 0,
+    })
+    monkeypatch.setattr(daily.crud, "has_bank", AsyncMock(return_value=True))
+    monkeypatch.setattr(daily.report_crud, "read_monthly_economy_source",
+                        projection)
+    monkeypatch.setattr(daily.bank_crud, "read_snapshot_source", source)
+    state, _ = await daily.collect_one(db, now=now)
+    assert state == "sampled"
+    state, _ = await daily.collect_one(db, now=now)
+    assert state == "not_due"
+    assert projection.await_count == 1
+    assert source.await_count == 1
+    rows = await crud.read_days(
+        db, start=now.date(), end=date(2027, 1, 2),
+    )
+    assert len(rows) == 1 and rows[0].stocks is not None
+    assert rows[0].stocks["stock_reserve"] == "6000000.00000000"
+    assert rows[0].stocks["stock_actual_mass"] == "10000000.00000000"
+    assert rows[0].stock_as_of == now
