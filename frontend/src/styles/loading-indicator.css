@@ -16,6 +16,10 @@
   color: var(--efhc-admin-canon-accent, var(--efhc-dashboard-accent, var(--tg-button)));
 }
 .efhc-loading-indicator-logo { display: block; width: 34px; height: 34px; --efhc-ct-accent: currentColor; }
-.efhc-loading-indicator-ring { position: absolute; inset: 0; width: 48px; height: 48px; animation: efhc-loading-ring-spin 1.15s linear infinite; }
+.efhc-loading-indicator-ring { position: absolute; inset: 0; width: 48px; height: 48px; transform-origin: center; animation: efhc-loading-ring-spin 1.15s linear infinite !important; }
 @keyframes efhc-loading-ring-spin { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .efhc-loading-indicator-ring { animation: none; } }
+/* OWNER: this functional progress signal stays active while a read is pending,
+   including the application/device reduced-motion mode. Nothing else is exempt. */
+html[data-reduce-motion="1"] :is(#__next, [data-modal-portal="body"]) .efhc-loading-indicator > .efhc-loading-indicator-ring {
+  animation: efhc-loading-ring-spin 1.15s linear infinite !important;
+}

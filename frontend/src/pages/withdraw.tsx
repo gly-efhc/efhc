@@ -2,7 +2,7 @@ import { publicRecipientAddress } from "../lib/ton/publicRecipientAddress";
 import { fitMetricLabel } from "../components/ui/fitMetricLabel";
 import { fitPortfolioText } from "../components/ui/fitPortfolioText";
 import { LoadingIndicator } from "../components/ui/LoadingIndicator";
-import { showReadLoading } from "../lib/readLoadingPresentation";
+import { showReadLoading, showUnconfirmedReadLoading } from "../lib/readLoadingPresentation";
 import React, { useContext, useEffect, useMemo, useRef, useState } from "react";
 import {useOwnerDraft} from "../hooks/useOwnerDraft";
 import { LayoutContext } from "../components/Layout";
@@ -435,7 +435,7 @@ export default function WithdrawPage(props: {
           {loading ? (
             <LoadingIndicator label={t("withdraw.loading_requests")} />
           ) : null}
-          {!loading && !historyError && items.length === 0 && !withdrawalsQ.hasNextPage ? (
+          {!showUnconfirmedReadLoading(withdrawalsQ) && !historyError && items.length === 0 && !withdrawalsQ.hasNextPage ? (
             <p className="text-sm font-normal" role="status" data-withdraw-empty-text="true">{t("withdraw.no_requests_yet")}</p>
           ) : null}
 

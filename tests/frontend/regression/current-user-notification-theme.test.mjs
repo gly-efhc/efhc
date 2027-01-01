@@ -43,7 +43,7 @@ test("shared inline feedback does not compete with empty states", () => {
   assert.ok(contents("pages/tasks.tsx").includes("!visibleCatalog.length && hasError ? null"));
   const roster = contents("components/referrals/ReferralRoster.tsx");
   assert.match(roster, /const loading = showReadLoading\(listQ\);/);
-  assert.match(roster, /items\.length === 0 && !loading && !listQ\.isError/);
+  assert.match(roster, /items\.length === 0 && !showUnconfirmedReadLoading\(listQ\) && !listQ\.isError/);
   assert.ok(contents("pages/panels/portfolio.tsx").includes('intent={err ? "error" : "neutral"}'));
 });
 

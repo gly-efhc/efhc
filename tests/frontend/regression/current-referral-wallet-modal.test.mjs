@@ -5,7 +5,7 @@ const read = (p) => readFileSync(new URL("../../../frontend/" + p, import.meta.u
 test("referral list retains pagination and error retry, not redundant end or normal refresh",()=>{
   for(const p of ["ReferralRoster.tsx"]){
     const source=read("src/components/referrals/"+p);
-    assert.match(source,/items\.length === 0 && !loading && !listQ\.isError/);
+    assert.match(source,/items\.length === 0 && !showUnconfirmedReadLoading\(listQ\) && !listQ\.isError/);
     assert.match(source,/const loading = showReadLoading\(listQ\)/);
     assert.match(source,/listQ\.hasNextPage && !listQ\.isError/);
     assert.match(source,/fetchNextPage/);

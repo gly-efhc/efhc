@@ -364,7 +364,7 @@ function RanksOwnerPage(props: RanksPageProps & { ownerGlobalId: string | null }
           <EmptyState intent="error" title={t("common.error")} detail={publicApiErrorMessage(findError, t)} />
         ) : null}
 
-        {showReadLoading(rankQ, refreshing) ? (
+        {showReadLoading(rankQ) ? (
           <LoadingIndicator />
         ) : null}
 
