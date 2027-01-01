@@ -628,7 +628,7 @@ export async function verifyAdminPanelCardParity({browser, base, settingsKey, ow
       assert.equal(await progress.getAttribute("aria-valuenow"),"79.99");
       // Match the actual delivered Database row, not the unbundled source
       // stylesheet. The disclosure keeps the same four corners in both states.
-      const disclosure=page.locator("details.efhc-admin-system-technical-details");
+      const disclosure=page.locator("details.efhc-admin-system-technical-details:not([data-admin-task-manager])");
       const summary=disclosure.locator("summary");
       const database=page.locator(".efhc-admin-system-health-row")
         .filter({has:page.getByText("База данных",{exact:true})});
