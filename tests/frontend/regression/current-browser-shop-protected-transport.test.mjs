@@ -76,3 +76,54 @@ test("active Shop wire requires payer_wallet and preserves the server echo indep
   assert.equal(response.to_wallet,merchant);
   assert.equal(response.delivery_wallet,delivery);
 });
+
+
+test("successful Shop submission only signals the owned intent with bounded verification retries", async () => {
+  const calls = [];
+  let current = true;
+  let checked = 0;
+  const context = {
+    apiRequest: async (path, method, options) => {
+      calls.push({path, method, options});
+      return {intent_id: "17", state: calls.length === 2 ? "terminal" : "pending"};
+    },
+    newIdempotencyKey: () => "fixture-hint",
+    ApiError: class extends Error {},
+    setTimeout: fn => fn(),
+  };
+  const { notifyBrowserShopSubmitted } = runInNewContext(
+    compileTestSnippet(source.replace(/^import[\s\S]*?from "[^"]+";\s*/gm, "").replace(/^export /gm, "")) +
+    "\n({ notifyBrowserShopSubmitted });", context,
+  );
+  await notifyBrowserShopSubmitted("scoped", "17", () => current, () => { checked++; });
+  assert.equal(calls.length, 2);
+  assert.equal(checked, 2);
+  for (const call of calls) {
+    assert.equal(call.path, "/shopfront/intent-submitted");
+    assert.equal(call.method, "POST");
+    assert.equal(call.options.headers["X-EFHC-Handoff"], "scoped");
+    assert.equal(call.options.shopScope, true);
+    assert.equal(JSON.stringify(call.options.body), JSON.stringify({intent_id:"17",submitted:true}));
+    assert.equal(call.options.beforeSend(), true);
+  }
+  current = false;
+  await notifyBrowserShopSubmitted("scoped", "17", () => current, () => {});
+  assert.equal(calls.length, 2);
+  current = true;
+  calls.length = 0;
+  context.apiRequest = async (_path, _method, options) => {
+    calls.push(options);
+    return {intent_id:"17", state:"pending"};
+  };
+  await notifyBrowserShopSubmitted("scoped", "17", () => current, () => {});
+  assert.equal(calls.length, 4);
+});
+
+test("Shop launches verification only after TonConnect success; journal includes pending without calling it paid", () => {
+  const page = readFileSync(new URL("features/browser-shop/BrowserShopPage.tsx", root), "utf8");
+  assert.match(page, /await sendTransaction\([\s\S]*?recordTonConnectReceipt\([\s\S]*?notifyBrowserShopSubmitted\(paymentScope\.token, parsed\.intent_id/);
+  assert.equal((page.match(/notifyBrowserShopSubmitted\(/g) || []).length, 1);
+  assert.match(page, /order\.status === "PENDING" \|\| isPaidOrder\(order\)/);
+  assert.match(page, /normalized === "PENDING"\) return tr\("portal\.browser_shop\.status_awaiting_confirmation"\)/);
+  assert.match(page, /normalized === "PAID_AUTO"\) return tr\("portal\.browser_shop\.status_confirmed"\)/);
+});

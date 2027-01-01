@@ -647,6 +647,194 @@ async def test_signed_package_without_wallet_binding(
         assert resumed["flow_truth"]["action_allowed"]
         assert resumed["wallets"] == []
 
+        # The new hint is an owner-scoped read trigger, not payment
+        # proof. A verified observation alone reaches the existing
+        # settlement writer, even after provider cursor lag.
+        from contextlib import asynccontextmanager
+        from app.services import shop_submission_service as submission
+        from app.integrations.ton_sdk_evidence import (
+            NativeObservation, TransferObservation,
+        )
+        from app.integrations.ton_sdk_provider_pass import ProviderPass
+        from app.contracts.ton_watcher_contract import TonAPIEvent
+        from app.domain.finance.ton_assets import (
+            USDT_JETTON_MASTER_ADDRESS,
+        )
+
+        monkeypatch.setattr(submission, "db_session", factory)
+        monkeypatch.setattr(watcher, "TON_MAIN_WALLET", "0:" + "11"*32)
+        iid = envelope["intent_id"]
+        oid = envelope["order_id"]
+        address = "0:" + "11"*32
+        master = canonicalize_ton_address(USDT_JETTON_MASTER_ADDRESS)
+        monkeypatch.setattr(shop_service.settings,
+                            "USDT_JETTON_MASTER_ADDRESS", master)
+        sent = {"proof": False, "passes": 0}
+        source_hash, receiver_hash = "12"*32, "34"*32
+        authoritative_memo = envelope["memo"]
+        atomic = int(envelope["external_amount_atomic"])
+
+        @asynccontextmanager
+        async def fake_reader(*args, **kwargs):
+            yield object()
+
+        async def fake_pass(reader, **kwargs):
+            sent["passes"] += 1
+            provider = kwargs["provider"]
+            assert kwargs["wallet"] == address
+            assert kwargs["capabilities"] == (
+                ("native",) if asset == "TON" else ("jetton",)
+            )
+            if not sent["proof"]:
+                return ProviderPass(provider)
+            stamp = int(time.time())
+            if asset == "TON":
+                obs = NativeObservation(
+                    provider, source_hash, bytes.fromhex(source_hash),
+                    bytes.fromhex("56"*32), payer, address, atomic,
+                    stamp, 50,
+                )
+                expected = {
+                    "observation": obs, "block_membership": True,
+                    "path_finality": {source_hash: 10},
+                    "native_payload_class": "text_comment_candidate",
+                    "memo": authoritative_memo,
+                }
+            else:
+                observed = (
+                    receiver_hash if provider == "tonapi"
+                    else source_hash
+                )
+                obs = TransferObservation(
+                    provider, observed, bytes.fromhex(observed),
+                    payer, address, master, atomic, stamp, 50,
+                )
+                expected = {
+                    "observation": obs, "asset": "USDT",
+                    "block_membership": True,
+                    "transfer_direction": "incoming",
+                    "path_finality": {
+                        source_hash: 10, receiver_hash: 10,
+                    },
+                    "jetton_path": {
+                        "source_transaction": observed,
+                        "sender_tx": source_hash,
+                        "receiver_tx": receiver_hash,
+                        "notification_tx": None,
+                        "internal_body_agreement": True,
+                    },
+                    "jetton_payload": {
+                        "atomic": atomic, "sender": payer,
+                        "payload_kind": "text",
+                        "memo": authoritative_memo,
+                    },
+                    "memo": authoritative_memo,
+                }
+            assert kwargs["incoming_filter"](obs)
+            from dataclasses import replace
+            assert not kwargs["incoming_filter"](
+                replace(obs, atomic=atomic+1)
+            )
+            assert not kwargs["incoming_filter"](
+                replace(obs, source="0:"+"44"*32)
+            )
+            return ProviderPass(provider, observations=[
+                {**expected, "memo": "wrong memo"}, expected,
+            ])
+
+        async def fake_reference(reader, result, **kwargs):
+            assert len(kwargs["observations"]) == int(sent["proof"])
+            if not sent["proof"]:
+                return ()
+            item = kwargs["observations"][0]
+            assert item["memo"] == authoritative_memo
+            obs = item["observation"]
+            item["reference_resolution"] = "resolved"
+            return (TonAPIEvent(
+                source_hash if asset == "TON" else receiver_hash,
+                payer, address,
+                Decimal(atomic).scaleb(-9) if asset == "TON"
+                else Decimal(0),
+                authoritative_memo, obs.utime,
+                "TON" if asset == "TON" else "JETTON",
+                "" if asset == "TON" else master,
+                Decimal(0) if asset == "TON" else Decimal(atomic),
+            ),)
+
+        monkeypatch.setattr(
+            submission, "open_provider_reader", fake_reader
+        )
+        monkeypatch.setattr(submission, "run_provider_pass", fake_pass)
+        monkeypatch.setattr(submission, "resolve_settlement_references",
+                            fake_reference)
+        async with factory() as db:
+            await db.execute(text(
+                "INSERT INTO efhc_core.bank_balance(key,balance) "
+                "VALUES ('EFHC_MAIN',100)"
+            ))
+            await db.commit()
+        endpoint = "/api/shopfront/intent-submitted"
+        signal_headers = {**headers, "Idempotency-Key": "fixture-hint"}
+        signal = {"intent_id": iid, "submitted": True}
+        assert (await client.post(endpoint, headers=signal_headers,
+            json={**signal,"submitted":False})).status_code == 422
+        assert (await client.post(endpoint, headers=signal_headers,
+            json={**signal,"tx_hash":"client-hash"})).status_code == 422
+        assert (await client.post(endpoint, headers=signal_headers,
+            json={**signal,"intent_id":"999999"})).status_code == 404
+        first = await client.post(endpoint, headers=signal_headers,
+                                  json=signal)
+        assert first.status_code == 200, first.text
+        assert first.json()["state"] == "pending"
+        assert sent["passes"] == 1
+        async with factory() as db:
+            assert (await db.execute(text(
+                "SELECT main_balance FROM efhc_core.users "
+                "WHERE global_id=:gid"
+            ), {"gid":owner})).scalar_one() == Decimal("100")
+            journal = await list_orders_for_owner(
+                db, global_id=owner, paid_only=True,
+                include_submitted=True,
+            )
+            assert [(str(o.id),o.status) for o in journal] == [
+                (oid,"PENDING")
+            ]
+        # A duplicate or malicious hint cannot start another pass
+        # within the durable per-intent cooldown.
+        again = await client.post(endpoint, headers=signal_headers,
+                                  json=signal)
+        assert again.status_code == 200 and sent["passes"] == 1
+        async with factory() as db:
+            await db.execute(text(
+                "UPDATE efhc_core.scheduler_task_log "
+                "SET created_at=NOW()-interval '6 seconds' "
+                "WHERE task_name='shop_payment_check'"
+            ))
+            await db.commit()
+        sent["proof"] = True
+        verified = await client.post(endpoint, headers=signal_headers,
+                                     json=signal)
+        assert verified.status_code == 200, verified.text
+        assert verified.json()["state"] == "terminal"
+        final = await client.get("/api/shopfront/intent-status",
+            headers=headers, params={"intent_id":iid})
+        assert final.json()["status"] == "CONFIRMED"
+        async with factory() as db:
+            assert (await db.execute(text(
+                "SELECT main_balance FROM efhc_core.users "
+                "WHERE global_id=:gid"
+            ), {"gid":owner})).scalar_one() == Decimal("110")
+            journal = await list_orders_for_owner(
+                db, global_id=owner, paid_only=True,
+                include_submitted=True,
+            )
+            assert [(str(o.id),o.status) for o in journal] == [
+                (oid,"PAID_AUTO")
+            ]
+        assert (await client.post(endpoint, headers=signal_headers,
+            json=signal)).json()["state"] == "terminal"
+        assert sent["passes"] == 2
+
 
 @pytest.mark.asyncio
 async def test_scoped_wallet_proof_adds_only_verified_additional_binding(

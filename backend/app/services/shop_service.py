@@ -3806,6 +3806,7 @@ async def list_orders_for_owner(
     limit: int = 50,
     after_id: int | None = None,
     paid_only: bool = False,
+    include_submitted: bool = False,
 ) -> list[OrderDTO]:
     """Список заказов только по canonical ``global_id``."""
     limit = max(1, min(int(limit), 200))
@@ -3815,6 +3816,7 @@ async def list_orders_for_owner(
         limit=limit,
         after_id=after_id,
         paid_only=paid_only,
+        include_submitted=include_submitted,
     )
     return _order_rows_to_dto(rows)
 

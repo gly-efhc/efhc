@@ -190,3 +190,29 @@ async def expire_shop_intents(db: AsyncSession) -> int:
     """)
     )
     return len(result.fetchall())
+
+async def read_pending_shop_submission(
+    db: AsyncSession, params: dict[str, Any]
+):
+    return await db.execute(
+        text(
+            """
+            SELECT p.id, p.global_id, p.purpose, p.asset,
+                   p.amount_asset_d8, p.payload, p.to_address,
+                   p.created_at, o.extra
+              FROM efhc_core.payment_intents p
+              JOIN efhc_core.shop_orders o
+                ON o.global_id = p.global_id
+               AND o.idempotency_key = p.idempotency_key
+               AND o.memo = p.payload
+               AND o.extra->>'intent_id' = CAST(p.id AS text)
+             WHERE p.id = :iid AND p.global_id = :global_id
+               AND p.purpose = 'shop_external'
+               AND p.status = 'PENDING' AND o.status = 'PENDING'
+               AND p.created_at + """
+            + CONFIRMATION_INTERVAL_SQL
+            + """ > NOW()
+            """
+        ),
+        params,
+    )
