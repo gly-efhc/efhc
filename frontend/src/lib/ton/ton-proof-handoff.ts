@@ -111,3 +111,40 @@ export function loadPendingTonProof(
   clearPendingTonProof(storage);
   return null;
 }
+
+/** Signed SDK payload recovery is a routing hint only. The backend alone
+ * authenticates the opaque owner tag, HMAC, nonce and wallet signature. */
+function bindingClaims(token: unknown, hostname: string, nowMs = Date.now()): { n: string; e: number } | null {
+  if (typeof token !== "string" || token.length > 768) return null;
+  const parts = /^efhc_bind_recover\.([A-Za-z0-9_-]+)\.[0-9a-f]{64}$/.exec(token);
+  if (!parts) return null;
+  try {
+    const encoded = parts[1];
+    const raw = atob(encoded.replace(/-/g, "+").replace(/_/g, "/"));
+    const claims = JSON.parse(raw) as { v?: unknown; d?: unknown; n?: unknown; e?: unknown; c?: unknown };
+    const host = hostname.toLowerCase().replace(/\.$/, "");
+    if (claims.v !== 2 || !host || claims.d !== host || claims.c !== "-239"
+      || typeof claims.n !== "string" || !/^[A-Za-z0-9_-]{16,128}$/.test(claims.n)
+      || typeof claims.e !== "number" || !Number.isSafeInteger(claims.e)
+      || claims.e * 1000 <= nowMs + 30_000 || claims.e * 1000 > nowMs + 11 * 60_000) return null;
+    return { n: claims.n, e: claims.e };
+  } catch { return null; }
+}
+export function bindingChallengeId(proof: PreparedWalletProof | null, hostname: string): string | null {
+  if (proof?.adapterId !== "tonconnect" || !proof.value || typeof proof.value !== "object") return null;
+  const value = proof.value as { payload_token?: unknown; ton_proof_payload?: unknown };
+  return value.payload_token === value.ton_proof_payload
+    ? bindingClaims(value.payload_token, hostname)?.n ?? null : null;
+}
+export function recoverSignedBindingProof(raw: unknown, hostname: string): PreparedWalletProof | null {
+  const sdk = raw as { account?: { chain?: unknown }; connectItems?: { tonProof?: { proof?: { payload?: unknown } } } } | null;
+  const token = sdk?.connectItems?.tonProof?.proof?.payload;
+  if (sdk?.account?.chain !== "-239" || typeof token !== "string") return null;
+  const claims = bindingClaims(token, hostname);
+  if (!claims) return null;
+  return { adapterId: "tonconnect", value: {
+    domain: hostname.toLowerCase().replace(/\.$/, ""),
+    expires_at: new Date(claims.e * 1000).toISOString(),
+    ton_proof_payload: token, payload_token: token,
+  } };
+}

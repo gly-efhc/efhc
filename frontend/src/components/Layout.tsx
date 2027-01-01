@@ -56,16 +56,23 @@ import { useAvatarPreference } from "../queries/useAvatarPreference";
 import { getThemePageDescriptor } from "../lib/themePageRegistry";
 import { sameTonAddress } from "../lib/wallet-provider/primaryWalletRouting";
 import {
+  bindingChallengeId,
+  recoverSignedBindingProof,
   browserTonProofStorage,
   clearPendingTonProof,
   loadPendingTonProof,
   savePendingTonProof,
 } from "../lib/ton/ton-proof-handoff";
+import {
+  browserDirectDepositStorage, loadDirectDepositIntent, startDirectDepositIntent,
+  clearDirectDepositIntent, setDirectDepositChallenge, setDirectDepositLaunchSlot, claimDirectDepositIntent,
+  type DirectDepositIntent, type DirectDepositContinuation,
+} from "../lib/ton/direct-deposit-intent";
 import { isDemoBackendMode, isDemoGuestSession } from "../demo/session";
 import { getProfileWallets, type WalletsMeOut } from "../services/profile.service";
 import { useNativeWalletBootstrap } from "../lib/wallet-provider/nativeWalletBootstrapContext";
 import { observedLegacyWallet } from "../lib/wallet-provider/walletSessionAdoption";
-import { createNativeWalletRegistry, canonicalNativeWalletAddress, verifiedNativeWalletAddresses, requestNativeAddWallet, requestNativeSelectWallet, writeNativeWalletLaunch } from "../lib/wallet-provider/nativeWalletSessionLaunch";
+import { createNativeWalletRegistry, canonicalNativeWalletAddress, verifiedNativeWalletAddresses, requestNativeAddWallet, requestNativeUnverifiedAddWallet, requestNativeSelectWallet, readNativeWalletLaunch, writeNativeWalletLaunch } from "../lib/wallet-provider/nativeWalletSessionLaunch";
 
 export type LayoutContextValue = {
   lang: Lang;
@@ -267,6 +274,23 @@ export function Layout(
     [props.descDict, props.uiDict, props.ruDict],
   );
   const [depositOpen, setDepositOpen] = useState(false);
+  const [directIntent, setDirectIntent] = useState<DirectDepositIntent | null>(null);
+  const directIntentRef = useRef<DirectDepositIntent | null>(null);
+  const lastDirectOwner = useRef<string | null>(null);
+  const [directContinuation, setDirectContinuation] = useState<DirectDepositContinuation | null>(null);
+  const directContinuationRef = useRef<DirectDepositContinuation | null>(null);
+  const directDepositOpenRef = useRef(false);
+  directDepositOpenRef.current = depositOpen;
+  function rememberDirectIntent(intent: DirectDepositIntent | null) {
+    directIntentRef.current = intent;
+    setDirectIntent(intent);
+  }
+  function clearDirectIntent() {
+    clearDirectDepositIntent(browserDirectDepositStorage(), directIntentRef.current);
+    rememberDirectIntent(null);
+    directContinuationRef.current = null;
+    setDirectContinuation(null);
+  }
   const [confirmation, setConfirmation] = useState<{ title: string; detail?: string; actionLabel: string; purpose?: "withdraw-create" } | null>(null);
   const pendingConfirmation = useRef<{ resolve: (approved: boolean) => void; timer: number } | null>(null);
 
@@ -331,6 +355,41 @@ export function Layout(
     authSession.context?.roles.includes("test_visual") === true
   );
   const { avatar: resolvedAvatar } = useAvatarPreference();
+  const confirmedDirectOwner = authSession.status === "authenticated" &&
+    authSession.context?.global_id === globalId ? String(globalId || "") : null;
+  useEffect(() => {
+    if (router.pathname.startsWith("/admin")) {
+      if (directIntentRef.current) clearDirectIntent();
+      directDepositOpenRef.current = false;
+      setDepositOpen(false);
+      return;
+    }
+    if (authSession.status === "anonymous") {
+      if (directIntentRef.current) clearDirectIntent();
+      lastDirectOwner.current = null;
+      directDepositOpenRef.current = false;
+      setDepositOpen(false);
+      return;
+    }
+    if (!confirmedDirectOwner || !getAuthAuthorizationHeader()) return;
+    if (lastDirectOwner.current && lastDirectOwner.current !== confirmedDirectOwner) {
+      if (directIntentRef.current) clearDirectIntent();
+      directDepositOpenRef.current = false;
+      setDepositOpen(false);
+    }
+    lastDirectOwner.current = confirmedDirectOwner;
+    const restored = loadDirectDepositIntent(browserDirectDepositStorage(), confirmedDirectOwner, window.location.hostname);
+    if (restored) {
+      rememberDirectIntent(restored);
+      directDepositOpenRef.current = true;
+      setDepositOpen(true);
+    }
+  }, [authSession.status, confirmedDirectOwner, router.pathname]);
+  useEffect(() => subscribeAuthSessionInvalidation(() => {
+    directContinuationRef.current = null;
+    setDirectContinuation(null);
+  }), []);
+
 
   const qc = useQueryClient();
   const {
@@ -528,9 +587,10 @@ export function Layout(
   useEffect(() => subscribeTonConnectConnectionEnd(end => {
     connectionEndRevision.current++;
     if (activeAdapterId !== "tonconnect") return;
-    if (!accountLogin && !accountLoginPreparation.current && connectionPhase !== "connecting") return;
+    if (!accountLogin && !accountLoginPreparation.current && connectionPhase !== "connecting" && !directIntentRef.current) return;
     setAccountLogin(null);
     clearPendingTonProof(browserTonProofStorage());
+    if (directIntentRef.current) clearDirectIntent();
     setProofState(null);
     setWalletModalOpened(false);
     setConnectionPhase(walletSession ? "connected" : end === "cancelled" ? "rejected" : "error");
@@ -550,13 +610,14 @@ export function Layout(
     if (accountLogin || accountLoginPreparation.current || transientAdminPayout.current) return;
     if (!globalId || !restoreSettled || !walletSession || hasBoundWallet
       || proofState || !bindingTruthKnown || activeAdapterId !== "tonconnect") return;
-    const recovered = loadPendingTonProof(
-      browserTonProofStorage(), String(globalId), window.location.hostname,
-    );
+    if (!confirmedDirectOwner || !getAuthAuthorizationHeader()) return;
+    const signed = recoverSignedBindingProof(walletSession.raw, window.location.hostname);
+    const pending = loadPendingTonProof(browserTonProofStorage(), String(globalId), window.location.hostname);
+    const recovered = signed ?? pending;
     if (!recovered) return;
     setProofState(recovered);
     setWalletHint(t("wallet.proof_verifying"));
-  }, [accountLogin, activeAdapterId, bindingTruthKnown, globalId, hasBoundWallet, proofState, restoreSettled, t, walletSession]);
+  }, [accountLogin, activeAdapterId, bindingTruthKnown, confirmedDirectOwner, globalId, hasBoundWallet, proofState, restoreSettled, t, walletSession]);
 
   // Acquire TON Proof only for the explicit wallet connection action below.
   // Background refreshes while a wallet is connecting would replace its
@@ -578,11 +639,29 @@ export function Layout(
     if (activeAdapterId === "tonconnect"
       && !(walletSession.raw as { connectItems?: { tonProof?: { proof?: unknown } } } | null)
         ?.connectItems?.tonProof?.proof) return;
+    if (!confirmedDirectOwner || !getAuthAuthorizationHeader()) return;
+    const signed = recoverSignedBindingProof(walletSession.raw, window.location.hostname);
+    const effectiveProof = signed ?? proofState;
     const proofKey = String(
-      (proofState.value as { payload_token?: unknown } | null)
+      (effectiveProof.value as { payload_token?: unknown } | null)
         ?.payload_token ?? "proof",
     );
+    const expectedSignedPayload = String((effectiveProof.value as { ton_proof_payload?: unknown } | null)?.ton_proof_payload ?? "");
+    const bindOwner = confirmedDirectOwner;
+    const bindAddress = walletSession.address;
+    const bindRevision = getAuthSessionRevision();
+    const bindAuthorization = getAuthAuthorizationHeader();
+    const bindCurrent = () => Boolean(bindAuthorization && getAuthAuthorizationHeader() === bindAuthorization
+      && getAuthSessionRevision() === bindRevision && String(currentWalletAction.current.owner) === bindOwner
+      && currentWalletAction.current.adapter === activeAdapterId
+      && sameTonAddress(currentWalletAction.current.address, bindAddress)
+      && (activeAdapterId !== "tonconnect" || String((currentWalletAction.current.raw as {
+        connectItems?: { tonProof?: { proof?: { payload?: unknown } } };
+      } | null)?.connectItems?.tonProof?.proof?.payload ?? "") === expectedSignedPayload));
+    const challenge = bindingChallengeId(effectiveProof, window.location.hostname);
     const attemptKey = [
+      bindOwner,
+      bindRevision,
       activeAdapterId,
       walletSession.address,
       proofKey,
@@ -597,13 +676,24 @@ export function Layout(
     }
     setConnectionPhase("verifying");
     setWalletHint(t("wallet.proof_verifying"));
-    bindWallet(proofState)
+    bindWallet(effectiveProof)
       .then((bound) => {
+        if (!bindCurrent()) return;
         clearPendingTonProof(browserTonProofStorage());
-        if (!bound?.is_connected) {
+        if (!bound?.is_connected || !sameTonAddress(bound.wallet_address, bindAddress)) {
+          if (directIntentRef.current?.challenge === challenge && challenge) clearDirectIntent();
           setConnectionPhase("error");
           setWalletHint(t("wallet.restore_requires_proof"));
           return;
+        }
+        const draft = directIntentRef.current;
+        const restored = loadDirectDepositIntent(browserDirectDepositStorage(), bindOwner, window.location.hostname);
+        if (challenge && draft && restored?.id === draft.id && restored.challenge === challenge
+          && draft.challenge === challenge && directDepositOpenRef.current
+          && !currentWalletAction.current.route.startsWith("/admin")) {
+          const grant = { intent: restored, address: bindAddress, revision: bindRevision };
+          directContinuationRef.current = grant;
+          setDirectContinuation(grant);
         }
         setWalletModalOpened(false);
         reconcileTelegramNativeButtons();
@@ -620,7 +710,9 @@ export function Layout(
         }
       })
       .catch(() => {
+        if (!bindCurrent()) return;
         clearPendingTonProof(browserTonProofStorage());
+        if (directIntentRef.current?.challenge === challenge && challenge) clearDirectIntent();
         setConnectionPhase("error");
         setWalletHint(t("wallet.proof_failed"));
       });
@@ -628,6 +720,7 @@ export function Layout(
     accountLogin,
     activeAdapterId,
     bindWallet,
+    confirmedDirectOwner,
     nativeBoot.ready,
     bindingTruthKnown,
     hasBoundWallet,
@@ -972,9 +1065,9 @@ export function Layout(
     }
   }
 
-  async function nativeScopeOptions() {
+  async function nativeScopeOptions(direct = false) {
     if (!globalId || authSession.status !== "authenticated" || authSession.context?.global_id !== globalId
-      || props.isAdmin || isDemoGuestSession() || router.pathname !== "/web-profile") return null;
+      || isDemoGuestSession() || (direct ? router.pathname.startsWith("/admin") : props.isAdmin || router.pathname !== "/web-profile")) return null;
     const revision = getAuthSessionRevision();
     const authorization = getAuthAuthorizationHeader();
     if (!authorization) return null;
@@ -1014,7 +1107,7 @@ export function Layout(
     } catch { return []; }
   }, [globalId, authSession.status, authSession.context?.global_id, props.isAdmin, bindingTruthKnown, walletsMe.data]);
 
-  async function openWalletConnect(mode: "binding" | "execution_fallback" = "binding", allowSessionReplacement = true, showNotices = allowSessionReplacement) {
+  async function openWalletConnect(mode: "binding" | "execution_fallback" = "binding", allowSessionReplacement = true, showNotices = allowSessionReplacement, directDraft: DirectDepositIntent | null = null) {
     if (accountLogin || accountLoginPreparation.current || providerModalOpened) return;
     if (!restoreSettled) { openProfile("wallet"); return; }
     // Display identity can survive offline; it is not an API credential.
@@ -1073,6 +1166,7 @@ export function Layout(
       ? await prepareProof().catch(() => null)
       : null;
     if (bindingMode && !prepared) {
+      if (directDraft && directIntentRef.current?.id === directDraft.id) clearDirectIntent();
       setWalletModalOpened(false);
       reconcileTelegramNativeButtons();
       setConnectionPhase("error");
@@ -1081,6 +1175,7 @@ export function Layout(
       return;
     }
     if (!authorization || !scope.sameTransport() || (bindingMode && !bindingKnown())) {
+      if (directDraft && directIntentRef.current?.id === directDraft.id) clearDirectIntent();
       setWalletModalOpened(false);
       reconcileTelegramNativeButtons();
       setConnectionPhase("error");
@@ -1110,6 +1205,17 @@ export function Layout(
       reconcileTelegramNativeButtons();
       return;
     }
+    if (directDraft && bindingMode) {
+      const challenge = bindingChallengeId(prepared, window.location.hostname);
+      const next = challenge && setDirectDepositChallenge(browserDirectDepositStorage(), directDraft, challenge);
+      if (!next || directIntentRef.current?.id !== directDraft.id || !directDepositOpenRef.current) {
+        if (directIntentRef.current?.id === directDraft.id) clearDirectIntent();
+        setWalletModalOpened(false);
+        setConnectionPhase("error");
+        return;
+      }
+      rememberDirectIntent(next);
+    }
     setProofState(prepared);
     if (!bindingMode) {
       // Existing verified primary needs transport only. Never consume an
@@ -1137,6 +1243,7 @@ export function Layout(
       // React hooks + backend TON Proof determine connection state.
     } catch (error) {
       clearPendingTonProof(browserTonProofStorage());
+      if (directDraft && directIntentRef.current?.id === directDraft.id) clearDirectIntent();
       setWalletModalOpened(false);
       reconcileTelegramNativeButtons();
       setConnectionPhase(isUserRejected(error) ? "rejected" : "error");
@@ -1147,19 +1254,111 @@ export function Layout(
     }
   }
 
+  async function openDirectDepositWallet(mode: "binding" | "execution_fallback", amount: string) {
+    if (!confirmedDirectOwner || !getAuthAuthorizationHeader() || !depositOpen || !restoreSettled
+      || router.pathname.startsWith("/admin") || providerModalOpened
+      || nativeWalletNavigation.current || accountLogin || accountLoginPreparation.current) return;
+    if (!walletSession && (mode === "execution_fallback" || isDemoGuestSession())) {
+      await openWalletConnect(mode, false, false);
+      return;
+    }
+    if (!bindingTruthKnown) return;
+    const scope = captureWalletActionScope();
+    if (!scope.sameTransport()) return;
+    const host = window.location.hostname;
+    const prior = directIntentRef.current;
+    const signed = walletSession ? recoverSignedBindingProof(walletSession.raw, host) : null;
+    const nonce = bindingChallengeId(signed, host);
+    if (walletSession && !hasBoundWallet && prior?.owner === confirmedDirectOwner
+      && prior.amount === amount && prior.challenge === nonce && nonce) {
+      transientAdminPayout.current = false;
+      setProofState(signed);
+      setWalletHint(t("wallet.proof_verifying"));
+      return;
+    }
+    const pendingProof = walletSession && !hasBoundWallet
+      ? loadPendingTonProof(browserTonProofStorage(), confirmedDirectOwner, host) : null;
+    clearDirectIntent();
+    const draft = startDirectDepositIntent(browserDirectDepositStorage(), confirmedDirectOwner, host, amount);
+    if (!draft) {
+      // Storage/privacy failure cannot disable the normal first-wallet chooser.
+      // No durable intent means no automatic payment continuation.
+      if (!walletSession) await openWalletConnect("binding", false, false);
+      else if (nonce && signed && !hasBoundWallet && (!pendingProof || bindingChallengeId(pendingProof, host) === nonce)) {
+        transientAdminPayout.current = false;
+        setProofState(signed);
+      }
+      return;
+    }
+    rememberDirectIntent(draft);
+    if (nonce && signed && bindingChallengeId(pendingProof, host) === nonce
+      && !bindingAttemptRef.current.endsWith(":" + String((signed.value as { payload_token?: unknown }).payload_token))) {
+      const linked = setDirectDepositChallenge(browserDirectDepositStorage(), draft, nonce);
+      if (linked) {
+        rememberDirectIntent(linked);
+        transientAdminPayout.current = false;
+        setProofState(signed);
+        setWalletHint(t("wallet.proof_verifying"));
+        return;
+      }
+    }
+    if (!walletSession) {
+      await openWalletConnect("binding", false, false, draft);
+      return;
+    }
+    // A live but unverified wallet is neither a primary mismatch nor
+    // permission to disconnect. Keep its SDK storage; reserve a fresh slot.
+    nativeWalletNavigation.current = true;
+    try {
+      const options = await nativeScopeOptions(true);
+      const observed = observedLegacyWallet(walletSession.raw);
+      const current = observed && { ...observed, slotId: nativeBoot.ready?.launch.slotId ?? observed.slotId };
+      const reserved = options && current && options.bindings.has(current.address)
+        ? await requestNativeAddWallet({ ...options, currentWallet: current })
+        : options && await requestNativeUnverifiedAddWallet(options);
+      const launch = reserved ? readNativeWalletLaunch(window.sessionStorage) : null;
+      const next = launch?.owner === draft.owner && launch.mode === "add"
+        ? setDirectDepositLaunchSlot(browserDirectDepositStorage(), draft, launch.slotId) : null;
+      if (next && options?.currentScope() && directIntentRef.current?.id === draft.id
+        && directDepositOpenRef.current) { rememberDirectIntent(next); window.location.reload(); return; }
+      if (directIntentRef.current?.id === draft.id) clearDirectIntent();
+    } catch {
+      if (directIntentRef.current?.id === draft.id) clearDirectIntent();
+    } finally { nativeWalletNavigation.current = false; }
+  }
+
+  function claimDirectContinuation(grant: DirectDepositContinuation, amount: string, address: string): boolean {
+    if (directContinuationRef.current !== grant || !confirmedDirectOwner || !getAuthAuthorizationHeader()
+      || grant.revision !== getAuthSessionRevision() || grant.intent.owner !== confirmedDirectOwner
+      || !directDepositOpenRef.current || document.visibilityState !== "visible"
+      || currentWalletAction.current.route.startsWith("/admin")
+      || !sameTonAddress(grant.address, address) || !sameTonAddress(currentWalletAction.current.address, address)) return false;
+    directContinuationRef.current = null;
+    setDirectContinuation(null);
+    const claimed = claimDirectDepositIntent(browserDirectDepositStorage(), grant.intent,
+      confirmedDirectOwner, window.location.hostname, amount);
+    if (claimed) rememberDirectIntent(null);
+    return claimed;
+  }
+
   // Explicit Add survives the deliberate document boundary as a one-shot
   // connection chooser intent. It never sends a transaction.
   useEffect(() => {
     const launch = nativeBoot.ready?.launch;
+    const direct = directIntentRef.current;
+    const directLaunch = Boolean(direct && direct.owner === confirmedDirectOwner && directDepositOpenRef.current
+      && !router.pathname.startsWith("/admin") && direct.challenge === null && launch?.owner === direct.owner
+      && launch.slotId === direct.slotId);
     if (!launch || launch.mode !== "add" || nativeAddStarted.current
-      || router.pathname !== "/web-profile" || !restoreSettled || walletSession
+      || (router.pathname !== "/web-profile" && !directLaunch) || !restoreSettled || walletSession
       || !bindingTruthKnown || providerModalOpened || !nativeBoot.ready?.stillCurrent()) return;
     nativeAddStarted.current = true;
     try { writeNativeWalletLaunch(window.sessionStorage, { ...launch, mode: "pending" }); }
     catch { return; }
-    void openWalletConnect("binding", false, true);
+    if (directLaunch) void openWalletConnect("binding", false, false, direct);
+    else void openWalletConnect("binding", false, true);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [nativeBoot.ready, router.pathname, restoreSettled, walletSession, bindingTruthKnown, providerModalOpened]);
+  }, [nativeBoot.ready, router.pathname, restoreSettled, walletSession, bindingTruthKnown, providerModalOpened, directIntent, depositOpen, confirmedDirectOwner]);
 
   function openHeaderWallet() {
     const request = ++walletLookup.current;
@@ -1208,6 +1407,7 @@ export function Layout(
   }
 
   function openDeposit() {
+    directDepositOpenRef.current = true;
     setDepositOpen(true);
   }
 
@@ -1515,9 +1715,13 @@ export function Layout(
 
         <DepositModal
           open={depositOpen}
-          onClose={() => setDepositOpen(false)}
+          onClose={() => { directDepositOpenRef.current = false; clearDirectIntent(); setDepositOpen(false); }}
           walletConnectionPhase={connectionPhase}
-          onRequestWallet={(mode) => openWalletConnect(mode, false, false)}
+          restoreIntent={directIntent}
+          continuation={directContinuation}
+          onCancelIntent={clearDirectIntent}
+          claimContinuation={claimDirectContinuation}
+          onRequestWallet={openDirectDepositWallet}
         />
       </FrontendShellRoot>
     </LayoutContext.Provider>

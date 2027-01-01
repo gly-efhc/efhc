@@ -72,6 +72,27 @@ def bindings(path):
     return values, invalid
 
 
+def telegram_mini_app_return_url(value, bot_username):
+    """Match the configured bot and a named or Main Mini App link."""
+    match = re.fullmatch(
+        r"(?i:https://t\.me/)([A-Za-z0-9_]{5,32})"
+        r"(/[A-Za-z0-9_]{3,30})?(?:\?([^#\s]*))?", value,
+        flags=re.ASCII)
+    if (match is None
+            or match.group(1).lower() != bot_username.lower()
+            or any(ord(ch) < 32 or ord(ch) == 127 for ch in value)):
+        return False
+    if match.group(2):
+        return True
+    # A bare bot username opens a chat; Main Mini App links must
+    # explicitly include startapp. mode is the optional official modifier.
+    query = match.group(3) or ""
+    start = r"startapp(?:=[A-Za-z0-9_-]*)?"
+    mode = r"mode=(?:compact|fullscreen)"
+    return re.fullmatch(
+        rf"(?:{start}(?:&{mode})?|{mode}&{start})", query) is not None
+
+
 def validate(path):
     env, invalid = bindings(path)
     def value(name):
@@ -127,8 +148,15 @@ def validate(path):
             invalid.add("ADS_TEST_MODE")
         try:
             url = urlsplit(value("NEXT_PUBLIC_TWA_RETURN_URL"))
-            if (url.scheme != "https" or not url.hostname or url.username or url.password
-                    or url.hostname not in {"t.me", value("APP_DOMAIN").lower()}):
+            # Legacy releases used the hosted web origin; allow that existing
+            # binding during upgrades. It is not a Telegram return link.
+            legacy = (url.scheme == "https" and not url.username
+                      and not url.password
+                      and url.hostname != "t.me"
+                      and url.hostname == value("APP_DOMAIN").lower())
+            telegram = telegram_mini_app_return_url(
+                value("NEXT_PUBLIC_TWA_RETURN_URL"), value("BOT_USERNAME"))
+            if not (legacy or telegram):
                 raise ValueError("invalid return target")
         except ValueError:
             invalid.add("NEXT_PUBLIC_TWA_RETURN_URL")
