@@ -116,7 +116,7 @@ export function loadPendingTonProof(
  * authenticates the opaque owner tag, HMAC, nonce and wallet signature. */
 function bindingClaims(token: unknown, hostname: string, nowMs = Date.now()): { n: string; e: number } | null {
   if (typeof token !== "string" || token.length > 768) return null;
-  const parts = /^efhc_bind_v2\.([A-Za-z0-9_-]+)\.[0-9a-f]{64}$/.exec(token);
+  const parts = /^efhc_bind_recover\.([A-Za-z0-9_-]+)\.[0-9a-f]{64}$/.exec(token);
   if (!parts) return null;
   try {
     const encoded = parts[1];

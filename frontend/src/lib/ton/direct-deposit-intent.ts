@@ -1,5 +1,5 @@
 /** Unsigned one-click direct-deposit draft, never a transaction or credential. */
-const KEY = "efhc.direct-deposit-intent.v1:";
+const KEY = "efhc.direct-deposit-intent:";
 const ownerKey = (owner: string) => KEY + owner;
 const TTL_MS = 10 * 60_000;
 type StoragePort = Pick<Storage, "getItem" | "setItem" | "removeItem">;

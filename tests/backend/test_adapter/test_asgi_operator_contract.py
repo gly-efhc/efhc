@@ -50,9 +50,31 @@ class GuardResult:
     def __init__(self, allowed): self.allowed = allowed
     def scalar_one(self): return self.allowed
 
+class OwnerResult:
+    def __init__(self, owner): self.owner = owner
+    def scalar_one_or_none(self): return self.owner
+
+class TelegramIdentityRows:
+    def all(self): return []
+
 class GuardDb:
+    active_owner = True
+
     async def execute(self, statement, params=None):
-        assert 'efhc_core.users' in str(statement) and 'NOT EXISTS' in str(statement), statement
+        sql = " ".join(str(statement).split())
+        if sql == ("SELECT global_id FROM efhc_core.users "
+                   "WHERE global_id = :global_id AND is_active IS TRUE LIMIT 1"):
+            assert params == {"global_id": 2}, params
+            return OwnerResult(2 if self.active_owner else None)
+        if sql == ("SELECT provider_subject FROM efhc_core.user_identities "
+                   "WHERE global_id = :global_id AND provider = :provider "
+                   "AND provider_tenant = 'default' AND status = 'active' "
+                   "AND is_verified = TRUE ORDER BY is_primary DESC, id ASC"):
+            assert params == {"global_id": 2, "provider": "telegram"}, params
+            # TEST operator has an active canonical owner but no verified
+            # Telegram identity; the existing TEST subject adapter is separate.
+            return TelegramIdentityRows()
+        assert 'efhc_core.users' in sql and 'NOT EXISTS' in sql, statement
         return GuardResult(params == {"gid": 2})
 
 @asynccontextmanager
@@ -86,8 +108,18 @@ async def main():
         assert auth.json()["global_id"] == "0000000002"
         proof = await client.get("/api/wallets/tonconnect/proof-payload", headers=headers)
         assert proof.status_code == 200, proof.text
-        assert proof.json()["ton_proof_payload"]
-        assert proof.json()["domain"] == "gly-efhc.github.io"
+        proof_data = proof.json()
+        assert proof_data["ton_proof_payload"].startswith("efhc_bind_recover.")
+        assert proof_data["ton_proof_payload"] == proof_data["payload_token"]
+        assert proof_data["domain"] == "gly-efhc.github.io"
+        # The real owner dependency must still refuse proof issuance if the
+        # canonical user is inactive, even for an operator with a valid session.
+        GuardDb.active_owner = False
+        try:
+            inactive = await client.get("/api/wallets/tonconnect/proof-payload", headers=headers)
+            assert inactive.status_code == 409, inactive.text
+        finally:
+            GuardDb.active_owner = True
         forbidden = await client.post("/api/staging/topup", headers=headers, json={"amount_efhc":"1.00000000"})
         assert forbidden.status_code == 403, forbidden.text
         unauth = await client.get("/api/staging/routes")

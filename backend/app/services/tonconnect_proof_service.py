@@ -45,10 +45,10 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import (
 
 TTL_MINUTES = 10
 MAX_CLOCK_SKEW_SECONDS = 15 * 60
-BINDING_PROOF_PREFIX = "efhc_bind_v2."
+BINDING_PROOF_PREFIX = "efhc_bind_recover."
 BINDING_PROOF_MAX_LENGTH = 768
-_BINDING_TOKEN_CONTEXT = "efhc.wallet.bind.token.v2\x00"
-_BINDING_OWNER_CONTEXT = "efhc.wallet.bind.owner.v2\x00"
+_BINDING_TOKEN_CONTEXT = "efhc.wallet.bind.recover.token\x00"
+_BINDING_OWNER_CONTEXT = "efhc.wallet.bind.recover.owner\x00"
 logger = get_logger(__name__)
 
 

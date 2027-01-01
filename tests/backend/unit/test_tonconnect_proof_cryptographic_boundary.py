@@ -166,7 +166,7 @@ async def test_shop_proof_capability_cannot_cross_source_or_native_route(
 
 
 @pytest.mark.asyncio
-async def test_binding_v2_recovers_proof_after_storage_loss(
+async def test_binding_recovers_proof_after_storage_loss(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     now = datetime(2026, 7, 20, 12, 0, tzinfo=UTC)
@@ -269,7 +269,7 @@ async def test_binding_v2_recovers_proof_after_storage_loss(
         with pytest.raises(service.TonProofInvalid, match=reason):
             await service.check_proof(**{**args, **changes})
 
-    # Ordinary previously issued v1 remains usable with its exact token.
+    # Previously issued legacy proof remains usable with its exact token.
     legacy = service.issue_payload(tg_id=subject, host=domain)
     legacy_message = service.build_ton_proof_message(
         address=service.parse_ton_address(address),

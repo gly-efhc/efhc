@@ -19,10 +19,10 @@ const hostname = "efhc.link";
 const nonce = "aBcD1234_567890-12345678";
 function token(overrides = {}) {
   const hint = {v:2,d:hostname,n:nonce,e:Math.floor(Date.now()/1000)+540,o:"opaque",c:"-239",...overrides};
-  return "efhc_bind_v2."+Buffer.from(JSON.stringify(hint)).toString("base64url")+"."+"0".repeat(64);
+  return "efhc_bind_recover."+Buffer.from(JSON.stringify(hint)).toString("base64url")+"."+"0".repeat(64);
 }
 const sdk = (payload, chain="-239") => ({account:{chain},connectItems:{tonProof:{proof:{payload}}}});
-test("v2 SDK payload recovers only exact Mainnet binding hint; HMAC remains backend authority",()=>{
+test("Signed SDK payload recovers only exact Mainnet binding hint; HMAC remains backend authority",()=>{
   const wire=token();
   const recovered=proof.recoverSignedBindingProof(sdk(wire),hostname);
   assert.equal(recovered.value.payload_token,wire);
@@ -31,7 +31,7 @@ test("v2 SDK payload recovers only exact Mainnet binding hint; HMAC remains back
   assert.equal(proof.bindingChallengeId({...recovered,value:{...recovered.value,payload_token:"different"}},hostname),null);
   for(const value of [token({d:"other.example"}),token({c:"-3"}),token({v:1}),token({n:"short"}),
     token({e:Math.floor(Date.now()/1000)-1}),token({e:Math.floor(Date.now()/1000)+5000}),
-    wire+"x","x",wire.replace("efhc_bind_v2","efhc_login_v2")]) {
+    wire+"x","x",wire.replace("efhc_bind_recover","efhc_login_recover")]) {
     assert.equal(proof.recoverSignedBindingProof(sdk(value),hostname),null);
   }
   assert.equal(proof.recoverSignedBindingProof(sdk(wire,"-3"),hostname),null);
