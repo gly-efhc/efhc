@@ -32,7 +32,7 @@ import {
   captureReferralStartParamFromFirstEntry,
   consumeReferralStartParamForRestoredSession,
 } from "../lib/referral-start-param";
-import {beginDisplayOwnerResolution,resolvedDisplayOwner,subscribeDisplayOwner} from "../lib/displayOwner";
+import {beginDisplayOwnerResolution,forgetResolvedDisplayOwner,resolvedDisplayOwner,subscribeDisplayOwner} from "../lib/displayOwner";
 import {forgetSignedOutUser} from "../lib/queryClient";
 import { clearDemoSession, currentDemoSessionScope, isDemoBackendMode, loginDemoGuest as issueDemoGuest, loginDemo as issueDemoLogin, loginDemoVisual as issueDemoVisual, selectDemoGlobalId as issueDemoSelection, logoutDemo as revokeDemoLogin } from "../demo/session";
 
@@ -127,7 +127,7 @@ export function AuthSessionProvider(props: {
       if (errorCode(error) === "AUTH_SESSION_REPLACED" ||
           (getAuthAuthorizationHeader() && getAuthAuthorizationHeader() !== authorization)) return null;
       if (expected && errorCode(error) === "AUTH_SESSION_CONTEXT_MISMATCH") {
-        beginDisplayOwnerResolution(true);
+        forgetResolvedDisplayOwner();
         clearAuthSession();
         clearDemoSession();
         setState({status: "error", context: null, errorCode: errorCode(error)});
@@ -178,8 +178,9 @@ export function AuthSessionProvider(props: {
     telegramRecoveryPending.current = false;
     telegramBootstrapStarted.current = true;
     const flight = Promise.resolve().then(async () => {
-      // Never use a browser/TEST credential while resolving signed Telegram identity.
-      beginDisplayOwnerResolution(true);
+      // Do not reuse browser/TEST credentials. Preserve the already resolved
+      // same-principal display snapshot during a transient Telegram re-login.
+      beginDisplayOwnerResolution();
       clearAuthSession();
       clearDemoSession();
       setState({status: "authenticating", context: null, errorCode: null});
@@ -194,7 +195,7 @@ export function AuthSessionProvider(props: {
         return context;
       } catch (error) {
         if (errorCode(error) === "AUTH_SESSION_CONTEXT_MISMATCH") {
-          beginDisplayOwnerResolution(true);
+          forgetResolvedDisplayOwner();
           clearAuthSession();
         }
         // Do not fall back to a browser guest when signed Telegram login fails.
@@ -380,7 +381,7 @@ export function AuthSessionProvider(props: {
       clearAuthSession();
       clearDemoSession();
       forgetSignedOutUser(queryClient);
-      beginDisplayOwnerResolution(true);
+      forgetResolvedDisplayOwner();
       // Do not automatically reissue a public guest after explicit sign-out.
       guestBootstrapStarted.current = true;
       telegramBootstrapStarted.current = true;
