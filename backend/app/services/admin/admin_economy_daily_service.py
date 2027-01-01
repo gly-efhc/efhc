@@ -130,6 +130,15 @@ async def collect_one(
     return "recorded" if day is not None else "sampled", now + _RETRY
 
 
+def _result(state: str, due: datetime) -> dict[str, Any]:
+    pending = state in {"recorded_stock_pending", "stock_pending"}
+    result = {"status": "partial" if pending else "ok", "state": state,
+              "next_due_at": due.isoformat()}
+    if pending:
+        result["error_code"] = "ECONOMY_DAILY_STOCK_PENDING"
+    return result
+
+
 async def run_once() -> dict[str, Any]:
     global _next_due
     now = datetime.now(UTC)
@@ -139,5 +148,4 @@ async def run_once() -> dict[str, Any]:
         async with db.begin():
             state, due = await collect_one(db, now=now)
     _next_due = due
-    return {"status": "ok", "state": state,
-            "next_due_at": due.isoformat()}
+    return _result(state, due)

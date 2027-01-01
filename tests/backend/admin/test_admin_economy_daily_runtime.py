@@ -131,3 +131,49 @@ async def test_daily_observation_independent_of_admin_singleton(
     assert rows[0].stocks["stock_reserve"] == "6000000.00000000"
     assert rows[0].stocks["stock_actual_mass"] == "10000000.00000000"
     assert rows[0].stock_as_of == now
+
+
+
+def test_missing_stock_is_partial_scheduler_outcome():
+    from app.services.scheduler_service import _scheduler_error_code
+
+    due = datetime(2027, 1, 1, 1, 10, tzinfo=UTC)
+    result = daily._result("recorded_stock_pending", due)
+    assert result["status"] == "partial"
+    assert result["state"] == "recorded_stock_pending"
+    assert _scheduler_error_code(result, "partial") == (
+        "ECONOMY_DAILY_STOCK_PENDING"
+    )
+
+
+@pytest.mark.asyncio
+async def test_failed_daily_stock_keeps_confirmed_flow(db_session, monkeypatch):
+    now = datetime(2027, 1, 1, 1, tzinfo=UTC)
+    day = date(2026, 12, 31)
+    row = dict.fromkeys((
+        "gram_paid", "gram_legacy", "usdt_paid", "efhc_paid",
+        "gram_received", "usdt_received", "efhc_received",
+        "vip_gram", "vip_gram_legacy", "vip_usdt", "vip_efhc",
+        "paid_efhc", "generation_credited", "bonuses_awarded",
+    ), "0")
+    row.update(
+        as_of=now, receipts_total="1.00000000",
+        pending_held_efhc="0", missing_proof_count=0,
+        unassigned_confirmation_count=0,
+        usdt_invalid_precision=False, vip_usdt_invalid_precision=False,
+    )
+    monkeypatch.setattr(daily.crud, "has_bank", AsyncMock(return_value=True))
+    monkeypatch.setattr(daily.crud, "missing_day", AsyncMock(return_value=day))
+    monkeypatch.setattr(daily.report_crud, "read_monthly_economy_source",
+                        AsyncMock(return_value=row))
+    monkeypatch.setattr(daily, "bank_values", AsyncMock(
+        return_value=dict.fromkeys(period.BANK_KEYS)
+    ))
+    monkeypatch.setattr(daily.bank_crud, "read_snapshot_source",
+                        AsyncMock(side_effect=ValueError("sample failed")))
+    state, due = await daily.collect_one(db_session, now=now)
+    assert daily._result(state, due)["status"] == "partial"
+    rows = await crud.read_days(db_session, start=day, end=now.date())
+    assert len(rows) == 1 and rows[0].flows is not None
+    assert rows[0].flows["receipts_total"] == "1.00000000"
+    assert rows[0].stocks is None
