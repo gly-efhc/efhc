@@ -112,7 +112,7 @@ if "${gpg[@]}" --decrypt --output "$scratch/tampered.tar.gz" "$scratch/tampered.
   fail 'Tampered ciphertext accepted.'
 fi
 stage_database_import "$scratch/validated/postgres.dump" \
-  "$scratch/verified.dump" "$scratch/verified.digest"
+  "$scratch/verified.dump" "$scratch/verified.digest" --public-fixture-diagnostic
 cmp "$scratch/source.digest" "$scratch/verified.digest"
 test -s "$scratch/verified.dump"
 # A physically valid custom dump with an extra schema object must fail the

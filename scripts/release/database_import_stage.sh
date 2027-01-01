@@ -22,6 +22,72 @@ capture_database_import_fingerprint() {
   printf '%s\n' "${markers[0]#EFHC_IMPORT_DIGEST=}" > "$fingerprint"
 }
 
+# Only the PUBLIC disposable fixture may display a bounded schema diff.
+# Production archives never enter this diagnostic. The strict cmp below
+# remains authoritative, including for all negative fixture cases.
+show_database_import_fixture_difference() {
+  local scope="$1" fixture_project="$2" reference="$3" restored="$4"
+  [[ "$scope" == --public-fixture-diagnostic &&
+     "${GITHUB_ACTIONS:-}" == true &&
+     "$fixture_project" == efhc-portable-backup-drill &&
+     "$root" == "${RUNNER_TEMP:-/invalid}"/efhc-backup-drill/releases/* &&
+     "$scratch" == "${RUNNER_TEMP:-/invalid}"/efhc-import-fixture.* ]] ||
+    return 0
+  python3 - "$reference" "$restored" <<'PY' || \
+    printf '[EFHC] Disposable schema diagnostic unavailable.\n' >&2
+from collections import Counter
+from difflib import unified_diff
+from itertools import islice
+from pathlib import Path
+import re
+import sys
+
+paths = [Path(arg) for arg in sys.argv[1:]]
+sizes = [path.stat().st_size for path in paths]
+print(f"PUBLIC_SCHEMA_DIAG sizes={sizes}", file=sys.stderr)
+if max(sizes) > 2 * 1024 * 1024:
+    print("PUBLIC_SCHEMA_DIAG too large for bounded diff", file=sys.stderr)
+    raise SystemExit(0)
+reference, restored = [
+    path.read_text(encoding="utf-8").splitlines() for path in paths
+]
+left, right = Counter(reference), Counter(restored)
+print(
+    f"PUBLIC_SCHEMA_DIAG lines={[len(reference), len(restored)]} "
+    f"same_line_multiset={left == right}",
+    file=sys.stderr,
+)
+
+
+def safe(line):
+    # Fixture-only DDL, not application rows. Also suppress potential
+    # connection strings and long token-like values from diagnostics.
+    line = re.sub(
+        r"(?:postgresql|postgres|https?)://[^\s'\"<>]+",
+        "[redacted-url]", line, flags=re.IGNORECASE,
+    )
+    line = re.sub(r"(?<!\w)[A-Za-z0-9_-]{32,}(?!\w)",
+                  "[redacted-token-like]", line)
+    return line[:320]
+
+
+for label, counter in (("only_reference", left - right),
+                       ("only_restored", right - left)):
+    print(f"PUBLIC_SCHEMA_DIAG {label}={sum(counter.values())}",
+          file=sys.stderr)
+    for line, count in islice(sorted(counter.items()), 12):
+        print(f"  {count} {safe(line)}", file=sys.stderr)
+for line in islice(
+    unified_diff(reference, restored,
+                 fromfile="signed-reference", tofile="restored-fixture",
+                 n=2, lineterm=""),
+    96,
+):
+    print(safe(line), file=sys.stderr)
+print("PUBLIC_SCHEMA_DIAG bounded end", file=sys.stderr)
+PY
+}
+
 stage_database_import() (
   set -euo pipefail
   umask 077
@@ -82,8 +148,11 @@ stage_database_import() (
     --dbname=efhc_restore_drill < "$input" 2> "$scratch/import.error" ||
     fail 'Isolated database import failed.'
   schema efhc_restore_drill > "$scratch/import.schema"
-  cmp -s "$scratch/reference.schema" "$scratch/import.schema" ||
+  if ! cmp -s "$scratch/reference.schema" "$scratch/import.schema"; then
+    show_database_import_fixture_difference "${4:-}" "$source_project" \
+      "$scratch/reference.schema" "$scratch/import.schema"
     fail 'Imported schema differs from signed migration contract.'
+  fi
   capture_database_import_fingerprint "$fingerprint" \
     "${isolated[@]}" run --rm --no-deps -T --entrypoint python validator \
     -m app.release.initial_import_validation
