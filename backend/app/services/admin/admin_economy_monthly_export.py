@@ -16,9 +16,8 @@ from app.crud.admin import admin_economy_monthly_crud as monthly_crud
 from app.models.economy_monthly_snapshot_models import (
     EconomyDailySnapshot,
 )
-from app.services.admin.admin_economy_daily_service import (
-    midnight, read_days,
-)
+from app.crud.admin.admin_economy_daily_crud import read_days
+from app.services.admin.admin_economy_daily_service import midnight
 from app.services.admin.admin_economy_period_values import (
     BANK_KEYS, STOCK_KEYS, atomic_amount, bank_values,
     complete_retained_stock,

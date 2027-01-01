@@ -5,6 +5,7 @@ from decimal import Decimal
 import pytest
 from sqlalchemy import text
 from app.services.admin import admin_economy_daily_service as daily
+from app.crud.admin import admin_economy_daily_crud as crud
 from app.services.admin import admin_economy_period_values as period
 
 
@@ -14,7 +15,7 @@ async def test_daily_snapshot_seals_parts_once(db_session):
     day = date(2026, 12, 30)
     first = datetime(2026, 12, 30, 1, tzinfo=UTC)
     next_day = datetime(2026, 12, 31, 1, tzinfo=UTC)
-    await daily._save_flow(
+    await crud.save_flow(
         db, day=day, computed_at=next_day, coverage="retained_verified",
         values={"bank_credit": "100.00000001"},
     )
@@ -32,7 +33,7 @@ async def test_daily_snapshot_seals_parts_once(db_session):
         db, row={**initial, "reserve_efhc_d8": Decimal(0)}, now=first,
     )
     assert not await daily._save_stock(db, row=initial, now=next_day)
-    rows = await daily.read_days(db, start=day, end=next_day.date())
+    rows = await crud.read_days(db, start=day, end=next_day.date())
     assert len(rows) == 1
     row = rows[0]
     assert row.flows == {"bank_credit": "100.00000001"}
