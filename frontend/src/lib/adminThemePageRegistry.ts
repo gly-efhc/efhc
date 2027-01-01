@@ -17,6 +17,8 @@ export const ADMIN_THEME_PAGE_MARKERS = Object.freeze({
   "/admin/vip-nft": "ADM-11",
   // ADM-16 is reserved for the retired Workbench; do not reuse it.
   "/admin/economy": "ADM-17",
+  "/admin/panels-referrals": "ADM-18",
+  "/admin/backup": "ADM-19",
 } as const);
 
 export type AdminThemePageRoute = keyof typeof ADMIN_THEME_PAGE_MARKERS;

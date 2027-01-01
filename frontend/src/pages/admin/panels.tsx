@@ -294,7 +294,7 @@ export default function AdminPanelsPage() {
         if (previous) void searchPanels(undefined, previous.term);
       }} refreshBusy={searchLoading}
       compactNavigation
-      backHref="/admin"
+      backHref="/admin/panels-referrals"
     >
       <AdminPanelsObligationsRuntime refreshRevision={refreshRevision} />
 

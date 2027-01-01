@@ -276,6 +276,245 @@
         "x-efhc-admin-route": true
       }
     },
+    "/admin/backups": {
+      "get": {
+        "tags": [
+          "admin:backups"
+        ],
+        "summary": "Admin backup list",
+        "operationId": "admin_backup_list",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BackupList"
+                }
+              }
+            }
+          }
+        },
+        "x-efhc-ssot-handler": "admin_backup_list",
+        "x-efhc-ssot-file": "backend/app/routes/admin_backup_routes.py",
+        "x-efhc-ssot-line": "274",
+        "x-efhc-generated-from": "backend route source static scan",
+        "x-efhc-admin-route": true
+      }
+    },
+    "/admin/backups/download-ticket": {
+      "post": {
+        "tags": [
+          "admin:backups"
+        ],
+        "summary": "Admin backup ticket",
+        "operationId": "admin_backup_ticket",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BackupTicket"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "x-efhc-ssot-handler": "admin_backup_ticket",
+        "x-efhc-ssot-file": "backend/app/routes/admin_backup_routes.py",
+        "x-efhc-ssot-line": "450",
+        "x-efhc-generated-from": "backend route source static scan",
+        "x-efhc-admin-route": true,
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BackupTicketRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/backups/export-download": {
+      "get": {
+        "tags": [
+          "admin:backups"
+        ],
+        "summary": "Admin backup download",
+        "operationId": "admin_backup_download",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "x-efhc-ssot-handler": "admin_backup_download",
+        "x-efhc-ssot-file": "backend/app/routes/admin_backup_routes.py",
+        "x-efhc-ssot-line": "511",
+        "x-efhc-generated-from": "backend route source static scan",
+        "x-efhc-admin-route": true,
+        "parameters": [
+          {
+            "name": "download_token",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{43}$",
+              "title": "Download Token"
+            }
+          }
+        ]
+      }
+    },
+    "/admin/backups/jobs": {
+      "post": {
+        "tags": [
+          "admin:backups"
+        ],
+        "summary": "Admin backup create",
+        "operationId": "admin_backup_create",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BackupJob"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "x-efhc-ssot-handler": "admin_backup_create",
+        "x-efhc-ssot-file": "backend/app/routes/admin_backup_routes.py",
+        "x-efhc-ssot-line": "289",
+        "x-efhc-generated-from": "backend route source static scan",
+        "x-efhc-admin-route": true,
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BackupJobRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/backups/jobs/{job_id}": {
+      "get": {
+        "tags": [
+          "admin:backups"
+        ],
+        "summary": "Admin backup job",
+        "operationId": "admin_backup_job",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BackupJob"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "x-efhc-ssot-handler": "admin_backup_job",
+        "x-efhc-ssot-file": "backend/app/routes/admin_backup_routes.py",
+        "x-efhc-ssot-line": "322",
+        "x-efhc-generated-from": "backend route source static scan",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "x-efhc-admin-route": true
+      }
+    },
     "/admin/bank/balance": {
       "get": {
         "tags": [
@@ -16675,6 +16914,260 @@
         ],
         "title": "DatabaseGrowthOut",
         "type": "object"
+      },
+      "BackupItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^efhc-recovery-[0-9]{8}T[0-9]{6}Z-[a-zA-Z0-9]{1,80}\\.tar\\.gz\\.enc$",
+            "title": "Id"
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At"
+          },
+          "size_bytes": {
+            "type": "integer",
+            "maximum": 9223372036854776000,
+            "minimum": 1,
+            "title": "Size Bytes"
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Sha256"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "created_at",
+          "size_bytes",
+          "sha256"
+        ],
+        "title": "BackupItem"
+      },
+      "BackupJob": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+            "title": "Id"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "running",
+              "ready",
+              "failed"
+            ],
+            "title": "State"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "full",
+              "database"
+            ],
+            "title": "Kind"
+          },
+          "backup_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^efhc-recovery-[0-9]{8}T[0-9]{6}Z-[a-zA-Z0-9]{1,80}\\.tar\\.gz\\.enc$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Backup Id"
+          },
+          "size_bytes": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 9223372036854776000,
+                "minimum": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Size Bytes"
+          },
+          "sha256": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sha256"
+          },
+          "filename": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Filename"
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Z0-9_]{1,80}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "state",
+          "kind"
+        ],
+        "title": "BackupJob"
+      },
+      "BackupJobRequest": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "full",
+              "database"
+            ],
+            "title": "Kind"
+          },
+          "backup_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^efhc-recovery-[0-9]{8}T[0-9]{6}Z-[a-zA-Z0-9]{1,80}\\.tar\\.gz\\.enc$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Backup Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind"
+        ],
+        "title": "BackupJobRequest"
+      },
+      "BackupList": {
+        "properties": {
+          "available": {
+            "type": "boolean",
+            "title": "Available"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/BackupItem"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "active_job": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BackupJob"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "available",
+          "items",
+          "active_job"
+        ],
+        "title": "BackupList"
+      },
+      "BackupTicket": {
+        "properties": {
+          "ticket": {
+            "type": "string",
+            "title": "Ticket"
+          },
+          "filename": {
+            "type": "string",
+            "title": "Filename"
+          },
+          "size_bytes": {
+            "type": "integer",
+            "maximum": 9223372036854776000,
+            "minimum": 1,
+            "title": "Size Bytes"
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Sha256"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "ticket",
+          "filename",
+          "size_bytes",
+          "sha256"
+        ],
+        "title": "BackupTicket"
+      },
+      "BackupTicketRequest": {
+        "properties": {
+          "backup_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^efhc-recovery-[0-9]{8}T[0-9]{6}Z-[a-zA-Z0-9]{1,80}\\.tar\\.gz\\.enc$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Backup Id"
+          },
+          "job_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "BackupTicketRequest"
       }
     },
     "securitySchemes": {

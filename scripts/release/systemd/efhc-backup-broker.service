@@ -1,0 +1,27 @@
+[Unit]
+Description=EFHC restricted encrypted backup broker
+Requires=docker.service
+After=docker.service
+StartLimitIntervalSec=2min
+StartLimitBurst=8
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/bash /opt/efhc/current/scripts/release/run_backup_broker.sh
+Environment=EFHC_RELEASE_HOME=/opt/efhc
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+ProtectKernelModules=true
+RestrictAddressFamilies=AF_UNIX
+ReadWritePaths=/opt/efhc /run/efhc-storage
+Restart=on-failure
+RestartSec=20s
+TimeoutStopSec=90s
+
+[Install]
+WantedBy=multi-user.target

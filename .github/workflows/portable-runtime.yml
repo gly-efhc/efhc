@@ -389,6 +389,7 @@ jobs:
           PY
           docker compose --env-file "$COMPOSE_ENV_FILE" ps -q backend | xargs docker inspect --format '{{json .Mounts}}' | python3 -c 'import json,sys; rows=json.load(sys.stdin); assert len(rows)==1 and rows[0]["Destination"]=="/run/efhc-storage" and rows[0]["RW"] is False'
           echo "PORTABLE_STORAGE_METRIC_PASS isolated=true no_db_mount=true readonly=true"
+          sudo python3 -B scripts/release/backup_broker_socket_fixture.py "$COMPOSE_PROJECT_NAME" "$(docker compose --env-file "$COMPOSE_ENV_FILE" ps --quiet backend)"
           scripts/release/sfx_entry.sh "$FIRST_PACKAGE" "$FIRST_PACKAGE.sha256" --apply | grep -F IDEMPOTENT_NOOP
           scripts/release/sfx_entry.sh "$NEXT_PACKAGE" "$NEXT_PACKAGE.sha256" --check | grep -F COMPATIBLE
           test ! -e "$EFHC_RELEASE_HOME/update.state"
