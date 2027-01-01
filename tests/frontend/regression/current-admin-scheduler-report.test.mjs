@@ -74,3 +74,17 @@ test("OWNER scheduler history uses the in-app period selector and static themed 
   assert.match(frame,/border-radius:var\(--efhc-admin-ui-control-radius,12px\)!important/);
   assert.match(frame,/outline:none!important; transform:none!important; opacity:1!important/);
 });
+
+test("scheduler history keeps one disclosure frame and separator-only expandable run rows",()=>{
+  const ui=read("components/admin/AdminSchedulerReport.tsx");
+  const history=ui.split('<summary className="cursor-pointer">История запусков и ошибок</summary>')[1];
+  assert.ok(history);
+  assert.match(ui,/<details className="rounded-xl border border-\[color:var\(--tg-hint\)\]\/20 p-3">\s*<summary className="cursor-pointer">История запусков и ошибок<\/summary>/);
+  const row=history.match(/h\.recent_attention\?\.map\(\(run,i\)=><details[^\n]+className="([^"]+)"/);
+  assert.ok(row,"history run must remain expandable");
+  assert.match(row[1],/(?:^| )border-t(?: |$)/);
+  assert.doesNotMatch(row[1],/(?:^| )(?:rounded(?:-\S+)?|border)(?: |$)/);
+  assert.match(history,/<summary className="cursor-pointer text-sm">\{schedulerDate\(run.started_at\)\}/);
+  assert.match(history,/run\.run_error_code\?<Row label="Ошибка" value=\{run.run_error_code\}\/>:null/);
+  assert.match(history,/<JobList jobs=\{run.jobs\}\/>/);
+});
