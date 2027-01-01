@@ -626,6 +626,41 @@ export async function verifyAdminPanelCardParity({browser, base, settingsKey, ow
         return rect.left>=-1&&rect.right<=innerWidth+1&&node.scrollWidth<=node.clientWidth+1;
       }),"storage layout overflow at "+width+"px");
       assert.equal(await progress.getAttribute("aria-valuenow"),"79.99");
+      // Match the actual delivered Database row, not the unbundled source
+      // stylesheet. The disclosure keeps the same four corners in both states.
+      const disclosure=page.locator("details.efhc-admin-system-technical-details");
+      const summary=disclosure.locator("summary");
+      const database=page.locator(".efhc-admin-system-health-row")
+        .filter({has:page.getByText("База данных",{exact:true})});
+      const geometry=el=>el.evaluate(node=>{
+        const style=getComputedStyle(node),rect=node.getBoundingClientRect();
+        return {radius:[style.borderTopLeftRadius,style.borderTopRightRadius,
+            style.borderBottomRightRadius,style.borderBottomLeftRadius],
+          width:rect.width,height:rect.height,left:rect.left,right:rect.right,
+          fits:rect.left>=-1&&rect.right<=innerWidth+1&&node.scrollWidth<=node.clientWidth+1};
+      });
+      await disclosure.waitFor({state:"visible"});
+      await database.waitFor({state:"visible"});
+      assert.equal(await disclosure.evaluate(node=>node.open),false);
+      const donor=await geometry(database),closed=await geometry(disclosure);
+      assert.ok(donor.radius.every(value=>parseFloat(value)>0),"Database donor has rounded corners");
+      assert.deepEqual(closed.radius,donor.radius,width+"px closed technical disclosure radius");
+      await summary.click();
+      await disclosure.locator("[data-admin-runtime-posture]").waitFor({state:"visible"});
+      assert.equal(await disclosure.evaluate(node=>node.open),true);
+      const opened=await geometry(disclosure);
+      assert.deepEqual(opened.radius,donor.radius,width+"px expanded technical disclosure radius");
+      assert.ok(opened.fits&&closed.fits&&opened.height>closed.height,
+        JSON.stringify({width,closed,opened}));
+      assert.ok(Math.abs(opened.width-closed.width)<=1&&Math.abs(opened.left-closed.left)<=1,
+        "expansion must not deform frame width or alignment");
+      await summary.click();
+      await disclosure.locator("[data-admin-runtime-posture]").waitFor({state:"hidden"});
+      assert.equal(await disclosure.evaluate(node=>node.open),false);
+      const reclosed=await geometry(disclosure);
+      assert.deepEqual(reclosed.radius,donor.radius,width+"px reclosed disclosure radius");
+      assert.ok(Math.abs(reclosed.width-closed.width)<=1&&Math.abs(reclosed.height-closed.height)<=1,
+        "collapse restores original frame geometry");
     }
     await refresh("warning");
     await waitLevel(8000,"warning");
