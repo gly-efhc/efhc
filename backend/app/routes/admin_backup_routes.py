@@ -275,9 +275,9 @@ async def _audit(
 async def admin_backup_list(admin: Owner) -> BackupList:
     try:
         status = await _broker_json(
-            BrokerStatus, "GET", "/v1/status",
+            BrokerStatus, "GET", "/backup/status",
         )
-        items = await _broker_json(BrokerItems, "GET", "/v1/backups")
+        items = await _broker_json(BrokerItems, "GET", "/backup/backups")
         return BackupList(
             available=True, items=items.items,
             active_job=status.active_job,
@@ -294,7 +294,7 @@ async def admin_backup_create(
     await _audit(db, admin, "backup_job_requested", body.kind)
     try:
         job = await _broker_json(
-            BackupJob, "POST", "/v1/jobs",
+            BackupJob, "POST", "/backup/jobs",
             {"request_id": request_id, **body.model_dump()},
         )
     except BrokerUnavailable as exc:
@@ -312,7 +312,7 @@ async def admin_backup_create(
 
 async def _read_job(job_id: str) -> BackupJob:
     job = await _broker_json(
-        BackupJob, "GET", f"/v1/jobs/{job_id}",
+        BackupJob, "GET", f"/backup/jobs/{job_id}",
     )
     if job.id != job_id:
         raise _error(502, "BACKUP_BROKER_INVALID")
@@ -331,11 +331,11 @@ async def admin_backup_job(
 
 async def _artifact(body: BackupTicketRequest) -> Artifact:
     if body.backup_id is not None:
-        items = await _broker_json(BrokerItems, "GET", "/v1/backups")
+        items = await _broker_json(BrokerItems, "GET", "/backup/backups")
         for item in items.items:
             if item.id == body.backup_id:
                 return Artifact(
-                    f"/v1/backups/{item.id}/full", item.id,
+                    f"/backup/backups/{item.id}/full", item.id,
                     item.size_bytes, item.sha256,
                 )
         raise _error(404, "BACKUP_NOT_FOUND")
@@ -348,7 +348,7 @@ async def _artifact(body: BackupTicketRequest) -> Artifact:
     ):
         raise _error(409, "BACKUP_NOT_READY")
     return Artifact(
-        f"/v1/jobs/{job.id}/download", job.filename,
+        f"/backup/jobs/{job.id}/download", job.filename,
         job.size_bytes, job.sha256,
     )
 

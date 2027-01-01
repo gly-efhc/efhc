@@ -15,7 +15,7 @@ import tempfile
 import tarfile
 
 MEMBERS = ("postgres.dump", "metadata.json", "MANIFEST.sha256")
-FORMAT = "EFHC_DB_BACKUP_V1"
+FORMAT = "EFHC_DB_BACKUP"
 VERSION = r"[0-9]+\.[0-9]+\.[0-9]+"
 BACKUP_ID = (
     r"efhc-recovery-[0-9]{8}T[0-9]{6}Z-"

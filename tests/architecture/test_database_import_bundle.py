@@ -19,7 +19,7 @@ class ImportBundleTest(unittest.TestCase):
 
     def bundle(self, metadata=None, extra=None, invalid_hash=False):
         meta = {
-            "format": "EFHC_DB_BACKUP_V1", "version": "1.0.2",
+            "format": "EFHC_DB_BACKUP", "version": "1.0.2",
             "database_major": 19,
             "created_at": "2026-12-31T23:00:00+00:00",
             "source_backup_id": "efhc-recovery-20261231T230000Z-abc.tar.gz.enc",

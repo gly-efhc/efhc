@@ -28,7 +28,7 @@ and existing daily 03:10 UTC timer. The existing retention of 10 remains.
 Manual creation uses the existing managed lock. Database-only jobs derive
 from a verified full backup and produce an encrypted gzip tar with exactly
 postgres.dump, metadata.json and MANIFEST.sha256. Metadata contains
-format EFHC_DB_BACKUP_V1, source version, PostgreSQL major, source backup
+format EFHC_DB_BACKUP, source version, PostgreSQL major, source backup
 ID and ISO UTC creation time. The database major comes from pg_restore,
 not an unverified image tag. The manifest lists the dump then metadata.
 The unique derivative expires after one hour; persistent job metadata
@@ -38,13 +38,13 @@ Manual full creation checks available disk headroom before invoking the
 existing backup routine; no retained backups are removed to free space.
 
 HTTP over Unix socket:
-- GET /v1/status: available and active_job (job metadata or null)
-- GET /v1/backups: items of id, created_at, size_bytes, sha256
-- POST /v1/jobs: canonical UUID request_id, kind full/database,
+- GET /backup/status: available and active_job (job metadata or null)
+- GET /backup/backups: items of id, created_at, size_bytes, sha256
+- POST /backup/jobs: canonical UUID request_id, kind full/database,
   backup_id null (create full) or an existing full backup basename
-- GET /v1/jobs/{id}: durable job metadata
-- HEAD or GET /v1/backups/{id}/full
-- HEAD or GET /v1/jobs/{id}/download
+- GET /backup/jobs/{id}: durable job metadata
+- HEAD or GET /backup/backups/{id}/full
+- HEAD or GET /backup/jobs/{id}/download
 
 POST returns the same job for identical requests, rejects conflicting
 reuse, and does not restart an interrupted job. Ready files expose exact

@@ -35,7 +35,7 @@ client = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
 client.settimeout(5)
 try:
     client.connect(path)
-    client.sendall(b'GET /v1/status HTTP/1.1\\r\\nHost: local\\r\\nConnection: close\\r\\n\\r\\n')
+    client.sendall(b'GET /backup/status HTTP/1.1\\r\\nHost: local\\r\\nConnection: close\\r\\n\\r\\n')
     result = bytearray()
     while block := client.recv(4096):
         result.extend(block)

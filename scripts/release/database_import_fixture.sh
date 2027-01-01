@@ -70,7 +70,7 @@ directory = Path(sys.argv[1])
 # PUBLIC technical VERSION is not SFX SemVer; the explicitly selected fixture
 # version exercises the compatibility contract without modifying public VERSION.
 metadata = {
-    "format": "EFHC_DB_BACKUP_V1", "version": "1.0.2",
+    "format": "EFHC_DB_BACKUP", "version": "1.0.2",
     "database_major": 19, "created_at": "2026-12-31T23:00:00+00:00",
     "source_backup_id": "efhc-recovery-20261231T230000Z-fixture.tar.gz.enc",
 }

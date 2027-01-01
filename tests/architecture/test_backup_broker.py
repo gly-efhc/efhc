@@ -152,9 +152,10 @@ def make_gpg_fixture(repo):
         "--passphrase-file", str(key), "--no-symkey-cache",
     ]
     zipdata = io.BytesIO()
+    version = "1.0.1"
     with zipfile.ZipFile(zipdata, "w") as z:
-        z.writestr("VERSION", b"1.0.1\n")
-    package = "EFHC_Bot_v1_0_1.zip"
+        z.writestr("VERSION", f"{version}\n".encode())
+    package = f"EFHC_Bot_v{version.replace('.', '_')}.zip"
     zip_bytes = zipdata.getvalue()
     members = {
         "postgres.dump": b"synthetic custom archive bytes",
@@ -200,7 +201,7 @@ def test_actual_gpg_database_export_contains_no_environment_or_package(repo, mon
         metadata_bytes = tar.extractfile("metadata.json").read()
         assert dump == b"synthetic custom archive bytes"
         assert json.loads(metadata_bytes) == {
-            "format": "EFHC_DB_BACKUP_V1", "version": "1.0.1",
+            "format": "EFHC_DB_BACKUP", "version": "1.0.1",
             "database_major": 19, "created_at": "2027-01-01T03:10:00+00:00",
             "source_backup_id": BACKUP,
         }
@@ -240,20 +241,20 @@ def test_unix_http_protocol_head_and_stream(repo, monkeypatch):
             connection.close()
 
     try:
-        assert json.loads(request("GET", "/v1/status")[2]) == {
+        assert json.loads(request("GET", "/backup/status")[2]) == {
             "available": True, "active_job": None,
         }
-        uri = f"/v1/backups/{BACKUP}/full"
+        uri = f"/backup/backups/{BACKUP}/full"
         status, headers, body = request("HEAD", uri)
         assert status == 200 and body == b""
         assert headers["Content-Length"] == "10"
         assert headers["X-Checksum-SHA256"] == checksum
         assert headers["Content-Disposition"] == f'attachment; filename="{BACKUP}"'
         assert request("GET", uri)[2] == b"ciphertext"
-        assert request("GET", "/v1/backups/../release.env/full")[0] == 404
-        assert request("POST", "/v1/jobs", b'{"kind":"full","kind":"database"}',
+        assert request("GET", "/backup/backups/../release.env/full")[0] == 404
+        assert request("POST", "/backup/jobs", b'{"kind":"full","kind":"database"}',
                        {"Content-Type": "application/json"})[0] == 400
-        assert request("POST", "/v1/restore", b"{}", {"Content-Type": "application/json"})[0] == 404
+        assert request("POST", "/backup/restore", b"{}", {"Content-Type": "application/json"})[0] == 404
     finally:
         server.shutdown()
         worker.join(timeout=3)

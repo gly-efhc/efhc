@@ -58,18 +58,18 @@ def setup(monkeypatch):
             raise httpx.ConnectError("unavailable", request=request)
         path = request.url.path
         events.append((request.method, path))
-        if path == "/v1/status":
+        if path == "/backup/status":
             return httpx.Response(
                 200, json={"available": True, "active_job": None},
             )
-        if path == "/v1/backups":
+        if path == "/backup/backups":
             return httpx.Response(200, json={"items": [ITEM]})
-        if path == "/v1/jobs":
+        if path == "/backup/jobs":
             assert events[-3:-1] == ["audit", "commit"]
             return httpx.Response(202, json={
                 "id": JOB, "kind": "full", "state": "queued",
             })
-        if path == f"/v1/backups/{BACKUP}/full":
+        if path == f"/backup/backups/{BACKUP}/full":
             headers = {
                 "Content-Length": str(len(BYTES)),
                 "Content-Type": "application/octet-stream",
@@ -192,7 +192,7 @@ async def test_ticket_fails_closed_on_artifact_header_mismatch(setup):
 
 def test_expired_ticket(monkeypatch):
     registry = routes.TicketRegistry()
-    item = routes.Artifact("/v1/backups/example/full", BACKUP, 1, HASH)
+    item = routes.Artifact("/backup/backups/example/full", BACKUP, 1, HASH)
     monkeypatch.setattr(routes.time, "monotonic", lambda: 100.0)
     token = registry.issue(item)
     monkeypatch.setattr(routes.time, "monotonic", lambda: 221.0)

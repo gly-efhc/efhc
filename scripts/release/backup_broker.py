@@ -410,7 +410,7 @@ class Repository:
                     if not match:
                         raise ValueError("database version unproven")
                     metadata = {
-                        "format": "EFHC_DB_BACKUP_V1", "version": version,
+                        "format": "EFHC_DB_BACKUP", "version": version,
                         "database_major": int(match.group(1)),
                         "created_at": timestamp(identifier), "source_backup_id": identifier,
                     }
@@ -742,17 +742,17 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         try:
-            if self.path == "/v1/status":
+            if self.path == "/backup/status":
                 self.send_json(200, {"available": True, "active_job": self.server.jobs.active()})
-            elif self.path == "/v1/backups":
+            elif self.path == "/backup/backups":
                 self.send_json(200, {"items": self.server.jobs.repo.history()})
-            elif match := re.fullmatch(r"/v1/jobs/([0-9a-f-]{36})(/download)?", self.path):
+            elif match := re.fullmatch(r"/backup/jobs/([0-9a-f-]{36})(/download)?", self.path):
                 identifier, download = match.groups()
                 if download:
                     self.stream(self.server.jobs.download(identifier))
                 else:
                     self.send_json(200, self.server.jobs.get(identifier))
-            elif match := re.fullmatch(r"/v1/backups/([A-Za-z0-9_.-]{1,128})/full", self.path):
+            elif match := re.fullmatch(r"/backup/backups/([A-Za-z0-9_.-]{1,128})/full", self.path):
                 self.stream(self.server.jobs.repo.open_full(match.group(1)))
             else:
                 reject(404, "NOT_FOUND")
@@ -765,9 +765,9 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_HEAD(self):
         try:
-            if match := re.fullmatch(r"/v1/jobs/([0-9a-f-]{36})/download", self.path):
+            if match := re.fullmatch(r"/backup/jobs/([0-9a-f-]{36})/download", self.path):
                 self.stream(self.server.jobs.download(match.group(1)), send_body=False)
-            elif match := re.fullmatch(r"/v1/backups/([A-Za-z0-9_.-]{1,128})/full", self.path):
+            elif match := re.fullmatch(r"/backup/backups/([A-Za-z0-9_.-]{1,128})/full", self.path):
                 self.stream(self.server.jobs.repo.open_full(match.group(1)), send_body=False)
             else:
                 reject(404, "NOT_FOUND")
@@ -780,7 +780,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         try:
-            if self.path != "/v1/jobs":
+            if self.path != "/backup/jobs":
                 reject(404, "NOT_FOUND")
             self.send_json(202, self.server.jobs.submit(self.parse_body()))
         except Rejected as exc:
