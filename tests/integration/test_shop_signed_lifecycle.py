@@ -1030,8 +1030,9 @@ async def test_shop_recovery_batch_rotates_between_payment_windows(
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("sdk_key", ["provided", "omitted", "null"])
 async def test_scoped_wallet_proof_adds_only_verified_additional_binding(
-    db_clean, integration_session_factory, monkeypatch
+    db_clean, integration_session_factory, monkeypatch, sdk_key
 ):
     import base64
     from app.lib.time import utcnow
@@ -1167,7 +1168,17 @@ async def test_scoped_wallet_proof_adds_only_verified_additional_binding(
             }
 
         payload = await signed_payload(additional)
+        if sdk_key == "omitted":
+            payload.pop("public_key")
+        elif sdk_key == "null":
+            payload["public_key"] = None
         key = uuid.uuid4().hex
+        mismatched = await client.post(bind_path, headers={
+            **headers, "Idempotency-Key": key},
+            json={**payload, "public_key": "ff" * 32},
+        )
+        assert mismatched.status_code == 400, mismatched.text
+        assert mismatched.json()["detail"] == "SHOP_WALLET_PROOF_INVALID"
         for wrong in (same_owner_other_scope, other_owner):
             assert (await client.post(
                 bind_path, headers={**wrong, "Idempotency-Key": key},

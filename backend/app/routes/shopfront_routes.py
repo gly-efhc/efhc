@@ -72,7 +72,7 @@ from app.schemas.shop_schemas import (
     ShopPurchaseByEFHCOut,
 )
 from app.schemas.wallet_schemas import (
-    WalletConnectIn,
+    ShopWalletConnectIn,
     WalletConnectOut,
     WalletItemOut,
     WalletTonProofPayloadOut,
@@ -382,7 +382,7 @@ async def shopfront_wallet_proof(
 )
 async def shopfront_wallet_bind(
     request: Request,
-    payload: WalletConnectIn,
+    payload: ShopWalletConnectIn,
     idempotency_key: Annotated[
         str, Depends(require_idempotency_key_header_only)
     ],
