@@ -142,8 +142,6 @@ export function AdminSystemHealthDashboardRuntime({ refreshRevision = 0 }: { ref
     && build.version !== "0.0.0" ? build.version : null;
   const testRevision = build?.mode === "test" && typeof build.revision === "string"
     && /^[0-9a-f]{40}$/.test(build.revision) ? build.revision.slice(0, 8) : null;
-  const versionLabel = version ? "VERSION · EFHC SFX"
-    : build?.mode === "test" ? "VERSION · EFHC TEST" : "VERSION · EFHC";
   const versionValue = snapshot.loading ? "…" : version ?? testRevision ?? "—";
 
   return (
@@ -153,9 +151,9 @@ export function AdminSystemHealthDashboardRuntime({ refreshRevision = 0 }: { ref
         centerActions
         actions={<Button variant="secondary" onClick={refresh} disabled={snapshot.loading}>{snapshot.loading ? "Проверка…" : "Проверить снова"}</Button>}
       >
-        <div className="mb-3 flex items-center justify-between gap-3 rounded-xl border px-3 py-2"
+        <div className="mb-3 flex items-center justify-between gap-3 rounded-xl border border-[color:var(--tg-hint)]/20 px-3 py-2"
           data-admin-system-installed-version data-admin-primitive="inset" data-owner-highlight="theme-highlight">
-          <span className="text-sm efhc-text-muted">{versionLabel}</span>
+          <span className="text-sm efhc-text-muted">Version</span>
           <strong className="tabular-nums">{versionValue}</strong>
         </div>
         <div className="efhc-admin-system-health-cards space-y-2" data-admin-primitive="list" data-admin-system-card-layout="withdrawal-card-layout">

@@ -40,12 +40,31 @@ test("OWNER replaced the duplicate verdict with real installed version, retainin
   assert.doesNotMatch(page,/data-admin-system-overall-summary|Четыре проверки, которые отвечают на вопрос|Можно работать/);
   assert.match(page,/data-admin-system-installed-version/);
   assert.match(page,/snapshot\.runtime\?\.installed_build/);
-  assert.match(page,/VERSION · EFHC SFX/);
-  assert.match(page,/VERSION · EFHC TEST/);
+  assert.match(page,/rounded-xl border border-\[color:var\(--tg-hint\)\]\/20 px-3 py-2"\s+data-admin-system-installed-version/);
+  assert.match(page,/<span className="text-sm efhc-text-muted">Version<\/span>/);
+  assert.match(page,/build\?\.mode === "sfx"/);
+  assert.match(page,/build\?\.mode === "test"/);
+  assert.doesNotMatch(page,/VERSION · EFHC|versionLabel/);
   assert.doesNotMatch(page,/1\.0\.1/);
   for(const key of ["app","db","schema","scheduler"]) assert.match(page,new RegExp('key: "'+key+'"'));
   assert.match(page,/rows\.map\(\(row\)/);
   assert.match(page,/Последняя проверка:/);
   assert.match(page,/Проверить снова/);
   assert.match(page,/<AdminSchedulerReport/);
+});
+
+
+test("OWNER scheduler history uses the in-app period selector and static themed frame",()=>{
+  const ui=read("components/admin/AdminSchedulerReport.tsx");
+  const css=read("styles/admin-primitives.css");
+  assert.doesNotMatch(ui,/<select\b/);
+  assert.match(ui,/<AdminThemedSelect className="efhc-admin-scheduler-period" aria-label="Период журнала планировщика"/);
+  assert.match(ui,/disabled=\{historyLoading\}/);
+  assert.match(ui,/if\(choice\) onHistory\(choice.hours\)/);
+  const frame=css.split('[data-admin-scheduler-report="true"] .efhc-admin-scheduler-period {')[1]?.split("}")[0];
+  assert.ok(frame);
+  assert.match(frame,/block-size:var\(--efhc-admin-ui-action-height,40px\)/);
+  assert.match(frame,/border:1px solid var\(--efhc-admin-canon-border\)!important/);
+  assert.match(frame,/border-radius:var\(--efhc-admin-ui-control-radius,12px\)!important/);
+  assert.match(frame,/outline:none!important; transform:none!important; opacity:1!important/);
 });
