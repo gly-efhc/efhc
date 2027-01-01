@@ -192,11 +192,13 @@ async def confirm_payment_intent(
     late_shop_tail = False
     if purpose == "shop_external":
         issued_at = row.get("created_at")
+        first_seen = time_decision.server_first_seen_at
         if (
             not isinstance(issued_at, datetime)
             or issued_at.tzinfo is None
             or not isinstance(expires_at, datetime)
             or expires_at.tzinfo is None
+            or first_seen is None
         ):
             return ConfirmPaymentResult(
                 status_pending_manual, "INTENT_EXPIRY_MISSING"
@@ -205,6 +207,8 @@ async def confirm_payment_intent(
             issued_at=issued_at,
             payment_deadline=expires_at,
             paid_at=payment_time,
+            first_seen_at=first_seen,
+            checked_at=now_value,
         )
         if deadline_error:
             return ConfirmPaymentResult(

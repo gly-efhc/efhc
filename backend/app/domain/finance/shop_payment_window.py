@@ -16,6 +16,8 @@ def shop_payment_window_error(
     issued_at: datetime,
     payment_deadline: datetime,
     paid_at: datetime,
+    first_seen_at: datetime,
+    checked_at: datetime,
 ) -> str | None:
     # TON provides whole seconds; a payment in the same second is valid.
     if (
@@ -24,7 +26,7 @@ def shop_payment_window_error(
         or paid_at >= issued_at + timedelta(seconds=PAYMENT_SECONDS)
     ):
         return "INTENT_EXPIRED"
-    # The 45-minute checkout/reservation window is not a financial
-    # deadline. Timely proofs use the canonical 10-day P0 barrier
-    # before settlement; never extend the 15-minute payment deadline.
+    # The caller validates first_seen_at and checked_at using the
+    # canonical 10-day P0 barrier before settlement. Its existing
+    # signature is retained; neither timestamp is a 45-minute cutoff.
     return None
