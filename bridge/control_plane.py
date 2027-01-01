@@ -1049,6 +1049,11 @@ def main() -> None:
             os.environ.get("BRIDGE_BOOTSTRAP_HOST_FINGERPRINT", ""),
             os.environ.get("BRIDGE_SIGNER_EXPECTED", "")), flush=True)
         handler = PreflightHandler
+    elif mode == "release-shop-wallet-proof-diagnose-readonly":
+        import sys
+        from bridge.release_shop_wallet_proof_diagnose import start
+        start(sys.modules[__name__], os.environ.get("BRIDGE_RELEASE_UPDATE_EXPECTED", ""))
+        handler = PreflightHandler
     elif mode == "release-update-post-diagnose-readonly":
         import sys
         from bridge.release_update_post_diagnose import start
