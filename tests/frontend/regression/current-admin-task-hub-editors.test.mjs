@@ -217,6 +217,11 @@ test("Only approved additional Admin dialogs opt into fixed central placement",(
  assert.ok(rule);assert.match(rule,/align-items:center!important/);assert.doesNotMatch(rule,/backdrop-filter/);
  const sheet=css.split('.efhc-modal-overlay[data-modal-surface="admin-centered"] > .efhc-modal-sheet {')[1]?.split("}")[0];
  assert.match(sheet,/transform:none!important/);
- assert.doesNotMatch(read("frontend/src/pages/admin/economy.tsx"),/surface="admin-centered"|<(?:Modal|AdminPromptModal|AdminConfirmDialog)\b/);
+ const economy=read("frontend/src/pages/admin/economy.tsx");
+ // OWNER approved the single in-app year/month picker, not other economy dialogs.
+ assert.match(economy,/<Modal surface="admin-select" open=\{open && Boolean\(today\)\}/);
+ assert.equal([...economy.matchAll(/<Modal\b/g)].length,1);
+ assert.match(economy,/data-admin-economy-period-picker="true"/);
+ assert.doesNotMatch(economy,/surface="admin-centered"|<(?:AdminPromptModal|AdminConfirmDialog)\b/);
  assert.doesNotMatch(read("frontend/src/components/Layout.tsx"),/surface="admin-centered"/);
 });
