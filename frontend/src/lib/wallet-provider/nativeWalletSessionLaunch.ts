@@ -169,3 +169,20 @@ export function durableWalletLaunch(options: RegistryOptions): NativeWalletLaunc
     return null;
   } catch { return null; }
 }
+
+/** Explicit direct-deposit binding can preserve an unverified live legacy
+ * transport without claiming it as a verified slot or deleting SDK storage. */
+export async function requestNativeUnverifiedAddWallet(options: RegistryOptions & {
+  session: StoragePort;
+}): Promise<boolean> {
+  if (!sameScope(options.currentScope(), options.scope)) return false;
+  try {
+    const registry = createNativeWalletRegistry(options);
+    const next = await registry.reserveEmptySlot();
+    if (!sameScope(options.currentScope(), options.scope)) return false;
+    writeNativeWalletLaunch(options.session, {
+      owner: options.scope.globalId, slotId: next.id, address: null, mode: "add",
+    });
+    return true;
+  } catch { return false; }
+}

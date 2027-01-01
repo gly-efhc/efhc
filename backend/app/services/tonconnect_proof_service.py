@@ -2,10 +2,12 @@ from __future__ import annotations
 
 import base64
 import json
+import re
 import secrets
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
+from hmac import compare_digest
 from typing import cast
 from urllib.parse import urlsplit
 
@@ -29,6 +31,7 @@ from app.identity.ton_proof_verification import (
     parse_ton_public_key,
     verify_ton_signature,
 )
+from app.identity.types import parse_global_id, tg_id_from_provider
 from app.integrations.ton_api_urls import ton_api_v2
 from app.lib.time import utcnow
 from app.lib.ton_address import ParsedAddress, TonAddressError
@@ -42,6 +45,10 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import (
 
 TTL_MINUTES = 10
 MAX_CLOCK_SKEW_SECONDS = 15 * 60
+BINDING_PROOF_PREFIX = "efhc_bind_recover."
+BINDING_PROOF_MAX_LENGTH = 768
+_BINDING_TOKEN_CONTEXT = "efhc.wallet.bind.recover.token\x00"
+_BINDING_OWNER_CONTEXT = "efhc.wallet.bind.recover.owner\x00"
 logger = get_logger(__name__)
 
 
@@ -147,7 +154,9 @@ def _unsign_payload(token: str) -> dict[str, object]:
     except Exception as err:
         raise TonProofInvalid("INVALID_TOKEN") from err
     wanted = hmac_sha256_hex(_get_secret_key(), raw)
-    if wanted != sig:
+    if not re.fullmatch(r"[0-9a-f]{64}", sig) or not compare_digest(
+        wanted, sig
+    ):
         raise TonProofInvalid("INVALID_TOKEN_SIG")
     try:
         data = json.loads(raw)
@@ -156,6 +165,112 @@ def _unsign_payload(token: str) -> dict[str, object]:
     if not isinstance(data, dict):
         raise TonProofInvalid("INVALID_TOKEN_BODY")
     return {str(key): value for key, value in data.items()}
+
+
+def _binding_owner_tag(
+    global_id: str, tg_id: int, nonce: str
+) -> str:
+    # The wallet sees no raw owner identifiers; tags differ by nonce.
+    try:
+        owner = str(parse_global_id(global_id))
+        subject = str(tg_id_from_provider(tg_id))
+    except ValueError as err:
+        raise TonProofInvalid("BINDING_OWNER_INVALID") from err
+    material = json.dumps(
+        [owner, subject, nonce], separators=(",", ":")
+    )
+    return hmac_sha256_hex(
+        _get_secret_key(), _BINDING_OWNER_CONTEXT + material
+    )
+
+
+def _binding_token(
+    *, global_id: str, tg_id: int, domain: str, expires_at: datetime
+) -> str:
+    nonce = secrets.token_urlsafe(18)
+    claims = {
+        "v": 2,
+        "d": domain,
+        "n": nonce,
+        "e": int(expires_at.timestamp()),
+        "o": _binding_owner_tag(global_id, tg_id, nonce),
+        "c": "-239",
+    }
+    raw = json.dumps(claims, sort_keys=True, separators=(",", ":"))
+    encoded = _b64u_encode(raw.encode("utf-8"))
+    signature = hmac_sha256_hex(
+        _get_secret_key(), _BINDING_TOKEN_CONTEXT + encoded
+    )
+    token = f"{BINDING_PROOF_PREFIX}{encoded}.{signature}"
+    if len(token) > BINDING_PROOF_MAX_LENGTH:
+        raise TonProofInvalid("INVALID_TOKEN")
+    return token
+
+
+def _verify_binding_token(
+    token: str,
+    *,
+    global_id: str | None,
+    tg_id: int,
+    host: str | None,
+    network: str | None,
+    shop_scope: str | None,
+) -> dict[str, object]:
+    if global_id is None or shop_scope is not None:
+        raise TonProofInvalid("SCOPE_MISMATCH")
+    if len(token) > BINDING_PROOF_MAX_LENGTH:
+        raise TonProofInvalid("INVALID_TOKEN")
+    body = token.removeprefix(BINDING_PROOF_PREFIX)
+    match = re.fullmatch(r"([A-Za-z0-9_-]+)\.([0-9a-f]{64})", body)
+    if match is None:
+        raise TonProofInvalid("INVALID_TOKEN")
+    encoded, signature = match.groups()
+    wanted = hmac_sha256_hex(
+        _get_secret_key(), _BINDING_TOKEN_CONTEXT + encoded
+    )
+    if not compare_digest(wanted, signature):
+        raise TonProofInvalid("INVALID_TOKEN_SIG")
+    try:
+        raw = _b64u_decode(encoded).decode("utf-8")
+        claims = json.loads(raw)
+    except (ValueError, UnicodeError) as err:
+        raise TonProofInvalid("INVALID_TOKEN_BODY") from err
+    if (
+        not isinstance(claims, dict)
+        or set(claims) != {"v", "d", "n", "e", "o", "c"}
+        or type(claims["v"]) is not int
+        or claims["v"] != 2
+        or type(claims["e"]) is not int
+        or not isinstance(claims["n"], str)
+        or not re.fullmatch(r"[A-Za-z0-9_-]{24}", claims["n"])
+        or not isinstance(claims["o"], str)
+        or not re.fullmatch(r"[0-9a-f]{64}", claims["o"])
+        or not isinstance(claims["d"], str)
+        or claims["c"] != "-239"
+        or _b64u_encode(raw.encode("utf-8")) != encoded
+        or json.dumps(
+            claims, sort_keys=True, separators=(",", ":")
+        ) != raw
+    ):
+        raise TonProofInvalid("INVALID_TOKEN_BODY")
+    if claims["d"] != _proof_domain(host, None):
+        raise TonProofInvalid("DOMAIN_MISMATCH")
+    if network != claims["c"]:
+        raise TonProofInvalid("NETWORK_MISMATCH")
+    if claims["e"] < int(_utcnow().timestamp()):
+        raise TonProofExpired("TOKEN_EXPIRED")
+    owner_tag = _binding_owner_tag(global_id, tg_id, claims["n"])
+    if not compare_digest(claims["o"], owner_tag):
+        raise TonProofInvalid("BINDING_OWNER_MISMATCH")
+
+    # The common verifier still checks the exact signed payload, domain,
+    # timestamp, authoritative key, network and Ed25519 signature.
+    return {
+        "exp": claims["e"],
+        "tg_id": tg_id,
+        "domain": claims["d"],
+        "payload": token,
+    }
 
 
 def parse_ton_address(value: object) -> ParsedAddress:
@@ -382,11 +497,33 @@ def issue_payload(
     tg_id: int,
     host: str | None,
     shop_scope: str | None = None,
+    binding_global_id: str | None = None,
 ) -> TonProofPayloadOut:
     now = _utcnow()
     exp = now + timedelta(minutes=TTL_MINUTES)
-    payload = f"efhc_tp_{secrets.token_urlsafe(18)}"
     domain = _proof_domain(host, shop_scope)
+    if binding_global_id is not None:
+        if shop_scope is not None:
+            raise TonProofInvalid("SCOPE_MISMATCH")
+        try:
+            canonicalize_configured_ton_network(
+                get_settings().TON_NETWORK
+            )
+        except TonProofVerificationError as err:
+            raise TonProofInvalid(err.reason) from err
+        token = _binding_token(
+            global_id=binding_global_id,
+            tg_id=tg_id,
+            domain=domain,
+            expires_at=exp,
+        )
+        return TonProofPayloadOut(
+            payload=token,
+            payload_token=token,
+            expires_at=exp,
+            domain=domain,
+        )
+    payload = f"efhc_tp_{secrets.token_urlsafe(18)}"
     token = _sign_payload(
         {
             "v": 1,
@@ -415,8 +552,21 @@ async def check_proof(
     public_key: str | None,
     network: str | None = None,
     shop_scope: str | None = None,
+    binding_global_id: str | None = None,
 ) -> TonProofCheckOut:
-    token = _unsign_payload(payload_token)
+    if isinstance(payload_token, str) and payload_token.startswith(
+        BINDING_PROOF_PREFIX
+    ):
+        token = _verify_binding_token(
+            payload_token,
+            global_id=binding_global_id,
+            tg_id=tg_id,
+            host=host,
+            network=network,
+            shop_scope=shop_scope,
+        )
+    else:
+        token = _unsign_payload(payload_token)
     if token.get("shop_scope") != shop_scope:
         raise TonProofInvalid("SCOPE_MISMATCH")
     exp = _object_to_int(token.get("exp", 0))

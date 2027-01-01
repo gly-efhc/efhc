@@ -82,7 +82,8 @@ test("React only restores pending proof for a live SDK session and backend still
   assert.match(layout, /savePendingTonProof\(/);
   assert.match(layout, /if \(!globalId \|\| !restoreSettled \|\| !walletSession \|\| hasBoundWallet/);
   assert.match(layout, /walletSession\.raw[\s\S]*?connectItems\?\.tonProof\?\.proof/);
-  assert.match(layout, /bindWallet\(proofState\)/);
+  assert.match(layout, /bindWallet\(effectiveProof\)/);
+  assert.match(layout, /recoverSignedBindingProof\(walletSession.raw, window.location.hostname\)/);
   assert.match(ton, /bindVerifiedTonConnectWallet/);
   assert.match(ton, /requireGenesisWalletNetwork/);
   assert.doesNotMatch(helper, /localStorage|walletStateInit|signature:|privateKey/);
@@ -109,7 +110,10 @@ test("Profile Wallet click cannot pass React event as a non-binding TonConnect m
 
 test("production DepositModal callback cannot replace a live SDK session", () => {
   const layout = source("../../../frontend/src/components/Layout.tsx");
-  assert.match(layout, /onRequestWallet=\{\(mode\) => openWalletConnect\(mode, false, false\)\}/);
+  assert.match(layout, /onRequestWallet=\{openDirectDepositWallet\}/);
+  const direct = layout.slice(layout.indexOf("async function openDirectDepositWallet"), layout.indexOf("function claimDirectContinuation"));
+  assert.match(direct, /requestNativeUnverifiedAddWallet/);
+  assert.doesNotMatch(direct, /disconnectWallet\(|wallet.primary_mismatch/);
 });
 
 test("temporary binding uncertainty cannot invite or perform replacement", () => {

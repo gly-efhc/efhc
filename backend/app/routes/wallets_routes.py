@@ -87,10 +87,17 @@ async def tonconnect_proof_payload(
         int,
         Depends(get_current_telegram_subject_id),
     ],
+    owner: Annotated[
+        FinancialReadOwner,
+        Depends(get_financial_read_owner),
+    ],
 ) -> WalletTonProofPayloadOut:
     out = tonconnect_proof_service.issue_payload(
         tg_id=int(telegram_subject_id),
         host=request.url.hostname,
+        binding_global_id=str(
+            global_id_from_database(owner.global_id)
+        ),
     )
     return WalletTonProofPayloadOut(
         ton_proof_payload=out.payload,
@@ -112,6 +119,10 @@ async def tonconnect_check_proof(
         int,
         Depends(get_current_telegram_subject_id),
     ],
+    owner: Annotated[
+        FinancialReadOwner,
+        Depends(get_financial_read_owner),
+    ],
 ) -> WalletTonProofCheckOut:
     try:
         out = await tonconnect_proof_service.check_proof(
@@ -122,6 +133,9 @@ async def tonconnect_check_proof(
             proof=payload.proof.model_dump(),
             public_key=payload.public_key,
             network=payload.network,
+            binding_global_id=str(
+                global_id_from_database(owner.global_id)
+            ),
         )
         return WalletTonProofCheckOut(
             accepted=out.accepted,
@@ -223,6 +237,9 @@ async def connect_wallet(
             proof=payload.proof.model_dump(),
             public_key=payload.public_key,
             network=payload.network,
+            binding_global_id=str(
+                global_id_from_database(owner.global_id)
+            ),
         )
         if not (
             proof_out.accepted and proof_out.cryptographically_verified

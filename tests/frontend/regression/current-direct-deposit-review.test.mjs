@@ -134,10 +134,10 @@ test("official wallet confirmation portal stays interactive during EFHC modal ba
 
 
 
-test("only two dialog actions; Transfer connects or prepares without signing until a new ready click", async () => {
+test("only two dialog actions; Transfer connects or prepares, while exact fresh binding may continue original click", async () => {
   const src = file("../../../frontend/src/components/DepositModal.tsx");
   const from = src.indexOf("async function sendDirectEfhcDeposit()");
-  const to = src.indexOf("\n  return (", from);
+  const to = src.indexOf("  // Only the exact freshly server-bound", from);
   const handler = src.slice(from, to);
   const calls = [];
   const run = (overrides = {}) =>
@@ -145,7 +145,7 @@ test("only two dialog actions; Transfer connects or prepares without signing unt
       transferActionEnabled:true, transferReady:true, preparedDeposit:{},
       sendInProgress:{current:false}, walletRequestInProgress:{current:false},
       walletsMe:{data:{wallets:[]},isError:false,refetch:async()=>calls.push("refresh")},
-      verifiedSessionReady:true, props:{onRequestWallet:async mode=>calls.push("connect:"+mode)},
+      verifiedSessionReady:true, creditAmount:"100", props:{onCancelIntent:()=>{},onRequestWallet:async (mode,amount)=>{assert.equal(amount,"100");calls.push("connect:"+mode);}},
       setOpeningWallet:()=>{}, setPreparationFailures:()=>{},
       prepareDirectEfhcDeposit:async()=>calls.push("prepare"),
       sendPreparedDirectDeposit:()=>calls.push("send"),
@@ -196,7 +196,7 @@ test("header Wallet uses management for linked accounts, not Add wallet", async 
   assert.doesNotMatch(layout,/onResumeWallet=\{resumeDepositWallet\}|resumeDepositWallet/);
 });
 
-test("OWNER: no pre-payment balance check, no custom notices, and no automatic sends", () => {
+test("OWNER: no pre-payment balance check, no custom notices, and no unapproved sends", () => {
   const src = file("../../../frontend/src/components/DepositModal.tsx");
   assert.doesNotMatch(src,/assertDirectDepositFunds|direct-deposit-funds|resolveSenderJettonBalance|noticeKey|showNotice|dismissedNotice|efhc-direct-deposit_notice-text|efhc-tonconnect-dismiss/);
   assert.match(src,/preparationFailures >= 3/);
