@@ -15,11 +15,14 @@ test("one period selector controls the whole economy and protected workbook", ()
   assert.match(page, /disabled=\{exporting \|\| !canExport\}/);
   assert.match(page, /const YEARS = \[2026, 2027, 2028, 2029\]/);
   assert.match(page, /month-grid="true"/);
-  assert.match(page, /start >= today/);
+  assert.match(page, /start > today/);
   assert.match(page, /const selectedYear = selection\?\.year/);
   assert.match(page, /\?year=\$\{selectedYear\}/);
   assert.match(page, /selection !== null[\s\S]*<PeriodEconomy selection=\{selection\}/);
   assert.match(page, /const values = annual \? report\.values : month\?\.values/);
+  const period = page.slice(page.indexOf("function PeriodEconomy"), page.indexOf("export default"));
+  assert.doesNotMatch(period, /value: null/);
+  assert.match(period, /Снимок Банка: <DateLabel value=\{stockAt\}/);
   assert.doesNotMatch(page, /<select\b|AdminThemedSelect|const PERIODS/);
   assert.match(css, /grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/);
   assert.match(css, /aspect-ratio:1/);

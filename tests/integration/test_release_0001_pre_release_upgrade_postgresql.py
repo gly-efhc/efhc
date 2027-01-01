@@ -385,8 +385,10 @@ def test_0001_создаёт_exact_greenfield_schema() -> None:
             assert revision == "0001"
 
             physical = _physical_tables(connection)
-            assert len(physical) == EXPECTED_TABLE_COUNT
-            assert physical == expected_tables()
+            assert len(physical) == EXPECTED_TABLE_COUNT - 1
+            assert physical == expected_tables() - {
+                ("efhc_core", "economy_daily_snapshot")
+            }
             assert not {
                 table
                 for schema, table in physical

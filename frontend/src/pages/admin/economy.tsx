@@ -33,7 +33,7 @@ function DateLabel({ value }: { value: string | null }) {
   if (value === null) return <span className={styles.unavailable}>—</span>;
   return <time dateTime={value}>{new Intl.DateTimeFormat("ru-RU", {
     timeZone: "UTC", day: "2-digit", month: "2-digit", year: "numeric",
-    hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+    hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23",
   }).format(new Date(value))} UTC</time>;
 }
 
@@ -69,13 +69,23 @@ function monthMetrics(month: MetricValues): readonly Metric[] {
     { label: "Выплачено", value: month.withdrawals_paid, unit: "EFHC" },
     { label: "Зачислено за обмен энергии", value: month.generation_credited, unit: "EFHCm" },
     { label: "Начислено бонусов", value: month.bonus_awarded, unit: "EFHCb" },
-    { label: "Резерв Банка на границе периода", value: month.stock_reserve, unit: "EFHC" },
-    { label: "Основные балансы на границе периода", value: month.stock_users_main, unit: "EFHCm" },
-    { label: "Бонусные обязательства на границе периода", value: month.stock_users_bonus, unit: "EFHCb" },
-    { label: "В обороте на границе периода", value: month.stock_circulation, unit: "EFHC" },
-    { label: "Сгенерировано на границе периода", value: month.stock_generated_kwh, unit: "kWh" },
-    { label: "Энергия к обмену на границе периода", value: month.stock_pending_kwh, unit: "kWh" },
-    { label: "Ожидает выплаты на границе периода", value: month.stock_pending_held, unit: "EFHC" },
+    { label: "Резерв Банка", value: month.stock_reserve, unit: "EFHC" },
+    { label: "Основные балансы", value: month.stock_users_main, unit: "EFHCm" },
+    { label: "Бонусные обязательства", value: month.stock_users_bonus, unit: "EFHCb" },
+    { label: "В обороте", value: month.stock_circulation, unit: "EFHC" },
+    { label: "Сгенерировано", value: month.stock_generated_kwh, unit: "kWh" },
+    { label: "Энергия к обмену", value: month.stock_pending_kwh, unit: "kWh" },
+    { label: "Ожидает выплаты", value: month.stock_pending_held, unit: "EFHC" },
+    { label: "Общая масса", value: month.stock_actual_mass, unit: "EFHC" },
+    { label: "Новые обязательства", value: month.stock_new_obligations, unit: "EFHCm" },
+    { label: "Зафиксированные обязательства", value: month.stock_fixed_obligations, unit: "EFHCm" },
+    { label: "Отклонение денежной массы", value: month.stock_integrity_delta, unit: "EFHC" },
+    { label: "Потрачено на панели", value: month.stock_panel_spent, unit: "EFHC" },
+    { label: "Обменено энергии", value: month.stock_converted_kwh, unit: "kWh" },
+    { label: "Начальный остаток (расчётный)", value: month.bank_opening, unit: "EFHC" },
+    { label: "Кредит", value: month.bank_credit, unit: "EFHC" },
+    { label: "Дебет", value: month.bank_debit, unit: "EFHC" },
+    { label: "Конечный остаток", value: month.bank_closing, unit: "EFHC" },
   ];
 }
 
@@ -120,12 +130,12 @@ function PeriodPicker({ selection, today, onSelect }: {
             {MONTHS.map(item => {
               const start = `${year}-${item}-01`;
               return <button type="button" key={item} className={styles.periodSquare}
-                aria-label={monthLabel(start)} disabled={!today || start >= today}
+                aria-label={monthLabel(start)} disabled={!today || start > today}
                 onClick={() => choose({ year, month: start })}>{item}</button>;
             })}
           </div>
           <button type="button" className={styles.pickerAction}
-            disabled={!today || `${year}-01-01` >= today}
+            disabled={!today || `${year}-01-01` > today}
             onClick={() => choose({ year, month: null })}>Весь год</button>
           <button type="button" className={styles.pickerAction} onClick={() => setYear(null)}>← К годам</button>
         </>}
@@ -149,8 +159,10 @@ function PeriodEconomy({ selection, report, isAdmin, refreshRevision }: {
   const coverage = annual ? report.coverage : month?.coverage;
   const canExport = isAdmin && (annual ? report.periods.length > 0 : Boolean(month));
   const key: (name: keyof MetricValues) => string | null = name => values?.[name] ?? null;
+  const stockAt = annual ? report.stock_as_of : month?.stock_as_of ?? null;
+  const pendingAt = annual ? report.pending_as_of : month?.pending_as_of ?? null;
   const partial = annual && (report.partial_fields.length > 0 || report.missing_months.length > 0);
-  const boundary = end ? new Date(Date.parse(end+"T00:00:00Z") - 86400000).toISOString().slice(0, 10) : null;
+  const boundary = end && start && end > start ? new Date(Date.parse(end+"T00:00:00Z") - 86400000).toISOString().slice(0, 10) : null;
   useEffect(() => {
     setError(null); setExporting(false);
     return () => { exportRequest.current?.abort(); exportRequest.current = null; };
@@ -183,33 +195,34 @@ function PeriodEconomy({ selection, report, isAdmin, refreshRevision }: {
         <div><span>В обороте</span><Amount value={key("stock_circulation")} unit="EFHC" /></div>
       </div>
       <MetricTable title="Баланс и обязательства" rows={[
-        { label: "Общая масса", value: null, unit: "EFHC" },
+        { label: "Общая масса", value: key("stock_actual_mass"), unit: "EFHC" },
         { label: "EFHCm пользователей", value: key("stock_users_main"), unit: "EFHCm" },
         { label: "EFHCb пользователей", value: key("stock_users_bonus"), unit: "EFHCb" },
         { label: "Ожидает выплаты", value: key("stock_pending_held"), unit: "EFHC" },
-        { label: "Новые обязательства", value: null, unit: "EFHCm" },
-        { label: "Зафиксированные обязательства", value: null, unit: "EFHCm" },
-        { label: "Отклонение денежной массы", value: null, unit: "EFHC" },
+        { label: "Новые обязательства", value: key("stock_new_obligations"), unit: "EFHCm" },
+        { label: "Зафиксированные обязательства", value: key("stock_fixed_obligations"), unit: "EFHCm" },
+        { label: "Отклонение денежной массы", value: key("stock_integrity_delta"), unit: "EFHC" },
       ]} />
       <MetricTable title="Панели и энергия" rows={[
-        { label: "Потрачено на панели", value: null, unit: "EFHC" },
+        { label: "Потрачено на панели", value: key("stock_panel_spent"), unit: "EFHC" },
         { label: "Сгенерировано", value: key("stock_generated_kwh"), unit: "kWh" },
-        { label: "Обменено энергии", value: null, unit: "kWh" },
+        { label: "Обменено энергии", value: key("stock_converted_kwh"), unit: "kWh" },
         { label: "В ожидании обмена", value: key("stock_pending_kwh"), unit: "kWh" },
       ]} />
-      {end && <p className={styles.hint}>Граница периода: {end} 00:00 UTC</p>}
+      <p className={styles.hint}>Снимок Банка: <DateLabel value={stockAt} /></p>
+      {pendingAt && pendingAt !== stockAt && <p className={styles.hint}>Ожидает выплаты: <DateLabel value={pendingAt} /></p>}
     </section>
     <section className={styles.section} data-admin-economy-statement="true">
       <MetricTable title="Движение Банка за выбранный период" rows={[
-        { label: "Начальный остаток (расчётный)", value: null, unit: "EFHC" },
-        { label: "Кредит", value: null, unit: "EFHC" },
-        { label: "Дебет", value: null, unit: "EFHC" },
-        { label: "Конечный остаток", value: null, unit: "EFHC" },
+        { label: "Начальный остаток (расчётный)", value: key("bank_opening"), unit: "EFHC" },
+        { label: "Кредит", value: key("bank_credit"), unit: "EFHC" },
+        { label: "Дебет", value: key("bank_debit"), unit: "EFHC" },
+        { label: "Конечный остаток", value: key("bank_closing"), unit: "EFHC" },
       ]} />
     </section>
     <section className={styles.section} data-admin-economy-flow="true">
       <h2>Операции за период</h2>
-      {boundary && <p className={styles.hint}>{start} — {boundary} UTC</p>}
+      {boundary ? <p className={styles.hint}>{start} — {boundary} UTC</p> : <p className={styles.hint}>Нет завершённых дней периода.</p>}
       {annual && <p className={styles.hint}>Доступно периодов: {report.periods.length}/{report.expected_months}</p>}
       {(partial || coverage === "expired_possible") && <p className={styles.hint}>Полнота истории не гарантирована. Показаны подтверждённые суммы.</p>}
       {!canExport && <p className={styles.hint}>Нет подтверждённых данных за выбранный период.</p>}

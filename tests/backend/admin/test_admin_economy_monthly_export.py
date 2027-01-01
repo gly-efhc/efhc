@@ -18,6 +18,16 @@ NOW = datetime(2027, 1, 15, 10, tzinfo=UTC)
 D8 = "900719925474099299.12345678"
 
 
+@pytest.fixture(autouse=True)
+def _period_dependencies(monkeypatch):
+    monkeypatch.setattr(export, "read_days", AsyncMock(return_value=[]))
+    monkeypatch.setattr(export, "bank_values", AsyncMock(return_value={
+        key: None for key in export.BANK_KEYS
+    }))
+    monkeypatch.setattr(export.monthly_crud, "get_closed_month",
+                        AsyncMock(return_value=None))
+
+
 def _closed():
     fields = {
         key: None
@@ -90,12 +100,13 @@ async def test_partial_report_uses_completed_utc_days_only(monkeypatch):
         "period_start": datetime(2027, 1, 1, tzinfo=UTC),
         "period_end": datetime(2027, 1, 15, tzinfo=UTC),
     }
-    with pytest.raises(export.MonthlyEconomyUnavailable):
-        await export.read_export_month(
-            object(), month_start=date(2027, 1, 1),
-            now=datetime(2027, 1, 1, 23, tzinfo=UTC),
-        )
-    assert read.await_count == 1
+    empty = await export.read_export_month(
+        object(), month_start=date(2027, 1, 1),
+        now=datetime(2027, 1, 1, 23, tzinfo=UTC),
+    )
+    assert empty.values["receipts_total"] is None
+    assert empty.period_end == "2027-01-01"
+    assert read.await_count == 2
 
 
 @pytest.mark.asyncio
@@ -134,11 +145,11 @@ async def test_closed_month_export_uses_archived_projection_and_exact_text(
         workbook.close()
         values = {row[1]: row[2] for row in rows if row[1]}
         assert values["Всего зачислено"] == D8
-        assert values["Резерв Банка на границе периода"] == "-1.00000001"
-        assert values["Бонусные обязательства на границе периода"] == "—"
+        assert values["Резерв Банка"] == "-1.00000001"
+        assert values["Бонусные обязательства"] == "—"
         assert values["Входящие GRAM"] == "0.000000001"
         assert values["До (UTC, не включая)"] == "2027-01-01"
-        assert len([r for r in rows if r[0] in export.METRIC_SECTIONS]) == 22
+        assert len([r for r in rows if r[0] in export.METRIC_SECTIONS]) == 32
     finally:
         path.unlink(missing_ok=True)
 
@@ -160,6 +171,7 @@ def _slice(month, end, **known):
         month_start=month, period_end=end, computed_at=end+"T00:05:00Z",
         state="closed", coverage="retained_verified",
         values={**dict.fromkeys(export._METRIC_IDS), **known},
+        stock_as_of=end+"T00:05:00Z" if known.get("stock_reserve") is not None else None,
     )
 
 
@@ -178,7 +190,7 @@ async def test_year_summary_preserves_exact_flows_and_final_boundary(
         ),
     }
 
-    async def read(_db, *, month_start, now):
+    async def read(_db, *, month_start, now, days):
         assert now == NOW
         if month_start not in records:
             raise export.MonthlyEconomyUnavailable(
@@ -223,7 +235,7 @@ async def test_year_summary_preserves_exact_flows_and_final_boundary(
         year = {row[1]: row[2] for row in rows
                 if row[0] and row[0].startswith("Год ·")}
         assert year["Всего зачислено"] == "900719925474099301.12345679"
-        assert year["Резерв Банка на границе периода"] == "-1.00000001"
+        assert year["Резерв Банка"] == "-1.00000001"
         assert any(row[0] == "Нет данных" for row in rows)
         assert any(
             row[0].startswith("2026-12 ·") for row in rows if row[0]
@@ -245,11 +257,14 @@ async def test_current_year_no_future_or_unfinished_day(monkeypatch):
     assert report.values["receipts_total"] == "0.00000000"
     assert report.values["stock_reserve"] is None
     assert read.await_args.kwargs["month_start"] == date(2027, 1, 1)
+    read.return_value = _slice("2027-01-01", "2027-01-01",
+                               stock_reserve="10.00000000")
     empty = await export.read_export_year(
         object(), year=2027, now=datetime(2027, 1, 1, tzinfo=UTC),
     )
-    assert empty.expected_months == 0
+    assert empty.expected_months == 1
     assert empty.values["receipts_total"] is None
-    assert read.await_count == 1
+    assert empty.values["stock_reserve"] == "10.00000000"
+    assert read.await_count == 2
     with pytest.raises(export.MonthlyEconomyUnavailable):
         await export.read_export_year(object(), year=2028, now=NOW)

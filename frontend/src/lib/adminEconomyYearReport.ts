@@ -20,6 +20,10 @@ const values = z.object({
   stock_reserve: signedD8, stock_users_main: signedD8, stock_users_bonus: signedD8,
   stock_circulation: signedD8, stock_generated_kwh: d8, stock_pending_kwh: signedD8,
   stock_pending_held: d8,
+  stock_actual_mass: signedD8, stock_panel_spent: d8, stock_converted_kwh: d8,
+  stock_new_obligations: signedD8, stock_fixed_obligations: signedD8,
+  stock_integrity_delta: signedD8,
+  bank_opening: signedD8, bank_credit: d8, bank_debit: d8, bank_closing: signedD8,
 }).strict();
 export type EconomyPeriodMetricValues = z.infer<typeof values>;
 const flowKeys = [
@@ -31,11 +35,14 @@ const flowKeys = [
 const stockKeys = [
   "stock_reserve", "stock_users_main", "stock_users_bonus", "stock_circulation",
   "stock_generated_kwh", "stock_pending_kwh", "stock_pending_held",
+  "stock_actual_mass", "stock_panel_spent", "stock_converted_kwh",
+  "stock_new_obligations", "stock_fixed_obligations", "stock_integrity_delta",
 ] as const;
 
 const periodSlice = z.object({
   month_start: monthDate, period_end: utcDate, computed_at: utcTime,
   state: z.enum(["closed", "partial"]), coverage, values,
+  stock_as_of: utcTime.nullable(), pending_as_of: utcTime.nullable(),
 }).strict();
 const annual = z.object({
   year: z.number().int().min(2026).max(2029),
@@ -43,7 +50,9 @@ const annual = z.object({
   expected_months: z.number().int().min(0).max(12),
   periods: z.array(periodSlice).max(12),
   missing_months: z.array(monthDate).max(12),
-  coverage, values, partial_fields: z.array(z.enum(flowKeys)).max(flowKeys.length),
+  coverage, values,
+  stock_as_of: utcTime.nullable(), pending_as_of: utcTime.nullable(),
+  partial_fields: z.array(z.enum([...flowKeys, "bank_credit", "bank_debit"])).max(flowKeys.length+2),
 }).strict();
 const response = z.object({
   months: z.array(z.never()).length(0), next_before: z.null(),
@@ -60,7 +69,7 @@ export function parseAdminEconomyYearResponse(input: unknown, expectedYear: stri
   const yearEnd = String(report.year+1)+"-01-01";
   if (report.period_end < report.period_start || report.period_end > yearEnd) invalid();
   const starts = Array.from({length:12}, (_,index)=>`${report.year}-${String(index+1).padStart(2,"0")}-01`)
-    .filter(start=>start < report.period_end);
+    .filter(start=>start <= report.period_end);
   if (starts.length !== report.expected_months) invalid();
   const accounted = new Set<string>();
   let previous = "";
@@ -72,7 +81,9 @@ export function parseAdminEconomyYearResponse(input: unknown, expectedYear: stri
     if (!starts.includes(item.month_start) || item.month_start <= previous ||
         item.period_end !== boundary || Date.parse(item.computed_at) < Date.parse(boundary+"T00:00:00Z") ||
         (item.state === "closed") !== (boundary === next) ||
-        (item.state === "partial" && stockKeys.some(key=>item.values[key] !== null))) invalid();
+        (item.stock_as_of === null && stockKeys.some(key=>item.values[key] !== null)) ||
+        (item.stock_as_of !== null && Date.parse(item.stock_as_of) < Date.parse(item.month_start+"T00:00:00Z")) ||
+        (item.pending_as_of === null && item.values.stock_pending_held !== null)) invalid();
     previous = item.month_start;
     accounted.add(item.month_start);
   }
@@ -88,10 +99,14 @@ export function parseAdminEconomyYearResponse(input: unknown, expectedYear: stri
   if (partial.size !== report.partial_fields.length) invalid();
   for (const key of flowKeys) {
     const known = report.periods.filter(item=>item.values[key] !== null).length;
+    const completed = starts.filter(start=>start < report.period_end).length;
     if ((known === 0) !== (report.values[key] === null) ||
-        partial.has(key) !== (incomplete || known !== starts.length)) invalid();
+        partial.has(key) !== (incomplete || known !== completed)) invalid();
   }
-  const final = report.periods.find(item=>item.period_end === report.period_end);
-  if (stockKeys.some(key=>report.values[key] !== (final?.values[key] ?? null))) invalid();
+  const latest = report.periods.filter(item=>item.stock_as_of !== null)
+    .sort((a,b)=>Date.parse(b.stock_as_of!) - Date.parse(a.stock_as_of!))[0];
+  if (report.stock_as_of !== (latest?.stock_as_of ?? null) ||
+      report.pending_as_of !== (latest?.pending_as_of ?? null) ||
+      stockKeys.some(key=>report.values[key] !== (latest?.values[key] ?? null))) invalid();
   return result;
 }

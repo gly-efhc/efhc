@@ -12,6 +12,18 @@ from app.crud.admin import admin_economy_report_crud as report_crud
 from app.services.admin import (
     admin_economy_monthly_read_service as monthly_read,
 )
+from app.crud.admin import admin_economy_monthly_crud as monthly_crud
+from app.models.economy_monthly_snapshot_models import (
+    EconomyDailySnapshot,
+)
+from app.services.admin.admin_economy_daily_service import (
+    midnight, read_days,
+)
+from app.services.admin.admin_economy_period_values import (
+    BANK_KEYS, STOCK_KEYS, atomic_amount, bank_values,
+    complete_retained_stock,
+    iso, stock_derived, stock_values,
+)
 from app.services.admin.admin_economy_report_service import (
     _decimal_string,
 )
@@ -48,21 +60,34 @@ _METRICS = (
      "generation_credited", "EFHCm"),
     ("Выплаты, обмен и бонусы", "Начислено бонусов", "bonus_awarded",
      "EFHCb"),
-    ("Остатки на границе периода", "Резерв Банка на границе периода",
+    ("Состояние экономики", "Резерв Банка",
      "stock_reserve", "EFHC"),
-    ("Остатки на границе периода", "Основные балансы на границе периода",
+    ("Состояние экономики", "Основные балансы",
      "stock_users_main", "EFHCm"),
-    ("Остатки на границе периода",
-     "Бонусные обязательства на границе периода", "stock_users_bonus",
+    ("Состояние экономики",
+     "Бонусные обязательства", "stock_users_bonus",
      "EFHCb"),
-    ("Остатки на границе периода", "В обороте на границе периода",
+    ("Состояние экономики", "В обороте",
      "stock_circulation", "EFHC"),
-    ("Остатки на границе периода", "Сгенерировано на границе периода",
+    ("Состояние экономики", "Сгенерировано",
      "stock_generated_kwh", "kWh"),
-    ("Остатки на границе периода", "Энергия к обмену на границе периода",
+    ("Состояние экономики", "Энергия к обмену",
      "stock_pending_kwh", "kWh"),
-    ("Остатки на границе периода", "Ожидает выплаты на границе периода",
+    ("Состояние экономики", "Ожидает выплаты",
      "stock_pending_held", "EFHC"),
+    ("Баланс и обязательства", "Общая масса", "stock_actual_mass", "EFHC"),
+    ("Баланс и обязательства", "Новые обязательства",
+     "stock_new_obligations", "EFHCm"),
+    ("Баланс и обязательства", "Зафиксированные обязательства",
+     "stock_fixed_obligations", "EFHCm"),
+    ("Баланс и обязательства", "Отклонение денежной массы",
+     "stock_integrity_delta", "EFHC"),
+    ("Панели и энергия", "Потрачено на панели", "stock_panel_spent", "EFHC"),
+    ("Панели и энергия", "Обменено энергии", "stock_converted_kwh", "kWh"),
+    ("Движение Банка", "Начальный остаток (расчётный)", "bank_opening", "EFHC"),
+    ("Движение Банка", "Кредит", "bank_credit", "EFHC"),
+    ("Движение Банка", "Дебет", "bank_debit", "EFHC"),
+    ("Движение Банка", "Конечный остаток", "bank_closing", "EFHC"),
 )
 METRIC_SECTIONS = frozenset(item[0] for item in _METRICS)
 _METRIC_IDS = frozenset(item[2] for item in _METRICS)
@@ -81,6 +106,8 @@ class ExportMonth:
     state: str
     coverage: str
     values: dict[str, str | None]
+    stock_as_of: str | None = None
+    pending_as_of: str | None = None
 
 
 def _partial_values(row: Mapping[str, Any]) -> dict[str, str | None]:
@@ -109,55 +136,173 @@ def _partial_values(row: Mapping[str, Any]) -> dict[str, str | None]:
             if row[flag]:
                 continue
         result[field] = _decimal_string(row[key], decimals)
-    # The live query also has present-time stocks. No daily historical
-    # stock snapshot exists, so every partial-period stock stays None.
+    # Stocks are selected independently from actual dated observations.
     return result
+
+
+def _daily_flows(
+    days: list[EconomyDailySnapshot], *, start: date, end: date,
+) -> tuple[dict[str, str | None], str, str] | None:
+    rows = [item for item in days if start <= item.day_start < end]
+    if len(rows) != (end-start).days or not rows or any(
+            item.flows is None or item.computed_at is None for item in rows):
+        return None
+    values: dict[str, str | None] = {}
+    for key in _METRIC_IDS - set(STOCK_KEYS) - set(BANK_KEYS):
+        known = [value for item in rows
+                 if (value := (item.flows or {}).get(key)) is not None]
+        values[key] = _sum_exact(known) if len(known) == len(rows) else None
+    coverage = ("retained_verified" if all(
+        item.coverage == "retained_verified" for item in rows) else "expired_possible")
+    computed_at = max(item.computed_at for item in rows
+                      if item.computed_at is not None)
+    return values, coverage, computed_at.isoformat()
+
+
+def _daily_bank(
+    days: list[EconomyDailySnapshot], *, start: date, end: date,
+) -> dict[str, str | None] | None:
+    rows = [item for item in days if start <= item.day_start < end]
+    if len(rows) != (end-start).days or not rows:
+        return None
+    flows = [item.flows for item in rows]
+    if any(item is None or any(item.get(key) is None for key in BANK_KEYS)
+           for item in flows):
+        return None
+    confirmed = [item for item in flows if item is not None]
+    if any(left["bank_closing"] != right["bank_opening"]
+           for left, right in zip(confirmed[:-1], confirmed[1:], strict=True)):
+        return None
+    # All four values must exist per day before using an archived boundary.
+    def total(key: str) -> str:
+        return _sum_exact([value for item in confirmed
+                           if (value := item.get(key)) is not None])
+    return {
+        "bank_opening": confirmed[0]["bank_opening"],
+        "bank_credit": total("bank_credit"),
+        "bank_debit": total("bank_debit"),
+        "bank_closing": confirmed[-1]["bank_closing"],
+    }
+
+
+def _daily_stock(
+    days: list[EconomyDailySnapshot], *, start: date, end: date,
+) -> tuple[datetime | None, datetime | None, dict[str, str | None]]:
+    latest = next((item for item in reversed(days)
+                   if start <= item.day_start < end
+                   and item.stock_as_of is not None and item.stocks is not None),
+                  None)
+    if latest is None:
+        return None, None, {}
+    return latest.stock_as_of, latest.pending_held_as_of, dict(latest.stocks or {})
+
+
+async def _period_values(
+    db: AsyncSession, *, values: dict[str, str | None], start: date,
+    end: date, now: datetime, days: list[EconomyDailySnapshot],
+    observed: datetime | None, pending: datetime | None,
+    stock: dict[str, str | None],
+) -> tuple[str | None, str | None]:
+    archived_bank = _daily_bank(days, start=start, end=end)
+    values.update(archived_bank if archived_bank is not None else
+                  await bank_values(db, start=midnight(start), end=midnight(end),
+                                    now=now))
+    daily_at, daily_pending, daily_stock = _daily_stock(
+        days, start=start, end=end + timedelta(days=int(start == now.date().replace(day=1))),
+    )
+    if daily_at is not None and (observed is None or daily_at > observed):
+        observed, pending, stock = daily_at, daily_pending, daily_stock
+    if observed is not None:
+        values.update({key: stock.get(key) for key in STOCK_KEYS})
+        stock_derived(values)
+    return iso(observed), iso(pending)
 
 
 async def read_export_month(
     db: AsyncSession, *, month_start: date, now: datetime,
+    days: list[EconomyDailySnapshot] | None = None,
 ) -> ExportMonth:
     now = now.astimezone(UTC)
     current = now.date().replace(day=1)
     if month_start.day != 1 or month_start > current:
         raise MonthlyEconomyUnavailable("ECONOMY_MONTH_NOT_AVAILABLE")
+    month_end = date(month_start.year + int(month_start.month == 12),
+                     1 if month_start.month == 12 else month_start.month+1, 1)
+    upper = min(month_end, now.date())
+    if days is None:
+        days = await read_days(db, start=month_start,
+                              end=min(month_end, now.date()+timedelta(days=1)))
+    lower_at, upper_at = midnight(month_start), midnight(upper)
+    values: dict[str, str | None] = dict.fromkeys(_METRIC_IDS)
+    observed: datetime | None = None
+    pending: datetime | None = None
+    stock: dict[str, str | None] = {}
+    archived_flows = _daily_flows(days, start=month_start, end=upper)
     if month_start < current:
-        month = await monthly_read.read_closed_month(
-            db, month_start=month_start,
-        )
+        month = await monthly_read.read_closed_month(db, month_start=month_start)
         if month is None or month.month_start != month_start.isoformat():
-            raise MonthlyEconomyUnavailable("ECONOMY_MONTH_NOT_AVAILABLE")
-        return ExportMonth(
-            month_start=month.month_start, period_end=month.period_end,
-            computed_at=month.computed_at, state="closed",
-            coverage=month.external_proof_coverage,
-            values=month.model_dump(include=set(_METRIC_IDS)),
+            if archived_flows is None:
+                daily_at, _, _ = _daily_stock(days, start=month_start, end=upper)
+                if daily_at is None:
+                    raise MonthlyEconomyUnavailable("ECONOMY_MONTH_NOT_AVAILABLE")
+                coverage, computed_at = "expired_possible", now.isoformat()
+            else:
+                archived, coverage, computed_at = archived_flows
+                values.update(archived)
+        else:
+            values.update(month.model_dump(include=set(_METRIC_IDS)))
+            computed_at, coverage = month.computed_at, month.external_proof_coverage
+        raw = await monthly_crud.get_closed_month(db, month_start=month_start)
+        if (raw is not None and raw.stock_as_of is not None and
+                lower_at <= raw.stock_as_of <= upper_at+timedelta(seconds=600)):
+            observed = raw.stock_as_of.astimezone(UTC)
+            pending = raw.pending_held_as_of
+            stock = {
+                "stock_reserve": atomic_amount(raw.stock_reserve_d8),
+                "stock_users_main": atomic_amount(raw.stock_users_main_d8),
+                "stock_users_bonus": atomic_amount(raw.stock_users_bonus_d8),
+                "stock_circulation": atomic_amount(raw.stock_circulation_d8),
+                "stock_generated_kwh": atomic_amount(raw.stock_generated_kwh_d8),
+                "stock_pending_kwh": atomic_amount(raw.stock_pending_kwh_d8),
+                "stock_pending_held": atomic_amount(raw.sample_pending_held_d8),
+            }
+            await complete_retained_stock(db, values=stock, observed_at=observed,
+                                          now=now)
+        state = "closed"
+    else:
+        # A first day has no completed flows; current factual stock is useful.
+        row = await report_crud.read_monthly_economy_source(
+            db, period_start=upper_at if archived_flows is not None else lower_at,
+            period_end=upper_at,
         )
-    # Only completed UTC days [month start, today's midnight).
-    # No incomplete day and no persistent snapshot/ledger writes.
-    if now.date() == month_start:
-        raise MonthlyEconomyUnavailable("ECONOMY_MONTH_NO_COMPLETED_DAYS")
-    lower = datetime.combine(month_start, time.min, tzinfo=UTC)
-    upper = datetime.combine(now.date(), time.min, tzinfo=UTC)
-    row = await report_crud.read_monthly_economy_source(
-        db, period_start=lower, period_end=upper,
+        computed_at_dt = row["as_of"].astimezone(UTC)
+        if computed_at_dt < upper_at:
+            raise MonthlyEconomyUnavailable("ECONOMY_MONTH_NOT_AVAILABLE")
+        if archived_flows is not None:
+            values.update(archived_flows[0])
+        elif upper > month_start:
+            values.update(_partial_values(row))
+        sample = row.get("snapshot_as_of")
+        if sample is not None and month_start <= sample.date() <= now.date():
+            observed = sample.astimezone(UTC)
+            pending = computed_at_dt
+            stock = stock_values(row)
+        incomplete = (
+            lower_at <= computed_at_dt - timedelta(days=FINANCIAL_EXECUTION_DAYS)
+            or row["missing_proof_count"] > 0
+            or row["unassigned_confirmation_count"] > 0
+        )
+        computed_at, state = computed_at_dt.isoformat(), "partial"
+        coverage = (archived_flows[1] if archived_flows is not None else
+                    "expired_possible" if incomplete else "retained_verified")
+    stock_at, pending_at = await _period_values(
+        db, values=values, start=month_start, end=upper, now=now, days=days,
+        observed=observed, pending=pending, stock=stock,
     )
-    computed_at = row["as_of"].astimezone(UTC)
-    if computed_at < upper:
-        raise MonthlyEconomyUnavailable("ECONOMY_MONTH_NOT_AVAILABLE")
-    incomplete = (
-        lower <= computed_at - timedelta(days=FINANCIAL_EXECUTION_DAYS)
-        or row["missing_proof_count"] > 0
-        or row["unassigned_confirmation_count"] > 0
-    )
-    return ExportMonth(
-        month_start=month_start.isoformat(),
-        period_end=upper.date().isoformat(),
-        computed_at=computed_at.isoformat(),
-        state="partial",
-        coverage="expired_possible" if incomplete else "retained_verified",
-        values=_partial_values(row),
-    )
+    return ExportMonth(month_start=month_start.isoformat(),
+                       period_end=upper.isoformat(), computed_at=computed_at,
+                       state=state, coverage=coverage, values=values,
+                       stock_as_of=stock_at, pending_as_of=pending_at)
 
 
 async def economy_month_rows(
@@ -176,6 +321,8 @@ async def economy_month_rows(
         ("С (UTC, включая)", report.month_start),
         ("До (UTC, не включая)", report.period_end),
         ("Зафиксировано (UTC)", report.computed_at),
+        ("Снимок Банка (UTC)", report.stock_as_of or "—"),
+        ("Ожидает выплаты (UTC)", report.pending_as_of or "—"),
         ("Подтверждения", report.coverage),
         ("Полнота", "Только сохранённая подтверждённая история"),
         ("Значения", "Текстовые ячейки сохраняют исходную точность"),
@@ -186,18 +333,6 @@ async def economy_month_rows(
         amount = report.values[key]
         yield [section, label, amount if amount is not None else "—",
                unit, "Подтверждено" if amount is not None else "Нет данных"]
-
-    # These current-dashboard values are NOT part of the monthly archive.
-    # Never copy current bank data into a historical column.
-    for label in (
-        "Общая масса", "Новые обязательства",
-        "Зафиксированные обязательства", "Отклонение денежной массы",
-        "Потрачено на панели", "Обменено энергии",
-        "Начальный остаток, кредит и дебет Банка",
-        "Конечный остаток расчётной выписки",
-    ):
-        yield ["Вне месячного среза", label, "—", "", "Не сохранено"]
-
 
 @dataclass(frozen=True)
 class ExportYear:
@@ -210,6 +345,8 @@ class ExportYear:
     coverage: str
     values: dict[str, str | None]
     partial_fields: tuple[str, ...]
+    stock_as_of: str | None = None
+    pending_as_of: str | None = None
 
 
 def _sum_exact(values: list[str]) -> str:
@@ -232,14 +369,16 @@ async def read_export_year(
     end = min(date(year + 1, 1, 1), today)
     starts = [
         date(year, month, 1) for month in range(1, 13)
-        if date(year, month, 1) < end
+        if date(year, month, 1) <= end
     ]
+    days = await read_days(db, start=start, end=min(
+        date(year+1, 1, 1), today+timedelta(days=1)))
     periods: list[ExportMonth] = []
     missing: list[str] = []
     for month in starts:
         try:
             periods.append(await read_export_month(
-                db, month_start=month, now=now,
+                db, month_start=month, now=now, days=days,
             ))
         except MonthlyEconomyUnavailable:
             missing.append(month.isoformat())
@@ -248,29 +387,45 @@ async def read_export_year(
     )
     values: dict[str, str | None] = dict.fromkeys(_METRIC_IDS)
     partial_fields = []
-    # Stocks are not flows. Only an exact final boundary is usable.
-    boundary = next((
-        item for item in reversed(periods)
-        if item.period_end == end.isoformat()
-    ), None)
+    latest = max((item for item in periods if item.stock_as_of is not None),
+                 key=lambda item: item.stock_as_of or "", default=None)
     for key in sorted(_METRIC_IDS):
         if key.startswith("stock_"):
-            values[key] = boundary.values[key] if boundary else None
+            values[key] = latest.values.get(key) if latest else None
+            continue
+        if key in BANK_KEYS:
             continue
         known = [
             value for item in periods
-            if (value := item.values[key]) is not None
+            if (value := item.values.get(key)) is not None
         ]
         if known:
             values[key] = _sum_exact(known)
-        if incomplete or len(known) != len(starts):
+        # The first day is intentionally without completed flows.
+        expected_flows = sum(month < end for month in starts)
+        if incomplete or len(known) != expected_flows:
             partial_fields.append(key)
+    bank = _daily_bank(days, start=start, end=end)
+    if bank is None:
+        bank = await bank_values(db, start=midnight(start), end=midnight(end),
+                                 now=now)
+    if bank["bank_credit"] is None:
+        # Only add confirmed amounts, never treat missing earlier days as zero.
+        for key in ("bank_credit", "bank_debit"):
+            known = [value for item in periods
+                     if (value := item.values.get(key)) is not None]
+            if known:
+                bank[key] = _sum_exact(known)
+                partial_fields.append(key)
+    values.update(bank)
     return ExportYear(
         year=year, period_start=start.isoformat(),
         period_end=end.isoformat(), expected_months=len(starts),
         periods=tuple(periods), missing_months=tuple(missing),
         coverage="expired_possible" if incomplete else "retained_verified",
         values=values, partial_fields=tuple(partial_fields),
+        stock_as_of=latest.stock_as_of if latest else None,
+        pending_as_of=latest.pending_as_of if latest else None,
     )
 
 
@@ -288,6 +443,8 @@ async def economy_year_rows(
         ("Периодов доступно", str(len(report.periods))),
         ("Периодов ожидается", str(report.expected_months)),
         ("Подтверждения", report.coverage),
+        ("Снимок Банка (UTC)", report.stock_as_of or "—"),
+        ("Ожидает выплаты (UTC)", report.pending_as_of or "—"),
         ("Значения", "Точные текстовые значения; "
          "остатки не суммируются"),
     ):
@@ -309,17 +466,11 @@ async def economy_year_rows(
                "", item.coverage]
         yield [prefix, "Зафиксировано (UTC)", item.computed_at,
                "", item.state]
+        yield [prefix, "Снимок Банка (UTC)", item.stock_as_of or "—", "", ""]
+        yield [prefix, "Ожидает выплаты (UTC)", item.pending_as_of or "—", "", ""]
         for section, label, key, unit in _METRICS:
             amount = item.values[key]
             yield [f"{prefix} · {section}", label,
                    amount if amount is not None else "—", unit,
                    ("Подтверждено" if amount is not None
                     else "Нет данных")]
-    for label in (
-        "Общая масса", "Новые обязательства",
-        "Зафиксированные обязательства", "Отклонение денежной массы",
-        "Потрачено на панели", "Обменено энергии",
-        "Начальный остаток, кредит и дебет Банка",
-        "Конечный остаток расчётной выписки",
-    ):
-        yield ["Вне годового среза", label, "—", "", "Не сохранено"]
