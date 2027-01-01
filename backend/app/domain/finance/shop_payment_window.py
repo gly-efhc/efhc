@@ -1,4 +1,4 @@
-"""Timing of an issued external Shop payment (OWNER R137)."""
+"""Shop payment deadline and separate checkout/reservation window."""
 
 from datetime import datetime, timedelta
 
@@ -23,9 +23,10 @@ def shop_payment_window_error(
     if (
         paid_at < issued_at.replace(microsecond=0)
         or paid_at >= payment_deadline
+        or paid_at >= issued_at + timedelta(seconds=PAYMENT_SECONDS)
     ):
         return "INTENT_EXPIRED"
-    deadline = confirmation_deadline(issued_at)
-    if first_seen_at >= deadline or checked_at >= deadline:
-        return "SHOP_CONFIRMATION_WINDOW_EXPIRED"
+    # The caller validates first_seen_at and checked_at using the
+    # canonical 10-day P0 barrier before settlement. Its existing
+    # signature is retained; neither timestamp is a 45-minute cutoff.
     return None

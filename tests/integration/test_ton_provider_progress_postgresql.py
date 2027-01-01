@@ -358,3 +358,146 @@ async def test_submission_holds_both_provider_guards_and_persists_only_crossed_d
         async with factory() as db, db.begin():
             await db.execute(text("DELETE FROM efhc_core.app_settings WHERE key IN (:a, :b)"),
                 {"a": f"{a.key}.dispatch", "b": f"{b.key}.dispatch"})
+
+
+async def test_runtime_recent_payment_checked_before_stalled_history(
+        integration_session_factory, monkeypatch):
+    """A blocked old window cannot hide today's native Shop payment.
+
+    Synthetic provider observations, actual PG dispatch, locks and
+    persisted old cursor. Canonical settlement is asserted separately
+    from the historical coverage path.
+    """
+    import json
+    from contextlib import asynccontextmanager
+    from types import SimpleNamespace
+    from unittest.mock import AsyncMock
+    from app.core import database_core
+    from app.domain.ton_provider_schedule import (
+        PERIOD_SEC, PHASE_RESERVE_SEC, ProviderPassBudget,
+    )
+    from app.integrations import ton_sdk_provider_pass, ton_sdk_transport
+    from app.integrations.ton_sdk_pagination import ProviderScan
+    from app.integrations.ton_sdk_provider_pass import ProviderPass
+    from app.services import watcher_service as watcher
+
+    factory = integration_session_factory
+    native, peer = scopes()
+    jetton = ProviderScope(native.network, native.provider,
+                           native.wallet, "jetton")
+    old = ProviderProgress(100, 200)
+    slot = PERIOD_SEC * 100
+    end = slot - PHASE_RESERVE_SEC
+    start = end - 24 * 3600
+    budget = ProviderPassBudget.start()
+    monkeypatch.setattr(database_core, "db_session", factory)
+    monkeypatch.setattr(watcher, "get_settings", lambda: SimpleNamespace(
+        TON_MAIN_WALLET=native.wallet, TON_NETWORK="mainnet",
+        TON_WATCHER_POLL_LIMIT=50, TON_RECONCILE_HOURS=24,
+        TON_API_KEY="test", TONCENTER_API_KEY="test",
+        EFHC_JETTON_MASTER_ADDRESS="0:" + "a"*64,
+        USDT_JETTON_MASTER_ADDRESS="0:" + "b"*64,
+    ))
+    calls = []
+    recent_result = ProviderPass("tonapi", errors={
+        "wallet:USDT": "NoWallet",
+    }, scans={
+        "native": ProviderScan(({"hash": "synthetic-payment"},),
+                               True, "end_of_history"),
+    })
+    history_result = ProviderPass("tonapi", errors={
+        "wallet:USDT": "NoWallet", "masterchain": "Unavailable",
+    })
+    reference = object()
+
+    @asynccontextmanager
+    async def reader(**kwargs):
+        assert kwargs["budget"] is budget
+        yield object()
+
+    async def scan(_reader, **kwargs):
+        assert kwargs["provider"] == "tonapi"
+        async with factory() as concurrent:
+            # The original phase guard protects both passes, while the
+            # peer provider remains independently admissible.
+            assert not (await maintenance.try_ton_advisory_lock(
+                concurrent, *native.advisory_keys)).scalar_one()
+            assert (await maintenance.try_ton_advisory_lock(
+                concurrent, *peer.advisory_keys)).scalar_one()
+            await concurrent.rollback()
+        if not calls:
+            calls.append("recent_scan")
+            assert kwargs["progress"] == {
+                "native": ProviderProgress(start, end),
+                "jetton": ProviderProgress(start, end),
+            }
+            assert kwargs["max_pages"] == 2
+            assert kwargs["budget"] is not budget
+            assert kwargs["budget"].admission_open
+            return recent_result
+        calls.append("history_scan")
+        assert kwargs["progress"] == {"native": old, "jetton": old}
+        assert kwargs["budget"] is budget
+        return history_result
+
+    async def resolve(_reader, result, **kwargs):
+        if result is recent_result:
+            calls.append("recent_resolve")
+            return (reference,)
+        calls.append("history_resolve")
+        return ()
+
+    async def settle(result, *, references, require_resolved, **kwargs):
+        assert require_resolved is True
+        if result is recent_result:
+            calls.append("recent_settlement")
+            assert references == (reference,)
+            return {"paid_auto": 1}
+        calls.append("history_settlement")
+        return {}
+
+    monkeypatch.setattr(ton_sdk_transport, "open_tonapi_reader", reader)
+    monkeypatch.setattr(ton_sdk_provider_pass, "run_provider_pass", scan)
+    monkeypatch.setattr(ton_sdk_provider_pass,
+                        "resolve_settlement_references", resolve)
+    monkeypatch.setattr(watcher, "settle_sdk_verified_observations", settle)
+    record = AsyncMock()
+    monkeypatch.setattr(maintenance,
+                        "record_provider_candidate_diagnostic", record)
+    try:
+        async with factory() as db, db.begin():
+            for scope in (native, jetton):
+                assert await maintenance.stage_provider_continuation(
+                    db, scope, expected=None, progress=old)
+        result = await watcher.run_scheduled_sdk_pass(
+            "tonapi", slot, budget)
+        assert result is history_result
+        assert calls == [
+            "recent_scan", "recent_resolve", "recent_settlement",
+            "history_scan", "history_resolve", "history_settlement",
+        ]
+        kwargs = record.await_args.kwargs
+        diagnostic = json.loads(kwargs["payload"])
+        assert kwargs["status"] == "partial"
+        assert not diagnostic["coverage_proven"]
+        assert not diagnostic["recent_tail"]["coverage_proven"]
+        assert diagnostic["recent_tail"]["settlement_results"] == {
+            "paid_auto": 1}
+        async with factory() as db:
+            for scope in (native, jetton):
+                assert (await maintenance.read_provider_progress(
+                    db, scope))[0] == old
+            assert await maintenance.read_provider_progress(
+                db, peer) == (None, None)
+            assert not await maintenance.claim_provider_dispatch(
+                db, native, slot)
+            await db.rollback()
+    finally:
+        async with factory() as db, db.begin():
+            for scope in (native, jetton):
+                await db.execute(text(
+                    "DELETE FROM efhc_core.app_settings WHERE key = :key"),
+                    {"key": scope.key})
+            await db.execute(text(
+                "DELETE FROM efhc_core.app_settings WHERE key = :key"),
+                {"key": f"{native.key}.dispatch"})

@@ -58,7 +58,7 @@ import { newIdempotencyKey } from "../../lib/idempotency";
 import { getAuthAuthorizationHeader, getAuthSessionRevision } from "../../lib/auth-session";
 import { isDemoBackendMode, isDemoGuestSession } from "../../demo/session";
 import { ApiError } from "../../lib/api";
-import { abortBrowserShopIntent, exchangeBrowserShopSession, requestShopWalletProof, bindShopPaymentWallet, type BrowserShopSession } from "../../services/browserShop.service";
+import { abortBrowserShopIntent, exchangeBrowserShopSession, requestShopWalletProof, bindShopPaymentWallet, notifyBrowserShopSubmitted, type BrowserShopSession } from "../../services/browserShop.service";
 import { sameTonAddress, matchPrimaryWalletTransport } from "../../lib/wallet-provider/primaryWalletRouting";
 
 const TOKEN_KEY = "efhc.browserShop.token.v1"; // legacy, removed from storage
@@ -496,10 +496,15 @@ function formatRemaining(expiresAt: string, nowMs: number): string {
 function isPaidOrder(order: BrowserShopProfileOrder): boolean {
   return !["", "PENDING", "UNPAID", "CREATED"].includes(String(order.status || "").trim().toUpperCase());
 }
+function isJournalOrder(order: BrowserShopProfileOrder): boolean {
+  return order.status === "PENDING" || isPaidOrder(order);
+}
 function orderStatusLabel(status: string, tr: (key: string) => string): string {
   const normalized = String(status || "").trim().toUpperCase();
   if (["PAID_PENDING_MANUAL", "PENDING_MANUAL"].includes(normalized)) return tr("portal.browser_shop.status_waiting_issuance");
-  if (["FULFILLED", "APPROVED", "ISSUED", "PAID_AUTO"].includes(normalized)) return tr("portal.browser_shop.status_completed");
+  if (normalized === "PENDING") return tr("portal.browser_shop.status_awaiting_confirmation");
+  if (normalized === "PAID_AUTO") return tr("portal.browser_shop.status_confirmed");
+  if (["FULFILLED", "APPROVED", "ISSUED"].includes(normalized)) return tr("portal.browser_shop.status_completed");
   if (normalized === "REJECTED") return tr("portal.browser_shop.status_rejected");
   return normalized || tr("portal.browser_shop.status_paid");
 }
@@ -669,6 +674,11 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
   const [deniedPaymentCredential, setDeniedPaymentCredential] = useState<string | null>(null);
   const [paymentRecoveryRequired, setPaymentRecoveryRequired] = useState(false);
   const paymentFlight = useRef(false);
+  const submissionMounted = useRef(false);
+  useEffect(() => {
+    submissionMounted.current = true;
+    return () => { submissionMounted.current = false; };
+  }, []);
   const checkoutFlight = useRef(false);
   const [nowMs, setNowMs] = useState(Date.now());
   const [efhcVipPurchased, setEfhcVipPurchased] = useState(false);
@@ -871,12 +881,17 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
     acknowledgedAbort.id === rawActiveStatus?.id &&
     paymentUiState(rawActiveStatus, false) === "checking" ? null : rawActiveStatus;
   const state = paymentUiState(activeStatus, createIntent.isPending);
-  const paidOrders = useMemo(
-    () => (profileQ.data?.orders || []).filter(isPaidOrder).sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at)),
+  const journalOrders = useMemo(
+    () => (profileQ.data?.orders || []).filter(isJournalOrder).sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at)),
     [profileQ.data?.orders],
   );
+  useEffect(() => {
+    if (!selectedOrder) return;
+    const current = journalOrders.find(order => order.id === selectedOrder.id);
+    if (current && current !== selectedOrder) setSelectedOrder(current);
+  }, [journalOrders, selectedOrder]);
   // The catalog supplies product names in the inline Profile order journal and confirmed NFT notice.
-  const needsCatalog = activeTab === "shop" || (activeTab === "profile" && paidOrders.length > 0)
+  const needsCatalog = activeTab === "shop" || (activeTab === "profile" && journalOrders.length > 0)
     || Boolean(selectedSku && state === "done");
   const catalogQ = useBrowserShopCatalog(needsCatalog && shopReadReady, token);
   const recoveredCatalogCredential = useRef<string | null>(null);
@@ -1585,6 +1600,19 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
       if (samePaymentScope()) {
         recordTonConnectReceipt(scopedShopOwner, "shop", walletResult);
         setWalletTxPhase("signed");
+      }
+      // If the wallet returns to Profile rather than the original tab,
+      // the same verified owner can still request this exact read/verify
+      // pass. UI state updates above retain the original tab guard.
+      const sameSubmissionScope = () => submissionMounted.current &&
+        latestPrepaymentPayer.current.owner === paymentScope.owner &&
+        latestPrepaymentPayer.current.token === paymentScope.token &&
+        latestPrepaymentPayer.current.verifiedCheckoutOwner;
+      if (sameSubmissionScope()) {
+        void notifyBrowserShopSubmitted(paymentScope.token, parsed.intent_id,
+          sameSubmissionScope,
+          () => { void profileQ.refetch({ cancelRefetch: false }); },
+        );
       }
     } catch (caught) {
       const explicitRefusal = caught instanceof WalletUserRejectedError &&
@@ -2540,7 +2568,7 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
 
             </div>
           </section>
-          <section className="efhc-shop-account-panel" aria-labelledby="ordersTitle"><header><h2 id="ordersTitle">{t("portal.browser_shop.nav_orders")}</h2><p>{t("portal.browser_shop.orders_detail")}</p></header><div className="efhc-shop-order-list">{paidOrders.slice(0, ordersVisibleCount).map((order) => { const vipMatch = String(order.sku || "").match(/_NUMBER_(\d{4})$/); const vipAny = /VIP.*(?:ANY|NFT)$/i.test(String(order.sku || "")); return <article key={String(order.id)} data-order-detail="true" data-order-detail-id={String(order.id)} tabIndex={0} role="button" onClick={(event) => openOrderDetail(order, event.currentTarget)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); openOrderDetail(order, event.currentTarget); } }}><div><strong>#{String(order.id)}{orderProductLabel(order.sku) ? ` · ${orderProductLabel(order.sku)}` : ""}</strong><small>{vipMatch ? `VIP NFT #${vipMatch[1]}` : vipAny ? t("portal.browser_shop.vip_number_admin_assigns") : new Date(order.created_at).toLocaleString(portugueseLocale ?? undefined)}</small></div><span>{orderStatusLabel(order.status, t)}</span></article>; })}{!paidOrders.length ? <p className="efhc-shop-catalog-empty">{t("portal.browser_shop.orders_empty")}</p> : null}</div>{ordersVisibleCount < paidOrders.length ? <div className="efhc-shop-profile-actions"><Button variant="secondary" onClick={() => setOrdersVisibleCount((count) => count + ORDERS_PAGE)}>{t("portal.browser_shop.show_more_20")}</Button></div> : null}</section>
+          <section className="efhc-shop-account-panel" aria-labelledby="ordersTitle"><header><h2 id="ordersTitle">{t("portal.browser_shop.nav_orders")}</h2><p>{t("portal.browser_shop.orders_detail")}</p></header><div className="efhc-shop-order-list">{journalOrders.slice(0, ordersVisibleCount).map((order) => { const vipMatch = String(order.sku || "").match(/_NUMBER_(\d{4})$/); const vipAny = /VIP.*(?:ANY|NFT)$/i.test(String(order.sku || "")); return <article key={String(order.id)} data-order-detail="true" data-order-detail-id={String(order.id)} tabIndex={0} role="button" onClick={(event) => openOrderDetail(order, event.currentTarget)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); openOrderDetail(order, event.currentTarget); } }}><div><strong>#{String(order.id)}{orderProductLabel(order.sku) ? ` · ${orderProductLabel(order.sku)}` : ""}</strong><small>{vipMatch ? `VIP NFT #${vipMatch[1]}` : vipAny ? t("portal.browser_shop.vip_number_admin_assigns") : new Date(order.created_at).toLocaleString(portugueseLocale ?? undefined)}</small></div><span>{orderStatusLabel(order.status, t)}</span></article>; })}{!journalOrders.length ? <p className="efhc-shop-catalog-empty">{t("portal.browser_shop.orders_empty")}</p> : null}</div>{ordersVisibleCount < journalOrders.length ? <div className="efhc-shop-profile-actions"><Button variant="secondary" onClick={() => setOrdersVisibleCount((count) => count + ORDERS_PAGE)}>{t("portal.browser_shop.show_more_20")}</Button></div> : null}</section>
         </div> : null}
 
       </div>
