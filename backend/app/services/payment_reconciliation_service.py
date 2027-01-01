@@ -13,6 +13,7 @@ from app.domain.finance.external_amounts import (
     external_amount_from_atomic,
 )
 from app.domain.finance.shop_payment_window import (
+    confirmation_deadline,
     shop_payment_window_error,
 )
 from app.identity.types import global_id_to_database, parse_global_id
@@ -152,10 +153,16 @@ async def confirm_payment_intent(
             return ConfirmPaymentResult(status_paid_auto, None)
         return ConfirmPaymentResult(status_credited, None)
 
-    # После FOR UPDATE новый settlement разрешён только живому PENDING
-    # intent. CONFIRMED с другим tx_hash, CANCELED, EXPIRED и любые
-    # неизвестные статусы fail-closed и не могут начислять EFHC.
-    if status_val != "PENDING":
+    # Operational Shop expiry releases the checkout lane, not a
+    # proven timely payment. Other purposes and all canceled or
+    # conflicting statuses remain fail-closed.
+    expired_shop_tail = (
+        status_val == "EXPIRED"
+        and purpose == "shop_external"
+        and row.get("purpose") == "shop_external"
+        and row.get("external_tx_hash") is None
+    )
+    if status_val != "PENDING" and not expired_shop_tail:
         return ConfirmPaymentResult(
             status_pending_manual,
             "INTENT_NOT_PENDING",
@@ -182,13 +189,14 @@ async def confirm_payment_intent(
             "INTENT_EXPIRED",
         )
 
+    late_shop_tail = False
     if purpose == "shop_external":
         issued_at = row.get("created_at")
-        first_seen = time_decision.server_first_seen_at
         if (
             not isinstance(issued_at, datetime)
+            or issued_at.tzinfo is None
             or not isinstance(expires_at, datetime)
-            or first_seen is None
+            or expires_at.tzinfo is None
         ):
             return ConfirmPaymentResult(
                 status_pending_manual, "INTENT_EXPIRY_MISSING"
@@ -197,13 +205,24 @@ async def confirm_payment_intent(
             issued_at=issued_at,
             payment_deadline=expires_at,
             paid_at=payment_time,
-            first_seen_at=first_seen,
-            checked_at=now_value,
         )
         if deadline_error:
             return ConfirmPaymentResult(
                 status_pending_manual, deadline_error
             )
+        lane_deadline = confirmation_deadline(issued_at)
+        late_shop_tail = now_value >= lane_deadline
+        if expired_shop_tail:
+            expired_at = row.get("updated_at")
+            if (
+                not late_shop_tail
+                or not isinstance(expired_at, datetime)
+                or expired_at.tzinfo is None
+                or expired_at < lane_deadline
+            ):
+                return ConfirmPaymentResult(
+                    status_pending_manual, "INTENT_NOT_PENDING"
+                )
 
     asset_expected = str(row.get("asset") or "TON").upper()
     asset_guard = guard_asset_exact(
@@ -390,6 +409,39 @@ async def confirm_payment_intent(
         extra_json = o.get("extra_json") or {}
         legacy_order_shape = not bool(extra_json)
 
+        # Extending settlement past checkout expiry is allowed only
+        # for the complete, immutable v2 owner/order/intent snapshot.
+        # A conflicting or legacy shape remains manual.
+        if late_shop_tail and (
+            not isinstance(extra_json, dict)
+            or row.get("purpose") != "shop_external"
+            or row.get("external_tx_hash") is not None
+            or o.get("tx_hash") is not None
+            or o.get("paid_at") is not None
+            or not row.get("idempotency_key")
+            or o.get("idempotency_key") != row.get("idempotency_key")
+            or str(extra_json.get("intent_id") or "") != str(intent_id)
+            or extra_json.get("payment_intent_kind") != "shop_external"
+            or extra_json.get("payment_owner_global_id")
+            != owner_global_id_text
+            or not extra_json.get("payer_wallet_address")
+            or extra_json.get("wallet_abort") is not None
+            or extra_json.get("payment_method") != asset_expected
+            or not parsed_payload
+            or int(parsed_payload.get("payload_version") or 1) < 2
+            or str(extra_json.get("external_amount_atomic"))
+            != str(parsed_payload.get("external_amount_atomic"))
+            or str(extra_json.get("external_decimals"))
+            != str(parsed_payload.get("external_decimals"))
+            or not guard_destination_exact(
+                to_address=str(extra_json.get("to_address") or ""),
+                expected_to=str(row.get("to_address") or ""),
+            ).ok
+        ):
+            return ConfirmPaymentResult(
+                status_pending_manual, "SHOP_TAIL_LINK_MISMATCH"
+            )
+
         # Sender comes only from the watcher-confirmed chain event.
         # Old orders without payer snapshots retain compatibility.
         # New storefront orders bind the explicit payer before commit.
@@ -511,12 +563,34 @@ async def confirm_payment_intent(
                 "PAYMENT_OWNER_MISMATCH",
             )
 
+        if late_shop_tail and (
+            (
+                str(o.get("order_type") or "") == "EFHC"
+                and extra_item_type != item_type_efhc_package
+            )
+            or (
+                str(o.get("order_type") or "") == "NFT"
+                and extra_item_type not in {
+                    item_type_nft_vip,
+                    "NFT_VIP_SELECTED_PRICE",
+                    "NFT_VIP_NUMBER",
+                }
+            )
+            or str(o.get("order_type") or "") not in {"EFHC", "NFT"}
+        ):
+            return ConfirmPaymentResult(
+                status_pending_manual, "SHOP_TAIL_LINK_MISMATCH"
+            )
+
         if extra_item_type == item_type_efhc_package:
             intent_efhc_amount = d8(row.get("efhc_amount_d8") or 0)
             order_efhc_amount = d8(o.get("quantity_efhc") or 0)
             if (
-                intent_efhc_amount > d8("0")
-                and intent_efhc_amount != order_efhc_amount
+                (
+                    intent_efhc_amount > d8("0")
+                    and intent_efhc_amount != order_efhc_amount
+                )
+                or (late_shop_tail and intent_efhc_amount <= d8("0"))
             ):
                 await _set_order_error("EFHC_AMOUNT_SNAPSHOT_MISMATCH")
                 return ConfirmPaymentResult(
