@@ -742,3 +742,215 @@ async def test_nft_issuance_requires_proven_payment_and_keeps_history(
             ids["historic"]: "APPROVED",
             ids["proven"]: "APPROVED",
         }
+
+@pytest.mark.parametrize(
+    ("case", "expected_note"),
+    [
+        ("expired", None),
+        ("expired-usdt", None),
+        ("pending", None),
+        ("late", "INTENT_EXPIRED"),
+        ("canceled", "INTENT_NOT_PENDING"),
+        ("old", "FINANCIAL_EXECUTION_WINDOW_EXPIRED"),
+        ("wrong-payer", "SHOP_PAYER_MISMATCH"),
+        ("link-conflict", "SHOP_TAIL_LINK_MISMATCH"),
+        ("historical-clock", None),
+        ("historical-expired", None),
+        ("historical-expired-usdt", None),
+        ("historical-canceled", "INTENT_NOT_PENDING"),
+        ("historical-unrelated-note", "SHOP_PAYER_MISMATCH"),
+    ],
+)
+async def test_timely_shop_tail_settlement(
+    case, expected_note, db_clean, integration_session_factory,
+    monkeypatch,
+):
+    """Expiry releases checkout, but only a proven timely tail can credit."""
+    import hashlib
+    from datetime import timedelta
+    from decimal import Decimal
+
+    from app.crud.payment_intents_crud import expire_shop_intents
+    from app.domain.finance.ton_assets import USDT_JETTON_MASTER_ADDRESS
+    from app.lib.time import utcnow
+    from app.services import shop_service, wallets_service, watcher_service
+
+    sender = "0:" + "22" * 32
+    recipient = "0:" + "11" * 32
+    key = "fixture-shop-timely-tail-" + case
+    asset = "USDT" if case.endswith("-usdt") else "TON"
+
+    async def wallet_ok(*_args, **_kwargs):
+        return None
+
+    async def primary_wallets(*_args, **_kwargs):
+        return [SimpleNamespace(
+            wallet_address=sender, wallet_app="Tonkeeper",
+            is_primary=True, is_active=True, proof_verified=True,
+        )]
+
+    monkeypatch.setattr(deps, "require_wallet_connected", wallet_ok)
+    monkeypatch.setattr(wallets_service, "list_wallets", primary_wallets)
+    monkeypatch.setattr(shop_service.settings, "TON_MAIN_WALLET", recipient)
+    monkeypatch.setattr(watcher_service, "TON_MAIN_WALLET", recipient)
+    monkeypatch.setattr(
+        watcher_service,
+        "_dispatch_shop_notifications_after_settlement", wallet_ok,
+    )
+    async with integration_session_factory() as db:
+        gid = int((await db.execute(text(
+            "INSERT INTO efhc_core.users (main_balance, bonus_balance) "
+            "VALUES (100,10) RETURNING global_id"
+        ))).scalar_one())
+        for sku, quantity, price in (
+            ("EFHC_PACKAGE_10", 10, "1.00"),
+            ("EFHC_PACKAGE_CUSTOM", 1, "0.10"),
+        ):
+            await db.execute(text(
+                "INSERT INTO efhc_core.shop_items "
+                "(sku,title,quantity_efhc,is_active,extra,created_at,"
+                "updated_at) VALUES (:sku,:sku,:qty,TRUE,"
+                "CAST(:extra AS jsonb),NOW(),NOW())"
+            ), {
+                "sku": sku, "qty": quantity,
+                "extra": (
+                    '{"item_type":"EFHC_PACKAGE","status":"live",'
+                    '"price_ton":"' + price + '",'
+                    '"price_usdt":"' + price + '",'
+                    '"pay_currencies":["TON","USDT"]}'
+                ),
+            })
+        await db.commit()
+        created = await shop_routes.create_order_external(
+            SimpleNamespace(state=SimpleNamespace()),
+            ShopOrderExternalIn(
+                sku="EFHC_PACKAGE_10", quantity=1, pay_method=asset,
+            ),
+            db=db, owner=SimpleNamespace(global_id=gid),
+            idempotency_key=key, svc=ShopFacade(db),
+        )
+        oid = int(created.order["id"])
+        memo = created.pay["memo"]
+        issued = utcnow().replace(microsecond=0) - (
+            timedelta(days=11) if case == "old" else timedelta(hours=2)
+        )
+        deadline = issued + timedelta(minutes=15)
+        await db.execute(text(
+            "UPDATE efhc_core.payment_intents "
+            "SET created_at=:issued,expires_at=:deadline "
+            "WHERE idempotency_key=:key AND global_id=:gid"
+        ), {"issued": issued, "deadline": deadline, "key": key, "gid": gid})
+        if case not in {"pending", "historical-clock"}:
+            assert await expire_shop_intents(db) == 1
+        if case in {"canceled", "historical-canceled"}:
+            await db.execute(text(
+                "UPDATE efhc_core.payment_intents SET status='CANCELED' "
+                "WHERE idempotency_key=:key AND global_id=:gid"
+            ), {"key": key, "gid": gid})
+            await db.execute(text(
+                "UPDATE efhc_core.shop_orders SET status='CANCELED' "
+                "WHERE id=:oid"
+            ), {"oid": oid})
+        if case == "link-conflict":
+            await db.execute(text(
+                "UPDATE efhc_core.shop_orders "
+                "SET extra=jsonb_set(extra,'{intent_id}','99999999'::jsonb)"
+                " WHERE id=:oid"
+            ), {"oid": oid})
+        await db.commit()
+
+        paid = deadline if case == "late" else issued + timedelta(minutes=10)
+        tx = watcher_service.IncomingTx(
+            tx_hash=hashlib.sha256(key.encode()).hexdigest(),
+            from_address=("0:" + "33" * 32 if case == "wrong-payer"
+                          else sender),
+            to_address=recipient, amount=Decimal("1"),
+            memo=(
+                "JETTON_TRANSFER|FORWARD_PAYLOAD=" + memo
+                if asset == "USDT" else memo
+            ),
+            utime=int(paid.timestamp()),
+            asset="JETTON" if asset == "USDT" else "TON",
+            jetton_master=(
+                USDT_JETTON_MASTER_ADDRESS if asset == "USDT" else ""
+            ),
+            amount_asset=Decimal("1000000" if asset == "USDT" else "0"),
+        )
+
+        async def snapshot():
+            row = (await db.execute(text(
+                "SELECT p.status,o.status,p.external_tx_hash,o.tx_hash,"
+                "o.paid_at,u.main_balance,u.bonus_balance "
+                "FROM efhc_core.payment_intents p "
+                "JOIN efhc_core.shop_orders o ON o.global_id=p.global_id "
+                "AND o.idempotency_key=p.idempotency_key "
+                "JOIN efhc_core.users u ON u.global_id=p.global_id "
+                "WHERE o.id=:oid"
+            ), {"oid": oid})).one()
+            ledger = (await db.execute(text(
+                "SELECT direction,global_id,system_entity,amount,reason "
+                "FROM efhc_core.efhc_transfers_log ORDER BY id"
+            ))).all()
+            return tuple(row), [tuple(entry) for entry in ledger]
+
+        before = await snapshot()
+        if case.startswith("historical-"):
+            prior_note = (
+                "SHOP_CONFIRMATION_WINDOW_EXPIRED"
+                if case == "historical-clock"
+                else ("SHOP_PAYER_MISMATCH"
+                      if case == "historical-unrelated-note"
+                      else "INTENT_NOT_PENDING")
+            )
+            # Emulate a durable Watcher observation already classified
+            # by the old cutoff, not a new client/wallet assertion.
+            await watcher_service._ton_log_upsert(
+                db, tx=tx, status=watcher_service.STATUS_PENDING_MANUAL,
+                note=prior_note,
+            )
+            await db.commit()
+            stats = await watcher_service.reprocess_unfinished_logs(db)
+            assert stats == (
+                {watcher_service.STATUS_PAID_AUTO: 1}
+                if expected_note is None else {}
+            )
+        else:
+            outcome = await watcher_service.process_incoming_tx(db, tx)
+            assert outcome == (
+                watcher_service.STATUS_PAID_AUTO
+                if expected_note is None else
+                (watcher_service.STATUS_EXPIRED_NO_CREDIT
+                 if case == "old" else watcher_service.STATUS_PENDING_MANUAL)
+            )
+        await db.commit()
+        after = await snapshot()
+        note = (await db.execute(text(
+            "SELECT last_error FROM efhc_core.ton_inbox_logs "
+            "WHERE tx_hash=:tx"
+        ), {"tx": tx.tx_hash})).scalar_one()
+        assert note == expected_note
+        claim_count = (await db.execute(text(
+            "SELECT count(*) FROM efhc_core.tx_hash_locks "
+            "WHERE tx_hash=:tx"
+        ), {"tx": tx.tx_hash})).scalar_one()
+        if expected_note is None:
+            assert after[0][:4] == (
+                "CONFIRMED", "PAID_AUTO", tx.tx_hash, tx.tx_hash
+            )
+            assert after[0][4] is not None
+            assert after[0][5:] == (110, 10)
+            assert claim_count == 1
+            credits = after[1][len(before[1]):]
+            assert len(credits) == 2
+            assert ("credit", gid, None, 10,
+                    "shop_external_efhc_confirm") in credits
+            assert ("debit", None, "BANK_EFHC", 10,
+                    "mirror:shop_external_efhc_confirm") in credits
+            assert await watcher_service.process_incoming_tx(db, tx) == (
+                "already_final"
+            )
+            await db.commit()
+            assert await snapshot() == after
+        else:
+            assert after == before
+            assert claim_count == 0
