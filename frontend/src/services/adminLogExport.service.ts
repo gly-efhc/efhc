@@ -14,6 +14,7 @@ type NativeAdminLogRequest = {
   rows: AdminLogExportRows;
   global_id?: string;
   month_start?: string;
+  year?: number;
   source?: "all" | "task" | "bank" | "withdraw" | "deposit" | "referral" | "ads" | "panel" | "exchange" | "shop" | "admin_manual";
   severity?: "all" | "attention" | "success" | "info";
   time?: "latest" | "hour" | "day" | "month" | "year";
@@ -36,11 +37,13 @@ export async function downloadNativeAdminLog(
   const confirmSession = () => isAdminSessionCurrent(adminSession) && adminSession.expiresAt > Date.now() &&
     !options.signal?.aborted && (!options.stillCurrent || options.stillCurrent());
   const selectedGlobalId = String(request.global_id || "").trim();
+  const monthValid = /^\d{4}-(0[1-9]|1[0-2])-01$/.test(request.month_start ?? "");
+  const yearValid = typeof request.year === "number" && Number.isInteger(request.year) && request.year >= 2026 && request.year <= 2029;
   if (request.scope === "economy_monthly" && (selectedGlobalId || request.format !== "xlsx" || request.rows !== "all" ||
-      !/^\d{4}-(0[1-9]|1[0-2])-01$/.test(request.month_start ?? ""))) {
+      !(monthValid && request.year === undefined || yearValid && request.month_start === undefined))) {
     throw new Error("admin_log_export_scope_unproven");
   }
-  if (request.scope !== "economy_monthly" && request.month_start !== undefined) {
+  if (request.scope !== "economy_monthly" && (request.month_start !== undefined || request.year !== undefined)) {
     throw new Error("admin_log_export_scope_unproven");
   }
   if (selectedGlobalId && !/^\d{10}$/.test(selectedGlobalId)) {
@@ -64,7 +67,7 @@ export async function downloadNativeAdminLog(
       const failure = await response.json().catch(() => null);
       if (failure?.detail === "ADMIN_LOG_EXPORT_CAPACITY") throw new Error("ADMIN_LOG_EXPORT_CAPACITY");
       if (request.scope === "economy_monthly" && (failure?.detail === "ECONOMY_MONTH_NO_COMPLETED_DAYS" ||
-          failure?.detail === "ECONOMY_MONTH_NOT_AVAILABLE")) throw new Error(failure.detail);
+          failure?.detail === "ECONOMY_MONTH_NOT_AVAILABLE" || failure?.detail === "ECONOMY_YEAR_NOT_AVAILABLE")) throw new Error(failure.detail);
       const code = journalExportErrorCode(failure?.detail);
       if (code) throw new Error(code);
       throw new Error("admin_log_export_failed");
@@ -84,10 +87,11 @@ export async function downloadNativeAdminLog(
       vip_issuance: "efhc-vip-nft-issuance" + globalHyphen + "-",
       deposits: "efhc-direct-deposits" + globalHyphen + "-",
       vip_map: "efhc-vip-number-map" + globalHyphen + "-",
-      economy_monthly: "EFHC_economy_monthly_",
+      economy_monthly: request.year !== undefined ? "EFHC_economy_yearly_" : "EFHC_economy_monthly_",
     };
     const prefix = prefixes[request.scope];
-    if (request.scope === "economy_monthly" && grant?.filename !== `EFHC_economy_monthly_${request.month_start}.xlsx`) {
+    const economyFilename = request.year !== undefined ? `EFHC_economy_yearly_${request.year}-01-01.xlsx` : `EFHC_economy_monthly_${request.month_start}.xlsx`;
+    if (request.scope === "economy_monthly" && grant?.filename !== economyFilename) {
       throw new Error("admin_log_export_scope_unproven");
     }
     if (typeof grant?.filename !== "string" || !grant.filename.startsWith(prefix) ||

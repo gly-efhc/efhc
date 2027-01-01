@@ -82,6 +82,7 @@ class AdminNativeExportRequest(BaseModel):
     month_start: str | None = Field(
         default=None, pattern=r"^[0-9]{4}-[0-9]{2}-01$"
     )
+    year: int | None = Field(default=None, ge=2026, le=2029)
     source: ReportSource = "all"
     severity: ReportSeverity = "all"
     time: ReportTime = "latest"
@@ -103,11 +104,13 @@ class AdminNativeExportRequest(BaseModel):
     @model_validator(mode="after")
     def check_scope(self) -> AdminNativeExportRequest:
         if self.scope == "economy_monthly":
-            if (self.month_start is None or self.global_id is not None
+            if ((self.month_start is None) == (self.year is None)
+                    or self.global_id is not None
                     or self.format != "xlsx" or self.rows != "all"):
                 raise ValueError("ADMIN_LOG_EXPORT_FILTER_INVALID")
-            date.fromisoformat(self.month_start)
-        elif self.month_start is not None:
+            if self.month_start is not None:
+                date.fromisoformat(self.month_start)
+        elif self.month_start is not None or self.year is not None:
             raise ValueError("ADMIN_LOG_EXPORT_FILTER_INVALID")
         if (
             self.scope

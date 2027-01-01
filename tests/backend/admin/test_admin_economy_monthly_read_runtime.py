@@ -100,7 +100,38 @@ async def test_sealed_month_read_and_all_history(db_session):
         assert month["usdt_paid"] is None
         assert month["stock_reserve"] is None
         assert month["generation_credited"] == "7.00000001"
+
         assert month["vip_efhc_paid"] == "4.00000001"
+        assert "year_report" not in body
+        if 2026 <= previous.year <= 2029:
+            selected = await client.get(
+                "/admin/reports/economy/monthly",
+                params={"year": previous.year},
+            )
+            assert selected.status_code == 200, selected.text
+            annual = selected.json()["year_report"]
+            assert annual["year"] == previous.year
+            assert annual["period_start"] == f"{previous.year}-01-01"
+            assert len(annual["periods"]) + len(
+                annual["missing_months"]
+            ) == annual["expected_months"]
+            closed = next(
+                item for item in annual["periods"]
+                if item["month_start"] == previous.isoformat()
+            )
+            assert closed["state"] == "closed"
+            assert closed["values"]["generation_credited"] == (
+                "7.00000001"
+            )
+            assert closed["values"]["stock_reserve"] is None
+            assert annual["values"]["stock_reserve"] is None
+            ambiguous = await client.get(
+                "/admin/reports/economy/monthly",
+                params={
+                    "year": previous.year, "before": previous.isoformat(),
+                },
+            )
+            assert ambiguous.status_code == 422
         lifetime = await client.get("/admin/reports/economy?period=all")
         assert lifetime.status_code == 200, lifetime.text
         data = lifetime.json()
@@ -119,6 +150,9 @@ async def test_sealed_month_read_and_all_history(db_session):
         ] = deny
         assert (await client.get(
             "/admin/reports/economy/monthly"
+        )).status_code == 403
+        assert (await client.get(
+            "/admin/reports/economy/monthly", params={"year": 2026},
         )).status_code == 403
     assert (await db.execute(text(
         "SELECT count(*) FROM efhc_core.economy_monthly_snapshot"

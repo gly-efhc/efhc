@@ -12,7 +12,8 @@
 
 from __future__ import annotations
 
-from datetime import date
+from dataclasses import asdict
+from datetime import UTC, date, datetime
 from typing import Annotated
 
 from app.deps import AuthContext, get_db, require_admin
@@ -22,6 +23,7 @@ from app.schemas.admin.admin_domain_report_schemas import (
 )
 from app.schemas.admin.admin_economy_monthly_read_schemas import (
     AdminEconomyMonthlyOut,
+    EconomyYearReport,
 )
 from app.schemas.admin.admin_economy_report_schemas import (
     AdminEconomyReportOut,
@@ -32,6 +34,10 @@ from app.schemas.admin.admin_retention_preview_schemas import (
 )
 from app.services.admin import admin_domain_report_service as service
 from app.services.admin import admin_economy_monthly_read_service
+from app.services.admin.admin_economy_monthly_export import (
+    MonthlyEconomyUnavailable,
+    read_export_year,
+)
 from app.services.admin import (
     admin_economy_report_service as economy_service,
 )
@@ -153,14 +159,31 @@ async def reports_economy(
 @router.get(
     "/economy/monthly",
     response_model=AdminEconomyMonthlyOut,
+    response_model_exclude_unset=True,
     summary="Read-only immutable monthly economic history",
 )
 async def reports_economy_monthly(
     before: Annotated[date | None, Query()] = None,
+    year: Annotated[int | None, Query(ge=2026, le=2029)] = None,
     *,
     db: Annotated[AsyncSession, Depends(get_db)],
     _auth: Annotated[AuthContext, Depends(require_admin)],
 ) -> AdminEconomyMonthlyOut:
+    if year is not None:
+        if before is not None:
+            raise HTTPException(422, detail="MONTH_CURSOR_INVALID")
+        try:
+            report = await read_export_year(
+                db, year=year, now=datetime.now(UTC),
+            )
+        except MonthlyEconomyUnavailable as exc:
+            raise HTTPException(409, detail=str(exc)) from exc
+        return AdminEconomyMonthlyOut(
+            months=[], next_before=None,
+            year_report=EconomyYearReport.model_validate(
+                asdict(report)
+            ),
+        )
     if before is not None and before.day != 1:
         raise HTTPException(
             status_code=422, detail="MONTH_CURSOR_INVALID"

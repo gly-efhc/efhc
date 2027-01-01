@@ -1,7 +1,4 @@
 .root {display:grid;gap:.75rem;min-width:0}
-.periods {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.4rem;min-width:0}
-.periods button {min-width:0;padding-inline:.2rem!important;white-space:nowrap}
-.periods button[aria-pressed="true"] {border-color:color-mix(in srgb,var(--efhc-admin-canon-accent) 24%,transparent);background:color-mix(in srgb,#000 90%,var(--efhc-admin-canon-accent));color:var(--tg-text)}
 .section {display:grid;gap:.65rem;min-width:0}
 .section h2 {margin:0;font-size:1rem;font-weight:600;color:var(--tg-text)}
 .hint {margin:0;font-size:.8125rem;color:var(--tg-hint);line-height:1.4;overflow-wrap:anywhere}
@@ -24,7 +21,6 @@
 @media(max-width:380px){.table :is(th,td){padding:.28rem .25rem}.currency{width:17%}}
 .monthSelect {width:100%;min-width:0;box-sizing:border-box;block-size:var(--efhc-admin-ui-action-height,40px);padding:0 .65rem;color:var(--tg-text);background:var(--tg-bg,#08070e);border:1px solid var(--efhc-admin-canon-border)!important;border-radius:var(--efhc-admin-ui-control-radius,12px)!important;font:inherit;box-shadow:none!important;outline:none!important;transform:none!important;opacity:1!important}
 .monthSelect:focus-visible :global(.efhc-admin-themed-select-label) {text-decoration:underline}
-.monthNav {display:flex;gap:.4rem;flex-wrap:wrap}
 
 .overview {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem;min-width:0}
 .overview>div {display:grid;gap:.3rem;min-width:0;border:1px solid color-mix(in srgb,var(--efhc-admin-canon-accent) 24%,transparent);border-radius:var(--efhc-admin-canon-radius,12px);padding:.6rem}
@@ -33,3 +29,11 @@
 .monthlyDetails {border:1px solid color-mix(in srgb,var(--efhc-admin-canon-accent) 24%,transparent);border-radius:var(--efhc-admin-canon-radius,12px);padding:.55rem .65rem;min-width:0}
 .monthlyDetails summary {cursor:pointer;color:var(--tg-text);font-size:.8125rem}
 .monthlyDetails[open] summary {margin-bottom:.45rem}
+
+.picker {display:grid;gap:.65rem;min-width:0}
+.periodGrid {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.5rem;min-width:0}
+.periodGrid .periodSquare,.picker .pickerAction {box-sizing:border-box;min-width:0;width:100%;padding:.2rem;border:1px solid var(--efhc-admin-canon-border)!important;border-radius:var(--efhc-admin-ui-control-radius,12px)!important;color:var(--efhc-admin-canon-text,var(--tg-text));background:var(--efhc-admin-active-plane,var(--tg-bg,#08070e))!important;background-image:none!important;font:inherit;box-shadow:none!important;outline:none!important;transform:none!important;-webkit-tap-highlight-color:transparent}
+.periodGrid .periodSquare {aspect-ratio:1;display:grid;place-items:center;min-height:0!important;height:auto!important;font-variant-numeric:tabular-nums;line-height:1}
+.picker .pickerAction {min-height:var(--efhc-admin-ui-action-height,40px)}
+.periodGrid .periodSquare:disabled,.picker .pickerAction:disabled {color:var(--tg-hint);opacity:1!important}
+.periodGrid .periodSquare:focus-visible,.picker .pickerAction:focus-visible {text-decoration:underline}

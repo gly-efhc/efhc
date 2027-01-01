@@ -174,3 +174,55 @@ test("health refresh action aligns right and the check timestamp is centered", (
   assert.match(health,/text-center[^"\n]*">Последняя проверка/);
   assert.match(read("components/admin/AdminSectionCard.tsx"),/props.centerActions/);
 });
+
+
+test("year projection survives linked transport and validates scope without coercion", () => {
+  const { parseAdminEconomyYearResponse } = sourceRuntime().load("lib/adminEconomyYearReport");
+  const metricKeys = ["gram_paid","gram_legacy_paid","usdt_paid","efhc_paid",
+    "gram_received","usdt_received","efhc_received","receipts_total",
+    "vip_gram_paid","vip_gram_legacy_paid","vip_usdt_paid","vip_efhc_paid",
+    "withdrawals_paid","generation_credited","bonus_awarded",
+    "stock_reserve","stock_users_main","stock_users_bonus","stock_circulation",
+    "stock_generated_kwh","stock_pending_kwh","stock_pending_held"];
+  const blank = Object.fromEntries(metricKeys.map(key=>[key,null]));
+  const fixture = () => ({
+    months:[], next_before:null, year_report:{
+      year:2027, period_start:"2027-01-01", period_end:"2027-02-14",
+      expected_months:2, coverage:"expired_possible",
+      periods:[{
+        month_start:"2027-01-01", period_end:"2027-02-01",
+        computed_at:"2027-02-01T00:05:00Z", state:"closed", coverage:"retained_verified",
+        values:{...blank, generation_credited:d8, stock_reserve:"100.00000000"},
+      },{
+        month_start:"2027-02-01", period_end:"2027-02-14",
+        computed_at:"2027-02-14T10:05:00Z", state:"partial", coverage:"expired_possible",
+        values:{...blank, generation_credited:"0.00000000", gram_paid:d9},
+      }],
+      missing_months:[], values:{...blank, generation_credited:d8, gram_paid:d9},
+      partial_fields:metricKeys.filter(key=>!key.startsWith("stock_")),
+    },
+  });
+  const good=parseAdminEconomyYearResponse(fixture(),"2027");
+  assert.equal(good.year_report.values.generation_credited,d8);
+  assert.equal(good.year_report.values.gram_paid,d9);
+  assert.equal(good.year_report.values.stock_reserve,null);
+  assert.equal(good.year_report.periods[1].values.generation_credited,"0.00000000");
+  for (const alter of [
+    r=>r.periods[0].values.gram_paid=0,
+    r=>r.periods[1].values.stock_reserve="1.00000000",
+    r=>r.values.stock_reserve="100.00000000",
+    r=>r.values.bonus_awarded="0.00000000",
+    r=>r.periods[1].period_end="2027-02-15",
+    r=>r.periods[1].computed_at="2027-02-13T10:05:00Z",
+    r=>r.periods[1].month_start="2027-01-01",
+    r=>r.missing_months.push("2027-01-01"),
+    r=>r.partial_fields.pop(),
+    r=>r.periods.pop(),
+    r=>r.expected_months=3,
+  ]) {
+    const bad=fixture(); alter(bad.year_report);
+    assert.throws(()=>parseAdminEconomyYearResponse(bad,"2027"));
+  }
+  assert.throws(()=>parseAdminEconomyYearResponse(fixture(),"2026"));
+  assert.match(read("services/adminLinked.service.ts"), /clean === ADMIN_REPORTS_ECONOMY_MONTHLY_PATH[\s\S]*?params\.has\("year"\)[\s\S]*?parseAdminEconomyYearResponse\(value,[\s\S]*?return parseAdminEconomyMonthlyResponse\(value\)/);
+});

@@ -124,11 +124,19 @@ export async function verifyAdminPanelCardParity({browser, base, settingsKey, ow
         if(economyCalls && role==="admin" && /\/api\/admin\/reports\/economy\/monthly$/.test(api)){
           economyCalls.months++;
           const values={gram_paid:null,gram_legacy_paid:null,usdt_paid:null,efhc_paid:null,gram_received:null,usdt_received:null,efhc_received:null,receipts_total:null,vip_gram_paid:null,vip_gram_legacy_paid:null,vip_usdt_paid:null,vip_efhc_paid:null,withdrawals_paid:null,generation_credited:null,bonus_awarded:null,stock_reserve:null,stock_users_main:null,stock_users_bonus:null,stock_circulation:null,stock_generated_kwh:null,stock_pending_kwh:null,stock_pending_held:null};
-          const month=(month_start,period_end)=>({...values,month_start,period_end,
-            computed_at:period_end+"T00:05:00Z",external_proof_coverage:"expired_possible",
-            gram_paid:"0.000000001",generation_credited:"900719925474099299.12345678",
-            vip_usdt_paid:"1.234567"});
-          return r.fulfill({status:200,headers,json:{months:[month("2026-11-01","2026-12-01"),month("2026-10-01","2026-11-01")],next_before:null}});
+          assert.equal(url.searchParams.get("year"),"2026");
+          const month=(month_start,period_end,generation)=>({month_start,period_end,
+            computed_at:period_end+"T00:05:00Z",coverage:"expired_possible",state:"closed",
+            values:{...values,gram_paid:"0.000000001",generation_credited:generation,
+              vip_usdt_paid:"1.234567"}});
+          const periods=[month("2026-10-01","2026-11-01","2.00000000"),
+            month("2026-11-01","2026-12-01","900719925474099299.12345678")];
+          return r.fulfill({status:200,headers,json:{months:[],next_before:null,year_report:{
+            year:2026,period_start:"2026-01-01",period_end:"2026-12-30",expected_months:12,
+            periods,missing_months:["2026-01-01","2026-02-01","2026-03-01","2026-04-01","2026-05-01","2026-06-01","2026-07-01","2026-08-01","2026-09-01","2026-12-01"],coverage:"expired_possible",
+            values:{...values,gram_paid:"0.000000002",vip_usdt_paid:"2.469134",generation_credited:"900719925474099301.12345678"},
+            partial_fields:Object.keys(values).filter(key=>!key.startsWith("stock_")),
+          }}});
         }
         if(role==="admin"&&/\/api\/admin\/panels$/.test(api))return r.fulfill({status:200,headers,json:{ok:true,items:[active,archive],next_cursor:null}});
         if(role==="user"&&/\/api\/panels\/active$/.test(api))return r.fulfill({status:200,headers,json:pageData(active)});
@@ -315,30 +323,13 @@ export async function verifyAdminPanelCardParity({browser, base, settingsKey, ow
     await flow.waitFor({state:"visible",timeout:25000});
     await current.waitFor({state:"visible"});
     const monthly=screen.locator('[data-admin-economy-monthly="true"]');
-    await monthly.locator("table").first().waitFor({state:"visible"});
-    assert.equal(calls.months,1);
-    assert.match(await monthly.innerText(),/900719925474099299 EFHCm/);
-    assert.equal(await monthly.locator("details").getAttribute("open"),null);
-    await monthly.getByText("Полный месячный срез",{exact:true}).click();
-    assert.match(await monthly.innerText(),/Часть исторических подтверждений/);
-    await monthly.getByText("Полный месячный срез",{exact:true}).click();
-    assert.ok(await monthly.locator('[aria-label="Нет подтверждённых данных"]').count()>0);
-    const monthPicker=monthly.getByRole("button",{name:"Месяц отчёта",exact:true});
-    assert.equal(await monthly.locator("select").count(),0,"no native month selector");
-    assert.match(await monthPicker.innerText(),/ноябрь 2026/);
-    await monthPicker.click();
-    const monthList=page.getByRole("listbox",{name:"Месяц отчёта",exact:true});
-    await monthList.waitFor({state:"visible"});
-    assert.equal(await monthPicker.getAttribute("aria-expanded"),"true");
-    const october=monthList.getByRole("option",{name:/октябрь 2026/});
-    assert.equal(await october.getAttribute("aria-selected"),"false");
-    await october.click();
-    await monthList.waitFor({state:"hidden"});
-    assert.equal(await monthPicker.getAttribute("aria-expanded"),"false");
-    assert.match(await monthPicker.innerText(),/октябрь 2026/);
-    assert.equal(calls.months,1,"month selection reads cached page");
+    assert.equal(calls.months,0,"all-history view does not mix in a monthly slice");
+    assert.equal(await monthly.count(),0);
     assert.deepEqual(calls.periods,["all"],"single first economy GET");
     assert.equal(calls.overview,0,"no redundant overview");
+    const monthPicker=screen.getByRole("button",{name:"Период отчёта",exact:true});
+    assert.equal(await screen.locator("select").count(),0,"no native period selector");
+    assert.match(await monthPicker.innerText(),/Весь период/);
     const currentText=await current.textContent();
     assert.match(currentText,/−<0\.01 EFHC/);
     assert.match(currentText,/0 kWh/);
@@ -356,7 +347,7 @@ export async function verifyAdminPanelCardParity({browser, base, settingsKey, ow
     assert.match(text,/0 EFHC/);
     assert.ok(await flow.locator('[title="900719925474099299.12345678 EFHC"]').count()>0);
     assert.ok(await flow.locator('[title="0.000000001 GRAM"]').count()>0);
-    for (const width of [320,390,1280]) {
+    async function checkEconomyGeometry(width, tableCount) {
       await page.setViewportSize({width,height:844});
       await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
       const fit=await screen.evaluate(node=>{
@@ -370,16 +361,64 @@ export async function verifyAdminPanelCardParity({browser, base, settingsKey, ow
           tables:node.querySelectorAll("table").length};
       });
       assert.ok(fit.screen&&fit.all&&fit.text,JSON.stringify({width,fit}));
-      assert.equal(fit.tables,8);
+      assert.equal(fit.tables,tableCount);
     }
-    await screen.getByRole("button",{name:"24 ч",exact:true}).click();
-    await flow.waitFor({state:"visible"});
-    assert.deepEqual(calls.periods,["all","24h"]);
-    assert.equal(calls.months,1,"changing rolling period does not re-read monthly archive");
-    assert.equal(await current.textContent(),currentText,"period does not filter current snapshot");
+    for (const width of [320,390,1280]) await checkEconomyGeometry(width,6);
+    async function openYear() {
+      await monthPicker.click();
+      const picker=page.locator('[data-admin-economy-period-picker="true"]');
+      await picker.waitFor({state:"visible"});
+      assert.equal(await monthPicker.getAttribute("aria-expanded"),"true");
+      assert.equal(await picker.locator('[data-admin-economy-year-grid] button').count(),4);
+      assert.ok(await picker.getByRole("button",{name:"2027",exact:true}).isDisabled());
+      await picker.getByRole("button",{name:"2026",exact:true}).click();
+      assert.equal(await page.getByRole("dialog").count(),1);
+      assert.equal(await picker.locator('[data-admin-economy-month-grid] button').count(),12);
+      return picker;
+    }
+    let picker=await openYear();
+    await picker.getByRole("button",{name:/ноябрь 2026/}).click();
+    await monthly.locator("table").first().waitFor({state:"visible"});
+    assert.equal(calls.months,1);
+    assert.match(await monthly.innerText(),/900719925474099299 EFHCm/);
+    assert.equal(await monthly.locator("details").getAttribute("open"),null);
+    await monthly.getByText("Полный месячный срез",{exact:true}).click();
+    assert.match(await monthly.innerText(),/Часть исторических подтверждений/);
+    await monthly.getByText("Полный месячный срез",{exact:true}).click();
+    assert.ok(await monthly.locator('[aria-label="Нет подтверждённых данных"]').count()>0);
+    assert.doesNotMatch(await current.textContent(),/−<0\.01 EFHC/,"no live stocks leak into closed month");
+    assert.doesNotMatch(await statement.innerText(),/Кредит\s*4 EFHC/,"no live statement leaks into month");
+    for (const width of [320,390,1280]) {
+      await checkEconomyGeometry(width,8);
+      picker=await openYear();
+      const squares=await picker.locator('[data-admin-economy-month-grid] button').evaluateAll(nodes=>nodes.map(el=>{
+        const box=el.getBoundingClientRect(), style=getComputedStyle(el);
+        return {w:box.width,h:box.height,border:style.borderColor};
+      }));
+      assert.equal(squares.length,12);
+      assert.ok(squares.every(rect=>Math.abs(rect.w-rect.h)<=1&&Math.abs(rect.w-squares[0].w)<=1&&rect.border===squares[0].border),JSON.stringify({width,squares}));
+      await picker.getByRole("button",{name:/К годам/}).click();
+      const years=await picker.locator('[data-admin-economy-year-grid] button').evaluateAll(nodes=>nodes.map(el=>el.getBoundingClientRect().toJSON()));
+      assert.ok(years.every(rect=>Math.abs(rect.width-rect.height)<=1&&Math.abs(rect.width-years[0].width)<=1));
+      await page.keyboard.press("Escape");
+      await picker.waitFor({state:"hidden"});
+    }
+    picker=await openYear();
+    await picker.getByRole("button",{name:/октябрь 2026/}).click();
+    assert.match(await monthPicker.innerText(),/октябрь 2026/);
+    await monthly.getByText("2 EFHCm",{exact:true}).first().waitFor();
+    assert.equal(calls.months,1,"same-year month selection uses one shared projection");
+    picker=await openYear();
+    await picker.getByRole("button",{name:"Весь год",exact:true}).click();
+    assert.match(await monthPicker.innerText(),/2026/);
+    await monthly.getByText("Полный годовой срез",{exact:true}).waitFor();
+    assert.match(await monthly.innerText(),/900719925474099301 EFHCm/);
+    assert.match(await flow.innerText(),/Доступно периодов: 2\/12/);
+    assert.deepEqual(calls.periods,["all"]);
+    assert.equal(calls.months,1,"annual selection does not duplicate same-year read");
     await page.locator('[data-admin-page-refresh="true"]').click();
     await flow.waitFor({state:"visible"});
-    assert.deepEqual(calls.periods,["all","24h","24h"]);
+    assert.deepEqual(calls.periods,["all","all"]);
     await monthly.locator("table").first().waitFor({state:"visible"});
     assert.equal(calls.months,2);
     assert.equal(calls.overview,0);

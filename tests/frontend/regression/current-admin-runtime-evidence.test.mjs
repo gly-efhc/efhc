@@ -6,7 +6,7 @@ import { sourceRuntime } from "../helpers/source-runtime.mjs";
 const root = new URL("../../../frontend/src/", import.meta.url);
 const read = path => readFileSync(new URL(path, root), "utf8");
 const {normalizeAdminRuntimeEvidence, formatRuntimeUptime, formatRuntimeLatency,
-  formatRuntimeCount} = sourceRuntime().load("lib/adminRuntimeEvidence");
+  formatRuntimeCount, formatAdminInstalledVersion} = sourceRuntime().load("lib/adminRuntimeEvidence");
 
 test("runtime evidence uses actual measurements and reports unavailable values", () => {
   const unknown = normalizeAdminRuntimeEvidence(null);
@@ -65,4 +65,21 @@ test("collapsed technical details make one owner-scoped pull and no mock charts"
   assert.match(boundary, /reportedOk === false/);
   assert.doesNotMatch(outer + runtime + boundary, /setInterval|setTimeout|chartPath|<svg|<SurfaceFactsStrip|\/hub\/efhc-handoff|\/shopfront\/create-intent/);
   assert.doesNotMatch(runtime, /request_metrics\.[\w]+ \|\| 0/);
+});
+
+test("TEST target beta is separate from actual installed RELEASE version", () => {
+  const policy = JSON.parse(readFileSync(new URL("../RELEASE.json", root), "utf8"));
+  const target = policy.sfx_target_version;
+  assert.match(target, /^(0|[1-9][0-9]{0,5})\.(0|[1-9][0-9]{0,5})\.(0|[1-9][0-9]{0,5})$/);
+  const display = (build, loading=false) => formatAdminInstalledVersion(build, target, loading);
+  assert.equal(display({mode:"test",version:null,revision:"a".repeat(40)}), `${target} β`);
+  assert.equal(display({mode:"sfx",version:"1.0.1",revision:"b".repeat(40)}), "1.0.1");
+  assert.equal(display({mode:"sfx",version:"1.0.0"}), "1.0.0");
+  assert.equal(display({mode:"unknown",version:target}), "—");
+  assert.equal(display({mode:"sfx",version:"0.0.0"}), "—");
+  assert.equal(display({mode:"sfx",version:"175.48",revision:"b".repeat(40)}), "—");
+  assert.equal(display({mode:"sfx",version:"1.0.2 β"}), "—");
+  assert.equal(display(null), "—");
+  assert.equal(display({mode:"test"},true), "…");
+  assert.equal(formatAdminInstalledVersion({mode:"test"}, "invalid", false), "—");
 });
