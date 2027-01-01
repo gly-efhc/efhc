@@ -667,8 +667,6 @@ async def test_signed_package_without_wallet_binding(
         oid = envelope["order_id"]
         address = "0:" + "11"*32
         master = canonicalize_ton_address(USDT_JETTON_MASTER_ADDRESS)
-        monkeypatch.setattr(shop_service.settings,
-                            "USDT_JETTON_MASTER_ADDRESS", master)
         sent = {"proof": False, "passes": 0}
         source_hash, receiver_hash = "12"*32, "34"*32
         authoritative_memo = envelope["memo"]
