@@ -491,21 +491,19 @@ class ToncenterSdkReader:
     async def trace_by_transaction(
         self, tx_hash: str, *, include_actions: bool = False
     ) -> dict[str, Any]:
-        import base64
-
-        from app.integrations.ton_sdk_evidence import hash_bytes
-
-        encoded = base64.b64encode(hash_bytes(tx_hash)).decode("ascii")
-        response = await self._client.v3.actions.get_traces(
-            tx_hash=[encoded],
-            include_actions=include_actions,
-            limit=2,
-            offset=0,
+        return await self._trace_request(
+            [tx_hash], include_actions=include_actions, limit=2,
         )
-        return _raw_page(response)
 
     async def traces_by_transactions(
         self, tx_hashes: list[str]
+    ) -> dict[str, Any]:
+        return await self._trace_request(
+            tx_hashes, include_actions=False, limit=1000,
+        )
+
+    async def _trace_request(
+        self, hashes: list[str], *, include_actions: bool, limit: int
     ) -> dict[str, Any]:
         import base64
 
@@ -513,13 +511,17 @@ class ToncenterSdkReader:
 
         encoded = list(dict.fromkeys(
             base64.b64encode(hash_bytes(value)).decode("ascii")
-            for value in tx_hashes
+            for value in hashes
         ))
         if not 1 <= len(encoded) <= 1000:
             raise ValueError("invalid trace batch")
-        return _raw_page(await self._client.v3.actions.get_traces(
-            tx_hash=encoded, include_actions=False, limit=1000, offset=0,
-        ))
+        response = await self._client.v3.actions.get_traces(
+            tx_hash=encoded,
+            include_actions=include_actions,
+            limit=limit,
+            offset=0,
+        )
+        return _raw_page(response)
 
     async def jetton_page(
         self,
