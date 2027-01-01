@@ -204,23 +204,17 @@ async def test_binding_recovers_proof_after_storage_loss(
     )
     token = issued.payload
     assert issued.payload_token == token
-    assert token.startswith(service.BINDING_PROOF_PREFIX)
-    assert len(token) <= service.BINDING_PROOF_MAX_LENGTH
-    encoded = token.split(".")[1]
-    claims = json.loads(service._b64u_decode(encoded))
-    assert set(claims) == {"v", "d", "n", "e", "o", "c"}
-    assert claims["v"] == 2
-    assert claims["d"] == domain
-    assert claims["c"] == "-239"
-    assert owner not in claims.values()
-    assert subject not in claims.values()
+    assert token.startswith(service.BINDING_COMPACT_PROOF_PREFIX)
+    assert len(token.encode("utf-8")) == 118
+    assert len(token.encode("utf-8")) <= 128
+    prefix, nonce, expiry, sig = token.split(".")
+    assert prefix == "efhc_bind_compact"
+    assert len(nonce) == 24 and len(sig) == 64
+    assert expiry == str(int(issued.expires_at.timestamp()))
     next_token = service.issue_payload(
         tg_id=subject, host=domain, binding_global_id=owner,
     ).payload
-    next_claims = json.loads(
-        service._b64u_decode(next_token.split(".")[1])
-    )
-    assert next_claims["o"] != claims["o"]
+    assert next_token.split(".")[1] != nonce
 
     private_key = Ed25519PrivateKey.generate()
     public_key = private_key.public_key().public_bytes(
@@ -264,9 +258,10 @@ async def test_binding_recovers_proof_after_storage_loss(
 
     forged = token[:-1] + ("0" if token[-1] != "0" else "1")
     failures = [
-        ({"binding_global_id": "1234567891"}, "BINDING_OWNER_MISMATCH"),
-        ({"tg_id": 1002}, "BINDING_OWNER_MISMATCH"),
-        ({"host": "other.example"}, "DOMAIN_MISMATCH"),
+        ({"binding_global_id": "1234567891"}, "INVALID_TOKEN_SIG"),
+        ({"tg_id": 1002}, "INVALID_TOKEN_SIG"),
+        ({"host": "other.example"}, "INVALID_TOKEN_SIG"),
+        ({"payload_token": token.replace(nonce, "x" * 24)}, "INVALID_TOKEN_SIG"),
         ({"network": "-3"}, "NETWORK_MISMATCH"),
         ({"network": None}, "NETWORK_MISMATCH"),
         ({"public_key": None}, "PUBLIC_KEY_INVALID"),
@@ -289,6 +284,35 @@ async def test_binding_recovers_proof_after_storage_loss(
     for changes, reason in failures:
         with pytest.raises(service.TonProofInvalid, match=reason):
             await service.check_proof(**{**args, **changes})
+
+    # A previously issued recoverable proof can still verify if actually
+    # signed before the migration. We no longer issue its oversized payload.
+    old_claims = {
+        "v": 2, "d": domain, "n": nonce, "e": int(expiry),
+        "o": service._binding_owner_tag(owner, subject, nonce), "c": "-239",
+    }
+    old_encoded = service._b64u_encode(json.dumps(
+        old_claims, sort_keys=True, separators=(",", ":")
+    ).encode("utf-8"))
+    old_signature = service.hmac_sha256_hex(
+        service._get_secret_key(), service._BINDING_TOKEN_CONTEXT + old_encoded
+    )
+    old_token = f"{service.BINDING_PROOF_PREFIX}{old_encoded}.{old_signature}"
+    assert len(old_token.encode("utf-8")) > 128
+    old_message = service.build_ton_proof_message(
+        address=service.parse_ton_address(address),
+        domain=domain, timestamp=timestamp, payload=old_token,
+    )
+    old_proof = {
+        **proof, "payload": old_token,
+        "signature": base64.b64encode(
+            private_key.sign(old_message)
+        ).decode("ascii"),
+    }
+    old_args = {**args, "payload_token": old_token, "proof": old_proof}
+    assert (await service.check_proof(**old_args)).cryptographically_verified
+    with pytest.raises(service.TonProofInvalid, match="BINDING_OWNER_MISMATCH"):
+        await service.check_proof(**{**old_args, "binding_global_id": "1234567891"})
 
     # Previously issued legacy proof remains usable with its exact token.
     legacy = service.issue_payload(tg_id=subject, host=domain)

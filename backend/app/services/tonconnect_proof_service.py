@@ -46,8 +46,11 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import (
 
 TTL_MINUTES = 10
 MAX_CLOCK_SKEW_SECONDS = 15 * 60
-BINDING_PROOF_PREFIX = "efhc_bind_recover."
+BINDING_PROOF_PREFIX = "efhc_bind_recover."  # Legacy verification only.
 BINDING_PROOF_MAX_LENGTH = 768
+BINDING_COMPACT_PROOF_PREFIX = "efhc_bind_compact."
+BINDING_COMPACT_PROOF_MAX_LENGTH = 128
+_BINDING_COMPACT_CONTEXT = "efhc.wallet.bind.compact.token\x00"
 _BINDING_TOKEN_CONTEXT = "efhc.wallet.bind.recover.token\x00"
 _BINDING_OWNER_CONTEXT = "efhc.wallet.bind.recover.owner\x00"
 logger = get_logger(__name__)
@@ -185,25 +188,33 @@ def _binding_owner_tag(
     )
 
 
+def _compact_binding_signature(
+    *, global_id: str, tg_id: int, domain: str, nonce: str, expiry: int
+) -> str:
+    # Reconstruct signed context from the authenticated request. The wallet
+    # receives only the nonce, expiry and full HMAC, never raw owner data.
+    material = json.dumps(
+        [3, domain, nonce, expiry,
+         _binding_owner_tag(global_id, tg_id, nonce), "-239"],
+        separators=(",", ":"),
+    )
+    return hmac_sha256_hex(
+        _get_secret_key(), _BINDING_COMPACT_CONTEXT + material
+    )
+
+
 def _binding_token(
     *, global_id: str, tg_id: int, domain: str, expires_at: datetime
 ) -> str:
     nonce = secrets.token_urlsafe(18)
-    claims = {
-        "v": 2,
-        "d": domain,
-        "n": nonce,
-        "e": int(expires_at.timestamp()),
-        "o": _binding_owner_tag(global_id, tg_id, nonce),
-        "c": "-239",
-    }
-    raw = json.dumps(claims, sort_keys=True, separators=(",", ":"))
-    encoded = _b64u_encode(raw.encode("utf-8"))
-    signature = hmac_sha256_hex(
-        _get_secret_key(), _BINDING_TOKEN_CONTEXT + encoded
+    expiry = int(expires_at.timestamp())
+    signature = _compact_binding_signature(
+        global_id=global_id, tg_id=tg_id, domain=domain,
+        nonce=nonce, expiry=expiry,
     )
-    token = f"{BINDING_PROOF_PREFIX}{encoded}.{signature}"
-    if len(token) > BINDING_PROOF_MAX_LENGTH:
+    token = f"{BINDING_COMPACT_PROOF_PREFIX}{nonce}.{expiry}.{signature}"
+    # The official SDK validates tonProof at connect(), in the browser.
+    if len(token.encode("utf-8")) > BINDING_COMPACT_PROOF_MAX_LENGTH:
         raise TonProofInvalid("INVALID_TOKEN")
     return token
 
@@ -219,6 +230,33 @@ def _verify_binding_token(
 ) -> dict[str, object]:
     if global_id is None or shop_scope is not None:
         raise TonProofInvalid("SCOPE_MISMATCH")
+    if token.startswith(BINDING_COMPACT_PROOF_PREFIX):
+        if len(token.encode("utf-8")) > BINDING_COMPACT_PROOF_MAX_LENGTH:
+            raise TonProofInvalid("INVALID_TOKEN")
+        compact = re.fullmatch(
+            r"([A-Za-z0-9_-]{24})\.([1-9][0-9]{0,11})\.([0-9a-f]{64})",
+            token.removeprefix(BINDING_COMPACT_PROOF_PREFIX),
+        )
+        if compact is None:
+            raise TonProofInvalid("INVALID_TOKEN")
+        nonce, expiry_text, signature = compact.groups()
+        expiry = int(expiry_text)
+        domain = _proof_domain(host, None)
+        if network != "-239":
+            raise TonProofInvalid("NETWORK_MISMATCH")
+        wanted = _compact_binding_signature(
+            global_id=global_id, tg_id=tg_id, domain=domain,
+            nonce=nonce, expiry=expiry,
+        )
+        if not compare_digest(wanted, signature):
+            raise TonProofInvalid("INVALID_TOKEN_SIG")
+        if expiry < int(_utcnow().timestamp()):
+            raise TonProofExpired("TOKEN_EXPIRED")
+        return {"exp": expiry, "tg_id": tg_id,
+                "domain": domain, "payload": token}
+
+    # Previously issued recoverable proofs are accepted only under their exact
+    # existing signature / owner / domain / expiry / network checks.
     if len(token) > BINDING_PROOF_MAX_LENGTH:
         raise TonProofInvalid("INVALID_TOKEN")
     body = token.removeprefix(BINDING_PROOF_PREFIX)
@@ -555,7 +593,7 @@ async def check_proof(
     binding_global_id: str | None = None,
 ) -> TonProofCheckOut:
     if isinstance(payload_token, str) and payload_token.startswith(
-        BINDING_PROOF_PREFIX
+        (BINDING_COMPACT_PROOF_PREFIX, BINDING_PROOF_PREFIX)
     ):
         token = _verify_binding_token(
             payload_token,
