@@ -172,11 +172,8 @@ export default function ReferralsPage(props: {
         data-referrals-invite-boundary="deep-link-share-1558"
         data-referrals-invite-canon="1295"
       >
-        <div className="text-sm efhc-text-muted2">
-          {t("referrals.invite_user_detail")}
-        </div>
         <div
-          className="efhc-referrals-link-card mt-3 rounded-2xl border p-3"
+          className="efhc-referrals-link-card rounded-2xl border p-3"
           data-referral-link-main="true"
         >
           {referralLink ? (

@@ -533,7 +533,6 @@
   "referrals.inactive": "非アクティブ",
   "referrals.inactive_page": "非アクティブな紹介",
   "referrals.inactive_page_hint": "登録済みですが、まだアクティブ状態になっていない紹介ユーザー。",
-  "referrals.invite_user_detail": "個人リンクを使用してください。紹介の紐付けは初回登録時にのみ作成されます。",
   "referrals.invite_user_title": "ユーザーを招待",
   "referrals.level_title": "紹介レベル",
   "referrals.link_copied": "リンクをコピーしました",

@@ -533,7 +533,6 @@
   "referrals.inactive": "Неактивные",
   "referrals.inactive_page": "Неактивные рефералы",
   "referrals.inactive_page_hint": "Рефералы зарегистрированы, но ещё не активировали статус.",
-  "referrals.invite_user_detail": "Используйте персональную ссылку. Привязка создаётся только при первой регистрации.",
   "referrals.invite_user_title": "Пригласить пользователя",
   "referrals.level_title": "Реферальный уровень",
   "referrals.link_copied": "Ссылка скопирована",

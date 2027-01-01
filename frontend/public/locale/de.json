@@ -533,7 +533,6 @@
   "referrals.inactive": "Inaktiv",
   "referrals.inactive_page": "Inaktive Empfehlungen",
   "referrals.inactive_page_hint": "Empfehlungen sind registriert, haben ihren Status aber noch nicht aktiviert.",
-  "referrals.invite_user_detail": "Verwenden Sie Ihren persönlichen Link. Die Referral-Zuordnung wird nur bei der ersten Registrierung erstellt.",
   "referrals.invite_user_title": "Nutzer einladen",
   "referrals.level_title": "Empfehlungslevel",
   "referrals.link_copied": "Link kopiert",

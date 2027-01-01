@@ -533,7 +533,6 @@
   "referrals.inactive": "Inactive",
   "referrals.inactive_page": "Inactive referrals",
   "referrals.inactive_page_hint": "Referrals that are registered but have not activated their status yet.",
-  "referrals.invite_user_detail": "Use your personal link. The referral binding is created only at the first registration.",
   "referrals.invite_user_title": "Invite a user",
   "referrals.level_title": "Referral level",
   "referrals.link_copied": "Link copied",
