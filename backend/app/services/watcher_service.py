@@ -1284,7 +1284,7 @@ async def process_incoming_tx(
 async def process_incoming_payments(
     db: AsyncSession,
     *,
-    limit: int = 200,
+    limit: int = 1000,
     since_utime: int | None = None,
     provider_only: str | None = None,
 ) -> dict[str, int]:
@@ -1331,7 +1331,7 @@ async def process_incoming_payments(
     )
     if window_start >= window_end:
         return {"error_network_retry": 1}
-    page_limit = min(100, max(1, int(limit)))
+    page_limit = min(1000, max(1, int(limit)))
     max_pages = max(1, (int(limit) + page_limit - 1) // page_limit)
     budget = ProviderPassBudget.start()
     scopes = {
@@ -2195,7 +2195,7 @@ async def run_scheduled_sdk_pass(provider, slot: int, budget):
     if not cfg.TON_MAIN_WALLET:
         return None
     end = slot - PHASE_RESERVE_SEC
-    limit = min(100, max(1, int(cfg.TON_WATCHER_POLL_LIMIT)))
+    limit = min(1000, max(1, int(cfg.TON_WATCHER_POLL_LIMIT)))
     start = max(
         0, end - max(PERIOD_SEC, int(cfg.TON_RECONCILE_HOURS) * 3600)
     )
@@ -2207,7 +2207,7 @@ async def run_scheduled_sdk_pass(provider, slot: int, budget):
         window_start=start,
         window_end=end,
         limit=limit,
-        max_pages=100,
+        max_pages=min(100, max(1, 10_000 // limit)),
         budget=budget,
         runtime=True,
     )

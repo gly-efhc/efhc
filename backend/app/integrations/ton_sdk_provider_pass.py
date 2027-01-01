@@ -167,6 +167,147 @@ class ProviderPass:
         )
 
 
+def _trace_candidates(provider, capability, records, wallet):
+    from app.integrations.ton_sdk_evidence import (
+        hash_bytes, nondeposit_external_command,
+    )
+
+    hashes = []
+    for row in records:
+        try:
+            if capability == "native":
+                if nondeposit_external_command(
+                    provider, row, account=wallet
+                ) is not None:
+                    continue
+                obs = native_observation(
+                    provider, row, expected_account=wallet
+                )
+            else:
+                obs = jetton_observation(provider, row)
+                if jetton_direction(obs, owner=wallet) == "self_transfer":
+                    continue
+            hashes.append(hash_bytes(obs.source_hash).hex())
+        except Exception:
+            # Preserve row-specific diagnostics in the ordinary loop.
+            continue
+    return list(dict.fromkeys(hashes))
+
+
+def _trace_groups(hashes: list[str]) -> dict[str, tuple[str, ...]]:
+    # A response can contain 1000 traces, but encoded GET hash filters
+    # are much larger than history page parameters. Bound URI size,
+    # not the number of records received or processed.
+    from base64 import b64encode
+    from urllib.parse import urlencode
+
+    groups: dict[str, tuple[str, ...]] = {}
+    chunk: list[str] = []
+    size = 0
+    for identity in hashes:
+        encoded = b64encode(bytes.fromhex(identity)).decode("ascii")
+        entry_size = len(urlencode({"tx_hash": encoded})) + 1
+        if chunk and size + entry_size > 7000:
+            group = tuple(chunk)
+            groups.update((key, group) for key in group)
+            chunk = []
+            size = 0
+        chunk.append(identity)
+        size += entry_size
+    if chunk:
+        group = tuple(chunk)
+        groups.update((key, group) for key in group)
+    return groups
+
+
+def _batch_filter_unsupported(exc: Exception) -> bool:
+    status = getattr(exc, "status", None)
+    if status is None:
+        status = getattr(exc, "status_code", None)
+    return type(status) is int and status in (400, 404, 405, 422)
+
+
+def _map_complete_traces(page, requested: set[str]):
+    from app.integrations.ton_sdk_evidence import trace_transactions
+
+    traces = page.get("traces")
+    if not isinstance(traces, list) or len(traces) >= 1000:
+        # A saturated page can hide further conflicting traces.
+        raise ValueError("incomplete trace batch")
+    mapped = {}
+    for trace in traces:
+        single = {"traces": [trace]}
+        members = trace_transactions("toncenter", single)
+        for identity in members:
+            key = identity.hex()
+            if key not in requested:
+                continue
+            if key in mapped:
+                raise ValueError("ambiguous trace batch member")
+            mapped[key] = single
+    return mapped
+
+
+class _TraceEvidenceReader:
+    def __init__(self, reader, admitted, provider):
+        self.reader = reader
+        self.admitted = admitted
+        self.provider = provider
+        self.groups: dict[str, tuple[str, ...]] = {}
+        self.attempted: set[tuple[str, ...]] = set()
+        self.cache: dict[str, Any] = {}
+
+    def add_candidates(self, hashes: list[str]) -> None:
+        self.groups = _trace_groups(hashes)
+
+    async def get(self, source_hash: str):
+        from app.integrations.ton_sdk_evidence import (
+            hash_bytes, trace_transactions,
+        )
+
+        key = hash_bytes(source_hash).hex()
+        if key in self.cache:
+            return self.cache[key]
+        group = self.groups.get(key)
+        batch = getattr(type(self.reader), "traces_by_transactions", None)
+        if (
+            self.provider == "toncenter" and batch is not None
+            and group is not None and group not in self.attempted
+            and len(group) > 1
+        ):
+            self.attempted.add(group)
+            try:
+                page = await self.admitted(
+                    self.reader.traces_by_transactions, list(group)
+                )
+            except Exception as exc:
+                if not _batch_filter_unsupported(exc):
+                    raise
+            else:
+                try:
+                    self.cache.update(
+                        _map_complete_traces(page, set(group))
+                    )
+                except (AttributeError, ValueError, TypeError, KeyError):
+                    # A malformed or saturated bulk response grants no
+                    # evidence; retain the exact singleton path.
+                    pass
+            if key in self.cache:
+                return self.cache[key]
+        page = await self.admitted(
+            self.reader.trace_by_transaction, source_hash
+        )
+        # Same trace may contain more than one relevant transaction.
+        # Its members are mapped only after the existing validator
+        # accepts the structure and the exact requested hash is present.
+        members = trace_transactions(self.provider, page)
+        if bytes.fromhex(key) not in members:
+            raise ValueError("requested transaction absent from trace")
+        for identity in members:
+            self.cache.setdefault(identity.hex(), page)
+        return page
+
+
 async def run_provider_pass(
     reader: Any,
     *,
@@ -196,13 +337,17 @@ async def run_provider_pass(
     )
     result = ProviderPass(provider)
     finality_cache: dict[str, int] = {}
+    block_evidence: dict[tuple[str, ...], Any] = {}
     notifications: dict[str, tuple[dict[str, Any], int] | None] = {}
     wallet_addresses: dict[str, str] = {}
+    counterparty_wallets: dict[tuple[str, str], str] = {}
     budget = budget or ProviderPassBudget.start()
 
     async def admitted(call, *args, **kwargs):
         budget.require_admission()
         return await call(*args, **kwargs)
+
+    trace_evidence = _TraceEvidenceReader(reader, admitted, provider)
 
     for capability in capabilities:
         scope = ProviderScope(network, provider, wallet, capability)
@@ -265,6 +410,10 @@ async def run_provider_pass(
         except Exception as exc:
             result.errors[capability] = type(exc).__name__
             continue
+        if incoming_filter is None and provider == "toncenter":
+            trace_evidence.add_candidates(_trace_candidates(
+                provider, capability, scan.records, wallet
+            ))
         for row in scan.records:
             item: dict[str, Any] = {
                 "capability": capability,
@@ -308,6 +457,7 @@ async def run_provider_pass(
                                 head,
                                 row,
                                 source_hash,
+                                block_evidence=block_evidence,
                             )
                         item["masterchain_seqno"] = finality_cache[
                             canonical
@@ -370,9 +520,7 @@ async def run_provider_pass(
                 # financial readback.
                 if direction == "incoming":
                     item["observation"] = obs
-                trace = await admitted(
-                    reader.trace_by_transaction, obs.source_hash
-                )
+                trace = await trace_evidence.get(obs.source_hash)
                 tx = trace_transaction(provider, trace, obs.source_hash)
                 item["trace_transaction"] = tx
                 if isinstance(obs, NativeObservation):
@@ -405,15 +553,23 @@ async def run_provider_pass(
                         if direction == "incoming"
                         else obs.destination
                     )
-                    counterparty_lookup = await admitted(
-                        reader.jetton_wallet, counterparty, obs.master
+                    wallet_key = (counterparty, obs.master)
+                    counterparty_wallet = counterparty_wallets.get(
+                        wallet_key
                     )
-                    counterparty_wallet = jetton_wallet_observation(
-                        provider,
-                        counterparty_lookup,
-                        owner=counterparty,
-                        master=obs.master,
-                    )
+                    if counterparty_wallet is None:
+                        counterparty_lookup = await admitted(
+                            reader.jetton_wallet, counterparty, obs.master
+                        )
+                        counterparty_wallet = jetton_wallet_observation(
+                            provider,
+                            counterparty_lookup,
+                            owner=counterparty,
+                            master=obs.master,
+                        )
+                        counterparty_wallets[wallet_key] = (
+                            counterparty_wallet
+                        )
                     if direction == "incoming":
                         sender_wallet, receiver_wallet = (
                             counterparty_wallet,
@@ -467,6 +623,8 @@ async def run_provider_pass(
                     )
                 path_finality: dict[str, int] = {}
                 item["path_finality"] = path_finality
+                path_transactions: dict[str, Any] = {}
+                item["path_transactions"] = path_transactions
                 from app.integrations.ton_sdk_evidence import hash_bytes
 
                 head = masterchain_head_seqno(
@@ -479,6 +637,7 @@ async def run_provider_pass(
                     proof_tx = trace_transaction(
                         provider, trace, source_hash
                     )
+                    path_transactions[canonical] = proof_tx
                     if canonical not in finality_cache:
                         finality_cache[
                             canonical
@@ -490,6 +649,7 @@ async def run_provider_pass(
                             head,
                             proof_tx,
                             source_hash,
+                            block_evidence=block_evidence,
                         )
                     path_finality[canonical] = finality_cache[canonical]
                 item["masterchain_seqno"] = path_finality[
@@ -818,6 +978,7 @@ async def resolve_exact_incoming(
         raise ValueError("Jetton receiver identity conflict")
     tip = await admitted(reader.masterchain_head)
     head = masterchain_head_seqno(provider, tip, network=network)
+    block_evidence: dict[tuple[str, ...], Any] = {}
     for key in ("sender_tx", "receiver_tx", "notification_tx"):
         member = path[key]
         if member is not None:
@@ -834,6 +995,7 @@ async def resolve_exact_incoming(
                 head,
                 evidence,
                 member,
+                block_evidence=block_evidence,
             )
     return TonAPIEvent(
         tx_hash,
@@ -888,13 +1050,22 @@ async def resolve_settlement_references(
         for name, master in masters.items()
     }
     references = []
+    # Independent readback cache: never share discovery evidence itself
+    # between collection and the settlement-reference verification.
+    block_evidence: dict[tuple[str, ...], Any] = {}
+    verified_wallets: dict[tuple[str, str], str] = {}
 
     async def admitted(call, *args):
         budget.require_admission()
         return await call(*args)
 
-    async def exact(identity):
-        page = await admitted(reader.exact_transaction, identity)
+    async def exact(identity, hint=None):
+        if provider == "toncenter" and isinstance(hint, dict):
+            page = await _center_exact_in_block(
+                admitted, reader, hint, identity, "mainnet", block_evidence,
+            )
+        else:
+            page = await admitted(reader.exact_transaction, identity)
         if provider == "toncenter":
             toncenter_finality_observation(page, identity)
             page = page["transactions"][0]
@@ -903,6 +1074,19 @@ async def resolve_settlement_references(
         ) != hash_bytes(identity):
             raise ValueError("exact transaction identity conflict")
         return page
+
+    async def verified_wallet(owner, master):
+        key = (owner, master)
+        address = verified_wallets.get(key)
+        if address is None:
+            address = jetton_wallet_observation(
+                provider,
+                await admitted(reader.jetton_wallet, owner, master),
+                owner=owner,
+                master=master,
+            )
+            verified_wallets[key] = address
+        return address
 
     for item in (
         result.observations if observations is None else observations
@@ -927,7 +1111,9 @@ async def resolve_settlement_references(
                     != "text_comment_candidate"
                 ):
                     continue
-                row = await exact(obs.source_hash)
+                row = await exact(
+                    obs.source_hash, item.get("trace_transaction")
+                )
                 independent = native_observation(
                     provider, row, expected_account=wallet
                 )
@@ -972,8 +1158,9 @@ async def resolve_settlement_references(
                     raise ValueError(
                         "unqualified Jetton source identity"
                     )
-                recv = await exact(receiver)
-                send = await exact(sender)
+                hints = item.get("path_transactions", {})
+                recv = await exact(receiver, hints.get(receiver))
+                send = await exact(sender, hints.get(sender))
                 _successful_jetton_tx(provider, recv)
                 _successful_jetton_tx(provider, send)
                 incoming = recv["in_msg"]
@@ -1007,21 +1194,11 @@ async def resolve_settlement_references(
                     or body.sender != obs.source
                 ):
                     raise ValueError("exact Jetton payload conflict")
-                recipient_wallet = jetton_wallet_observation(
-                    provider,
-                    await admitted(
-                        reader.jetton_wallet, wallet, obs.master
-                    ),
-                    owner=wallet,
-                    master=obs.master,
+                recipient_wallet = await verified_wallet(
+                    wallet, obs.master
                 )
-                sender_wallet = jetton_wallet_observation(
-                    provider,
-                    await admitted(
-                        reader.jetton_wallet, body.sender, obs.master
-                    ),
-                    owner=body.sender,
-                    master=obs.master,
+                sender_wallet = await verified_wallet(
+                    body.sender, obs.master
                 )
                 if (
                     recipient_wallet != path["recipient_wallet"]
@@ -1229,24 +1406,114 @@ async def hydrate_tonapi_jetton_trace(
     return result
 
 
+async def _center_exact_in_block(
+    admitted, reader, tx, source_hash, network, block_evidence,
+):
+    from app.integrations.ton_sdk_evidence import (
+        _address, _block_identity, hash_bytes,
+    )
+
+    method = getattr(type(reader), "transactions_in_account_block", None)
+    ref = tx.get("block_ref")
+    if block_evidence is None or method is None or not isinstance(ref, dict):
+        return await admitted(reader.exact_transaction, source_hash)
+    account = _address(tx.get("account"))
+    identity = _block_identity(ref, provider="toncenter")
+    key = ("toncenter-account-block", network, account,
+           str(identity[0]), identity[1], str(identity[2]))
+    rows = block_evidence.get(key)
+    if rows is None:
+        try:
+            page = await admitted(
+                reader.transactions_in_account_block, account, ref
+            )
+        except Exception as exc:
+            if not _batch_filter_unsupported(exc):
+                raise
+            page = None
+        values = (
+            page.get("transactions") if isinstance(page, dict) else None
+        )
+        # Saturation does not establish uniqueness over the whole
+        # account/block. Retain the exact-hash request for that case.
+        checked = {}
+        if isinstance(values, list) and 0 < len(values) < 1000:
+            try:
+                for row in values:
+                    ident = hash_bytes(row.get("hash")).hex()
+                    if (
+                        ident in checked
+                        or _address(row.get("account")) != account
+                        or _block_identity(
+                            row.get("block_ref"), provider="toncenter"
+                        ) != identity
+                    ):
+                        raise ValueError("ambiguous account block")
+                    # Do not cache pending, emulated or unindexed rows.
+                    toncenter_finality_observation(
+                        {"transactions": [row]}, ident
+                    )
+                    checked[ident] = row
+            except (AttributeError, TypeError, ValueError, KeyError):
+                checked = {}
+        # Cache an empty result as a disabled batch, not absence or
+        # financial evidence. Avoid reissuing the same doomed batch.
+        rows = checked
+        block_evidence[key] = rows
+    if rows is not None:
+        row = rows.get(hash_bytes(source_hash).hex())
+        if row is not None:
+            return {"transactions": [row]}
+    return await admitted(reader.exact_transaction, source_hash)
+
+
 async def _finality_for_transaction(
-    admitted, reader, provider, network, head, tx, source_hash
+    admitted, reader, provider, network, head, tx, source_hash,
+    *, block_evidence=None,
 ) -> int:
+    # Reuse positively verified immutable block evidence inside one
+    # provider/network pass. Never reuse a transaction's finality for
+    # another hash without running the full membership validator.
     if provider == "toncenter":
-        exact = await admitted(reader.exact_transaction, source_hash)
+        exact = await _center_exact_in_block(
+            admitted, reader, tx, source_hash, network, block_evidence,
+        )
         seqno = toncenter_finality_observation(exact, source_hash)
         ref = exact["transactions"][0].get("block_ref")
         if not isinstance(ref, dict) or seqno > head:
             raise ValueError("missing or unindexed block reference")
-        blocks = await admitted(
-            reader.masterchain_member_block, ref, seqno
+        key: tuple[str, ...] = (
+            provider, network, str(seqno), str(ref.get("workchain")),
+            str(ref.get("shard")), str(ref.get("seqno")),
         )
-        return toncenter_block_membership(
+        blocks = (
+            block_evidence.get(key) if block_evidence is not None
+            else None
+        )
+        if blocks is None:
+            blocks = await admitted(
+                reader.masterchain_member_block, ref, seqno
+            )
+        confirmed = toncenter_block_membership(
             tx, exact, blocks, network=network, head_seqno=head
         )
+        if block_evidence is not None:
+            block_evidence[key] = blocks
+        return confirmed
     block_id = tx.get("block")
     if not isinstance(block_id, str):
         raise ValueError("missing TonAPI block")
+    key = (provider, network, block_id)
+    cached = (
+        block_evidence.get(key) if block_evidence is not None else None
+    )
+    if cached is not None:
+        block, members, interval, seqno = cached
+        if seqno <= head and tonapi_block_membership(
+            tx, block, members, interval, network=network
+        ):
+            return seqno
+        raise ValueError("cached block membership did not qualify")
     block = await admitted(reader.block, block_id)
     lower = tonapi_masterchain_reference(block, network=network)
     members = await admitted(reader.block_transactions, block_id)
@@ -1257,6 +1524,8 @@ async def _finality_for_transaction(
         if tonapi_block_membership(
             tx, block, members, interval, network=network
         ):
+            if block_evidence is not None:
+                block_evidence[key] = (block, members, interval, seqno)
             return seqno
     raise ValueError(
         "masterchain inclusion not demonstrated in lookup budget"
@@ -2033,6 +2302,7 @@ async def fetch_account_chain_window(
     previous_time = snapshot_utime
     rows: list[dict[str, Any]] = []
     membership: dict[str, int] = {}
+    block_evidence: dict[tuple[str, ...], Any] = {}
 
     async def admitted(call, *args, **kwargs):
         budget.require_admission()
@@ -2075,6 +2345,7 @@ async def fetch_account_chain_window(
             head_seqno,
             row,
             key,
+            block_evidence=block_evidence,
         )
         rows.append(row)
         if timestamp < window_start:

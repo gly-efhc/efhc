@@ -1,8 +1,8 @@
 """Cross-process TON HTTP admission, not an SDK or payment implementation.
 
 One durable provider gate is shared by API and scheduler in the same DB.
-No request is replayed or authorized here. Independent deployments need
-independent quota allocation; 2500ms default is conservative for two.
+No request is replayed or authorized here. Each provider has an independent
+validated request spacing; independent accounts need no cross-deployment quota.
 """
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ from dataclasses import asdict, dataclass, replace
 from datetime import UTC, datetime
 from email.utils import parsedate_to_datetime
 
-from app.core.config_core import get_settings
+from app.core.config_core import Settings, get_settings
 from app.core.database_core import db_session
 from app.core.logging_core import get_logger
 from app.crud import ton_request_admission_crud as crud
@@ -124,6 +124,24 @@ def decide(
     return Decision(state, wait)
 
 
+def provider_interval_ms(
+    provider: Provider, *, authenticated: bool, config: Settings
+) -> int:
+    if provider == "tonapi":
+        configured = config.TON_API_REQUEST_INTERVAL_MS
+        default, anonymous_floor = 1250, 5000
+    else:
+        configured = config.TONCENTER_REQUEST_INTERVAL_MS
+        default, anonymous_floor = 125, 1250
+    # Only a deliberately different legacy setting is inherited. The
+    # old shared default of 2500 must not throttle independent accounts.
+    legacy = config.TON_PROVIDER_REQUEST_INTERVAL_MS
+    interval = configured if configured is not None else (
+        legacy if legacy != 2500 else default
+    )
+    return max(interval, default if authenticated else anonymous_floor)
+
+
 async def _attempt(
     provider: Provider, *, interactive: bool, authenticated: bool
 ) -> Decision:
@@ -135,9 +153,8 @@ async def _attempt(
         now, raw = await crud.read_state(db, provider)
         prior = GateState.decode(raw)
         result = decide(
-            prior, now=now, interval=max(
-                get_settings().TON_PROVIDER_REQUEST_INTERVAL_MS,
-                1250 if authenticated else 5000,
+            prior, now=now, interval=provider_interval_ms(
+                provider, authenticated=authenticated, config=get_settings(),
             ), interactive=interactive,
         )
         if result.state != prior:

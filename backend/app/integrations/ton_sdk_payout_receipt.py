@@ -12,6 +12,7 @@ import base64
 from dataclasses import dataclass, field
 from decimal import Decimal
 from time import monotonic
+from typing import Any
 
 from app.core.config_core import get_settings
 from app.core.logging_core import get_logger
@@ -532,86 +533,84 @@ async def _scan_recipient_payout_receipts(
         if receiver_wallet == sender_wallet and not same_owner:
             raise ValueError("self-payout")
         matches: set[str] = set()
-        complete_page_window = False
-        for offset in range(0, 400, 100):
-            page = await admitted(
-                reader.native_page,
-                receiver_wallet,
-                limit=100,
-                offset=offset,
-                start_utime=max(1, issued_at - 30),
-                end_utime=now,
+        # One full provider page replaces four small requests;
+        # no wait for a full page, and saturation is not completeness.
+        page = await admitted(
+            reader.native_page,
+            receiver_wallet,
+            limit=1000,
+            offset=0,
+            start_utime=max(1, issued_at - 30),
+            end_utime=now,
+        )
+        rows = page.get("transactions")
+        if not isinstance(rows, list) or len(rows) > 1000:
+            raise ValueError("invalid receiver transactions")
+        for row in rows:
+            if _address(row.get("account")) != receiver_wallet:
+                raise ValueError("receiver account mismatch")
+            inbound = row.get("in_msg")
+            if (
+                not isinstance(inbound, dict)
+                or inbound.get("source") is None
+                or _address(inbound["source"]) != sender_wallet
+                or inbound.get("opcode") is None
+                or _opcode("toncenter", inbound) != 0x178D4519
+            ):
+                continue
+            body = decode_jetton_body(
+                "toncenter", inbound, opcode=0x178D4519
             )
-            rows = page.get("transactions")
-            if not isinstance(rows, list):
-                raise ValueError("invalid receiver transactions")
-            for row in rows:
-                if _address(row.get("account")) != receiver_wallet:
-                    raise ValueError("receiver account mismatch")
-                inbound = row.get("in_msg")
-                if (
-                    not isinstance(inbound, dict)
-                    or inbound.get("source") is None
-                    or _address(inbound["source"]) != sender_wallet
-                    or inbound.get("opcode") is None
-                    or _opcode("toncenter", inbound) != 0x178D4519
-                ):
-                    continue
-                body = decode_jetton_body(
-                    "toncenter", inbound, opcode=0x178D4519
-                )
-                if (
-                    (query_id is not None and body.query_id != query_id)
-                    or body.atomic != amount_atomic
-                    or body.sender != sender
-                ):
-                    continue
-                if (
-                    _address(inbound.get("destination"))
-                    != receiver_wallet
-                    or inbound.get("bounced") is not False
-                    or not issued_at - 30
-                    <= unsigned_int(row.get("now"))
-                    <= now
-                ):
-                    raise ValueError("receiver message mismatch")
-                receipt = hash_bytes(row.get("hash")).hex()
-                toncenter_finality_observation(
-                    {"transactions": [row]}, receipt
-                )
-                # Provider reports whether the actual recipient
-                # transaction
-                # executed, rather than the success of the sender
-                # command.
-                description = row.get("description")
-                if (
-                    not isinstance(description, dict)
-                    or description.get("aborted") is not False
-                ):
-                    raise ValueError("receiver transaction aborted")
-                compute, action = (
-                    description.get("compute_ph"),
-                    description.get("action"),
-                )
-                if (
-                    not isinstance(compute, dict)
-                    or compute.get("success") is not True
-                    or compute.get("skipped") is not False
-                    or (
-                        action is not None
-                        and (
-                            not isinstance(action, dict)
-                            or action.get("success") is not True
-                        )
+            if (
+                (query_id is not None and body.query_id != query_id)
+                or body.atomic != amount_atomic
+                or body.sender != sender
+            ):
+                continue
+            if (
+                _address(inbound.get("destination"))
+                != receiver_wallet
+                or inbound.get("bounced") is not False
+                or not issued_at - 30
+                <= unsigned_int(row.get("now"))
+                <= now
+            ):
+                raise ValueError("receiver message mismatch")
+            receipt = hash_bytes(row.get("hash")).hex()
+            toncenter_finality_observation(
+                {"transactions": [row]}, receipt
+            )
+            # Provider reports whether the actual recipient
+            # transaction
+            # executed, rather than the success of the sender
+            # command.
+            description = row.get("description")
+            if (
+                not isinstance(description, dict)
+                or description.get("aborted") is not False
+            ):
+                raise ValueError("receiver transaction aborted")
+            compute, action = (
+                description.get("compute_ph"),
+                description.get("action"),
+            )
+            if (
+                not isinstance(compute, dict)
+                or compute.get("success") is not True
+                or compute.get("skipped") is not False
+                or (
+                    action is not None
+                    and (
+                        not isinstance(action, dict)
+                        or action.get("success") is not True
                     )
-                ):
-                    raise ValueError(
-                        "receiver execution not successful"
-                    )
-                matches.add(receipt)
-            if len(rows) < 100:
-                complete_page_window = True
-                break
+                )
+            ):
+                raise ValueError(
+                    "receiver execution not successful"
+                )
+            matches.add(receipt)
+        complete_page_window = len(rows) < 1000
         return matches, complete_page_window
 
 
@@ -780,6 +779,7 @@ async def discover_reserved_payout_receiver(
                 budget.require_admission()
                 return await call(*args, **kwargs)
 
+            block_evidence: dict[tuple[str, ...], Any] = {}
             if progress is None:
                 # Fast positive candidate only; indexed history does not
                 # advance
@@ -788,7 +788,7 @@ async def discover_reserved_payout_receiver(
                     index_page = await admitted(
                         reader.native_page,
                         sender,
-                        limit=20,
+                        limit=1000,
                         offset=0,
                         start_utime=max(1, issued_at - 30),
                         end_utime=now,
@@ -1002,6 +1002,7 @@ async def discover_reserved_payout_receiver(
                             seqno,
                             row,
                             key,
+                            block_evidence=block_evidence,
                         )
                         if covered is None and timestamp < max(
                             1, issued_at - 30
