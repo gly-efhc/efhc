@@ -16,6 +16,7 @@ def _read_calls(path):
 @pytest.mark.parametrize("module", [
     "payment_intents_service", "payment_reconciliation_service", "efhc_deposits_service",
     "shop_prepayment_store", "shop_prepayment_external_pay", "shop_prepayment_external_row",
+    "shop_submission_service",
 ])
 def test_service_has_no_direct_persistence(module):
     calls = _read_calls(ROOT / "services" / f"{module}.py")
@@ -26,7 +27,7 @@ def test_service_has_no_direct_persistence(module):
 
 
 @pytest.mark.parametrize("module, count", [
-    ("payment_intents", 10), ("payment_reconciliation", 9), ("efhc_deposits", 8),
+    ("payment_intents", 11), ("payment_reconciliation", 9), ("efhc_deposits", 8),
     ("shop_prepayment", 10),
 ])
 def test_crud_owns_queries_not_transactions(module, count):

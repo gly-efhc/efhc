@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from functools import partial
 from typing import Any, Literal
@@ -177,6 +178,12 @@ async def run_provider_pass(
     limit: int,
     max_pages: int,
     budget: ProviderPassBudget | None = None,
+    capabilities: tuple[Literal["native", "jetton"], ...] = (
+        "native", "jetton"
+    ),
+    incoming_filter: Callable[
+        [NativeObservation | TransferObservation], bool
+    ] | None = None,
 ) -> ProviderPass:
     (
         'Both providers perform the same functional sequence in one '
@@ -197,7 +204,7 @@ async def run_provider_pass(
         budget.require_admission()
         return await call(*args, **kwargs)
 
-    for capability in ("native", "jetton"):
+    for capability in capabilities:
         scope = ProviderScope(network, provider, wallet, capability)
         progress[capability].validate(scope)
     try:
@@ -219,7 +226,7 @@ async def run_provider_pass(
             return result
         except Exception as exc:
             result.errors[f"wallet:{asset}"] = type(exc).__name__
-    for capability in ("native", "jetton"):
+    for capability in capabilities:
         state = progress[capability]
         fetch = partial(
             admitted,
@@ -281,6 +288,8 @@ async def run_provider_pass(
                         provider, row, account=wallet
                     )
                     if classification is not None:
+                        if incoming_filter is not None:
+                            continue
                         head = masterchain_head_seqno(
                             provider,
                             result.masterchain or {},
@@ -353,6 +362,10 @@ async def run_provider_pass(
                             "self_transfer_requires_separate_disposition"
                         )
                         continue
+                if incoming_filter is not None and (
+                    direction != "incoming" or not incoming_filter(obs)
+                ):
+                    continue
                 # Outgoing evidence must never enter the incoming
                 # financial readback.
                 if direction == "incoming":

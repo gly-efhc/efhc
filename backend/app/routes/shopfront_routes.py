@@ -54,6 +54,8 @@ from app.schemas.hub_schemas import (
     HubEfhcHandoffOut,
     ShopfrontIntentAbortIn,
     ShopfrontIntentAbortOut,
+    ShopfrontIntentSubmittedIn,
+    ShopfrontIntentSubmittedOut,
     ShopfrontPrimaryWalletIn,
     ShopfrontSessionOut,
 )
@@ -90,6 +92,10 @@ from app.services.shop_prepayment_store import (
     ShopPreparationActiveError,
 )
 from app.services.shop_service import ShopFacade, list_orders_for_owner
+from app.services.shop_submission_service import (
+    ShopSubmissionNotFound,
+    check_shop_submission,
+)
 from app.services.shopfront_profile_service import (
     get_latest_withdraw,
     read_shop_profile_account,
@@ -155,6 +161,7 @@ async def shopfront_profile(
             global_id=global_id_to_database(parse_global_id(global_id)),
             limit=200,
             paid_only=True,
+            include_submitted=True,
         )
         active_intent = await _get_active_intent_truth(
             db=db,
@@ -693,3 +700,38 @@ async def shopfront_intent_abort(
             )
         await db.commit()
     return ShopfrontIntentAbortOut(intent_id=payload.intent_id)
+
+@router.post(
+    "/intent-submitted",
+    response_model=ShopfrontIntentSubmittedOut,
+    summary="Verify an owned Shop payment after wallet submission",
+)
+async def shopfront_intent_submitted(
+    request: Request,
+    payload: ShopfrontIntentSubmittedIn,
+    idempotency_key: Annotated[
+        str, Depends(require_idempotency_key_header_only)
+    ],
+) -> ShopfrontIntentSubmittedOut:
+    credential = str(
+        request.headers.get("X-EFHC-Handoff") or ""
+    ).strip()
+    claims = _decode_shop_operation(
+        credential,
+        origin=request.headers.get("origin"),
+        allow_scope=True,
+        require_origin=True,
+    )
+    async with new_session() as db:
+        owner = await _resolve_handoff_owner(db, claims)
+    try:
+        state = await check_shop_submission(
+            global_id=owner, intent_id=int(payload.intent_id)
+        )
+    except ShopSubmissionNotFound as exc:
+        raise HTTPException(
+            status_code=404, detail="Payment intent not found"
+        ) from exc
+    return ShopfrontIntentSubmittedOut(
+        intent_id=payload.intent_id, state=state
+    )

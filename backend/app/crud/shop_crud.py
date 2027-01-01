@@ -849,6 +849,7 @@ async def read_owner_orders(
     limit: int,
     after_id: int | None,
     paid_only: bool,
+    include_submitted: bool = False,
 ):
     params: dict[str, Any] = {
         "global_id": int(global_id),
@@ -856,7 +857,55 @@ async def read_owner_orders(
     }
     if after_id is not None:
         params["after_id"] = int(after_id)
-    if paid_only and after_id is not None:
+    if paid_only and include_submitted:
+        # The submitted marker is an untrusted wallet hint for the
+        # journal only. The actual order remains PENDING until Watcher.
+        cursor = "AND o.id < :after_id " if after_id is not None else ""
+        query = text(
+            """
+            SELECT o.id, o.global_id, o.type, o.status, o.quantity_efhc,
+                   o.expected_amount, o.memo, o.tx_hash,
+                   o.idempotency_key,
+                   o.created_at, o.updated_at, o.paid_at, o.extra
+              FROM efhc_core.shop_orders o
+             WHERE o.global_id = :global_id
+               AND (
+                  o.status IN ('PAID_AUTO','PAID_PENDING_MANUAL',
+                               'APPROVED','REJECTED',
+                               'FULFILLED','ISSUED')
+                  OR (o.status = 'PENDING' AND EXISTS (
+                      SELECT 1
+                        FROM efhc_core.payment_intents p
+                       WHERE p.global_id = o.global_id
+                         AND p.purpose = 'shop_external'
+                         AND (
+                             p.status = 'PENDING'
+                             OR (
+                                 p.status = 'EXPIRED'
+                                 AND p.expires_at >
+                                     NOW() - INTERVAL '10 days'
+                                 AND EXISTS (
+                                     SELECT 1 FROM
+                                         efhc_core.scheduler_task_log l
+                                      WHERE l.global_id = p.global_id
+                                        AND l.task_name =
+                                            'shop_payment_submitted'
+                                        AND l.payload->>'intent_id' =
+                                            CAST(p.id AS text)
+                                 )
+                             )
+                         )
+                         AND p.payload IS NOT NULL
+                         AND p.payload = o.memo
+                         AND p.idempotency_key = o.idempotency_key
+                         AND o.extra->>'intent_id' = CAST(p.id AS text)
+                  ))
+               )
+            """
+            + cursor
+            + "ORDER BY o.id DESC LIMIT :lim"
+        )
+    elif paid_only and after_id is not None:
         query = text(
             
                 'SELECT id, global_id, type, status, quantity_efhc, '
