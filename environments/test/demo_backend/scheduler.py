@@ -2,6 +2,7 @@
 
 The collection job only reads the public blockchain and stores raw evidence.
 It cannot start transaction watchers or alter financial VIP state.
+Separately authorized Shop recovery checks only its own open TEST intents.
 """
 from __future__ import annotations
 
@@ -44,6 +45,29 @@ async def refresh_hourly_ranks() -> None:
                      meta.total_users, due_hour.isoformat())
 
 
+async def recover_test_shop_payments() -> dict[str, object]:
+    """Only exact TEST Shop intents, never the broad inbox worker."""
+    from app.core.database_core import db_session
+    from app.crud.scheduler_maintenance_crud import try_ton_advisory_lock
+    from app.services.shop_submission_service import recover_pending_shop_tail
+    from app.services.ton_inbox_service import LOCK_KEY1, LOCK_KEY2
+
+    # Same cross-replica exclusion as the explicit signed Shop check.
+    async with db_session() as guard_db:
+        guard = await try_ton_advisory_lock(guard_db, LOCK_KEY1, LOCK_KEY2)
+        if not guard.scalar_one():
+            return {"status": "skipped"}
+        tick_no = int(datetime.now(UTC).timestamp()) // 600
+        stats = await recover_pending_shop_tail(
+            tick_no, reserve_scheduled_phase=False,
+        )
+    if stats.get("error_retry") or stats.get("error_network_retry"):
+        return {"status": "error", "error_code": "SHOP_RECOVERY_INCOMPLETE"}
+    if not stats or stats.get("provider_busy"):
+        return {"status": "skipped"}
+    return {"status": "ok"}
+
+
 async def periodic_energy(stop: asyncio.Event, period: int) -> None:
     await periodic_maintenance(
         stop, energy_enabled=True, energy_period=period, collection_period=None,
@@ -57,6 +81,7 @@ async def periodic_maintenance(
     mass_report_start: datetime | None = None,
     preview_request: tuple[int, str] | None = None,
     ads_reporting_enabled: bool = False,
+    shop_recovery_enabled: bool = False,
     publish_background: bool = False,
 ) -> None:
     loop = asyncio.get_running_loop()
@@ -75,6 +100,7 @@ async def periodic_maintenance(
     economy_due = loop.time()
     daily_economy_due = loop.time()
     storage_due = loop.time()
+    shop_due = loop.time() if shop_recovery_enabled else never
     names = ["economy_monthly", "economy_daily", "storage_database_size"]
     if collection_period is not None:
         names.extend(["update_ranks", "vip_collection_observation"])
@@ -86,6 +112,8 @@ async def periodic_maintenance(
         names.append("bot_daily_report")
     if ads_reporting_enabled:
         names.append("ads_provider_report")
+    if shop_recovery_enabled:
+        names.append("shop_payments_sync")
     interval = min(600, energy_period if energy_enabled else 600,
                    collection_period or 600)
     while not stop.is_set():
@@ -105,6 +133,15 @@ async def periodic_maintenance(
                 results["update_ranks"] = _job_error()
                 log.exception("DEMO_RANKS_UPDATE_FAILED")
             ranks_due = loop.time() + 600
+        if stop.is_set():
+            break
+        if shop_due <= loop.time():
+            try:
+                results["shop_payments_sync"] = await recover_test_shop_payments()
+            except Exception:
+                results["shop_payments_sync"] = _job_error()
+                log.exception("DEMO_SHOP_RECOVERY_FAILED")
+            shop_due = loop.time() + 600
         if stop.is_set():
             break
         if economy_due <= loop.time():
@@ -238,7 +275,7 @@ async def periodic_maintenance(
             ads_report_due = loop.time() + max(0.0, (midnight - wall_now).total_seconds())
         deadline = min(
             energy_due, collection_due, ranks_due, report_due,
-            preview_due, ads_report_due, economy_due, daily_economy_due, storage_due,
+            preview_due, ads_report_due, economy_due, daily_economy_due, storage_due, shop_due,
         )
         if run is not None:
             from app.core.scheduler_background_health import make_background_pass

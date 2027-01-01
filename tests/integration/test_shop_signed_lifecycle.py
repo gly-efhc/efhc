@@ -157,6 +157,16 @@ async def test_signed_shop_lifecycle(db_clean,integration_session_factory,monkey
    else:
     assert profile.json()['latest_withdraw_outcome'] is None
    assert (await client.get('/api/shopfront/profile',headers={**scope_headers,'Origin':'https://wrong-origin.invalid'})).status_code==401
+   verify_gateway=shopfront_session.shop_scope_gateway_allowed
+   submitted="/api/shopfront/intent-submitted"
+   scope_token=scope_headers["X-EFHC-Handoff"]
+   assert verify_gateway("POST",submitted,scope_token,shop_origin)
+   assert not verify_gateway("GET",submitted,scope_token,shop_origin)
+   assert not verify_gateway("POST",submitted,scope_token,None)
+   assert not verify_gateway("POST",submitted,scope_token,"https://wrong-origin.invalid")
+   assert not verify_gateway("POST",submitted,token,shop_origin)
+   assert not verify_gateway("POST",submitted,"invalid",shop_origin)
+   assert not verify_gateway("POST",submitted+"/other",scope_token,shop_origin)
    scoped.append(scope_headers)
    # Preserve the original legacy signed-lifecycle coverage for the
    # isolated, unregistered prepayment router. These historical short-lived
@@ -538,7 +548,7 @@ async def test_scoped_shop_insufficient_efhc_is_proven_unpaid(
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("asset", ["TON", "USDT"])
-@pytest.mark.parametrize("scheduled_recovery", [False, True])
+@pytest.mark.parametrize("scheduled_recovery", [False, True, "test"])
 async def test_signed_package_without_wallet_binding(
     db_clean, integration_session_factory, monkeypatch, asset,
     scheduled_recovery,
@@ -802,20 +812,44 @@ async def test_signed_package_without_wallet_binding(
 
             monkeypatch.setattr(submission, "datetime", RecoveryClock)
             sent["proof"] = True
-            async with factory() as db, factory() as guard:
-                assert await inbox._try_acquire_advisory_lock(guard)
-                tick = await inbox.run_tick(
-                    db, scan_new=False, shop_recovery_tick=1)
-                await db.commit()
-                assert tick.status == "ok", tick
-                assert tick.stats["shop_tail_targets"] == 1
-                assert tick.stats["shop_tail_matched"] == 1
+            if scheduled_recovery == "test":
+                path = Path(__file__).resolve().parents[2] / (
+                    "environments/test/demo_backend/scheduler.py"
+                )
+                spec = importlib.util.spec_from_file_location(
+                    "shop_recovery_adapter", path
+                )
+                adapter = importlib.util.module_from_spec(spec)
+                spec.loader.exec_module(adapter)
+                monkeypatch.setattr(database_core, "db_session", factory)
+                # This exact TEST adapter must never enter the broad worker.
+                from unittest.mock import AsyncMock
+                broad = AsyncMock(side_effect=AssertionError("not TEST scope"))
+                monkeypatch.setattr(inbox, "run_tick", broad)
+                assert await adapter.recover_test_shop_payments() == {
+                    "status": "ok"
+                }
                 assert sent["passes"] == 1
-                # A subsequent tick does not repeat a completed order.
-                await inbox.run_tick(
-                    db, scan_new=False, shop_recovery_tick=2)
-                await db.commit()
-                await guard.rollback()
+                assert await adapter.recover_test_shop_payments() == {
+                    "status": "skipped"
+                }
+                broad.assert_not_awaited()
+            else:
+                async with factory() as db, factory() as guard:
+                    assert await inbox._try_acquire_advisory_lock(guard)
+                    tick = await inbox.run_tick(
+                        db, scan_new=False, shop_recovery_tick=1)
+                    await db.commit()
+                    assert tick.status == "ok", tick
+                    assert tick.stats["shop_tail_targets"] == 1
+                    assert tick.stats["shop_tail_matched"] == 1
+                    assert sent["passes"] == 1
+                    # A subsequent tick does not repeat a completed order.
+                    await inbox.run_tick(
+                        db, scan_new=False, shop_recovery_tick=2)
+                    await db.commit()
+                    await guard.rollback()
+            async with factory() as db:
                 assert sent["passes"] == 1
                 assert (await db.execute(text(
                     "SELECT main_balance FROM efhc_core.users "

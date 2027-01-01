@@ -449,6 +449,9 @@ async def _demo_lifespan(app_instance):
                 energy_period=CONFIG.scheduler_period,
                 collection_period=collection_period,
                 ads_reporting_enabled=CONFIG.genesis_mode,
+                shop_recovery_enabled=(
+                    CONFIG.genesis_mode and provider_settings.TON_NETWORK == "mainnet"
+                ),
                 publish_background=True,
                 **(
                     {"personal_report_owner": personal_report_owner}

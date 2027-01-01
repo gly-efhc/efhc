@@ -279,7 +279,9 @@ async def _targeted_provider_check(
         raise RuntimeError("SHOP_CHECK_UPSTREAM_UNAVAILABLE")
 
 
-async def recover_pending_shop_tail(tick_no: int) -> dict[str, int]:
+async def recover_pending_shop_tail(
+    tick_no: int, *, reserve_scheduled_phase: bool = True
+) -> dict[str, int]:
     """Recover unresolved Shop orders without marking client submission.
 
     Called only from scheduled maintenance, which owns the legacy
@@ -306,13 +308,17 @@ async def recover_pending_shop_tail(tick_no: int) -> dict[str, int]:
         return {}
     stats = {"targets": len(targets)}
     epoch = int(now.timestamp())
-    if epoch % PHASE_SEC["toncenter"] == 0:
-        return {**stats, "scheduled_due": 1}
-    provider: Provider = (
-        "toncenter"
-        if epoch % PERIOD_SEC < PHASE_SEC["toncenter"]
-        else "tonapi"
-    )
+    if reserve_scheduled_phase:
+        if epoch % PHASE_SEC["toncenter"] == 0:
+            return {**stats, "scheduled_due": 1}
+        provider: Provider = (
+            "toncenter"
+            if epoch % PERIOD_SEC < PHASE_SEC["toncenter"]
+            else "tonapi"
+        )
+    else:
+        # Isolated TEST has no broad provider jobs to reserve a phase.
+        provider = "toncenter" if tick_no % 2 else "tonapi"
     scope = ProviderScope(
         get_settings().TON_NETWORK,
         provider,
