@@ -84,22 +84,37 @@ def test_retry_backoff_is_bounded(count, seconds):
     assert watcher._retry_backoff_delay(count) == timedelta(seconds=seconds)
 
 
+@pytest.mark.asyncio
 @pytest.mark.parametrize("tonapi_key,center_key", [("", ""), ("synthetic-tonapi", "synthetic-toncenter")])
-def test_runtime_uses_two_sdk_readers_and_separate_credentials(monkeypatch, tonapi_key, center_key):
+async def test_runtime_uses_two_sdk_readers_and_separate_credentials(
+    monkeypatch, tonapi_key, center_key
+):
+    from contextlib import asynccontextmanager
     from types import SimpleNamespace
     from unittest.mock import Mock
 
-    settings = SimpleNamespace(TON_NETWORK="mainnet", TON_API_KEY=tonapi_key,
-                               TONCENTER_API_KEY=center_key)
+    settings = SimpleNamespace(TON_NETWORK="mainnet")
     monkeypatch.setattr(ton_sdk_incoming, "get_settings", lambda: settings)
-    first, second = Mock(), Mock()
+    resolver = AsyncMock(side_effect=lambda provider:
+                         tonapi_key if provider == "tonapi" else center_key)
+    monkeypatch.setattr(ton_sdk_incoming, "resolve_ton_provider_key", resolver)
+    @asynccontextmanager
+    async def reader1(**_kwargs):
+        yield "tonapi"
+    @asynccontextmanager
+    async def reader2(**_kwargs):
+        yield "toncenter"
+    first, second = Mock(side_effect=reader1), Mock(side_effect=reader2)
     monkeypatch.setattr(ton_sdk_incoming, "open_tonapi_reader", first)
     monkeypatch.setattr(ton_sdk_incoming, "open_toncenter_reader", second)
     budget = ProviderPassBudget.start()
-    assert ton_sdk_incoming.open_provider_reader("tonapi", budget=budget) is first.return_value
-    assert ton_sdk_incoming.open_provider_reader("toncenter", budget=budget) is second.return_value
+    async with ton_sdk_incoming.open_provider_reader("tonapi", budget=budget) as opened:
+        assert opened == "tonapi"
+    async with ton_sdk_incoming.open_provider_reader("toncenter", budget=budget) as opened:
+        assert opened == "toncenter"
     first.assert_called_once_with(network="mainnet", api_key=tonapi_key, budget=budget)
     second.assert_called_once_with(network="mainnet", api_key=center_key, budget=budget)
+    assert [call.args[0] for call in resolver.await_args_list] == ["tonapi", "toncenter"]
 
 
 @pytest.mark.asyncio

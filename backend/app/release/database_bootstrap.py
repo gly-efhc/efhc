@@ -9,6 +9,9 @@ from alembic.config import Config
 from app.release.database_connection import connect
 from app.release.database_validation import validate_database
 from app.release.economy_monthly_schema_upgrade import ensure_daily_schema
+from app.release.ton_provider_credentials_schema_upgrade import (
+    ensure_ton_credentials_schema,
+)
 from sqlalchemy import create_engine
 from app.release.initial_data import (
     initial_bank_balance,
@@ -30,6 +33,7 @@ def _upgrade_head() -> None:
     try:
         with engine.begin() as conn:
             ensure_daily_schema(conn)
+            ensure_ton_credentials_schema(conn)
     finally:
         engine.dispose()
 
