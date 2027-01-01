@@ -414,7 +414,7 @@ async def confirm_payment_intent(
         legacy_order_shape = not bool(extra_json)
 
         # Extending settlement past checkout expiry is allowed only
-        # for the complete, immutable v2 owner/order/intent snapshot.
+        # for the complete, immutable owner/order/intent atomic snapshot.
         # A conflicting or legacy shape remains manual.
         if late_shop_tail and (
             not isinstance(extra_json, dict)

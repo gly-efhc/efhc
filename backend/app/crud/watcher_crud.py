@@ -10,7 +10,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 # Narrow historical cutoff recovery only. This predicate selects
-# previously verified v2 Inbox rows for the existing Watcher retry;
+# previously verified atomic Inbox rows for the existing Watcher retry;
 # it grants no settlement permission. The canonical 10-day and
 # exact time/owner/amount/claim checks still run before any mutation.
 _CLOCK_ONLY_SHOP_TAIL = f"""
