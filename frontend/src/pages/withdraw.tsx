@@ -2,6 +2,7 @@ import { publicRecipientAddress } from "../lib/ton/publicRecipientAddress";
 import { fitMetricLabel } from "../components/ui/fitMetricLabel";
 import { fitPortfolioText } from "../components/ui/fitPortfolioText";
 import { LoadingIndicator } from "../components/ui/LoadingIndicator";
+import { showReadLoading } from "../lib/readLoadingPresentation";
 import React, { useContext, useEffect, useMemo, useRef, useState } from "react";
 import {useOwnerDraft} from "../hooks/useOwnerDraft";
 import { LayoutContext } from "../components/Layout";
@@ -150,7 +151,7 @@ export default function WithdrawPage(props: {
 
   const createWithdrawMutation = useCreateWithdrawRequest();
   const cancelWithdrawMutation = useCancelWithdrawRequest();
-  const loading = withdrawalsQ.isLoading || withdrawalsQ.isFetching;
+  const loading = showReadLoading(withdrawalsQ);
   const loadMoreError = withdrawalsQ.isFetchNextPageError && withdrawalsQ.error
     ? publicApiErrorMessage(withdrawalsQ.error, t)
     : null;

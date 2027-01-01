@@ -1,6 +1,7 @@
 import {useTutorialPortfolioPreview} from "../../features/tutorial/presentation-bridge";
 import { fitPortfolioText } from "../../components/ui/fitPortfolioText";
 import { LoadingIndicator } from "../../components/ui/LoadingIndicator";
+import { showReadLoading } from "../../lib/readLoadingPresentation";
 import React, {
   useContext,
   useEffect,
@@ -123,6 +124,7 @@ export default function PanelsPortfolioPage(props: {
   }, [items, sortDirection]);
 
   const loading = listQuery.isFetching;
+  const showLoading = showReadLoading(listQuery);
   const err = listQuery.error
     ? publicApiErrorMessage(listQuery.error, t, "panels.load_error")
     : null;
@@ -486,11 +488,11 @@ export default function PanelsPortfolioPage(props: {
             );
           })}
 
-          {loading && items.length === 0 ? (
+          {showLoading && items.length === 0 ? (
             <LoadingIndicator label={t("common.loading")} />
           ) : null}
 
-          {items.length === 0 && !loading ? (
+          {items.length === 0 && !showLoading ? (
             <EmptyState
               intent={err ? "error" : "neutral"}
               title={err ? t("common.error") : t("common.empty")}
@@ -509,7 +511,7 @@ export default function PanelsPortfolioPage(props: {
             />
           ) : null}
 
-          {loading && items.length > 0 ? (
+          {showLoading && items.length > 0 ? (
             <LoadingIndicator label={t("common.loading")} />
           ) : null}
         </div>

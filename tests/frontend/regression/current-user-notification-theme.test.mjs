@@ -41,7 +41,9 @@ test("USER toasts retain bottom placement and panel success feedback", () => {
 
 test("shared inline feedback does not compete with empty states", () => {
   assert.ok(contents("pages/tasks.tsx").includes("!visibleCatalog.length && hasError ? null"));
-  assert.ok(contents("components/referrals/ReferralRoster.tsx").includes("!listQ.isFetching && !listQ.isError"));
+  const roster = contents("components/referrals/ReferralRoster.tsx");
+  assert.match(roster, /const loading = showReadLoading\(listQ\);/);
+  assert.match(roster, /items\.length === 0 && !loading && !listQ\.isError/);
   assert.ok(contents("pages/panels/portfolio.tsx").includes('intent={err ? "error" : "neutral"}'));
 });
 
