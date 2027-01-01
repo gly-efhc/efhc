@@ -31,6 +31,9 @@ _FAILURES = {
     "access_error", "rate_limit", "timeout", "network_error",
     "invalid_response", "unavailable",
 }
+# Only key/configuration problems require an OWNER action. Temporary
+# throttling and connectivity failures remain visible in ADMIN.
+_OWNER_ACTIONABLE = {"access_error", "not_configured", "unavailable"}
 
 
 async def _probe(provider: Provider, api_key: str) -> CredentialStatus:
@@ -149,20 +152,38 @@ async def _save_health(
             return None
     except (KeyError, TypeError, ValueError):
         pass
-    await crud.write_health(db, provider, json.dumps({
-        "revision": revision, "status": state,
-        "checked_at": at.isoformat(),
-    }, separators=(",", ":")))
     previous = old.get("status")
     if not isinstance(previous, str):
         previous = None
-    alert_states = _FAILURES | {"not_configured"}
-    if previous == state or (
-        previous not in alert_states and state not in alert_states
+    # Legacy health records already alerted on actionable transitions.
+    # Keep that latch across transient failures for the same key, so
+    # access_error -> rate_limit -> access_error does not spam OWNER.
+    alerted = old.get("owner_alerted_status", previous)
+    if (
+        old.get("revision") != revision
+        or not isinstance(alerted, str)
+        or alerted not in _OWNER_ACTIONABLE
     ):
+        alerted = None
+    if state == "working":
+        alerted = None
+    deliver_owner = state in _OWNER_ACTIONABLE and state != alerted
+    if deliver_owner:
+        alerted = state
+    await crud.write_health(db, provider, json.dumps({
+        "revision": revision, "status": state,
+        "checked_at": at.isoformat(),
+        "owner_alerted_status": alerted,
+    }, separators=(",", ":")))
+    alert_states = _FAILURES | {"not_configured"}
+    transition = previous != state and (
+        previous in alert_states or state in alert_states
+    )
+    if not transition and not deliver_owner:
         return None
-    # Durable health transition and ADMIN notification commit together.
-    return await AdminNotifier.notify_generic(
+    # Keep the durable ADMIN register for actual status changes. Only
+    # eligible actionable notification IDs may leave via Telegram.
+    notification_id = await AdminNotifier.notify_generic(
         db, event="TON_PROVIDER_HEALTH_CHANGED",
         message="Проверка доступа TON",
         payload_json=json.dumps({
@@ -171,13 +192,14 @@ async def _save_health(
         }, separators=(",", ":")),
         send_telegram=False,
     )
+    return notification_id if deliver_owner else None
 
 
 async def _deliver(
     notification_id: int | None, provider: Provider,
     state: CredentialStatus,
 ) -> None:
-    if notification_id is None:
+    if notification_id is None or state not in _OWNER_ACTIONABLE:
         return
     await AdminNotifier.send_owner_telegram_after_commit(
         notification_id=notification_id,
@@ -185,15 +207,11 @@ async def _deliver(
         message=(
             ("TON API" if provider == "tonapi" else "TON Center") + ": "
             + {
-                    "working": "Работает",
-                    "access_error": "Ошибка доступа",
-                    "rate_limit": "Лимит запросов",
-                    "timeout": "Нет ответа",
-                    "network_error": "Нет связи",
-                    "invalid_response": "Ошибка ответа",
-                    "unavailable": "Ключ недоступен",
-                    "not_configured": "Не настроен",
-                    "unchecked": "Нет данных",
+                    "access_error": "Ошибка доступа. Проверьте API-ключ.",
+                    "unavailable": (
+                        "Ключ недоступен. Проверьте настройки хранения."
+                    ),
+                    "not_configured": "Ключ не настроен. Укажите API-ключ.",
                 }[state]
         ),
     )

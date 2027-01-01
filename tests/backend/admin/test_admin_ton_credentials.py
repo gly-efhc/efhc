@@ -252,7 +252,7 @@ async def test_health_transition_is_deduplicated(settings, monkeypatch):
     assert await svc._save_health(
         db, "tonapi", "opaque-revision", "working",
         at + timedelta(seconds=2),
-    ) == 7
+    ) is None
     assert notify.await_count == 2
     assert all(call.kwargs["send_telegram"] is False
                for call in notify.await_args_list)
@@ -307,3 +307,150 @@ async def test_shared_cooldown_reports_actual_rate_limit_timestamp(monkeypatch):
     state, checked_at = await svc._checked_probe("tonapi", "fixture-key")
     assert state == "rate_limit"
     assert checked_at == prior.observed_at
+
+
+@pytest.mark.asyncio
+async def test_owner_alerts_only_once_per_actionable_problem(monkeypatch):
+    from datetime import timedelta
+    import json
+
+    db = AsyncMock()
+    states = {}
+    async def read(_db, provider):
+        return states.get(provider)
+    async def write(_db, provider, value):
+        states[provider] = value
+    monkeypatch.setattr(crud, "read_health", read)
+    monkeypatch.setattr(crud, "write_health", write)
+    registry = AsyncMock(return_value=13)
+    send = AsyncMock()
+    monkeypatch.setattr(svc.AdminNotifier, "notify_generic", registry)
+    monkeypatch.setattr(
+        svc.AdminNotifier, "send_owner_telegram_after_commit", send
+    )
+    at = datetime.now(UTC)
+    sequence = [
+        ("revision-one", "rate_limit", False),
+        ("revision-one", "working", False),
+        ("revision-one", "timeout", False),
+        ("revision-one", "network_error", False),
+        ("revision-one", "invalid_response", False),
+        ("revision-one", "access_error", True),
+        ("revision-one", "access_error", False),
+        ("revision-one", "rate_limit", False),
+        ("revision-one", "access_error", False),
+        ("revision-one", "working", False),
+        ("revision-one", "access_error", True),
+        ("revision-two", "access_error", True),
+        ("revision-two", "unavailable", True),
+        ("revision-two", "unavailable", False),
+        ("revision-two", "not_configured", True),
+        ("revision-two", "working", False),
+    ]
+    for offset, (revision, status, expected) in enumerate(sequence):
+        checked = at + timedelta(seconds=offset)
+        result = await svc._save_health(
+            db, "toncenter", revision, status, checked,
+        )
+        assert (result is not None) is expected
+        await svc._deliver(result, "toncenter", status)
+        assert svc._saved_state(states["toncenter"], revision) == (
+            status, checked,
+        )
+    # All changes still create a durable, no-send ADMIN record; the two
+    # duplicate states do not. A new credential failure is distinct.
+    assert registry.await_count == 14
+    assert [json.loads(c.kwargs["payload_json"])["status"]
+            for c in registry.await_args_list] == [
+        state for i, (_, state, _) in enumerate(sequence) if i not in {6, 13}
+    ]
+    assert all(c.kwargs["send_telegram"] is False
+               for c in registry.await_args_list)
+    assert [c.kwargs["message"] for c in send.await_args_list] == [
+        "TON Center: Ошибка доступа. Проверьте API-ключ.",
+        "TON Center: Ошибка доступа. Проверьте API-ключ.",
+        "TON Center: Ошибка доступа. Проверьте API-ключ.",
+        "TON Center: Ключ недоступен. Проверьте настройки хранения.",
+        "TON Center: Ключ не настроен. Укажите API-ключ.",
+    ]
+    assert json.loads(states["toncenter"])["owner_alerted_status"] is None
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("state", [
+    "rate_limit", "working", "timeout", "network_error", "invalid_response",
+    "unchecked",
+])
+async def test_owner_delivery_defensively_rejects_nonactionable_state(
+    monkeypatch, state,
+):
+    send = AsyncMock()
+    monkeypatch.setattr(
+        svc.AdminNotifier, "send_owner_telegram_after_commit", send
+    )
+    await svc._deliver(13, "tonapi", state)
+    send.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_legacy_actionable_status_does_not_resend_after_transient(
+    monkeypatch,
+):
+    from datetime import timedelta
+    import json
+    checked = datetime.now(UTC)
+    state = {"value": json.dumps({
+        "revision": "legacy-revision", "status": "access_error",
+        "checked_at": checked.isoformat(),
+    })}
+    async def read(_db, _provider):
+        return state["value"]
+    async def write(_db, _provider, value):
+        state["value"] = value
+    monkeypatch.setattr(crud, "read_health", read)
+    monkeypatch.setattr(crud, "write_health", write)
+    registry = AsyncMock(return_value=13)
+    monkeypatch.setattr(svc.AdminNotifier, "notify_generic", registry)
+    for offset, status in enumerate(("rate_limit", "access_error"), 1):
+        assert await svc._save_health(
+            AsyncMock(), "tonapi", "legacy-revision", status,
+            checked + timedelta(seconds=offset),
+        ) is None
+    assert registry.await_count == 2
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("verified_owner,expected", [(True, True), (False, False)])
+async def test_actionable_owner_delivery_remains_verified_owner_only(
+    monkeypatch, verified_owner, expected,
+):
+    from app.core import database_core
+    from app.identity import telegram_channel
+    from app.services.admin import admin_notifications as notification
+    from app.services.admin.admin_rbac import AdminRole, RBAC
+
+    @asynccontextmanager
+    async def db_session():
+        yield AsyncMock()
+    monkeypatch.setattr(database_core, "db_session", db_session)
+    monkeypatch.setattr(notification, "get_settings",
+                        lambda: SimpleNamespace(env_normalized="prod"))
+    resolve = AsyncMock(return_value=SimpleNamespace(
+        role=AdminRole.SUPERADMIN, tg_id=12345,
+    ))
+    subject = AsyncMock(return_value=12345 if verified_owner else 54321)
+    monkeypatch.setattr(RBAC, "resolve_admin", resolve)
+    monkeypatch.setattr(telegram_channel, "resolve_verified_telegram_subject",
+                        subject)
+    send = AsyncMock()
+    monkeypatch.setattr(notification, "_send_telegram_message", send)
+    await svc._deliver(13, "toncenter", "access_error")
+    assert resolve.await_args.args[1] == 88
+    assert subject.await_args.kwargs["global_id"] == 88
+    if expected:
+        send.assert_awaited_once_with(
+            "🔔 TON_PROVIDER_HEALTH_CHANGED\nTON Center: Ошибка доступа. Проверьте API-ключ.\nNID: 13",
+            chat_ids=["12345"],
+        )
+    else:
+        send.assert_not_awaited()
