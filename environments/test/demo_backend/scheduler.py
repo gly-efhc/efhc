@@ -73,8 +73,9 @@ async def periodic_maintenance(
     preview_due = loop.time() if preview_request is not None else never
     ads_report_due = loop.time() if ads_reporting_enabled else never
     economy_due = loop.time()
+    daily_economy_due = loop.time()
     storage_due = loop.time()
-    names = ["economy_monthly", "storage_database_size"]
+    names = ["economy_monthly", "economy_daily", "storage_database_size"]
     if collection_period is not None:
         names.extend(["update_ranks", "vip_collection_observation"])
     if energy_enabled:
@@ -120,6 +121,25 @@ async def periodic_maintenance(
                 results["economy_monthly"] = _job_error()
                 log.exception("DEMO_ECONOMY_MONTHLY_FAILED")
                 economy_due = loop.time() + 600
+        if stop.is_set():
+            break
+        if daily_economy_due <= loop.time():
+            try:
+                from app.services.admin.admin_economy_daily_service import run_once
+                result = await run_once()
+                results["economy_daily"] = result
+                log.info("DEMO_ECONOMY_DAILY %s", result["state"])
+                raw_due = result.get("next_due_at")
+                delay = (
+                    max(0.0, (datetime.fromisoformat(raw_due) - datetime.now(UTC)).total_seconds())
+                    if raw_due else 600.0
+                )
+                # Same bounded cadence as the canonical daily worker.
+                daily_economy_due = loop.time() + max(delay, 600.0)
+            except Exception:
+                results["economy_daily"] = _job_error()
+                log.exception("DEMO_ECONOMY_DAILY_FAILED")
+                daily_economy_due = loop.time() + 600
         if stop.is_set():
             break
         if storage_due <= loop.time():
@@ -218,7 +238,7 @@ async def periodic_maintenance(
             ads_report_due = loop.time() + max(0.0, (midnight - wall_now).total_seconds())
         deadline = min(
             energy_due, collection_due, ranks_due, report_due,
-            preview_due, ads_report_due, economy_due, storage_due,
+            preview_due, ads_report_due, economy_due, daily_economy_due, storage_due,
         )
         if run is not None:
             from app.core.scheduler_background_health import make_background_pass
