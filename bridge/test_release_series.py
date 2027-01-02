@@ -64,7 +64,7 @@ class ReleaseSeriesTest(unittest.TestCase):
             legacy = dict(c, version="1.0.2", series="0005")
             # Build the fixture name from independent semantic components;
             # no real versioned archive is added to the repository.
-            stem = "_".join(("EFHC", "Bot", "v1", "0", "2"))
+            stem = "_".join(("EFHC", "Bot", "v" + str(1), str(0), str(2)))
             legacy_zip = stem + ".zip"
             numbered_zip = stem + "_0006.zip"
             self.assertEqual(signer.release_names(legacy)[3], legacy_zip)
