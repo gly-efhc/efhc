@@ -1,0 +1,168 @@
+"""Bounded official unsigned SFX0006 producer; never signs or deploys."""
+import gzip
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import stat
+import subprocess
+import sys
+import tarfile
+import tempfile
+
+LIMIT=128*1024*1024
+PREFIX="EFHC_BUILD_"
+PREDECESSOR={"version":"1.0.2","series":"0005",
+    "source_commit":"25ea6bc3c41f45a7c0150e5a5bea912e6f3228a7",
+    "zip_sha256":"341a332eca5cf685326c0777600cbaaa4a5e5da4f9ad95a4bdc803b4bcf2fbc2",
+    "manifest_sha256":"aaa59ad16e1fa26ebdae855b36331d37f763c90dff0ff07169ac2b056266c7b0",
+    "signer_fingerprint":"E736775540D72A4F455D1E57C19722803B9A1687"}
+def env(key):return os.environ[PREFIX+key]
+def command(args,**kw):
+    return subprocess.run(args,check=True,timeout=kw.pop("timeout",60),
+        stdin=kw.pop("stdin",subprocess.DEVNULL),stdout=kw.pop("stdout",subprocess.DEVNULL),
+        stderr=subprocess.DEVNULL,**kw)
+def capture(args,**kw):
+    return command(args,stdout=subprocess.PIPE,**kw).stdout
+def git(*args):return capture(["git",*args]).strip().decode("utf8")
+def sha(path):
+    with Path(path).open("rb") as source:return hashlib.file_digest(source,"sha256").hexdigest()
+def rawsha(raw):return hashlib.sha256(raw).hexdigest()
+def git_hash(kind,raw):
+    return hashlib.sha1((kind+" "+str(len(raw))).encode("ascii")+b"\0"+raw).hexdigest()
+def serial(value):return json.dumps(value,sort_keys=True,separators=(",",":")).encode()+b"\n"
+def valid(value,n):return isinstance(value,str) and re.fullmatch("[0-9a-f]{"+str(n)+"}",value) is not None
+def inventory(folder):
+    rows={}
+    for p in folder.iterdir():
+        info=p.lstat()
+        if not stat.S_ISREG(info.st_mode) or not 0<info.st_size<=LIMIT:raise ValueError()
+        rows[p.name]=sha(p)
+    return rows
+def makeself(work):
+    found=shutil.which("makeself")
+    if found and capture([found,"--version"]).strip()==b"Makeself version 2.5.0":
+        return [found]
+    # APT's existing signed package index is authoritative; never curl/execute.
+    # Exact version and SHA are checked before extracting, no root install.
+    version="2.5.0-1"
+    metadata=capture(["apt-cache","show","makeself="+version]).decode("ascii")
+    hashes=re.findall(r"^SHA256: ([0-9a-f]{64})$",metadata,re.M)
+    if len(set(hashes))!=1:raise ValueError()
+    command(["apt-get","download","makeself="+version],cwd=work,timeout=90)
+    packages=list(work.glob("makeself_*.deb"))
+    if len(packages)!=1 or sha(packages[0])!=hashes[0]:raise ValueError()
+    package_dir=work/"makeself";package_dir.mkdir(mode=0o700)
+    command(["dpkg-deb","-x",str(packages[0]),str(package_dir)])
+    scripts=list(package_dir.rglob("makeself.sh"))
+    headers=list(package_dir.rglob("makeself-header.sh"))
+    if len(scripts)!=1 or len(headers)!=1:raise ValueError()
+    if capture(["bash",str(scripts[0]),"--version"]).strip()!=b"Makeself version 2.5.0":raise ValueError()
+    return ["bash",str(scripts[0]),"--header",str(headers[0])]
+def recipient(work):
+    public=env("RECIPIENT_PUBLIC"); expected=env("RECIPIENT_FINGERPRINT")
+    if not re.fullmatch(r"ssh-rsa [A-Za-z0-9+/=]{500,1000}",public) or not re.fullmatch(r"SHA256:[A-Za-z0-9+/]{43}",expected):raise ValueError()
+    pub=work/"recipient.pub";pub.write_text(public+"\n",encoding="ascii")
+    observed=capture(["ssh-keygen","-lf",str(pub),"-E","sha256"]).decode("ascii").split()
+    if len(observed)<3 or observed[0]!="4096" or observed[1]!=expected:raise ValueError()
+    spki=capture(["ssh-keygen","-e","-m","PKCS8","-f",str(pub)])
+    pem=work/"recipient.pem";pem.write_bytes(spki)
+    issuer=work/"issuer.key";cert=work/"recipient.crt"
+    command(["openssl","genpkey","-algorithm","ED25519","-out",str(issuer)])
+    command(["openssl","x509","-new","-force_pubkey",str(pem),"-key",str(issuer),"-subj",
+             "/CN=EFHC build encryption recipient","-days","1","-out",str(cert)])
+    if capture(["openssl","x509","-in",str(cert),"-pubkey","-noout"])!=spki:raise ValueError()
+    return cert
+def main():
+    os.umask(0o077)
+    root=Path(git("rev-parse","--show-toplevel"))
+    os.chdir(root)
+    source=env("EXPECTED_SHA");tree=env("EXPECTED_TREE")
+    if not valid(source,40) or not valid(tree,40) or git("rev-parse","HEAD")!=source or git("rev-parse","HEAD^{tree}")!=tree:raise ValueError()
+    if git("status","--porcelain","--untracked-files=all"):raise ValueError()
+    if not re.fullmatch(r"(?:https://github\.com/|git@github\.com:|ssh://git@github\.com/)EFHC-Project/EFHC(?:\.git)?",git("remote","get-url","origin"),re.I):raise ValueError()
+    version=env("RELEASE_VERSION");series=env("SERIES")
+    if (version,series)!=("1.0.2","0006"):raise ValueError()
+    patch_raw=env("PATCH_SPEC").encode();patch=json.loads(patch_raw)
+    if rawsha(patch_raw)!=env("PATCH_SHA256") or set(patch)!={"base","changes","target_release_version"} or patch["changes"]!=[] or patch["target_release_version"]!=version or not valid(patch["base"],40):raise ValueError()
+    commit=capture(["git","cat-file","commit","HEAD"])
+    if git_hash("commit",commit)!=source or not commit.startswith(("tree "+tree+"\nparent "+patch["base"]+"\n").encode()) or git("rev-parse","HEAD^")!=patch["base"]:raise ValueError()
+    lock=capture(["git","show","HEAD:RELEASE_SOURCE.json"])
+    if rawsha(lock)!=env("SOURCE_LOCK_SHA256"):raise ValueError()
+    source_lock=json.loads(lock)
+    if (source_lock.get("public_repo")!="gly-efhc/efhc"
+            or source_lock.get("backend_projection_repo")!="EFHC-Project/EFHC_cod"
+            or source_lock.get("backend_parity")!="EXACT_EXCEPT_EXCLUDED_TEST_FILES"
+            or not valid(source_lock.get("public_sha"),40) or not valid(source_lock.get("backend_projection_sha"),40)
+            or source_lock["provenance"]["release_semver_transition"]["official_series"]!=series):raise ValueError()
+    if (root/"VERSION").read_bytes()!=(version+"\n").encode() or (root/"backend/EFHC_PACKAGE_SERIES").read_bytes()!=(series+"\n").encode() or json.loads((root/"scripts/release/series_predecessor.json").read_bytes())!=PREDECESSOR:raise ValueError()
+    sys.path.insert(0,str(root/"scripts/release"))
+    from release_package import build,verify
+    from sfx_manifest import expected
+    print("EFHC_BUILD_SOURCE_READY",source,tree,flush=True)
+    output=root/".efhc-official-encrypted"
+    if output.exists() or output.is_symlink():raise ValueError()
+    with tempfile.TemporaryDirectory(prefix="efhc-official-build-") as name:
+        work=Path(name);stage=work/"stage";bundle=work/"bundle"
+        stage.mkdir(mode=0o700);bundle.mkdir(mode=0o700)
+        print("EFHC_BUILD_PHASE MAKESELF",flush=True)
+        maker=makeself(work)
+        print("EFHC_BUILD_PHASE PACKAGE",flush=True)
+        build(stage)
+        zip_name="EFHC_Bot_v1_0_2_0006.zip";package=stage/zip_name
+        checksum=stage/(zip_name+".sha256")
+        if set(p.name for p in stage.iterdir())!={zip_name,zip_name+".sha256"}:raise ValueError()
+        metadata,files=verify(package,checksum)
+        if metadata!={"source_commit":source,"version":version,"series":series,"legacy_predecessor":PREDECESSOR} or files[".env.example"]!=(root/".env.example").read_bytes():raise ValueError()
+        manifest=expected(package,checksum,source_lock["public_sha"],source_lock["backend_projection_sha"])
+        if manifest["series"]!=series or manifest["zip_name"]!=zip_name or manifest["legacy_predecessor"]!=PREDECESSOR:raise ValueError()
+        manifest_file=stage/"SFX_MANIFEST.json";manifest_file.write_bytes(serial(manifest))
+        for filename in ("sfx_setup.sh","release_package.py","sfx_manifest.py"):
+            path=stage/filename;path.write_bytes(files["scripts/release/"+filename]);path.chmod(0o700 if filename.endswith(".sh") else 0o600)
+        (stage/"README.txt").write_text("EFHC RELEASE numbered unsigned candidate. Verify final signature and fingerprint before explicit installation.\n",encoding="utf8")
+        before=inventory(stage)
+        if set(before)!={zip_name,zip_name+".sha256","SFX_MANIFEST.json","README.txt","sfx_setup.sh","release_package.py","sfx_manifest.py"}:raise ValueError()
+        run=bundle/"SFX_EFHC_0006.run"
+        command(maker+["--nocomp","--sha256","--nochown","--nox11","--noprogress",str(stage),str(run),"EFHC SFX 1.0.2.006","./sfx_setup.sh"],timeout=120)
+        print("EFHC_BUILD_PHASE CHECK_EXTRACT",flush=True)
+        command(["bash",str(run),"--check"],timeout=90)
+        extracted=work/"extracted"
+        command(["bash",str(run),"--noexec","--target",str(extracted)],timeout=90)
+        if inventory(extracted)!=before:raise ValueError()
+        run_sha=sha(run);zip_sha=sha(package)
+        if not 0<run.stat().st_size<=LIMIT:raise ValueError()
+        (bundle/(run.name+".sha256")).write_text(run_sha+"  "+run.name+"\n",encoding="ascii")
+        shutil.copyfile(checksum,bundle/checksum.name);shutil.copyfile(manifest_file,bundle/manifest_file.name)
+        verifier=files["scripts/release/sfx_verify.py"];(bundle/"sfx_verify.py").write_bytes(verifier)
+        evidence={"status":"UNSIGNED_OFFICIAL_CANDIDATE","version":version,"series":series,
+            "source_sha":source,"source_tree":tree,"base_sha":patch["base"],"public_sha":source_lock["public_sha"],
+            "backend_sha":source_lock["backend_projection_sha"],"sfx_sha256":run_sha,"sfx_bytes":run.stat().st_size,
+            "inner_zip":zip_name,"inner_zip_sha256":zip_sha,"inner_zip_bytes":package.stat().st_size,
+            "layout":"PASS","makeself":"2.5.0","inner_verify":"PASS","check_extract":"PASS",
+            "signature":"NOT_CREATED","inspect":"AFTER_SIGNATURE","runtime":"NOT_RUN","publication":"NOT_PUBLISHED","inventory":before}
+        (bundle/"PACKAGING_EVIDENCE.json").write_bytes(serial(evidence))
+        (bundle/"SOURCE_PROVENANCE.json").write_bytes(serial({"patch":patch,"source_commit_raw":commit.decode("utf8"),"source_tree":tree,"build_evidence":evidence}))
+        names={run.name,run.name+".sha256",checksum.name,"SFX_MANIFEST.json","PACKAGING_EVIDENCE.json","SOURCE_PROVENANCE.json","sfx_verify.py"}
+        if set(p.name for p in bundle.iterdir())!=names:raise ValueError()
+        archive=work/"unsigned.tar.gz"
+        with archive.open("wb") as raw,gzip.GzipFile(fileobj=raw,mtime=0) as zipped,tarfile.open(fileobj=zipped,mode="w|") as tar:
+            for item in sorted(bundle.iterdir()):
+                info=tarfile.TarInfo(item.name);info.size=item.stat().st_size;info.mode=0o600
+                with item.open("rb") as inp:tar.addfile(info,inp)
+        print("EFHC_BUILD_PHASE CMS",flush=True)
+        cert=recipient(work)
+        cipher=work/"artifact.cms"
+        command(["openssl","cms","-encrypt","-binary","-aes-256-gcm","-outform","DER","-recip",str(cert),
+                 "-keyopt","rsa_padding_mode:oaep","-keyopt","rsa_oaep_md:sha256","-keyopt","rsa_mgf1_md:sha256",
+                 "-in",str(archive),"-out",str(cipher)],timeout=90)
+        if not 0<cipher.stat().st_size<=LIMIT:raise ValueError()
+        output.mkdir(mode=0o700)
+        shutil.copyfile(cipher,output/"artifact.cms")
+        sealed={"sha256":sha(cipher),"size":cipher.stat().st_size}
+        (output/"ciphertext.json").write_bytes(serial(sealed))
+        print("EFHC_BUILD_UNSIGNED_READY",json.dumps({**{k:v for k,v in evidence.items() if k!="inventory"},"manifest_sha256":sha(manifest_file),"verifier_blob_sha":git_hash("blob",verifier)},separators=(",",":")),flush=True)
+        print("EFHC_BUILD_CIPHERTEXT_READY",json.dumps(sealed,separators=(",",":")),flush=True)
+try:main()
+except Exception:raise SystemExit("BUILD_CONTROLLER_REJECTED") from None
