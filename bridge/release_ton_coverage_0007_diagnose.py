@@ -16,6 +16,40 @@ ERRORS={"ValueError","JettonWalletNotIndexed","TypeError","KeyError","AttributeE
         "ToncenterAPIError","ToncenterHTTPError","ToncenterNotFoundError",
         "ClientResponseError","ClientError","HTTPStatusError","RuntimeError",
         "ServerTimeoutError","ClientConnectorError","other"}
+# Fixed signed HistoricalZeroEvidenceError.code allowlist; never raw upstream text.
+ZERO_CODES={"block_invalid",
+    "block_sequence_invalid",
+    "block_transactions_budget",
+    "block_transactions_incomplete",
+    "getter_address_invalid",
+    "getter_snapshot_conflict",
+    "historical_block_order_conflict",
+    "historical_lookup_budget",
+    "lower_boundary_conflict",
+    "master_transaction_invalid",
+    "master_transaction_missing",
+    "master_wallet_changed",
+    "masterchain_boundaries_incomplete",
+    "masterchain_boundaries_missing",
+    "masterchain_candidate_invalid",
+    "masterchain_interval_budget",
+    "masterchain_lookup_conflict",
+    "masterchain_sequence_conflict",
+    "masterchain_snapshot_conflict",
+    "owner_transfer_present",
+    "shard_block_ambiguous",
+    "shard_interval_conflict",
+    "shard_predecessor_discontinuous",
+    "shard_snapshot_missing",
+    "shard_topology_conflict",
+    "shard_unsupported",
+    "transaction_identity_conflict",
+    "upper_boundary_conflict",
+    "wallet_address_unsupported",
+    "wallet_ambiguous",
+    "wallet_or_timestamp_conflict",
+    "whole_window_required",
+    "window_block_budget"}
 REASONS={"admission_cutoff","invalid_row","empty_with_cursor","end_of_history",
          "invalid_cursor","nondecreasing_cursor","page_budget","boundary_saturated",
          "other"}
@@ -89,7 +123,7 @@ def coverage_sql():
         "wallet_efhc_shape":wallet_shape("EFHC"),"wallet_usdt_shape":wallet_shape("USDT"),
         "wallet_efhc_error":enum_sql("doc#>>'{errors,wallet:EFHC}'",ERRORS),
         "wallet_usdt_error":enum_sql("doc#>>'{errors,wallet:USDT}'",ERRORS),
-        "historical_zero_error":enum_sql("doc#>>'{errors,historical_zero:USDT}'",ERRORS),
+        "historical_zero_error":enum_sql("doc#>>'{errors,historical_zero:USDT}'",ERRORS|ZERO_CODES),
         "account_state_error":enum_sql("doc#>>'{account_state_candidates,error,reason}'",ERRORS),
         "masterchain_error":enum_sql("doc#>>'{errors,masterchain}'",ERRORS),
         "native_scan_error":enum_sql("doc#>>'{errors,native}'",ERRORS),
@@ -199,8 +233,9 @@ def validate_coverage(data):
             if datetime.fromisoformat(item["executed_at"])<cutoff:raise ValueError("old pass")
             for key in ("coverage_proven","admission_closed","native_exhausted","jetton_exhausted","native_transition_covered","jetton_transition_covered"):
                 if item[key] is not None and type(item[key]) is not bool:raise ValueError("flag")
-            for key in ("wallet_efhc_error","wallet_usdt_error","historical_zero_error","account_state_error","native_scan_error","jetton_scan_error","masterchain_error"):
+            for key in ("wallet_efhc_error","wallet_usdt_error","account_state_error","native_scan_error","jetton_scan_error","masterchain_error"):
                 if item[key] is not None and item[key] not in ERRORS:raise ValueError("error class")
+            if item["historical_zero_error"] is not None and item["historical_zero_error"] not in ERRORS|ZERO_CODES:raise ValueError("error class")
             for key in ("wallet_efhc_shape","wallet_usdt_shape"):
                 if item[key] not in WALLET_SHAPES:raise ValueError("wallet shape")
             for key in ("native_reason","jetton_reason"):
@@ -274,12 +309,20 @@ WITH q AS (
  SELECT p.provider,h.value::jsonb->>'status' AS status,h.value::jsonb->>'checked_at' AS checked_at,
  h.updated_at AS updated_at FROM (VALUES('tonapi'),('toncenter'))p(provider)
  LEFT JOIN efhc_core.app_settings h ON h.key='ton.credentials.health.'||p.provider
+), discovery AS (
+ SELECT value::jsonb AS doc,updated_at FROM efhc_core.app_settings
+ WHERE key='scheduler.ton.daily_discovery'
 )
 SELECT json_build_object('observed_at',now(),
  'queue',COALESCE((SELECT json_agg(q ORDER BY provider,kind) FROM q),'[]'::json),
  'http',COALESCE((SELECT json_agg(http ORDER BY provider,technical_outcome,response_class) FROM http),'[]'::json),
  'latest_ui',COALESCE((SELECT json_agg(latest ORDER BY task_name) FROM latest),'[]'::json),
- 'credentials',COALESCE((SELECT json_agg(credential ORDER BY provider) FROM credential),'[]'::json));
+ 'credentials',COALESCE((SELECT json_agg(credential ORDER BY provider) FROM credential),'[]'::json),
+ 'positive_discovery',(SELECT json_build_object(
+  'target',CASE WHEN doc->>'target' ~ '^[0-9]{1,12}$' THEN (doc->>'target')::bigint END,
+  'start',CASE WHEN doc->>'start' ~ '^[0-9]{1,12}$' THEN (doc->>'start')::bigint END,
+  'end',CASE WHEN doc->>'end' ~ '^[0-9]{1,12}$' THEN (doc->>'end')::bigint END,
+  'updated_at',updated_at) FROM discovery));
 ROLLBACK;
 """
 
@@ -292,7 +335,7 @@ def nullable_stamp(value):
         timestamp(value)
 
 def validate_queue(data):
-    if not isinstance(data,dict) or set(data)!={"observed_at","queue","http","latest_ui","credentials"}:
+    if not isinstance(data,dict) or set(data)!={"observed_at","queue","http","latest_ui","credentials","positive_discovery"}:
         raise ValueError("queue response")
     timestamp(data["observed_at"])
     for field,bound in (("queue",24),("http",100),("latest_ui",2),("credentials",2)):
@@ -350,6 +393,14 @@ def validate_queue(data):
         seen.add(row["provider"])
         nullable_stamp(row["checked_at"]);nullable_stamp(row["updated_at"])
     if seen!={"tonapi","toncenter"}:raise ValueError("missing credentials")
+    discovery=data["positive_discovery"]
+    if discovery is not None:
+        if not isinstance(discovery,dict) or set(discovery)!={"target","start","end","updated_at"}:
+            raise ValueError("discovery shape")
+        for key in ("target","start","end"):
+            count(discovery[key])
+        if not discovery["start"]<=discovery["end"]<=discovery["target"]:raise ValueError("discovery range")
+        timestamp(discovery["updated_at"])
     return data
 
 PHASES={"CONFIG","PROGRAM","TRANSPORT","REMOTE_JSON","LOCAL_VALIDATE","NATIVE_INSTALL",
@@ -384,6 +435,7 @@ REASON_CODES={
     "read bound":"READ_BOUND","psql unavailable":"PSQL_UNAVAILABLE",
     "live identity changed":"IDENTITY_CHANGED","result":"RESULT_SHAPE",
     "coverage":"RESULT_COVERAGE","unproven numbered success":"NUMBERED_SUCCESS",
+    "discovery shape":"DISCOVERY_SHAPE","discovery range":"DISCOVERY_RANGE",
     "receipt expired":"RECEIPT_EXPIRED","expired":"RECEIPT_EXPIRED",
     "output limit":"SSH_OUTPUT_LIMIT","timeout":"SSH_TIMEOUT","unavailable":"SSH_UNAVAILABLE",
     "host pin mismatch":"SSH_HOST_PIN","invalid pin":"SSH_INVALID_PIN","compressed bound":"WIRE_BOUND",
@@ -519,7 +571,7 @@ def diagnose_combined():
         return {"status":"BLOCKED","failure":failure(phase,exc)}
 '''
 def remote_program():
-    sets={k:globals()[k] for k in ("ERRORS","REASONS","WALLET_SHAPES","TAIL_STATUSES","TRANSITIONS","PASS_FIELDS","PROGRESS_FIELDS","ASSET_PROOF_FIELDS","QUEUE_KINDS","QUEUE_PROVIDERS","HTTP_OUTCOMES","HTTP_CLASSES","CREDENTIAL_STATES","PHASES","SAFE_ERRORS")}
+    sets={k:globals()[k] for k in ("ERRORS","ZERO_CODES","REASONS","WALLET_SHAPES","TAIL_STATUSES","TRANSITIONS","PASS_FIELDS","PROGRESS_FIELDS","ASSET_PROOF_FIELDS","QUEUE_KINDS","QUEUE_PROVIDERS","HTTP_OUTCOMES","HTTP_CLASSES","CREDENTIAL_STATES","PHASES","SAFE_ERRORS")}
     return (REMOTE+"\n"+"".join(k+"=set("+repr(sorted(v))+")\n" for k,v in sets.items())
         +"import base64,zlib\nREASON_CODES="+repr(REASON_CODES)+"\n"+"COVERAGE_SQL="+repr(coverage_sql())+"\n"+inspect.getsource(timestamp)+"\n"+inspect.getsource(validate_coverage)
         +"\nQUEUE_SQL="+repr(QUEUE_SQL)+"\n"+"\n".join(inspect.getsource(fn) for fn in (count,nullable_stamp,validate_queue,failure,validate_failure,validate_result,encode_wire,wire_result))

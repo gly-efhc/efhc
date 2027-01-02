@@ -56,7 +56,9 @@ class NumberedCoverageQueueTest(unittest.TestCase):
             "latest_ui":[{"task_name":"ton_sdk_candidate_toncenter","status":"partial",
                 "executed_at":old,"coverage_proven":False,"last_verified_at":None}],
             "credentials":[{"provider":p,"status":"working","checked_at":stamp,"updated_at":stamp}
-                for p in ("tonapi","toncenter")]}
+                for p in ("tonapi","toncenter")],
+            "positive_discovery":{"target":1798892700,"start":1798890000,
+                                  "end":1798892700,"updated_at":stamp}}
         return {"status":"READ_OK","coverage":coverage,"queue_evidence":queue,"http_retention_hours":48,"failures":{}}
 
     def test_aggregates_and_stale_ui_shape(self):
@@ -105,6 +107,31 @@ class NumberedCoverageQueueTest(unittest.TestCase):
         self.assertEqual(diag.validate_result(data),data)
         blocked={"status":"BLOCKED","failure":diag.failure("TRANSPORT",ValueError("output limit"))}
         self.assertEqual(diag.decode_wire(json.dumps(diag.encode_wire(blocked)).encode()),blocked)
+
+    def test_signed_zero_reason_codes_only_in_usdt_field(self):
+        self.assertEqual(len(diag.ZERO_CODES),33)
+        for code in sorted(diag.ZERO_CODES):
+            value=self.fixture()
+            item=value["coverage"]["providers"]["tonapi"]["passes"][0]
+            item["historical_zero_error"]=code
+            self.assertEqual(diag.validate_result(value),value)
+            self.assertIn("'"+code+"'",diag.coverage_sql())
+        value=self.fixture()
+        item=value["coverage"]["providers"]["tonapi"]["passes"][0]
+        item["historical_zero_error"]="raw arbitrary upstream details"
+        with self.assertRaises(ValueError):diag.validate_result(value)
+        item["historical_zero_error"]="window_block_budget"
+        item["native_scan_error"]="window_block_budget"
+        with self.assertRaises(ValueError):diag.validate_result(value)
+
+    def test_positive_discovery_checkpoint_without_references(self):
+        value=self.fixture()
+        self.assertEqual(diag.validate_result(value),value)
+        value["queue_evidence"]["positive_discovery"]=None
+        self.assertEqual(diag.validate_result(value),value)
+        value=self.fixture()
+        value["queue_evidence"]["positive_discovery"]["start"]=1798899999
+        with self.assertRaises(ValueError):diag.validate_result(value)
 
 if __name__=="__main__":
     unittest.main()
