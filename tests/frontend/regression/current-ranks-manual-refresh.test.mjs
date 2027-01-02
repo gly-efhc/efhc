@@ -25,6 +25,10 @@ async function fixture() {
   let client, requests = 0, failed = false;
   const storage = new Map([[keys.setting,JSON.stringify({color_theme_id:"CT-08",interface_variants:{KG:"KG-04"}})]]), session = new Map();
   const runtime = sourceRuntime({storage,session,overrides:{
+    // The source-runtime fixture calls a hook without mounting React.
+    // Keep the actual QueryClient and callback body; only memoization is a
+    // renderer concern, as with the existing useQueryClient override.
+    "react": {...require("react"),useCallback:(callback)=>callback},
     "@tanstack/react-query": {...rq,useQueryClient:()=>client},
     "../auth/AuthSessionProvider": {useAuthOwnerGlobalId:()=>owner},
     "../services/ranks.service": {...sourceRuntime().load("services/ranks.service.ts"),getMyRankWithTop:async()=>{requests++;if(failed)throw Error("read failed");return fresh;}},
@@ -66,7 +70,7 @@ test("refresh preserves other owner data and preferences and refreshes the selec
   const page=source("pages/ranks.tsx");
   assert.match(page,/refreshRanks\(focusMode \? refreshFocusedContext : undefined\)/);
   assert.match(page,/page\.snapshot_at === rankQ\.data\?\.snapshot_at/);
-  assert.match(page,/const refreshFocusedContext = async \(\) => \{[\s\S]*?setFocusedContext\(context\.items\)[\s\S]*?setContextSnapshot\(context\.snapshot_at\)/);
+  assert.match(page,/const refreshFocusedContext = useCallback\(async \(\) => \{[\s\S]*?setFocusedContext\(context\.items\)[\s\S]*?setContextSnapshot\(context\.snapshot_at\)/);
   const f=await fixture();
   try {
     let contexts=0;

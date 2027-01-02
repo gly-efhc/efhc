@@ -210,7 +210,7 @@ async def test_my_rank_top_and_manual_pages_share_epoch(monkeypatch):
     assert mock_profiles.await_count == previous_calls
     me, top, meta, _ = await live.get_my_plus_top(db, global_id=2, limit=2)
     assert me.rank == 3 and meta == second.meta
-    assert refreshes == [True, False, True, False, False, True]
+    assert refreshes == [True, False, False, True, False, False, True]
 
 
 class _Stream:
