@@ -741,7 +741,7 @@ test("Optimistic wallet selection and rollback preserve the last successful read
   } finally {client.clear();}
 });
 
-test("One confirmed Shop payment signal invalidates only the active matching Balance owner, best effort",()=>{
+test("One confirmed Shop payment signal invalidates the matching signed Header and active Balance journal, best effort",()=>{
   const h=sourceRuntime();
   const channels=new Set();
   let sends=0;
@@ -773,7 +773,13 @@ test("One confirmed Shop payment signal invalidates only the active matching Bal
   }finally{stop();stopOther();}
   const profile=readFileSync(new URL("../../../frontend/src/features/profile/WebProfilePage.tsx",import.meta.url),"utf8");
   assert.match(profile,/!hasSignedAccount \|\| !globalId \|\| !isBalanceTab/);
-  assert.match(profile,/queryKeys\.account\.current\(globalId\), exact: true, refetchType: "active"/);
+  assert.doesNotMatch(profile,/queryKeys\.account\.current\(globalId\), exact: true, refetchType: "active"/);
+  const app=readFileSync(new URL("../../../frontend/src/pages/_app.tsx",import.meta.url),"utf8");
+  const refresh=readFileSync(new URL("../../../frontend/src/queries/refreshConfirmedAccountBalance.ts",import.meta.url),"utf8");
+  assert.match(app,/if \(isBrowserShop \|\| !globalId \|\| authSession\.status !== "authenticated"/);
+  assert.match(app,/subscribeShopBalanceSignal\(globalId,[\s\S]*?refreshConfirmedAccountBalance\(accountQueryClient, globalId,/);
+  assert.match(refresh,/const queryKey = queryKeys\.account\.current\(owner\)/);
+  assert.match(refresh,/invalidateQueries\(\{ queryKey, exact: true, refetchType: "active" \}\)/);
   assert.match(profile,/queryKeys\.profile\.unifiedHistory\(globalId\), exact: true, refetchType: "active"/);
   assert.match(profile,/document\.visibilityState === "visible" && navigator\.onLine !== false/);
   const shop=readFileSync(new URL("../../../frontend/src/features/browser-shop/BrowserShopPage.tsx",import.meta.url),"utf8");
