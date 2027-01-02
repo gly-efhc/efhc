@@ -209,11 +209,12 @@ async def test_adsgram_rejects_unqualified_session_or_completion(monkeypatch, ca
     elif case == "bad_completion":
         payload["done"] = "true"
     elif case in {"skip", "sdk_error"}:
+        payload.update(done=False, error=case == "sdk_error", completed=False)
         payload["sdk_lifecycle"] = {
             "source": "adsgram_sdk", "elapsed_ms": 1000, "started": True,
             "sdk_error_event": case == "sdk_error", "media_csp_blocked": False,
             "sdk_skip_event": case == "skip", "sdk_reward_event": False,
-            "state": "destroy", "done": True, "error": False,
+            "state": "destroy", "done": False, "error": case == "sdk_error",
         }
     with pytest.raises(ad_manager.AdManagerError):
         await ad_manager.client_complete(f.db, session_id=f.session.session_id, global_id="0000002001", payload=payload)

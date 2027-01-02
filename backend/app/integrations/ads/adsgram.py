@@ -102,16 +102,8 @@ class AdsGramAdapter:
             and payload.get("shown") is True
             and payload.get("completed") is True
         )
-        if "sdk_lifecycle" in payload and lifecycle is None:
-            completed = False
-        if lifecycle is not None and (
-            lifecycle["done"] is not True
-            or lifecycle["error"] is not False
-            or lifecycle["sdk_skip_event"] is True
-            or lifecycle["sdk_error_event"] is True
-            or lifecycle["media_csp_blocked"] is True
-        ):
-            completed = False
+        # Lifecycle may contain earlier transient events. It is telemetry
+        # only and never overrides the final official promise outcome.
         event_id = f"adsgram-client:{session_id}"
         return ProviderVerification(
             provider=self.code,

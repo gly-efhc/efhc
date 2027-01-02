@@ -53,9 +53,11 @@ async def test_client_failure_metadata_keeps_only_safe_lifecycle(monkeypatch: py
     ({"error": 0}, False),
     ({"shown": False}, False),
     ({"completed": False}, False),
-    ({"sdk_lifecycle": {"source": "other"}}, False),
+    ({"sdk_lifecycle": {"source": "other"}}, True),
     ({"sdk_lifecycle": {**valid_lifecycle(), "media_csp_blocked": False, "elapsed_ms": 120}}, True),
-    ({"sdk_lifecycle": {**valid_lifecycle(), "sdk_skip_event": True}}, False),
+    ({"sdk_lifecycle": {**valid_lifecycle(), "sdk_skip_event": True, "sdk_error_event": True}}, True),
+    ({"done": False, "error": False, "completed": False, "sdk_lifecycle": {**valid_lifecycle(), "sdk_skip_event": True}}, False),
+    ({"done": False, "error": True, "completed": False}, False),
 ])
 async def test_official_sdk_boolean_result_has_canonical_session_event(updates, completed):
     payload = {"done": True, "error": False, "shown": True, "completed": True,
