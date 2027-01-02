@@ -165,6 +165,90 @@ class ReleaseHubInitialDataTest(unittest.TestCase):
         self.assertEqual(after["efhc_admin"][5], 1)
         initial_data.validate_initial_data()
 
+    def test_protected_reconcile_repairs_only_absent_codes(self):
+        initial_data.seed_initial_data()
+        self.conn.db.execute(
+            "UPDATE efhc_core.hub_links SET url='https://example.org', "
+            "is_active=0 WHERE code='vip_getgems'"
+        )
+        self.conn.db.execute(
+            "DELETE FROM efhc_core.hub_links WHERE code IN "
+            "('efhc_ceo','efhc_admin','hub_mxtvuqcl_6v6h7q')"
+        )
+        self.conn.db.execute(
+            "INSERT INTO efhc_core.hub_links "
+            "(code,title,subtitle,url,target_kind,open_mode,is_active,"
+            "sort_order,icon_key) VALUES "
+            "('custom_fixture','Custom',NULL,'https://example.net',"
+            "'external_url','external_browser',0,99,'link')"
+        )
+        self.conn.db.execute(
+            "DELETE FROM efhc_core.app_settings "
+            "WHERE key='scheduler.ton_reconcile_tick_counter'"
+        )
+        self.conn.db.commit()
+
+        def unrelated():
+            return {
+                table: list(self.conn.db.execute(
+                    f"SELECT * FROM efhc_core.{table} ORDER BY 1"
+                ))
+                for table in (
+                    "bank_balance", "app_settings", "system_templates",
+                    "shop_items", "users", "shop_orders",
+                )
+            }
+
+        before = self.conn.links()
+        unrelated_before = unrelated()
+        result = initial_data.reconcile_protected_hub_links()
+        self.assertEqual(result["protected_hub_links_restored"], 2)
+        after = self.conn.links()
+        self.assertEqual({k: after[k] for k in before}, before)
+        self.assertEqual(set(after) - set(before), {"efhc_ceo", "efhc_admin"})
+        self.assertEqual(after["efhc_ceo"][5], 0)
+        self.assertEqual(after["efhc_admin"][5], 1)
+        self.assertNotIn("hub_mxtvuqcl_6v6h7q", after)
+        self.assertEqual(unrelated(), unrelated_before)
+        initial_data.validate_initial_data()
+        with patch.object(initial_data, "_insert_hub_link") as insert:
+            repeat = initial_data.reconcile_protected_hub_links()
+        self.assertEqual(repeat["protected_hub_links_restored"], 0)
+        insert.assert_not_called()
+        self.assertEqual(self.conn.links(), after)
+        self.assertEqual(unrelated(), unrelated_before)
+
+    def test_protected_reconcile_rolls_back_on_uncertain_completion(self):
+        initial_data.seed_initial_data()
+        self.conn.db.execute(
+            "DELETE FROM efhc_core.hub_links WHERE code IN "
+            "('efhc_ceo','efhc_admin')"
+        )
+        self.conn.db.commit()
+        before = self.conn.links()
+        insert = initial_data._insert_hub_link
+
+        def fail_second(cur, code, row):
+            if code == "efhc_admin":
+                raise RuntimeError("fixture interrupted repair")
+            return insert(cur, code, row)
+
+        with patch.object(initial_data, "_insert_hub_link", fail_second):
+            with self.assertRaisesRegex(RuntimeError, "fixture interrupted"):
+                initial_data.reconcile_protected_hub_links()
+        self.assertEqual(self.conn.links(), before)
+
+    def test_protected_reconcile_cli_requires_managed_database(self):
+        from app.release import hub_links_reconcile
+        with patch.dict("os.environ", {"POSTGRES_HOST": "external.invalid"}):
+            with patch("sys.argv", ["hub_links_reconcile", "--apply"]):
+                with patch.object(
+                    hub_links_reconcile, "reconcile_protected_hub_links"
+                ) as repair:
+                    with self.assertRaisesRegex(RuntimeError, "PRIVATE_POSTGRES"):
+                        hub_links_reconcile.main()
+                    repair.assert_not_called()
+
     def test_existing_ordinary_edit_is_preserved(self):
         initial_data.seed_initial_data()
         self.conn.db.execute(

@@ -454,6 +454,14 @@ jobs:
           if scripts/release/update.sh --commit "$FIRST_PACKAGE" "$FIRST_PACKAGE.sha256"; then
             exit 1
           fi
+          # Simulate an older database missing two protected HUB identities.
+          # Existing edited destinations/visibility and an intentionally
+          # deleted ordinary link must survive the real signed update.
+          hub_psql=(docker compose --env-file "$COMPOSE_ENV_FILE" exec -T db
+            psql -U efhc_local_smoke -d efhc_local_smoke -v ON_ERROR_STOP=1)
+          "${hub_psql[@]}" -c "UPDATE efhc_core.hub_links SET url='https://example.org/hub-fixture',is_active=false WHERE code='vip_getgems'; DELETE FROM efhc_core.hub_links WHERE code IN ('efhc_ceo','efhc_admin','hub_mxtvuqcl_6v6h7q');"
+          "${hub_psql[@]}" -Atc "SELECT code,id,is_active,url FROM efhc_core.hub_links WHERE code IN ('efhc_buy','vip_getgems') ORDER BY code" > "$RUNNER_TEMP/hub-survivors"
+          test "$(wc -l < "$RUNNER_TEMP/hub-survivors")" = 2
           work="$RUNNER_TEMP/portable-series-wrappers"
           fingerprint="$(cat "$RUNNER_TEMP/portable-series-fingerprint")"
           python3 scripts/release/sfx_verify.py apply "$work/series.run" --checksum "$work/series.run.sha256" --signature "$work/series.run.sig" --keyring "$work/trusted.gpg" --fingerprint "$fingerprint"
@@ -463,6 +471,10 @@ jobs:
           test "$(basename "$(realpath "$EFHC_RELEASE_HOME/current")")" = 1.0.2.0006
           test -d "$EFHC_RELEASE_HOME/releases/1.0.2"
           test -d "$EFHC_RELEASE_HOME/releases/1.0.2.0006"
+          "${hub_psql[@]}" -Atc "SELECT code,id,is_active,url FROM efhc_core.hub_links WHERE code IN ('efhc_buy','vip_getgems') ORDER BY code" > "$RUNNER_TEMP/hub-survivors-after"
+          cmp "$RUNNER_TEMP/hub-survivors" "$RUNNER_TEMP/hub-survivors-after"
+          "${hub_psql[@]}" -Atc "SELECT string_agg(code||':'||is_active::text,',' ORDER BY code) FROM efhc_core.hub_links WHERE code IN ('efhc_buy','vip_getgems','efhc_ceo','efhc_admin')" | grep -Fx 'efhc_admin:true,efhc_buy:true,efhc_ceo:false,vip_getgems:false'
+          "${hub_psql[@]}" -Atc "SELECT count(*) FROM efhc_core.hub_links WHERE code='hub_mxtvuqcl_6v6h7q'" | grep -Fx 0
           legacy_id=1.0.2
           series_id=1.0.2.0006
           test -f "$EFHC_RELEASE_HOME/packages/EFHC_Bot_v${legacy_id//./_}.zip"
@@ -482,6 +494,11 @@ jobs:
           docker compose --env-file "$COMPOSE_ENV_FILE" exec -T db \
             psql -U efhc_local_smoke -d efhc_local_smoke -At -c \
             "SELECT value FROM efhc_core.app_settings WHERE key='release_smoke_fixture'" | grep -Fx retained
+          "${hub_psql[@]}" -Atc "SELECT code,id,is_active,url FROM efhc_core.hub_links WHERE code IN ('efhc_buy','vip_getgems') ORDER BY code" > "$RUNNER_TEMP/hub-survivors-rollback"
+          cmp "$RUNNER_TEMP/hub-survivors" "$RUNNER_TEMP/hub-survivors-rollback"
+          "${hub_psql[@]}" -Atc "SELECT count(*) FROM efhc_core.hub_links WHERE code IN ('efhc_buy','vip_getgems','efhc_ceo','efhc_admin')" | grep -Fx 4
+          "${hub_psql[@]}" -Atc "SELECT count(*) FROM efhc_core.hub_links WHERE code='hub_mxtvuqcl_6v6h7q'" | grep -Fx 0
+          echo "PORTABLE_PROTECTED_HUB_REPAIR_PASS restored=2 existing_preserved=true ordinary_deleted=true rollback_safe=true"
           docker compose --env-file "$COMPOSE_ENV_FILE" down
           sudo python3 -B - "$metric_home" <<'PY'
           import sys

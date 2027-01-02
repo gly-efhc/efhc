@@ -193,6 +193,62 @@ def initial_bank_balance() -> Decimal:
     return Decimal(raw_balance)
 
 
+def _insert_hub_link(
+    cur: Any, code: str, row: dict[str, object],
+) -> bool:
+    cur.execute(
+        "INSERT INTO efhc_core.hub_links "
+        "(code, title, subtitle, url, target_kind, open_mode, "
+        "is_active, sort_order, icon_key) "
+        "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s) "
+        "ON CONFLICT (code) DO NOTHING RETURNING code",
+        (
+            code, row["title"], row["subtitle"], row["url"],
+            row["target_kind"], row["open_mode"], row["is_active"],
+            row["sort_order"], row["icon_key"],
+        ),
+    )
+    return cur.fetchone() is not None
+
+
+def _present_protected_hub_links(cur: Any) -> set[str]:
+    cur.execute(
+        "SELECT code FROM efhc_core.hub_links WHERE code = ANY(%s)",
+        (list(SYSTEM_MANAGED_HUB_LINKS),),
+    )
+    return {str(row[0]) for row in cur.fetchall()}
+
+
+def _require_protected_hub_links(cur: Any) -> None:
+    missing = (
+        set(SYSTEM_MANAGED_HUB_LINKS) - _present_protected_hub_links(cur)
+    )
+    if missing:
+        raise RuntimeError(
+            "Missing protected HUB links: " + ", ".join(sorted(missing))
+        )
+
+
+def reconcile_protected_hub_links() -> dict[str, object]:
+    """Signed update/import only: repair absent protected identities.
+
+    Do not run initial capitalization, settings/templates, catalog or
+    ordinary-link seeding. Existing rows are read, never updated; no
+    INSERT is attempted for existing codes (also preserves sequences).
+    Verify the complete protected set in the same transaction.
+    """
+    with connect() as conn, conn.cursor() as cur:
+        present = _present_protected_hub_links(cur)
+        restored = sum(
+            _insert_hub_link(cur, code, row)
+            for code, row in SYSTEM_MANAGED_HUB_LINKS.items()
+            if code not in present
+        )
+        _require_protected_hub_links(cur)
+        conn.commit()
+    return {"status": "ok", "protected_hub_links_restored": restored}
+
+
 def seed_initial_data() -> dict[str, object]:
     """Create protected rows and ordinary defaults on first install."""
     initial_balance = initial_bank_balance()
@@ -255,24 +311,7 @@ def seed_initial_data() -> dict[str, object]:
                 (key, content, description),
             )
         for code, row in links.items():
-            cur.execute(
-                "INSERT INTO efhc_core.hub_links "
-                "(code, title, subtitle, url, target_kind, open_mode, "
-                "is_active, sort_order, icon_key) "
-                "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s) "
-                "ON CONFLICT (code) DO NOTHING",
-                (
-                    code,
-                    row["title"],
-                    row["subtitle"],
-                    row["url"],
-                    row["target_kind"],
-                    row["open_mode"],
-                    row["is_active"],
-                    row["sort_order"],
-                    row["icon_key"],
-                ),
-            )
+            _insert_hub_link(cur, code, row)
         shop_prices_inserted = (
             seed_shop_start_prices(cur) if fresh_install else 0
         )
@@ -297,15 +336,5 @@ def validate_initial_data() -> dict[str, object]:
         )
         if int(cur.fetchone()[0]) != 1:
             raise RuntimeError("EFHC_MAIN bank balance is missing")
-        cur.execute(
-            "SELECT code FROM efhc_core.hub_links WHERE code = ANY(%s)",
-            (list(SYSTEM_MANAGED_HUB_LINKS),),
-        )
-        present = {str(row[0]) for row in cur.fetchall()}
-        missing = set(SYSTEM_MANAGED_HUB_LINKS) - present
-        if missing:
-            raise RuntimeError(
-                "Missing protected HUB links: "
-                + ", ".join(sorted(missing))
-            )
+        _require_protected_hub_links(cur)
     return {"status": "ok", "bank_efhc": BANK_SYSTEM_ENTITY}
