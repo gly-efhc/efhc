@@ -1209,6 +1209,11 @@ def main() -> None:
         from bridge.release_adsgram_guard_preflight import start
         start(sys.modules[__name__], os.environ.get("BRIDGE_RELEASE_UPDATE_EXPECTED", ""))
         handler = PreflightHandler
+    elif mode == "release-adsgram-reward-preflight-readonly":
+        import sys
+        from bridge.release_adsgram_reward_preflight import start
+        start(sys.modules[__name__], os.environ.get("BRIDGE_RELEASE_UPDATE_EXPECTED", ""))
+        handler = PreflightHandler
     elif mode == "release-adsgram-media-attempt-diagnose-readonly":
         import sys
         from bridge.release_adsgram_attempt_diagnose import start
