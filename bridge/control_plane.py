@@ -1086,6 +1086,12 @@ def main() -> None:
         from bridge.release_update_diagnose import start
         start(sys.modules[__name__], os.environ.get("BRIDGE_RELEASE_UPDATE_EXPECTED", ""))
         handler = PreflightHandler
+    elif mode in {"release-series-worker-diagnose-readonly", "release-series-0006-preflight-readonly"}:
+        import sys
+        from bridge.release_series_preflight import start
+        start(sys.modules[__name__], os.environ.get("BRIDGE_RELEASE_UPDATE_EXPECTED", ""),
+              worker_only=mode == "release-series-worker-diagnose-readonly")
+        handler = PreflightHandler
     elif mode in {"release-update-preflight", "release-update-approved"}:
         import sys
         from bridge.release_update_next import start
