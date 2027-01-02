@@ -52,5 +52,7 @@ class AdsGramAttemptReadOnlyTest(unittest.TestCase):
         self.assertIn("postback_received",PROBE)
         self.assertIn("ad_provider_claims",PROBE)
         self.assertIn("b018e1a6010b3d07ba5cc783",OBSERVE)
+        self.assertIn('C["series"]+"-"+SDK_PUBLIC_HEAD[:12]',OBSERVE)
+        self.assertIn('receipt.get("pages_sha")!=SDK_PAGES_SHA',OBSERVE)
         self.assertIn("receipt.get(\"candidate_image\")!=frontend[\"image\"]",OBSERVE)
         self.assertNotIn("SELECT provider_event_id,",PROBE)

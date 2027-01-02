@@ -7,6 +7,7 @@ from . import release_apply as prior
 from . import release_apply_recovery as recovery
 from . import release_series_0007 as series
 from . import release_adsgram_csp_0007 as csp
+from . import release_adsgram_sdk_0007 as sdk
 
 PROBE = r'''
 import json
@@ -142,13 +143,13 @@ def observe():
     services,volume=containers(project)
     frontend=services["frontend"]; backend=services["backend"]
     observe_stage="OVERLAY_RECEIPT"
-    sdk_receipt=root/"adsgram-sdk-0007-c74e736a60bd.json"
+    sdk_receipt=root/("adsgram-sdk-"+C["series"]+"-"+SDK_PUBLIC_HEAD[:12]+".json")
     safe(sdk_receipt)
     receipt=read_metadata(sdk_receipt)
     observe_stage="OVERLAY_PROOF"
     if (receipt.get("status")!="SUCCESS" or receipt.get("source")!=C["source_sha"] or
-            receipt.get("public_head")!="c74e736a60bd7552143514fbe2e80d53d5e76428" or
-            receipt.get("pages_sha")!="0286205910cbea6b277ed4a9f52be339fe67d583" or
+            receipt.get("public_head")!=SDK_PUBLIC_HEAD or
+            receipt.get("pages_sha")!=SDK_PAGES_SHA or
             receipt.get("candidate_image")!="sha256:d49858c0397e9672776c01f4c87d5816fb493eb8032108f45a029b00d654b08d" or
             receipt.get("candidate_image")!=frontend["image"] or receipt.get("new_pwa")!="b018e1a6010b3d07ba5cc783" or
             live_csp()!=CSP_AFTER or current_compiled(frontend["id"])!=CSP_AFTER):
@@ -247,7 +248,8 @@ def start(control,raw):
         pins={"C":c,"IDENTITY":series.TARGET_IDENTITY,"PUBLIC_SHA":csp.PUBLIC_SHA,
             "SOURCE_BLOBS":csp.SOURCE_BLOBS,"BEFORE_SHA":csp.BEFORE_SHA,"AFTER_SHA":csp.AFTER_SHA,
             "EXPECTED_WORKER":series.EXPECTED_WORKER,"APPROVED_OLD_IMAGE":csp.APPROVED_OLD_IMAGE,
-            "CSP_BEFORE":csp.CSP_BEFORE,"CSP_AFTER":csp.CSP_AFTER,"PROBE_CODE":PROBE}
+            "CSP_BEFORE":csp.CSP_BEFORE,"CSP_AFTER":csp.CSP_AFTER,"PROBE_CODE":PROBE,
+            "SDK_PUBLIC_HEAD":sdk.PUBLIC_HEAD,"SDK_PAGES_SHA":sdk.PAGES_SHA}
         prefix="".join(k+"="+repr(v)+"\n" for k,v in pins.items())
         def watch():
             try:
