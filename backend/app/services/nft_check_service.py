@@ -27,7 +27,7 @@ from app.core.config_core import get_settings
 from app.core.ton_provider_credentials import resolve_ton_provider_key
 from app.core.ton_request_admission import (
     admit_provider_request, assert_http_ticket_current,
-    record_provider_failure, record_provider_response,
+    httpx_header_fence, record_provider_failure, record_provider_response,
 )
 from app.core.database_core import get_session_factory
 from app.core.logging_core import get_logger
@@ -170,8 +170,11 @@ async def _http_get_json(
             authenticated=bool((headers or {}).get("Authorization")),
         )
 
-        async def fence(_request: Any) -> None:
+        async def fence(request: Any) -> None:
             await assert_http_ticket_current(ticket)
+            request.extensions["trace"] = httpx_header_fence(
+                ticket, check=assert_http_ticket_current,
+            )
 
         try:
             async with httpx.AsyncClient(

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+from collections.abc import Awaitable, Callable
 from dataclasses import asdict, dataclass, replace
 from datetime import UTC, datetime
 from email.utils import parsedate_to_datetime
@@ -202,6 +203,28 @@ async def assert_http_ticket_current(ticket: queue.HttpRequestTicket) -> None:
         raise ProviderAdmissionUnavailable(
             "TON request ticket unavailable"
         ) from exc
+
+
+def httpx_header_fence(
+    ticket: queue.HttpRequestTicket, *,
+    check: Callable[[queue.HttpRequestTicket], Awaitable[None]],
+) -> Callable[[str, dict[str, object]], Awaitable[None]]:
+    """HTTPX/httpcore trace hook, before HTTP/1.1 or HTTP/2 headers are sent."""
+    sent = False
+
+    async def trace(name: str, _info: dict[str, object]) -> None:
+        nonlocal sent
+        if name not in {
+            "http11.send_request_headers.started",
+            "http2.send_request_headers.started",
+        }:
+            return
+        if sent:
+            raise ProviderAdmissionUnavailable("TON request ticket already used")
+        await check(ticket)
+        sent = True
+
+    return trace
 
 
 async def admit_provider_request(

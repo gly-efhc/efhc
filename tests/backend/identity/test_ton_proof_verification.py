@@ -133,8 +133,12 @@ async def test_tonapi_resolver_проверяет_authoritative_address(
             json: dict[str, str],
             headers: dict[str, str],
         ) -> FakeResponse:
+            request = proof_module.httpx.Request("POST", url)
             for hook in self.hooks['request']:
-                await hook(None)
+                await hook(request)
+            await request.extensions["trace"](
+                "http11.send_request_headers.started", {},
+            )
             captured.update(
                 {"url": url, "json": json, "headers": headers}
             )
@@ -171,7 +175,8 @@ async def test_tonapi_resolver_проверяет_authoritative_address(
     )
     admit.assert_awaited_once_with("tonapi", interactive=True, authenticated=True)
     observe.assert_awaited_once_with("tonapi", 200, None, ticket=ticket)
-    fence.assert_awaited_once_with(ticket)
+    assert fence.await_count == 2
+    fence.assert_awaited_with(ticket)
     assert result.address == TON_PROOF_ADDRESS
     assert result.public_key == vector.public_key
     assert captured["url"] == (

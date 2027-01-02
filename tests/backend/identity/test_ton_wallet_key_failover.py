@@ -155,8 +155,12 @@ def _primary(monkeypatch: pytest.MonkeyPatch, status: int, response: object):
             return None
 
         async def post(self, endpoint, **kwargs):
+            request = proof_module.httpx.Request("POST", endpoint)
             for hook in self.hooks["request"]:
-                await hook(None)
+                await hook(request)
+            await request.extensions["trace"](
+                "http11.send_request_headers.started", {},
+            )
             assert kwargs["headers"] == {"Authorization": "Bearer fixture-primary"}
             request = httpx.Request("POST", endpoint)
             return httpx.Response(status, request=request, json=response)

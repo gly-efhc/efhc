@@ -23,7 +23,7 @@ import httpx
 from app.core.ton_request_admission import (
     ProviderAdmissionUnavailable, ProviderCooldownActive,
     admit_provider_request, assert_http_ticket_current,
-    record_provider_failure, record_provider_response,
+    httpx_header_fence, record_provider_failure, record_provider_response,
 )
 from app.identity.auth_errors import AuthChallengeNotConsumable
 from app.identity.auth_provider import AuthProvider
@@ -348,8 +348,11 @@ class TonApiStateInitResolver:
                     authenticated=bool(self._api_key),
                 )
 
-                async def fence(_request: httpx.Request) -> None:
+                async def fence(request: httpx.Request) -> None:
                     await assert_http_ticket_current(ticket)
+                    request.extensions["trace"] = httpx_header_fence(
+                        ticket, check=assert_http_ticket_current,
+                    )
 
                 try:
                     async with httpx.AsyncClient(
