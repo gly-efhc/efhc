@@ -25,6 +25,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger(__name__)
 MIN_REFRESH_SECONDS = 60
+BUSY_RETRY_SECONDS = 2
 MAX_PAGE_SIZE = 100
 _SCORE_BYTES = 16
 _SCORE_SCALE = 100_000_000
@@ -158,6 +159,7 @@ class LiveRankCache:
         self._lock = asyncio.Lock()
         self._snapshot: LiveRankSnapshot | None = None
         self._last_attempt: float | None = None
+        self._busy_until = 0.0
         self._failed = False
 
     async def get(
@@ -179,13 +181,18 @@ class LiveRankCache:
                 if self._failed or self._snapshot is None:
                     raise RankSnapshotUnavailable("live rank unavailable")
                 return self._snapshot
-            self._last_attempt = now
+            if now < self._busy_until:
+                if self._failed or self._snapshot is None:
+                    raise RankSnapshotUnavailable("live rank unavailable")
+                return self._snapshot
             try:
                 candidate = await loader()
             except asyncio.CancelledError:
+                self._last_attempt = self._clock()
                 self._failed = True
                 raise
             except Exception as exc:
+                self._last_attempt = self._clock()
                 self._failed = True
                 logger.warning(
                     "live rank qualification failed: %s", type(exc).__name__
@@ -193,15 +200,16 @@ class LiveRankCache:
                 raise RankSnapshotUnavailable(
                     "live rank unavailable"
                 ) from exc
-            finally:
-                # Throttle subsequent attempts from completion as well.
-                self._last_attempt = self._clock()
             if candidate is not None:
+                # An actual global calculation is throttled from completion.
+                self._last_attempt = self._clock()
+                self._busy_until = 0.0
                 self._snapshot = candidate
                 self._failed = False
-            elif self._snapshot is None:
-                self._failed = True
-                raise RankSnapshotUnavailable("live rank unavailable")
+            else:
+                # The hourly scheduler owns the lock. No projection ran.
+                # Retry lock acquisition only on a new request, after 2s.
+                self._busy_until = self._clock() + BUSY_RETRY_SECONDS
             # A busy hourly lock may serve the previous coherent generation.
             if self._snapshot is None or self._failed:
                 raise RankSnapshotUnavailable("live rank unavailable")
@@ -219,6 +227,7 @@ def encode_live_cursor(
     meta: RankSnapshotMeta, item: RankRow, *, before: bool = False
 ) -> str:
     return encode_cursor({
+        "v": 2,
         "snapshot_at": meta.snapshot_at.isoformat(),
         "pos": item.rank,
         "global_id": item.global_id,
@@ -234,7 +243,8 @@ def _cursor_offset(
         gid, pos = int(payload["global_id"]), int(payload["pos"])
         index = snap.positions[gid]
         if (
-            payload.get("snapshot_at") != snap.meta.snapshot_at.isoformat()
+            payload.get("v") != 2
+            or payload.get("snapshot_at") != snap.meta.snapshot_at.isoformat()
             or pos != snap.ranks[index]
             or payload.get("direction") not in (None, "before")
         ):

@@ -78,15 +78,18 @@ async def test_hourly_lock_busy_and_failed_refresh_do_not_fabricate_ranks():
     busy = AsyncMock(return_value=None)
     with pytest.raises(live.RankSnapshotUnavailable):
         await cache.get(busy, refresh=True)
-    tick[0] = 59.9
+    tick[0] = 1.9
     with pytest.raises(live.RankSnapshotUnavailable):
         await cache.get(busy, refresh=True)
     busy.assert_awaited_once()
-    tick[0] = 60
+    tick[0] = 2
     assert await cache.get(AsyncMock(return_value=first), refresh=True) is first
-    tick[0] = 120
+    tick[0] = 61.9
     assert await cache.get(busy, refresh=True) is first
-    tick[0] = 180
+    busy.assert_awaited_once()
+    tick[0] = 62
+    assert await cache.get(busy, refresh=True) is first
+    tick[0] = 64
     failed = AsyncMock(side_effect=ValueError("bad projection"))
     with pytest.raises(live.RankSnapshotUnavailable):
         await cache.get(failed, refresh=True)
@@ -95,6 +98,30 @@ async def test_hourly_lock_busy_and_failed_refresh_do_not_fabricate_ranks():
     with pytest.raises(live.RankSnapshotUnavailable):
         await cache.get(failed, refresh=True)
     failed.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_cancelled_global_attempt_is_conservatively_throttled():
+    tick = [0.0]
+    cache = live.LiveRankCache(clock=lambda: tick[0])
+    first = snapshot(AT, VALUES)
+    entered = asyncio.Event()
+
+    async def load():
+        entered.set()
+        await asyncio.Event().wait()
+
+    task = asyncio.create_task(cache.get(load, refresh=True))
+    await entered.wait()
+    task.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await task
+    replacement = AsyncMock(return_value=first)
+    with pytest.raises(live.RankSnapshotUnavailable):
+        await cache.get(replacement, refresh=True)
+    replacement.assert_not_awaited()
+    tick[0] = 60
+    assert await cache.get(replacement, refresh=True) is first
 
 
 def test_snapshot_exact_d8_equal_rank_order_and_immutability():
@@ -151,6 +178,13 @@ async def test_my_rank_top_and_manual_pages_share_epoch(monkeypatch):
         (4, 1, "0.00062461"), (1, 2, "0.00000000")
     ]
     assert meta == first.meta and cursor
+    assert live.decode_cursor(cursor)["v"] == 2
+    legacy = live.encode_cursor({"pos": 2, "global_id": 1})
+    stale_legacy, legacy_meta, legacy_cursor = await live.list_top_page(
+        db, limit=2, cursor=legacy
+    )
+    assert stale_legacy == [] and legacy_meta == first.meta
+    assert legacy_cursor is None
     rows, next_meta, next_cursor = await live.list_top_page(
         db, limit=2, cursor=cursor
     )
