@@ -110,6 +110,9 @@ class NumberedCoverageQueueTest(unittest.TestCase):
 
     def test_signed_zero_reason_codes_only_in_usdt_field(self):
         self.assertEqual(len(diag.ZERO_CODES),33)
+        self.assertIn("masterchain_interval_budget", diag.ZERO_CODES)
+        self.assertIn("window_block_budget", diag.ZERO_CODES)
+        self.assertNotIn("raw provider error", diag.ZERO_CODES)
         for code in sorted(diag.ZERO_CODES):
             value=self.fixture()
             item=value["coverage"]["providers"]["tonapi"]["passes"][0]
