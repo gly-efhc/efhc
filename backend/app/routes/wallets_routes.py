@@ -3,10 +3,15 @@ from __future__ import annotations
 from typing import Annotated
 
 from app.deps import (
-    get_current_telegram_subject_id,
     get_db,
     require_idempotency_key_header_only,
 )
+from app.identity.auth_context import AuthContext
+from app.identity.auth_dependencies import (
+    require_auth_context,
+    require_auth_session_token,
+)
+from app.identity.auth_runtime_services import hash_auth_session_token
 from app.identity.financial_owner import FinancialReadOwner
 from app.identity.financial_read_dependency import (
     get_financial_read_owner,
@@ -36,6 +41,16 @@ from fastapi import (
 from sqlalchemy.ext.asyncio import AsyncSession
 
 router = APIRouter(prefix="/wallets", tags=["wallets"])
+
+
+def _wallet_owner_scope(
+    context: AuthContext, owner: FinancialReadOwner, auth_token: str
+) -> tuple[str, str]:
+    if context.global_id.value != owner.global_id:
+        raise HTTPException(
+            status_code=401, detail="WALLET_OWNER_SESSION_REQUIRED"
+        )
+    return str(context.global_id), hash_auth_session_token(auth_token)
 
 
 @router.get(
@@ -83,21 +98,18 @@ async def wallets_me(
 )
 async def tonconnect_proof_payload(
     request: Request,
-    telegram_subject_id: Annotated[
-        int,
-        Depends(get_current_telegram_subject_id),
-    ],
+    context: Annotated[AuthContext, Depends(require_auth_context)],
+    auth_token: Annotated[str, Depends(require_auth_session_token)],
     owner: Annotated[
         FinancialReadOwner,
         Depends(get_financial_read_owner),
     ],
 ) -> WalletTonProofPayloadOut:
-    out = tonconnect_proof_service.issue_payload(
-        tg_id=int(telegram_subject_id),
+    global_id, session_scope = _wallet_owner_scope(context, owner, auth_token)
+    out = tonconnect_proof_service.issue_owner_payload(
+        global_id=global_id,
         host=request.url.hostname,
-        binding_global_id=str(
-            global_id_from_database(owner.global_id)
-        ),
+        session_scope=session_scope,
     )
     return WalletTonProofPayloadOut(
         ton_proof_payload=out.payload,
@@ -115,27 +127,24 @@ async def tonconnect_proof_payload(
 async def tonconnect_check_proof(
     request: Request,
     payload: WalletTonProofCheckIn,
-    telegram_subject_id: Annotated[
-        int,
-        Depends(get_current_telegram_subject_id),
-    ],
+    context: Annotated[AuthContext, Depends(require_auth_context)],
+    auth_token: Annotated[str, Depends(require_auth_session_token)],
     owner: Annotated[
         FinancialReadOwner,
         Depends(get_financial_read_owner),
     ],
 ) -> WalletTonProofCheckOut:
+    global_id, session_scope = _wallet_owner_scope(context, owner, auth_token)
     try:
-        out = await tonconnect_proof_service.check_proof(
-            tg_id=int(telegram_subject_id),
+        out = await tonconnect_proof_service.check_owner_proof(
+            global_id=global_id,
+            session_scope=session_scope,
             host=request.url.hostname,
             address=payload.address,
             payload_token=payload.payload_token,
             proof=payload.proof.model_dump(),
             public_key=payload.public_key,
             network=payload.network,
-            binding_global_id=str(
-                global_id_from_database(owner.global_id)
-            ),
         )
         return WalletTonProofCheckOut(
             accepted=out.accepted,
@@ -216,30 +225,26 @@ async def connect_wallet(
     request: Request,
     payload: WalletConnectIn,
     db: Annotated[AsyncSession, Depends(get_db)],
-    telegram_subject_id: Annotated[
-        int,
-        Depends(get_current_telegram_subject_id),
-    ],
+    context: Annotated[AuthContext, Depends(require_auth_context)],
+    auth_token: Annotated[str, Depends(require_auth_session_token)],
     owner: Annotated[
         FinancialReadOwner,
         Depends(get_financial_read_owner),
     ],
     _idk: Annotated[str, Depends(require_idempotency_key_header_only)],
 ) -> WalletConnectOut:
-    tg_id = int(telegram_subject_id)
+    global_id, session_scope = _wallet_owner_scope(context, owner, auth_token)
 
     try:
-        proof_out = await tonconnect_proof_service.check_proof(
-            tg_id=tg_id,
+        proof_out = await tonconnect_proof_service.check_owner_proof(
+            global_id=global_id,
+            session_scope=session_scope,
             host=request.url.hostname,
             address=payload.address,
             payload_token=payload.payload_token,
             proof=payload.proof.model_dump(),
             public_key=payload.public_key,
             network=payload.network,
-            binding_global_id=str(
-                global_id_from_database(owner.global_id)
-            ),
         )
         if not (
             proof_out.accepted and proof_out.cryptographically_verified
@@ -249,8 +254,8 @@ async def connect_wallet(
             )
         res = await wallets_service.connect_wallet(
             db,
-            global_id=str(global_id_from_database(owner.global_id)),
-            provider_tg_id=tg_id,
+            global_id=global_id,
+            provider_tg_id=owner.provider_tg_id,
             address=payload.address,
             wallet_app=payload.wallet_app,
             idempotency_key=_idk,
