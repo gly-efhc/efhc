@@ -43,6 +43,7 @@ def setup(monkeypatch):
     db.commit.side_effect = commit
     monkeypatch.setattr(routes.AdminLogger, "write", audit)
     monkeypatch.setattr(routes, "_tickets", routes.TicketRegistry())
+    monkeypatch.setattr(routes, "_browser_tickets", routes.BrowserTicketRegistry())
     principal = SimpleNamespace(
         id=36, admin_id=36, role="SuperAdmin",
         global_id=EFHC_SUPERADMIN_GLOBAL_ID,
@@ -258,3 +259,78 @@ async def test_download_revalidates_verified_header(setup):
             params={"download_token": response.json()["ticket"]},
         )
         assert result.status_code == 502
+
+@pytest.mark.asyncio
+async def test_owner_browser_form_same_origin_exact_encrypted_bytes_and_one_use(setup, monkeypatch):
+    from app.core import config_core
+    from app.middleware.security_headers import SecurityHeadersMiddleware
+    from app.core.system_locks import MonetaryIdempotencyMiddleware
+
+    monkeypatch.setattr(config_core, "get_settings", lambda: SimpleNamespace(env_normalized="local"))
+    setup.app.add_middleware(SecurityHeadersMiddleware)
+    setup.app.add_middleware(MonetaryIdempotencyMiddleware)
+    async with browser(setup) as client:
+        path = "/admin/backups"
+        page = await client.get("/backup-delivery/browser")
+        assert page.status_code == 200
+        assert 'method="post" action="browser-download"' in page.text
+        assert "form-action 'self'" in page.headers["Content-Security-Policy"]
+        assert page.headers["Cache-Control"] == "private, no-store"
+        assert page.headers["Referrer-Policy"] == "no-referrer"
+        assert (await client.get("/backup-delivery/browser?code=bad")).status_code == 400
+        body = {"backup_id": BACKUP, "browser_origin": "http://fixture"}
+        key = {"Idempotency-Key": KEY}
+        setup.principal.global_id += 1
+        assert (await client.post(path + "/browser-grant", json=body, headers=key)).status_code == 403
+        setup.principal.global_id -= 1
+        assert (await client.post(path + "/browser-grant", json={**body, "browser_origin": "https://foreign.invalid"}, headers=key)).status_code == 403
+        grant = await client.post(path + "/browser-grant", json=body, headers=key)
+        assert grant.status_code == 200, grant.text
+        ticket = grant.json()["ticket"]
+        assert len(ticket) == 43
+        assert (await client.post(path + "/browser-grant", json=body, headers=key)).status_code == 409
+        # The same code is not a legacy GET capability.
+        assert (await client.get(path + "/export-download", params={"download_token": ticket})).status_code == 404
+        for headers in ({}, {"Origin": "https://foreign.invalid"},
+                        {"Origin": "http://fixture", "Sec-Fetch-Site": "cross-site"}):
+            bad = await client.post("/backup-delivery/browser-download", data={"code": ticket}, headers=headers)
+            assert bad.status_code == 403
+            assert ticket not in bad.text
+        exact = {"Origin": "http://fixture", "Sec-Fetch-Site": "same-origin"}
+        assert (await client.post("/backup-delivery/browser-download?code=bad", data={"code": ticket}, headers=exact)).status_code == 403
+        result = await client.post("/backup-delivery/browser-download", data={"code": ticket}, headers=exact)
+        assert result.status_code == 200, result.text
+        assert result.content == BYTES
+        assert result.headers["X-Checksum-SHA256"] == HASH
+        assert result.headers["Content-Disposition"] == f'attachment; filename="{BACKUP}"'
+        assert "Access-Control-Allow-Origin" not in result.headers
+        assert result.headers["Cache-Control"] == "private, no-store"
+        assert (await client.post("/backup-delivery/browser-download", data={"code": ticket}, headers=exact)).status_code == 404
+
+
+def test_browser_code_expiry_rate_and_atomic_redeem(monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
+
+    registry = routes.BrowserTicketRegistry()
+    item = routes.Artifact("/backup/backups/example/full", BACKUP, 1, HASH)
+    monkeypatch.setattr(routes.time, "monotonic", lambda: 100.0)
+    token = registry.issue(item, "https://example.invalid")
+    def attempt(index):
+        try:
+            return registry.redeem_browser(token, "https://example.invalid", str(index))
+        except routes.HTTPException:
+            return None
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        assert list(pool.map(attempt, range(8))).count(item) == 1
+    another = registry.issue(item, "https://example.invalid")
+    for _ in range(12):
+        with pytest.raises(routes.HTTPException) as exc:
+            registry.redeem_browser("x" * 43, "https://example.invalid", "blocked")
+        assert exc.value.status_code == 404
+    with pytest.raises(routes.HTTPException) as exc:
+        registry.redeem_browser(another, "https://example.invalid", "blocked")
+    assert exc.value.status_code == 429
+    monkeypatch.setattr(routes.time, "monotonic", lambda: 701.0)
+    with pytest.raises(routes.HTTPException) as exc:
+        registry.redeem_browser(another, "https://example.invalid", "new")
+    assert exc.value.status_code == 404

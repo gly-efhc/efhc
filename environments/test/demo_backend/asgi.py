@@ -159,6 +159,16 @@ async def demo_isolation(request: Request, call_next):
         "/api/admin/logs/export-download",
         "/api/admin/backups/export-download",
     }
+    backup_browser_handoff = (method, path) in {
+        ("GET", "/api/backup-delivery/browser"),
+        ("POST", "/api/backup-delivery/browser-download"),
+    }
+    # The fixed browser form redeems its own one-use artifact code. This
+    # exception applies only to the API's same-origin form, not owner minting.
+    backup_browser_origin = (
+        origin == "https://" + request.url.netloc
+        or (request.url.scheme == "http" and origin == "http://" + request.url.netloc)
+    )
     website_visit_handoff = (method, path) in {
         ("GET", "/api/tasks/visit/open"),
         ("POST", "/api/tasks/visit/redirect"),
@@ -167,7 +177,7 @@ async def demo_isolation(request: Request, call_next):
     partner_callback = method == "POST" and path == "/api/tasks/partner/callback"
     if origin and origin not in CONFIG.cors_origins and not (
         prepared_export_download and origin == "https://web.telegram.org"
-    ) and not website_visit_handoff:
+    ) and not website_visit_handoff and not (backup_browser_handoff and backup_browser_origin):
         return JSONResponse({"detail": "DEMO_ORIGIN_FORBIDDEN"}, status_code=403)
     # Retain original external integrations (including TON Proof). The real
     # underlying backend verifies proofs, source signatures and credentials.
@@ -198,7 +208,7 @@ async def demo_isolation(request: Request, call_next):
         supplied = request.headers.get("X-Telegram-Bot-Api-Secret-Token", "")
         if not secrets.compare_digest(supplied.encode("utf-8"), secret.encode("utf-8")):
             return JSONResponse({"detail": "TELEGRAM_WEBHOOK_SECRET_INVALID"}, status_code=401)
-    public = telegram_callback or partner_callback or prepared_export_download or website_visit_handoff or path in {
+    public = telegram_callback or partner_callback or prepared_export_download or website_visit_handoff or backup_browser_handoff or path in {
         "/api/staging/login", "/api/staging/guest", "/api/staging/health", "/api/staging/visual-access", "/meta/health_db",
         "/openapi.json", "/docs", "/redoc",
         "/api/auth/ton/challenge", "/api/auth/ton/proof",
