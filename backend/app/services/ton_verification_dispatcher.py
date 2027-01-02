@@ -7,7 +7,9 @@ historical absence. Each selected SDK still uses shared HTTP admission.
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import json
+import re
 from datetime import UTC, datetime
 from typing import Literal
 
@@ -24,6 +26,7 @@ _RECENT_SECONDS = 2700
 _RECENT_SLOT_SECONDS = 900
 _DAILY_DISCOVERY_KEY = 'scheduler.ton.daily_discovery'
 _JOB_TIMEOUT_SEC = 60
+_HINT = re.compile(r'[A-Za-z0-9._:-]{1,128}', re.ASCII)
 _live_tasks: set[asyncio.Task] = set()
 
 
@@ -31,13 +34,26 @@ def _minute(epoch: int) -> int:
     return epoch - epoch % 60
 
 
+def _direct_reference(
+    global_id: int, hint: str | None, epoch: int,
+) -> str:
+    # The existing client Idempotency-Key is only an untrusted unique
+    # wake hint. Hash it, never store or log the header itself. Older
+    # clients can coalesce notifications in one server UTC second.
+    suffix = (
+        hashlib.sha256(hint.encode("ascii")).hexdigest()[:32]
+        if isinstance(hint, str) and _HINT.fullmatch(hint)
+        else str(epoch)
+    )
+    return f"{global_id}:{suffix}"
+
+
 async def enqueue_direct_submission(
-    global_id: int,
+    global_id: int, *, submission_hint: str | None = None,
 ) -> Literal["checked", "pending", "unavailable"]:
-    # Existing direct deposit MEMO is owner-specific, not a payment ID.
-    # Coalesce repeated notifications in a server UTC minute. Each
-    # independent real transfer keeps its canonical ledger identity.
-    ref = f"{global_id}:{_minute(int(datetime.now(UTC).timestamp()))}"
+    ref = _direct_reference(
+        global_id, submission_hint, int(datetime.now(UTC).timestamp()),
+    )
     try:
         async with db_session() as db:
             await queue.enqueue(db, kind="deposit_submission", reference=ref)
@@ -231,8 +247,8 @@ async def _run_lease(
                 from app.services.direct_deposit_verification_service import (
                     verify_queued_direct_submission,
                 )
-                gid, raw_time = job.reference.split(":")
-                submitted_at = datetime.fromtimestamp(int(raw_time), UTC)
+                gid, _hint = job.reference.split(":")
+                submitted_at = job.created_at
                 outcome = await verify_queued_direct_submission(
                     int(gid), provider, submitted_at=submitted_at,
                 )
@@ -322,15 +338,9 @@ def _track(task: asyncio.Task) -> None:
     task.add_done_callback(_live_tasks.discard)
 
 
-async def dispatch_once(
-    *, wait_for: tuple[str, str] | None = None,
-    kinds: tuple[queue.JobKind, ...] | None = None,
-) -> Literal["checked", "pending"]:
-    """Claim Center first, then the independent compatible TonAPI slot.
-
-    All callers share the same persisted claims, including an API
-    callback racing the scheduler. Never hold DB locks during SDK work.
-    """
+async def _claim_and_start(
+    kinds: tuple[queue.JobKind, ...] | None,
+) -> list[tuple[queue.TonVerificationJob, asyncio.Task]]:
     try:
         async with db_session() as db:
             jobs = [
@@ -340,17 +350,25 @@ async def dispatch_once(
             await db.commit()
     except Exception:
         logger.warning("TON verification dispatcher unavailable")
-        return "pending"
-    chosen = None
+        return []
+    started = []
     for job in jobs:
         if job is not None:
             task = asyncio.create_task(_run_lease(job))
             _track(task)
-            if wait_for == (job.kind, job.reference):
-                chosen = task
-    if chosen is not None:
-        # The durable lease remains owned even when the client leaves.
-        return await asyncio.shield(chosen)
+            started.append((job, task))
+    return started
+
+
+async def dispatch_once(
+    *, wait_for: tuple[str, str] | None = None,
+    kinds: tuple[queue.JobKind, ...] | None = None,
+) -> Literal["checked", "pending"]:
+    """Claim Center first, then the independent compatible TonAPI slot."""
+    for job, task in await _claim_and_start(kinds):
+        if wait_for == (job.kind, job.reference):
+            # Durable lease remains owned even if the client leaves.
+            return await asyncio.shield(task)
     return "pending"
 
 
@@ -387,7 +405,17 @@ async def dispatch_scheduler_tick(
         async with db_session() as db:
             await queue.purge_completed(db)
             await db.commit()
-    await dispatch_once(kinds=kinds)
-    active = tuple(_live_tasks)
-    if active:
-        await asyncio.gather(*active, return_exceptions=True)
+    loop = asyncio.get_running_loop()
+    deadline = loop.time() + 120.0
+    for _ in range(4):
+        if deadline - loop.time() < _JOB_TIMEOUT_SEC:
+            break
+        started = await _claim_and_start(kinds)
+        if not started:
+            break
+        _, pending = await asyncio.wait(
+            [task for _job, task in started],
+            timeout=max(0.0, deadline - loop.time()),
+        )
+        if pending:
+            break

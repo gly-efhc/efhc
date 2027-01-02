@@ -160,6 +160,7 @@ async def open_direct_deposit(
     summary="Queue owner-scoped direct EFHC verification",
 )
 async def check_direct_deposit(
+    request: Request,
     submitted: Annotated[Literal[True], Body(embed=True)],
     owner: Annotated[
         FinancialReadOwner,
@@ -178,7 +179,10 @@ async def check_direct_deposit(
     )
     # A verified session determines the only owner scope allowed.
     # Durable admission is a lookup request, never payment confirmation.
-    result = await enqueue_direct_submission(owner.global_id)
+    result = await enqueue_direct_submission(
+        owner.global_id,
+        submission_hint=request.headers.get('Idempotency-Key'),
+    )
     if result == "unavailable":
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,

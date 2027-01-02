@@ -121,3 +121,36 @@ def test_slice_admission_leaves_time_for_inflight_request():
     assert budget.admission_open
     clock[0] = 138.0
     assert not budget.admission_open
+
+
+def test_direct_technical_reference_distinguishes_same_minute_submissions():
+    first = "ebd91bd7-5528-4fbb-84e4-61dc1447f991"
+    second = "ebd91bd7-5528-4fbb-84e4-61dc1447f992"
+    a = dispatcher._direct_reference(88, first, 100000)
+    b = dispatcher._direct_reference(88, second, 100000)
+    assert a != b
+    assert a == dispatcher._direct_reference(88, first, 100040)
+    assert first not in a and second not in b
+    assert dispatcher._direct_reference(89, first, 100000) != a
+    assert dispatcher._direct_reference(88, None, 100000) == "88:100000"
+    assert dispatcher._direct_reference(88, "x"*129, 100001) == "88:100001"
+
+
+@pytest.mark.asyncio
+async def test_finite_scoped_drain_stops_when_queue_empty(monkeypatch):
+    db = SimpleNamespace(commit=AsyncMock())
+
+    @asynccontextmanager
+    async def session():
+        yield db
+
+    monkeypatch.setattr(dispatcher, "db_session", session)
+    monkeypatch.setattr(dispatcher.queue, "purge_completed", AsyncMock())
+    claim = AsyncMock(return_value=[])
+    monkeypatch.setattr(dispatcher, "_claim_and_start", claim)
+    broad = AsyncMock()
+    monkeypatch.setattr(dispatcher, "seed_scheduler_jobs", broad)
+    kinds = ("shop_submission", "deposit_submission")
+    await dispatcher.dispatch_scheduler_tick(kinds=kinds, seed=False)
+    claim.assert_awaited_once_with(kinds)
+    broad.assert_not_awaited()
