@@ -430,6 +430,30 @@ class ToncenterSdkReader:
             offset=0,
         )
 
+    async def _historical_wallet_getter(
+        self, account: str, *,
+        method: Literal["get_public_key", "get_wallet_address"],
+        stack: list[list[str]], seqno: int,
+    ) -> dict[str, Any]:
+        # Only the two fixed callers below choose the read method.
+        if method not in {"get_public_key", "get_wallet_address"}:
+            raise ValueError("unreviewed wallet getter")
+        return _raw_page(
+            await self._client.v2.runmethod.run_get_method(
+                address=account, method=method, stack=stack, seqno=seqno,
+            )
+        )
+
+    async def wallet_proof_public_key(
+        self, account: str, *, seqno: int,
+    ) -> dict[str, Any]:
+        """Read only the reviewed WalletTg getter at a pinned masterchain."""
+        if type(seqno) is not int or seqno <= 0:
+            raise ValueError("explicit historical masterchain seqno required")
+        return await self._historical_wallet_getter(
+            account, method="get_public_key", stack=[], seqno=seqno,
+        )
+
     async def historical_jetton_wallet(
         self,
         master: str,
@@ -437,13 +461,9 @@ class ToncenterSdkReader:
         *,
         seqno: int,
     ) -> dict[str, Any]:
-        return _raw_page(
-            await self._client.v2.runmethod.run_get_method(
-                address=master,
-                method="get_wallet_address",
-                stack=[["tvm.Slice", owner_slice]],
-                seqno=seqno,
-            )
+        return await self._historical_wallet_getter(
+            master, method="get_wallet_address",
+            stack=[["tvm.Slice", owner_slice]], seqno=seqno,
         )
 
     async def exact_transaction(self, tx_hash: str) -> dict[str, Any]:

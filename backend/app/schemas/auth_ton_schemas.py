@@ -61,7 +61,7 @@ class TonLoginProofIn(EfhcBaseModel):
     challenge_id: UUID
     ton_wallet_id: StrictStr = Field(min_length=48, max_length=128)
     network: Literal["-239", "-3"]
-    public_key: StrictStr = Field(min_length=64, max_length=64)
+    public_key: StrictStr | None = Field(default=None, min_length=64, max_length=64)
     proof: TonProofDataIn
     username: StrictStr | None = Field(default=None, max_length=64)
     referral_start_param: StrictStr | None = Field(

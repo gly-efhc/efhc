@@ -32,7 +32,8 @@ class _WalletConnectScopeIn(EfhcBaseModel):
 
 
 class WalletConnectIn(_WalletConnectScopeIn):
-    public_key: str = Field(..., min_length=64, max_length=64)
+    # The independent resolver, not the optional SDK field, establishes ownership.
+    public_key: str | None = Field(default=None, min_length=64, max_length=64)
 
 
 class ShopWalletConnectIn(_WalletConnectScopeIn):
@@ -84,7 +85,7 @@ class WalletTonProofCheckIn(EfhcBaseModel):
     payload_token: str = Field(..., min_length=20, max_length=2048)
     proof: WalletTonProofProofIn
     network: str = Field(..., pattern=r"^(?:-239|-3)$")
-    public_key: str = Field(..., min_length=64, max_length=64)
+    public_key: str | None = Field(default=None, min_length=64, max_length=64)
 
 
 class WalletTonProofCheckOut(EfhcBaseModel):
