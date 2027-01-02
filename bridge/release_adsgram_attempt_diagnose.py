@@ -7,11 +7,11 @@ from . import release_apply as prior
 from . import release_apply_recovery as recovery
 from . import release_series_0007 as series
 from . import release_adsgram_csp_0007 as csp
-from . import release_adsgram_sdk_0007 as sdk
+from . import release_adsgram_guard_0007 as guard
 
 PROBE = r'''
 import json
-CUT="2027-01-02T15:17:19.487Z"
+CUT="2027-01-02T16:56:02Z"
 ERRORS={"NO_FILL","NOT_CONFIGURED","DISABLED","NOT_SUPPORTED","GEO_NOT_SUPPORTED","LANG_NOT_SUPPORTED",
     "SDK_LOAD_FAILED","TIMEOUT","USER_SKIPPED","PROVIDER_ERROR","VERIFICATION_FAILED",
     "DAILY_LIMIT_REACHED","SESSION_EXPIRED","PROVIDER_SESSION_EXPIRED","PROVIDER_COOLDOWN",
@@ -29,30 +29,47 @@ def block(v):
 SDK_STAGES={"script_error","timeout","missing_global","csp"}
 REASONS=ERRORS|{"missing_provider_financial_claim","provider_event_already_claimed",
     "client_completion_has_no_reward_authority","TASK_TOTAL_LIMIT_REACHED","circuit_open"}
+def lifecycle_view(value):
+    if not isinstance(value,dict) or value.get("source")!="adsgram_sdk":return None
+    elapsed=value.get("elapsed_ms")
+    if type(elapsed) is not int or not 0<=elapsed<=180000:return None
+    flags=("started","sdk_error_event","media_csp_blocked","sdk_skip_event","sdk_reward_event")
+    if any(type(value.get(key)) is not bool for key in flags):return None
+    state=value.get("state")
+    if state not in (None,"load","render","playing","destroy"):return None
+    if any(value.get(key) is not None and type(value.get(key)) is not bool for key in ("done","error")):return None
+    return {"source":"adsgram_sdk","elapsed_ms":elapsed,**{key:value[key] for key in flags},
+        "state":state,"done":value.get("done"),"error":value.get("error")}
 def event_view(row):
-    e,r,sdk,source,has_ref,ts=row
+    e,r,sdk,source,lifecycle,has_ref,ts=row
     return {"event":category(e,EVENTS),"reason":category(r,REASONS),
-        "sdk_stage":category(sdk,SDK_STAGES),"source":category(source,{"sdk_completion","provider_postback"}),
-        "has_provider_event":bool(has_ref),"at":stamp(ts)}
+        "sdk_stage":category(sdk,SDK_STAGES),"source":category(source,{"sdk_completion","provider_postback","reward_url"}),
+        "sdk_lifecycle":lifecycle_view(lifecycle),"has_provider_event":bool(has_ref),"at":stamp(ts)}
 def events(cur,sid):
     cur.execute("""SELECT event_type,metadata_json->>'reason',metadata_json->>'sdk_stage',
-      metadata_json->>'source',provider_event_id IS NOT NULL,ts
+      metadata_json->>'source',metadata_json->'sdk_lifecycle',provider_event_id IS NOT NULL,ts
       FROM efhc_core.ad_events WHERE session_id=%s ORDER BY ts DESC,id DESC LIMIT 16""",(sid,))
     recent=[event_view(row) for row in cur.fetchall()]
     cur.execute("""SELECT event_type,metadata_json->>'reason',metadata_json->>'sdk_stage',
-      metadata_json->>'source',provider_event_id IS NOT NULL,ts
+      metadata_json->>'source',metadata_json->'sdk_lifecycle',provider_event_id IS NOT NULL,ts
       FROM efhc_core.ad_events WHERE session_id=%s AND
       (event_type IN ('client_failure','preload_failed','provider_error','timeout','no_fill','verification_failed','verification_rejected','fraud_rejected') OR metadata_json->>'reason' IS NOT NULL)
       ORDER BY ts DESC,id DESC LIMIT 1""",(sid,))
     row=cur.fetchone()
     failure=None if row is None else event_view(row)
+    cur.execute("""SELECT event_type,metadata_json->>'reason',metadata_json->>'sdk_stage',
+      metadata_json->>'source',metadata_json->'sdk_lifecycle',provider_event_id IS NOT NULL,ts
+      FROM efhc_core.ad_events WHERE session_id=%s AND metadata_json->'sdk_lifecycle' IS NOT NULL
+      ORDER BY ts DESC,id DESC LIMIT 1""",(sid,))
+    row=cur.fetchone()
+    latest_lifecycle=None if row is None else event_view(row)
     cur.execute("""SELECT count(*) FILTER(WHERE event_type='postback_received'),
       count(*) FILTER(WHERE event_type='impression'),count(*) FILTER(WHERE event_type='completed'),
       count(*) FILTER(WHERE event_type='verified'),count(*) FILTER(WHERE event_type='reward_credited')
       FROM efhc_core.ad_events WHERE session_id=%s""",(sid,))
     callback_counts=list(map(int,cur.fetchone()))
     cur.execute("SELECT count(*) FROM efhc_core.ad_provider_claims WHERE session_id=%s AND provider='adsgram'",(sid,))
-    return recent,failure,dict(zip(("postback_received","impression","completed","verified","reward_credited"),callback_counts)),int(cur.fetchone()[0])
+    return recent,failure,latest_lifecycle,dict(zip(("postback_received","impression","completed","verified","reward_credited"),callback_counts)),int(cur.fetchone()[0])
 def task_ads_meta(meta):
     raw=meta if isinstance(meta,dict) else {}
     return raw["ads"] if isinstance(raw.get("ads"),dict) else raw
@@ -114,12 +131,12 @@ def read():
             stage="SESSION_EVENTS"
             for row in recent:
                 sid,status,primary,actual,started,updated,shown,completed,verified,rewarded,error,test,bid,debug=row
-                recent_events,last_failure,callback_counts,provider_claims=events(cur,sid)
+                recent_events,last_failure,latest_lifecycle,callback_counts,provider_claims=events(cur,sid)
                 result["recent"].append({"status":category(status,STATUS),"actual_adsgram":actual=="adsgram",
                     "primary_adsgram":primary=="adsgram","started":stamp(started),"updated":stamp(updated),
                     "shown":stamp(shown),"completed":stamp(completed),"verified":stamp(verified),"rewarded":stamp(rewarded),
                     "failure":category(error,ERRORS),"test_mode":bool(test),"runtime_block":block(bid),
-                    "runtime_debug":debug=="true","events":recent_events,"latest_failure_event":last_failure,
+                    "runtime_debug":debug=="true","events":recent_events,"latest_failure_event":last_failure,"latest_lifecycle_event":latest_lifecycle,
                     "event_counts":callback_counts,"provider_claims":provider_claims})
         conn.rollback()
     return result
@@ -143,17 +160,22 @@ def observe():
     services,volume=containers(project)
     frontend=services["frontend"]; backend=services["backend"]
     observe_stage="OVERLAY_RECEIPT"
-    sdk_receipt=root/("adsgram-sdk-"+C["series"]+"-"+SDK_PUBLIC_HEAD[:12]+".json")
-    safe(sdk_receipt)
-    receipt=read_metadata(sdk_receipt)
+    guard_receipt=root/("adsgram-guard-"+C["series"]+"-"+GUARD_PUBLIC_HEAD[:12]+".json")
+    safe(guard_receipt)
+    receipt=read_metadata(guard_receipt)
     observe_stage="OVERLAY_PROOF"
     if (receipt.get("status")!="SUCCESS" or receipt.get("source")!=C["source_sha"] or
-            receipt.get("public_head")!=SDK_PUBLIC_HEAD or
-            receipt.get("pages_sha")!=SDK_PAGES_SHA or
-            receipt.get("candidate_image")!="sha256:d49858c0397e9672776c01f4c87d5816fb493eb8032108f45a029b00d654b08d" or
-            receipt.get("candidate_image")!=frontend["image"] or receipt.get("new_pwa")!="b018e1a6010b3d07ba5cc783" or
+            receipt.get("public_head")!=GUARD_PUBLIC_HEAD or receipt.get("pages_sha")!=GUARD_PAGES_SHA or
+            receipt.get("candidate_frontend")!="sha256:f3fd13d049bc15669f34ecc0c991e583885664a7e93d31596af7ca13da67707f" or
+            receipt.get("candidate_backend")!="sha256:9d1f6955989bde3950c5e07f92ffe97ceb7c1433b28194f0a2af745eef769132" or
+            receipt.get("candidate_frontend")!=frontend["image"] or receipt.get("candidate_backend")!=backend["image"] or
+            receipt.get("new_pwa")!="eb3e8c00e1eb362b4ff73eb5" or receipt.get("scheduler_preserved") is not True or
+            receipt.get("db_volume_preserved") is not True or receipt.get("environment_preserved") is not True or
+            receipt.get("signed_source_preserved") is not True or services["scheduler"]["image"]!=GUARD_PRIOR_BACKEND or
+            image_id("efhc-backend:"+C["source_sha"])!=backend["image"] or
+            image_id("efhc-frontend:"+C["source_sha"])!=frontend["image"] or
             live_csp()!=CSP_AFTER or current_compiled(frontend["id"])!=CSP_AFTER):
-        raise ValueError("active SDK overlay not verified")
+        raise ValueError("active guard overlay not verified")
     actual_pwa=docker("exec",frontend["id"],"node","-e",
         "process.stdout.write(require('/app/frontend/public/pwa-build.json').build_id)",maxbytes=128).stdout.decode("ascii")
     if actual_pwa!=receipt["new_pwa"]:raise ValueError("active PWA generation")
@@ -171,11 +193,11 @@ def observe():
         return dict(result,status="READ_BLOCKED",source=C["source_sha"],identity=IDENTITY,overlay_verified=True)
     observe_stage="BACKEND_LOGS"
     try:
-        log=docker("logs","--since","2027-01-02T15:17:19Z","--tail","1000",backend["id"],
+        log=docker("logs","--since","2027-01-02T16:56:02Z","--tail","1000",backend["id"],
             seconds=15,maxbytes=2*1024*1024,allow_fail=True)
     except (ValueError,OSError,subprocess.SubprocessError):
         result.update(status="READ_OK",source=C["source_sha"],identity=IDENTITY,
-            frontend_image=frontend["image"],pwa_generation=actual_pwa,overlay_verified=True,backend_route_counts={},backend_log_read_ok=False)
+            frontend_image=frontend["image"],backend_image=backend["image"],pwa_generation=actual_pwa,overlay_verified=True,backend_route_counts={},backend_log_read_ok=False)
         return result
     # Only exact route categories and HTTP statuses, no URI, session ID or log content returned.
     counts={}
@@ -187,7 +209,7 @@ def observe():
         key=match.group(1)+":"+category+":"+match.group(3)
         counts[key]=counts.get(key,0)+1
     result.update(status="READ_OK",source=C["source_sha"],identity=IDENTITY,
-        frontend_image=frontend["image"],pwa_generation=actual_pwa,overlay_verified=True,backend_route_counts=counts,
+        frontend_image=frontend["image"],backend_image=backend["image"],pwa_generation=actual_pwa,overlay_verified=True,backend_route_counts=counts,
         backend_log_read_ok=log.returncode==0)
     return result
 def safe_observe():
@@ -249,7 +271,7 @@ def start(control,raw):
             "SOURCE_BLOBS":csp.SOURCE_BLOBS,"BEFORE_SHA":csp.BEFORE_SHA,"AFTER_SHA":csp.AFTER_SHA,
             "EXPECTED_WORKER":series.EXPECTED_WORKER,"APPROVED_OLD_IMAGE":csp.APPROVED_OLD_IMAGE,
             "CSP_BEFORE":csp.CSP_BEFORE,"CSP_AFTER":csp.CSP_AFTER,"PROBE_CODE":PROBE,
-            "SDK_PUBLIC_HEAD":sdk.PUBLIC_HEAD,"SDK_PAGES_SHA":sdk.PAGES_SHA}
+            "GUARD_PUBLIC_HEAD":guard.PUBLIC_HEAD,"GUARD_PAGES_SHA":guard.PAGES_SHA,"GUARD_PRIOR_BACKEND":guard.BACKEND_IMAGE}
         prefix="".join(k+"="+repr(v)+"\n" for k,v in pins.items())
         def watch():
             try:
