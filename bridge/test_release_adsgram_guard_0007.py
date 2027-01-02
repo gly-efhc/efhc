@@ -26,3 +26,10 @@ class AdsGuardControllerTest(unittest.TestCase):
         self.assertIn('if frontend_attempted:compose_frontend',guard.REMOTE)
         self.assertIn('("db","scheduler","proxy")',guard.REMOTE)
         self.assertIn('"--pull=false","--network=none"',guard.REMOTE)
+
+    def test_exact_backend_preflight_pins_remain_separate_from_owner_acceptance(self):
+        self.assertEqual(guard.BACKEND_FILE_META,(999,999,0o600))
+        self.assertEqual(len(guard.BACKEND_FILE_HASHES),2)
+        self.assertTrue(guard.BACKEND_IMAGE.startswith("sha256:"))
+        self.assertIn("verify_backend_preimage(old_files)",guard.REMOTE)
+        with self.assertRaises(ValueError):guard.authorize("{}",None)
