@@ -69,3 +69,49 @@ async def test_httpx_header_fence_prevents_second_emission_and_checks_live_lease
     stale = httpx_header_fence(ticket, check=check)
     with pytest.raises(ProviderAdmissionUnavailable):
         await stale("http11.send_request_headers.started", {})
+
+
+
+@pytest.mark.asyncio
+async def test_nft_legacy_tonapi_request_enters_physical_queue(monkeypatch):
+    from unittest.mock import AsyncMock
+    import httpx
+    from app.integrations import nft_api
+
+    ticket = object()
+    admit = AsyncMock(return_value=ticket)
+    fence = AsyncMock()
+    observe = AsyncMock()
+    monkeypatch.setattr(nft_api, "admit_provider_request", admit)
+    monkeypatch.setattr(nft_api, "assert_http_ticket_current", fence)
+    monkeypatch.setattr(nft_api, "record_provider_response", observe)
+
+    class Client:
+        def __init__(self, **kwargs):
+            self.hooks = kwargs["event_hooks"]
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *_args):
+            pass
+
+        async def get(self, url, *, params, follow_redirects):
+            assert follow_redirects is False
+            request = httpx.Request("GET", url, params=params)
+            for hook in self.hooks["request"]:
+                await hook(request)
+            await request.extensions["trace"](
+                "http11.send_request_headers.started", {},
+            )
+            return httpx.Response(200, request=request, json={"items": []})
+
+    monkeypatch.setattr(nft_api.httpx, "AsyncClient", Client)
+    result = await nft_api._http_get_json(
+        nft_api.TON_API_URL, "/nft/items",
+        headers={"Authorization": "Bearer synthetic"}, params={}, tonapi=True,
+    )
+    assert result == {"items": []}
+    admit.assert_awaited_once_with("tonapi", authenticated=True)
+    assert fence.await_count == 2
+    observe.assert_awaited_once_with("tonapi", 200, None, ticket=ticket)

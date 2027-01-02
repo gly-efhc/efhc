@@ -38,6 +38,10 @@ except Exception:  # pragma: no cover
     httpx = cast(Any, None)
 
 from app.core.config_core import get_settings
+from app.core.ton_request_admission import (
+    admit_provider_request, assert_http_ticket_current, httpx_header_fence,
+    record_provider_failure, record_provider_response,
+)
 from app.core.ton_provider_credentials import resolve_ton_provider_key
 from app.core.logging_core import get_logger
 from app.integrations.ton_api_urls import ton_api_v2
@@ -115,7 +119,7 @@ async def _with_backoff(
             logger.warning(
                 "nft integration: attempt %s failed: %s; sleep %.2fs",
                 attempt,
-                e,
+                type(e).__name__,
                 delay,
             )
             await asyncio.sleep(delay)
@@ -127,6 +131,7 @@ async def _http_get_json(
     *,
     headers: dict[str, str],
     params: dict[str, Any],
+    tonapi: bool = False,
 ) -> dict[str, Any]:
     """GET JSON с таймаутом. Возвращаем dict (может быть пустым)."""
     if httpx is None:  # pragma: no cover
@@ -136,16 +141,39 @@ async def _http_get_json(
         NETWORK_TIMEOUT_SEC,
         read=NETWORK_TIMEOUT_SEC,
     )
-    async with httpx.AsyncClient(
-        timeout=timeout,
-        headers=headers,
-    ) as client:
-        r = await client.get(url, params=params, follow_redirects=True)
-        r.raise_for_status()
+    if tonapi:
+        ticket = await admit_provider_request(
+            "tonapi", authenticated=bool(headers.get("Authorization")),
+        )
+
+        async def fence(request: Any) -> None:
+            await assert_http_ticket_current(ticket)
+            request.extensions["trace"] = httpx_header_fence(
+                ticket, check=assert_http_ticket_current,
+            )
+
         try:
-            return cast(dict[str, Any], r.json())
-        except Exception:
-            return cast(dict[str, Any], json.loads(r.text or "{}"))
+            async with httpx.AsyncClient(
+                timeout=timeout, headers=headers,
+                event_hooks={"request": [fence]},
+            ) as client:
+                r = await client.get(url, params=params, follow_redirects=False)
+        except BaseException:
+            await asyncio.shield(record_provider_failure(ticket))
+            raise
+        await asyncio.shield(record_provider_response(
+            "tonapi", r.status_code, r.headers.get("Retry-After"), ticket=ticket,
+        ))
+    else:
+        async with httpx.AsyncClient(
+            timeout=timeout, headers=headers,
+        ) as client:
+            r = await client.get(url, params=params, follow_redirects=True)
+    r.raise_for_status()
+    try:
+        return cast(dict[str, Any], r.json())
+    except Exception:
+        return cast(dict[str, Any], json.loads(r.text or "{}"))
 
 
 # --- TonAPI (primary) ---
@@ -181,6 +209,7 @@ async def _tonapi_list_wallet_nfts(
             path,
             headers=headers,
             params=params,
+            tonapi=True,
         )
     )
     items = (
@@ -324,7 +353,7 @@ async def fetch_wallet_nfts_in_collection(
             ]
         items_all.extend(items)
     except Exception as e:
-        logger.warning("nft tonapi wallet_nfts failed: %s", e)
+        logger.warning("nft tonapi wallet_nfts failed: %s", type(e).__name__)
 
     # Fallback: Getgems — если TonAPI ничего не дал
     need_fallback = len(items_all) < 1

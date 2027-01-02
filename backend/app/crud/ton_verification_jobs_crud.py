@@ -291,7 +291,7 @@ async def enqueue_http_ticket(
 ) -> None:
     """Caller holds short provider admission lock; commit before waiting."""
     _provider(provider)
-    if not _HINT_HASH.fullmatch(reference) or not 1 <= wait_ms <= 8000:
+    if not _SUBMISSION_REF.fullmatch(reference) or not 1 <= wait_ms <= 8000:
         raise ValueError("invalid HTTP ticket")
     await db.execute(text("""
         INSERT INTO efhc_core.ton_verification_jobs

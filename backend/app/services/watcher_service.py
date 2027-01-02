@@ -1700,7 +1700,7 @@ async def reprocess_single_tx(db: AsyncSession, tx_hash: str) -> str:
     if not row:
         return "not_found"
     # Exact materialized row must still match the outside-transaction
-    # legacy lookup. A current v2 row can always use its own local proof.
+    # legacy lookup. A current materialized row can always use its own local proof.
     if snapshot is None or tuple(snapshot) != tuple(row):
         prefetched = (False, None)
     try:
