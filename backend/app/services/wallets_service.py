@@ -2,11 +2,11 @@
 
 SSOT rules:
 - Wallet ownership and read-side queries use canonical ``global_id``.
-- Telegram proof/connect remains provider-specific.
-  It requires ``tg_id``.
+- Wallet proof/connect uses authenticated owner scope.
+  Telegram subject is optional verified delivery metadata.
 - wallet_connected := at least one active verified wallet binding.
 - /wallets/connect requires Idempotency-Key and a verified
-  TonConnect proof bound to tg_id/domain/payload/address.
+  TonConnect proof bound to owner/scope/domain/payload/address.
 
 This module is infrastructure for wallet bindings only.
 """
@@ -350,7 +350,7 @@ async def _mark_verified_proof_single_use(
     db: AsyncSession,
     *,
     global_id: str,
-    provider_tg_id: int,
+    provider_tg_id: int | None,
     wallet_address: str,
     proof_payload_hash: str,
     idempotency_key: str,
@@ -359,7 +359,7 @@ async def _mark_verified_proof_single_use(
         db,
         {
             "global_id": _global_id_db(global_id),
-            "tg_id": int(provider_tg_id),
+            "tg_id": provider_tg_id,
             "addr": wallet_address,
             "proof_hash": proof_payload_hash,
             "ik": idempotency_key,
@@ -374,7 +374,7 @@ async def connect_wallet(
     db: AsyncSession,
     *,
     global_id: str,
-    provider_tg_id: int,
+    provider_tg_id: int | None,
     address: str,
     wallet_app: str | None,
     idempotency_key: str,
@@ -454,7 +454,7 @@ async def connect_wallet(
             {
                 "id": wallet_id,
                 "global_id": _global_id_db(global_id),
-                "tg_id": int(provider_tg_id),
+                "tg_id": provider_tg_id,
                 "wallet_app": wallet_app,
                 "proof_hash": proof_hash,
                 "proof_source": proof_source,
@@ -468,7 +468,7 @@ async def connect_wallet(
                     db,
                     {
                         "global_id": _global_id_db(global_id),
-                        "tg_id": int(provider_tg_id),
+                        "tg_id": provider_tg_id,
                         "addr": addr,
                         "wallet_app": wallet_app,
                         "proof_hash": proof_hash,
@@ -524,7 +524,7 @@ async def _save_connect_idempotency(
     db: AsyncSession,
     *,
     global_id: str,
-    provider_tg_id: int,
+    provider_tg_id: int | None,
     idempotency_key: str,
     wallet_id: int,
     wallet_address: str,
@@ -533,7 +533,7 @@ async def _save_connect_idempotency(
         db,
         {
             "global_id": _global_id_db(global_id),
-            "tg_id": int(provider_tg_id),
+            "tg_id": provider_tg_id,
             "ik": idempotency_key,
             "wallet_id": wallet_id,
             "addr": wallet_address,

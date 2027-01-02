@@ -303,8 +303,8 @@ def parse_memo_for_watcher(
         }
     return "bad", {}
 
-# Both automatic and emergency settlement must use the same canonical
-# ownership guard. A MEMO never overrides a verified sender binding.
+# Explicit Admin emergency and historical manual routing retain this
+# stricter ownership guard. Automatic direct EFHC uses canonical GID MEMO.
 DEPOSIT_OWNER_CONFLICT_NOTE = (
     "Global owner конфликтует с bound wallet owner"
 )

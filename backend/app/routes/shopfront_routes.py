@@ -15,10 +15,6 @@ from app.identity.financial_write_owner import (
     FinancialWriteOwnerError,
     resolve_and_lock_financial_write_owner,
 )
-from app.identity.telegram_channel import (
-    TelegramChannelResolutionError,
-    resolve_verified_telegram_subject,
-)
 from app.identity.shopfront_session import (
     ShopSessionError,
     exchange_shop_handoff,
@@ -332,26 +328,6 @@ def _shop_wallet_scope(
     return claims, host, sha256(credential.encode()).hexdigest()
 
 
-async def _shop_wallet_telegram(
-    db: AsyncSession, owner: str
-) -> int:
-    try:
-        subject = await resolve_verified_telegram_subject(
-            db, global_id=global_id_to_database(parse_global_id(owner))
-        )
-    except TelegramChannelResolutionError as exc:
-        raise HTTPException(
-            status_code=409,
-            detail="SHOP_WALLET_TELEGRAM_MAPPING_REQUIRED",
-        ) from exc
-    if subject is None:
-        raise HTTPException(
-            status_code=409,
-            detail="SHOP_WALLET_TELEGRAM_MAPPING_REQUIRED",
-        )
-    return subject
-
-
 @router.post(
     "/wallet-proof",
     response_model=WalletTonProofPayloadOut,
@@ -363,9 +339,8 @@ async def shopfront_wallet_proof(
     claims, host, digest = _shop_wallet_scope(request)
     async with new_session() as db:
         owner = await _resolve_handoff_owner(db, claims)
-        subject = await _shop_wallet_telegram(db, owner)
-    out = tonconnect_proof_service.issue_payload(
-        tg_id=subject, host=host, shop_scope=digest
+    out = tonconnect_proof_service.issue_owner_payload(
+        global_id=owner, host=host, shop_scope=digest
     )
     return WalletTonProofPayloadOut(
         ton_proof_payload=out.payload,
@@ -390,10 +365,9 @@ async def shopfront_wallet_bind(
     claims, host, digest = _shop_wallet_scope(request)
     async with new_session() as db:
         owner = await _resolve_handoff_owner(db, claims)
-        subject = await _shop_wallet_telegram(db, owner)
         try:
-            verified = await tonconnect_proof_service.check_proof(
-                tg_id=subject,
+            verified = await tonconnect_proof_service.check_owner_proof(
+                global_id=owner,
                 host=host,
                 address=payload.address,
                 payload_token=payload.payload_token,
@@ -416,15 +390,17 @@ async def shopfront_wallet_bind(
                     parse_global_id(current)
                 ),
             )
-            if owner != current or locked.provider_tg_id != subject:
+            if owner != current or locked.global_id != global_id_to_database(
+                parse_global_id(current)
+            ):
                 raise HTTPException(
                     status_code=409,
-                    detail="SHOP_WALLET_TELEGRAM_MAPPING_REQUIRED",
+                    detail="SHOP_WALLET_OWNER_CHANGED",
                 )
             result = await wallets_service.connect_wallet(
                 db,
                 global_id=current,
-                provider_tg_id=subject,
+                provider_tg_id=locked.provider_tg_id,
                 address=payload.address,
                 wallet_app=payload.wallet_app,
                 idempotency_key=idempotency_key,

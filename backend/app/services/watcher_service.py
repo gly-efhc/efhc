@@ -14,9 +14,8 @@
 # • P2P запрещён. Обратной конверсии EFHC→kWh нет.
 # • NFT: только заявка (PAID_PENDING_MANUAL), никакой автодоставки.
 # • Идемпотентность по tx_hash (UNIQUE в ton_inbox_logs) + read-through.
-# • Идентификация пользователя:
-# 1) по active + verified wallet binding в wallet_bindings,
-# 2) при legacy Telegram MEMO — через provider resolution до global_id.
+# • Автоматический direct EFHC: только канонический MEMO EFHC:GID.
+#   Привязка кошелька не является источником владельца депозита.
 #
 # ИИ-защиты / самовосстановление:
 # • Read-through: повторная обработка одной транзакции не даёт дублей
@@ -234,8 +233,8 @@ async def _record_unmatched_incoming(
     Правило SSOT:
     • Автоначисление возможно:
       - по payload/intent (канон EFHC:purpose:id:global_id),
-      - либо при пустом MEMO по привязанному кошельку,
-        с обязательной записью в unmatched_incoming.
+      - для direct EFHC по каноническому MEMO EFHC:GID:<global_id>.
+    Отсутствующий или неканонический direct MEMO — manual resolution.
     """
 
     asset_u = str(asset or "TON").upper()
@@ -916,74 +915,51 @@ async def process_incoming_tx(
                     )
             return confirm_status
 
-        # 3) Идентификация: приоритет у привязанного кошелька.
-        found_by_wallet = False
-        owner = await _find_user_by_wallet(db, tx.from_address)
-        if owner is not None:
-            found_by_wallet = True
-
-        kind: str = "bad"
-        params: dict[str, int | str] = {}
-
-        # 3.0) КАНОН: автоначисление без MEMO допускается
-        # ТОЛЬКО для входящих EFHC (jetton) и только если
-        # from_address имеет активную и verified binding в
-        # wallet_bindings.
-        # Для TON/чужих jetton: без MEMO — не начисляем.
+        # Automatic direct EFHC ownership is exclusively canonical GID
+        # MEMO, regardless of the sender's current wallet binding.
         memo_s = str(getattr(tx, "memo", "") or "").strip()
+        kind, params = _parse_memo(memo_s)
+        memo_global_id = params.get("global_id")
+        canonical_direct = kind == "simple_efhc" and isinstance(
+            memo_global_id, str
+        )
+        if transport.transport_kind == "efhc_jetton" and (
+            not memo_s or kind == "bad"
+            or (kind == "simple_efhc" and not canonical_direct)
+        ):
+            await _record_unmatched_incoming(
+                db,
+                tx_hash=str(getattr(tx, "tx_hash", "")),
+                asset=transport.confirm_asset,
+                amount_asset=transport.amount_display,
+                from_address=str(getattr(tx, "from_address", "")),
+                to_address=str(getattr(tx, "to_address", "")),
+                memo=memo_s,
+                utime=int(getattr(tx, "utime", 0)),
+                reason="direct_deposit_requires_canonical_memo",
+            )
+            await _ton_log_upsert(
+                db,
+                tx=tx,
+                status=STATUS_PENDING_MANUAL,
+                note="Direct EFHC requires canonical GID MEMO",
+                next_retry_at=None,
+            )
+            return STATUS_PENDING_MANUAL
+
+        # Non-direct historical routing remains read-through/manual.
+        # An explicit GID direct deposit never queries the sender binding.
+        if canonical_direct:
+            owner = await _find_user_by_global_id(
+                db, str(memo_global_id)
+            )
+            found_by_wallet = False
+        else:
+            owner = await _find_user_by_wallet(db, tx.from_address)
+            found_by_wallet = owner is not None
+
+        # Native/foreign assets without MEMO cannot be direct deposits.
         if found_by_wallet and not memo_s:
-            if transport.transport_kind == "efhc_jetton":
-                amt = efhc_from_jetton_atomic(
-                    transport.amount_atomic,
-                    transport.atomic_decimals,
-                )
-                if amt > 0 and owner is not None:
-                    claim = await claim_tx_hash_settlement(
-                        db,
-                        tx_hash=str(tx.tx_hash),
-                        purpose="watcher_efhc_jetton_nomemo",
-                        global_id=owner.global_id,
-                        trusted_operation_at=time_decision.trusted_operation_at,
-                        server_first_seen_at=time_decision.server_first_seen_at,
-                    )
-                    if not claim.can_continue:
-                        await _ton_log_upsert(
-                            db,
-                            tx=tx,
-                            status=STATUS_PENDING_MANUAL,
-                            note="Global tx_hash settlement уже занят",
-                            next_retry_at=None,
-                        )
-                        return STATUS_PENDING_MANUAL
-                    await credit_user_from_bank_nocommit(
-                        db=db,
-                        global_id=_global_id_db(owner.global_id),
-                        amount_efhc=amt,
-                        reason="efhc_jetton_nomemo_wallet_bound",
-                        idempotency_key=(
-                            f"jetton:efhc:nomemo:{tx.tx_hash}"
-                        ),
-                    )
-                    await _ton_log_upsert(
-                        db,
-                        tx=tx,
-                        status=STATUS_CREDITED,
-                        note="EFHC jetton nomemo wallet-bound",
-                        credited_global_id=owner.global_id,
-                        credited_efhc=amt,
-                    )
-                    await db.commit()
-                    return STATUS_CREDITED
-
-                await _ton_log_upsert(
-                    db,
-                    tx=tx,
-                    status=STATUS_PENDING_MANUAL,
-                    note="EFHC jetton nomemo amount<=0",
-                    next_retry_at=None,
-                )
-                return STATUS_PENDING_MANUAL
-
             await _ton_log_upsert(
                 db,
                 tx=tx,
@@ -1006,9 +982,8 @@ async def process_incoming_tx(
             )
             return "skip:nomemo_unbound"
 
-        if owner is None:
-            # Нет привязки кошелька → пробуем MEMO
-            kind, params = _parse_memo(getattr(tx, "memo", "") or "")
+        if owner is None and not canonical_direct:
+            # Historical routing fallback is never direct-credit authority.
             if kind == "bad":
                 await _record_unmatched_incoming(
                     db,
@@ -1052,25 +1027,29 @@ async def process_incoming_tx(
 
         # Если и сейчас не нашли пользователя — это ошибка данных.
         if owner is None:
+            status = (
+                STATUS_PENDING_MANUAL if canonical_direct
+                else STATUS_ERROR_USER
+            )
             await _ton_log_upsert(
                 db,
                 tx=tx,
-                status=STATUS_ERROR_USER,
-                note="User not found by wallet/memo",
+                status=status,
+                note="Canonical MEMO owner not found" if canonical_direct else (
+                    "User not found by wallet/memo"
+                ),
                 next_retry_at=None,
             )
-            return STATUS_ERROR_USER
+            return status
 
-        bound_global_id = owner.global_id
+        resolved_global_id = owner.global_id
 
-        # 4) Разбор MEMO, если ещё не сделали (user найден по кошельку).
-        if kind == "bad":
-            kind, params = _parse_memo(getattr(tx, "memo", "") or "")
-
+        # Emergency/manual legacy routing keeps its stricter old owner
+        # conflict guard; canonical direct owner was resolved from MEMO.
         memo_global_id = params.get("global_id")
         try:
             resolve_canonical_deposit_owner(
-                bound_global_id=bound_global_id,
+                bound_global_id=resolved_global_id,
                 memo_global_id=(
                     str(memo_global_id)
                     if memo_global_id is not None else None
@@ -1146,9 +1125,8 @@ async def process_incoming_tx(
             return STATUS_PENDING_MANUAL
 
         elif kind == "simple_efhc":
-            # 5.4) Direct deposit: EFHC jetton -> EFHCm строго 1:1.
-            # Native TON с EFHC:<tg_id> не является deposit.
-            # Его нельзя конвертировать через shop pricing.
+            # Direct deposit: canonical EFHC jetton -> EFHCm 1:1.
+            # Native TON cannot be converted through shop pricing.
             if transport.transport_kind != "efhc_jetton":
                 await _record_unmatched_incoming(
                     db,
@@ -1173,6 +1151,18 @@ async def process_incoming_tx(
                 )
                 return STATUS_PENDING_MANUAL
 
+            # Defensive boundary: no historical alias or wallet owner
+            # can reach the automatic direct-credit writer.
+            if not canonical_direct or str(memo_global_id) != resolved_global_id:
+                await _ton_log_upsert(
+                    db,
+                    tx=tx,
+                    status=STATUS_PENDING_MANUAL,
+                    note="Direct EFHC canonical GID owner required",
+                    next_retry_at=None,
+                )
+                return STATUS_PENDING_MANUAL
+
             direct_amount = efhc_from_jetton_atomic(
                 transport.amount_atomic,
                 transport.atomic_decimals,
@@ -1193,7 +1183,7 @@ async def process_incoming_tx(
                 db,
                 tx_hash=str(tx.tx_hash),
                 purpose="watcher_efhc_jetton_direct",
-                global_id=bound_global_id,
+                global_id=resolved_global_id,
                 trusted_operation_at=time_decision.trusted_operation_at,
                 server_first_seen_at=time_decision.server_first_seen_at,
             )
@@ -1209,7 +1199,7 @@ async def process_incoming_tx(
 
             await credit_user_from_bank_nocommit(
                 db=db,
-                global_id=_global_id_db(bound_global_id),
+                global_id=_global_id_db(resolved_global_id),
                 amount_efhc=direct_amount,
                 reason="efhc_external_deposit",
                 idempotency_key=f"jetton:efhc:direct:{tx.tx_hash}",
@@ -1226,7 +1216,7 @@ async def process_incoming_tx(
                 tx=tx,
                 status=STATUS_CREDITED,
                 note="Direct EFHC jetton credited to EFHCm 1:1",
-                credited_global_id=bound_global_id,
+                credited_global_id=resolved_global_id,
                 credited_efhc=direct_amount,
             )
             await db.commit()
@@ -1714,7 +1704,7 @@ async def reprocess_single_tx(db: AsyncSession, tx_hash: str) -> str:
 
 
 # =====================================================================
-# Direct EFHC deposits use exact Jetton D8 and independent wallet/MEMO
+# Direct EFHC deposits use exact Jetton D8 and canonical GID MEMO
 # ownership. Shop payments use immutable D2 price / native atomic
 # intent.
 # Shared global tx_hash claim and BANK/USER ledger do not merge the
