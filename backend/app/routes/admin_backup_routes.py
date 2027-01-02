@@ -3,9 +3,10 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import secrets
 import time
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable
 from dataclasses import dataclass
 from datetime import datetime
 from threading import Lock
@@ -20,7 +21,7 @@ from app.services.admin.admin_rbac import (
     AdminRole,
     AdminUser,
 )
-from fastapi import APIRouter, Depends, Header, HTTPException, Query
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
 from fastapi.responses import Response, StreamingResponse
 from pydantic import (
     BaseModel,
@@ -33,6 +34,27 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.background import BackgroundTask
 
 router = APIRouter(prefix="/admin/backups", tags=["admin:backups"])
+
+# The isolated TEST entrypoint may explicitly install its non-sensitive
+# download broker. Production has no demo adapter and never falls back.
+_demo_broker_factory: Callable[[], httpx.AsyncClient] | None = None
+
+
+def install_demo_backup_broker(factory: Callable[[], httpx.AsyncClient]) -> None:
+    from app.core.config_core import get_settings
+
+    global _demo_broker_factory
+    if (get_settings().env_normalized != "local"
+            or os.environ.get("EFHC_DEMO_ENABLED", "").strip().lower()
+            not in {"1", "true", "yes", "on"}
+            or factory.__module__ != "demo_backend.backup_demo"
+            or _demo_broker_factory is not None):
+        raise RuntimeError("BACKUP_DEMO_INSTALL_FORBIDDEN")
+    _demo_broker_factory = factory
+
+
+def _demo_backup_enabled() -> bool:
+    return _demo_broker_factory is not None
 
 _UUID = (
     r"^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-"
@@ -110,7 +132,11 @@ class BackupJob(StrictModel):
                 raise ValueError("missing artifact")
             expected = (
                 self.backup_id if self.kind == "full"
-                else f"efhc-database-{self.id}.tar.gz.enc"
+                else (
+                    f"efhc-database-DEMO-{self.id}.tar.gz.enc"
+                    if _demo_backup_enabled()
+                    else f"efhc-database-{self.id}.tar.gz.enc"
+                )
             )
             if self.filename != expected:
                 raise ValueError("invalid artifact")
@@ -175,6 +201,8 @@ def _error(code: int, detail: str) -> HTTPException:
 
 
 def _broker_client() -> httpx.AsyncClient:
+    if _demo_broker_factory is not None:
+        return _demo_broker_factory()
     return httpx.AsyncClient(
         transport=httpx.AsyncHTTPTransport(
             uds="/run/efhc-storage/backup.sock", retries=0,
@@ -365,6 +393,18 @@ def _artifact_headers(artifact: Artifact) -> dict[str, str]:
     }
 
 
+def _download_headers(artifact: Artifact) -> dict[str, str]:
+    headers = {
+        **_artifact_headers(artifact),
+        # This fixed origin applies only to the opaque encrypted artifact,
+        # never to authenticated preparation or owner API commands.
+        "Access-Control-Allow-Origin": "https://web.telegram.org",
+    }
+    if _demo_backup_enabled():
+        headers["X-EFHC-Backup-Demo"] = "1"
+    return headers
+
+
 def _verify_headers(
     response: httpx.Response, artifact: Artifact,
 ) -> None:
@@ -434,14 +474,23 @@ class TicketRegistry:
             self.grants[key] = Grant(artifact, now + _TICKET_TTL)
             return token
 
-    def redeem(self, token: str) -> Artifact:
+    def _artifact_for(self, token: str, *, consume: bool) -> Artifact:
         key = hashlib.sha256(token.encode("ascii")).hexdigest()
         with self.lock:
             self._purge(time.monotonic())
-            grant = self.grants.pop(key, None)
+            grant = (
+                self.grants.pop(key, None) if consume
+                else self.grants.get(key)
+            )
             if grant is None:
                 raise _error(404, "BACKUP_TICKET_INVALID")
             return grant.artifact
+
+    def lookup(self, token: str) -> Artifact:
+        return self._artifact_for(token, consume=False)
+
+    def redeem(self, token: str) -> Artifact:
+        return self._artifact_for(token, consume=True)
 
 
 _tickets = TicketRegistry()
@@ -466,6 +515,8 @@ async def admin_backup_ticket(
     token = _tickets.issue(artifact)
     for name, value in _SAFE_HEADERS.items():
         response.headers[name] = value
+    if _demo_backup_enabled():
+        response.headers["X-EFHC-Backup-Demo"] = "1"
     return BackupTicket(
         ticket=token, filename=artifact.filename,
         size_bytes=artifact.size, sha256=artifact.checksum,
@@ -517,11 +568,19 @@ async def _verified_stream(
         }
     }}},
 )
+@router.head("/export-download", include_in_schema=False)
 async def admin_backup_download(
+    request: Request,
     download_token: Annotated[
         str, Query(pattern=r"^[A-Za-z0-9_-]{43}$")
     ],
-) -> StreamingResponse:
+) -> Response:
+    # Native download managers can inspect a grant before starting the
+    # transfer. HEAD returns the already verified metadata only; GET
+    # remains the sole one-use redemption and rechecks the actual bytes.
+    if request.method == "HEAD":
+        artifact = _tickets.lookup(download_token)
+        return Response(headers=_download_headers(artifact))
     artifact = _tickets.redeem(download_token)
     client = _broker_client()
     upstream: httpx.Response | None = None
@@ -540,11 +599,6 @@ async def admin_backup_download(
         raise
     return StreamingResponse(
         _verified_stream(upstream, client, artifact),
-        headers={
-            **_artifact_headers(artifact),
-            # Telegram Web download uses this fixed origin for encrypted
-            # single-use artifact delivery only, not authenticated API calls.
-            "Access-Control-Allow-Origin": "https://web.telegram.org",
-        },
+        headers=_download_headers(artifact),
         background=BackgroundTask(_close_download, upstream, client),
     )

@@ -166,6 +166,22 @@ async def test_verified_single_use_ticket(setup):
             headers={"Idempotency-Key": KEY},
         )
         assert duplicate.status_code == 409
+        for _ in range(2):
+            head = await client.head(
+                "/admin/backups/export-download",
+                params={"download_token": ticket},
+                headers={"Origin": "https://web.telegram.org"},
+            )
+            assert head.status_code == 200
+            assert head.content == b""
+            assert head.headers["Content-Length"] == str(len(BYTES))
+            assert head.headers["X-Checksum-SHA256"] == HASH
+            assert head.headers["Access-Control-Allow-Origin"] == (
+                "https://web.telegram.org"
+            )
+            assert head.headers["Content-Disposition"] == (
+                f'attachment; filename="{BACKUP}"'
+            )
         result = await client.get(
             "/admin/backups/export-download",
             params={"download_token": ticket},
@@ -185,6 +201,10 @@ async def test_verified_single_use_ticket(setup):
         )
         assert result.status_code == 404
         assert "Access-Control-Allow-Origin" not in result.headers
+        assert (await client.head(
+            "/admin/backups/export-download",
+            params={"download_token": ticket},
+        )).status_code == 404
 
 
 @pytest.mark.asyncio
