@@ -44,3 +44,13 @@ class AdsGramAttemptReadOnlyTest(unittest.TestCase):
         self.assertEqual(recovered["recent"][0]["latest_failure_event"],failure)
         with self.assertRaises(ValueError):
             decode_result(json.dumps({"encoding":"zlib-base64","payload":"A"*3501}))
+
+    def test_new_generation_and_categorical_callback_evidence(self):
+        self.assertIn("2027-01-02T15:17:19.487Z",PROBE)
+        self.assertIn("metadata_json->>'sdk_stage'",PROBE)
+        self.assertIn("provider_event_id IS NOT NULL",PROBE)
+        self.assertIn("postback_received",PROBE)
+        self.assertIn("ad_provider_claims",PROBE)
+        self.assertIn("b018e1a6010b3d07ba5cc783",OBSERVE)
+        self.assertIn("receipt.get(\"candidate_image\")!=frontend[\"image\"]",OBSERVE)
+        self.assertNotIn("SELECT provider_event_id,",PROBE)

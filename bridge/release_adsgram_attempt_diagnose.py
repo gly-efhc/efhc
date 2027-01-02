@@ -10,14 +10,14 @@ from . import release_adsgram_csp_0007 as csp
 
 PROBE = r'''
 import json
-CUT="2027-01-02T14:23:23Z"
+CUT="2027-01-02T15:17:19.487Z"
 ERRORS={"NO_FILL","NOT_CONFIGURED","DISABLED","NOT_SUPPORTED","GEO_NOT_SUPPORTED","LANG_NOT_SUPPORTED",
     "SDK_LOAD_FAILED","TIMEOUT","USER_SKIPPED","PROVIDER_ERROR","VERIFICATION_FAILED",
     "DAILY_LIMIT_REACHED","SESSION_EXPIRED","PROVIDER_SESSION_EXPIRED","PROVIDER_COOLDOWN",
     "PLAYBACK_TIMEOUT","PLAYBACK_FAILED","REWARD_NOT_ALLOWED"}
 STATUS={"rewarded","no_fill","failed","skipped","expired","fraud_rejected",
     "created","provider_selected","loading","shown","completed","verified","pending_verification"}
-EVENTS={"ad_requested","preload_started","preload_success","preload_failed","client_failure"}|{"session_created","provider_selected","provider_error","timeout","no_fill","shown","completed","verified","rewarded","client_complete","verification_failed","fraud_rejected","skipped","expired","reward_pending","ad_shown","client_completed","provider_verified","reward_granted"}
+EVENTS={"ad_requested","preload_started","preload_success","preload_failed","client_failure"}|{"session_created","provider_selected","provider_error","timeout","no_fill","shown","completed","verified","rewarded","client_complete","verification_failed","fraud_rejected","skipped","expired","reward_pending","ad_shown","client_completed","provider_verified","reward_granted","impression","reward_credited","verification_rejected","postback_received","click","valued","fallback","fallback_in","fallback_out"}
 def category(v,allowed):
     return v if v in allowed else None if v is None else "OTHER"
 def stamp(v):
@@ -25,13 +25,33 @@ def stamp(v):
 def block(v):
     v=str(v or "").strip()
     return {"present":bool(v),"expected":v=="69370","numeric":v.isascii() and v.isdecimal()}
+SDK_STAGES={"script_error","timeout","missing_global","csp"}
+REASONS=ERRORS|{"missing_provider_financial_claim","provider_event_already_claimed",
+    "client_completion_has_no_reward_authority","TASK_TOTAL_LIMIT_REACHED","circuit_open"}
+def event_view(row):
+    e,r,sdk,source,has_ref,ts=row
+    return {"event":category(e,EVENTS),"reason":category(r,REASONS),
+        "sdk_stage":category(sdk,SDK_STAGES),"source":category(source,{"sdk_completion","provider_postback"}),
+        "has_provider_event":bool(has_ref),"at":stamp(ts)}
 def events(cur,sid):
-    cur.execute("SELECT event_type,metadata_json->>'reason',ts FROM efhc_core.ad_events WHERE session_id=%s ORDER BY ts DESC,id DESC LIMIT 12",(sid,))
-    recent=[{"event":category(e,EVENTS),"reason":category(r,ERRORS),"at":stamp(ts)} for e,r,ts in cur.fetchall()]
-    cur.execute("SELECT event_type,metadata_json->>'reason',ts FROM efhc_core.ad_events WHERE session_id=%s AND (event_type IN ('client_failure','preload_failed','provider_error','timeout','no_fill','verification_failed') OR metadata_json->>'reason' IS NOT NULL) ORDER BY ts DESC,id DESC LIMIT 1",(sid,))
+    cur.execute("""SELECT event_type,metadata_json->>'reason',metadata_json->>'sdk_stage',
+      metadata_json->>'source',provider_event_id IS NOT NULL,ts
+      FROM efhc_core.ad_events WHERE session_id=%s ORDER BY ts DESC,id DESC LIMIT 16""",(sid,))
+    recent=[event_view(row) for row in cur.fetchall()]
+    cur.execute("""SELECT event_type,metadata_json->>'reason',metadata_json->>'sdk_stage',
+      metadata_json->>'source',provider_event_id IS NOT NULL,ts
+      FROM efhc_core.ad_events WHERE session_id=%s AND
+      (event_type IN ('client_failure','preload_failed','provider_error','timeout','no_fill','verification_failed','verification_rejected','fraud_rejected') OR metadata_json->>'reason' IS NOT NULL)
+      ORDER BY ts DESC,id DESC LIMIT 1""",(sid,))
     row=cur.fetchone()
-    failure=None if row is None else {"event":category(row[0],EVENTS),"reason":category(row[1],ERRORS),"at":stamp(row[2])}
-    return recent,failure
+    failure=None if row is None else event_view(row)
+    cur.execute("""SELECT count(*) FILTER(WHERE event_type='postback_received'),
+      count(*) FILTER(WHERE event_type='impression'),count(*) FILTER(WHERE event_type='completed'),
+      count(*) FILTER(WHERE event_type='verified'),count(*) FILTER(WHERE event_type='reward_credited')
+      FROM efhc_core.ad_events WHERE session_id=%s""",(sid,))
+    callback_counts=list(map(int,cur.fetchone()))
+    cur.execute("SELECT count(*) FROM efhc_core.ad_provider_claims WHERE session_id=%s AND provider='adsgram'",(sid,))
+    return recent,failure,dict(zip(("postback_received","impression","completed","verified","reward_credited"),callback_counts)),int(cur.fetchone()[0])
 def task_ads_meta(meta):
     raw=meta if isinstance(meta,dict) else {}
     return raw["ads"] if isinstance(raw.get("ads"),dict) else raw
@@ -93,12 +113,13 @@ def read():
             stage="SESSION_EVENTS"
             for row in recent:
                 sid,status,primary,actual,started,updated,shown,completed,verified,rewarded,error,test,bid,debug=row
-                recent_events,last_failure=events(cur,sid)
+                recent_events,last_failure,callback_counts,provider_claims=events(cur,sid)
                 result["recent"].append({"status":category(status,STATUS),"actual_adsgram":actual=="adsgram",
                     "primary_adsgram":primary=="adsgram","started":stamp(started),"updated":stamp(updated),
                     "shown":stamp(shown),"completed":stamp(completed),"verified":stamp(verified),"rewarded":stamp(rewarded),
                     "failure":category(error,ERRORS),"test_mode":bool(test),"runtime_block":block(bid),
-                    "runtime_debug":debug=="true","events":recent_events,"latest_failure_event":last_failure})
+                    "runtime_debug":debug=="true","events":recent_events,"latest_failure_event":last_failure,
+                    "event_counts":callback_counts,"provider_claims":provider_claims})
         conn.rollback()
     return result
 try:
@@ -121,13 +142,20 @@ def observe():
     services,volume=containers(project)
     frontend=services["frontend"]; backend=services["backend"]
     observe_stage="OVERLAY_RECEIPT"
-    safe(RECEIPT_PATH)
-    receipt=read_metadata(RECEIPT_PATH)
+    sdk_receipt=root/"adsgram-sdk-0007-c74e736a60bd.json"
+    safe(sdk_receipt)
+    receipt=read_metadata(sdk_receipt)
     observe_stage="OVERLAY_PROOF"
     if (receipt.get("status")!="SUCCESS" or receipt.get("source")!=C["source_sha"] or
-            receipt.get("public_sha")!=PUBLIC_SHA or receipt.get("new_image")!=frontend["image"] or
+            receipt.get("public_head")!="c74e736a60bd7552143514fbe2e80d53d5e76428" or
+            receipt.get("pages_sha")!="0286205910cbea6b277ed4a9f52be339fe67d583" or
+            receipt.get("candidate_image")!="sha256:d49858c0397e9672776c01f4c87d5816fb493eb8032108f45a029b00d654b08d" or
+            receipt.get("candidate_image")!=frontend["image"] or receipt.get("new_pwa")!="b018e1a6010b3d07ba5cc783" or
             live_csp()!=CSP_AFTER or current_compiled(frontend["id"])!=CSP_AFTER):
-        raise ValueError("active CSP overlay not verified")
+        raise ValueError("active SDK overlay not verified")
+    actual_pwa=docker("exec",frontend["id"],"node","-e",
+        "process.stdout.write(require('/app/frontend/public/pwa-build.json').build_id)",maxbytes=128).stdout.decode("ascii")
+    if actual_pwa!=receipt["new_pwa"]:raise ValueError("active PWA generation")
     observe_stage="BACKEND_EXEC"
     probe=docker("exec",backend["id"],"python","-c",PROBE_CODE,seconds=45,maxbytes=524288,allow_fail=True)
     if probe.returncode:
@@ -142,23 +170,23 @@ def observe():
         return dict(result,status="READ_BLOCKED",source=C["source_sha"],identity=IDENTITY,overlay_verified=True)
     observe_stage="BACKEND_LOGS"
     try:
-        log=docker("logs","--since","2027-01-02T14:23:23Z","--tail","1000",backend["id"],
+        log=docker("logs","--since","2027-01-02T15:17:19Z","--tail","1000",backend["id"],
             seconds=15,maxbytes=2*1024*1024,allow_fail=True)
     except (ValueError,OSError,subprocess.SubprocessError):
         result.update(status="READ_OK",source=C["source_sha"],identity=IDENTITY,
-            frontend_image=frontend["image"],overlay_verified=True,backend_route_counts={},backend_log_read_ok=False)
+            frontend_image=frontend["image"],pwa_generation=actual_pwa,overlay_verified=True,backend_route_counts={},backend_log_read_ok=False)
         return result
     # Only exact route categories and HTTP statuses, no URI, session ID or log content returned.
     counts={}
     for line in log.stdout.decode("utf8",errors="replace").splitlines():
-        match=re.search(r'\b(POST|GET) /api/ads/(session(?:/[0-9a-f-]{36}/(?:event|shown|complete))?)(?:\?[^ ]*)? HTTP/[0-9.]+"?\s+(\d{3})\b',line)
+        match=re.search(r'\b(POST|GET) /api/ads/(session(?:/[0-9a-f-]{36}/(?:event|shown|client-complete|complete))?|postback/adsgram)(?:\?[^ ]*)? HTTP/[0-9.]+"?\s+(\d{3})\b',line)
         if not match:continue
         path=match.group(2)
         category=path.split("/")[-1]
         key=match.group(1)+":"+category+":"+match.group(3)
         counts[key]=counts.get(key,0)+1
     result.update(status="READ_OK",source=C["source_sha"],identity=IDENTITY,
-        frontend_image=frontend["image"],overlay_verified=True,backend_route_counts=counts,
+        frontend_image=frontend["image"],pwa_generation=actual_pwa,overlay_verified=True,backend_route_counts=counts,
         backend_log_read_ok=log.returncode==0)
     return result
 def safe_observe():
