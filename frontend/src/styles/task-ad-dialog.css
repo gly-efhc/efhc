@@ -1,27 +1,29 @@
-/* OWNER Q1341: USER task result belongs above the floating customization dock. */
-html body .efhc-modal-overlay[data-modal-surface="task-ad"][data-interface-app-mode="user"] {
-  align-items: center;
-  z-index: 100;
+/* OWNER: compact informational notices use the modal interaction boundary,
+   but are not forms or confirmations. The palette remains scoped to USER. */
+html body .efhc-modal-overlay[data-modal-presentation="short-notice"][data-interface-app-mode="user"] {
+  align-items: center !important;
 }
-html body .efhc-modal-overlay[data-modal-surface="task-ad"] > .efhc-modal-sheet {
-  width: min(100%, 26rem);
+html body .efhc-modal-overlay[data-modal-presentation="short-notice"][data-interface-app-mode="user"] > .efhc-modal-sheet {
+  width: fit-content;
+  min-width: min(12rem, 100%);
+  max-width: min(22rem, 100%);
+  padding: .8rem 1rem;
+  border-radius: 1rem;
   background: color-mix(in srgb, #000000 95%, var(--efhc-ct-accent, var(--tg-button)) 5%) !important;
-  border: 1px solid color-mix(in srgb, var(--efhc-ct-accent, var(--tg-button)) 24%, transparent) !important;
+  border: 1px solid var(--efhc-ct-border, rgba(var(--efhc-ct-accent-rgb), .24)) !important;
   background-image: none !important;
   box-shadow: none !important;
 }
-html body .efhc-modal-overlay[data-modal-surface="task-ad"] .efhc-modal-header {
-  background: color-mix(in srgb, #000000 95%, var(--efhc-ct-accent, var(--tg-button)) 5%) !important;
-  border-bottom: 1px solid color-mix(in srgb, var(--efhc-ct-accent, var(--tg-button)) 24%, transparent) !important;
+html body .efhc-modal-overlay[data-modal-presentation="short-notice"][data-interface-app-mode="user"] .efhc-modal-body {
+  margin: 0;
+  padding: 0;
+  max-height: var(--efhc-modal-visible-cap, 86vh);
 }
-html body .efhc-modal-overlay[data-modal-surface="task-ad"] .efhc-ad-countdown {
-  margin: .75rem 0;
-  padding: .65rem .2rem;
-  color: #fff;
-  font-size: 1rem;
-  font-weight: 400;
+html body .efhc-modal-overlay[data-modal-presentation="short-notice"][data-interface-app-mode="user"] .efhc-short-notice-message {
+  color: #fff !important;
+  font-size: .875rem;
+  font-weight: 400 !important;
   line-height: 1.4;
   text-align: center;
   overflow-wrap: anywhere;
-  box-shadow: none;
 }
