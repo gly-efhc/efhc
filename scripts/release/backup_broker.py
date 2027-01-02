@@ -18,6 +18,7 @@ import socketserver
 import stat
 import struct
 import subprocess
+import sys
 import tarfile
 import tempfile
 import threading
@@ -40,6 +41,23 @@ JOB_LIMIT = 128
 JOB_TTL = 48 * 3600
 EXPORT_TTL = 3600
 TIMEOUT = 2 * 3600
+_DRIVE_RELOAD_MARKER = Path("/run/efhc-storage/.drive-reload")
+
+
+def drive_reload_requested(marker=_DRIVE_RELOAD_MARKER, *, owner=0):
+    """Root-authored PID/starttime lease; no client-supplied shutdown command."""
+    try:
+        info = marker.lstat()
+        if (not stat.S_ISREG(info.st_mode) or info.st_uid != owner
+                or info.st_mode & 0o077 or info.st_nlink != 1 or info.st_size > 80):
+            return False
+        fd = os.open(marker, os.O_RDONLY | os.O_NOFOLLOW)
+        with os.fdopen(fd, "r", encoding="ascii") as handle:
+            value = handle.read(81)
+        start = Path("/proc/self/stat").read_text().rsplit(")", 1)[1].split()[19]
+        return value == f"{os.getpid()}:{start}\n"
+    except (OSError, ValueError, IndexError, UnicodeError):
+        return False
 
 
 class Rejected(Exception):
@@ -776,6 +794,8 @@ class Jobs:
         if target is not None:
             timestamp(target)
         with self.lock:
+            if drive_reload_requested():
+                reject(409, "BACKUP_MAINTENANCE")
             self.clean()
             existing = self.jobs.get(identifier)
             if existing:
@@ -841,6 +861,21 @@ class Jobs:
             f = self.repo.open_export(identifier, size, digest)
             return f, f"efhc-database-{identifier}.tar.gz.enc", size, digest
         return self.repo.open_full(identifier_backup)
+
+
+def seed_latest_drive_backup(repository):
+    """Queue only the newest already verified full generation after consent."""
+    try:
+        items = repository.history()
+        if not items:
+            return
+        run_output(
+            ["/usr/bin/python3", str(repository.script("backup_drive_enqueue.py")), items[0]["id"]],
+            limit=2048,
+        )
+    except (Rejected, OSError, ValueError, subprocess.TimeoutExpired):
+        # No account/credential/path/exception value in logs.
+        print("[EFHC] Google Drive initial copy pending; local backup preserved.", file=sys.stderr)
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -968,6 +1003,30 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         try:
+            if self.path in {
+                "/backup/drive/status", "/backup/drive/start", "/backup/drive/callback",
+                "/backup/drive/confirm", "/backup/drive/disconnect",
+            }:
+                from backup_drive_relay import DriveRelayError, request_worker
+                try:
+                    payload = self.parse_body()
+                    if not Path("/etc/efhc-drive-enabled").exists():
+                        if self.path == "/backup/drive/status":
+                            self.send_json(200, {"state": "not_configured"})
+                        else:
+                            self.send_json(503, {"error_code": "DRIVE_WORKER_UNAVAILABLE"})
+                        return
+                    response = request_worker(self.path.rsplit("/", 1)[1], payload)
+                    if self.path == "/backup/drive/confirm" and response.get("state") == "connected":
+                        # A single confirmed account seeds only the latest
+                        # verified local artifact without holding the UI or
+                        # admitting an arbitrary file/path parameter.
+                        threading.Thread(target=seed_latest_drive_backup,
+                                         args=(self.server.jobs.repo,), daemon=True).start()
+                    self.send_json(200, response)
+                except DriveRelayError as exc:
+                    self.send_json(exc.status, {"error_code": exc.code})
+                return
             if self.path != "/backup/jobs":
                 reject(404, "NOT_FOUND")
             self.send_json(202, self.server.jobs.submit(self.parse_body()))
@@ -1067,6 +1126,10 @@ class Broker(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
     def service_actions(self):
         # Periodic retention even when no browser is open.
         self.jobs.clean()
+        # Explicit signed Drive setup can request a graceful idle restart.
+        # The PID/starttime marker never matches the replacement process.
+        if drive_reload_requested() and self.jobs.active() is None:
+            raise OSError("approved idle broker reload")
         # A recreated container is never trusted through an old socket.
         # Finish an existing bounded job, then exit for the systemd restart.
         if not self.backend_current() and self.jobs.active() is None:

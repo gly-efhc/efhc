@@ -134,3 +134,19 @@ test("download-only DEMO filename is accepted only from the verified TEST grant"
   assert.match(source, /efhc-database-DEMO-/);
   assert.match(source, /Только проверка скачивания\. Не для восстановления\./);
 });
+
+test("Google Drive is live OWNER scoped and synthetic only under the TEST adapter", () => {
+  assert.match(source, /const DRIVE_PATH = PATH \+ "\/google-drive"/);
+  assert.match(source, /if \(driveLock.current \|\| !current\(\) \|\| !visible\(\)\) return/);
+  assert.match(source, /confirmation_id: confirmation/);
+  assert.match(source, /headers.get\("X-EFHC-Backup-Demo"\) === "1"/);
+  assert.match(source, /url.host !== "accounts.google.com"/);
+  assert.match(source, /onClick=\{openDriveAuthorization\}/);
+  assert.match(source, /Реального подключения и переноса данных нет/);
+  assert.match(source, /Всего сохранено/);
+  assert.match(source, /Удалённые вручную копии повторно не создаются/);
+  assert.doesNotMatch(source, /refresh_token|client_secret|localStorage/);
+  const adapter = readFileSync(new URL("../../../environments/test/demo_backend/backup_drive_demo.py", import.meta.url), "utf8");
+  assert.match(adapter, /BackupDriveWorker/);
+  assert.doesNotMatch(adapter, /GoogleDriveProvider|HTTPSConnection/);
+});
