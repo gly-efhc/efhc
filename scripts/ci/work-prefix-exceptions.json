@@ -1352,6 +1352,30 @@
       "kind": "verified-contract",
       "reason": "OWNER 24.12.2026: exact official TON Center SDK method for matching a signed payout message to its verified transaction; one occurrence only.",
       "max_count": 1
+    },
+    {
+      "path": "backend/app/services/admin/backup_drive_worker.py",
+      "literal": "https://accounts.google.com/o/oauth2/v2/auth",
+      "kind": "protocol",
+      "reason": "OWNER 02.01.2027: exact official Google OAuth web-server authorization endpoint; provider protocol version, not an EFHC work number."
+    },
+    {
+      "path": "backend/app/routes/admin_backup_routes.py",
+      "literal": "/o/oauth2/v2",
+      "kind": "protocol",
+      "reason": "OWNER 02.01.2027: exact official Google OAuth authorization path prefix validated before returning the external URL."
+    },
+    {
+      "path": "frontend/src/pages/admin/backup.tsx",
+      "literal": "/o/oauth2/v2",
+      "kind": "protocol",
+      "reason": "OWNER 02.01.2027: exact official Google OAuth authorization path prefix validated before opening the external browser."
+    },
+    {
+      "path": "scripts/release/backup_drive_google.py",
+      "literal": "/drive/v3",
+      "kind": "protocol",
+      "reason": "OWNER 02.01.2027: exact official Google Drive REST API version path used for metadata and resumable upload; provider protocol version."
     }
   ]
 }
