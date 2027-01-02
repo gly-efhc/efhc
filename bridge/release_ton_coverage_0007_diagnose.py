@@ -1,0 +1,367 @@
+"""Read stored provider-pass facts only; no provider contact or payment data."""
+import inspect
+import json
+from datetime import datetime, timezone
+from . import release_apply as prior
+from . import release_apply_recovery as recovery
+from . import release_series_0007 as series
+from . import release_ton_health_diagnose as health
+
+ERRORS={"ValueError","JettonWalletNotIndexed","TypeError","KeyError","TimeoutError",
+        "ProviderCooldownActive","ProviderAdmissionUnavailable","RequestAdmissionClosed",
+        "TONAPIError","TONAPIValidationError","TONAPIHTTPError","TONAPINotFoundError",
+        "TONAPIHTTPStatusError","ToncenterError","ToncenterValidationError",
+        "ToncenterAPIError","ToncenterHTTPError","ToncenterNotFoundError",
+        "ClientResponseError","ClientError","HTTPStatusError","RuntimeError",
+        "ServerTimeoutError","ClientConnectorError","other"}
+REASONS={"admission_cutoff","invalid_row","empty_with_cursor","end_of_history",
+         "invalid_cursor","nondecreasing_cursor","page_budget","boundary_saturated",
+         "other"}
+WALLET_SHAPES={"absent","indexed_empty","indexed_single","indexed_multiple",
+               "scoped_wallet_present","scoped_wallet_missing","other"}
+TAIL_STATUSES={"checked","partial","error"}
+TRANSITIONS={"narrow_uncovered_window","accounted_cursor","replay_uncovered",
+             "provider_attested_window_complete","other"}
+PASS_FIELDS={"executed_at","duration_sec","status","coverage_proven","admission_closed",
+             "wallet_efhc_error","wallet_usdt_error","wallet_efhc_shape","wallet_usdt_shape",
+             "historical_zero_error","account_state_error","native_count","native_reason",
+             "jetton_count","jetton_reason","native_transition","jetton_transition",
+             "recent_status","recent_error_count","recent_native_count","recent_jetton_count",
+             "recent_window_seconds","zero_blocks","zero_operation_count"}
+PROGRESS_FIELDS={"window_seconds","has_cursor","has_coverage","revision","window_start","window_end","covered_until","last_completed_slot"}
+
+def enum_sql(expr,allowed):
+    names=",".join("'"+x+"'" for x in sorted(allowed))
+    return f"CASE WHEN ({expr}) IN ({names}) THEN ({expr}) WHEN ({expr}) IS NOT NULL THEN 'other' END"
+
+def int_sql(expr):
+    return f"CASE WHEN ({expr}) ~ '^[0-9]{{1,12}}$' THEN ({expr})::bigint END"
+
+def duration_sql(start,end):
+    return f"CASE WHEN ({start}) ~ '^[0-9]{{1,12}}$' AND ({end}) ~ '^[0-9]{{1,12}}$' AND ({end})::bigint>=({start})::bigint THEN ({end})::bigint-({start})::bigint END"
+
+def wallet_shape(asset):
+    wallet=f"doc->'wallets'->'{asset}'"
+    rows=f"({wallet})->'jetton_wallets'"
+    return (
+        f"CASE WHEN NOT COALESCE((doc->'wallets') ? '{asset}',false) THEN 'absent' "
+        f"WHEN jsonb_typeof({rows})='array' THEN CASE jsonb_array_length({rows}) "
+        "WHEN 0 THEN 'indexed_empty' WHEN 1 THEN 'indexed_single' ELSE 'indexed_multiple' END "
+        f"WHEN jsonb_typeof(({wallet})->'jetton')='object' THEN CASE WHEN "
+        f"jsonb_typeof(({wallet})->'wallet_address')='string' THEN 'scoped_wallet_present' "
+        "ELSE 'scoped_wallet_missing' END ELSE 'other' END"
+    )
+
+def coverage_sql():
+    fields={
+        "executed_at":"executed_at","duration_sec":"duration_sec","status":"status",
+        "coverage_proven":"CASE WHEN jsonb_typeof(doc->'coverage_proven')='boolean' THEN (doc->>'coverage_proven')::boolean END",
+        "admission_closed":"CASE WHEN jsonb_typeof(doc->'admission_closed')='boolean' THEN (doc->>'admission_closed')::boolean END",
+        "wallet_efhc_shape":wallet_shape("EFHC"),"wallet_usdt_shape":wallet_shape("USDT"),
+        "wallet_efhc_error":enum_sql("doc#>>'{errors,wallet:EFHC}'",ERRORS),
+        "wallet_usdt_error":enum_sql("doc#>>'{errors,wallet:USDT}'",ERRORS),
+        "historical_zero_error":enum_sql("doc#>>'{errors,historical_zero:USDT}'",ERRORS),
+        "account_state_error":enum_sql("doc#>>'{account_state_candidates,error,reason}'",ERRORS),
+        "native_count":int_sql("doc#>>'{scans,native,count}'"),
+        "native_reason":enum_sql("doc#>>'{scans,native,reason}'",REASONS),
+        "jetton_count":int_sql("doc#>>'{scans,jetton,count}'"),
+        "jetton_reason":enum_sql("doc#>>'{scans,jetton,reason}'",REASONS),
+        "native_transition":enum_sql("doc#>>'{progress_transitions,native,kind}'",TRANSITIONS),
+        "jetton_transition":enum_sql("doc#>>'{progress_transitions,jetton,kind}'",TRANSITIONS),
+        "recent_status":enum_sql("doc#>>'{recent_tail,status}'",TAIL_STATUSES),
+        "recent_error_count":int_sql("doc#>>'{recent_tail,error_count}'"),
+        "recent_native_count":int_sql("doc#>>'{recent_tail,scans,native,count}'"),
+        "recent_jetton_count":int_sql("doc#>>'{recent_tail,scans,jetton,count}'"),
+        "recent_window_seconds":duration_sql("doc#>>'{recent_tail,window_start}'","doc#>>'{recent_tail,window_end}'"),
+        "zero_blocks":"CASE WHEN jsonb_typeof(doc#>'{zero_operation_windows,USDT,blocks}')='array' THEN jsonb_array_length(doc#>'{zero_operation_windows,USDT,blocks}') END",
+        "zero_operation_count":int_sql("doc#>>'{zero_operation_windows,USDT,operation_count}'"),
+    }
+    obj="json_build_object("+",".join("'"+key+"',"+val for key,val in fields.items())+")"
+    current=duration_sql("state->>'window_start'","state->>'window_end'")
+    return f"""
+BEGIN TRANSACTION READ ONLY;
+WITH providers(provider) AS (VALUES ('tonapi'),('toncenter')),
+passes AS (
+ SELECT p.provider,s.status,s.executed_at,s.duration_sec,s.payload::jsonb AS doc
+ FROM providers p CROSS JOIN LATERAL (
+   SELECT status,executed_at,duration_sec,payload
+   FROM efhc_core.scheduler_task_log
+   WHERE task_name='ton_sdk_candidate_'||p.provider
+      AND status IN ('observed','partial')
+      AND global_id IS NULL
+      AND payload->>'kind'='sdk_runtime_pass'
+      AND payload->>'network'='mainnet'
+      AND payload IS NOT NULL
+      AND executed_at >= TIMESTAMPTZ '2027-01-02T13:58:19+00:00'
+   ORDER BY executed_at DESC,id DESC LIMIT 3
+ ) s
+),
+summaries AS (
+ SELECT provider,json_agg({obj} ORDER BY executed_at DESC) AS rows
+ FROM passes GROUP BY provider
+),
+latest AS (
+ SELECT p.provider,s.payload::jsonb AS doc
+ FROM providers p CROSS JOIN LATERAL (
+   SELECT payload FROM efhc_core.scheduler_task_log
+   WHERE task_name='ton_sdk_candidate_'||p.provider
+      AND global_id IS NULL AND status IN ('observed','partial')
+      AND payload->>'kind'='sdk_runtime_pass' AND payload->>'network'='mainnet'
+      AND executed_at IS NOT NULL ORDER BY executed_at DESC,id DESC LIMIT 1
+ ) s
+),
+progress AS (
+ SELECT l.provider,c.cap,s.value::jsonb AS state
+ FROM latest l CROSS JOIN (VALUES ('native'),('jetton')) c(cap)
+ LEFT JOIN efhc_core.app_settings s ON s.key =
+  'scheduler.ton.progress.mainnet.'||l.provider||'.'||c.cap||'.'||
+  encode(sha256(convert_to(l.doc->>'wallet','UTF8')),'hex')
+ WHERE l.doc->>'wallet' ~ '^-?[0-9]{{1,3}}:[0-9a-f]{{64}}$'
+),
+progress_summary AS (
+ SELECT provider,json_object_agg(cap,json_build_object(
+     'window_seconds',{current},
+     'has_cursor',CASE WHEN state IS NULL THEN NULL ELSE jsonb_typeof(state->'before_lt')='number' END,
+     'has_coverage',CASE WHEN state IS NULL THEN NULL ELSE jsonb_typeof(state->'covered_until')='number' END,
+     'revision',{int_sql("state->>'revision'")},
+     'window_start',{int_sql("state->>'window_start'")},
+     'window_end',{int_sql("state->>'window_end'")},
+     'covered_until',{int_sql("state->>'covered_until'")},
+     'last_completed_slot',{int_sql("state->>'last_completed_slot'")}
+ )) AS current_progress FROM progress GROUP BY provider
+)
+SELECT json_object_agg(p.provider,json_build_object(
+ 'passes',COALESCE(s.rows,'[]'::json),
+ 'current_progress',COALESCE(q.current_progress,'{{}}'::json)
+))
+FROM providers p LEFT JOIN summaries s ON s.provider=p.provider
+LEFT JOIN progress_summary q ON q.provider=p.provider;
+ROLLBACK;
+"""
+
+def timestamp(value):
+    if not isinstance(value,str) or not 10<=len(value)<=40 or datetime.fromisoformat(value).utcoffset() is None:
+        raise ValueError("timestamp")
+
+def validate_coverage(data):
+    if data=={"status":"BLOCKED","reason":"READ_ONLY_PROOF_UNAVAILABLE"}:return data
+    if (not isinstance(data,dict) or set(data)!={"status","observed_at","installed_confirmed_at","providers","request_counts_measured","exact_exception_text_stored"}
+            or data["status"]!="READ_OK" or data["installed_confirmed_at"]!=INSTALLED_CONFIRMED_AT
+            or data["request_counts_measured"] is not False or data["exact_exception_text_stored"] is not False):
+        raise ValueError("response")
+    timestamp(data["observed_at"])
+    if not isinstance(data["providers"],dict) or set(data["providers"])!={"tonapi","toncenter"}:raise ValueError("providers")
+    cutoff=datetime.fromisoformat(INSTALLED_CONFIRMED_AT)
+    for row in data["providers"].values():
+        if not isinstance(row,dict) or set(row)!={"passes","current_progress"}:raise ValueError("row")
+        if not isinstance(row["passes"],list) or len(row["passes"])>3:raise ValueError("passes")
+        for item in row["passes"]:
+            if not isinstance(item,dict) or set(item)!=PASS_FIELDS or item["status"] not in {"observed","partial"}:
+                raise ValueError("pass")
+            timestamp(item["executed_at"])
+            if datetime.fromisoformat(item["executed_at"])<cutoff:raise ValueError("old pass")
+            for key in ("coverage_proven","admission_closed"):
+                if item[key] is not None and type(item[key]) is not bool:raise ValueError("flag")
+            for key in ("wallet_efhc_error","wallet_usdt_error","historical_zero_error","account_state_error"):
+                if item[key] is not None and item[key] not in ERRORS:raise ValueError("error class")
+            for key in ("wallet_efhc_shape","wallet_usdt_shape"):
+                if item[key] not in WALLET_SHAPES:raise ValueError("wallet shape")
+            for key in ("native_reason","jetton_reason"):
+                if item[key] is not None and item[key] not in REASONS:raise ValueError("scan reason")
+            for key in ("native_transition","jetton_transition"):
+                if item[key] is not None and item[key] not in TRANSITIONS:raise ValueError("transition")
+            if item["recent_status"] is not None and item["recent_status"] not in TAIL_STATUSES|{"other"}:raise ValueError("tail")
+            for key in ("duration_sec","native_count","jetton_count","recent_error_count","recent_native_count",
+                        "recent_jetton_count","recent_window_seconds","zero_blocks","zero_operation_count"):
+                if item[key] is not None and (type(item[key]) is not int or not 0<=item[key]<=10**12):raise ValueError("count")
+        current=row["current_progress"]
+        if not isinstance(current,dict) or set(current) not in (set(),{"native","jetton"}):raise ValueError("progress")
+        for entry in current.values():
+            if not isinstance(entry,dict) or set(entry)!=PROGRESS_FIELDS:raise ValueError("progress row")
+            for key in ("window_seconds","revision","window_start","window_end","covered_until","last_completed_slot"):
+                if entry[key] is not None and (type(entry[key]) is not int or not 0<=entry[key]<=10**12):raise ValueError("progress integer")
+            for key in ("has_cursor","has_coverage"):
+                if entry[key] is not None and type(entry[key]) is not bool:raise ValueError("progress flag")
+    return data
+
+INSTALLED_CONFIRMED_AT="2027-01-02T13:58:19+00:00"
+REMOTE=health.REMOTE+r'''
+def diagnose_coverage():
+    try:
+        _,engine=validate_install()
+        stable=prove_live(engine)
+        out=subprocess.run(["/usr/bin/docker","exec",stable["db_container"],"sh","-ceu",
+            'export PGUSER="$POSTGRES_USER" PGDATABASE="$POSTGRES_DB" PGOPTIONS="-c default_transaction_read_only=on -c statement_timeout=8000"; exec psql -X -q -v ON_ERROR_STOP=1 -Atc "$1"',
+            "efhc-read",COVERAGE_SQL],stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,
+            check=True,timeout=20,env=COMMAND_ENV,close_fds=True).stdout
+        if not 0<len(out)<=16384 or prove_live(engine)!=stable:raise ValueError()
+        return validate_coverage({"status":"READ_OK","observed_at":datetime.now(timezone.utc).isoformat(),
+            "installed_confirmed_at":INSTALLED_CONFIRMED_AT,"providers":json.loads(out),
+            "request_counts_measured":False,"exact_exception_text_stored":False})
+    except Exception:
+        return {"status":"BLOCKED","reason":"READ_ONLY_PROOF_UNAVAILABLE"}
+'''
+
+QUEUE_KINDS={"shop_submission","deposit_submission","payout_verification","provider_recent",
+             "provider_history","provider_reconcile","inbox_retry","http_request"}
+QUEUE_PROVIDERS={"tonapi","toncenter","unassigned"}
+HTTP_OUTCOMES={"admitted","completed","failed","unknown_after_admission","cancelled","expired"}
+HTTP_CLASSES={"1xx","2xx","3xx","4xx","429","5xx"}
+CREDENTIAL_STATES={"working","not_configured","unchecked","access_error","rate_limit",
+                   "timeout","network_error","invalid_response","unavailable"}
+QUEUE_SQL=r"""
+BEGIN TRANSACTION READ ONLY;
+WITH q AS (
+ SELECT COALESCE(required_provider,leased_provider,preferred_provider,'unassigned') AS provider,
+ kind,count(*) FILTER(WHERE state='pending') AS pending,
+ count(*) FILTER(WHERE state='pending' AND due_at<=now()) AS due_now,
+ count(*) FILTER(WHERE state='leased') AS leased,
+ count(*) FILTER(WHERE state='leased' AND lease_until<=now()) AS expired_lease,
+ count(*) FILTER(WHERE state='done') AS done,
+ min(due_at) FILTER(WHERE state='pending') AS next_due,max(updated_at) AS last_activity,
+ max(finished_at) AS last_done,max(attempt_count) AS max_attempts
+ FROM efhc_core.ton_verification_jobs GROUP BY 1,2
+), http AS (
+ SELECT required_provider AS provider,technical_outcome,
+ CASE WHEN http_status=429 THEN '429'
+ WHEN http_status BETWEEN 100 AND 599 THEN (http_status/100)::text||'xx' END AS response_class,
+ count(*) AS n,max(finished_at) AS last_response,min(http_interval_ms) AS min_interval_ms
+ FROM efhc_core.ton_verification_jobs WHERE kind='http_request'
+ AND created_at>=TIMESTAMPTZ '2027-01-02T13:58:19+00:00' GROUP BY 1,2,3
+), latest AS (
+ SELECT DISTINCT ON(task_name) task_name,status,executed_at,
+ (payload->>'coverage_proven')='true' AS coverage_proven,
+ MAX(executed_at) FILTER(WHERE status='observed' AND payload->>'coverage_proven'='true')
+ OVER(PARTITION BY task_name) AS last_verified_at
+ FROM efhc_core.scheduler_task_log WHERE task_name IN('ton_sdk_candidate_tonapi','ton_sdk_candidate_toncenter')
+ AND global_id IS NULL AND status IN('observed','partial') AND executed_at IS NOT NULL
+ AND payload->>'kind'='sdk_runtime_pass' AND payload->>'network'='mainnet'
+ ORDER BY task_name,executed_at DESC,id DESC
+), credential AS (
+ SELECT p.provider,h.value::jsonb->>'status' AS status,h.value::jsonb->>'checked_at' AS checked_at,
+ h.updated_at AS updated_at FROM (VALUES('tonapi'),('toncenter'))p(provider)
+ LEFT JOIN efhc_core.app_settings h ON h.key='ton.credentials.health.'||p.provider
+)
+SELECT json_build_object('observed_at',now(),
+ 'queue',COALESCE((SELECT json_agg(q ORDER BY provider,kind) FROM q),'[]'::json),
+ 'http',COALESCE((SELECT json_agg(http ORDER BY provider,technical_outcome,response_class) FROM http),'[]'::json),
+ 'latest_ui',COALESCE((SELECT json_agg(latest ORDER BY task_name) FROM latest),'[]'::json),
+ 'credentials',COALESCE((SELECT json_agg(credential ORDER BY provider) FROM credential),'[]'::json));
+ROLLBACK;
+"""
+
+def count(value):
+    if type(value) is not int or not 0<=value<=10**12:
+        raise ValueError("aggregate count")
+
+def nullable_stamp(value):
+    if value is not None:
+        timestamp(value)
+
+def validate_queue(data):
+    if not isinstance(data,dict) or set(data)!={"observed_at","queue","http","latest_ui","credentials"}:
+        raise ValueError("queue response")
+    timestamp(data["observed_at"])
+    for field,bound in (("queue",24),("http",100),("latest_ui",2),("credentials",2)):
+        if not isinstance(data[field],list) or len(data[field])>bound:
+            raise ValueError("row bound")
+    seen=set()
+    for row in data["queue"]:
+        if not isinstance(row,dict) or set(row)!={"provider","kind","pending","due_now","leased","expired_lease","done","next_due","last_activity","last_done","max_attempts"}:
+            raise ValueError("queue row")
+        if row["provider"] not in QUEUE_PROVIDERS or row["kind"] not in QUEUE_KINDS:
+            raise ValueError("queue enum")
+        identity=(row["provider"],row["kind"])
+        if identity in seen:raise ValueError("duplicate queue row")
+        seen.add(identity)
+        for key in ("pending","due_now","leased","expired_lease","done","max_attempts"):
+            count(row[key])
+        if row["due_now"]>row["pending"] or row["expired_lease"]>row["leased"]:
+            raise ValueError("queue counts")
+        for key in ("next_due","last_activity","last_done"):
+            nullable_stamp(row[key])
+    seen=set()
+    for row in data["http"]:
+        if not isinstance(row,dict) or set(row)!={"provider","technical_outcome","response_class","n","last_response","min_interval_ms"}:
+            raise ValueError("HTTP row")
+        if (row["provider"] not in {"tonapi","toncenter"}
+                or row["technical_outcome"] not in HTTP_OUTCOMES|{None}
+                or row["response_class"] not in HTTP_CLASSES|{None}):
+            raise ValueError("HTTP enum")
+        identity=(row["provider"],row["technical_outcome"],row["response_class"])
+        if identity in seen:raise ValueError("duplicate HTTP row")
+        seen.add(identity)
+        if row["min_interval_ms"] is not None:
+            count(row["min_interval_ms"])
+            if row["min_interval_ms"]<2000:raise ValueError("HTTP interval")
+        count(row["n"])
+        nullable_stamp(row["last_response"])
+    seen=set()
+    for row in data["latest_ui"]:
+        if not isinstance(row,dict) or set(row)!={"task_name","status","executed_at","coverage_proven","last_verified_at"}:
+            raise ValueError("UI row")
+        if row["task_name"] not in {"ton_sdk_candidate_tonapi","ton_sdk_candidate_toncenter"} or row["status"] not in {"observed","partial"}:
+            raise ValueError("UI enum")
+        if row["task_name"] in seen:raise ValueError("duplicate UI row")
+        seen.add(row["task_name"])
+        if row["coverage_proven"] is not None and type(row["coverage_proven"]) is not bool:
+            raise ValueError("UI coverage")
+        timestamp(row["executed_at"]);nullable_stamp(row["last_verified_at"])
+    seen=set()
+    for row in data["credentials"]:
+        if not isinstance(row,dict) or set(row)!={"provider","status","checked_at","updated_at"}:
+            raise ValueError("credential row")
+        if row["provider"] not in {"tonapi","toncenter"} or row["status"] not in CREDENTIAL_STATES|{None}:
+            raise ValueError("credential enum")
+        if row["provider"] in seen:raise ValueError("duplicate credential row")
+        seen.add(row["provider"])
+        nullable_stamp(row["checked_at"]);nullable_stamp(row["updated_at"])
+    if seen!={"tonapi","toncenter"}:raise ValueError("missing credentials")
+    return data
+
+def validate_result(data):
+    if data=={"status":"BLOCKED","reason":"READ_ONLY_PROOF_UNAVAILABLE"}:return data
+    if not isinstance(data,dict) or set(data)!={"status","coverage","queue_evidence","http_retention_hours"} or data["status"]!="READ_OK" or data["http_retention_hours"]!=48:
+        raise ValueError("result")
+    if validate_coverage(data["coverage"])["status"]!="READ_OK":raise ValueError("coverage")
+    validate_queue(data["queue_evidence"])
+    return data
+
+REMOTE += r'''
+def diagnose_combined():
+    try:
+        coverage=diagnose_coverage()
+        if coverage["status"]!="READ_OK":raise ValueError()
+        _,engine=validate_install()
+        stable=prove_live(engine)
+        out=subprocess.run(["/usr/bin/docker","exec",stable["db_container"],"sh","-ceu",
+            'export PGUSER="$POSTGRES_USER" PGDATABASE="$POSTGRES_DB" PGOPTIONS="-c default_transaction_read_only=on -c statement_timeout=8000"; exec psql -X -q -v ON_ERROR_STOP=1 -Atc "$1"',
+            "efhc-read",QUEUE_SQL],stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,
+            check=True,timeout=20,env=COMMAND_ENV,close_fds=True).stdout
+        if not 0<len(out)<=16384 or prove_live(engine)!=stable:raise ValueError()
+        return validate_result({"status":"READ_OK","coverage":coverage,
+            "queue_evidence":json.loads(out),"http_retention_hours":48})
+    except Exception:
+        return {"status":"BLOCKED","reason":"READ_ONLY_PROOF_UNAVAILABLE"}
+'''
+def remote_program():
+    sets={k:globals()[k] for k in ("ERRORS","REASONS","WALLET_SHAPES","TAIL_STATUSES","TRANSITIONS","PASS_FIELDS","PROGRESS_FIELDS","QUEUE_KINDS","QUEUE_PROVIDERS","HTTP_OUTCOMES","HTTP_CLASSES","CREDENTIAL_STATES")}
+    return (REMOTE+"\n"+"".join(k+"=set("+repr(sorted(v))+")\n" for k,v in sets.items())
+        +"COVERAGE_SQL="+repr(coverage_sql())+"\n"+inspect.getsource(timestamp)+"\n"+inspect.getsource(validate_coverage)
+        +"\nQUEUE_SQL="+repr(QUEUE_SQL)+"\n"+"\n".join(inspect.getsource(fn) for fn in (count,nullable_stamp,validate_queue,validate_result))
+        +"\nprint(json.dumps(diagnose_combined(),separators=(\",\",\":\")))\n")
+def start(control,raw):
+    label="BRIDGE_RELEASE_TON_COVERAGE_0007_DIAGNOSE"
+    try:
+        c,receipt=series.configured_candidate(raw)
+        pins={"C":c,"RECEIPT":receipt,"ADDITIVE":False,"RECOVERY":False,
+            "PRIOR_VERSION":series.PRIOR_IDENTITY,"PRIOR_SOURCE":series.PRIOR["source_sha"],
+            "PRIOR_ARTIFACT":series.PRIOR["sfx_sha256"],
+            "PRIOR_OPERATION":series.operation_id(series.PRIOR["source_sha"],series.PRIOR["sfx_sha256"]),
+            "WORKER_SHA":series.EXPECTED_WORKER,"TARGET_NUMBERED":True,"PREVIOUS":series.PRIOR,
+            "INSTALLED_CONFIRMED_AT":INSTALLED_CONFIRMED_AT}
+        prefix="".join(k+"="+repr(v)+"\n" for k,v in pins.items())
+        result=json.loads(prior.transport_for(control).call(recovery.fixed_command(prefix+remote_program()),b"",120))
+        recovery.publish(label,validate_result(result))
+    except Exception:
+        recovery.publish(label,{"status":"BLOCKED","reason":"READ_ONLY_PROOF_UNAVAILABLE"})

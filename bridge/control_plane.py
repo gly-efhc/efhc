@@ -1076,6 +1076,11 @@ def main() -> None:
         from bridge.release_ton_coverage_diagnose import start
         start(sys.modules[__name__], os.environ.get("BRIDGE_RELEASE_UPDATE_EXPECTED", ""))
         handler = PreflightHandler
+    elif mode == "release-ton-coverage-0007-diagnose-readonly":
+        import sys
+        from bridge.release_ton_coverage_0007_diagnose import start
+        start(sys.modules[__name__], os.environ.get("BRIDGE_RELEASE_UPDATE_EXPECTED", ""))
+        handler = PreflightHandler
     elif mode == "release-ton-health-diagnose-readonly":
         import sys
         from bridge.release_ton_health_diagnose import start

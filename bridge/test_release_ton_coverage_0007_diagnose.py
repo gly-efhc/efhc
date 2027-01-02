@@ -1,0 +1,72 @@
+"""Synthetic shape, read-only SQL and .007 fixed program proof; no live calls."""
+import copy
+import unittest
+from bridge import release_ton_coverage_0007_diagnose as diag
+
+class NumberedCoverageQueueTest(unittest.TestCase):
+    def test_fixed_readonly_queries_and_remote_compile(self):
+        sql=diag.coverage_sql()
+        for query in (sql,diag.QUEUE_SQL):
+            self.assertIn("BEGIN TRANSACTION READ ONLY;",query)
+            self.assertIn("ROLLBACK;",query)
+            for command in ("UPDATE efhc","INSERT INTO","DELETE FROM","TRUNCATE ","ALTER TABLE"):
+                self.assertNotIn(command,query)
+        self.assertIn("ORDER BY executed_at DESC,id DESC LIMIT 3",sql)
+        self.assertIn("payload->>'kind'='sdk_runtime_pass'",sql)
+        self.assertIn("payload->>'network'='mainnet'",sql)
+        self.assertIn(diag.INSTALLED_CONFIRMED_AT,sql)
+        self.assertIn(diag.INSTALLED_CONFIRMED_AT,diag.QUEUE_SQL)
+        self.assertIn("efhc_core.ton_verification_jobs",diag.QUEUE_SQL)
+        self.assertNotIn("reference",diag.QUEUE_SQL)
+        self.assertNotIn("lease_token",diag.QUEUE_SQL)
+        self.assertNotIn("payload",diag.QUEUE_SQL.split("), latest AS",1)[0])
+        self.assertEqual(diag.series.APPROVED_TARGET["series"],"0007")
+        compile(diag.remote_program(),"<read-only-coverage-queue-0007>","exec")
+
+    def fixture(self):
+        stamp="2027-01-02T14:01:00+00:00"
+        old="2027-01-02T13:45:00+00:00"
+        progress={"window_seconds":2700,"has_cursor":True,"has_coverage":False,
+                  "revision":1,"window_start":1798890000,"window_end":1798892700,
+                  "covered_until":None,"last_completed_slot":None}
+        item=dict.fromkeys(diag.PASS_FIELDS)
+        item.update(executed_at=stamp,duration_sec=62,status="partial",
+                    coverage_proven=False,admission_closed=True,
+                    wallet_efhc_shape="scoped_wallet_present",wallet_usdt_shape="absent",
+                    native_count=10,native_reason="page_budget",
+                    jetton_count=0,jetton_reason="end_of_history",recent_status="partial")
+        coverage={"status":"READ_OK","observed_at":stamp,
+            "installed_confirmed_at":diag.INSTALLED_CONFIRMED_AT,
+            "providers":{"tonapi":{"passes":[item],"current_progress":{"native":progress,"jetton":progress}},
+                         "toncenter":{"passes":[],"current_progress":{}}},
+            "request_counts_measured":False,"exact_exception_text_stored":False}
+        queue={"observed_at":stamp,"queue":[{"provider":"tonapi","kind":"provider_history",
+            "pending":1,"due_now":1,"leased":0,"expired_lease":0,"done":0,
+            "next_due":stamp,"last_activity":stamp,"last_done":None,"max_attempts":2}],
+            "http":[{"provider":"tonapi","technical_outcome":"completed","response_class":"2xx",
+                "n":10,"last_response":stamp,"min_interval_ms":2000}],
+            "latest_ui":[{"task_name":"ton_sdk_candidate_toncenter","status":"partial",
+                "executed_at":old,"coverage_proven":False,"last_verified_at":None}],
+            "credentials":[{"provider":p,"status":"working","checked_at":stamp,"updated_at":stamp}
+                for p in ("tonapi","toncenter")]}
+        return {"status":"READ_OK","coverage":coverage,"queue_evidence":queue,"http_retention_hours":48}
+
+    def test_aggregates_and_stale_ui_shape(self):
+        value=self.fixture()
+        self.assertEqual(diag.validate_result(value),value)
+
+    def test_rejects_raw_reference_unknown_reason_and_http_interval(self):
+        for row,field,item in (
+            ("queue","reference","sensitive data"),
+            ("http","min_interval_ms",1000),
+            ("latest_ui","status","secret value"),
+        ):
+            value=copy.deepcopy(self.fixture())
+            value["queue_evidence"][row][0][field]=item
+            with self.assertRaises(ValueError):diag.validate_result(value)
+        value=self.fixture()
+        value["coverage"]["providers"]["tonapi"]["passes"][0]["wallet_efhc_error"]="secret value"
+        with self.assertRaises(ValueError):diag.validate_result(value)
+
+if __name__=="__main__":
+    unittest.main()
