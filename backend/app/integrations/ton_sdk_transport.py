@@ -430,6 +430,19 @@ class ToncenterSdkReader:
             offset=0,
         )
 
+    async def wallet_proof_public_key(
+        self, account: str, *, seqno: int,
+    ) -> dict[str, Any]:
+        """Read only the reviewed WalletTg getter at a pinned masterchain."""
+        if type(seqno) is not int or seqno <= 0:
+            raise ValueError("explicit historical masterchain seqno required")
+        return _raw_page(
+            await self._client.v2.runmethod.run_get_method(
+                address=account, method="get_public_key", stack=[],
+                seqno=seqno,
+            )
+        )
+
     async def historical_jetton_wallet(
         self,
         master: str,

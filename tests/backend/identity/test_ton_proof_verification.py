@@ -19,6 +19,7 @@ from app.identity.ton_proof_verification import (
 )
 from app.lib.ton_address import parse_ton_address
 from app.schemas.auth_ton_schemas import TonLoginProofIn
+from app.schemas.wallet_schemas import WalletConnectIn, WalletTonProofCheckIn
 from pydantic import ValidationError
 from tests.support.ton_proof_vectors import (
     TON_PROOF_ADDRESS,
@@ -176,7 +177,10 @@ async def test_tonapi_resolver_проверяет_authoritative_address(
 
 
 @pytest.mark.asyncio
-async def test_valid_ton_proof_проверяет_crypto_и_consumes_exact_id() -> None:
+@pytest.mark.parametrize("include_sdk_key", [True, False])
+async def test_valid_ton_proof_проверяет_crypto_и_consumes_exact_id(
+    include_sdk_key: bool,
+) -> None:
     vector = build_ton_proof_vector()
     consumer = FakeChallengeConsumer()
     resolver = FakeTonWalletKeyResolver(public_key=vector.public_key)
@@ -188,7 +192,7 @@ async def test_valid_ton_proof_проверяет_crypto_и_consumes_exact_id() 
         challenge_id=TON_PROOF_CHALLENGE_ID,
         address=TON_PROOF_ADDRESS,
         network=TON_MAINNET_CHAIN,
-        public_key=vector.public_key.hex(),
+        public_key=vector.public_key.hex() if include_sdk_key else None,
         proof=vector.proof,
         expected_domain=TON_PROOF_DOMAIN,
     )
@@ -365,6 +369,38 @@ def test_ton_proof_http_schema_не_выполняет_type_coercion(
     target[path[-1]] = value
     with pytest.raises(ValidationError):
         TonLoginProofIn.model_validate(data)
+
+
+@pytest.mark.parametrize("sdk_key", ["omitted", "null", "present"])
+def test_optional_sdk_key_in_wallet_and_login_http_contracts(sdk_key: str) -> None:
+    vector = build_ton_proof_vector()
+    proof = {
+        "timestamp": vector.proof.timestamp,
+        "domain": {
+            "lengthBytes": vector.proof.domain_length_bytes,
+            "value": vector.proof.domain,
+        },
+        "signature": vector.proof.signature,
+        "payload": vector.proof.payload,
+        "state_init": vector.proof.state_init,
+    }
+    common: dict[str, object] = {"network": TON_MAINNET_CHAIN, "proof": proof}
+    if sdk_key != "omitted":
+        common["public_key"] = (
+            vector.public_key.hex() if sdk_key == "present" else None
+        )
+    native = {
+        **common, "address": TON_PROOF_ADDRESS,
+        "payload_token": TON_PROOF_PAYLOAD,
+    }
+    login = {
+        **common, "ton_wallet_id": TON_PROOF_ADDRESS,
+        "challenge_id": str(TON_PROOF_CHALLENGE_ID),
+    }
+    expected = vector.public_key.hex() if sdk_key == "present" else None
+    assert WalletConnectIn.model_validate(native).public_key == expected
+    assert WalletTonProofCheckIn.model_validate(native).public_key == expected
+    assert TonLoginProofIn.model_validate(login).public_key == expected
 
 
 def test_ton_proof_machine_contract_запрещает_auth_side_effects() -> None:

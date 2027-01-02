@@ -253,8 +253,9 @@ async def test_binding_recovers_proof_after_storage_loss(
         "binding_global_id": owner,
     }
     del issued
-    result = await service.check_proof(**args)
-    assert result.accepted and result.cryptographically_verified
+    for sdk_key in (public_key.hex(), None):
+        result = await service.check_proof(**{**args, "public_key": sdk_key})
+        assert result.accepted and result.cryptographically_verified
 
     forged = token[:-1] + ("0" if token[-1] != "0" else "1")
     failures = [
@@ -264,7 +265,8 @@ async def test_binding_recovers_proof_after_storage_loss(
         ({"payload_token": token.replace(nonce, "x" * 24)}, "INVALID_TOKEN_SIG"),
         ({"network": "-3"}, "NETWORK_MISMATCH"),
         ({"network": None}, "NETWORK_MISMATCH"),
-        ({"public_key": None}, "PUBLIC_KEY_INVALID"),
+        ({"public_key": "ff" * 32}, "PUBLIC_KEY_MISMATCH"),
+        ({"public_key": ""}, "PUBLIC_KEY_INVALID"),
         ({"binding_global_id": None}, "SCOPE_MISMATCH"),
         ({"shop_scope": "a" * 64}, "SCOPE_MISMATCH"),
         ({"payload_token": forged}, "INVALID_TOKEN_SIG"),

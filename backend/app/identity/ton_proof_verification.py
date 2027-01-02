@@ -360,12 +360,31 @@ class TonApiStateInitResolver:
                     )
                     response.raise_for_status()
                     data = response.json()
+        except httpx.HTTPStatusError as exc:
+            status = exc.response.status_code
+            reason = (
+                "STATE_INIT_RESOLUTION_FAILED"
+                if status in {401, 403, 408, 429} or 500 <= status <= 599
+                else "STATE_INIT_RESOLUTION_INVALID"
+            )
+            raise TonProofVerificationError(reason) from exc
+        except ProviderAdmissionUnavailable as exc:
+            # A shared admission-store failure is not a provider outage.
+            # Do not try a different provider to bypass the shared gate.
+            raise TonProofVerificationError(
+                "STATE_INIT_ADMISSION_UNAVAILABLE"
+            ) from exc
         except (
-            httpx.HTTPError, ValueError, TimeoutError,
-            ProviderAdmissionUnavailable, ProviderCooldownActive,
+            httpx.HTTPError, TimeoutError, ProviderCooldownActive,
         ) as exc:
             raise TonProofVerificationError(
                 "STATE_INIT_RESOLUTION_FAILED"
+            ) from exc
+        except ValueError as exc:
+            # A malformed or semantically rejected provider response is not
+            # a transport failure, and must not authorize a fallback.
+            raise TonProofVerificationError(
+                "STATE_INIT_RESOLUTION_INVALID"
             ) from exc
         resolved_address, public_key_text = (
             _parse_state_init_response(data)
@@ -414,7 +433,7 @@ class TonProofVerificationService:
         challenge_id: UUID,
         address: str,
         network: str,
-        public_key: str,
+        public_key: str | None,
         proof: TonProofData,
         expected_domain: str,
     ) -> VerifiedTonProof:
@@ -466,9 +485,10 @@ class TonProofVerificationService:
             raise TonProofVerificationError(
                 "STATE_INIT_ADDRESS_MISMATCH"
             )
-        client_key = parse_ton_public_key(public_key)
-        if client_key != authoritative.public_key:
-            raise TonProofVerificationError("PUBLIC_KEY_MISMATCH")
+        if public_key is not None:
+            client_key = parse_ton_public_key(public_key)
+            if client_key != authoritative.public_key:
+                raise TonProofVerificationError("PUBLIC_KEY_MISMATCH")
         message = build_ton_proof_message(
             address=parsed_address,
             domain=proof_domain,

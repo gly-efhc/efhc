@@ -91,7 +91,7 @@ async def test_concurrent_ton_proof_consumption_имеет_одного_winner(
             challenge_id=issued.challenge_id,
             address=TON_PROOF_ADDRESS,
             network=TON_MAINNET_CHAIN,
-            public_key=vector.public_key.hex(),
+            public_key=None,
             proof=vector.proof,
             expected_domain=TON_PROOF_DOMAIN,
         )

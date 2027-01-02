@@ -23,7 +23,6 @@ from app.identity.ton_login_challenge import (
     resolve_ton_login_domain,
 )
 from app.identity.ton_proof_verification import (
-    TonApiStateInitResolver,
     TonProofVerificationError,
     build_ton_proof_message,
     canonicalize_configured_ton_network,
@@ -32,6 +31,7 @@ from app.identity.ton_proof_verification import (
     parse_ton_public_key,
     verify_ton_signature,
 )
+from app.identity.ton_wallet_key_resolver import create_wallet_key_resolver
 from app.identity.types import parse_global_id, tg_id_from_provider
 from app.integrations.ton_api_urls import ton_api_v2
 from app.lib.time import utcnow
@@ -515,7 +515,7 @@ async def _resolve_public_key(
         configured_network = canonicalize_configured_ton_network(
             settings.TON_NETWORK
         )
-        resolver = TonApiStateInitResolver(
+        resolver = create_wallet_key_resolver(
             base_url=str(settings.TON_API_BASE_URL),
             api_key=await resolve_ton_provider_key("tonapi"),
             configured_network=str(settings.TON_NETWORK),
@@ -669,10 +669,9 @@ async def check_proof(
     )
     if resolved_key is None:
         raise TonProofInvalid("PUBLIC_KEY_UNRESOLVED")
-    # The SDK Account.publicKey is optional; a signed Shop scope can
-    # rely on the independently resolved key. Other proof contracts are
-    # unchanged, and a supplied key must always match that trusted key.
-    if public_key is not None or shop_scope is None:
+    # The SDK Account.publicKey is optional. The independently resolved
+    # key remains mandatory, and any supplied key must match it.
+    if public_key is not None:
         try:
             client_key = parse_ton_public_key(public_key)
         except TonProofVerificationError as err:

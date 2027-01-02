@@ -44,14 +44,14 @@ export function buildTonAccountLoginProof(wallet: unknown, challenge: TonAccount
   } | null;
   const account = candidate?.account;
   const proof = candidate?.connectItems?.tonProof?.proof;
-  if (!account?.address || !account.publicKey || !account.walletStateInit || !proof
+  if (!account?.address || !account.walletStateInit || !proof
     || proof.payload !== challenge.payload || Date.parse(challenge.expires_at) <= Date.now()) return null;
   requireGenesisWalletNetwork(account.chain);
   return {
     challenge_id: challenge.challenge_id,
     ton_wallet_id: account.address,
     network: account.chain,
-    public_key: account.publicKey,
+    public_key: account.publicKey ?? null,
     proof: {
       timestamp: proof.timestamp, domain: proof.domain, signature: proof.signature,
       payload: proof.payload, state_init: account.walletStateInit,

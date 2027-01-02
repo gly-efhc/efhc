@@ -31,11 +31,11 @@ from app.identity.ton_login_challenge import (
     resolve_ton_login_domain,
 )
 from app.identity.ton_proof_verification import (
-    TonApiStateInitResolver,
     TonProofData,
     TonProofVerificationError,
     TonProofVerificationService,
 )
+from app.identity.ton_wallet_key_resolver import create_wallet_key_resolver
 from app.schemas.auth_ton_schemas import (
     AuthSessionCredentialOut,
     TonLoginChallengeOut,
@@ -112,11 +112,11 @@ def get_ton_auth_session_service() -> TonAuthSessionService:
 
 
 async def get_ton_proof_verification_service() -> TonProofVerificationService:
-    """Создать verifier с authoritative TonAPI resolver."""
+    """Создать verifier с единым authoritative resolver."""
 
     settings = get_settings()
     challenge_service = AuthChallengeService(get_session_factory())
-    key_resolver = TonApiStateInitResolver(
+    key_resolver = create_wallet_key_resolver(
         base_url=str(settings.TON_API_BASE_URL),
         api_key=await resolve_ton_provider_key("tonapi"),
         configured_network=str(settings.TON_NETWORK),
