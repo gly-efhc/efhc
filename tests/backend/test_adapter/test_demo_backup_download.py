@@ -1,10 +1,12 @@
 """Real canonical backup HTTP flow with isolated synthetic TEST broker."""
 from __future__ import annotations
 
+import ast
 import hashlib
 import io
 import json
 import tarfile
+from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
@@ -17,10 +19,35 @@ from app.services.admin.admin_rbac import EFHC_SUPERADMIN_GLOBAL_ID
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from demo_backend import backup_demo
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
 JOB = "12345678-1234-4234-8234-123456789abc"
 FULL_KEY = "22222222-2222-4222-8222-222222222222"
 DB_KEY = "33333333-3333-4333-8333-333333333333"
+PAGES_ORIGIN = "https://gly-efhc.github.io"
+
+
+def _actual_demo_cors_kwargs():
+    """Exercise exact TEST wrapper configuration through real CORSMiddleware.
+
+    ASGITransport returns raw headers, unlike browser fetch. The assertions
+    below explicitly verify the response exposure contract for JS.
+    """
+    source = Path(__file__).resolve().parents[3] / "environments/test/demo_backend/asgi.py"
+    tree = ast.parse(source.read_text(encoding="utf-8"))
+    call = next(node for node in ast.walk(tree)
+                if isinstance(node, ast.Call)
+                and isinstance(node.func, ast.Attribute)
+                and node.func.attr == "add_middleware"
+                and node.args and isinstance(node.args[0], ast.Name)
+                and node.args[0].id == "CORSMiddleware")
+    literal_names = {"allow_methods", "allow_headers", "allow_credentials", "expose_headers"}
+    kwargs = {item.arg: ast.literal_eval(item.value) for item in call.keywords
+              if item.arg in literal_names}
+    assert set(kwargs) == literal_names
+    assert "*" not in kwargs["expose_headers"]
+    return {"allow_origins": [PAGES_ORIGIN], **kwargs}
+
 
 
 @pytest.fixture
@@ -41,6 +68,7 @@ def demo_app(monkeypatch):
     )
     app = FastAPI()
     app.include_router(routes.router, prefix="/api")
+    app.add_middleware(CORSMiddleware, **_actual_demo_cors_kwargs())
     app.dependency_overrides[require_admin] = lambda: principal
     app.dependency_overrides[get_db] = lambda: db
     return app, principal, audit, db
@@ -50,10 +78,18 @@ async def _download_once(client, target, key, expected_name, kind):
     base = "/api/admin/backups"
     ticket = await client.post(
         base + "/download-ticket", json=target,
-        headers={"Idempotency-Key": key},
+        headers={"Idempotency-Key": key, "Origin": PAGES_ORIGIN},
     )
     assert ticket.status_code == 200, ticket.text
     grant = ticket.json()
+    assert ticket.headers["Access-Control-Allow-Origin"] == PAGES_ORIGIN
+    assert ticket.headers["Access-Control-Allow-Credentials"] == "true"
+    exposed = {item.strip().lower() for item in
+               ticket.headers.get("Access-Control-Expose-Headers", "").split(",")}
+    # This is the browser Fetch response-header visibility contract required
+    # by backup.tsx; a raw HTTP header alone cannot pass this assertion.
+    assert "x-efhc-backup-demo" in exposed
+    assert "*" not in exposed
     assert ticket.headers["X-EFHC-Backup-Demo"] == "1"
     assert grant["filename"] == expected_name and "DEMO" in expected_name
     params = {"download_token": grant["ticket"]}
@@ -69,8 +105,10 @@ async def _download_once(client, target, key, expected_name, kind):
             f'attachment; filename="{expected_name}"'
         )
         assert head.headers["Access-Control-Allow-Origin"] == "https://web.telegram.org"
-    download = await client.get(base + "/export-download", params=params)
+    download = await client.get(base + "/export-download", params=params,
+                                headers={"Origin": "https://web.telegram.org"})
     assert download.status_code == 200
+    assert download.headers["Access-Control-Allow-Origin"] == "https://web.telegram.org"
     assert len(download.content) == grant["size_bytes"]
     assert hashlib.sha256(download.content).hexdigest() == grant["sha256"]
     assert download.headers["X-EFHC-Backup-Demo"] == "1"
@@ -96,6 +134,17 @@ async def test_demo_full_and_db_use_real_owner_ticket_stream(demo_app):
     async with httpx.AsyncClient(
         transport=httpx.ASGITransport(app=app), base_url="http://fixture",
     ) as client:
+        preflight = {"Origin": PAGES_ORIGIN,
+                     "Access-Control-Request-Method": "POST",
+                     "Access-Control-Request-Headers": "authorization,content-type,idempotency-key"}
+        path = "/api/admin/backups/download-ticket"
+        allowed = await client.options(path, headers=preflight)
+        assert allowed.status_code == 200
+        assert allowed.headers["Access-Control-Allow-Origin"] == PAGES_ORIGIN
+        for rejected_origin in ("https://untrusted.invalid", "https://web.telegram.org"):
+            blocked = await client.options(path, headers={**preflight, "Origin": rejected_origin})
+            assert blocked.status_code == 400
+            assert "Access-Control-Allow-Origin" not in blocked.headers
         listed = await client.get("/api/admin/backups")
         assert listed.status_code == 200
         item = listed.json()["items"][0]
