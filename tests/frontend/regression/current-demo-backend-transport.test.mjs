@@ -114,6 +114,44 @@ test('DEMO business request uses authenticated remote API, Idempotency-Key and s
  assert.equal(options.headers.Authorization,'Bearer TEST_OPERATOR');
  assert.deepEqual(JSON.parse(options.body),{fresh:true});
 });
+test('DEMO Backup status and authorization preserve actual successful response header proof',async()=>{
+ const h=harness({onRequest:(url)=>{
+  if(url.endsWith('/api/staging/session'))return Response.json({ok:true,global_id:'0000000002',csrf:'csrf-token',mode:'operator'});
+  if(url.endsWith('/google-drive/start'))return Response.json({authorization_url:null},{headers:{'X-EFHC-Backup-Demo':'1'}});
+  if(url.endsWith('/google-drive'))return Response.json({state:'disconnected'},{headers:{'X-EFHC-Backup-Demo':'1'}});
+  if(url.endsWith('/missing-marker'))return Response.json({state:'disconnected'});
+  return Response.json({code:'DENIED'},{status:403,headers:{'X-EFHC-Backup-Demo':'1'}});
+ }});
+ const transport=h.load('demo/transport.ts').demoBackendTransport;
+ const seen=[];
+ const opts={onResponseHeaders:headers=>seen.push(headers.get('X-EFHC-Backup-Demo'))};
+ assert.equal((await transport.request('/admin/backups/google-drive','GET',opts)).state,'disconnected');
+ assert.deepEqual(seen,['1'],'successful status must expose actual DEMO marker to the caller');
+ assert.equal((await transport.request('/admin/backups/google-drive/start','POST',opts)).authorization_url,null);
+ assert.deepEqual(seen,['1','1']);
+ await transport.request('/missing-marker','GET',opts);
+ assert.deepEqual(seen,['1','1',null],'never synthesize a missing marker');
+ await assert.rejects(transport.request('/denied','GET',opts),error=>error.status===403);
+ assert.deepEqual(seen,['1','1',null],'error response must not confirm scope');
+ await assert.rejects(transport.request('/admin/backups/google-drive','GET',{
+  onResponseHeaders:()=>{throw new Error('scope proof rejected');}
+ }),/scope proof rejected/,'callback rejection must remain fail closed');
+});
+test('late successful response cannot deliver header proof after TEST auth revision changes',async()=>{
+ let finish;
+ const pending=new Promise(resolve=>{finish=resolve;});
+ const h=harness({onRequest:(url)=>{
+  if(url.endsWith('/api/staging/guest'))return Response.json({ok:true,global_id:'0000003001',csrf:'fresh-csrf',mode:'genesis-test-guest',scope:'guest',guest_resume_token:'R'.repeat(48),demo_bearer_token:'N'.repeat(64),expires_at_epoch:Math.floor(Date.now()/1000)+3600});
+  return pending;
+ }});
+ const seen=[];
+ const transport=h.load('demo/transport.ts').demoBackendTransport;
+ const request=transport.request('/admin/backups/google-drive','GET',{onResponseHeaders:h=>seen.push(h.get('X-EFHC-Backup-Demo'))});
+ await h.load('demo/session.ts').loginDemoGuest();
+ finish(Response.json({state:'disconnected'},{headers:{'X-EFHC-Backup-Demo':'1'}}));
+ await request;
+ assert.deepEqual(seen,[],'superseded credential must not validate header scope');
+});
 test('scoped Shop transport sends only its signed capability, never native bearer or CSRF',async()=>{
  const h=harness({onRequest:()=>Response.json({ok:true})});
  const transport=h.load('demo/transport.ts').demoBackendTransport;
