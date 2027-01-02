@@ -43,6 +43,7 @@ from fastapi.middleware.cors import CORSMiddleware  # noqa: E402
 from fastapi.responses import JSONResponse  # noqa: E402
 
 from demo_backend.account_guards import is_safe_synthetic_account  # noqa: E402
+from demo_backend.backup_demo import install_backup_demo  # noqa: E402
 from demo_backend.auth_adapter import (  # noqa: E402
     authenticate_native_session,
     install_demo_auth,
@@ -81,6 +82,7 @@ install_preview_admin(app, SESSIONS, CONFIG)
 # TEST-only override; native production dependency is untouched.
 app.dependency_overrides[get_telegram_auth_session_service] = get_demo_telegram_owner_binding_service
 install_test_tonconnect_binding(app, SESSIONS)
+install_backup_demo()
 app.include_router(DemoRoutes(CONFIG, SESSIONS).router)
 
 from demo_backend.security import is_external_blocked  # noqa: E402
@@ -155,6 +157,7 @@ async def demo_isolation(request: Request, call_next):
     prepared_export_download = method in {"GET", "HEAD"} and path in {
         "/api/profile/history/export-download",
         "/api/admin/logs/export-download",
+        "/api/admin/backups/export-download",
     }
     website_visit_handoff = (method, path) in {
         ("GET", "/api/tasks/visit/open"),
@@ -386,7 +389,8 @@ app.add_middleware(
                    "X-App-Language", "X-EFHC-Platform",
                    "X-Telegram-Init-Data", "X-Event-Id", "X-Delivery-Id",
                    "X-Telegram-Bot-Api-Secret-Token"],
-    expose_headers=["X-EFHC-Data-Source", "Content-Disposition", "X-Request-ID", "X-EFHC-Country-Hint"],
+    expose_headers=["X-EFHC-Data-Source", "Content-Disposition", "X-Request-ID",
+                    "X-EFHC-Country-Hint", "X-EFHC-Backup-Demo"],
 )
 
 _original_lifespan = app.router.lifespan_context

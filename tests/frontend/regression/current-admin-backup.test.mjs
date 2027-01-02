@@ -125,3 +125,11 @@ test("Telegram uses official native download with the verified HTTPS ticket and 
   assert.equal(request(url,filename,callback,()=>false,()=>webApp,fallback,document),"browser");
   assert.equal(clicked,1);
 });
+
+test("download-only DEMO filename is accepted only from the verified TEST grant", () => {
+  assert.match(source, /X-EFHC-Backup-Demo/);
+  assert.match(source, /demoBuild !== demoGrant/);
+  assert.match(source, /demoDatabaseFilename\.test\(grant\.filename\)/);
+  assert.match(source, /efhc-database-DEMO-/);
+  assert.match(source, /Только проверка скачивания\. Не для восстановления\./);
+});

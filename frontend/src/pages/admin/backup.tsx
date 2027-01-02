@@ -17,6 +17,7 @@ const POLL_DELAY = 5000;
 const MAX_POLLS = 120;
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const fullFilename = /^efhc-recovery-\d{8}T\d{6}Z-[a-zA-Z0-9]+\.tar\.gz\.enc$/;
+const demoDatabaseFilename = /^efhc-database-DEMO-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.tar\.gz\.enc$/;
 const databaseFilename = /^efhc-database-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.tar\.gz\.enc$/;
 
 const backupId = z.string().max(100).regex(fullFilename);
@@ -276,9 +277,14 @@ export default function AdminBackupPage() {
         throw new Error("BACKUP_DOWNLOAD_UNAVAILABLE");
       }
       const grant = ticketSchema.parse(await response.json());
+      const demoBuild = process.env.NEXT_PUBLIC_EFHC_DATA_SOURCE === "demo_backend";
+      const demoGrant = response.headers.get("X-EFHC-Backup-Demo") === "1";
+      if (demoBuild !== demoGrant) throw new Error("BACKUP_DOWNLOAD_SCOPE_UNPROVEN");
       const validName = target.backup_id
         ? fullFilename.test(grant.filename) && grant.filename === target.backup_id
-        : databaseFilename.test(grant.filename) && grant.filename === "efhc-database-" + target.job_id + ".tar.gz.enc";
+        : demoGrant
+          ? demoDatabaseFilename.test(grant.filename) && grant.filename === "efhc-database-DEMO-" + target.job_id + ".tar.gz.enc"
+          : databaseFilename.test(grant.filename) && grant.filename === "efhc-database-" + target.job_id + ".tar.gz.enc";
       if (!validName || grant.size_bytes !== expected.size_bytes || grant.sha256 !== expected.sha256) {
         throw new Error("BACKUP_DOWNLOAD_SCOPE_UNPROVEN");
       }
@@ -421,7 +427,9 @@ export default function AdminBackupPage() {
           <span>{data?.available && totalBytes !== undefined && Number.isSafeInteger(totalBytes)
             ? sizeLabel(totalBytes) : "—"}</span>
         </div>
-        <p className="efhc-text-muted">Автоматические и ручные полные бэкапы. Хранятся последние 10 поколений.</p>
+        {process.env.NEXT_PUBLIC_EFHC_DATA_SOURCE === "demo_backend"
+          ? <p data-admin-feedback="notice" role="status">DEMO · Только проверка скачивания. Не для восстановления.</p>
+          : <p className="efhc-text-muted">Автоматические и ручные полные бэкапы. Хранятся последние 10 поколений.</p>}
         <Button variant="secondary" className="w-full" disabled={blocked} onClick={() => void createJob("full", null)}>
           Создать бэкап
         </Button>
