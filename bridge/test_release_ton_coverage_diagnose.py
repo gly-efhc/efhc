@@ -11,9 +11,11 @@ class CoverageDiagnoseTest(unittest.TestCase):
         self.assertIn("ROLLBACK;",sql)
         self.assertIn("ORDER BY executed_at DESC LIMIT 3",sql)
         self.assertIn("encode(sha256(convert_to(l.doc->>'wallet','UTF8')),'hex')",sql)
-        self.assertNotIn("'wallet',",sql)
-        self.assertNotIn("'api_key',",sql)
-        self.assertNotIn("'response',",sql)
+        projection=sql.split("summaries AS (",1)[1].split("latest AS",1)[0]
+        self.assertNotIn("'wallet',",projection)
+        self.assertNotIn("'api_key',",projection)
+        self.assertNotIn("'response',",projection)
+        self.assertNotIn("doc->>'wallet'",projection)
         self.assertNotIn("UPDATE efhc",sql)
         compile(diag.remote_program(),"<read-only-coverage>","exec")
 
