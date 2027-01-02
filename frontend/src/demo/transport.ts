@@ -1,5 +1,5 @@
 /** Neon TEST remote API: same route + payload + response schemas as production. */
-import { getAuthAuthorizationHeader } from "../lib/auth-session";
+import { getAuthAuthorizationHeader, getAuthSessionRevision } from "../lib/auth-session";
 import { ApiError, normalizeApiPath, isScopedShopTransport, type ApiRequestOptions, type HttpMethod } from "../lib/api";
 import { type ApiTransport } from "../data/transport";
 import { demoApiOrigin } from "./config";
@@ -63,6 +63,7 @@ export async function demoRawRequest(
 
 export const demoBackendTransport: ApiTransport = {
   async request<T>(path: string, method: HttpMethod, options: ApiRequestOptions): Promise<T> {
+    const sessionRevision = getAuthSessionRevision();
     const response = await demoRawRequest(path, method, options);
     if (!response.ok) {
       const payload: unknown = await response.json().catch(() => null);
@@ -71,6 +72,9 @@ export const demoBackendTransport: ApiTransport = {
         : "DEMO_API_FAILED";
       throw new ApiError({ status: response.status, code: errorCode, payload });
     }
+    // Match the production transport: only a successful response from the
+    // same auth revision may prove response scope to the caller.
+    if (sessionRevision === getAuthSessionRevision()) options.onResponseHeaders?.(response.headers);
     if (response.status === 204) return undefined as T;
     const type = response.headers.get("content-type") || "";
     if (!type.includes("application/json")) return undefined as T;
