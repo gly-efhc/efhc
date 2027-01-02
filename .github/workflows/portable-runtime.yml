@@ -99,7 +99,7 @@ jobs:
           docker version --format '{{.Server.Version}}'
           # Same official tags as the distributed Compose and Dockerfiles.
           # No alternate registry, fallback image, or skipped qualification.
-          for image in postgres:19.0 caddy:2-alpine python:3.12-slim node:24-slim; do
+          for image in postgres:19.0 caddy:2-alpine python:3.12-slim node:26.15.1-slim; do
             for attempt in 1 2; do
               if docker pull "docker.io/library/$image" > "$RUNNER_TEMP/efhc-pull.log" 2>&1; then
                 cat "$RUNNER_TEMP/efhc-pull.log"

@@ -185,6 +185,15 @@ jobs:
         with:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
           persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '26.15.1'
+      - name: Verify exact Node.js and npm toolchain
+        run: |
+          node --version
+          npm --version
+          test "$(node -p process.versions.node)" = "26.15.1"
+          test "$(npm --version)" = "11.21.3"
       - name: Verify guest pages and denied Admin in Chrome
         timeout-minutes: 12
         env:
