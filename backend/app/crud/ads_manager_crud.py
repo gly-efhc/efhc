@@ -10,7 +10,7 @@ from app.models.ads_models import (
     AdSession,
 )
 from app.models.tasks_models import Task
-from sqlalchemy import func, select, update
+from sqlalchemy import and_, func, or_, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.engine import Result
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -225,6 +225,14 @@ async def read_pending_reward_sessions(
             AdSession.rewarded_at.is_(None),
             AdSession.test_mode.is_(False),
             AdSession.actual_provider != "builtin_timer",
+            or_(
+                AdSession.actual_provider != "adsgram",
+                and_(
+                    AdSession.status == "verified",
+                    AdSession.reward_slot_reserved_at.is_not(None),
+                    AdSession.task_slot_reserved_at.is_not(None),
+                ),
+            ),
         )
         .order_by(
             AdSession.completed_at.asc(), AdSession.session_id.asc()

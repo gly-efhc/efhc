@@ -1110,6 +1110,28 @@ async def reconcile_due_ad_rewards(
         ):
             continue
 
+        if session.actual_provider == "adsgram":
+            # A failed cap/claim may already have committed verified_at.
+            # Only a previously authorized, fully reserved session is
+            # recoverable; never turn a rejected/unknown view into money.
+            if (
+                session.status != "verified"
+                or session.reward_slot_reserved_at is None
+                or session.task_slot_reserved_at is None
+            ):
+                continue
+            claim = (
+                await crud.lock_provider_claim(
+                    db, "adsgram", f"adsgram-client:{session.session_id}"
+                )
+            ).scalar_one_or_none()
+            if (
+                claim is None
+                or str(claim.session_id) != str(session.session_id)
+                or int(claim.global_id) != int(session.global_id)
+            ):
+                continue
+
         result = await confirm_ad_view_and_credit(
             db,
             global_id=global_id_to_database(
@@ -1202,20 +1224,54 @@ async def client_complete(
     ):
         raise AdManagerError("NOT_SUPPORTED", status_code=409)
     adapter = get_provider_adapter(provider)
-    # OWNER: the isolated Genesis TEST accepts standard AdsGram SDK
-    # completion.
-    # This is explicitly weaker than independent provider evidence and
-    # cannot
-    # authorize RELEASE. The existing owner/session, daily cap and
-    # ledger apply.
-    test_sdk_reward = (
-        settings.env_normalized == "local"
-        and settings.ADS_TEST_SDK_REWARD_ENABLED
-        and provider == "adsgram"
+    # OWNER accepts standard AdsGram SDK completion for this provider
+    # only. This grants limited client trust, not independent provider proof.
+    # Keep the existing explicit local Genesis switch; RELEASE requires
+    # a real non-debug session and the fixed AdsGram Level C contract.
+    adsgram_sdk_reward = (
+        provider == "adsgram"
+        and cfg.verification_level == "C"
         and cfg.verification_mode == "sdk_completion_plus_session"
+        and (
+            settings.env_normalized == "prod"
+            or (
+                settings.env_normalized == "local"
+                and settings.ADS_TEST_SDK_REWARD_ENABLED
+            )
+        )
     )
     completion_payload = dict(payload or {})
-    if test_sdk_reward:
+    if provider == "adsgram":
+        # Do not reauthorize a historical completed/rejected SDK event.
+        # A verified transaction interrupted after reservations is recovered
+        # by the existing independently fenced scheduler tail.
+        if session.completed_at is not None or session.verified_at is not None:
+            raise AdManagerError("VERIFICATION_FAILED", status_code=409)
+        public = session.provider_public_config or {}
+        if (
+            not adsgram_sdk_reward
+            or not bool(settings.ADS_ENABLED)
+            or not cfg.enabled
+            or not cfg.miniapp_enabled
+            or not cfg.rewarded_enabled
+            or not cfg.is_configured()
+            or session.test_mode
+            or session.primary_provider != "adsgram"
+            or session.verification_level != "C"
+            or not isinstance(public, dict)
+            or public.get("adapter") != "adsgram"
+            or public.get("format") != "rewarded"
+            or public.get("debug") is not False
+            or not public.get("block_id")
+            or str(session.provider_ref) != str(session.session_id)
+        ):
+            raise AdManagerError("VERIFICATION_FAILED", status_code=409)
+        # Current task must still be an enabled assigned reward task;
+        # the actual amount is never read from this request/current price.
+        policy = await _load_task_policy(db, session.task_code)
+        if policy.primary_provider != "adsgram":
+            raise AdManagerError("VERIFICATION_FAILED", status_code=409)
+        # A caller cannot choose the event ID, owner, amount or provider.
         completion_payload["event_id"] = (
             f"adsgram-client:{session.session_id}"
         )
@@ -1258,7 +1314,7 @@ async def client_complete(
         )
     client_can_authorize_reward = (
         cfg.verification_mode in CLIENT_REWARD_AUTHORITY_MODES
-        or test_sdk_reward
+        or adsgram_sdk_reward
     )
     diagnostic_only = (
         bool(session.test_mode) and provider == "builtin_timer"
@@ -1276,6 +1332,9 @@ async def client_complete(
         await db.commit()
         return _view(session)
     if not verification.verified or not verification.completed:
+        if provider == "adsgram":
+            session.status = "failed"
+            session.failure_code = "VERIFICATION_FAILED"
         await db.commit()
         raise AdManagerError("VERIFICATION_FAILED", status_code=409)
     if not client_can_authorize_reward and not diagnostic_only:
@@ -1301,8 +1360,8 @@ async def client_complete(
         "verified",
         provider=provider,
         provider_event_id=verification.provider_event_id,
-        metadata={"authority": "adsgram_sdk_genesis_test"}
-        if test_sdk_reward
+        metadata={"authority": "adsgram_sdk_client_session"}
+        if adsgram_sdk_reward
         else None,
     )
     return await _finalize_verified_reward(
