@@ -94,7 +94,14 @@ def main():
     source_lock=json.loads(lock)
     if (source_lock.get("public_repo")!="gly-efhc/efhc"
             or source_lock.get("backend_projection_repo")!="EFHC-Project/EFHC_cod"
-            or source_lock.get("backend_parity")!="EXACT_EXCEPT_EXCLUDED_TEST_FILES"
+            or source_lock.get("backend_parity")!="EXACT_EXCEPT_DECLARED_RELEASE_PROJECTION"
+            or source_lock.get("backend_runtime_app_mismatch_count")!=0
+            or source_lock.get("backend_render_live_sha")!=source_lock.get("backend_projection_sha")
+            or source_lock.get("backend_verified_blob_count")!=source_lock.get("backend_source_blob_count")
+            or not isinstance(source_lock.get("release_projection"),dict)
+            or source_lock["provenance"]["release_semver_transition"]["base_commit"]!=patch["base"]
+            or source_lock["provenance"]["release_semver_transition"]["patch_sha256"]!=env("PATCH_SHA256")
+            or source_lock["provenance"]["release_semver_transition"]["release_version"]!=version
             or not valid(source_lock.get("public_sha"),40) or not valid(source_lock.get("backend_projection_sha"),40)
             or source_lock["provenance"]["release_semver_transition"]["official_series"]!=series):raise ValueError()
     if (root/"VERSION").read_bytes()!=(version+"\n").encode() or (root/"backend/EFHC_PACKAGE_SERIES").read_bytes()!=(series+"\n").encode() or json.loads((root/"scripts/release/series_predecessor.json").read_bytes())!=PREDECESSOR:raise ValueError()
