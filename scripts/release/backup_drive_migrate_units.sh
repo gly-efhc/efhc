@@ -5,7 +5,7 @@ umask 077
 [[ ${EUID} -eq 0 && $# -eq 1 && "$1" == --confirm-drive-spool ]] || exit 2
 script_dir="$(cd -- "$(dirname -- "$0")" && pwd -P)"
 [[ "$script_dir" == "$(realpath -e /opt/efhc/current/scripts/release)" ]] || exit 2
-source_drop="$script_dir/systemd/efhc-drive-spool.conf"
+source_drop="$script_dir/backup_drive_spool.conf"
 expected_drop=ce3b603678f9ee2c90b16e563964db004c03cfdf580eca30cf458053f076b025
 marker=/run/efhc-storage/.drive-reload
 units=(efhc-backup.service efhc-backup-broker.service)

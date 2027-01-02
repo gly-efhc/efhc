@@ -369,7 +369,7 @@ class BackupDriveTests(unittest.TestCase):
     def test_optional_spool_dropin_keeps_canonical_units_and_timer(self):
         root = Path(__file__).resolve().parents[2] / "scripts/release"
         migration = (root / "backup_drive_migrate_units.sh").read_text()
-        dropin = (root / "systemd/efhc-drive-spool.conf").read_bytes()
+        dropin = (root / "backup_drive_spool.conf").read_bytes()
         backup = (root / "systemd/efhc-backup.service").read_bytes()
         broker = (root / "systemd/efhc-backup-broker.service").read_bytes()
         for raw in (dropin, backup, broker):
