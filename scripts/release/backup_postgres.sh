@@ -19,3 +19,11 @@ scratch="$(mktemp -d "$release_home/.backup.XXXXXXXX")"
 trap 'rm -rf -- "$scratch"' EXIT
 make_encrypted_backup
 retain_newest_backups
+
+# Only the explicitly configured host worker receives disposable encrypted
+# spool copies; Google/network failures never fail the local verified backup.
+if [[ "$release_home" == /opt/efhc && -f /etc/efhc-drive-enabled ]]; then
+  if ! python3 "$script_dir/backup_drive_enqueue.py" "$(basename -- "$backup_artifact")"; then
+    printf '[EFHC] Google Drive copy pending; local backup remains verified.\n' >&2 || true
+  fi
+fi

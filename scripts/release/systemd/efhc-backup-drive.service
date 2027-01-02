@@ -1,0 +1,30 @@
+[Unit]
+Description=EFHC encrypted Google Drive backup worker
+After=network-online.target
+Wants=network-online.target
+ConditionPathExists=/var/lib/efhc-drive/config/oauth-state.gpg
+
+[Service]
+Type=simple
+User=efhc-drive
+Group=efhc-drive
+ExecStart=/usr/bin/python3 /opt/efhc/current/scripts/release/backup_drive_daemon.py
+RuntimeDirectory=efhc-drive
+RuntimeDirectoryMode=0700
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+ProtectKernelModules=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+ReadWritePaths=/var/lib/efhc-drive /run/efhc-drive
+InaccessiblePaths=/opt/efhc/shared /opt/efhc/backups
+Restart=on-failure
+RestartSec=30s
+TimeoutStopSec=30s
+
+[Install]
+WantedBy=multi-user.target

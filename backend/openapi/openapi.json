@@ -409,6 +409,120 @@
         ]
       }
     },
+    "/admin/backups/google-drive": {
+      "get": {
+        "tags": [
+          "admin:backups"
+        ],
+        "summary": "Admin drive status",
+        "operationId": "admin_drive_status",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DriveStatus"
+                }
+              }
+            }
+          }
+        },
+        "x-efhc-ssot-handler": "admin_drive_status",
+        "x-efhc-ssot-file": "backend/app/routes/admin_backup_routes.py",
+        "x-efhc-ssot-line": "811",
+        "x-efhc-generated-from": "backend route source static scan",
+        "x-efhc-admin-route": true
+      }
+    },
+    "/admin/backups/google-drive/confirm": {
+      "post": {
+        "tags": [
+          "admin:backups"
+        ],
+        "summary": "Admin drive confirm",
+        "operationId": "admin_drive_confirm",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DriveStatus"
+                }
+              }
+            }
+          }
+        },
+        "x-efhc-ssot-handler": "admin_drive_confirm",
+        "x-efhc-ssot-file": "backend/app/routes/admin_backup_routes.py",
+        "x-efhc-ssot-line": "845",
+        "x-efhc-generated-from": "backend route source static scan",
+        "x-efhc-admin-route": true,
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DriveConfirmation"
+              }
+            }
+          },
+          "required": true
+        }
+      }
+    },
+    "/admin/backups/google-drive/disconnect": {
+      "post": {
+        "tags": [
+          "admin:backups"
+        ],
+        "summary": "Admin drive disconnect",
+        "operationId": "admin_drive_disconnect",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DriveStatus"
+                }
+              }
+            }
+          }
+        },
+        "x-efhc-ssot-handler": "admin_drive_disconnect",
+        "x-efhc-ssot-file": "backend/app/routes/admin_backup_routes.py",
+        "x-efhc-ssot-line": "857",
+        "x-efhc-generated-from": "backend route source static scan",
+        "x-efhc-admin-route": true
+      }
+    },
+    "/admin/backups/google-drive/start": {
+      "post": {
+        "tags": [
+          "admin:backups"
+        ],
+        "summary": "Admin drive start",
+        "operationId": "admin_drive_start",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DriveAuthorization"
+                }
+              }
+            }
+          }
+        },
+        "x-efhc-ssot-handler": "admin_drive_start",
+        "x-efhc-ssot-file": "backend/app/routes/admin_backup_routes.py",
+        "x-efhc-ssot-line": "821",
+        "x-efhc-generated-from": "backend route source static scan",
+        "x-efhc-admin-route": true
+      }
+    },
     "/admin/backups/jobs": {
       "post": {
         "tags": [
@@ -17684,6 +17798,198 @@
           "observed_at"
         ],
         "title": "RuntimeServicesOut"
+      },
+      "DriveAuthorization": {
+        "properties": {
+          "authorization_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Authorization Url"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "authorization_url"
+        ],
+        "title": "DriveAuthorization"
+      },
+      "DriveConfirmation": {
+        "properties": {
+          "confirmation_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{43}$",
+            "title": "Confirmation Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "confirmation_id"
+        ],
+        "title": "DriveConfirmation"
+      },
+      "DriveStatus": {
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "not_configured",
+              "unavailable",
+              "disconnected",
+              "authorizing",
+              "awaiting_confirmation",
+              "connected",
+              "quota_full",
+              "reauthorize",
+              "revocation_required"
+            ],
+            "title": "State"
+          },
+          "account": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account"
+          },
+          "saved_copies": {
+            "type": "integer",
+            "title": "Saved Copies",
+            "default": 0
+          },
+          "pending_copies": {
+            "type": "integer",
+            "title": "Pending Copies",
+            "default": 0
+          },
+          "queued_local_copies": {
+            "type": "integer",
+            "title": "Queued Local Copies",
+            "default": 0
+          },
+          "state_capacity_bytes": {
+            "type": "integer",
+            "title": "State Capacity Bytes",
+            "default": 0
+          },
+          "state_used_bytes": {
+            "type": "integer",
+            "title": "State Used Bytes",
+            "default": 0
+          },
+          "confirmation_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-]{43}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confirmation Id"
+          },
+          "last_upload_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Upload At"
+          },
+          "last_sha256": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Sha256"
+          },
+          "quota_limit_bytes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quota Limit Bytes"
+          },
+          "quota_used_bytes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quota Used Bytes"
+          },
+          "quota_checked_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quota Checked At"
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          },
+          "worker_error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Worker Error Code"
+          },
+          "upload_in_progress": {
+            "type": "boolean",
+            "title": "Upload In Progress",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "state"
+        ],
+        "title": "DriveStatus"
       }
     },
     "securitySchemes": {

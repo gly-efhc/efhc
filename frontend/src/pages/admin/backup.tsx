@@ -12,6 +12,7 @@ import { getTelegramWebApp, isTelegramMiniApp } from "../../lib/telegram";
 const PATH = "/admin/backups";
 const TICKET_PATH = "/api/admin/backups/browser-grant";
 const BROWSER_PATH = "/api/backup-delivery/browser";
+const DRIVE_PATH = PATH + "/google-drive";
 const CODE_TTL_MS = 600_000;
 const MAX_GENERATIONS = 10;
 const POLL_DELAY = 5000;
@@ -51,6 +52,26 @@ const ticketSchema = z.object({
   size_bytes: bytes,
   sha256: checksum,
 });
+const driveSchema = z.object({
+  state: z.enum(["not_configured", "unavailable", "disconnected", "authorizing", "awaiting_confirmation", "connected", "quota_full", "reauthorize", "revocation_required"]),
+  account: z.string().max(320).nullable(),
+  saved_copies: z.number().int().nonnegative(),
+  pending_copies: z.number().int().nonnegative(),
+  queued_local_copies: z.number().int().nonnegative(),
+  state_capacity_bytes: z.number().int().nonnegative(),
+  state_used_bytes: z.number().int().nonnegative(),
+  confirmation_id: z.string().regex(/^[A-Za-z0-9_-]{43}$/).nullable(),
+  last_sha256: checksum.nullable(),
+  last_upload_at: z.string().refine(value => Number.isFinite(Date.parse(value))).nullable(),
+  quota_limit_bytes: z.string().regex(/^[0-9]{1,30}$/).nullable(),
+  quota_used_bytes: z.string().regex(/^[0-9]{1,30}$/).nullable(),
+  quota_checked_at: z.string().refine(value => Number.isFinite(Date.parse(value))).nullable(),
+  error_code: z.string().nullable(),
+  worker_error_code: z.string().nullable(),
+  upload_in_progress: z.boolean(),
+});
+const driveAuthorizationSchema = z.object({ authorization_url: z.string().max(4096).nullable() });
+type DriveStatus = z.infer<typeof driveSchema>;
 type Generation = z.infer<typeof generationSchema>;
 type Job = z.infer<typeof jobSchema>;
 type BackupList = z.infer<typeof listSchema>;
@@ -130,6 +151,13 @@ function openBackupBrowser(url: URL): void {
 export default function AdminBackupPage() {
   const { isAdmin } = useContext(LayoutContext);
   const [data, setData] = useState<BackupList | null>(null);
+  const driveDemoBuild = process.env.NEXT_PUBLIC_EFHC_DATA_SOURCE === "demo_backend";
+  const [driveStatus, setDriveStatus] = useState<DriveStatus | null>(null);
+  const [driveUrl, setDriveUrl] = useState<URL | null>(null);
+  const driveUrlRef = useRef<URL | null>(null);
+  const [driveBusy, setDriveBusy] = useState(false);
+  const [driveError, setDriveError] = useState(false);
+  const driveLock = useRef(false);
   const [job, setJob] = useState<Job | null>(null);
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -151,6 +179,76 @@ export default function AdminBackupPage() {
       isAdminSessionCurrent(session.current));
   }
 
+  async function updateDrive(action?: "start" | "confirm" | "disconnect"): Promise<void> {
+    if (driveLock.current || !current() || !visible()) return;
+    const controller = lifecycle.current;
+    const stillCurrent = () => lifecycle.current === controller && current() && visible();
+    const confirmation = driveStatus?.confirmation_id;
+    if (action === "confirm" && !confirmation) return;
+    driveLock.current = true;
+    setDriveBusy(true);
+    setDriveError(false);
+    let verified = false;
+    const opts = {
+      signal: controller?.signal, beforeSend: stillCurrent,
+      onResponseHeaders: (headers: Headers) => {
+        verified = (headers.get("X-EFHC-Backup-Demo") === "1") === driveDemoBuild;
+      },
+    };
+    try {
+      if (action === "start") {
+        const start = driveAuthorizationSchema.parse(await apiRequest<unknown>(DRIVE_PATH + "/start", "POST", opts));
+        if (!verified) throw new Error("DRIVE_SCOPE_INVALID");
+        if (!stillCurrent()) return;
+        if (driveDemoBuild !== (start.authorization_url === null)) throw new Error("DRIVE_SCOPE_INVALID");
+        if (start.authorization_url) {
+          const url = new URL(start.authorization_url);
+          if (url.protocol !== "https:" || url.host !== "accounts.google.com" || url.username ||
+              url.password || url.hash || url.pathname !== "/o/oauth2/v2/auth") throw new Error("DRIVE_AUTHORIZATION_INVALID");
+          setDriveUrl(url);
+          driveUrlRef.current = url;
+        }
+      } else if (action) {
+        const result = driveSchema.parse(await apiRequest<unknown>(DRIVE_PATH + "/" + action, "POST", {
+          ...opts, ...(action === "confirm" ? { body: { confirmation_id: confirmation } } : {}),
+        }));
+        if (!verified) throw new Error("DRIVE_SCOPE_INVALID");
+        if (stillCurrent()) {
+          setDriveStatus(result);
+          setDriveUrl(null);
+          driveUrlRef.current = null;
+        }
+        return;
+      }
+      verified = false;
+      const result = driveSchema.parse(await apiRequest<unknown>(DRIVE_PATH, "GET", opts));
+      if (!verified) throw new Error("DRIVE_SCOPE_INVALID");
+      if (stillCurrent()) {
+        setDriveStatus(result);
+        if (result.state !== "authorizing") {
+          setDriveUrl(null);
+          driveUrlRef.current = null;
+        }
+      }
+    } catch {
+      if (stillCurrent()) {
+        setDriveStatus(null);
+        setDriveError(true);
+      }
+    } finally {
+      if (lifecycle.current === controller && current()) {
+        driveLock.current = false;
+        setDriveBusy(false);
+      }
+    }
+  }
+
+  function openDriveAuthorization(): void {
+    if (!driveUrl || !current() || !visible()) return;
+    try { openBackupBrowser(driveUrl); }
+    catch { setDriveError(true); }
+  }
+
   async function load(resetPolling = true): Promise<void> {
     if (loadLock.current || !current()) return;
     loadLock.current = true;
@@ -158,6 +256,7 @@ export default function AdminBackupPage() {
     const stillCurrent = () => lifecycle.current === controller && current();
     setLoading(true);
     setError(null);
+    if (resetPolling) void updateDrive();
     try {
       const result = listSchema.parse(await apiRequest<unknown>(PATH, "GET", {
         signal: controller?.signal, beforeSend: stillCurrent,
@@ -190,6 +289,11 @@ export default function AdminBackupPage() {
 
   useEffect(() => {
     if (!isAdmin) {
+      setDriveStatus(null);
+      setDriveUrl(null);
+      driveUrlRef.current = null;
+      setDriveBusy(false);
+      setDriveError(false);
       setData(null);
       setJob(null);
       setBrowserGrant(null);
@@ -202,12 +306,23 @@ export default function AdminBackupPage() {
     session.current = captureAdminSession();
     loadLock.current = false;
     actionLock.current = false;
+    driveLock.current = false;
+    setDriveStatus(null);
+      setDriveUrl(null);
+      driveUrlRef.current = null;
+    setDriveBusy(false);
+    setDriveError(false);
     setBrowserGrant(null);
     completedJob.current = null;
     pollCount.current = 0;
     const invalidate = () => {
       if (current()) return;
       controller.abort();
+      setDriveStatus(null);
+      setDriveUrl(null);
+      driveUrlRef.current = null;
+      setDriveBusy(false);
+      setDriveError(false);
       setBrowserGrant(null);
       setData(null);
       setJob(null);
@@ -216,6 +331,7 @@ export default function AdminBackupPage() {
     };
     function visibilityChanged() {
       setIsVisible(visible());
+      if (visible() && driveUrlRef.current) void updateDrive();
     }
     visibilityChanged();
     document.addEventListener("visibilitychange", visibilityChanged);
@@ -446,6 +562,52 @@ export default function AdminBackupPage() {
         {notice ? <div data-admin-feedback="notice" role="status">{notice}</div> : null}
         {error ? <div data-admin-feedback="error" role="alert">{error}</div> : null}
       </section>
+      {isAdmin ? <section className="efhc-admin-section-card grid gap-3 min-w-0" data-admin-primitive="section" data-backup-drive="true">
+        <h2>Google Drive</h2>
+        {driveDemoBuild ? <p data-admin-feedback="notice" role="status">DEMO · Имитация Google Drive. Реального подключения и переноса данных нет.</p> : null}
+        {driveBusy ? <p role="status">Обновление…</p> : null}
+        {driveError ? <p data-admin-feedback="error" role="alert">Не удалось подтвердить состояние Google Drive. Обновите раздел.</p> : null}
+        {driveStatus?.state === "not_configured" ? <p className="efhc-text-muted">Сервис Google Drive ещё не настроен на сервере.</p> : null}
+        {driveStatus?.state === "unavailable" ? <p data-admin-feedback="error" role="alert">Сервис Google Drive недоступен.</p> : null}
+        {driveStatus?.state === "disconnected" || driveStatus?.state === "reauthorize" ? <Button variant="secondary" className="w-full" disabled={driveBusy}
+          onClick={() => void updateDrive("start")}>Авторизовать Google Drive{driveDemoBuild ? " · DEMO" : ""}</Button> : null}
+        {driveStatus?.state === "authorizing" ? <>
+          {driveUrl ? <Button variant="secondary" className="w-full" disabled={driveBusy} onClick={openDriveAuthorization}>Открыть Google в браузере</Button> : null}
+          <p className="efhc-text-muted">После входа в Google вернитесь в EFHC и обновите раздел.</p>
+          <Button variant="secondary" className="w-full" disabled={driveBusy} onClick={() => void updateDrive("disconnect")}>Отменить</Button>
+        </> : null}
+        {driveStatus?.state === "awaiting_confirmation" ? <>
+          <p className="break-all">Подтвердите аккаунт: {driveStatus.account}</p>
+          <p className="efhc-text-muted">В этот аккаунт будет отправлена последняя проверенная зашифрованная копия и все следующие полные бэкапы.</p>
+          <Button variant="secondary" className="w-full" disabled={driveBusy || !driveStatus.confirmation_id}
+            onClick={() => void updateDrive("confirm")}>Подтвердить аккаунт</Button>
+          <Button variant="secondary" className="w-full" disabled={driveBusy}
+            onClick={() => void updateDrive("disconnect")}>Отменить</Button>
+        </> : null}
+        {driveStatus?.state === "connected" || driveStatus?.state === "quota_full" || driveStatus?.state === "revocation_required" ? <>
+          <p className="break-all">{driveStatus.account ?? "—"}</p>
+          <p role="status">{driveStatus.state === "quota_full" ? "Место закончилось. Копии сохранены." :
+            driveStatus.state === "revocation_required" ? "Требуется завершить отключение." :
+            driveStatus.upload_in_progress ? "Сохранение копии…" : "Подключено"}</p>
+          <Button variant="secondary" className="w-full" disabled={driveBusy}
+            onClick={() => void updateDrive("disconnect")}>Отключить Google Drive</Button>
+        </> : null}
+        {driveStatus && !["not_configured", "unavailable"].includes(driveStatus.state) ? <div className="grid gap-2 min-w-0">
+          <div className="flex justify-between gap-2"><span>Всего сохранено</span><span>{driveStatus.saved_copies}</span></div>
+          <p className="efhc-text-muted">Исторический счётчик. Удалённые вручную копии повторно не создаются.</p>
+          <div className="flex justify-between gap-2"><span>Ожидают сохранения</span><span>{driveStatus.queued_local_copies || driveStatus.pending_copies}</span></div>
+          {driveStatus.last_upload_at ? <p>Последняя проверенная копия: {new Date(driveStatus.last_upload_at).toLocaleString("ru-RU")}</p> : null}
+          {driveStatus.last_sha256 ? <p className="text-xs break-all efhc-text-muted">SHA-256: {driveStatus.last_sha256}</p> : null}
+          {driveStatus.quota_used_bytes ? <p>Хранилище Google: {driveStatus.quota_used_bytes} Б / {driveStatus.quota_limit_bytes ? driveStatus.quota_limit_bytes + " Б" : "—"}</p> : null}
+          {driveStatus.quota_checked_at ? <p className="efhc-text-muted">Проверка хранилища: {new Date(driveStatus.quota_checked_at).toLocaleString("ru-RU")}</p> : null}
+          {[driveStatus.error_code, driveStatus.worker_error_code].includes("DRIVE_STATE_CAPACITY") ?
+            <p data-admin-feedback="error" role="alert">Хранилище истории копий заполнено. Требуется обслуживание сервера. Локальные бэкапы продолжаются.</p> :
+            driveStatus.worker_error_code === "DRIVE_PREVIOUS_SPOOL_FAILURE" ?
+              <p data-admin-feedback="error" role="alert">Одна из копий не была поставлена в очередь Google Drive. Локальные бэкапы продолжаются; требуется проверка сервера.</p> :
+              driveStatus.error_code || driveStatus.worker_error_code ? <p data-admin-feedback="error" role="alert">Сохранение не подтверждено. Локальные бэкапы продолжаются; проверьте подключение и свободное место.</p> : null}
+          <p className="efhc-text-muted">Все копии в Google Drive сохраняются до ручного удаления. Последние 10 локальных копий отдельно.</p>
+        </div> : null}
+      </section> : null}
       {data?.available ? <section className="grid gap-3 min-w-0" data-admin-primitive="section">
         <h2>История</h2>
         {data.items.length === 0 ? <p className="efhc-text-muted">Сохранённых бэкапов пока нет.</p> : null}

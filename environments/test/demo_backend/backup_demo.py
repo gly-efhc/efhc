@@ -74,6 +74,8 @@ class DemoBackupBroker:
         self.lock = Lock()
         self.generations: dict[str, tuple[dict, bytes]] = {}
         self.jobs: dict[str, tuple[dict, bytes, tuple]] = {}
+        from demo_backend.backup_drive_demo import DemoDrive
+        self.drive = DemoDrive()
         self._new_full()
 
     def _new_full(self) -> tuple[dict, bytes]:
@@ -116,6 +118,11 @@ class DemoBackupBroker:
             return httpx.Response(202, json=old[0])
         if kind == "full" and source is None:
             info, content = self._new_full()
+            from app.services.admin.backup_drive_worker import DriveError
+            try:
+                self.drive.upload((info, content))
+            except DriveError:
+                pass  # Synthetic external failure cannot fail local backup.
             backup_id, filename = info["id"], info["id"]
         elif kind == "database" and isinstance(source, str) and source in self.generations:
             backup_id = source
@@ -138,6 +145,18 @@ class DemoBackupBroker:
         path = request.url.path
         method = request.method
         with self.lock:
+            if method == "POST" and path in {
+                "/backup/drive/status", "/backup/drive/start",
+                "/backup/drive/confirm", "/backup/drive/disconnect",
+            }:
+                from app.services.admin.backup_drive_worker import DriveError
+                try:
+                    generation = next(reversed(self.generations.values()))
+                    return httpx.Response(200, json=self.drive.command(
+                        path.rsplit("/", 1)[1], json.loads(request.content), generation,
+                    ))
+                except DriveError as exc:
+                    return httpx.Response(409, json={"error_code": str(exc)})
             if (method, path) == ("GET", "/backup/status"):
                 return httpx.Response(200, json={"available": True, "active_job": None})
             if (method, path) == ("GET", "/backup/backups"):
