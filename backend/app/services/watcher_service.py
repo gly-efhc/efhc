@@ -1373,6 +1373,7 @@ async def process_incoming_payments(
                     limit=page_limit,
                     max_pages=max_pages,
                     budget=budget,
+                    confirm_empty_after_budget=positive_only,
                 )
                 if set(result.scans) != set(scopes):
                     continue
