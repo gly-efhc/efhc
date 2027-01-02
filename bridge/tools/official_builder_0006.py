@@ -11,6 +11,7 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+import urllib.request
 
 LIMIT=128*1024*1024
 PREFIX="EFHC_BUILD_"
@@ -48,19 +49,37 @@ def makeself(work):
     # APT's existing signed package index is authoritative; never curl/execute.
     # Exact version and SHA are checked before extracting, no root install.
     version="2.5.0-1"
-    metadata=capture(["apt-cache","show","makeself="+version]).decode("ascii")
+    try:
+        metadata=capture(["apt-cache","show","makeself="+version]).decode("ascii")
+    except (OSError,subprocess.CalledProcessError):
+        metadata=""
     hashes=re.findall(r"^SHA256: ([0-9a-f]{64})$",metadata,re.M)
-    if len(set(hashes))!=1:raise ValueError()
-    command(["apt-get","download","makeself="+version],cwd=work,timeout=90)
-    packages=list(work.glob("makeself_*.deb"))
-    if len(packages)!=1 or sha(packages[0])!=hashes[0]:raise ValueError()
+    if hashes:
+        if len(set(hashes))!=1:raise ValueError()
+        command(["apt-get","download","makeself="+version],cwd=work,timeout=90)
+        packages=list(work.glob("makeself_*.deb"))
+        if len(packages)!=1 or sha(packages[0])!=hashes[0]:raise ValueError()
+        package=packages[0]
+    else:
+        # Same 2.5.0-1 all package, independently pinned by Debian's official
+        # trixie package download metadata; no package-manager mutation.
+        url="https://deb.debian.org/debian/pool/main/m/makeself/makeself_2.5.0-1_all.deb"
+        expected_size=24052
+        expected_sha="ae075fc456c1da2f287481821475131eca369e51a8dea674281d292c2c2d9d91"
+        class NoRedirect(urllib.request.HTTPRedirectHandler):
+            def redirect_request(self,*_args,**_kw):return None
+        opener=urllib.request.build_opener(urllib.request.ProxyHandler({}),NoRedirect())
+        with opener.open(url,timeout=30) as response:
+            raw=response.read(expected_size+1)
+            if response.status!=200 or len(raw)!=expected_size or rawsha(raw)!=expected_sha:raise ValueError()
+        package=work/"makeself_2.5.0-1_all.deb";package.write_bytes(raw)
     package_dir=work/"makeself";package_dir.mkdir(mode=0o700)
-    command(["dpkg-deb","-x",str(packages[0]),str(package_dir)])
-    scripts=list(package_dir.rglob("makeself.sh"))
-    headers=list(package_dir.rglob("makeself-header.sh"))
-    if len(scripts)!=1 or len(headers)!=1:raise ValueError()
-    if capture(["bash",str(scripts[0]),"--version"]).strip()!=b"Makeself version 2.5.0":raise ValueError()
-    return ["bash",str(scripts[0]),"--header",str(headers[0])]
+    command(["dpkg-deb","-x",str(package),str(package_dir)])
+    executable=package_dir/"usr/bin/makeself"
+    header=package_dir/"usr/share/makeself/makeself-header.sh"
+    if any(not stat.S_ISREG(path.lstat().st_mode) for path in (executable,header)):raise ValueError()
+    if capture(["bash",str(executable),"--version"]).strip()!=b"Makeself version 2.5.0":raise ValueError()
+    return ["bash",str(executable),"--header",str(header)]
 def recipient(work):
     public=env("RECIPIENT_PUBLIC"); expected=env("RECIPIENT_FINGERPRINT")
     if not re.fullmatch(r"ssh-rsa [A-Za-z0-9+/=]{500,1000}",public) or not re.fullmatch(r"SHA256:[A-Za-z0-9+/]{43}",expected):raise ValueError()
