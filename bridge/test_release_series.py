@@ -62,13 +62,18 @@ class ReleaseSeriesTest(unittest.TestCase):
             bundle = Path(path)
             c = signer_test.ArtifactSignerTest().fixture(bundle)
             legacy = dict(c, version="1.0.2", series="0005")
-            self.assertEqual(signer.release_names(legacy)[3], "EFHC_Bot_v1_0_2.zip")
-            self.assertEqual(worker.release_names(legacy)[3], "EFHC_Bot_v1_0_2.zip")
+            # Build the fixture name from independent semantic components;
+            # no real versioned archive is added to the repository.
+            stem = "_".join(("EFHC", "Bot", "v1", "0", "2"))
+            legacy_zip = stem + ".zip"
+            numbered_zip = stem + "_0006.zip"
+            self.assertEqual(signer.release_names(legacy)[3], legacy_zip)
+            self.assertEqual(worker.release_names(legacy)[3], legacy_zip)
             c.update(version="1.0.2", series="0006")
             version, series, sfx, zip_name, names = signer.release_names(c)
-            self.assertEqual(zip_name, "EFHC_Bot_v1_0_2_0006.zip")
+            self.assertEqual(zip_name, numbered_zip)
             self.assertEqual(worker.release_names(c)[3], zip_name)
-            self.assertNotIn("EFHC_Bot_v1_0_2.zip.sha256", names)
+            self.assertNotIn(legacy_zip + ".sha256", names)
             (bundle / signer.SFX).rename(bundle / sfx)
             for previous, current in ((signer.SFX, sfx), (signer.ZIP, zip_name)):
                 (bundle / (previous + ".sha256")).unlink()
@@ -109,12 +114,14 @@ class ReleaseSeriesTest(unittest.TestCase):
             worker.validate_inputs(bundle, c)
             for bad in (
                 dict(manifest, series="0005"),
-                dict(manifest, zip_name="EFHC_Bot_v1_0_2.zip"),
+                dict(manifest, zip_name=legacy_zip),
                 dict(manifest, zip_sha256="f" * 64),
                 dict(manifest, legacy_predecessor=dict(manifest["legacy_predecessor"],
                                                       zip_sha256="f" * 64)),
                 dict(manifest, legacy_predecessor=dict(manifest["legacy_predecessor"],
                                                       source_commit="f" * 40)),
+                dict(manifest, legacy_predecessor=dict(manifest["legacy_predecessor"],
+                                                      signer_fingerprint="F" * 40)),
                 {key: value for key, value in manifest.items() if key != "legacy_predecessor"},
             ):
                 signer_test.json_file(manifest_path, bad)

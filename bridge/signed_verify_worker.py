@@ -42,7 +42,7 @@ def legacy_predecessor(c):
         "source_commit": "25ea6bc3c41f45a7c0150e5a5bea912e6f3228a7",
         "zip_sha256": "341a332eca5cf685326c0777600cbaaa4a5e5da4f9ad95a4bdc803b4bcf2fbc2",
         "manifest_sha256": "aaa59ad16e1fa26ebdae855b36331d37f763c90dff0ff07169ac2b056266c7b0",
-        "signer_fingerprint": c["fingerprint"],
+        "signer_fingerprint": "E736775540D72A4F455D1E57C19722803B9A1687",
     }
 
 
