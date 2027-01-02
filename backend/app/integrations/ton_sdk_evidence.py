@@ -655,7 +655,7 @@ def trace_transactions(
 
 
 def account_predecessor(
-    provider: str, row: dict[str, Any]
+    provider: str, row: dict[str, Any], *, usdt_library: bool = False
 ) -> tuple[bytes, int]:
     (
         'Use exact raw TonAPI transaction header when explicit links '
@@ -665,14 +665,24 @@ def account_predecessor(
         'links.\n    If both representations exist they must agree. No '
         'raw identity rewrite.\n    '
     )
+    if usdt_library and (provider != "tonapi" or "raw" not in row):
+        raise ValueError("pinned USDT transaction BoC required")
     if provider == "tonapi" and "raw" in row:
         from app.integrations.ton_jetton_body import (
             decode_transaction_header,
+            decode_usdt_transaction_header,
         )
 
-        identity, account, lt, prev_hash, prev_lt, now = (
-            decode_transaction_header(row["raw"])
-        )
+        if usdt_library:
+            identity, account, lt, prev_hash, prev_lt, now, orig, end = (
+                decode_usdt_transaction_header(row["raw"])
+            )
+            if row.get("orig_status") != orig or row.get("end_status") != end:
+                raise ValueError("raw transaction account status conflict")
+        else:
+            identity, account, lt, prev_hash, prev_lt, now = (
+                decode_transaction_header(row["raw"])
+            )
         if (
             identity != hash_bytes(row.get("hash"))
             or _address(row.get("account")).split(":")[-1] != account
@@ -706,6 +716,7 @@ def account_chain_window(
     snapshot_utime: int,
     window_start: int,
     window_end: int,
+    usdt_library: bool = False,
 ) -> tuple[bytes, ...]:
     (
         'Check structural continuity of an account history against an '
@@ -720,6 +731,8 @@ def account_chain_window(
         'explicit zero genesis is\n    required; endpoint exhaustion '
         'or a missing predecessor is not enough.\n    '
     )
+    if usdt_library and provider != "tonapi":
+        raise ValueError("pinned USDT raw proof requires TonAPI")
     if provider not in ("tonapi", "toncenter"):
         raise ValueError("unsupported account chain provider")
     if (
@@ -758,13 +771,22 @@ def account_chain_window(
                 "account chain gap, conflict or order error"
             )
         seen.add(identity)
+        # A USDT lower-boundary transaction must also authenticate its
+        # raw identity even when its predecessor is not needed.
+        usdt_previous = (
+            account_predecessor(provider, row, usdt_library=True)
+            if usdt_library else None
+        )
         if timestamp < window_start:
             if index != len(rows) - 1:
                 raise ValueError("unexpected rows after lower boundary")
             return tuple(in_window)
         if timestamp <= window_end:
             in_window.append(identity)
-        prev_hash, prev_lt = account_predecessor(provider, row)
+        prev_hash, prev_lt = (
+            usdt_previous if usdt_previous is not None
+            else account_predecessor(provider, row)
+        )
         if prev_lt == 0:
             if (
                 prev_hash != bytes(32)

@@ -1854,7 +1854,9 @@ def provider_attested_anchors(
         'evidence.\n    '
     )
     from app.integrations.ton_account_state import (
+        _USDT_MASTER,
         tonapi_pinned_last_transaction,
+        tonapi_pinned_usdt_last_transaction,
     )
     from app.integrations.ton_sdk_evidence import _address, hash_bytes
     from app.integrations.ton_sdk_pagination import unsigned_int
@@ -1940,12 +1942,26 @@ def provider_attested_anchors(
                 raise ValueError(
                     "TonAPI pinned account state target conflict"
                 )
-            last = tonapi_pinned_last_transaction(
-                response,
-                account=account,
-                network=network,
-                snapshot_utime=snapshot,
-            )
+            if (
+                asset == "USDT"
+                and network == "mainnet"
+                and _address(masters[asset]) == _USDT_MASTER
+            ):
+                last = tonapi_pinned_usdt_last_transaction(
+                    response,
+                    account=account,
+                    owner=wallet,
+                    master=masters[asset],
+                    network=network,
+                    snapshot_utime=snapshot,
+                )
+            else:
+                last = tonapi_pinned_last_transaction(
+                    response,
+                    account=account,
+                    network=network,
+                    snapshot_utime=snapshot,
+                )
             if last is None:
                 return {}
             tx, lt = last
@@ -2132,6 +2148,11 @@ async def _collect_window_evidence(
     anchor_kind: str,
     zero_usdt: dict[str, Any] | None = None,
 ):
+    from app.integrations.ton_account_state import _USDT_MASTER
+    from app.integrations.ton_jetton_body import (
+        _USDT_WALLET_LIBRARY_COMMITMENT,
+    )
+    from app.integrations.ton_sdk_evidence import _address
     from app.lib.ton_address import canonicalize_ton_address
 
     if (not result.complete_scan and not zero_usdt) or any(
@@ -2201,11 +2222,34 @@ async def _collect_window_evidence(
             window_end=state.window_end,
             head_seqno=head,
         )
+        usdt_library = (
+            provider == "tonapi"
+            and anchor_kind == "provider_attested_anchor"
+            and asset == "USDT"
+            and network == "mainnet"
+            and _address(masters[asset]) == _USDT_MASTER
+        )
+        if usdt_library:
+            binding = result.account_state_candidates[asset].get(
+                "historical_wallet_binding"
+            )
+            if (
+                not isinstance(binding, dict)
+                or binding.get("account") != account
+                or binding.get("owner") != _address(wallet)
+                or binding.get("master") != _USDT_MASTER
+                or binding.get("code_hash") != _USDT_WALLET_LIBRARY_COMMITMENT
+            ):
+                raise ValueError("missing pinned USDT transaction binding")
+        library_scope: dict[str, Any] = (
+            {"usdt_library": True} if usdt_library else {}
+        )
         rows, membership = await fetch_account_chain_window(
             reader,
             network=network,
             budget=budget,
             max_transactions=max_transactions,
+            **library_scope,
             **args,
         )
         comparison = dict(
@@ -2221,6 +2265,7 @@ async def _collect_window_evidence(
         else:
             compared = compare_jetton_account_window(
                 **comparison,
+                **library_scope,
                 owner=wallet,
                 master=masters[asset],
                 observations=[
@@ -2273,6 +2318,7 @@ async def fetch_account_chain_window(
     head_seqno: int,
     budget: ProviderPassBudget,
     max_transactions: int,
+    usdt_library: bool = False,
 ) -> tuple[tuple[dict[str, Any], ...], dict[str, int]]:
     (
         'Read exact predecessors with provider membership evidence.\n\n'
@@ -2294,6 +2340,7 @@ async def fetch_account_chain_window(
 
     if (
         provider not in ("tonapi", "toncenter")
+        or (usdt_library and provider != "tonapi")
         or type(max_transactions) is not int
         or not 1 <= max_transactions <= 10000
         or type(anchor_lt) is not int
@@ -2360,7 +2407,10 @@ async def fetch_account_chain_window(
         rows.append(row)
         if timestamp < window_start:
             break
-        prev_hash, prev_lt = account_predecessor(provider, row)
+        prev_hash, prev_lt = (
+            account_predecessor(provider, row, usdt_library=True)
+            if usdt_library else account_predecessor(provider, row)
+        )
         if prev_lt == 0:
             # The structural check below validates explicit genesis.
             break
@@ -2381,6 +2431,7 @@ async def fetch_account_chain_window(
         snapshot_utime=snapshot_utime,
         window_start=window_start,
         window_end=window_end,
+        **({"usdt_library": True} if usdt_library else {}),
     )
     return tuple(rows), membership
 
@@ -2498,6 +2549,7 @@ def compare_jetton_account_window(
     scan: ProviderScan,
     observations: list[dict[str, Any]],
     resumed: bool,
+    usdt_library: bool = False,
 ) -> dict[str, tuple[str, ...]]:
     (
         'Compare one configured recipient Jetton-wallet chain to owner '
@@ -2509,6 +2561,7 @@ def compare_jetton_account_window(
         'non-transfer/unknown rows remain\n    unresolved. No '
         'settlement identity selection or financial watermark.\n    '
     )
+    from app.integrations.ton_account_state import _USDT_MASTER
     from app.integrations.ton_sdk_evidence import (
         _address,
         _message_body_agreement,
@@ -2530,6 +2583,8 @@ def compare_jetton_account_window(
     ):
         raise ValueError("Jetton scan is not an entire window")
     account, owner, master = map(_address, (account, owner, master))
+    if usdt_library and (provider != "tonapi" or master != _USDT_MASTER):
+        raise ValueError("invalid pinned USDT transaction scope")
     identities = account_chain_window(
         provider,
         list(chain_rows),
@@ -2539,6 +2594,7 @@ def compare_jetton_account_window(
         snapshot_utime=snapshot_utime,
         window_start=window_start,
         window_end=window_end,
+        usdt_library=usdt_library,
     )
     members = {hash_bytes(row.get("hash")).hex() for row in chain_rows}
     if (

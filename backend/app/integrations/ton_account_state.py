@@ -10,6 +10,7 @@ from dataclasses import dataclass
 
 from app.integrations.ton_jetton_body import (
     _Cell,
+    _is_pinned_usdt_library,
     _ordinary_commitment,
     _ordinary_commitments,
     _read_boc,
@@ -24,8 +25,14 @@ _MAX_PROOF_CELLS = 2048
 _USDT_MINTER_CODE = bytes.fromhex(
     "18d5b6e780ff0bb451254c2c760d09d6e485638cd1407abb97078752c3c1c9ee"
 )
-
-
+# Official Mainnet USDT master and library reference. TON Core docs
+# 83a5d575511e62424a7b21b5c6270492fc5255bd:
+# content/contracts/techniques/using-on-chain-libraries.mdx (USDT snippet).
+# Stablecoin storage/StateInit: 5a3b500267b0bdfc6505a08e5ac661c805cab8b0,
+# contracts/jetton-wallet.fc and contracts/jetton-utils.fc.
+_USDT_MASTER = (
+    "0:b113a994b5024a16719f69139328eb759596c38a25f59028b146fecdc3621dfe"
+)
 def _ordinary(cells: list[_Cell], index: int) -> _Slice:
     if cells[index].exotic:
         raise ValueError("pinned state path is pruned or exotic")
@@ -320,7 +327,9 @@ def _active_code_and_data(state: _Slice) -> tuple[int, int]:
     return state.refs[0], state.refs[1]
 
 
-def _toncenter_account_boc(value: object) -> list[_Cell]:
+def _toncenter_account_boc(
+    value: object, *, allow_library_cells: bool = False
+) -> list[_Cell]:
     if not isinstance(value, str) or not 0 < len(value) <= 4 * (
         (_MAX_PROOF_BYTES + 2) // 3
     ):
@@ -329,7 +338,8 @@ def _toncenter_account_boc(value: object) -> list[_Cell]:
     if base64.b64encode(raw).decode("ascii") != value:
         raise ValueError("invalid TON Center wallet BoC encoding")
     cells, _ = _read_boc(
-        raw, max_bytes=_MAX_PROOF_BYTES, max_cells=_MAX_PROOF_CELLS
+        raw, max_bytes=_MAX_PROOF_BYTES, max_cells=_MAX_PROOF_CELLS,
+        allow_proof_cells=allow_library_cells,
     )
     return cells
 
@@ -345,7 +355,7 @@ def historical_jetton_wallet_binding(
     snapshot_utime: int,
 ) -> dict[str, str] | None:
     (
-        "Check the reference Jetton wallet layout in a provider's "
+        "Check the reference or pinned USDT Jetton wallet layout in a "
         'pinned account state.\n\n    Require matching stored '
         'addresses, installed/embedded code, and the account\n    '
         "address derived from that wallet's canonical zero-balance "
@@ -355,18 +365,24 @@ def historical_jetton_wallet_binding(
     account, owner, master = map(
         canonicalize_ton_address, (account, owner, master)
     )
+    stablecoin = network == "mainnet" and master == _USDT_MASTER
     if provider == "tonapi":
         pinned = _tonapi_pinned_account(
             response,
             account=account,
             network=network,
             snapshot_utime=snapshot_utime,
+            allow_library_cells=stablecoin,
         )
         if pinned is None:
             return None
         cells = pinned.state.cells
-        commitments = _ordinary_commitments(cells)
-        if commitments[0] != _account_commitment(pinned):
+        commitments = _ordinary_commitments(
+            cells, allow_library_cells=stablecoin
+        )
+        if commitments[0] != _account_commitment(
+            pinned, allow_library_cells=stablecoin
+        ):
             raise ValueError(
                 
                     'historical wallet state conflicts with pinned '
@@ -375,32 +391,47 @@ def historical_jetton_wallet_binding(
             )
         code_index, data_index = _active_code_and_data(pinned.state)
         code = commitments[code_index]
+        code_cell = cells[code_index]
         data = _ordinary(cells, data_index)
     elif provider == "toncenter":
         if response.get("state") != "active":
             return None
+        code_cells = _toncenter_account_boc(
+            response.get("code"), allow_library_cells=stablecoin
+        )
         code = _ordinary_commitments(
-            _toncenter_account_boc(response.get("code"))
+            code_cells, allow_library_cells=stablecoin
         )[0]
+        code_cell = code_cells[0]
         cells = _toncenter_account_boc(response.get("data"))
         commitments = _ordinary_commitments(cells)
         data = _ordinary(cells, 0)
     else:
         raise ValueError("unsupported TON provider")
+    # The official stablecoin uses status:uint4 before balance and no
+    # embedded wallet code reference. Its code is a pinned library cell.
+    # Never use this branch for a different master or fall back on mismatch.
+    if stablecoin:
+        if not _is_pinned_usdt_library(code_cell):
+            raise ValueError("historical USDT wallet library mismatch")
+        data.uint(4)
     data.coins()
     addresses = data.bits
     if (
         data.address() != owner
         or data.address() != master
         or data.bits
-        or len(data.refs) != 1
+        or len(data.refs) != (0 if stablecoin else 1)
     ):
         raise ValueError(
             "historical Jetton wallet owner/master mismatch"
         )
-    if commitments[data.refs[0]] != code:
-        raise ValueError("historical Jetton wallet code mismatch")
-    initial_data = _ordinary_commitment("0000" + addresses, (code,))
+    if stablecoin:
+        initial_data = _ordinary_commitment("00000000" + addresses, ())
+    else:
+        if commitments[data.refs[0]] != code:
+            raise ValueError("historical Jetton wallet code mismatch")
+        initial_data = _ordinary_commitment("0000" + addresses, (code,))
     address_hash, _ = _ordinary_commitment(
         "00110", (code, initial_data)
     )
@@ -414,6 +445,37 @@ def historical_jetton_wallet_binding(
         "master": master,
         "code_hash": code[0].hex(),
     }
+
+
+def tonapi_pinned_usdt_last_transaction(
+    response: dict,
+    *,
+    account: str,
+    owner: str,
+    master: str,
+    network: str,
+    snapshot_utime: int,
+) -> tuple[str, int] | None:
+    """Use the library-aware anchor only after exact USDT binding proof."""
+    if (
+        network != "mainnet"
+        or canonicalize_ton_address(master) != _USDT_MASTER
+    ):
+        raise ValueError("unsupported historical USDT master")
+    binding = historical_jetton_wallet_binding(
+        "tonapi", response, account=account, owner=owner, master=master,
+        network=network, snapshot_utime=snapshot_utime,
+    )
+    if binding is None:
+        return None
+    pinned = _tonapi_pinned_account(
+        response,
+        account=account,
+        network=network,
+        snapshot_utime=snapshot_utime,
+        allow_library_cells=True,
+    )
+    return pinned.last if pinned is not None else None
 
 
 def tonapi_pinned_usdt_wallet(
