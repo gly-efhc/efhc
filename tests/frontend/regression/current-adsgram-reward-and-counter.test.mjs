@@ -48,6 +48,24 @@ test("server CSP permits the official AdsGram SDK without granting arbitrary scr
   assert.deepEqual(directives["default-src"], ["'self'"]);
   assert.deepEqual(directives["connect-src"], ["'self'", "https:", "wss:"]);
   assert.deepEqual(directives["frame-src"], ["'self'", "https:"]);
+  // Real RELEASE reports an enforced media-src violation before the first ad frame.
+  // Explicit media permissions must not broaden any other directive.
+  assert.deepEqual(directives["media-src"], ["'self'", "https:", "blob:"]);
+  assert.equal(policy, [
+    "default-src 'self'",
+    "base-uri 'self'",
+    "object-src 'none'",
+    "frame-ancestors 'self' https://web.telegram.org https://*.telegram.org",
+    "form-action 'self'",
+    "img-src 'self' data: blob: https:",
+    "media-src 'self' https: blob:",
+    "font-src 'self' data:",
+    "style-src 'self' 'unsafe-inline'",
+    "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://telegram.org https://sad.adsgram.ai",
+    "connect-src 'self' https: wss:",
+    "frame-src 'self' https:",
+    "upgrade-insecure-requests",
+  ].join("; "));
 });
 
 test("AdsGram completes a long rewarded playback once; timeout or skip never credits or falls back",async()=>{
