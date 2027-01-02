@@ -51,6 +51,7 @@ async def recover_test_shop_payments() -> dict[str, object]:
     from app.crud.scheduler_maintenance_crud import try_ton_advisory_lock
     from app.services.shop_submission_service import recover_pending_shop_tail
     from app.services.ton_inbox_service import LOCK_KEY1, LOCK_KEY2
+    from app.services.ton_verification_dispatcher import dispatch_scheduler_tick
 
     # Same cross-replica exclusion as the explicit signed Shop check.
     async with db_session() as guard_db:
@@ -59,11 +60,15 @@ async def recover_test_shop_payments() -> dict[str, object]:
             return {"status": "skipped"}
         tick_no = int(datetime.now(UTC).timestamp()) // 600
         stats = await recover_pending_shop_tail(
-            tick_no, reserve_scheduled_phase=False,
+            tick_no, reserve_scheduled_phase=False, queued_runtime=True,
         )
+    # No broad history, payout or provider phase can be seeded by TEST.
+    await dispatch_scheduler_tick(
+        kinds=('shop_submission', 'deposit_submission'), seed=False,
+    )
     if stats.get("error_retry") or stats.get("error_network_retry"):
         return {"status": "error", "error_code": "SHOP_RECOVERY_INCOMPLETE"}
-    if not stats or stats.get("provider_busy"):
+    if not stats.get('targets') or stats.get("provider_busy"):
         return {"status": "skipped"}
     return {"status": "ok"}
 

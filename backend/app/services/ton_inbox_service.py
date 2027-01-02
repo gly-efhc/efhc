@@ -171,6 +171,7 @@ async def run_tick(
     do_reconcile: bool = False,
     scan_new: bool = True,
     shop_recovery_tick: int | None = None,
+    queued_runtime: bool = False,
 ) -> TickResult:
     start = time.perf_counter()
     stats: dict[str, int] = {}
@@ -194,17 +195,20 @@ async def run_tick(
             )
 
             recovery = await recover_pending_shop_tail(
-                shop_recovery_tick
+                shop_recovery_tick, **(
+                    {'queued_runtime': True} if queued_runtime else {}
+                )
             )
             stats.update({
                 f"shop_tail_{key}": int(value)
                 for key, value in recovery.items()
             })
 
-        retry = await watcher.reprocess_unfinished_logs(
-            db,
-            limit=TON_RETRY_LIMIT,
-        )
+        retry = {}
+        if not queued_runtime:
+            retry = await watcher.reprocess_unfinished_logs(
+                db, limit=TON_RETRY_LIMIT,
+            )
         stats["retry_ok"] = sum(
             v for k, v in retry.items() if not k.startswith("error")
         )
@@ -213,7 +217,7 @@ async def run_tick(
             stats[kk] = stats.get(kk, 0) + int(v)
 
         reconciled: dict[str, int] = {}
-        if do_reconcile:
+        if do_reconcile and not queued_runtime:
             reconciled = await watcher.reconcile_last_hours(
                 db,
                 hours=RECONCILE_HOURS,
@@ -404,7 +408,8 @@ async def _run_deposit_submission(
 
 
 async def run_once(
-    *, activity_trigger: bool = False, scan_new: bool = True
+    *, activity_trigger: bool = False, scan_new: bool = True,
+    queued_runtime: bool = False,
 ) -> dict[str, object]:
     (
         'One watcher pass; activity mode is user-triggered, bounded '
@@ -443,6 +448,7 @@ async def run_once(
                     shop_recovery_tick=(
                         None if scan_new else tick_no
                     ),
+                    **({'queued_runtime': True} if queued_runtime else {}),
                 )
             await db.commit()
             return {
@@ -487,4 +493,4 @@ async def run_scheduled_maintenance() -> dict[str, object]:
         'independently phased SDK jobs. Unresolved Shop orders also '
         'receive bounded exact evidence recovery.\n    '
     )
-    return await run_once(scan_new=False)
+    return await run_once(scan_new=False, queued_runtime=True)

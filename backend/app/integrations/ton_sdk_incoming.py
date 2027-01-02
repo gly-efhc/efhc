@@ -62,6 +62,7 @@ async def lookup_exact_sdk_incoming(
     *,
     efhc_only: bool = False,
     budget: ProviderPassBudget | None = None,
+    provider_only: Provider | None = None,
 ) -> TonAPIEvent | None:
     (
         'Return the independently proven receiver without rewriting '
@@ -103,6 +104,10 @@ async def lookup_exact_sdk_incoming(
             )
 
     results: list[TonAPIEvent | BaseException | None]
+    if provider_only is not None:
+        if provider_only not in ('tonapi', 'toncenter'):
+            raise ValueError('invalid selected provider')
+        return await lookup(provider_only)
     if shared:
         results = []
         for provider in ("tonapi", "toncenter"):

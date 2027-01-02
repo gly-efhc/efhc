@@ -224,9 +224,11 @@ async def db_migrated(
         raise RuntimeError(msg)
     from app.release.economy_monthly_schema_upgrade import ensure_daily_schema
     from app.release.ton_provider_credentials_schema_upgrade import ensure_ton_credentials_schema
+    from app.release.ton_verification_jobs_schema_upgrade import ensure_ton_verification_jobs_schema
     async with async_engine.begin() as conn:
         await conn.run_sync(ensure_daily_schema)
         await conn.run_sync(ensure_ton_credentials_schema)
+        await conn.run_sync(ensure_ton_verification_jobs_schema)
 
 
 async def _ensure_schema(conn, schema: str) -> None:

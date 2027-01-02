@@ -1363,24 +1363,16 @@ async def test_failed_runtime_provider_slot_probes_only_after_real_failure(
     check.assert_awaited_once_with("tonapi", 5400)
 
 
-def test_shared_ton_admission_prefers_interactive_but_grants_due_background():
+def test_shared_ton_admission_pacing_never_overtakes_physical_fifo():
     from app.core.ton_request_admission import GateState, decide
-    state = GateState()
-    # Two logical workers observe the same serialized state.
-    first = decide(state, now=10000, interval=2500, interactive=False)
-    assert first.wait_ms == 0
-    blocked = decide(first.state, now=10001, interval=2500, interactive=False)
-    assert blocked.wait_ms >= 2499
-    interactive = decide(blocked.state, now=12500, interval=2500, interactive=True)
-    assert interactive.wait_ms == 0
-    foreground_again = decide(
-        interactive.state, now=15001, interval=2500, interactive=True
-    )
-    assert foreground_again.wait_ms > 0
-    due = decide(foreground_again.state, now=15001, interval=2500, interactive=False)
-    assert due.wait_ms == 0
-    assert due.state.next_ms == 17501
-    assert due.state.background_since_ms == 0
+
+    first = decide(GateState(), now=10000, interval=2000, interactive=False)
+    assert first.wait_ms == 0 and first.state.next_ms == 12000
+    for interactive in (True, False):
+        blocked = decide(first.state, now=11000, interval=2000, interactive=interactive)
+        assert blocked.wait_ms == 1000 and blocked.state == first.state
+    due = decide(first.state, now=12000, interval=2000, interactive=True)
+    assert due.wait_ms == 0 and due.state.next_ms == 14000
 
 
 def test_ton_admission_cooldown_does_not_grant_or_extend_the_gate():
@@ -1400,26 +1392,40 @@ def test_ton_admission_cooldown_does_not_grant_or_extend_the_gate():
 async def test_sdk_trace_gates_physical_start_and_observes_actual_429(monkeypatch):
     from app.integrations import ton_sdk_transport as transport
     from app.domain.ton_provider_schedule import ProviderPassBudget
-    admit = AsyncMock()
+    ticket = object()
+    admit = AsyncMock(return_value=ticket)
     observe = AsyncMock()
+    fence = AsyncMock()
+    failure = AsyncMock()
     monkeypatch.setattr(transport, "admit_provider_request", admit)
+    monkeypatch.setattr(transport, "assert_http_ticket_current", fence)
     monkeypatch.setattr(transport, "record_provider_response", observe)
+    monkeypatch.setattr(transport, "record_provider_failure", failure)
     budget = ProviderPassBudget.start()
     gate = transport._trace_config(
         budget, ("Authorization", "Bearer fixture"),
         provider="tonapi", interactive=True,
     )
+    context = SimpleNamespace()
     params = SimpleNamespace(headers={"Authorization": "Bearer fixture"})
     for hook in gate.on_request_start:
-        await hook(None, None, params)
+        await hook(None, context, params)
     admit.assert_awaited_once_with(
         "tonapi", interactive=True, authenticated=True, budget=budget,
     )
+    for hook in gate.on_request_headers_sent:
+        await hook(None, context, params)
+    fence.assert_awaited_once_with(ticket)
+    # A hidden persistent-connection resend cannot reuse the permit.
+    with pytest.raises(RuntimeError, match="already used"):
+        for hook in gate.on_request_headers_sent:
+            await hook(None, context, params)
     for hook in gate.on_request_end:
-        await hook(None, None, SimpleNamespace(response=SimpleNamespace(
+        await hook(None, context, SimpleNamespace(response=SimpleNamespace(
             status=429, headers={"Retry-After": "42"},
         )))
-    observe.assert_awaited_once_with("tonapi", 429, "42")
+    observe.assert_awaited_once_with("tonapi", 429, "42", ticket=ticket)
+    failure.assert_not_awaited()
 
 
 @pytest.mark.asyncio
@@ -1428,10 +1434,14 @@ async def test_ton_admission_never_admits_after_pass_budget(monkeypatch):
     from app.domain.ton_provider_schedule import ProviderPassBudget, RequestAdmissionClosed
     attempt = AsyncMock(return_value=gate.Decision(gate.GateState(), 2500))
     monkeypatch.setattr(gate, "_attempt", attempt)
+    monkeypatch.setattr(gate, "_enqueue", AsyncMock())
+    cancel = AsyncMock()
+    monkeypatch.setattr(gate, "_cancel_pending", cancel)
     budget = ProviderPassBudget(0, lambda: 779)
     with pytest.raises(RequestAdmissionClosed):
         await gate.admit_provider_request("tonapi", budget=budget)
     attempt.assert_awaited_once()
+    cancel.assert_awaited_once()
 
 
 @pytest.mark.parametrize("configured,page,pages", [
@@ -1457,15 +1467,18 @@ async def test_scheduled_history_default_batch_and_existing_bounds(
 
 
 @pytest.mark.parametrize("provider,auth,legacy,tonapi,center,expected", [
-    ("tonapi", True, 2500, None, None, 1250),
-    ("toncenter", True, 2500, None, None, 125),
+    ("tonapi", True, 2500, None, None, 2000),
+    ("toncenter", True, 2500, None, None, 2000),
     ("tonapi", False, 2500, None, None, 5000),
-    ("toncenter", False, 2500, None, None, 1250),
+    ("toncenter", False, 2500, None, None, 2000),
     ("tonapi", True, 3000, None, None, 3000),
     ("toncenter", True, 3000, None, None, 3000),
-    ("tonapi", True, 3000, 1500, None, 1500),
-    ("toncenter", True, 3000, None, 250, 250),
-    ("toncenter", False, 2500, None, 250, 1250),
+    ("tonapi", True, 3000, 1500, None, 2000),
+    ("toncenter", True, 3000, None, 250, 2000),
+    ("toncenter", False, 2500, None, 250, 2000),
+    ("tonapi", True, 2500, 2501, None, 2501),
+    ("toncenter", True, 2500, None, 3000, 3000),
+    ("tonapi", False, 2500, 2000, None, 5000),
 ])
 def test_provider_spacing_preserves_intentional_override(
     provider, auth, legacy, tonapi, center, expected,
@@ -1733,3 +1746,36 @@ async def test_block_batch_unsupported_once_but_rate_and_server_fail_closed(stat
             ) == {"transactions": [row]}
         assert reader.exact_transaction.await_count == 2
     reader.batch.assert_awaited_once_with(rows[0]["account"], ref)
+
+
+@pytest.mark.asyncio
+async def test_historical_zero_local_failure_records_fixed_reason(monkeypatch):
+    from app.integrations import ton_sdk_provider_pass as candidate
+    from app.integrations import ton_usdt_zero_window as zero
+    from app.integrations.ton_sdk_pagination import ProviderScan
+    from app.domain.ton_provider_schedule import ProviderPassBudget
+
+    async def capped(*_args, **_kwargs):
+        raise zero.HistoricalZeroEvidenceError(
+            "window_block_budget", "historical shard window exceeds the block budget"
+        )
+
+    monkeypatch.setattr(zero, "tonapi_usdt_zero_window", capped)
+    monkeypatch.setattr(candidate, "masterchain_head_seqno", lambda *_a, **_k: 100)
+    result = candidate.ProviderPass(
+        "tonapi", errors={"wallet:USDT": "TONAPINotFoundError"},
+        scans={
+            "native": ProviderScan((), True, "end_of_history"),
+            "jetton": ProviderScan((), True, "end_of_history"),
+        },
+    )
+    wallet = "0:" + "1" * 64
+    progress = {cap: ProviderProgress(100, 200) for cap in result.scans}
+    await candidate.collect_provider_attested_windows(
+        object(), result, network="mainnet", wallet=wallet,
+        masters={"EFHC": "0:" + "2" * 64, "USDT": "0:" + "3" * 64},
+        progress=progress, budget=ProviderPassBudget.start(), max_transactions=100,
+    )
+    assert result.errors["historical_zero:USDT"] == "window_block_budget"
+    assert result.zero_operation_windows == {}
+    assert not result.complete_scan

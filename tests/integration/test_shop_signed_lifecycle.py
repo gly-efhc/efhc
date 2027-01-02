@@ -664,6 +664,7 @@ async def test_signed_package_without_wallet_binding(
         # settlement writer, even after provider cursor lag.
         from contextlib import asynccontextmanager
         from app.services import shop_submission_service as submission
+        from app.services import ton_verification_dispatcher as dispatcher
         from app.integrations.ton_sdk_evidence import (
             NativeObservation, TransferObservation,
         )
@@ -675,6 +676,7 @@ async def test_signed_package_without_wallet_binding(
         )
 
         monkeypatch.setattr(submission, "db_session", factory)
+        monkeypatch.setattr(dispatcher, "db_session", factory)
         # CI get_settings deliberately returns a new instance per call.
         # Reuse the same isolated receiver configuration as Shop creation.
         monkeypatch.setattr(submission, "get_settings",
@@ -859,17 +861,28 @@ async def test_signed_package_without_wallet_binding(
                 async with factory() as db, factory() as guard:
                     assert await inbox._try_acquire_advisory_lock(guard)
                     tick = await inbox.run_tick(
-                        db, scan_new=False, shop_recovery_tick=1)
+                        db, scan_new=False, shop_recovery_tick=1,
+                        queued_runtime=True)
                     await db.commit()
                     assert tick.status == "ok", tick
                     assert tick.stats["shop_tail_targets"] == 1
-                    assert tick.stats["shop_tail_matched"] == 1
-                    assert sent["passes"] == 1
-                    # A subsequent tick does not repeat a completed order.
-                    await inbox.run_tick(
-                        db, scan_new=False, shop_recovery_tick=2)
-                    await db.commit()
+                    assert tick.stats["shop_tail_queued"] == 1
+                    assert sent["passes"] == 0
                     await guard.rollback()
+                await dispatcher.dispatch_once(
+                    wait_for=("shop_submission", iid),
+                    kinds=("shop_submission",),
+                )
+                assert sent["passes"] == 1
+                # A subsequent tick does not repeat a completed order.
+                async with factory() as db:
+                    await inbox.run_tick(
+                        db, scan_new=False, shop_recovery_tick=2,
+                        queued_runtime=True)
+                    await db.commit()
+                await dispatcher.dispatch_scheduler_tick(
+                    kinds=("shop_submission",), seed=False,
+                )
             async with factory() as db:
                 assert sent["passes"] == 1
                 assert (await db.execute(text(
@@ -931,6 +944,11 @@ async def test_signed_package_without_wallet_binding(
                 "SET created_at=NOW()-interval '6 seconds' "
                 "WHERE task_name='shop_payment_check'"
             ))
+            await db.execute(text(
+                "UPDATE efhc_core.ton_verification_jobs SET "
+                "due_at=NOW()-interval '1 second' "
+                "WHERE kind='shop_submission' AND reference=:ref"
+            ), {"ref": iid})
             await db.commit()
         sent["proof"] = True
         verified = await client.post(endpoint, headers=signal_headers,

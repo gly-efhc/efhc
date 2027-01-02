@@ -11,11 +11,13 @@ import json
 from dataclasses import asdict, dataclass, replace
 from datetime import UTC, datetime
 from email.utils import parsedate_to_datetime
+from uuid import uuid4
 
 from app.core.config_core import Settings, get_settings
 from app.core.database_core import db_session
 from app.core.logging_core import get_logger
 from app.crud import ton_request_admission_crud as crud
+from app.crud import ton_verification_jobs_crud as queue
 from app.domain.ton_provider_schedule import (
     REQUEST_ADMISSION_SEC, Provider, ProviderPassBudget,
     RequestAdmissionClosed,
@@ -23,9 +25,7 @@ from app.domain.ton_provider_schedule import (
 
 logger = get_logger(__name__)
 MAX_WAIT_SEC = 8.0
-PRIORITY_MS = 3000
-FAIRNESS_MS = 5000
-BACKGROUND_TTL_MS = 10000
+MIN_REQUEST_START_INTERVAL_MS = 2000
 DEFAULT_COOLDOWN_MS = 30000
 MAX_COOLDOWN_MS = 86400000
 
@@ -80,48 +80,18 @@ class Decision:
     state: GateState
     wait_ms: int
     cooldown: bool = False
+    ticket: queue.HttpRequestTicket | None = None
 
 
 def decide(
-    state: GateState, *, now: int, interval: int, interactive: bool
+    state: GateState, *, now: int, interval: int, interactive: bool,
 ) -> Decision:
-    """Interactive preference bounded by one due background grant."""
+    """Pacing only; technical ticket FIFO is the sole dispatch order."""
     if state.cooldown_until_ms > now:
         return Decision(state, state.cooldown_until_ms - now, True)
-    if state.background_until_ms <= now:
-        state = replace(state, background_since_ms=0, background_until_ms=0)
-    if interactive:
-        if state.priority_until_ms <= now + 1000:
-            state = replace(state, priority_until_ms=now + PRIORITY_MS)
-    else:
-        if not state.background_since_ms:
-            state = replace(state, background_since_ms=now)
-        if state.background_until_ms <= now + 1000:
-            state = replace(state, background_until_ms=now + BACKGROUND_TTL_MS)
-    background_due = bool(
-        state.background_since_ms
-        and now - state.background_since_ms >= FAIRNESS_MS
-    )
-    if state.next_ms <= now and (
-        (interactive and not background_due)
-        or (not interactive and (
-            state.priority_until_ms <= now or background_due
-        ))
-    ):
-        if not interactive:
-            state = replace(
-                state, background_since_ms=0, background_until_ms=0,
-            )
+    if state.next_ms <= now:
         return Decision(replace(state, next_ms=now + interval), 0)
-    wait = max(50, state.next_ms - now)
-    if not interactive and not background_due:
-        wait = max(wait, min(
-            state.priority_until_ms, state.background_since_ms + FAIRNESS_MS,
-        ) - now)
-    elif interactive and background_due:
-        # The due background waiter can consume exactly one grant.
-        wait = max(wait, min(250, state.background_until_ms - now))
-    return Decision(state, wait)
+    return Decision(state, max(50, state.next_ms - now))
 
 
 def provider_interval_ms(
@@ -129,75 +99,168 @@ def provider_interval_ms(
 ) -> int:
     if provider == "tonapi":
         configured = config.TON_API_REQUEST_INTERVAL_MS
-        default, anonymous_floor = 1250, 5000
+        default, anonymous_floor = MIN_REQUEST_START_INTERVAL_MS, 5000
     else:
         configured = config.TONCENTER_REQUEST_INTERVAL_MS
-        default, anonymous_floor = 125, 1250
+        default, anonymous_floor = MIN_REQUEST_START_INTERVAL_MS, 1250
     # Only a deliberately different legacy setting is inherited. The
     # old shared default of 2500 must not throttle independent accounts.
     legacy = config.TON_PROVIDER_REQUEST_INTERVAL_MS
     interval = configured if configured is not None else (
         legacy if legacy != 2500 else default
     )
-    return max(interval, default if authenticated else anonymous_floor)
+    return max(
+        MIN_REQUEST_START_INTERVAL_MS,
+        interval,
+        default if authenticated else anonymous_floor,
+    )
+
+
+async def _enqueue(
+    provider: Provider, reference: str, deadline: float,
+) -> None:
+    loop = asyncio.get_running_loop()
+    while True:
+        remaining = int((deadline - loop.time()) * 1000)
+        if remaining <= 0:
+            raise TimeoutError("TON request queue deadline")
+        async with db_session() as db:
+            if await crud.try_lock(db, provider):
+                await queue.enqueue_http_ticket(
+                    db, provider=provider, reference=reference,
+                    wait_ms=min(8000, remaining),
+                )
+                await db.commit()
+                return
+            await db.rollback()
+        await asyncio.sleep(0.05)
 
 
 async def _attempt(
-    provider: Provider, *, interactive: bool, authenticated: bool
+    provider: Provider, *, reference: str,
+    interactive: bool, authenticated: bool,
 ) -> Decision:
-    # Lock only short database work. Never sleep or perform HTTP here.
+    # Enqueue and grant share the provider lock so earlier committed
+    # ticket IDs cannot be overtaken by a later insertion.
     async with db_session() as db:
         if not await crud.try_lock(db, provider):
             await db.rollback()
             return Decision(GateState(), 100)
+        await queue.expire_http_tickets(db, provider=provider)
+        pending, ready, quarantine = await queue.http_ticket_ready(
+            db, provider=provider, reference=reference,
+        )
+        if not pending:
+            await db.commit()
+            raise RequestAdmissionClosed("TON request ticket expired")
         now, raw = await crud.read_state(db, provider)
         prior = GateState.decode(raw)
-        result = decide(
-            prior, now=now, interval=provider_interval_ms(
-                provider, authenticated=authenticated, config=get_settings(),
-            ), interactive=interactive,
+        interval = provider_interval_ms(
+            provider, authenticated=authenticated, config=get_settings(),
         )
-        if result.state != prior:
-            await crud.write_state(db, provider, result.state.encode())
+        result = decide(
+            prior, now=now, interval=interval, interactive=interactive,
+        )
+        if result.cooldown or result.wait_ms:
+            await db.commit()
+            return result
+        if not ready or quarantine:
+            await db.commit()
+            return Decision(prior, max(250, quarantine))
+        ticket = await queue.grant_http_ticket(
+            db, provider=provider, reference=reference, interval_ms=interval,
+        )
+        if ticket is None:
+            await db.commit()
+            return Decision(prior, 100)
+        await crud.write_state(db, provider, result.state.encode())
         await db.commit()
-        return result
+        return replace(result, ticket=ticket)
+
+
+async def _cancel_pending(provider: Provider, reference: str) -> None:
+    try:
+        async with asyncio.timeout(1.0), db_session() as db:
+            await queue.cancel_http_ticket(
+                db, provider=provider, reference=reference,
+            )
+            await db.commit()
+    except Exception:
+        # The DB-clock deadline closes an orphaned pending ticket.
+        logger.warning("TON pending ticket cancellation deferred")
+
+
+async def assert_http_ticket_current(ticket: queue.HttpRequestTicket) -> None:
+    """A stale permit must not be used to send request headers."""
+    try:
+        async with asyncio.timeout(2.0), db_session() as db:
+            if not await queue.http_ticket_current(db, ticket):
+                raise ProviderAdmissionUnavailable("TON request ticket expired")
+    except ProviderAdmissionUnavailable:
+        raise
+    except Exception as exc:
+        raise ProviderAdmissionUnavailable(
+            "TON request ticket unavailable"
+        ) from exc
 
 
 async def admit_provider_request(
     provider: Provider, *, interactive: bool = False,
     authenticated: bool = True, budget: ProviderPassBudget | None = None,
-) -> None:
-    """Acquire one HTTP start, bounded by 8s and the pass budget."""
-    async with asyncio.timeout(MAX_WAIT_SEC):
-        while True:
+) -> queue.HttpRequestTicket:
+    """Wait for an opaque durable FIFO ticket, never store HTTP contents."""
+    reference = uuid4().hex
+    loop = asyncio.get_running_loop()
+    granted = None
+    returned = False
+    try:
+        async with asyncio.timeout(MAX_WAIT_SEC):
             if budget is not None:
                 budget.require_admission()
             try:
-                decision = await _attempt(
-                    provider, interactive=interactive,
-                    authenticated=authenticated,
-                )
+                await _enqueue(provider, reference, loop.time()+MAX_WAIT_SEC)
             except Exception as exc:
                 raise ProviderAdmissionUnavailable(
-                    "TON request admission unavailable"
+                    "TON request queue unavailable"
                 ) from exc
-            if decision.cooldown:
-                # Do not probe, retry or prolong a live cooldown.
-                raise ProviderCooldownActive(
-                    decision.state.cooldown_observed_ms
-                )
-            if not decision.wait_ms:
+            while True:
                 if budget is not None:
                     budget.require_admission()
-                return
-            if budget is not None and (
-                budget.elapsed + decision.wait_ms / 1000
-                >= REQUEST_ADMISSION_SEC
-            ):
-                raise RequestAdmissionClosed(
-                    "provider request admission closed"
-                )
-            await asyncio.sleep(decision.wait_ms / 1000)
+                try:
+                    decision = await _attempt(
+                        provider, reference=reference,
+                        interactive=interactive, authenticated=authenticated,
+                    )
+                except RequestAdmissionClosed:
+                    raise
+                except Exception as exc:
+                    raise ProviderAdmissionUnavailable(
+                        "TON request admission unavailable"
+                    ) from exc
+                if decision.cooldown:
+                    raise ProviderCooldownActive(
+                        decision.state.cooldown_observed_ms
+                    )
+                if decision.ticket is not None:
+                    granted = decision.ticket
+                    if budget is not None:
+                        budget.require_admission()
+                    returned = True
+                    return granted
+                if budget is not None and (
+                    budget.elapsed + decision.wait_ms / 1000
+                    >= REQUEST_ADMISSION_SEC
+                ):
+                    raise RequestAdmissionClosed(
+                        "provider request admission closed"
+                    )
+                await asyncio.sleep(max(0.05, decision.wait_ms / 1000))
+    finally:
+        if not returned:
+            if granted is not None:
+                await asyncio.shield(record_provider_failure(granted))
+            else:
+                await asyncio.shield(_cancel_pending(provider, reference))
 
 
 def cooldown_ms(retry_after: str | None) -> int:
@@ -219,11 +282,14 @@ def cooldown_ms(retry_after: str | None) -> int:
         return DEFAULT_COOLDOWN_MS
 
 
-async def record_provider_response(
-    provider: Provider, status: int, retry_after: str | None,
+async def _finish_request(
+    provider: Provider, *, ticket: queue.HttpRequestTicket | None,
+    status: int | None, retry_after: str | None,
 ) -> None:
-    """Persist cooldown only from an actual rate-limited response."""
-    if status != 429:
+    # Keep durable provider occupancy until response/exception. Delay
+    # from completion (not merely permit issue) conservatively spaces
+    # physical starts even when connect/write happens later.
+    if status != 429 and ticket is None:
         return
     try:
         async with asyncio.timeout(2.0):
@@ -232,21 +298,49 @@ async def record_provider_response(
                     if await crud.try_lock(db, provider):
                         now, raw = await crud.read_state(db, provider)
                         prior = GateState.decode(raw)
-                        candidate = replace(
-                            prior, cooldown_until_ms=max(
-                                prior.cooldown_until_ms,
-                                now + cooldown_ms(retry_after),
-                            ), cooldown_observed_ms=now,
-                        )
+                        candidate = prior
+                        if ticket is not None and ticket.provider == provider:
+                            finished = await queue.finish_http_ticket(
+                                db, ticket, status=status,
+                            )
+                            if finished:
+                                candidate = replace(
+                                    candidate, next_ms=max(
+                                        candidate.next_ms,
+                                        now + ticket.interval_ms,
+                                    ),
+                                )
+                        if status == 429:
+                            candidate = replace(
+                                candidate, cooldown_until_ms=max(
+                                    candidate.cooldown_until_ms,
+                                    now + cooldown_ms(retry_after),
+                                ), cooldown_observed_ms=now,
+                            )
                         if candidate != prior:
                             await crud.write_state(
-                                db, provider, candidate.encode()
+                                db, provider, candidate.encode(),
                             )
                         await db.commit()
                         return
                     await db.rollback()
                 await asyncio.sleep(0.1)
     except Exception:
-        # Keep the original provider failure intact; do not reveal any
-        # request/response details. A failed DB gate will not admit HTTP.
-        logger.warning("TON provider cooldown persistence unavailable")
+        # An unfinished active ticket fences new starts until its lease
+        # expires; don't claim network completion from failed DB writes.
+        logger.warning("TON request completion evidence unavailable")
+
+
+async def record_provider_response(
+    provider: Provider, status: int, retry_after: str | None,
+    *, ticket: queue.HttpRequestTicket | None = None,
+) -> None:
+    await _finish_request(
+        provider, ticket=ticket, status=status, retry_after=retry_after,
+    )
+
+
+async def record_provider_failure(ticket: queue.HttpRequestTicket) -> None:
+    await _finish_request(
+        ticket.provider, ticket=ticket, status=None, retry_after=None,
+    )

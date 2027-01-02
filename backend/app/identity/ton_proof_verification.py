@@ -22,7 +22,8 @@ from uuid import UUID
 import httpx
 from app.core.ton_request_admission import (
     ProviderAdmissionUnavailable, ProviderCooldownActive,
-    admit_provider_request, record_provider_response,
+    admit_provider_request, assert_http_ticket_current,
+    record_provider_failure, record_provider_response,
 )
 from app.identity.auth_errors import AuthChallengeNotConsumable
 from app.identity.auth_provider import AuthProvider
@@ -342,24 +343,32 @@ class TonApiStateInitResolver:
             headers["Authorization"] = f"Bearer {self._api_key}"
         try:
             async with asyncio.timeout(self._timeout_seconds):
-                async with httpx.AsyncClient(
-                    timeout=self._timeout_seconds
-                ) as client:
-                    await admit_provider_request(
-                        "tonapi", interactive=True,
-                        authenticated=bool(self._api_key),
-                    )
-                    response = await client.post(
-                        endpoint,
-                        json={"state_init": state_init_value},
-                        headers=headers,
-                    )
-                    await record_provider_response(
-                        "tonapi", response.status_code,
-                        response.headers.get("Retry-After"),
-                    )
-                    response.raise_for_status()
-                    data = response.json()
+                ticket = await admit_provider_request(
+                    "tonapi", interactive=True,
+                    authenticated=bool(self._api_key),
+                )
+
+                async def fence(_request: httpx.Request) -> None:
+                    await assert_http_ticket_current(ticket)
+
+                try:
+                    async with httpx.AsyncClient(
+                        timeout=self._timeout_seconds,
+                        event_hooks={"request": [fence]},
+                    ) as client:
+                        response = await client.post(
+                            endpoint, json={"state_init": state_init_value},
+                            headers=headers,
+                        )
+                except BaseException:
+                    await asyncio.shield(record_provider_failure(ticket))
+                    raise
+                await record_provider_response(
+                    "tonapi", response.status_code,
+                    response.headers.get("Retry-After"), ticket=ticket,
+                )
+                response.raise_for_status()
+                data = response.json()
         except httpx.HTTPStatusError as exc:
             status = exc.response.status_code
             reason = (

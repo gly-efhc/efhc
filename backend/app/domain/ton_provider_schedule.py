@@ -49,6 +49,15 @@ class ProviderPassBudget:
             )
 
 
+@dataclass(frozen=True, slots=True)
+class VerificationSliceBudget(ProviderPassBudget):
+    """Stop starting HTTP before the 60-second worker deadline."""
+
+    @property
+    def admission_open(self) -> bool:
+        return self.elapsed < 38.0
+
+
 def latest_due_slot(
     provider: Provider, now_epoch_sec: int
 ) -> int | None:
@@ -219,7 +228,8 @@ class ProviderProgress:
         )
 
     def complete_window(
-        self, scope: ProviderScope, *, slot: int, next_window_end: int
+        self, scope: ProviderScope, *, slot: int, next_window_end: int,
+        queued_slice: bool = False,
     ) -> ProviderProgress:
         (
             'Advance one fully accounted window. Caller owns proof and '
@@ -235,7 +245,9 @@ class ProviderProgress:
             or next_window_end <= self.window_end
             or (
                 self.last_completed_slot is not None
-                and slot <= self.last_completed_slot
+                and (slot < self.last_completed_slot or (
+                    slot == self.last_completed_slot and not queued_slice
+                ))
             )
         ):
             raise ValueError("invalid completed qualification window")
@@ -250,6 +262,13 @@ class ProviderProgress:
         )
         next_state.validate(scope)
         return next_state
+
+    def queued_next_window_end(self, target_end: int) -> int:
+        """Continue a proved slice without re-expanding a narrowed range."""
+        span = min(self.window_end - self.window_start, 2700)
+        if target_end > self.window_end:
+            return min(self.window_end + span, target_end)
+        return self.window_end + span
 
     def replay_uncovered(
         self, scope: ProviderScope

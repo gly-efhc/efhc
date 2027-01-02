@@ -2005,6 +2005,7 @@ async def collect_provider_attested_windows(
         'binding before comparing a provider window.\n    '
     )
     from app.integrations.ton_usdt_zero_window import (
+        HistoricalZeroEvidenceError,
         tonapi_usdt_zero_window,
         toncenter_usdt_zero_window,
     )
@@ -2038,6 +2039,8 @@ async def collect_provider_attested_windows(
         except RequestAdmissionClosed:
             result.admission_closed = True
             return
+        except HistoricalZeroEvidenceError as exc:
+            result.errors["historical_zero:USDT"] = exc.code
         except Exception as exc:
             result.errors["historical_zero:USDT"] = type(exc).__name__
     anchors = provider_attested_anchors(

@@ -16,6 +16,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.engine import make_url
 from app.release.economy_monthly_schema_upgrade import ensure_daily_schema
 from app.release.ton_provider_credentials_schema_upgrade import ensure_ton_credentials_schema
+from app.release.ton_verification_jobs_schema_upgrade import ensure_ton_verification_jobs_schema
 
 psycopg = pytest.importorskip("psycopg")
 
@@ -102,6 +103,8 @@ def test_clean_release_0001_создаёт_финальную_global_id_schema()
                 assert ensure_daily_schema(conn) is False
                 assert ensure_ton_credentials_schema(conn) is True
                 assert ensure_ton_credentials_schema(conn) is False
+                assert ensure_ton_verification_jobs_schema(conn) is True
+                assert ensure_ton_verification_jobs_schema(conn) is False
         finally:
             engine.dispose()
         with psycopg.connect(psycopg_url) as connection:

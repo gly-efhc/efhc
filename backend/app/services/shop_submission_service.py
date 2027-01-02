@@ -46,7 +46,6 @@ from app.services.financial_execution_window import (
 from app.services.payment_intents_service import (
     _external_truth_from_row,
 )
-from app.services.ton_inbox_service import LOCK_KEY1, LOCK_KEY2
 from app.services.watcher_service import (
     settle_sdk_verified_observations,
     watcher_retry_error,
@@ -129,8 +128,13 @@ async def _record_submission(
                 raise ShopSubmissionNotFound
             return "terminal", None
         await maintenance.mark_shop_submission(db, params)
+        target = _submission_target(row)
+        if target is not None:
+            from app.crud.ton_verification_jobs_crud import enqueue
+
+            await enqueue(db, kind='shop_submission', reference=str(intent_id))
         await db.commit()
-        return "pending", _submission_target(row)
+        return "pending", target
 
 
 def _submission_target(row) -> SubmissionTarget | None:
@@ -269,11 +273,11 @@ async def _targeted_provider_batch(
 
 
 async def _targeted_provider_check(
-    target: SubmissionTarget, provider: Provider
+    target: SubmissionTarget, provider: Provider, *, interactive: bool = True,
 ) -> None:
     """Retain the single-intent on-demand completion contract."""
     outcomes, matched, incomplete = await _targeted_provider_batch(
-        (target,), provider, interactive=True,
+        (target,), provider, interactive=interactive,
     )
     if matched:
         if outcomes.get("unresolved") or watcher_retry_error(outcomes):
@@ -283,7 +287,8 @@ async def _targeted_provider_check(
 
 
 async def recover_pending_shop_tail(
-    tick_no: int, *, reserve_scheduled_phase: bool = True
+    tick_no: int, *, reserve_scheduled_phase: bool = True,
+    queued_runtime: bool = False,
 ) -> dict[str, int]:
     """Recover unresolved Shop orders without marking client submission.
 
@@ -303,6 +308,19 @@ async def recover_pending_shop_tail(
                 },
             )
         ).mappings().all()
+    if queued_runtime:
+        from app.crud.ton_verification_jobs_crud import enqueue
+
+        added = 0
+        async with db_session() as db:
+            for row in rows:
+                if _submission_target(row) is not None:
+                    added += int(await enqueue(
+                        db, kind='shop_submission',
+                        reference=str(row['id']), priority=10,
+                    ))
+            await db.commit()
+        return {'targets': len(rows), 'queued': added}
     targets = tuple(
         target for row in rows
         if (target := _submission_target(row)) is not None
@@ -370,57 +388,12 @@ async def check_shop_submission(
     if target is None:
         return "pending"
 
-    # Prefer the provider whose scheduled phase is not currently due.
-    # Reuse its existing advisory guard and the shared legacy guard.
-    # Never advance coverage or claim a scheduled dispatch slot.
-    now = int(datetime.now(UTC).timestamp())
-    provider: Provider = (
-        "toncenter"
-        if now % PERIOD_SEC < PHASE_SEC["toncenter"]
-        else "tonapi"
-    )
-    scope = ProviderScope(
-        get_settings().TON_NETWORK, provider, target.receiver, "native"
-    )
-    async with db_session() as lock_db:
-        for keys in ((LOCK_KEY1, LOCK_KEY2), scope.advisory_keys):
-            guard = await maintenance.try_ton_advisory_lock(
-                lock_db, *keys
-            )
-            if not guard.scalar_one():
-                return "pending"
-        async with db_session() as db:
-            admitted = await maintenance.admit_shop_submission_check(
-                db, {"owner": owner, "iid": str(intent_id)}
-            )
-            attempt_id = admitted.scalar_one_or_none()
-            if attempt_id is None:
-                return "pending"
-            await db.commit()
-        started = time.perf_counter()
-        error = None
-        try:
-            async with asyncio.timeout(_SUBMISSION_TIMEOUT_SEC):
-                await _targeted_provider_check(target, provider)
-        except TimeoutError:
-            error = "SHOP_CHECK_TIMEOUT"
-        except asyncio.CancelledError:
-            raise
-        except Exception:
-            error = "SHOP_CHECK_UPSTREAM_UNAVAILABLE"
-            logger.warning("Shop payment check unavailable")
-        async with db_session() as db:
-            await maintenance.finish_shop_submission_check(
-                db,
-                {
-                    "id": attempt_id,
-                    "status": "error" if error else "ok",
-                    "error_text": error,
-                    "duration": int(time.perf_counter() - started),
-                },
-            )
-            await db.commit()
+    from app.services.ton_verification_dispatcher import dispatch_once
 
+    await dispatch_once(
+        wait_for=("shop_submission", str(intent_id)),
+        kinds=("deposit_submission", "shop_submission"),
+    )
     async with db_session() as db:
         row = (
             await payment_intents_crud.read_intent_status(
@@ -430,3 +403,70 @@ async def check_shop_submission(
         if row is not None and row["status"] != "PENDING":
             return "terminal"
     return "pending"
+
+
+async def verify_queued_shop_submission(
+    intent_id: int, provider: Provider, *, interactive: bool = True,
+) -> bool:
+    """Verify an internal canonical Shop reference, with one selected SDK."""
+    async with db_session() as db:
+        row = (await payment_intents_crud.read_queued_shop_submission(
+            db, intent_id,
+        )).mappings().first()
+        if row is None:
+            return False
+        if row["order_status"] != "PENDING" or row["status"] not in (
+            "PENDING", "EXPIRED",
+        ):
+            return True
+        if row["expires_at"] <= datetime.now(UTC) - FINANCIAL_EXECUTION_WINDOW:
+            # No longer eligible under the existing recovery contract.
+            return True
+        owner = int(row["global_id"])
+        target = _submission_target(row)
+    if target is None:
+        return False
+    # Durable logical provider lease owns this queued operation. No DB
+    # advisory transaction remains over the physical ticket wait.
+    attempt_id = None
+    if interactive:
+        async with db_session() as db:
+            admitted = await maintenance.admit_shop_submission_check(
+                db, {"owner": owner, "iid": str(intent_id)}
+            )
+            attempt_id = admitted.scalar_one_or_none()
+            if attempt_id is None:
+                return False
+            await db.commit()
+    started = time.perf_counter()
+    error = None
+    try:
+        async with asyncio.timeout(_SUBMISSION_TIMEOUT_SEC):
+            await _targeted_provider_check(
+                target, provider, interactive=interactive,
+            )
+    except TimeoutError:
+        error = "SHOP_CHECK_TIMEOUT"
+    except asyncio.CancelledError:
+        raise
+    except Exception:
+        error = "SHOP_CHECK_UPSTREAM_UNAVAILABLE"
+        logger.warning("Shop payment check unavailable")
+    if attempt_id is not None:
+        async with db_session() as db:
+            await maintenance.finish_shop_submission_check(
+                db,
+                {"id": attempt_id, "status": "error" if error else "ok",
+                 "error_text": error,
+                 "duration": int(time.perf_counter() - started)},
+            )
+            await db.commit()
+
+    async with db_session() as db:
+        row = (await payment_intents_crud.read_queued_shop_submission(
+            db, intent_id,
+        )).mappings().first()
+        return bool(row is not None and (
+            row["order_status"] != "PENDING"
+            or row["status"] not in ("PENDING", "EXPIRED")
+        ))

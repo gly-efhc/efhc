@@ -506,10 +506,11 @@ async def test_runtime_recent_payment_checked_before_stalled_history(
 async def test_provider_http_admission_is_shared_by_independent_db_sessions(
     integration_session_factory, monkeypatch,
 ):
-    """No upstream requests; two simulated workers and exact DB gate."""
+    """Real PG FIFO tickets, independent providers and completion spacing."""
     from types import SimpleNamespace
     from app.core import ton_request_admission as gate
     from app.crud import ton_request_admission_crud as crud
+    from app.crud import ton_verification_jobs_crud as queue
 
     factory = integration_session_factory
     monkeypatch.setattr(gate, "db_session", factory)
@@ -519,43 +520,154 @@ async def test_provider_http_admission_is_shared_by_independent_db_sessions(
         TONCENTER_REQUEST_INTERVAL_MS=None,
     ))
     keys = ("ton.request.admission.tonapi", "ton.request.admission.toncenter")
+    refs = [uuid.uuid4().hex for _ in range(5)]
+    logical_ref = str(uuid.uuid4().int % (2**62) + 1)
 
     async def cleanup():
         async with factory() as db, db.begin():
             await db.execute(text(
                 "DELETE FROM efhc_core.app_settings WHERE key IN (:a,:b)"
             ), {"a": keys[0], "b": keys[1]})
+            await db.execute(text(
+                "DELETE FROM efhc_core.ton_verification_jobs "
+                "WHERE kind='http_request' OR (kind='shop_submission' AND reference=:ref)"
+            ), {"ref": logical_ref})
 
     await cleanup()
     try:
-        a, b = await asyncio.gather(
-            gate._attempt("tonapi", interactive=False, authenticated=True),
-            gate._attempt("tonapi", interactive=False, authenticated=True),
+        async with factory() as db:
+            assert await queue.enqueue(
+                db, kind="shop_submission", reference=logical_ref,
+            )
+            logical = await queue.claim_next(db, provider="tonapi")
+            assert logical is not None
+            await db.commit()
+
+        async def enqueue(provider, ref):
+            await gate._enqueue(provider, ref, asyncio.get_running_loop().time()+8)
+
+        async def attempt(provider, ref):
+            return await gate._attempt(
+                provider, reference=ref, interactive=True, authenticated=True,
+            )
+
+        await enqueue("tonapi", refs[0])
+        await enqueue("tonapi", refs[1])
+        # Later interactive request cannot steal the oldest physical slot,
+        # and an existing logical parent lease cannot deadlock its HTTP.
+        assert (await attempt("tonapi", refs[1])).ticket is None
+        first = await attempt("tonapi", refs[0])
+        assert first.ticket is not None
+        assert (await attempt("tonapi", refs[1])).ticket is None
+
+        await enqueue("toncenter", refs[2])
+        center = await attempt("toncenter", refs[2])
+        assert center.ticket is not None
+        await gate.assert_http_ticket_current(center.ticket)
+        await gate.assert_http_ticket_current(first.ticket)
+        await gate.record_provider_response(
+            "tonapi", 200, None, ticket=first.ticket,
         )
-        assert sum(x.wait_ms == 0 for x in (a, b)) == 1
-        # Grant persisted across session lifetime. No transaction or
-        # advisory lock is retained after recording the request start.
+        # Another provider remains independent; this provider is paced
+        # from actual response completion, not from original permission.
+        assert (await attempt("tonapi", refs[1])).ticket is None
         async with factory() as db:
             assert await crud.try_lock(db, "tonapi")
             now, raw = await crud.read_state(db, "tonapi")
-            saved = gate.GateState.decode(raw)
-            assert now < saved.next_ms <= now + 1250
+            assert now < gate.GateState.decode(raw).next_ms <= now + 2000
             await db.rollback()
-        next_start = await gate._attempt(
-            "tonapi", interactive=True, authenticated=True,
+        with pytest.raises(gate.ProviderAdmissionUnavailable):
+            await gate.assert_http_ticket_current(first.ticket)
+        await asyncio.sleep(2.05)
+        second = await attempt("tonapi", refs[1])
+        assert second.ticket is not None
+        await gate.record_provider_response(
+            "tonapi", 429, "40", ticket=second.ticket,
         )
-        assert next_start.wait_ms > 0
-        assert (await gate._attempt(
-            "toncenter", interactive=False, authenticated=True,
-        )).wait_ms == 0
-        # Actual 429 evidence sets a cooldown, and further probes are
-        # refused immediately without another HTTP attempt.
-        await gate.record_provider_response("tonapi", 429, "40")
-        rejected = await gate._attempt(
-            "tonapi", interactive=True, authenticated=True,
-        )
-        assert rejected.cooldown and rejected.wait_ms > 30000
         with pytest.raises(gate.ProviderCooldownActive):
             await gate.admit_provider_request("tonapi", interactive=True)
+
+        # Simulate a worker that disappeared after admission; never reuse
+        # its permit, and quarantine the next start conservatively.
+        async with factory() as db, db.begin():
+            await db.execute(text(
+                "UPDATE efhc_core.ton_verification_jobs "
+                "SET lease_until=clock_timestamp()-interval '1 second' "
+                "WHERE kind='http_request' AND reference=:ref"
+            ), {"ref": refs[2]})
+        await enqueue("toncenter", refs[3])
+        assert (await attempt("toncenter", refs[3])).ticket is None
+        with pytest.raises(gate.ProviderAdmissionUnavailable):
+            await gate.assert_http_ticket_current(center.ticket)
+        async with factory() as db:
+            assert (await db.execute(text(
+                "SELECT technical_outcome FROM efhc_core.ton_verification_jobs "
+                "WHERE kind='http_request' AND reference=:ref"
+            ), {"ref": refs[2]})).scalar_one() == "unknown_after_admission"
+
+        # A caller deadline before actual admission cannot yield a permit.
+        async with factory() as db, db.begin():
+            assert await crud.try_lock(db, "toncenter")
+            await queue.enqueue_http_ticket(
+                db, provider="toncenter", reference=refs[4], wait_ms=1,
+            )
+        await asyncio.sleep(0.02)
+        from app.domain.ton_provider_schedule import RequestAdmissionClosed
+        with pytest.raises(RequestAdmissionClosed):
+            await attempt("toncenter", refs[4])
+        async with factory() as db:
+            assert (await db.execute(text(
+                "SELECT technical_outcome FROM efhc_core.ton_verification_jobs "
+                "WHERE kind='http_request' AND reference=:ref"
+            ), {"ref": refs[4]})).scalar_one() == "expired"
+            assert await queue.lease_current(
+                db, job_id=logical.id, lease_token=logical.lease_token,
+            )
     finally:
         await cleanup()
+
+
+async def test_historical_zero_window_budget_narrows_without_claiming_coverage(
+    integration_session_factory,
+):
+    """Only the typed window-size failure narrows both uncovered scopes."""
+    from app.integrations.ton_sdk_provider_pass import ProviderPass
+    from app.services import watcher_service as watcher
+
+    factory = integration_session_factory
+    native, _ = scopes()
+    jetton = ProviderScope(native.network, native.provider, native.wallet, "jetton")
+    scope_map = {"native": native, "jetton": jetton}
+    initial = ProviderProgress(100, 200)
+    progress = {cap: initial for cap in scope_map}
+    try:
+        async with factory() as db, db.begin():
+            for scope in scope_map.values():
+                assert await maintenance.stage_provider_continuation(
+                    db, scope, expected=None, progress=initial)
+        ambiguous = ProviderPass(
+            "tonapi", errors={"wallet:USDT": "TONAPINotFoundError",
+                              "historical_zero:USDT": "ValueError"})
+        async with factory() as db, db.begin():
+            await watcher._stage_sdk_qualification_progress(
+                db, ambiguous, scope_map, progress, runtime=True)
+            assert ambiguous.progress_transitions == {}
+        capped = ProviderPass(
+            "tonapi", errors={"wallet:USDT": "TONAPINotFoundError",
+                              "historical_zero:USDT": "window_block_budget"})
+        async with factory() as db, db.begin():
+            await watcher._stage_sdk_qualification_progress(
+                db, capped, scope_map, progress, runtime=True)
+        async with factory() as db:
+            for cap, scope in scope_map.items():
+                stored, _ = await maintenance.read_provider_progress(db, scope)
+                assert stored == ProviderProgress(100, 150, revision=1)
+                assert stored.covered_until is None
+                assert capped.progress_transitions[cap]["coverage_proven"] is False
+                assert capped.progress_transitions[cap]["kind"] == "narrow_uncovered_window"
+    finally:
+        async with factory() as db, db.begin():
+            for scope in scope_map.values():
+                await db.execute(text(
+                    "DELETE FROM efhc_core.app_settings WHERE key = :key"),
+                    {"key": scope.key})

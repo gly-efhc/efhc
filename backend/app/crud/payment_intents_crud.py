@@ -271,3 +271,21 @@ async def read_shop_recovery_batch(
         """),
         params,
     )
+
+
+async def read_queued_shop_submission(db: AsyncSession, intent_id: int):
+    """Internal queue reference, never used as a public owner selector."""
+    return await db.execute(
+        text("""
+            SELECT p.id,p.global_id,p.purpose,p.asset,p.amount_asset_d8,
+                   p.payload,p.to_address,p.created_at,p.expires_at,
+                   p.status,o.status AS order_status,o.extra
+              FROM efhc_core.payment_intents p
+              JOIN efhc_core.shop_orders o
+                ON o.global_id=p.global_id
+               AND o.idempotency_key=p.idempotency_key
+               AND o.memo=p.payload
+               AND o.extra->>'intent_id'=CAST(p.id AS text)
+             WHERE p.id=:iid AND p.purpose='shop_external'
+        """), {"iid": intent_id},
+    )

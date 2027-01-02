@@ -415,6 +415,7 @@ async def _refetch_exact_incoming_tx(
     *,
     tx_hash: str,
     utime: int,
+    provider_only=None,
 ) -> TonAPIEvent | None:
     (
         'Best-effort authoritative refetch for legacy rows lacking '
@@ -422,7 +423,11 @@ async def _refetch_exact_incoming_tx(
     )
     if not TON_MAIN_WALLET:
         return None
-    event = await lookup_exact_sdk_incoming(TON_MAIN_WALLET, tx_hash)
+    event = await lookup_exact_sdk_incoming(
+        TON_MAIN_WALLET, tx_hash, **(
+            {'provider_only': provider_only} if provider_only else {}
+        )
+    )
     if event is not None and utime and event.utime != utime:
         raise ValueError(
             "stored TON operation time does not match the receiver"
@@ -1286,7 +1291,10 @@ async def process_incoming_payments(
     *,
     limit: int = 1000,
     since_utime: int | None = None,
+    until_utime: int | None = None,
     provider_only: str | None = None,
+    work_budget=None,
+    positive_only: bool = False,
 ) -> dict[str, int]:
     (
         'Bounded reconcile or single-provider submission pass through '
@@ -1324,6 +1332,10 @@ async def process_incoming_payments(
     window_end = int(_now_utc().timestamp()) - (
         0 if provider_only else PHASE_RESERVE_SEC
     )
+    if until_utime is not None:
+        if type(until_utime) is not int or not 0 < until_utime <= window_end:
+            raise ValueError('invalid bounded incoming window')
+        window_end = until_utime
     window_start = (
         window_end - PERIOD_SEC
         if since_utime is None
@@ -1333,7 +1345,7 @@ async def process_incoming_payments(
         return {"error_network_retry": 1}
     page_limit = min(1000, max(1, int(limit)))
     max_pages = max(1, (int(limit) + page_limit - 1) // page_limit)
-    budget = ProviderPassBudget.start()
+    budget = work_budget or ProviderPassBudget.start()
     scopes = {
         cap: ProviderProgress(window_start, window_end)
         for cap in ("native", "jetton")
@@ -1369,7 +1381,8 @@ async def process_incoming_payments(
                 # only by the existing proof of zero operations for this
                 # window.
                 if (
-                    set(result.errors) == {"wallet:USDT"}
+                    not positive_only
+                    and set(result.errors) == {"wallet:USDT"}
                     and not result.admission_closed
                     and all(
                         scan.exhausted for scan in result.scans.values()
@@ -1415,7 +1428,18 @@ async def process_incoming_payments(
                 type(exc).__name__,
             )
             continue
-        complete = result.complete_scan or (
+        # A recent sweep is positive discovery, never coverage proof.
+        # An unindexed USDT wallet remains unknown for historical proof.
+        positive_read = (
+            positive_only and not result.admission_closed
+            and set(result.scans) == set(scopes)
+            and all(scan.exhausted for scan in result.scans.values())
+            and set(result.errors) <= {'wallet:USDT'}
+            and result.errors.get('wallet:USDT') in (
+                None, 'TONAPINotFoundError', 'JettonWalletNotIndexed'
+            )
+        )
+        complete = positive_read or result.complete_scan or (
             not result.admission_closed
             and set(result.provider_attested_windows)
             == {"native", "EFHC", "USDT"}
@@ -1439,6 +1463,11 @@ async def process_incoming_payments(
         session_factory=db_session,
         require_resolved=True,
     )
+    if positive_only and any(
+        scan.reason in {'page_budget', 'boundary_saturated'}
+        for scan in result.scans.values()
+    ):
+        stats['discovery_window_saturated'] = 1
     if not complete:
         stats["error_network_retry"] = (
             stats.get("error_network_retry", 0) + 1
@@ -1473,9 +1502,7 @@ class LegacyTransportRetryPending(RuntimeError):
     """A failed upstream lookup was recorded for a subsequent retry."""
 
 
-async def _retry_row_to_tx(
-    db: AsyncSession, row: Any
-) -> IncomingTx | TonAPIEvent | None:
+def _reconstruct_retry_row(row: Any) -> IncomingTx | TonAPIEvent | None:
     meta = row[6] if len(row) > 6 else None
     if isinstance(meta, str):
         try:
@@ -1483,19 +1510,33 @@ async def _retry_row_to_tx(
         except Exception:
             meta = {}
     if isinstance(meta, dict):
-        reconstructed = _incoming_from_transport_meta(row, meta)
-        if reconstructed is not None:
-            return reconstructed
+        return _incoming_from_transport_meta(row, meta)
+    return None
+
+
+async def _retry_row_to_tx(
+    db: AsyncSession, row: Any, *, provider_only=None,
+    prefetched: tuple[bool, TonAPIEvent | None] | None = None,
+) -> IncomingTx | TonAPIEvent | None:
+    reconstructed = _reconstruct_retry_row(row)
+    if reconstructed is not None:
+        return reconstructed
     try:
-        refetched = await _refetch_exact_incoming_tx(
-            tx_hash=str(row[0]), utime=int(row[5] or 0)
-        )
+        if prefetched is None:
+            refetched = await _refetch_exact_incoming_tx(
+                tx_hash=str(row[0]), utime=int(row[5] or 0), **(
+                    {'provider_only': provider_only} if provider_only else {}
+                )
+            )
+        else:
+            if not prefetched[0]:
+                raise LegacyTransportRetryPending
+            refetched = prefetched[1]
+        if provider_only and refetched is None:
+            # One index miss cannot prove historical absence.
+            raise LegacyTransportRetryPending
     except Exception:
-        logger.warning(
-            "watcher legacy retry refetch failed tx=%s",
-            row[0],
-            exc_info=True,
-        )
+        logger.warning("watcher legacy retry refetch deferred")
         # An unavailable upstream is not evidence that the payment
         # cannot
         # be reconstructed. Keep the existing row eligible for bounded
@@ -1529,6 +1570,7 @@ async def reprocess_unfinished_logs(
     db: AsyncSession,
     *,
     limit: int = 500,
+    provider_only=None,
 ) -> dict[str, int]:
     (
         'Повторить non-final rows, сохраняя exact transport '
@@ -1548,7 +1590,9 @@ async def reprocess_unfinished_logs(
     )
     for row in result.fetchall():
         try:
-            tx = await _retry_row_to_tx(db, row)
+            tx = await _retry_row_to_tx(db, row, **(
+                {'provider_only': provider_only} if provider_only else {}
+            ))
         except LegacyTransportRetryPending:
             stats[STATUS_ERROR_NET] = stats.get(STATUS_ERROR_NET, 0) + 1
             continue
@@ -1558,6 +1602,54 @@ async def reprocess_unfinished_logs(
             )
             continue
         status = await process_incoming_tx(db, tx)
+        stats[status] = stats.get(status, 0) + 1
+    return stats
+
+
+async def run_queued_inbox_retry(provider, *, limit: int = 20) -> dict[str, int]:
+    """Read, verify outside DB, then process exact current row and commit."""
+    from app.core.database_core import db_session
+
+    async with db_session() as read_db:
+        rows = (await crud.read_retry_candidates(
+            read_db,
+            {
+                "s1": STATUS_CREDITED, "s2": STATUS_PAID_AUTO,
+                "s3": STATUS_NFT_MANUAL, "s4": STATUS_PENDING_MANUAL,
+                "s5": STATUS_EXPIRED_NO_CREDIT, "lim": int(limit),
+            },
+        )).fetchall()
+    stats: dict[str, int] = {}
+    for row in rows:
+        prefetched: tuple[bool, TonAPIEvent | None] = (True, None)
+        if _reconstruct_retry_row(row) is None:
+            try:
+                prefetched = (True, await _refetch_exact_incoming_tx(
+                    tx_hash=str(row[0]), utime=int(row[5] or 0),
+                    provider_only=provider,
+                ))
+            except Exception:
+                prefetched = (False, None)
+        async with db_session() as db:
+            current = (await crud.read_retry_tx(
+                db, {"h": str(row[0])},
+            )).fetchone()
+            if current is None or tuple(current) != tuple(row):
+                # An updated row remains eligible under its own durable
+                # status; don't apply stale legacy transport.
+                continue
+            try:
+                tx = await _retry_row_to_tx(
+                    db, current, provider_only=provider,
+                    prefetched=prefetched,
+                )
+            except LegacyTransportRetryPending:
+                status = STATUS_ERROR_NET
+            else:
+                status = STATUS_PENDING_MANUAL if tx is None else (
+                    await process_incoming_tx(db, tx)
+                )
+            await db.commit()
         stats[status] = stats.get(status, 0) + 1
     return stats
 
@@ -1590,15 +1682,29 @@ async def reprocess_single_tx(db: AsyncSession, tx_hash: str) -> str:
         'Повторить exact tx по сохранённому v2 transport metadata или '
         'refetch.'
     )
-    result = await crud.read_retry_tx(
-        db,
-        {"h": tx_hash},
-    )
-    row = result.fetchone()
+    from app.core.database_core import db_session
+
+    async with db_session() as read_db:
+        snapshot = (await crud.read_retry_tx(
+            read_db, {"h": tx_hash},
+        )).fetchone()
+    prefetched: tuple[bool, TonAPIEvent | None] = (False, None)
+    if snapshot is not None and _reconstruct_retry_row(snapshot) is None:
+        try:
+            prefetched = (True, await _refetch_exact_incoming_tx(
+                tx_hash=str(snapshot[0]), utime=int(snapshot[5] or 0),
+            ))
+        except Exception:
+            pass
+    row = (await crud.read_retry_tx(db, {"h": tx_hash})).fetchone()
     if not row:
         return "not_found"
+    # Exact materialized row must still match the outside-transaction
+    # legacy lookup. A current v2 row can always use its own local proof.
+    if snapshot is None or tuple(snapshot) != tuple(row):
+        prefetched = (False, None)
     try:
-        tx = await _retry_row_to_tx(db, row)
+        tx = await _retry_row_to_tx(db, row, prefetched=prefetched)
     except LegacyTransportRetryPending:
         return STATUS_ERROR_NET
     if tx is None:
@@ -1747,6 +1853,7 @@ async def run_sdk_candidate_pass(
     qualify_attested_window: bool = False,
     settlement_tx_hash: str | None = None,
     runtime: bool = False,
+    queued_history: bool = False,
 ):
     (
         'Explicit SDK qualification; optional isolated financial '
@@ -1794,6 +1901,8 @@ async def run_sdk_candidate_pass(
 
     if latest_due_slot(provider, slot) != slot:
         raise ValueError("invalid provider slot")
+    if queued_history and not runtime:
+        raise ValueError('queued history requires live runtime proof')
     if (
         account_state_snapshot_seqno is not None
         and not collect_state_candidates
@@ -1879,11 +1988,14 @@ async def run_sdk_candidate_pass(
     api_key = await resolve_ton_provider_key(provider)
     async with db_session() as lock_db:
         try:
-            acquired = await maintenance.try_ton_advisory_lock(
-                lock_db, *scope.advisory_keys
-            )
-            if not acquired.scalar_one():
-                return None
+            # The live queue owns one durable lease/provider; preserve
+            # the isolated/legacy guard without a DB xact over live HTTP.
+            if not queued_history:
+                acquired = await maintenance.try_ton_advisory_lock(
+                    lock_db, *scope.advisory_keys
+                )
+                if not acquired.scalar_one():
+                    return None
             if receiver_hash is not None:
                 progress = {
                     cap: ProviderProgress(window_start, window_end)
@@ -1894,7 +2006,7 @@ async def run_sdk_candidate_pass(
                 async with db_session() as read_db:
                     try:
                         if (
-                            runtime
+                            runtime and not queued_history
                             and not await (
                                 maintenance
                                 .claim_provider_dispatch
@@ -1925,7 +2037,10 @@ async def run_sdk_candidate_pass(
                 and any(
                     (
                         state.last_completed_slot is not None
-                        and slot <= state.last_completed_slot
+                        and (slot < state.last_completed_slot or (
+                            slot == state.last_completed_slot
+                            and not queued_history
+                        ))
                     )
                     or (
                         account_state_snapshot_seqno is not None
@@ -1946,7 +2061,7 @@ async def run_sdk_candidate_pass(
             async with opener(
                 network=network, api_key=api_key, budget=budget
             ) as reader:
-                if runtime:
+                if runtime and not queued_history:
                     recent_tail = await _settle_recent_provider_tail(
                         reader,
                         provider=provider,
@@ -2116,6 +2231,8 @@ async def run_sdk_candidate_pass(
                         if qualify_attested_window or runtime
                         else None,
                         runtime=runtime,
+                        **({'queued_history': True, 'target_end': window_end}
+                           if queued_history else {}),
                     )
                     if not completed:
                         await _stage_sdk_qualification_progress(
@@ -2124,6 +2241,8 @@ async def run_sdk_candidate_pass(
                             scopes,
                             progress,
                             runtime=runtime,
+                            **({'queued_history': True}
+                               if queued_history else {}),
                         )
                     diagnostic = result.diagnostic_payload(
                         slot=slot,
@@ -2211,6 +2330,59 @@ async def run_scheduled_sdk_pass(provider, slot: int, budget):
         budget=budget,
         runtime=True,
     )
+
+
+async def run_queued_history_slice(
+    provider, target_slot: int,
+) -> tuple[bool, bool]:
+    """One bounded slice of a fixed daily target. Never claim absent proof."""
+    from app.core.database_core import db_session
+    from app.domain.ton_provider_schedule import (
+        PHASE_RESERVE_SEC, ProviderScope, VerificationSliceBudget,
+        latest_due_slot,
+    )
+    from app.services import scheduler_maintenance_service as maintenance
+
+    cfg = get_settings()
+    if not cfg.TON_MAIN_WALLET:
+        return False, False
+    target_end = target_slot - PHASE_RESERVE_SEC
+    current_slot = latest_due_slot(provider, int(_now_utc().timestamp()))
+    if current_slot is None or current_slot < target_slot:
+        return False, False
+    scopes = {
+        cap: ProviderScope(cfg.TON_NETWORK, provider, cfg.TON_MAIN_WALLET, cap)
+        for cap in ("native", "jetton")
+    }
+
+    async def read_progress():
+        async with db_session() as db:
+            return {
+                cap: (await maintenance.read_provider_progress(db, scope))[0]
+                for cap, scope in scopes.items()
+            }
+
+    def complete(states):
+        return all(
+            state is not None and state.covered_until is not None
+            and state.covered_until >= target_end
+            for state in states.values()
+        )
+
+    old = await read_progress()
+    if complete(old):
+        return True, False
+    start = max(0, target_end - 86400)
+    limit = min(1000, max(1, int(cfg.TON_WATCHER_POLL_LIMIT)))
+    await run_sdk_candidate_pass(
+        provider=provider, slot=current_slot, window_start=start,
+        window_end=target_end, limit=limit,
+        max_pages=min(100, max(1, 10_000 // limit)),
+        budget=VerificationSliceBudget.start(), runtime=True,
+        queued_history=True,
+    )
+    new = await read_progress()
+    return complete(new), new != old
 
 
 async def _annotate_sdk_historical_identity(
@@ -3130,6 +3302,8 @@ async def _stage_isolated_window_completion(
     slot: int,
     attested_masters: dict[str, str] | None = None,
     runtime: bool = False,
+    queued_history: bool = False,
+    target_end: int = 0,
 ) -> bool:
     (
         'Atomically complete both scopes from a fully accounted '
@@ -3262,10 +3436,14 @@ async def _stage_isolated_window_completion(
             cap: progress[cap].complete_window(
                 scope,
                 slot=slot,
-                next_window_end=max(
-                    progress[cap].window_end + PERIOD_SEC,
-                    slot - PHASE_RESERVE_SEC,
+                next_window_end=(
+                    progress[cap].queued_next_window_end(target_end)
+                    if queued_history else max(
+                        progress[cap].window_end + PERIOD_SEC,
+                        slot - PHASE_RESERVE_SEC,
+                    )
                 ),
+                queued_slice=queued_history,
             )
             for cap, scope in scopes.items()
         }
@@ -3287,6 +3465,8 @@ async def _stage_isolated_window_completion(
             expected=old.encode(scope),
             progress=candidate,
             slot=slot,
+            **({'queued_slice': True, 'target_end': target_end}
+               if queued_history else {}),
         ):
             raise RuntimeError(
                 "provider coverage CAS conflict"
@@ -3312,7 +3492,8 @@ async def _stage_isolated_window_completion(
 
 
 async def _stage_sdk_qualification_progress(
-    db: AsyncSession, result, scopes, progress, *, runtime: bool = False
+    db: AsyncSession, result, scopes, progress, *, runtime: bool = False,
+    queued_history: bool = False,
 ) -> None:
     (
         'Stage both scoped transitions together with existing '
@@ -3322,9 +3503,16 @@ async def _stage_sdk_qualification_progress(
         'back both progress and diagnostics; no new settlement is '
         'performed.\n    '
     )
-    if runtime and any(
-        scan.reason in {"page_budget", "boundary_saturated"}
-        for scan in result.scans.values()
+    if runtime and (
+        any(
+            scan.reason in {"page_budget", "boundary_saturated"}
+            for scan in result.scans.values()
+        )
+        or result.errors.get("historical_zero:USDT")
+        == "window_block_budget"
+        or (queued_history and result.admission_closed
+            and set(result.scans) == set(scopes)
+            and all(scan.exhausted for scan in result.scans.values()))
     ):
         from app.services import (
             scheduler_maintenance_service as maintenance,

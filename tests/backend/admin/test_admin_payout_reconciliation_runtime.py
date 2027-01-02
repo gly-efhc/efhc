@@ -629,3 +629,70 @@ async def test_legacy_self_payout_scan_is_read_only_but_modern_self_payout_rejec
     with pytest.raises(ValueError, match="self-payout"):
         await receipt.resolve_reserved_payout_receiver_direct(**args, query_id=1)
     assert reader.native_page.await_count == 1
+
+
+async def test_queue_enumerates_only_reserved_claim_and_deduplicates(
+    db_session, monkeypatch
+):
+    from app.crud import ton_verification_jobs_crud as queue
+    from unittest.mock import call
+
+    reserved, req = await _claim(db_session, key="queued-reserved")
+    unreserved, _ = await _claim(
+        db_session, key="queued-unreserved", gid=8000000072
+    )
+    await service.WithdrawalsService.reserve_payout_attempt(
+        db_session, withdrawal_id=reserved, req=req,
+        idempotency_key="queued-reservation", admin=ADMIN,
+    )
+    enqueue = AsyncMock(side_effect=[True, False])
+    monkeypatch.setattr(queue, "enqueue", enqueue)
+    forbidden = AsyncMock(side_effect=AssertionError("provider read"))
+    monkeypatch.setattr(service.WithdrawalsService, "reconcile_payout",
+                        forbidden)
+    assert await service.enqueue_pending_payouts(db_session) == 1
+    assert await service.enqueue_pending_payouts(db_session) == 0
+    expected = call(
+        db_session, kind="payout_verification", reference=str(reserved),
+        required_provider="toncenter",
+    )
+    assert enqueue.await_args_list == [expected, expected]
+    assert str(unreserved) != str(reserved)
+    forbidden.assert_not_awaited()
+
+
+async def test_tonapi_lease_cannot_discover_center_or_expire_claim(
+    db_session, monkeypatch,
+):
+    from datetime import datetime, timezone
+
+    wid, req = await _claim(db_session, key="queued-provider-expiry")
+    reservation = await service.WithdrawalsService.reserve_payout_attempt(
+        db_session, withdrawal_id=wid, req=req,
+        idempotency_key="queued-provider-expiry", admin=ADMIN,
+    )
+    before = await _state(db_session, wid)
+    await db_session.rollback()
+    issued = reservation["valid_until"] - 600
+
+    class Clock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return datetime.fromtimestamp(issued + 2701, tz=timezone.utc)
+
+    monkeypatch.setattr(service, "datetime", Clock)
+    discovery = AsyncMock(side_effect=AssertionError("Center-only"))
+    monkeypatch.setattr(service, "discover_reserved_payout_receiver",
+                        discovery)
+    result = await service.WithdrawalsService.reconcile_payout(
+        db_session, withdrawal_id=wid, provider_only="tonapi",
+    )
+    assert result["status"] == "PENDING" and result["reserved"]
+    assert await _state(db_session, wid) == before
+    discovery.assert_not_awaited()
+    expired = (await db_session.execute(text("""
+        SELECT COUNT(*) FROM efhc_admin.admin_action_log
+        WHERE target_type='withdrawal' AND target_id=:wid
+          AND action='WITHDRAWAL_PAYOUT_RECONCILIATION_EXPIRED'
+    """), {"wid": str(wid)})).scalar_one()
+    assert expired == 0

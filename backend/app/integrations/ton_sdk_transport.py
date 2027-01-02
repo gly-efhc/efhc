@@ -7,6 +7,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import math
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -15,7 +16,8 @@ from typing import Any, Literal, cast
 import aiohttp
 from app.domain.ton_provider_schedule import Provider, ProviderPassBudget
 from app.core.ton_request_admission import (
-    admit_provider_request, record_provider_response,
+    admit_provider_request, assert_http_ticket_current,
+    record_provider_failure, record_provider_response,
 )
 
 NetworkName = Literal["mainnet", "testnet"]
@@ -28,8 +30,8 @@ def _network_id(network: NetworkName) -> int:
 
 
 def _validate_timeout(timeout: float) -> None:
-    if not math.isfinite(timeout) or timeout <= 0:
-        raise ValueError("TON SDK timeout must be positive and finite")
+    if not math.isfinite(timeout) or not 0 < timeout <= 30.0:
+        raise ValueError("TON SDK timeout must be positive and at most 30s")
 
 
 async def _reject_redirect(
@@ -71,19 +73,41 @@ def _trace_config(
         config.on_request_start.append(admit)
     if provider is not None:
         async def pace(session: Any, context: Any, params: Any) -> None:
-            await admit_provider_request(
+            context.efhc_ticket = await admit_provider_request(
                 provider, interactive=interactive,
                 authenticated=credential_header is not None, budget=budget,
             )
+            context.efhc_headers_seen = False
+
+        async def before_headers(session: Any, context: Any, params: Any) -> None:
+            # In pinned aiohttp this callback precedes header serialization.
+            # Never reuse a permit for an implicit persistent-connection retry.
+            if getattr(context, 'efhc_headers_seen', True):
+                raise RuntimeError('TON HTTP request permit already used')
+            ticket = getattr(context, 'efhc_ticket', None)
+            if ticket is None:
+                raise RuntimeError('TON HTTP request permit missing')
+            await assert_http_ticket_current(ticket)
+            context.efhc_headers_seen = True
 
         async def observe(session: Any, context: Any, params: Any) -> None:
+            ticket = getattr(context, 'efhc_ticket', None)
             await record_provider_response(
                 provider, params.response.status,
-                params.response.headers.get("Retry-After"),
+                params.response.headers.get("Retry-After"), ticket=ticket,
             )
+            context.efhc_ticket = None
+
+        async def failed(session: Any, context: Any, params: Any) -> None:
+            ticket = getattr(context, 'efhc_ticket', None)
+            if ticket is not None:
+                await asyncio.shield(record_provider_failure(ticket))
+                context.efhc_ticket = None
 
         config.on_request_start.append(pace)
+        config.on_request_headers_sent.append(before_headers)
         config.on_request_end.append(observe)
+        config.on_request_exception.append(failed)
     return config
 
 
