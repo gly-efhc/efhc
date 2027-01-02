@@ -1073,6 +1073,8 @@ async def test_scoped_wallet_proof_adds_only_verified_additional_binding(
                         lambda: "synthetic-proof-secret-only")
     origin = "https://shop-fixture.invalid"
     monkeypatch.setenv("HUB_EFHC_BUY_URL", "")
+    # Native TON proof uses the configured root domain; Shop retains its path.
+    monkeypatch.setenv("APP_URL", origin)
     monkeypatch.setenv("FRONTEND_URL", origin + "/efhc/")
     primary = "0:" + "11" * 32
     additional = "0:" + "22" * 32
