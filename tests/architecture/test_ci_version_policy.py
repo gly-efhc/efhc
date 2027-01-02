@@ -45,6 +45,29 @@ class CiVersionPolicyTests(unittest.TestCase):
                 self.assertRegex(content, r"\bnpm\s+ci(?:\s|$)")
                 self.assertNotRegex(content, r"\bnpm\s+(?:update|upgrade)(?:\s|$)")
 
+    def test_application_node_toolchain_is_exact_and_consistent(self):
+        for name in (
+            "shop-native.yml",
+            "tonconnect-owner-mainnet-wallet-ci.yml",
+            "efhc-pages.yml",
+            "efhc-parity.yml",
+            "efhc-preview-smoke.yml",
+        ):
+            with self.subTest(workflow=name):
+                content = (WORKFLOWS / name).read_text(encoding="utf-8")
+                versions = re.findall(r"node-version:\s*['\"]?([\d.]+)", content)
+                self.assertTrue(versions)
+                self.assertEqual(set(versions), {"26.15.1"})
+                self.assertEqual(content.count('test "$(node --version)" = "v26.15.1"'), len(versions))
+                self.assertEqual(content.count('test "$(npm --version)" = "11.21.3"'), len(versions))
+        dockerfile = (ROOT / "Dockerfile.frontend").read_text(encoding="utf-8")
+        images = re.findall(r"^FROM node:([^\s]+)", dockerfile, re.MULTILINE)
+        self.assertEqual(images, ["26.15.1-slim", "26.15.1-slim"])
+        self.assertEqual(dockerfile.count('test "$(node --version)" = "v26.15.1"'), 2)
+        self.assertEqual(dockerfile.count('test "$(npm --version)" = "11.21.3"'), 2)
+        portable = (WORKFLOWS / "portable-runtime.yml").read_text(encoding="utf-8")
+        self.assertIn("python:3.12-slim node:26.15.1-slim; do", portable)
+
 
 if __name__ == "__main__":
     unittest.main()

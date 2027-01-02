@@ -136,6 +136,19 @@ jobs:
           printf 'fast=%s\ntargeted=%s\ntargeted_checks=%s\ntutorial=%s\ntutorial_visual=%s\n' "$fast" "$targeted" "$checks" "$tutorial" "$tutorial_visual" >> "$GITHUB_OUTPUT"
           printf 'EFHC_FAST_VISUAL_PREVIEW=%s\nEFHC_TARGETED_VISUAL_PREVIEW=%s\n' "$fast" "$targeted"
 
+      - name: Set up Node 26.15.1
+        uses: actions/setup-node@v7
+        with:
+          node-version: '26.15.1'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Verify exact Node.js and npm toolchain
+        run: |
+          node --version
+          npm --version
+          test "$(node --version)" = "v26.15.1"
+          test "$(npm --version)" = "11.21.3"
+
       - name: Load checked-in Pages tools
         shell: bash
         run: |
@@ -150,13 +163,6 @@ jobs:
           python3 -m py_compile "$DEST/prepare_pages.py" "$DEST/fix_pages_assets.py" "$DEST/verify_export.py"
           node --check "$DEST/browser-smoke.mjs"
           echo 'EFHC_PAGES_VERSIONED_TOOLS_READY=PASS'
-
-      - name: Set up Node 24
-        uses: actions/setup-node@v7
-        with:
-          node-version: '24'
-          cache: npm
-          cache-dependency-path: frontend/package-lock.json
 
       - name: Configure Pages (manual publish only)
         uses: actions/configure-pages@v6
