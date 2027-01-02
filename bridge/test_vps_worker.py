@@ -30,14 +30,15 @@ def status(op=OP):
     return {"command": "status", "operation_id": op, "target_id": TARGET}
 
 
-def inspect_text(sha=RELEASE):
-    return f"[EFHC] Внутренний пакет проверен: 123.45 ({sha}). Сервер не изменён.\n"
+def inspect_text(sha=RELEASE, release_id="123.45"):
+    return f"[EFHC] Внутренний пакет проверен: {release_id} ({sha}). Сервер не изменён.\n"
 
 
-def status_text(sha=RELEASE, healthy=True):
+def status_text(sha=RELEASE, healthy=True, version="123.45", release_id=None):
     state = "healthy" if healthy else "unhealthy"
+    suffix = f" RELEASE_ID={release_id}" if release_id is not None else ""
     return (
-        f"[EFHC] VERSION=123.45 SOURCE={sha}\n"
+        f"[EFHC] VERSION={version}{suffix} SOURCE={sha}\n"
         "[EFHC] UPDATE=SUCCESS\n"
         f"db running {state}\n"
         "migrate exited \n"
@@ -178,6 +179,61 @@ class WorkerTests(unittest.TestCase):
         self.assertEqual(self.rig.worker().handle(submit()), done)
         self.rig.worker().run_local(OP)
         self.assertEqual(len(self.rig.commands), 3)
+
+    def test_same_semver_numbered_release_requires_exact_signed_identity(self):
+        self.rig.inspected = inspect_text(release_id="1.2.3.0006")
+        self.rig.readback = status_text(version="1.2.3", release_id="1.2.3.0006")
+        worker = self.rig.worker()
+        first = worker.handle(submit())
+        self.assertEqual(first["status"], "PENDING")
+        worker.run_local(OP)
+        done = self.rig.worker().handle(status())
+        self.assertEqual(done["status"], "SUCCEEDED")
+        self.assertEqual(done["observed_version"], "1.2.3")
+        self.assertEqual(done["observed_release_id"], "1.2.3.0006")
+        self.assertEqual(done["observed_release_sha"], RELEASE)
+        self.assertEqual(done["artifact_sha256"], DIGEST)
+        self.assertEqual(self.rig.worker().handle(submit()), done)
+        self.rig.worker().run_local(OP)
+        self.assertEqual(len(self.rig.commands), 3)
+
+    def test_wrong_series_same_semver_cannot_confirm(self):
+        self.rig.inspected = inspect_text(release_id="1.2.3.0006")
+        self.rig.readback = status_text(version="1.2.3", release_id="1.2.3.0005")
+        worker = self.rig.worker()
+        worker.handle(submit())
+        worker.run_local(OP)
+        result = worker.handle(status())
+        self.assertEqual(result["status"], "RECONCILE_REQUIRED")
+        self.assertEqual(result["observed_release_id"], "1.2.3.0005")
+        self.assertEqual(len(self.rig.commands), 3)
+
+    def test_missing_series_cannot_confirm_numbered_signed_candidate(self):
+        self.rig.inspected = inspect_text(release_id="1.2.3.0006")
+        self.rig.readback = status_text(version="1.2.3")
+        worker = self.rig.worker()
+        worker.handle(submit())
+        worker.run_local(OP)
+        self.assertEqual(worker.handle(status())["status"], "RECONCILE_REQUIRED")
+
+    def test_invalid_series_cannot_pass_inspect(self):
+        self.rig.inspected = inspect_text(release_id="1.2.3.0000")
+        worker = self.rig.worker()
+        worker.handle(submit())
+        worker.run_local(OP)
+        self.assertEqual(worker.handle(status())["status"], "FAILED")
+        self.assertEqual(len(self.rig.commands), 1)
+
+    def test_explicit_legacy_identity_retains_existing_reply_shape(self):
+        self.rig.inspected = inspect_text(release_id="1.2.3")
+        self.rig.readback = status_text(version="1.2.3", release_id="1.2.3")
+        worker = self.rig.worker()
+        worker.handle(submit())
+        worker.run_local(OP)
+        done = worker.handle(status())
+        self.assertEqual(done["status"], "SUCCEEDED")
+        self.assertEqual(done["observed_version"], "1.2.3")
+        self.assertNotIn("observed_release_id", done)
 
     def test_digest_or_release_mismatch_blocks_mutation(self):
         self.rig.artifact.write_bytes(b"changed bytes")

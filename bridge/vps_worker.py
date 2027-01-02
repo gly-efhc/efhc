@@ -44,10 +44,15 @@ SHA64 = re.compile(r"[0-9a-f]{64}")
 FINGERPRINT = re.compile(r"[0-9A-F]{40}")
 SFX_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,150}\.run")
 VERSION = r"[0-9]{1,6}(?:\.[0-9]{1,6}){1,2}"
+SEMVER_PART = r"(?:0|[1-9][0-9]{0,5})"
+NUMBERED_ID = rf"{SEMVER_PART}\.{SEMVER_PART}\.{SEMVER_PART}\.0(?!000)[0-9]{{3}}"
+RELEASE_ID = rf"(?:{NUMBERED_ID}|{VERSION})"
 INSPECT = re.compile(
-    rf"\[EFHC\] Внутренний пакет проверен: ({VERSION}) \(([0-9a-f]{{40}})\)\. Сервер не изменён\."
+    rf"\[EFHC\] Внутренний пакет проверен: ({RELEASE_ID}) \(([0-9a-f]{{40}})\)\. Сервер не изменён\."
 )
-IDENTITY = re.compile(rf"\[EFHC\] VERSION=({VERSION}) SOURCE=([0-9a-f]{{40}})")
+IDENTITY = re.compile(
+    rf"\[EFHC\] VERSION=({VERSION})(?: RELEASE_ID=({RELEASE_ID}))? SOURCE=([0-9a-f]{{40}})"
+)
 SERVICES = {"db", "migrate", "backend", "scheduler", "frontend", "proxy"}
 ERROR_CODES = {
     "LAUNCH_UNCERTAIN", "WORKER_INTERRUPTED", "MAINTENANCE_LOCK_UNCERTAIN",
@@ -330,6 +335,12 @@ def _parse_inspect(output):
     return matches[0].groups()
 
 
+def _semantic_version(release_id):
+    if re.fullmatch(NUMBERED_ID, release_id):
+        return release_id.rsplit(".", 1)[0]
+    return release_id
+
+
 def _parse_readback(output):
     identities = []
     services = {}
@@ -356,9 +367,16 @@ def _parse_readback(output):
             "SUCCESS", "FAILED_BEFORE_COMMIT", "ROLLED_BACK"
         })
     )
-    version, source = identities[0]
-    return {"observed_release_sha": source, "observed_version": version,
-            "health_ok": healthy}
+    version, release_id, source = identities[0]
+    if release_id is not None and _semantic_version(release_id) != version:
+        raise ProtocolError("INVALID_READBACK")
+    result = {"observed_release_sha": source, "observed_version": version,
+              "health_ok": healthy}
+    # Preserve the exact public shape of legacy journals and replies. A
+    # numbered release is distinctly observable, never collapsed to SemVer.
+    if release_id is not None and release_id != version:
+        result["observed_release_id"] = release_id
+    return result
 
 
 class Worker:
@@ -420,13 +438,19 @@ class Worker:
             if record["status"] in ACTIVE:
                 active_records.append(opid)
             if set(record) - {"request", "request_sha256", "status", "updated",
-                               "error_code", "observed_release_sha", "observed_version", "health_ok"}:
+                               "error_code", "observed_release_sha", "observed_version",
+                               "observed_release_id", "health_ok"}:
                 raise ProtocolError("JOURNAL_INVALID")
             if "error_code" in record and record["error_code"] not in ERROR_CODES:
                 raise ProtocolError("JOURNAL_INVALID")
             if "observed_release_sha" in record and not _token(record["observed_release_sha"], SHA40):
                 raise ProtocolError("JOURNAL_INVALID")
             if "observed_version" in record and not _token(record["observed_version"], re.compile(VERSION)):
+                raise ProtocolError("JOURNAL_INVALID")
+            if "observed_release_id" in record and (
+                    not _token(record["observed_release_id"], re.compile(NUMBERED_ID))
+                    or _semantic_version(record["observed_release_id"]) != record.get("observed_version")
+            ):
                 raise ProtocolError("JOURNAL_INVALID")
             if "health_ok" in record and type(record["health_ok"]) is not bool:
                 raise ProtocolError("JOURNAL_INVALID")
@@ -456,7 +480,7 @@ class Worker:
     def _public(record):
         return dict(record["request"], status=record["status"], **{
             key: record[key] for key in ("observed_release_sha", "observed_version",
-                                         "health_ok", "error_code") if key in record
+                                         "observed_release_id", "health_ok", "error_code") if key in record
         })
 
     def _transition(self, state, opid, status, **details):
@@ -634,7 +658,7 @@ class Worker:
                 artifact, flags = self._stage(request, Path(staging))
                 inspected = self.runner([PYTHON, "-I", str(config.verifier),
                                          "inspect", artifact, *flags], capture=True, timeout=300)
-                expected_version, source = _parse_inspect(inspected)
+                expected_release_id, source = _parse_inspect(inspected)
                 if source != request["release_sha"]:
                     raise ProtocolError("RELEASE_SOURCE_MISMATCH")
                 if action == "install":
@@ -655,7 +679,7 @@ class Worker:
                 result = _parse_readback(self.runner(
                     [self._updater(), "status"], capture=True, timeout=120))
                 if (result["observed_release_sha"] != request["release_sha"]
-                        or result["observed_version"] != expected_version
+                        or result.get("observed_release_id", result["observed_version"]) != expected_release_id
                         or result["health_ok"] is not True):
                     self._finish(opid, "RECONCILE_REQUIRED",
                                  error_code="READBACK_UNCERTAIN", **result)

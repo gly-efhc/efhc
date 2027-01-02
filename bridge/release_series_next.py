@@ -126,6 +126,14 @@ def read_result(raw, c, target_id):
             or status not in {"PENDING", "RUNNING", "FAILED", "RECONCILE_REQUIRED", "SUCCEEDED"}
             or any(data.get(k) != v for k, v in pinned.items())):
         raise ValueError("operation receipt")
+    if "observed_release_sha" in data and not re.fullmatch(r"[0-9a-f]{40}", data["observed_release_sha"]):
+        raise ValueError("source metadata")
+    if "observed_version" in data and not re.fullmatch(r"[0-9]{1,6}(?:\.[0-9]{1,6}){1,2}", data["observed_version"]):
+        raise ValueError("version metadata")
+    if "observed_release_id" in data and (
+            not re.fullmatch(r"(?:0|[1-9][0-9]{0,5})(?:\.(?:0|[1-9][0-9]{0,5})){2}\.0(?!000)[0-9]{3}", data["observed_release_id"])
+            or data["observed_release_id"].rsplit(".",1)[0]!=data.get("observed_version")):
+        raise ValueError("numbered metadata")
     if "error_code" in data and not re.fullmatch(r"[A-Z_]{1,64}", data["error_code"]):
         raise ValueError("error code")
     if "health_ok" in data and type(data["health_ok"]) is not bool:

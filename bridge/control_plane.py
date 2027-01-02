@@ -30,7 +30,9 @@ DIGEST = re.compile(r"[0-9a-f]{64}", re.ASCII)
 HOST = re.compile(r"[A-Za-z0-9][A-Za-z0-9.-]{0,252}", re.ASCII)
 USER = re.compile(r"[a-z_][a-z0-9_-]{0,31}", re.ASCII)
 CODE = re.compile(r"[A-Z][A-Z0-9_]{0,63}", re.ASCII)
-VERSION = re.compile(r"[0-9]{1,12}\.[0-9]{1,12}", re.ASCII)
+VERSION = re.compile(r"[0-9]{1,12}(?:\.[0-9]{1,12}){1,2}", re.ASCII)
+SEMVER_PART = r"(?:0|[1-9][0-9]{0,5})"
+NUMBERED_ID = re.compile(rf"{SEMVER_PART}\.{SEMVER_PART}\.{SEMVER_PART}\.0(?!000)[0-9]{{3}}", re.ASCII)
 
 
 class Invalid(ValueError):
@@ -100,7 +102,8 @@ def validate_reply(value: dict[str, Any], envelope: dict[str, Any]) -> dict[str,
     if type(state) is not str or state not in STATUSES:
         raise Invalid("bad status")
     allowed = ident | {"action", "release_sha", "artifact_sha256",
-                       "observed_release_sha", "observed_version", "health_ok", "error_code"}
+                       "observed_release_sha", "observed_version", "observed_release_id",
+                       "health_ok", "error_code"}
     if not (ident | {"action"}) <= set(value) or set(value) - allowed:
         raise Invalid("bad reply fields")
     action = value["action"]
@@ -125,6 +128,10 @@ def validate_reply(value: dict[str, Any], envelope: dict[str, Any]) -> dict[str,
                            ("observed_version", VERSION), ("error_code", CODE)):
         if field in value and not match(pattern, value[field]):
             raise Invalid("invalid reply metadata")
+    if "observed_release_id" in value and (
+            not match(NUMBERED_ID, value["observed_release_id"])
+            or value["observed_release_id"].rsplit(".", 1)[0] != value.get("observed_version")):
+        raise Invalid("invalid numbered identity")
     if "health_ok" in value and type(value["health_ok"]) is not bool:
         raise Invalid("bad health")
     return value
@@ -1091,6 +1098,12 @@ def main() -> None:
         from bridge.release_series_preflight import start
         start(sys.modules[__name__], os.environ.get("BRIDGE_RELEASE_UPDATE_EXPECTED", ""),
               worker_only=mode == "release-series-worker-diagnose-readonly")
+        handler = PreflightHandler
+    elif mode == "release-series-0006-update-approved":
+        import sys
+        from bridge.release_series_install import start
+        start(sys.modules[__name__], os.environ.get("BRIDGE_RELEASE_UPDATE_EXPECTED", ""),
+              os.environ.get("BRIDGE_RELEASE_UPDATE_APPROVAL", ""))
         handler = PreflightHandler
     elif mode in {"release-update-preflight", "release-update-approved"}:
         import sys

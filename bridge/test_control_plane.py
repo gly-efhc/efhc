@@ -51,6 +51,19 @@ class ControlPlaneTest(unittest.TestCase):
         self.response = {**self.request, "status": "RUNNING"}
         self.transport = Mock(return_value=encode(self.response))
 
+    def test_numbered_readback_requires_semantic_identity(self):
+        reply = {**self.request, "status": "SUCCEEDED",
+                 "observed_release_sha": self.request["release_sha"],
+                 "observed_version": "1.0.2",
+                 "observed_release_id": "1.0.2.0006", "health_ok": True}
+        self.assertEqual(control.validate_reply(reply, self.envelope), reply)
+        for invalid in ("1.0.2.0000", "1.0.3.0006", "01.0.2.0006",
+                        "1.0.2.6", "../0006"):
+            with self.assertRaises(Invalid):
+                control.validate_reply(dict(reply, observed_release_id=invalid), self.envelope)
+        legacy = {k: v for k, v in reply.items() if k != "observed_release_id"}
+        self.assertEqual(control.validate_reply(legacy, self.envelope), legacy)
+
     def test_exact_request_schema(self):
         self.assertEqual(validate_request(self.request, "fixture"), self.request)
         for patch in ({"action": "rollback"}, {"action": "shell"}, {"host": "bad"},
