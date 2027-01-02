@@ -14,10 +14,9 @@ from . import release_series_preflight as preflight
 INSTALL_APPROVAL = "Sentinel_7a17b7244c548191a637a71d4495a3a3"
 NEW_WORKER_SHA = "3e0c645faf31bcd128c2c384b421080de1f9aec2d31eefe677706637200c7d62"
 
-# The protected worker replacement is deliberately a separate authorized
-# operation. No executable migration mode is registered without its own
-# concrete OWNER approval.
-MIGRATION_APPROVAL = None
+# The protected worker replacement is a separate, explicitly authorized
+# operation, bound to the exact OWNER picker answer.
+MIGRATION_APPROVAL = "Sentinel_efe2ed8c155c8191b3cb470075932add"
 
 WORKER_CHECK = preflight.WORKER_ONLY.rsplit("print(json.dumps(verify_prior()",1)[0]
 FULL_CHECK = preflight.READ_ONLY.rsplit("print(json.dumps(verify_prior()",1)[0]
@@ -31,12 +30,13 @@ if (len(source)>65536 or p["sha256"]!=NEW_WORKER_SHA
     or hashlib.sha256(source).hexdigest()!=NEW_WORKER_SHA):
     raise ValueError("worker source pin")
 compile(source,str(worker),"exec")
+journal=state/"state.json";state_lock=state/"state.lock";execution=state/"execution.lock"
+for path in (journal,config,state_lock,execution,worker):safe(path)
+before=(digest(journal),digest(config))
 proof=verify_prior()
 if proof!={"status":"PASS","worker_sha256":EXPECTED_OLD_WORKER,
           "journal_idle":True,"prior_receipt":True}:
     raise ValueError("prior worker")
-journal=state/"state.json";state_lock=state/"state.lock";execution=state/"execution.lock"
-for path in (journal,config,state_lock,execution,worker):safe(path)
 with os.fdopen(os.open(execution,os.O_RDONLY|os.O_NOFOLLOW),"rb") as exec_guard:
     fcntl.flock(exec_guard,fcntl.LOCK_EX|fcntl.LOCK_NB)
     with os.fdopen(os.open(state_lock,os.O_RDONLY|os.O_NOFOLLOW),"rb") as state_guard:
@@ -46,7 +46,8 @@ with os.fdopen(os.open(execution,os.O_RDONLY|os.O_NOFOLLOW),"rb") as exec_guard:
         data=json.loads(journal.read_bytes())
         if data.get("active") is not None:
             raise ValueError("busy worker")
-        before=(digest(journal),digest(config))
+        if (digest(journal),digest(config))!=before:
+            raise ValueError("worker state changed")
         if stat.S_IMODE(worker.lstat().st_mode)!=0o600:
             raise ValueError("worker mode")
         next_worker=root/".series-worker-next"

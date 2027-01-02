@@ -1099,6 +1099,22 @@ def main() -> None:
         start(sys.modules[__name__], os.environ.get("BRIDGE_RELEASE_UPDATE_EXPECTED", ""),
               worker_only=mode == "release-series-worker-diagnose-readonly")
         handler = PreflightHandler
+    elif mode == "release-series-worker-post-diagnose-readonly":
+        import sys
+        from bridge.release_series_preflight import start
+        from bridge.release_series_install import NEW_WORKER_SHA
+        start(sys.modules[__name__], os.environ.get("BRIDGE_RELEASE_UPDATE_EXPECTED", ""),
+              worker_only=True, expected_worker=NEW_WORKER_SHA)
+        handler = PreflightHandler
+    elif mode == "release-series-0006-worker-migrate-approved":
+        import sys
+        from bridge.release_series_install import migrate
+        try:
+            migrate(sys.modules[__name__], os.environ.get("BRIDGE_RELEASE_UPDATE_EXPECTED", ""),
+                    os.environ.get("BRIDGE_RELEASE_WORKER_APPROVAL", ""))
+        except Exception:
+            print("BRIDGE_SERIES_WORKER_MIGRATION_UNKNOWN_NO_RETRY", flush=True)
+        handler = PreflightHandler
     elif mode == "release-series-0006-update-approved":
         import sys
         from bridge.release_series_install import start

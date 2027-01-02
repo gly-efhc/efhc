@@ -149,12 +149,15 @@ def prefix(c, receipt):
     return "".join(k+"="+repr(v)+"\n" for k,v in pins.items())
 
 
-def start(control, raw, worker_only=False):
+def start(control, raw, worker_only=False, expected_worker=None):
     try:
         c,receipt=series.configured_candidate(raw)
+        expected_worker = expected_worker or series.EXPECTED_OLD_WORKER
+        if not verifier.HEX64.fullmatch(expected_worker):raise ValueError("worker digest")
+        bound=prefix(c,receipt)+"EXPECTED_OLD_WORKER="+repr(expected_worker)+"\n"
         response=json.loads(prior.transport_for(control).call(
-            recovery.fixed_command(prefix(c,receipt)+legacy.COMMON+(WORKER_ONLY if worker_only else READ_ONLY)),b"",240))
-        expected={"status":"PASS","worker_sha256":series.EXPECTED_OLD_WORKER,
+            recovery.fixed_command(bound+legacy.COMMON+(WORKER_ONLY if worker_only else READ_ONLY)),b"",240))
+        expected={"status":"PASS","worker_sha256":expected_worker,
             "journal_idle":True,"prior_receipt":True,"retained_package":True,
             "verified_backup":True,"signed_compatibility":True,
             "active_identity":series.PRIOR_IDENTITY,"target_identity":series.TARGET_IDENTITY}
