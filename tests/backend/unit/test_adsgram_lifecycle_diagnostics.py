@@ -45,3 +45,22 @@ async def test_client_failure_metadata_keeps_only_safe_lifecycle(monkeypatch: py
     assert append.await_args.kwargs["metadata"] == {"reason": "PLAYBACK_FAILED", "sdk_lifecycle": valid_lifecycle()}
     assert session.status == "provider_selected"
     db.commit.assert_awaited_once()
+
+
+@pytest.mark.parametrize(("updates","completed"), [
+    ({}, True),
+    ({"done": "true"}, False),
+    ({"error": 0}, False),
+    ({"shown": False}, False),
+    ({"completed": False}, False),
+    ({"sdk_lifecycle": {"source": "other"}}, False),
+    ({"sdk_lifecycle": {**valid_lifecycle(), "media_csp_blocked": False, "elapsed_ms": 120}}, True),
+    ({"sdk_lifecycle": {**valid_lifecycle(), "sdk_skip_event": True}}, False),
+])
+async def test_official_sdk_boolean_result_has_canonical_session_event(updates, completed):
+    payload = {"done": True, "error": False, "shown": True, "completed": True,
+               "event_id": "caller-controlled", **updates}
+    result = await AdsGramAdapter().verify_callback(Mock(), payload, session_id="owned-session")
+    assert result.completed is completed
+    assert result.verified is completed
+    assert result.provider_event_id == "adsgram-client:owned-session"

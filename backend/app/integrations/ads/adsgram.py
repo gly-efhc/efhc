@@ -92,17 +92,27 @@ class AdsGramAdapter:
         session_id: str,
     ) -> ProviderVerification:
         _ = config
-        # AdsGram Rewarded SDK разрешает reward после resolved show().
-        # Это
-        # LEVEL C: завершение SDK + серверное доказательство EFHC
-        # ad_session и владельца.
-        completed = bool(payload.get("done", False)) and not bool(
-            payload.get("error", False)
-        )
-        event_id = str(
-            payload.get("event_id") or f"adsgram-client:{session_id}"
-        )
+        # Official rewarded show() resolution is the approved client
+        # signal. It is not a cryptographic, independent provider proof.
+        # Do not accept truthy strings or caller-selected event IDs.
         lifecycle = sanitize_adsgram_lifecycle(payload.get("sdk_lifecycle"))
+        completed = (
+            payload.get("done") is True
+            and payload.get("error") is False
+            and payload.get("shown") is True
+            and payload.get("completed") is True
+        )
+        if "sdk_lifecycle" in payload and lifecycle is None:
+            completed = False
+        if lifecycle is not None and (
+            lifecycle["done"] is not True
+            or lifecycle["error"] is not False
+            or lifecycle["sdk_skip_event"] is True
+            or lifecycle["sdk_error_event"] is True
+            or lifecycle["media_csp_blocked"] is True
+        ):
+            completed = False
+        event_id = f"adsgram-client:{session_id}"
         return ProviderVerification(
             provider=self.code,
             provider_event_id=event_id,
