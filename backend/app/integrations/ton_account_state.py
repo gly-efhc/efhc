@@ -10,6 +10,7 @@ from dataclasses import dataclass
 
 from app.integrations.ton_jetton_body import (
     _Cell,
+    _is_pinned_usdt_library,
     _ordinary_commitment,
     _ordinary_commitments,
     _read_boc,
@@ -32,22 +33,6 @@ _USDT_MINTER_CODE = bytes.fromhex(
 _USDT_MASTER = (
     "0:b113a994b5024a16719f69139328eb759596c38a25f59028b146fecdc3621dfe"
 )
-_USDT_WALLET_LIBRARY = bytes.fromhex(
-    "8f452d7a4dfd74066b682365177259ed05734435be76b5fd4bd5d8af2b7c3d68"
-)
-
-
-def _is_pinned_usdt_library(cell: _Cell) -> bool:
-    return (
-        cell.exotic
-        and not cell.refs
-        and cell.level_mask == 0
-        and len(cell.bits) == 264
-        and int(cell.bits, 2).to_bytes(33, "big")
-        == b"\x02" + _USDT_WALLET_LIBRARY
-    )
-
-
 def _ordinary(cells: list[_Cell], index: int) -> _Slice:
     if cells[index].exotic:
         raise ValueError("pinned state path is pruned or exotic")

@@ -317,3 +317,191 @@ def test_attested_anchor_dispatch_preserves_other_accounts(monkeypatch):
     )
     with pytest.raises(ValueError, match="USDT wallet library mismatch"):
         provider_attested_anchors(result, **kwargs)
+
+
+def _deployment_transaction(*, library=LIBRARY, tag=2):
+    # Synthetic raw transaction with a real TL-B StateInit containing the
+    # official library-ref shape. No user transaction or actual payment.
+    account = _synthetic_holder_wallet()
+    root = (
+        "0111" + _bits(int(account[2:], 16), 256) + _bits(1001, 64)
+        + "0" * (256 + 64) + _bits(105, 32) + "0" * 15 + "1110"
+        + "0" * 5
+    )
+    message = (
+        "0100" + _address(OWNER) + _address(account)
+        + "0" * (5 + 4 + 4)
+        + _bits(1000, 64) + _bits(104, 32) + "110"
+    )
+    cells = [
+        (root, [1, 2, 3], False),
+        ("10", [4], False),
+        ("01110010" + "1" * 512, [], False),
+        ("00000000100", [], False),
+        (message, [5], False),
+        ("00110", [6, 7], False),
+        (_bits(tag, 8) + _bits(int(library, 16), 256), [], True),
+        ("0" * 8 + _address(OWNER) + _address(MASTER), [], False),
+    ]
+    # Independently hash the fixture, including the typed exotic descriptor.
+    commitments = {}
+    for i in range(len(cells) - 1, -1, -1):
+        bits, refs, exotic = cells[i]
+        d2, data = _cell_payload(bits)
+        links = [commitments[r] for r in refs]
+        digest = sha256(
+            bytes((len(refs) + (8 if exotic else 0), d2)) + data
+            + b"".join(depth.to_bytes(2, "big") for _, depth in links)
+            + b"".join(digest for digest, _ in links)
+        ).digest()
+        commitments[i] = (
+            digest, max((depth + 1 for _, depth in links), default=0)
+        )
+    return {
+        "raw": _boc(cells).hex(), "hash": commitments[0][0].hex(),
+        "account": {"address": account}, "lt": 1001, "utime": 105,
+        "orig_status": "nonexist", "end_status": "active",
+        "prev_trans_hash": "00" * 32, "prev_trans_lt": 0,
+    }
+
+
+def test_library_deployment_raw_identity_and_zero_genesis_boundary():
+    from app.integrations.ton_jetton_body import (
+        decode_transaction_header,
+        decode_usdt_transaction_header,
+    )
+    from app.integrations.ton_sdk_evidence import (
+        account_chain_window,
+        account_predecessor,
+    )
+
+    row = _deployment_transaction()
+    with pytest.raises(ValueError, match="nonordinary"):
+        decode_transaction_header(row["raw"])
+    with pytest.raises(ValueError):
+        account_predecessor("tonapi", row)
+    identity, account, lt, prev_hash, prev_lt, now, orig, end = (
+        decode_usdt_transaction_header(row["raw"])
+    )
+    assert identity.hex() == row["hash"]
+    assert account == row["account"]["address"][2:]
+    assert (lt, now, orig, end) == (1001, 105, "nonexist", "active")
+    assert (prev_hash, prev_lt) == (bytes(32), 0)
+    assert account_predecessor(
+        "tonapi", row, usdt_library=True
+    ) == (bytes(32), 0)
+    assert account_chain_window(
+        "tonapi", [row], account=row["account"]["address"],
+        anchor_hash=row["hash"], anchor_lt=1001,
+        snapshot_utime=110, window_start=100, window_end=104,
+        usdt_library=True,
+    ) == ()
+
+
+@pytest.mark.parametrize("fault", [
+    "library", "exotic", "hash", "lt", "account", "timestamp",
+    "prev_hash", "prev_lt", "orig_status", "end_status", "missing_raw",
+])
+def test_library_exception_cannot_weaken_transaction_identity(fault):
+    from app.integrations.ton_sdk_evidence import account_predecessor
+
+    row = _deployment_transaction(
+        library="aa" * 32 if fault == "library" else LIBRARY,
+        tag=3 if fault == "exotic" else 2,
+    )
+    updates = {
+        "hash": "ff" * 32, "lt": 1002,
+        "account": {"address": OWNER}, "timestamp": 106,
+        "prev_hash": "11" * 32, "prev_lt": 1000,
+        "orig_status": "active", "end_status": "frozen",
+    }
+    field = {
+        "timestamp": "utime", "prev_hash": "prev_trans_hash",
+        "prev_lt": "prev_trans_lt",
+    }.get(fault, fault)
+    if fault in updates:
+        row[field] = updates[fault]
+    if fault == "missing_raw":
+        row.pop("raw")
+    with pytest.raises(ValueError):
+        account_predecessor("tonapi", row, usdt_library=True)
+
+
+@pytest.mark.asyncio
+async def test_only_qualified_usdt_receives_library_scope(monkeypatch):
+    from app.domain.ton_provider_schedule import (
+        ProviderPassBudget, ProviderProgress,
+    )
+    from app.integrations import ton_sdk_provider_pass as passes
+    from app.integrations.ton_sdk_pagination import ProviderScan
+
+    efhc_master, efhc_wallet = ("0:" + x * 64 for x in "cd")
+    usdt_wallet = _synthetic_holder_wallet()
+    accounts = {"native": OWNER, "EFHC": efhc_wallet, "USDT": usdt_wallet}
+    result = passes.ProviderPass(
+        "tonapi",
+        masterchain={"workchain_id": -1, "global_id": -239,
+                     "shard": "8000000000000000", "seqno": 100},
+        wallets={
+            "EFHC": {"jetton": {"address": efhc_master},
+                     "wallet_address": efhc_wallet},
+            "USDT": {"jetton": {"address": MASTER},
+                     "wallet_address": usdt_wallet},
+        },
+        scans={
+            cap: ProviderScan((), True, "end_of_history")
+            for cap in ("native", "jetton")
+        },
+    )
+    result.account_state_candidates["USDT"] = {
+        "historical_wallet_binding": {
+            "account": usdt_wallet, "owner": OWNER, "master": MASTER,
+            "code_hash": CODE_COMMITMENT,
+        },
+    }
+    anchors = {
+        asset: dict(
+            network="mainnet", provider="tonapi", account=account,
+            anchor_hash="11" * 32, anchor_lt=10, snapshot_utime=110,
+        )
+        for asset, account in accounts.items()
+    }
+    seen = {}
+
+    async def fake_fetch(reader, *, account, **kwargs):
+        seen[account] = kwargs.get("usdt_library", False)
+        return (), {}
+
+    def fake_jetton(**kwargs):
+        assert kwargs.get("usdt_library", False) == (
+            kwargs["account"] == usdt_wallet
+        )
+        return {
+            "matched_receivers": (), "matched_senders": (),
+            "unresolved_chain": (),
+        }
+
+    monkeypatch.setattr(passes, "fetch_account_chain_window", fake_fetch)
+    monkeypatch.setattr(
+        passes, "compare_native_account_window", lambda **kwargs: ()
+    )
+    monkeypatch.setattr(passes, "compare_jetton_account_window", fake_jetton)
+    kwargs = dict(
+        network="mainnet", wallet=OWNER,
+        masters={"EFHC": efhc_master, "USDT": MASTER},
+        progress={
+            cap: ProviderProgress(100, 104)
+            for cap in ("native", "jetton")
+        },
+        anchors=anchors, budget=ProviderPassBudget.start(),
+        max_transactions=5, windows={}, anchor_kind="provider_attested_anchor",
+    )
+    await passes._collect_window_evidence(None, result, **kwargs)
+    assert seen == {OWNER: False, efhc_wallet: False, usdt_wallet: True}
+    result.account_state_candidates["USDT"]["historical_wallet_binding"][
+        "code_hash"
+    ] = "ff" * 32
+    seen.clear()
+    with pytest.raises(ValueError, match="missing pinned USDT"):
+        await passes._collect_window_evidence(None, result, **kwargs)
+    assert usdt_wallet not in seen

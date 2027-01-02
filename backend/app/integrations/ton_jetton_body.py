@@ -34,6 +34,28 @@ class _Cell:
     level_mask: int = 0
 
 
+# Official USDT library pin from TON Core docs
+# 83a5d575511e62424a7b21b5c6270492fc5255bd,
+# content/contracts/techniques/using-on-chain-libraries.mdx.
+_USDT_WALLET_LIBRARY = bytes.fromhex(
+    "8f452d7a4dfd74066b682365177259ed05734435be76b5fd4bd5d8af2b7c3d68"
+)
+_USDT_WALLET_LIBRARY_COMMITMENT = sha256(
+    b"\x08\x42\x02" + _USDT_WALLET_LIBRARY
+).hexdigest()
+
+
+def _is_pinned_usdt_library(cell: _Cell) -> bool:
+    return (
+        cell.exotic
+        and not cell.refs
+        and cell.level_mask == 0
+        and len(cell.bits) == 264
+        and int(cell.bits, 2).to_bytes(33, "big")
+        == b"\x02" + _USDT_WALLET_LIBRARY
+    )
+
+
 def _cells(raw: bytes) -> list[_Cell]:
     cells, _ = _read_boc(
         raw, max_bytes=MAX_BOC_BYTES, max_cells=MAX_CELLS
@@ -307,25 +329,33 @@ def _ordinary_commitments(
     return commitments
 
 
-def decode_transaction_header(
-    raw_hex: str,
-) -> tuple[bytes, str, int, bytes, int, int]:
-    (
-        'Read ordinary Transaction BoC header and compute its '
-        'representation hash.\n\n    Bounded parser shared with '
-        'TEP-74. Not a state or block inclusion proof.\n    '
-        'Unsupported exotic/levelled cells fail closed rather than '
-        'fabricating links.\n    '
-    )
+def _transaction_cells(
+    raw_hex: str, *, usdt_library: bool = False
+) -> list[_Cell]:
     if (
         not isinstance(raw_hex, str)
         or len(raw_hex) > 2 * MAX_BOC_BYTES
         or not re.fullmatch(r"(?:[0-9a-fA-F]{2})+", raw_hex)
     ):
         raise ValueError("invalid raw transaction BoC")
-    cells = _cells(bytes.fromhex(raw_hex))
-    root_hash, _ = _ordinary_commitments(cells)[0]
-    root = _Slice(cells)
+    raw = bytes.fromhex(raw_hex)
+    if not usdt_library:
+        return _cells(raw)
+    cells, roots = _read_boc(
+        raw, max_bytes=MAX_BOC_BYTES, max_cells=MAX_CELLS,
+        allow_proof_cells=True,
+    )
+    if roots != (0,) or any(
+        (c.exotic or c.level_mask) and not _is_pinned_usdt_library(c)
+        for c in cells
+    ):
+        raise ValueError("unsupported USDT transaction cell")
+    return cells
+
+
+def _transaction_header(
+    root: _Slice, root_hash: bytes
+) -> tuple[bytes, str, int, bytes, int, int]:
     if root.uint(4) != 7:
         raise ValueError("invalid Transaction TL-B tag")
     account = f"{root.uint(256):064x}"
@@ -334,3 +364,30 @@ def decode_transaction_header(
     prev_lt = root.uint(64)
     now = root.uint(32)
     return root_hash, account, lt, prev_hash, prev_lt, now
+
+
+def decode_transaction_header(
+    raw_hex: str,
+) -> tuple[bytes, str, int, bytes, int, int]:
+    """Read ordinary Transaction header and hash; reject exotic cells."""
+    cells = _transaction_cells(raw_hex)
+    root_hash, _ = _ordinary_commitments(cells)[0]
+    return _transaction_header(_Slice(cells), root_hash)
+
+
+def decode_usdt_transaction_header(
+    raw_hex: str,
+) -> tuple[bytes, str, int, bytes, int, int, str, str]:
+    """Read exact pinned-USDT transaction including authenticated statuses.
+
+    Only the official typed library cell is additionally permitted; all
+    other exotic or levelled cells remain prohibited. The caller must
+    have an independently qualified official USDT account binding.
+    """
+    cells = _transaction_cells(raw_hex, usdt_library=True)
+    root_hash, _ = _ordinary_commitments(cells, allow_library_cells=True)[0]
+    root = _Slice(cells)
+    header = _transaction_header(root, root_hash)
+    root.uint(15)  # outmsg_cnt
+    statuses = ("uninit", "frozen", "active", "nonexist")
+    return (*header, statuses[root.uint(2)], statuses[root.uint(2)])
