@@ -1181,6 +1181,11 @@ def main() -> None:
               mode={"release-adsgram-sdk-build-approved":"build","release-adsgram-sdk-apply-approved":"apply",
                     "release-adsgram-sdk-status-readonly":"status"}[mode])
         handler = PreflightHandler
+    elif mode == "release-identity-counts-readonly":
+        import sys
+        from bridge.release_identity_counts import start
+        start(sys.modules[__name__], os.environ.get("BRIDGE_RELEASE_UPDATE_EXPECTED", ""))
+        handler = PreflightHandler
     elif mode in {"release-adsgram-guard-build-approved", "release-adsgram-guard-apply-approved", "release-adsgram-guard-status-readonly"}:
         import sys
         from bridge.release_adsgram_guard_0007 import start
