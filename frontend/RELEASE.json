@@ -5,5 +5,5 @@
   "environment": "TEST",
   "runtime_backend_attestation": "separate",
   "sfx_target_version": "1.0.2",
-  "sfx_target_series": "0007"
+  "sfx_target_series": "0008"
 }
