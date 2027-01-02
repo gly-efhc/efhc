@@ -1,4 +1,8 @@
-FROM node:24-slim AS build
+FROM node:26.15.1-slim AS build
+
+RUN node --version && npm --version \
+    && test "$(node -p process.versions.node)" = "26.15.1" \
+    && test "$(npm --version)" = "11.21.3"
 
 WORKDIR /app/frontend
 COPY frontend/package.json frontend/package-lock.json ./
@@ -13,7 +17,11 @@ RUN printf '%s\n' "$EFHC_SOURCE_COMMIT" | grep -Eq '^[0-9a-f]{40}$' \
     && npm prune --omit=dev --ignore-scripts --no-audit --no-fund \
     && rm -rf .next/cache
 
-FROM node:24-slim
+FROM node:26.15.1-slim
+
+RUN node --version && npm --version \
+    && test "$(node -p process.versions.node)" = "26.15.1" \
+    && test "$(npm --version)" = "11.21.3"
 
 WORKDIR /app/frontend
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 NEXT_PUBLIC_API_PROXY_TARGET=http://backend:8000
