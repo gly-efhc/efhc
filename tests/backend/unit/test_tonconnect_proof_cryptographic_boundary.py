@@ -342,3 +342,85 @@ async def test_binding_recovers_proof_after_storage_loss(
     )
     with pytest.raises(service.TonProofExpired, match="TOKEN_EXPIRED"):
         await service.check_proof(**args)
+
+
+@pytest.mark.asyncio
+async def test_owner_bound_proof_needs_exact_session_or_shop_scope(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    now = datetime(2026, 7, 20, 12, 0, tzinfo=UTC)
+    monkeypatch.setattr(service, "_utcnow", lambda: now)
+    monkeypatch.setattr(service, "_get_secret_key", lambda: "unit-secret")
+    monkeypatch.setattr(service, "get_settings", lambda: SimpleNamespace(
+        TON_NETWORK="mainnet", env_normalized="local",
+        APP_URL="", FRONTEND_URL="",
+    ))
+    owner = "1234567890"
+    scope = "a" * 64
+    domain = "efhc.app"
+    issued = service.issue_owner_payload(
+        global_id=owner, host=domain, session_scope=scope,
+    )
+    assert issued.payload == issued.payload_token
+    assert issued.payload.startswith(service.BINDING_COMPACT_PROOF_PREFIX)
+    assert len(issued.payload.encode("utf-8")) <= 128
+    assert owner not in issued.payload
+    private = Ed25519PrivateKey.generate()
+    public = private.public_key().public_bytes(
+        encoding=serialization.Encoding.Raw,
+        format=serialization.PublicFormat.Raw,
+    )
+    address = "0:" + "11" * 32
+    timestamp = int(now.timestamp())
+
+    async def resolve_key(**_kwargs):
+        return public, "test_resolved_key"
+
+    monkeypatch.setattr(service, "_resolve_public_key", resolve_key)
+
+    def arguments(payload):
+        message = service.build_ton_proof_message(
+            address=service.parse_ton_address(address), domain=domain,
+            timestamp=timestamp, payload=payload.payload,
+        )
+        return dict(
+            global_id=owner, host=domain, address=address,
+            payload_token=payload.payload_token, public_key=None, network="-239",
+            proof={"timestamp": timestamp,
+                   "domain": {"lengthBytes": len(domain), "value": domain},
+                   "signature": base64.b64encode(private.sign(message)).decode(),
+                   "payload": payload.payload},
+        )
+
+    args = arguments(issued)
+    assert (await service.check_owner_proof(
+        **args, session_scope=scope
+    )).cryptographically_verified
+    for change, reason in (
+        ({"global_id": "1234567891", "session_scope": scope}, "INVALID_TOKEN_SIG"),
+        ({"session_scope": "b" * 64}, "INVALID_TOKEN_SIG"),
+        ({"shop_scope": scope}, "INVALID_TOKEN_SIG"),
+        ({"session_scope": scope, "shop_scope": scope}, "SCOPE_MISMATCH"),
+        ({"session_scope": scope, "network": "-3"}, "NETWORK_MISMATCH"),
+    ):
+        with pytest.raises(service.TonProofInvalid, match=reason):
+            await service.check_owner_proof(**{**args, **change})
+    shop = service.issue_owner_payload(
+        global_id=owner, host=domain, shop_scope=scope,
+    )
+    shop_args = arguments(shop)
+    assert (await service.check_owner_proof(
+        **shop_args, shop_scope=scope
+    )).cryptographically_verified
+    with pytest.raises(service.TonProofInvalid, match="INVALID_TOKEN_SIG"):
+        await service.check_owner_proof(**shop_args, session_scope=scope)
+    old = service.issue_payload(
+        tg_id=1001, host=domain, binding_global_id=owner,
+    )
+    with pytest.raises(service.TonProofInvalid, match="INVALID_TOKEN_SIG"):
+        await service.check_owner_proof(
+            **arguments(old), session_scope=scope,
+        )
+    monkeypatch.setattr(service, "_utcnow", lambda: now + timedelta(minutes=11))
+    with pytest.raises(service.TonProofExpired, match="TOKEN_EXPIRED"):
+        await service.check_owner_proof(**args, session_scope=scope)

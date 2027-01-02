@@ -1080,7 +1080,7 @@ async def test_scoped_wallet_proof_adds_only_verified_additional_binding(
     async with factory() as db:
         owners = []
         identities = []
-        for i, provider in enumerate(("telegram", "telegram", "ton")):
+        for i, provider in enumerate(("telegram", "telegram", "google")):
             gid = (await db.execute(text(
                 "INSERT INTO efhc_core.users DEFAULT VALUES "
                 "RETURNING global_id"
@@ -1088,7 +1088,7 @@ async def test_scoped_wallet_proof_adds_only_verified_additional_binding(
             identity = UserIdentity(
                 global_id=gid, provider=provider,
                 provider_subject=(str(900000000 + i) if i < 2
-                                  else "0:" + "44" * 32),
+                                  else "google-fixture-subject"),
                 status="active", is_primary=True, is_verified=True,
                 verified_at=utcnow(),
             )
@@ -1118,6 +1118,17 @@ async def test_scoped_wallet_proof_adds_only_verified_additional_binding(
     sessions = AuthSessionService(factory)
     app = FastAPI()
     app.include_router(shopfront_routes.router, prefix="/api")
+    from app.deps import get_db
+    from app.identity.auth_dependencies import get_auth_session_service
+    from app.routes import wallets_routes
+
+    async def scoped_db():
+        async with factory() as db:
+            yield db
+
+    app.include_router(wallets_routes.router, prefix="/api")
+    app.dependency_overrides[get_db] = scoped_db
+    app.dependency_overrides[get_auth_session_service] = lambda: sessions
     async with AsyncClient(
         transport=ASGITransport(app=app), base_url="http://isolated"
     ) as client:
@@ -1146,20 +1157,16 @@ async def test_scoped_wallet_proof_adds_only_verified_additional_binding(
         headers = await scope(0)
         same_owner_other_scope = await scope(0)
         other_owner = await scope(1)
-        no_mapping = await scope(2)
+        social_scope = await scope(2)
         proof_path = "/api/shopfront/wallet-proof"
         bind_path = "/api/shopfront/wallet-bind"
         assert (await client.post(proof_path, headers={
             **headers, "Origin": "https://wrong-origin.invalid"
         })).status_code == 401
-        unavailable = await client.post(proof_path, headers=no_mapping)
-        assert unavailable.status_code == 409, unavailable.text
-        assert unavailable.json()["detail"] == (
-            "SHOP_WALLET_TELEGRAM_MAPPING_REQUIRED"
-        )
-
-        async def signed_payload(address):
-            challenge = await client.post(proof_path, headers=headers)
+        async def signed_payload(address, selected_scope=None):
+            challenge = await client.post(
+                proof_path, headers=headers if selected_scope is None else selected_scope
+            )
             assert challenge.status_code == 200, challenge.text
             issued = challenge.json()
             assert issued["domain"] == "shop-fixture.invalid"
@@ -1184,6 +1191,80 @@ async def test_scoped_wallet_proof_adds_only_verified_additional_binding(
                     "state_init": "synthetic-not-a-chain-query",
                 },
             }
+
+        social_address = "0:" + "44" * 32
+        social_payload = await signed_payload(social_address, social_scope)
+        social_bound = await client.post(
+            bind_path,
+            headers={**social_scope, "Idempotency-Key": uuid.uuid4().hex},
+            json=social_payload,
+        )
+        assert social_bound.status_code == 200, social_bound.text
+        assert social_bound.json()["wallet_address"] == social_address
+        social_conflict = await client.post(
+            bind_path,
+            headers={**social_scope, "Idempotency-Key": uuid.uuid4().hex},
+            json=await signed_payload(foreign, social_scope),
+        )
+        assert social_conflict.status_code == 409, social_conflict.text
+        async with factory() as db:
+            result = (await db.execute(text(
+                "SELECT tg_id,is_primary,is_active,proof_verified "
+                "FROM efhc_core.wallet_bindings "
+                "WHERE global_id=:gid AND wallet_address=:addr"
+            ), {"gid": owners[2], "addr": social_address})).one()
+            assert tuple(result) == (None, True, True, True)
+
+        social_native = await sessions.issue(
+            global_id=global_id_from_database(owners[2]),
+            identity_id=identities[2], ttl=timedelta(minutes=30),
+        )
+        native_headers = {"Authorization": "Bearer " + social_native.token}
+        native_issued = await client.get(
+            "/api/wallets/tonconnect/proof-payload", headers=native_headers
+        )
+        assert native_issued.status_code == 200, native_issued.text
+        issued = native_issued.json()
+        native_address = "0:" + "66" * 32
+        timestamp = int(utcnow().timestamp())
+        native_message = proof_service.build_ton_proof_message(
+            address=proof_service.parse_ton_address(native_address),
+            domain=issued["domain"], timestamp=timestamp,
+            payload=issued["ton_proof_payload"],
+        )
+        native_payload = {
+            "address": native_address, "wallet_app": "mytonwallet",
+            "payload_token": issued["payload_token"], "network": "-239",
+            "public_key": public_key.hex(),
+            "proof": {
+                "timestamp": timestamp,
+                "domain": {"lengthBytes": len(issued["domain"]),
+                           "value": issued["domain"]},
+                "signature": base64.b64encode(
+                    private_key.sign(native_message)
+                ).decode("ascii"),
+                "payload": issued["ton_proof_payload"],
+                "state_init": "synthetic-not-a-chain-query",
+            },
+        }
+        denied = await client.post(
+            bind_path, headers={**social_scope, "Idempotency-Key": uuid.uuid4().hex},
+            json=native_payload,
+        )
+        assert denied.status_code == 400, denied.text
+        native_bound = await client.post(
+            "/api/wallets/connect",
+            headers={**native_headers, "Idempotency-Key": uuid.uuid4().hex},
+            json=native_payload,
+        )
+        assert native_bound.status_code == 200, native_bound.text
+        async with factory() as db:
+            result = (await db.execute(text(
+                "SELECT tg_id,is_primary,is_active,proof_verified "
+                "FROM efhc_core.wallet_bindings "
+                "WHERE global_id=:gid AND wallet_address=:addr"
+            ), {"gid": owners[2], "addr": native_address})).one()
+            assert tuple(result) == (None, False, True, True)
 
         payload = await signed_payload(additional)
         if sdk_key == "omitted":

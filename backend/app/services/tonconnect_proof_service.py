@@ -614,9 +614,143 @@ def issue_payload(
     )
 
 
+
+# This scope is separate from the legacy Telegram-tagged compact token.
+# The wire shape remains recoverable by the installed official SDK handoff.
+_OWNER_BOUND_CONTEXT = "efhc.wallet.bind.session.owner\x00"
+
+
+def _owner_binding_scope(
+    *, session_scope: str | None, shop_scope: str | None
+) -> tuple[str, str]:
+    if session_scope is not None and shop_scope is not None:
+        raise TonProofInvalid("SCOPE_MISMATCH")
+    if session_scope is not None:
+        if not re.fullmatch(
+            r"[0-9a-f]{64}",
+            session_scope,
+        ):
+            raise TonProofInvalid("SCOPE_MISMATCH")
+        return "native", session_scope
+    if shop_scope is not None and re.fullmatch(r"[0-9a-f]{64}", shop_scope):
+        return "shop", shop_scope
+    raise TonProofInvalid("SCOPE_MISMATCH")
+
+
+def _owner_binding_signature(
+    *,
+    global_id: str,
+    session_scope: str | None,
+    shop_scope: str | None,
+    domain: str,
+    nonce: str,
+    expiry: int,
+) -> str:
+    try:
+        owner = str(parse_global_id(global_id))
+    except ValueError as err:
+        raise TonProofInvalid("BINDING_OWNER_INVALID") from err
+    kind, scope = _owner_binding_scope(
+        session_scope=session_scope, shop_scope=shop_scope
+    )
+    material = json.dumps(
+        [owner, kind, scope, domain, nonce, expiry, "-239"],
+        separators=(",", ":"),
+    )
+    return hmac_sha256_hex(_get_secret_key(), _OWNER_BOUND_CONTEXT + material)
+
+
+def issue_owner_payload(
+    *,
+    global_id: str,
+    host: str | None,
+    session_scope: str | None = None,
+    shop_scope: str | None = None,
+) -> TonProofPayloadOut:
+    """Issue a wallet proof bound to one authenticated EFHC owner and scope."""
+    try:
+        canonicalize_configured_ton_network(get_settings().TON_NETWORK)
+    except TonProofVerificationError as err:
+        raise TonProofInvalid(err.reason) from err
+    domain = _proof_domain(host, shop_scope)
+    expires_at = _utcnow() + timedelta(minutes=TTL_MINUTES)
+    expiry = int(expires_at.timestamp())
+    nonce = secrets.token_urlsafe(18)
+    signature = _owner_binding_signature(
+        global_id=global_id, session_scope=session_scope,
+        shop_scope=shop_scope, domain=domain, nonce=nonce, expiry=expiry,
+    )
+    token = f"{BINDING_COMPACT_PROOF_PREFIX}{nonce}.{expiry}.{signature}"
+    if len(token.encode("utf-8")) > BINDING_COMPACT_PROOF_MAX_LENGTH:
+        raise TonProofInvalid("INVALID_TOKEN")
+    return TonProofPayloadOut(token, token, expires_at, domain)
+
+
+def _verify_owner_binding_token(
+    token: str,
+    *,
+    global_id: str | None,
+    session_scope: str | None,
+    shop_scope: str | None,
+    host: str | None,
+    network: str | None,
+) -> dict[str, object]:
+    if global_id is None:
+        raise TonProofInvalid("SCOPE_MISMATCH")
+    if (
+        not isinstance(token, str)
+        or not token.startswith(BINDING_COMPACT_PROOF_PREFIX)
+        or len(token.encode("utf-8")) > BINDING_COMPACT_PROOF_MAX_LENGTH
+    ):
+        raise TonProofInvalid("INVALID_TOKEN")
+    match = re.fullmatch(
+        r"([A-Za-z0-9_-]{24})\.([1-9][0-9]{0,11})\.([0-9a-f]{64})",
+        token.removeprefix(BINDING_COMPACT_PROOF_PREFIX),
+    )
+    if match is None:
+        raise TonProofInvalid("INVALID_TOKEN")
+    nonce, expiry_text, signature = match.groups()
+    expiry = int(expiry_text)
+    if network != "-239":
+        raise TonProofInvalid("NETWORK_MISMATCH")
+    domain = _proof_domain(host, shop_scope)
+    wanted = _owner_binding_signature(
+        global_id=global_id, session_scope=session_scope,
+        shop_scope=shop_scope, domain=domain, nonce=nonce, expiry=expiry,
+    )
+    if not compare_digest(wanted, signature):
+        raise TonProofInvalid("INVALID_TOKEN_SIG")
+    return {
+        "exp": expiry, "domain": domain, "payload": token,
+        "shop_scope": shop_scope,
+    }
+
+
+async def check_owner_proof(
+    *,
+    global_id: str,
+    host: str | None,
+    address: str,
+    payload_token: str,
+    proof: dict[str, object],
+    public_key: str | None,
+    network: str | None = None,
+    session_scope: str | None = None,
+    shop_scope: str | None = None,
+) -> TonProofCheckOut:
+    """Only accept the owner-bound proof; never fall back to legacy tags."""
+    return await check_proof(
+        tg_id=None, host=host, address=address,
+        payload_token=payload_token, proof=proof, public_key=public_key,
+        network=network, shop_scope=shop_scope,
+        binding_global_id=global_id, owner_session_scope=session_scope,
+        _owner_binding=True,
+    )
+
+
 async def check_proof(
     *,
-    tg_id: int,
+    tg_id: int | None,
     host: str | None,
     address: str,
     payload_token: str,
@@ -625,31 +759,46 @@ async def check_proof(
     network: str | None = None,
     shop_scope: str | None = None,
     binding_global_id: str | None = None,
+    owner_session_scope: str | None = None,
+    _owner_binding: bool = False,
 ) -> TonProofCheckOut:
-    if isinstance(payload_token, str) and payload_token.startswith(
-        (BINDING_COMPACT_PROOF_PREFIX, BINDING_PROOF_PREFIX)
-    ):
-        token = _verify_binding_token(
+    if _owner_binding:
+        token = _verify_owner_binding_token(
             payload_token,
             global_id=binding_global_id,
-            tg_id=tg_id,
+            session_scope=owner_session_scope,
+            shop_scope=shop_scope,
             host=host,
             network=network,
-            shop_scope=shop_scope,
         )
     else:
-        token = _unsign_payload(payload_token)
+        if tg_id is None or owner_session_scope is not None:
+            raise TonProofInvalid("SCOPE_MISMATCH")
+        if isinstance(payload_token, str) and payload_token.startswith(
+            (BINDING_COMPACT_PROOF_PREFIX, BINDING_PROOF_PREFIX)
+        ):
+            token = _verify_binding_token(
+                payload_token,
+                global_id=binding_global_id,
+                tg_id=tg_id,
+                host=host,
+                network=network,
+                shop_scope=shop_scope,
+            )
+        else:
+            token = _unsign_payload(payload_token)
     if token.get("shop_scope") != shop_scope:
         raise TonProofInvalid("SCOPE_MISMATCH")
     exp = _object_to_int(token.get("exp", 0))
     if exp is None:
         raise TonProofInvalid("INVALID_TOKEN_BODY")
-    token_tg_id = _object_to_int(token.get("tg_id", 0))
-    if token_tg_id is None:
-        raise TonProofInvalid("INVALID_TOKEN_BODY")
+    if not _owner_binding:
+        token_tg_id = _object_to_int(token.get("tg_id", 0))
+        if token_tg_id is None:
+            raise TonProofInvalid("INVALID_TOKEN_BODY")
+        if token_tg_id != tg_id:
+            raise TonProofInvalid("TG_ID_MISMATCH")
     now_ts = int(_utcnow().timestamp())
-    if token_tg_id != int(tg_id):
-        raise TonProofInvalid("TG_ID_MISMATCH")
     if exp < now_ts:
         raise TonProofExpired("TOKEN_EXPIRED")
     expected_domain = str(token.get("domain", "") or "")
