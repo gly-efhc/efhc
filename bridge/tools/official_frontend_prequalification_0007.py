@@ -22,6 +22,18 @@ def qualification_step(label,args,root,environment,*,capture_output=False):
         raise ValueError()
     return result.stdout.decode("ascii").strip() if capture_output else None
 
+def producer_schema(root):
+    # The clean source's actual producer declares its emitted schema.
+    # Compare the executed script with the pinned Git object before building.
+    relative="frontend/pwa/build-release-pwa.mjs"
+    producer=root/relative
+    if not stat.S_ISREG(producer.lstat().st_mode):raise ValueError()
+    raw=producer.read_bytes()
+    if raw!=capture(["git","show","HEAD:"+relative]):raise ValueError()
+    definitions=re.findall(rb'\bconst manifest\s*=\s*\{\s*schema\s*:\s*"([A-Z][A-Z0-9_]{1,63})"',raw)
+    if len(definitions)!=1:raise ValueError()
+    return definitions[0].decode("ascii")
+
 def package_from_pristine(root,output,source,tree,version,series,patch,commit,source_lock):
     global PHASE
     PHASE="RELEASE_FRONTEND_BAKED_SERIES"
@@ -34,6 +46,8 @@ def package_from_pristine(root,output,source,tree,version,series,patch,commit,so
     if not frontend.is_dir() or frontend.is_symlink():raise ValueError()
     receipt=output.parent/QUALIFY_RECEIPT
     if receipt.exists() or receipt.is_symlink():raise ValueError()
+    PHASE="RELEASE_FRONTEND_PRODUCER"
+    expected_schema=producer_schema(root)
     PHASE="RELEASE_FRONTEND_NODE24"
     node=shutil.which("node");npm=shutil.which("npm")
     if not node or not npm:
@@ -46,8 +60,9 @@ def package_from_pristine(root,output,source,tree,version,series,patch,commit,so
             "NPM_CONFIG_CACHE":str(Path(home)/"npm"),
             "NEXT_TELEMETRY_DISABLED":"1","NEXT_PUBLIC_API_PROXY_TARGET":"http://backend:8000"}
         actual_node=qualification_step("NODE24",[node,"--version"],frontend,environment,capture_output=True)
-        if not re.fullmatch(r"v24\.[0-9]+\.[0-9]+",actual_node):
-            print("EFHC_RELEASE_QUALIFY_NODE24_REQUIRED",actual_node if re.fullmatch(r"v[0-9]+\.[0-9]+\.[0-9]+",actual_node) else "UNKNOWN",flush=True)
+        node_version=re.fullmatch(r"v([0-9]+)\.([0-9]+)\.([0-9]+)",actual_node)
+        if node_version is None or int(node_version.group(1))!=24:
+            print("EFHC_RELEASE_QUALIFY_NODE24_REQUIRED",actual_node if node_version else "UNKNOWN",flush=True)
             raise ValueError()
         actual_npm=qualification_step("NPM",[npm,"--version"],frontend,environment,capture_output=True)
         if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+",actual_npm):raise ValueError()
@@ -62,7 +77,7 @@ def package_from_pristine(root,output,source,tree,version,series,patch,commit,so
                 or not 0<manifest_path.stat().st_size<=8*1024*1024):
             raise ValueError()
         manifest=json.loads(manifest_path.read_bytes())
-        if (manifest.get("schema")!="EFHC_PWA_BUILD_V2"
+        if (manifest.get("schema")!=expected_schema
                 or manifest.get("source_commit")!=source
                 or manifest.get("next_build_id")!=source
                 or manifest.get("generated_from")!="actual_next_server_static_build"
