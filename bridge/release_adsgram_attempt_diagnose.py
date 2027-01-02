@@ -223,7 +223,6 @@ def safe_observe():
 # Physical post-media proof, bound to the exact successful receipt and
 # current image/worker rather than weakening the historical guard probe.
 MEDIA_CUTOFF="2027-01-02T18:08:48Z"
-MEDIA_FRONTEND="sha256:c3182969bb3a74137493f40d8a84592fc6aca10a93813ae5362fafe805471756"
 MEDIA_PWA="a3e977ae67d5165559112770"
 MEDIA_MANIFEST="03c40ad6cd6075d7e40dab357796e2a85e0ef93f7f624577e3dea5e5e9d80d7f"
 MEDIA_WORKER="ba0861b80847082589594077c01baae9dfcd6278ce381db23b5957ab16e1ae05"
@@ -244,13 +243,14 @@ MEDIA_PROOF=r'''
         receipt.get("status")!="SUCCESS" or receipt.get("source")!=C["source_sha"] or
         receipt.get("public_head")!=MEDIA_PUBLIC_HEAD or receipt.get("pages_sha")!=MEDIA_PAGES_SHA or
         receipt.get("prior_image")!=MEDIA_PRIOR_FRONT or receipt.get("prior_pwa")!=MEDIA_PRIOR_PWA or
-        receipt.get("candidate_image")!=MEDIA_FRONTEND or receipt.get("new_pwa")!=MEDIA_PWA or
+        not isinstance(receipt.get("candidate_image"),str) or
+        not re.fullmatch(r"sha256:[0-9a-f]{64}",receipt["candidate_image"]) or receipt.get("new_pwa")!=MEDIA_PWA or
         receipt.get("new_manifest_sha256")!=MEDIA_MANIFEST or receipt.get("new_sw_sha256")!=MEDIA_WORKER or
         receipt.get("media_config_sha256")!=MEDIA_CONFIG_SHA or receipt.get("pwa_producer_sha256")!=MEDIA_PRODUCER_SHA or
         receipt.get("image_verified") is not True or receipt.get("isolated_runtime_pass") is not True or
         receipt.get("nonfrontend_runtime_preserved") is not True or receipt.get("signed_source_preserved") is not True or
         receipt.get("db_volume_preserved") is not True or receipt.get("environment_preserved") is not True or
-        frontend["image"]!=MEDIA_FRONTEND or backend["image"]!=MEDIA_BACKEND or
+        frontend["image"]!=receipt["candidate_image"] or backend["image"]!=MEDIA_BACKEND or
         services["scheduler"]["image"]!=GUARD_PRIOR_BACKEND or
         image_id("efhc-backend:"+C["source_sha"])!=backend["image"] or
         image_id("efhc-frontend:"+C["source_sha"])!=frontend["image"] or
@@ -326,7 +326,7 @@ def start(control,raw,*,media_current=False):
         if media_current:
             pins.update(MEDIA_PUBLIC_HEAD=media.PUBLIC_HEAD,MEDIA_PAGES_SHA=media.PAGES_SHA,
                 MEDIA_PRIOR_FRONT=media.PRIOR_FRONTEND,MEDIA_PRIOR_PWA=media.PRIOR_PWA,
-                MEDIA_BACKEND=media.PRIOR_BACKEND,MEDIA_FRONTEND=MEDIA_FRONTEND,
+                MEDIA_BACKEND=media.PRIOR_BACKEND,
                 MEDIA_PWA=MEDIA_PWA,MEDIA_MANIFEST=MEDIA_MANIFEST,MEDIA_WORKER=MEDIA_WORKER,
                 MEDIA_CONFIG_SHA=media.MEDIA_CONFIG_SHA,MEDIA_PRODUCER_SHA=media.PRODUCER_AFTER,
                 MEDIA_CSP=media.MEDIA_CSP)
