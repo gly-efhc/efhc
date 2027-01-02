@@ -9,21 +9,21 @@ test("backup routes use authenticated commands and independently scoped one-use 
   assert.match(source, /apiRequest<unknown>\(PATH, "GET"/);
   assert.match(source, /apiRequest<unknown>\(PATH \+ "\/jobs", "POST"/);
   assert.match(source, /body: \{ kind, backup_id: id \}/);
-  assert.match(source, /allowAdminCommand\(PATH \+ "\/download-ticket", "POST"/);
-  assert.match(source, /transportRawRequest\(PATH \+ "\/download-ticket", "POST"/);
+  assert.match(source, /allowAdminCommand\(PATH \+ "\/browser-grant", "POST"/);
+  assert.match(source, /transportRawRequest\(PATH \+ "\/browser-grant", "POST"/);
   assert.equal((source.match(/idempotencyKey: newBackupIdempotencyKey\(\)/g) ?? []).length, 2);
   assert.match(source, /response.origin !== expectedOrigin \|\| response.pathname !== TICKET_PATH/);
-  assert.match(source, /const DOWNLOAD_PATH = "\/api\/admin\/backups\/export-download"/);
-  assert.match(source, /url.searchParams.set\("download_token", token\)/);
+  assert.match(source, /const BROWSER_PATH = "\/api\/backup-delivery\/browser"/);
+  assert.match(source, /body: \{ \.\.\.target, browser_origin: expectedApiOrigin\(\) \}/);
+  assert.doesNotMatch(source, /download_token|searchParams\.set/);
   assert.match(source, /grant.filename === target.backup_id/);
   assert.match(source, /grant.size_bytes !== expected.size_bytes \|\| grant.sha256 !== expected.sha256/);
   assert.match(source, /isAdminSessionCurrent\(session.current\)/);
   assert.match(source, /beforeSend: stillCurrent/);
   assert.match(source, /tar\\\.gz\\\.enc/);
-  assert.match(source, /webApp\.downloadFile\(\{ url: url\.href, file_name: filename \}, onTelegramDecision\)/);
-  assert.match(source, /url\.protocol !== "https:"/);
-  assert.match(source, /openTelegramLink\(url.href\)/);
-  assert.match(source, /link.referrerPolicy = "no-referrer"/);
+  assert.doesNotMatch(source, /downloadFile|openTelegramLink|export-download/);
+  assert.match(source, /webApp\.openLink\(url.href\)/);
+  assert.match(source, /window.open\(url.href, "_blank", "noopener,noreferrer"\)/);
   assert.doesNotMatch(source, /new Blob|createObjectURL|runPreparedDownload|telegram_sent|localStorage/);
 });
 
@@ -33,9 +33,8 @@ test("backup view limits polling to a live pending visible job and preserves exp
   assert.match(source, /pollCount.current\+\+ >= MAX_POLLS/);
   assert.match(source, /window.clearTimeout\(timer\)/);
   assert.match(source, /controller.abort\(\)/);
-  assert.match(source, /visibilityEpoch.current\+\+/);
-  assert.match(source, /autoDownload.current === job.id && visible\(\)/);
-  assert.match(source, /!isTelegramMiniApp\(\) && visible\(\) && actionVisibility === visibilityEpoch.current/);
+  assert.doesNotMatch(source, /autoDownload|visibilityEpoch/);
+  assert.match(source, /onClick=\{\(\) => void download\(\{ backup_id: null, job_id: job.id \}/);
   assert.doesNotMatch(source, /setJob\(previous => pending\(previous\) \? null : previous\)/);
   assert.match(source, /completedJob.current === job.id/);
   assert.match(source, /Скачать подготовленную БД/);
@@ -99,31 +98,33 @@ test("backup idempotency and database job IDs use cryptographic UUIDv4 only", ()
   assert.throws(() => generate({}, uuid), /BACKUP_SECURE_RANDOM_UNAVAILABLE/);
 });
 
-test("Telegram uses official native download with the verified HTTPS ticket and explicit confirmation; legacy and browser paths remain separate", () => {
-  const implementation = source.match(/function requestBackupDownload\([^]*?\): "telegram" \| "external" \| "browser" \{([\s\S]*?)\n\}/);
-  assert.ok(implementation, "official native backup download dispatch missing");
-  const request = new Function("url","filename","onTelegramDecision","isTelegramMiniApp","getTelegramWebApp","openTelegramLink","document",implementation[1]);
-  const filename = "efhc-recovery-20270101T010203Z-A9z.tar.gz.enc";
-  const url = new URL("https://example.invalid/api/admin/backups/export-download?download_token=" + "a".repeat(43));
-  let native = 0, external = 0, accepted, clicked = 0;
-  const callback = value => { accepted = value; };
-  const webApp = { isVersionAtLeast: v => v === "8.0", downloadFile: (params, cb) => {
-    native++; assert.deepEqual(params,{url:url.href,file_name:filename}); cb(false);
-  }};
-  const fallback = () => { external++; };
-  const document = { createElement: name => { assert.equal(name,"a"); return {click(){clicked++; assert.equal(this.download,filename); assert.equal(this.href,url.href); assert.equal(this.referrerPolicy,"no-referrer");},remove(){}}; }, body:{appendChild(){}} };
-  assert.equal(request(url,filename,callback,()=>true,()=>webApp,fallback,document),"telegram");
-  assert.equal(native,1); assert.equal(accepted,false); assert.equal(external,0);
-  assert.equal(request(url,filename,callback,()=>true,()=>({...webApp,downloadFile(params,cb){native++; cb(true);}}),fallback,document),"telegram");
-  assert.equal(native,2); assert.equal(accepted,true); assert.equal(external,0);
-  assert.throws(()=>request(new URL("http://example.invalid"),filename,callback,()=>true,()=>webApp,fallback,document));
-  assert.equal(native,2);
-  assert.throws(()=>request(url,filename,callback,()=>true,()=>({...webApp,downloadFile(){throw Error("native rejected");}}),fallback,document));
-  assert.equal(external,0,"native failure must never replay a one-use ticket via fallback");
-  assert.equal(request(url,filename,callback,()=>true,()=>({...webApp,isVersionAtLeast:()=>false}),fallback,document),"external");
-  assert.equal(external,1); assert.equal(native,2);
-  assert.equal(request(url,filename,callback,()=>false,()=>webApp,fallback,document),"browser");
-  assert.equal(clicked,1);
+test("backup code stays out of the browser URL and external opening requires explicit action", () => {
+  const implementation = source.match(/function verifiedBrowserUrl\([^]*?\): URL \{([\s\S]*?)\n\}/);
+  assert.ok(implementation);
+  const prepare = new Function("responseUrl", "expectedApiOrigin", "TICKET_PATH", "BROWSER_PATH", implementation[1]);
+  const origin = "https://example.invalid";
+  const ticket = "/api/admin/backups/browser-grant";
+  const browser = "/api/backup-delivery/browser";
+  const link = prepare(origin + ticket, () => origin, ticket, browser);
+  assert.equal(link.href, origin + browser);
+  assert.throws(() => prepare(origin + ticket + "?code=bad", () => origin, ticket, browser));
+  assert.throws(() => prepare("https://foreign.invalid" + ticket, () => origin, ticket, browser));
+  assert.match(source, /CODE_TTL_MS = 600_000/);
+  assert.match(source, /setBrowserGrant\(\{ code: grant.ticket, url, expiresAt: requestStarted \+ CODE_TTL_MS \}\)/);
+  assert.match(source, /navigator.clipboard.writeText\(browserGrant.code\)/);
+  assert.match(source, /onClick=\{openBrowserGrant\}/);
+  const launch = source.match(/function openBackupBrowser\([^]*?\): void \{([\s\S]*?)\n\}/);
+  assert.ok(launch);
+  const open = new Function("url", "isTelegramMiniApp", "getTelegramWebApp", "window", launch[1]);
+  let native = 0, browserOpened = 0;
+  const webApp = { openLink: url => { assert.equal(url, origin + browser); native++; }};
+  const window = { open(url, target, features) { assert.equal(url, origin + browser); assert.equal(target, "_blank"); assert.equal(features, "noopener,noreferrer"); browserOpened++; }};
+  open(link, () => true, () => webApp, window);
+  assert.equal(native, 1);
+  assert.equal(browserOpened, 0);
+  assert.throws(() => open(link, () => true, () => ({}), window));
+  open(link, () => false, () => webApp, window);
+  assert.equal(browserOpened, 1);
 });
 
 test("download-only DEMO filename is accepted only from the verified TEST grant", () => {

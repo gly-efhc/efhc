@@ -4,6 +4,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import secrets
 import time
 from collections.abc import AsyncIterator, Callable
@@ -11,6 +12,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from threading import Lock
 from typing import Annotated, Any, Literal, Self, TypeVar
+from urllib.parse import parse_qs, urlsplit
 
 import httpx
 from app.deps import get_db, require_admin
@@ -22,7 +24,7 @@ from app.services.admin.admin_rbac import (
     AdminUser,
 )
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
-from fastapi.responses import Response, StreamingResponse
+from fastapi.responses import HTMLResponse, Response, StreamingResponse
 from pydantic import (
     BaseModel,
     ConfigDict,
@@ -33,7 +35,9 @@ from pydantic import (
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.background import BackgroundTask
 
-router = APIRouter(prefix="/admin/backups", tags=["admin:backups"])
+router = APIRouter()
+admin_router = APIRouter(prefix="/admin/backups", tags=["admin:backups"])
+browser_router = APIRouter(prefix="/backup-delivery")
 
 # The isolated TEST entrypoint may explicitly install its non-sensitive
 # download broker. Production has no demo adapter and never falls back.
@@ -177,6 +181,10 @@ class BackupTicketRequest(StrictModel):
         return self
 
 
+class BrowserGrantRequest(BackupTicketRequest):
+    browser_origin: Annotated[str, Field(min_length=8, max_length=256)]
+
+
 class BackupTicket(StrictModel):
     ticket: str
     filename: str
@@ -299,7 +307,7 @@ async def _audit(
         raise _error(503, "BACKUP_AUDIT_UNAVAILABLE") from exc
 
 
-@router.get("", response_model=BackupList)
+@admin_router.get("", response_model=BackupList)
 async def admin_backup_list(admin: Owner) -> BackupList:
     try:
         status = await _broker_json(
@@ -314,7 +322,7 @@ async def admin_backup_list(admin: Owner) -> BackupList:
         return BackupList(available=False, items=[], active_job=None)
 
 
-@router.post("/jobs", response_model=BackupJob)
+@admin_router.post("/jobs", response_model=BackupJob)
 async def admin_backup_create(
     body: BackupJobRequest, admin: Owner,
     request_id: RequestId, db: Db,
@@ -347,7 +355,7 @@ async def _read_job(job_id: str) -> BackupJob:
     return job
 
 
-@router.get("/jobs/{job_id}", response_model=BackupJob)
+@admin_router.get("/jobs/{job_id}", response_model=BackupJob)
 async def admin_backup_job(
     job_id: UuidString, admin: Owner,
 ) -> BackupJob:
@@ -429,6 +437,7 @@ def _verify_headers(
 class Grant:
     artifact: Artifact
     expires: float
+    origin: str | None = None
 
 
 _TICKET_TTL = 120
@@ -438,7 +447,8 @@ _REQUEST_TTL = 600
 class TicketRegistry:
     """Short-lived, bounded, hashed one-time capabilities."""
 
-    def __init__(self) -> None:
+    def __init__(self, ttl: int = _TICKET_TTL) -> None:
+        self.ttl = ttl
         self.grants: dict[str, Grant] = {}
         self.requests: dict[str, float] = {}
         self.lock = Lock()
@@ -463,7 +473,7 @@ class TicketRegistry:
                 raise _error(503, "BACKUP_TICKET_CAPACITY")
             self.requests[request_id] = now + _REQUEST_TTL
 
-    def issue(self, artifact: Artifact) -> str:
+    def issue(self, artifact: Artifact, origin: str | None = None) -> str:
         with self.lock:
             now = time.monotonic()
             self._purge(now)
@@ -471,7 +481,7 @@ class TicketRegistry:
                 raise _error(503, "BACKUP_TICKET_CAPACITY")
             token = secrets.token_urlsafe(32)
             key = hashlib.sha256(token.encode("ascii")).hexdigest()
-            self.grants[key] = Grant(artifact, now + _TICKET_TTL)
+            self.grants[key] = Grant(artifact, now + self.ttl, origin)
             return token
 
     def _artifact_for(self, token: str, *, consume: bool) -> Artifact:
@@ -496,12 +506,158 @@ class TicketRegistry:
 _tickets = TicketRegistry()
 
 
-@router.post("/download-ticket", response_model=BackupTicket)
+class BrowserTicketRegistry(TicketRegistry):
+    """Separate, expiring file-only grants with bounded redemption attempts."""
+
+    def __init__(self) -> None:
+        super().__init__(ttl=600)
+        self.attempts: dict[str, tuple[float, int]] = {}
+
+    def redeem_browser(self, token: str, origin: str, peer: str) -> Artifact:
+        key = hashlib.sha256(token.encode("ascii")).hexdigest()
+        with self.lock:
+            now = time.monotonic()
+            self._purge(now)
+            self.attempts = {
+                peer: value for peer, value in self.attempts.items()
+                if value[0] > now
+            }
+            cutoff, count = self.attempts.get(peer, (now + 60, 0))
+            if count >= 12 or (peer not in self.attempts and len(self.attempts) >= 256):
+                raise _error(429, "BACKUP_BROWSER_RATE_LIMIT")
+            self.attempts[peer] = (cutoff, count + 1)
+            grant = self.grants.get(key)
+            if (grant is None or grant.origin is None
+                    or not secrets.compare_digest(grant.origin.encode("utf-8"), origin.encode("utf-8"))):
+                raise _error(404, "BACKUP_BROWSER_CODE_INVALID")
+            del self.grants[key]
+            return grant.artifact
+
+
+_browser_tickets = BrowserTicketRegistry()
+
+
+def _browser_origin(raw: str, request: Request) -> str:
+    from app.core.config_core import get_settings
+
+    settings = get_settings()
+    try:
+        value = urlsplit(raw)
+        if (not value.hostname or value.username or value.password
+                or value.path or value.query or value.fragment
+                or raw != value.scheme + "://" + value.netloc):
+            raise ValueError()
+        local = settings.env_normalized == "local"
+        if value.scheme != "https" and not (
+            local and value.scheme == "http" and value.netloc == request.url.netloc
+            and request.url.scheme == "http"
+        ):
+            raise ValueError()
+        allowed = set()
+        for name in ("APP_URL", "BACKEND_URL", "FRONTEND_URL", "WEBAPP_URL"):
+            configured = urlsplit(str(getattr(settings, name, "") or ""))
+            if configured.scheme == "https" and configured.hostname:
+                allowed.add(configured.scheme + "://" + configured.netloc)
+        # The isolated adapter hosts the browser form at its own exact API
+        # host, not the separate GitHub Pages origin. Tests use a local host.
+        if local and value.netloc == request.url.netloc:
+            allowed.add(raw)
+        if raw not in allowed:
+            raise ValueError()
+        return raw
+    except (ValueError, TypeError):
+        raise _error(403, "BACKUP_BROWSER_ORIGIN_INVALID") from None
+
+
+_BROWSER_HEADERS = {
+    **_SAFE_HEADERS,
+    "Content-Security-Policy": (
+        "default-src 'none'; base-uri 'none'; object-src 'none'; "
+        "frame-ancestors 'none'; form-action 'self'"
+    ),
+    "X-Frame-Options": "DENY",
+    "Pragma": "no-cache",
+}
+_BROWSER_PAGE = """<!doctype html><html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EFHC · Загрузка бэкапа</title></head><body>
+<h1>Загрузка бэкапа EFHC</h1>
+<p>Вставьте одноразовый код из раздела «Бэкап». Код действует 10 минут.</p>
+<form method="post" action="browser-download" autocomplete="off">
+<label for="code">Код загрузки</label>
+<input id="code" name="code" type="text" required minlength="43" maxlength="43"
+autocomplete="off" autocapitalize="none" spellcheck="false">
+<button type="submit">Скачать зашифрованный файл</button></form>
+<p>Если загрузка прервана, создайте новый код в приложении.</p>
+</body></html>"""
+
+
+@browser_router.get("/browser", include_in_schema=False, response_class=HTMLResponse)
+async def backup_browser_page(request: Request) -> HTMLResponse:
+    if request.url.query:
+        return HTMLResponse("Неверный запрос.", status_code=400, headers=_BROWSER_HEADERS)
+    return HTMLResponse(_BROWSER_PAGE, headers=_BROWSER_HEADERS)
+
+
+@admin_router.post("/browser-grant", response_model=BackupTicket, include_in_schema=False)
+async def backup_browser_grant(
+    body: BrowserGrantRequest, db: Db, admin: Owner,
+    request_id: RequestId, response: Response, request: Request,
+) -> BackupTicket:
+    origin = _browser_origin(body.browser_origin, request)
+    return await _mint_backup_ticket(body, db, admin, request_id, response,
+                                     _browser_tickets, origin)
+
+
+@browser_router.post("/browser-download", include_in_schema=False)
+async def backup_browser_download(request: Request) -> Response:
+    origin = request.headers.get("origin", "")
+    if (request.url.query or len(request.headers.getlist("origin")) != 1
+            or request.headers.get("sec-fetch-site", "same-origin") != "same-origin"
+            or request.headers.get("content-type", "").split(";")[0].strip()
+            != "application/x-www-form-urlencoded"):
+        return HTMLResponse("Неверный запрос.", status_code=403, headers=_BROWSER_HEADERS)
+    try:
+        _browser_origin(origin, request)
+        data = bytearray()
+        async for block in request.stream():
+            data.extend(block)
+            if len(data) > 128:
+                raise _error(400, "BACKUP_BROWSER_CODE_INVALID")
+        form = parse_qs(data.decode("ascii"), strict_parsing=True, max_num_fields=1)
+        if (set(form) != {"code"} or len(form["code"]) != 1
+                or not re.fullmatch(r"[A-Za-z0-9_-]{43}", form["code"][0])):
+            raise _error(400, "BACKUP_BROWSER_CODE_INVALID")
+        peer = request.client.host[:128] if request.client else "unknown"
+        artifact = _browser_tickets.redeem_browser(form["code"][0], origin, peer)
+        headers = _artifact_headers(artifact)
+        if _demo_backup_enabled():
+            headers["X-EFHC-Backup-Demo"] = "1"
+        return await _stream_artifact(artifact, headers)
+    except HTTPException as exc:
+        return HTMLResponse(
+            "Код недействителен или загрузка недоступна. Создайте новый код в приложении.",
+            status_code=exc.status_code, headers=_BROWSER_HEADERS,
+        )
+    except (ValueError, UnicodeError):
+        return HTMLResponse("Неверный код.", status_code=400, headers=_BROWSER_HEADERS)
+
+
+
+@admin_router.post("/download-ticket", response_model=BackupTicket)
 async def admin_backup_ticket(
     body: BackupTicketRequest, db: Db, admin: Owner,
     request_id: RequestId, response: Response,
 ) -> BackupTicket:
-    _tickets.reserve(request_id)
+    return await _mint_backup_ticket(body, db, admin, request_id, response, _tickets)
+
+
+async def _mint_backup_ticket(
+    body: BackupTicketRequest, db: Db, admin: Owner,
+    request_id: RequestId, response: Response, registry: TicketRegistry,
+    origin: str | None = None,
+) -> BackupTicket:
+    registry.reserve(request_id)
     await _audit(db, admin, "backup_export_requested", (
         "backup" if body.backup_id else "job"
     ))
@@ -512,7 +668,7 @@ async def admin_backup_ticket(
             _verify_headers(head, artifact)
     except (BrokerUnavailable, httpx.HTTPError) as exc:
         raise _error(503, "BACKUP_UNAVAILABLE") from exc
-    token = _tickets.issue(artifact)
+    token = registry.issue(artifact, origin)
     for name, value in _SAFE_HEADERS.items():
         response.headers[name] = value
     if _demo_backup_enabled():
@@ -559,7 +715,7 @@ async def _verified_stream(
         await _close_download(upstream, client)
 
 
-@router.get(
+@admin_router.get(
     "/export-download",
     response_class=StreamingResponse,
     responses={200: {"content": {
@@ -568,7 +724,7 @@ async def _verified_stream(
         }
     }}},
 )
-@router.head("/export-download", include_in_schema=False)
+@admin_router.head("/export-download", include_in_schema=False)
 async def admin_backup_download(
     request: Request,
     download_token: Annotated[
@@ -582,6 +738,10 @@ async def admin_backup_download(
         artifact = _tickets.lookup(download_token)
         return Response(headers=_download_headers(artifact))
     artifact = _tickets.redeem(download_token)
+    return await _stream_artifact(artifact, _download_headers(artifact))
+
+
+async def _stream_artifact(artifact: Artifact, headers: dict[str, str]) -> Response:
     client = _broker_client()
     upstream: httpx.Response | None = None
     try:
@@ -599,6 +759,12 @@ async def admin_backup_download(
         raise
     return StreamingResponse(
         _verified_stream(upstream, client, artifact),
-        headers=_download_headers(artifact),
+        headers=headers,
         background=BackgroundTask(_close_download, upstream, client),
     )
+
+
+# The unauthenticated form redeems only an owner-minted file capability.
+# Keep it outside the monetary /admin prefix instead of weakening middleware.
+router.include_router(admin_router)
+router.include_router(browser_router)

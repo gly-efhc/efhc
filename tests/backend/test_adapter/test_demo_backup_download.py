@@ -54,6 +54,7 @@ def _actual_demo_cors_kwargs():
 def demo_app(monkeypatch):
     monkeypatch.setattr(routes, "_demo_broker_factory", None)
     monkeypatch.setattr(routes, "_tickets", routes.TicketRegistry())
+    monkeypatch.setattr(routes, "_browser_tickets", routes.BrowserTicketRegistry())
     monkeypatch.setattr(config_core, "get_settings", lambda: SimpleNamespace(
         env_normalized="local",
     ))
@@ -192,3 +193,68 @@ def test_production_cannot_enable_demo_or_accept_demo_filename(monkeypatch):
         routes.BackupJob.model_validate(job)
     job["filename"] = f"efhc-database-{JOB}.tar.gz.enc"
     assert routes.BackupJob.model_validate(job).filename == job["filename"]
+
+def test_demo_browser_exception_is_exact_and_does_not_bypass_owner_mint():
+    source = Path(__file__).resolve().parents[3] / "environments/test/demo_backend/asgi.py"
+    tree = ast.parse(source.read_text(encoding="utf-8"))
+    middleware = next(node for node in ast.walk(tree)
+                      if isinstance(node, ast.AsyncFunctionDef)
+                      and node.name == "demo_isolation")
+    assigned = {}
+    for node in middleware.body:
+        if isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name):
+            assigned[node.targets[0].id] = node.value
+    check = compile(ast.Expression(assigned["backup_browser_handoff"]), "<handoff>", "eval")
+    origin_check = compile(ast.Expression(assigned["backup_browser_origin"]), "<origin>", "eval")
+    for method, path, expected in (
+        ("GET", "/api/backup-delivery/browser", True),
+        ("POST", "/api/backup-delivery/browser-download", True),
+        ("POST", "/api/admin/backups/browser-grant", False),
+        ("GET", "/api/admin/backups", False),
+        ("POST", "/api/admin/backups/jobs", False),
+        ("GET", "/api/backup-delivery/browser-download", False),
+    ):
+        assert eval(check, {"method": method, "path": path}) is expected
+    request = SimpleNamespace(url=SimpleNamespace(netloc="fixture", scheme="https"))
+    assert eval(origin_check, {"request": request, "origin": "https://fixture"})
+    assert not eval(origin_check, {"request": request, "origin": "https://foreign.invalid"})
+    public = assigned["public"]
+    assert any(isinstance(node, ast.Name) and node.id == "backup_browser_handoff"
+               for node in ast.walk(public))
+
+
+@pytest.mark.asyncio
+async def test_demo_both_browser_downloads_keep_marker_and_hash(demo_app):
+    app, principal, audit, db = demo_app
+    base = "/api/admin/backups"
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app), base_url="https://fixture",
+    ) as client:
+        listed = await client.get(base)
+        item = listed.json()["items"][0]
+        job = await client.post(base + "/jobs", json={"kind": "database", "backup_id": item["id"]},
+                                headers={"Idempotency-Key": JOB})
+        assert job.status_code == 200
+        for target, key, name in (
+            ({"backup_id": item["id"]}, FULL_KEY, item["id"]),
+            ({"job_id": JOB}, DB_KEY, f"efhc-database-DEMO-{JOB}.tar.gz.enc"),
+        ):
+            grant = await client.post(base + "/browser-grant",
+                                      json={**target, "browser_origin": "https://fixture"},
+                                      headers={"Origin": PAGES_ORIGIN, "Idempotency-Key": key})
+            assert grant.status_code == 200, grant.text
+            assert grant.headers["X-EFHC-Backup-Demo"] == "1"
+            assert "x-efhc-backup-demo" in grant.headers["Access-Control-Expose-Headers"].lower()
+            data = grant.json()
+            assert data["filename"] == name
+            form = {"code": data["ticket"]}
+            headers = {"Origin": "https://fixture", "Sec-Fetch-Site": "same-origin"}
+            downloaded = await client.post("/api/backup-delivery/browser-download", data=form, headers=headers)
+            assert downloaded.status_code == 200, downloaded.text
+            assert downloaded.headers["X-EFHC-Backup-Demo"] == "1"
+            assert downloaded.content.startswith(backup_demo._MAGIC)
+            assert hashlib.sha256(downloaded.content).hexdigest() == data["sha256"]
+            assert len(downloaded.content) == data["size_bytes"]
+            assert downloaded.headers["Content-Disposition"] == f'attachment; filename="{name}"'
+            assert (await client.post("/api/backup-delivery/browser-download", data=form, headers=headers)).status_code == 404
+        assert audit.await_count == 3 and db.commit.await_count == 3

@@ -7,11 +7,12 @@ import { Button } from "../../components/ui/Button";
 import { transportRawRequest } from "../../data/transport";
 import { apiRequest } from "../../lib/api";
 import { allowAdminCommand, captureAdminSession, isAdminSessionCurrent, subscribeAdminView } from "../../lib/adminViewState";
-import { getTelegramWebApp, isTelegramMiniApp, openTelegramLink } from "../../lib/telegram";
+import { getTelegramWebApp, isTelegramMiniApp } from "../../lib/telegram";
 
 const PATH = "/admin/backups";
-const TICKET_PATH = "/api/admin/backups/download-ticket";
-const DOWNLOAD_PATH = "/api/admin/backups/export-download";
+const TICKET_PATH = "/api/admin/backups/browser-grant";
+const BROWSER_PATH = "/api/backup-delivery/browser";
+const CODE_TTL_MS = 600_000;
 const MAX_GENERATIONS = 10;
 const POLL_DELAY = 5000;
 const MAX_POLLS = 120;
@@ -104,7 +105,7 @@ function expectedApiOrigin(): string {
   return configured.origin;
 }
 
-function verifiedDownloadUrl(responseUrl: string, token: string): URL {
+function verifiedBrowserUrl(responseUrl: string): URL {
   const expectedOrigin = expectedApiOrigin();
   const response = new URL(responseUrl);
   if (response.origin !== expectedOrigin || response.pathname !== TICKET_PATH ||
@@ -113,35 +114,17 @@ function verifiedDownloadUrl(responseUrl: string, token: string): URL {
         ["localhost", "127.0.0.1"].includes(response.hostname)))) {
     throw new Error("BACKUP_INVALID_RESPONSE_ORIGIN");
   }
-  const url = new URL(DOWNLOAD_PATH, expectedOrigin);
-  url.searchParams.set("download_token", token);
-  return url;
+  return new URL(BROWSER_PATH, expectedOrigin);
 }
 
-function requestBackupDownload(
-  url: URL, filename: string, onTelegramDecision: (accepted: boolean) => void,
-): "telegram" | "external" | "browser" {
+function openBackupBrowser(url: URL): void {
   if (isTelegramMiniApp()) {
     const webApp = getTelegramWebApp();
-    if (typeof webApp?.downloadFile === "function" &&
-        (typeof webApp.isVersionAtLeast !== "function" || webApp.isVersionAtLeast("8.0"))) {
-      if (url.protocol !== "https:") throw new Error("BACKUP_TELEGRAM_HTTPS_REQUIRED");
-      // The Telegram callback confirms acceptance, not completion.
-      // Never replay the single-use grant through another channel.
-      webApp.downloadFile({ url: url.href, file_name: filename }, onTelegramDecision);
-      return "telegram";
-    }
-    openTelegramLink(url.href);
-    return "external";
+    if (typeof webApp?.openLink !== "function") throw new Error("BACKUP_BROWSER_UNAVAILABLE");
+    webApp.openLink(url.href);
+    return;
   }
-  const link = document.createElement("a");
-  link.href = url.href;
-  link.download = filename;
-  link.rel = "noopener noreferrer";
-  link.referrerPolicy = "no-referrer";
-  document.body.appendChild(link);
-  try { link.click(); } finally { link.remove(); }
-  return "browser";
+  window.open(url.href, "_blank", "noopener,noreferrer");
 }
 
 export default function AdminBackupPage() {
@@ -152,15 +135,14 @@ export default function AdminBackupPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [browserGrant, setBrowserGrant] = useState<{ code: string; url: URL; expiresAt: number } | null>(null);
   const [pollPaused, setPollPaused] = useState(false);
   const [isVisible, setIsVisible] = useState(true);
   const lifecycle = useRef<AbortController | null>(null);
   const session = useRef<AdminSession>(null);
   const loadLock = useRef(false);
   const actionLock = useRef(false);
-  const autoDownload = useRef<string | null>(null);
   const pollCount = useRef(0);
-  const visibilityEpoch = useRef(0);
   const completedJob = useRef<string | null>(null);
 
   function current(): boolean {
@@ -210,6 +192,7 @@ export default function AdminBackupPage() {
     if (!isAdmin) {
       setData(null);
       setJob(null);
+      setBrowserGrant(null);
       setBusy(false);
       setLoading(false);
       return;
@@ -219,13 +202,13 @@ export default function AdminBackupPage() {
     session.current = captureAdminSession();
     loadLock.current = false;
     actionLock.current = false;
-    autoDownload.current = null;
+    setBrowserGrant(null);
     completedJob.current = null;
     pollCount.current = 0;
     const invalidate = () => {
       if (current()) return;
       controller.abort();
-      autoDownload.current = null;
+      setBrowserGrant(null);
       setData(null);
       setJob(null);
       setLoading(false);
@@ -233,10 +216,6 @@ export default function AdminBackupPage() {
     };
     function visibilityChanged() {
       setIsVisible(visible());
-      if (!visible()) {
-        visibilityEpoch.current++;
-        autoDownload.current = null;
-      }
     }
     visibilityChanged();
     document.addEventListener("visibilitychange", visibilityChanged);
@@ -245,11 +224,33 @@ export default function AdminBackupPage() {
     return () => {
       controller.abort();
       lifecycle.current = null;
-      autoDownload.current = null;
       unsubscribe();
       document.removeEventListener("visibilitychange", visibilityChanged);
     };
   }, [isAdmin]);
+
+  useEffect(() => {
+    if (!browserGrant) return;
+    const timer = window.setTimeout(() => setBrowserGrant(null),
+      Math.max(0, browserGrant.expiresAt - Date.now()));
+    return () => window.clearTimeout(timer);
+  }, [browserGrant]);
+
+  async function copyBrowserCode(): Promise<void> {
+    if (!browserGrant || !current() || Date.now() >= browserGrant.expiresAt) return;
+    try {
+      await navigator.clipboard.writeText(browserGrant.code);
+      if (current()) setNotice("Код скопирован. Откройте браузер и вставьте его.");
+    } catch {
+      if (current()) setNotice("Выделите и скопируйте код вручную.");
+    }
+  }
+
+  function openBrowserGrant(): void {
+    if (!browserGrant || !current() || Date.now() >= browserGrant.expiresAt) return;
+    try { openBackupBrowser(browserGrant.url); }
+    catch { setError("Откройте браузер по указанному адресу."); }
+  }
 
   async function download(target: DownloadTarget, expected: { size_bytes: number; sha256: string }): Promise<void> {
     if (actionLock.current || !current() || !visible()) return;
@@ -259,15 +260,17 @@ export default function AdminBackupPage() {
     setBusy(true);
     setError(null);
     setNotice(null);
+    setBrowserGrant(null);
     try {
       // Raw transport exposes the actual response origin. Preserve the same
       // live Admin revalidation guard as normal authenticated commands.
-      const allowed = await allowAdminCommand(PATH + "/download-ticket", "POST",
+      const allowed = await allowAdminCommand(PATH + "/browser-grant", "POST",
         () => apiRequest("/admin/access", "GET"));
       if (!allowed || !stillCurrent()) return;
-      const response = await transportRawRequest(PATH + "/download-ticket", "POST", {
+      const requestStarted = Date.now();
+      const response = await transportRawRequest(PATH + "/browser-grant", "POST", {
         headers: { "Content-Type": "application/json" },
-        body: target,
+        body: { ...target, browser_origin: expectedApiOrigin() },
         idempotencyKey: newBackupIdempotencyKey(),
         beforeSend: stillCurrent,
         signal: controller?.signal,
@@ -288,15 +291,10 @@ export default function AdminBackupPage() {
       if (!validName || grant.size_bytes !== expected.size_bytes || grant.sha256 !== expected.sha256) {
         throw new Error("BACKUP_DOWNLOAD_SCOPE_UNPROVEN");
       }
-      const url = verifiedDownloadUrl(response.url, grant.ticket);
+      const url = verifiedBrowserUrl(response.url);
       if (!stillCurrent()) return;
-      setNotice("Подтвердите скачивание файла.");
-      const mode = requestBackupDownload(url, grant.filename, accepted => {
-        if (stillCurrent()) setNotice(accepted
-          ? "Скачивание подтверждено. Проверьте загрузки устройства."
-          : "Скачивание отменено.");
-      });
-      if (mode !== "telegram") setNotice("Скачивание запрошено. Проверьте загрузки браузера.");
+      setBrowserGrant({ code: grant.ticket, url, expiresAt: requestStarted + CODE_TTL_MS });
+      setNotice("Код готов. Скопируйте его и откройте браузер.");
     } catch {
       if (stillCurrent()) {
         setNotice(null);
@@ -318,8 +316,7 @@ export default function AdminBackupPage() {
     setBusy(true);
     setNotice(null);
     setError(null);
-    autoDownload.current = null;
-    const actionVisibility = visibilityEpoch.current;
+    setBrowserGrant(null);
     try {
       const result = jobSchema.parse(await apiRequest<unknown>(PATH + "/jobs", "POST", {
         body: { kind, backup_id: id },
@@ -333,9 +330,6 @@ export default function AdminBackupPage() {
       }
       pollCount.current = 0;
       setPollPaused(false);
-      if (kind === "database" && !isTelegramMiniApp() && visible() && actionVisibility === visibilityEpoch.current) {
-        autoDownload.current = result.id;
-      }
       setJob(result);
     } catch {
       if (stillCurrent()) {
@@ -358,7 +352,6 @@ export default function AdminBackupPage() {
     const timer = window.setTimeout(async () => {
       if (!stillCurrent()) return;
       if (pollCount.current++ >= MAX_POLLS) {
-        autoDownload.current = null;
         setPollPaused(true);
         return;
       }
@@ -373,7 +366,6 @@ export default function AdminBackupPage() {
         setJob(next);
       } catch {
         if (stillCurrent()) {
-          autoDownload.current = null;
           setPollPaused(true);
           setError("Статус операции не подтверждён. Обновите раздел.");
         }
@@ -389,19 +381,12 @@ export default function AdminBackupPage() {
     if (!job || !current() || pending(job) || completedJob.current === job.id) return;
     completedJob.current = job.id;
     if (job.state === "failed") {
-      autoDownload.current = null;
       setError("Бэкап не создан. Проверьте состояние сервера.");
       return;
     }
     if (job.kind === "full") {
       void load(false);
       return;
-    }
-    if (autoDownload.current === job.id && visible() && job.size_bytes && job.sha256) {
-      autoDownload.current = null;
-      void download({ backup_id: null, job_id: job.id }, {
-        size_bytes: job.size_bytes, sha256: job.sha256,
-      });
     }
   }, [job]);
 
@@ -446,6 +431,17 @@ export default function AdminBackupPage() {
             onClick={() => void download({ backup_id: null, job_id: job.id }, {
               size_bytes: job.size_bytes!, sha256: job.sha256!,
             })}>Скачать подготовленную БД</Button>
+        </div> : null}
+        {browserGrant ? <div className="grid gap-2 min-w-0">
+          <label htmlFor="backup-browser-code">Одноразовый код загрузки · 10 минут</label>
+          <input id="backup-browser-code" value={browserGrant.code} readOnly type="text"
+            autoComplete="off" spellCheck={false}
+            className="w-full min-w-0 rounded-xl border border-[color:var(--tg-section-separator-color)] bg-[color:var(--tg-secondary-bg-color)] px-3 py-2 text-sm text-[color:var(--tg-text-color)]"
+            onFocus={event => event.currentTarget.select()} />
+          <Button variant="secondary" className="w-full" onClick={() => void copyBrowserCode()}>Копировать код</Button>
+          <Button variant="secondary" className="w-full" onClick={openBrowserGrant}>Открыть в браузере</Button>
+          <p className="text-xs break-all efhc-text-muted">{browserGrant.url.href}</p>
+          <p className="efhc-text-muted">Вставьте код на открытой странице и скачайте зашифрованный файл. При прерывании создайте новый код.</p>
         </div> : null}
         {notice ? <div data-admin-feedback="notice" role="status">{notice}</div> : null}
         {error ? <div data-admin-feedback="error" role="alert">{error}</div> : null}
