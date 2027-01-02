@@ -8,6 +8,7 @@ from . import release_apply_recovery as recovery
 from . import release_series_0007 as series
 from . import release_adsgram_csp_0007 as csp
 from . import release_adsgram_guard_0007 as guard
+from . import release_adsgram_media as media
 
 PROBE = r'''
 import json
@@ -219,6 +220,56 @@ def safe_observe():
             "error_class":type(exc).__name__ if type(exc).__name__ in {"ValueError","OSError","FileNotFoundError","PermissionError","TimeoutExpired","JSONDecodeError","TypeError","KeyError"} else "OTHER"}
 '''
 
+# Physical post-media proof, bound to the exact successful receipt and
+# current image/worker rather than weakening the historical guard probe.
+MEDIA_CUTOFF="2027-01-02T18:08:48Z"
+MEDIA_FRONTEND="sha256:c3182969bb3a74137493f40d8a84592fc6aca10a93813ae5362fafe805471756"
+MEDIA_PWA="a3e977ae67d5165559112770"
+MEDIA_MANIFEST="03c40ad6cd6075d7e40dab357796e2a85e0ef93f7f624577e3dea5e5e9d80d7f"
+MEDIA_WORKER="ba0861b80847082589594077c01baae9dfcd6278ce381db23b5957ab16e1ae05"
+MEDIA_PROBE=PROBE.replace("2027-01-02T16:56:02Z",MEDIA_CUTOFF,1)
+MEDIA_PROOF=r'''
+    observe_stage="OVERLAY_RECEIPT"
+    media_receipt=root/("adsgram-media-"+C["series"]+"-"+MEDIA_PUBLIC_HEAD[:12]+".json")
+    safe(media_receipt);receipt=read_metadata(media_receipt)
+    guard_receipt=root/("adsgram-guard-"+C["series"]+"-"+GUARD_PUBLIC_HEAD[:12]+".json")
+    safe(guard_receipt);old=read_metadata(guard_receipt)
+    observe_stage="OVERLAY_PROOF"
+    if (old.get("status")!="SUCCESS" or old.get("source")!=C["source_sha"] or
+        old.get("public_head")!=GUARD_PUBLIC_HEAD or old.get("pages_sha")!=GUARD_PAGES_SHA or
+        old.get("candidate_frontend")!=MEDIA_PRIOR_FRONT or old.get("new_pwa")!=MEDIA_PRIOR_PWA or
+        old.get("candidate_backend")!=MEDIA_BACKEND or old.get("scheduler_preserved") is not True or
+        old.get("db_volume_preserved") is not True or old.get("environment_preserved") is not True or
+        old.get("signed_source_preserved") is not True or
+        receipt.get("status")!="SUCCESS" or receipt.get("source")!=C["source_sha"] or
+        receipt.get("public_head")!=MEDIA_PUBLIC_HEAD or receipt.get("pages_sha")!=MEDIA_PAGES_SHA or
+        receipt.get("prior_image")!=MEDIA_PRIOR_FRONT or receipt.get("prior_pwa")!=MEDIA_PRIOR_PWA or
+        receipt.get("candidate_image")!=MEDIA_FRONTEND or receipt.get("new_pwa")!=MEDIA_PWA or
+        receipt.get("new_manifest_sha256")!=MEDIA_MANIFEST or receipt.get("new_sw_sha256")!=MEDIA_WORKER or
+        receipt.get("media_config_sha256")!=MEDIA_CONFIG_SHA or receipt.get("pwa_producer_sha256")!=MEDIA_PRODUCER_SHA or
+        receipt.get("image_verified") is not True or receipt.get("isolated_runtime_pass") is not True or
+        receipt.get("nonfrontend_runtime_preserved") is not True or receipt.get("signed_source_preserved") is not True or
+        receipt.get("db_volume_preserved") is not True or receipt.get("environment_preserved") is not True or
+        frontend["image"]!=MEDIA_FRONTEND or backend["image"]!=MEDIA_BACKEND or
+        services["scheduler"]["image"]!=GUARD_PRIOR_BACKEND or
+        image_id("efhc-backend:"+C["source_sha"])!=backend["image"] or
+        image_id("efhc-frontend:"+C["source_sha"])!=frontend["image"] or
+        live_csp()!=MEDIA_CSP or current_compiled(frontend["id"])!=MEDIA_CSP):
+        raise ValueError("active media overlay not verified")
+    observe_stage="PWA_PROOF"
+    proof=docker("exec",frontend["id"],"node","-e",
+        "const fs=require('node:fs'),h=require('node:crypto');const r=p=>fs.readFileSync('/app/frontend/public/'+p);const digest=b=>h.createHash('sha256').update(b).digest('hex');const m=r('pwa-build.json');process.stdout.write(JSON.stringify({pwa:JSON.parse(m).build_id,manifest:digest(m),worker:digest(r('sw.js'))}));",
+        maxbytes=512).stdout
+    if json.loads(proof)!={"pwa":MEDIA_PWA,"manifest":MEDIA_MANIFEST,"worker":MEDIA_WORKER}:
+        raise ValueError("active media PWA generation")
+    actual_pwa=MEDIA_PWA
+'''
+def media_observe_source():
+    begin=OBSERVE.index('    observe_stage="OVERLAY_RECEIPT"')
+    end=OBSERVE.index('    observe_stage="BACKEND_EXEC"',begin)
+    return (OBSERVE[:begin]+MEDIA_PROOF+OBSERVE[end:]).replace(
+        "2027-01-02T16:56:02Z",MEDIA_CUTOFF,1)
+
 PACK = r'''
 import base64,zlib
 def pack_result(value):
@@ -264,18 +315,26 @@ def decode_result(raw):
     if type(result) is not dict:raise ValueError("diagnostic object")
     return result
 
-def start(control,raw):
+def start(control,raw,*,media_current=False):
     try:
         c,_=series.configured_candidate(raw)
         pins={"C":c,"IDENTITY":series.TARGET_IDENTITY,"PUBLIC_SHA":csp.PUBLIC_SHA,
             "SOURCE_BLOBS":csp.SOURCE_BLOBS,"BEFORE_SHA":csp.BEFORE_SHA,"AFTER_SHA":csp.AFTER_SHA,
             "EXPECTED_WORKER":series.EXPECTED_WORKER,"APPROVED_OLD_IMAGE":csp.APPROVED_OLD_IMAGE,
-            "CSP_BEFORE":csp.CSP_BEFORE,"CSP_AFTER":csp.CSP_AFTER,"PROBE_CODE":PROBE,
+            "CSP_BEFORE":csp.CSP_BEFORE,"CSP_AFTER":csp.CSP_AFTER,"PROBE_CODE":MEDIA_PROBE if media_current else PROBE,
             "GUARD_PUBLIC_HEAD":guard.PUBLIC_HEAD,"GUARD_PAGES_SHA":guard.PAGES_SHA,"GUARD_PRIOR_BACKEND":guard.BACKEND_IMAGE}
+        if media_current:
+            pins.update(MEDIA_PUBLIC_HEAD=media.PUBLIC_HEAD,MEDIA_PAGES_SHA=media.PAGES_SHA,
+                MEDIA_PRIOR_FRONT=media.PRIOR_FRONTEND,MEDIA_PRIOR_PWA=media.PRIOR_PWA,
+                MEDIA_BACKEND=media.PRIOR_BACKEND,MEDIA_FRONTEND=MEDIA_FRONTEND,
+                MEDIA_PWA=MEDIA_PWA,MEDIA_MANIFEST=MEDIA_MANIFEST,MEDIA_WORKER=MEDIA_WORKER,
+                MEDIA_CONFIG_SHA=media.MEDIA_CONFIG_SHA,MEDIA_PRODUCER_SHA=media.PRODUCER_AFTER,
+                MEDIA_CSP=media.MEDIA_CSP)
+        observer=media_observe_source() if media_current else OBSERVE
         prefix="".join(k+"="+repr(v)+"\n" for k,v in pins.items())
         def watch():
             try:
-                script=prefix+recovery.recovery_paths(prior.COMMON)+csp.REMOTE+OBSERVE+PACK+"\nprint(json.dumps(pack_result(safe_observe()),separators=(\",\",\":\")))\n"
+                script=prefix+recovery.recovery_paths(prior.COMMON)+csp.REMOTE+observer+PACK+"\nprint(json.dumps(pack_result(safe_observe()),separators=(\",\",\":\")))\n"
                 data=decode_result(prior.transport_for(control).call(recovery.fixed_command(script),b"",120))
                 if data.get("status") not in {"READ_OK","READ_BLOCKED"}:raise ValueError("status")
                 recovery.publish("BRIDGE_ADSGRAM_ATTEMPTS",data)

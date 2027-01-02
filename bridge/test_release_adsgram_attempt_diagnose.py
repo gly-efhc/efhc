@@ -3,7 +3,7 @@ import ast
 import hashlib
 import json
 import unittest
-from bridge.release_adsgram_attempt_diagnose import PROBE,OBSERVE,PACK,decode_result
+from bridge.release_adsgram_attempt_diagnose import PROBE,OBSERVE,PACK,decode_result,MEDIA_PROBE,MEDIA_CUTOFF,media_observe_source
 
 
 class AdsGramAttemptReadOnlyTest(unittest.TestCase):
@@ -68,3 +68,20 @@ class AdsGramAttemptReadOnlyTest(unittest.TestCase):
         self.assertIsNone(namespace["lifecycle_view"]({**value,"elapsed_ms":180001}))
         self.assertIsNone(namespace["lifecycle_view"]({**value,"state":"unknown"}))
         self.assertIn('receipt.get("candidate_backend")!=backend["image"]',OBSERVE)
+
+    def test_media_diagnostic_is_exact_new_generation_not_historical_fallback(self):
+        source=media_observe_source()
+        compile(source,"<media-observe>","exec")
+        compile(MEDIA_PROBE,"<media-probe>","exec")
+        self.assertIn(MEDIA_CUTOFF,MEDIA_PROBE)
+        self.assertIn(MEDIA_CUTOFF,source)
+        self.assertNotIn("2027-01-02T16:56:02Z",source)
+        self.assertNotIn("2027-01-02T16:56:02Z",MEDIA_PROBE)
+        self.assertIn('receipt.get("candidate_image")!=MEDIA_FRONTEND',source)
+        self.assertIn('old.get("candidate_backend")!=MEDIA_BACKEND',source)
+        self.assertIn('current_compiled(frontend["id"])!=MEDIA_CSP',source)
+        self.assertIn('receipt.get("new_manifest_sha256")!=MEDIA_MANIFEST',source)
+        self.assertIn('receipt.get("new_sw_sha256")!=MEDIA_WORKER',source)
+        self.assertIn("readonly=True",MEDIA_PROBE)
+        self.assertNotIn("conn.commit()",MEDIA_PROBE)
+        self.assertIn("2027-01-02T16:56:02Z",PROBE)
