@@ -1854,7 +1854,9 @@ def provider_attested_anchors(
         'evidence.\n    '
     )
     from app.integrations.ton_account_state import (
+        _USDT_MASTER,
         tonapi_pinned_last_transaction,
+        tonapi_pinned_usdt_last_transaction,
     )
     from app.integrations.ton_sdk_evidence import _address, hash_bytes
     from app.integrations.ton_sdk_pagination import unsigned_int
@@ -1940,12 +1942,26 @@ def provider_attested_anchors(
                 raise ValueError(
                     "TonAPI pinned account state target conflict"
                 )
-            last = tonapi_pinned_last_transaction(
-                response,
-                account=account,
-                network=network,
-                snapshot_utime=snapshot,
-            )
+            if (
+                asset == "USDT"
+                and network == "mainnet"
+                and _address(masters[asset]) == _USDT_MASTER
+            ):
+                last = tonapi_pinned_usdt_last_transaction(
+                    response,
+                    account=account,
+                    owner=wallet,
+                    master=masters[asset],
+                    network=network,
+                    snapshot_utime=snapshot,
+                )
+            else:
+                last = tonapi_pinned_last_transaction(
+                    response,
+                    account=account,
+                    network=network,
+                    snapshot_utime=snapshot,
+                )
             if last is None:
                 return {}
             tx, lt = last
