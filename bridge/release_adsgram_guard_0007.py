@@ -10,7 +10,8 @@ from . import release_adsgram_sdk_0007 as sdk
 PUBLIC_HEAD="05b28eb58e042066a09675bf21acdef08a69ed15"
 PAGES_SHA="24d8f944d1e917c9069d6436162e0d34beeec20f"
 TEST_BACKEND_SHA="925894d5992960d86739d8962c32b21fe5d6a807"
-OWNER_ACCEPTANCE=None
+OWNER_ACCEPTANCE="Sentinel_97d6fde898c881919d4b309cd578c527"
+OWNER_UAT="Sentinel_76433a95dc88819188a02a63e363767d"
 BACKEND_IMAGE="sha256:80d3b9ac079e2d19fef6a01a3a6cf84da5efd14db5a55bf875e448c306320c73"
 BACKEND_FILE_META=(999,999,0o600)
 BACKEND_FILE_HASHES=("f6d8f34c61a3488e8a2c10d3d5ffdcc1da9399d0c795efd43beaf0683938badf",
@@ -41,7 +42,7 @@ def authorize(raw,approval):
         raise ValueError("OWNER UAT and actual backend pin required")
     if json.loads(raw)!={"public_head":PUBLIC_HEAD,"pages_build_sha":PAGES_SHA,
         "test_backend_sha":TEST_BACKEND_SHA,"native_pass":True,"test_publication_verified":True,
-        "test_lifecycle_verified":True,"owner_acceptance":OWNER_ACCEPTANCE}:
+        "test_lifecycle_verified":True,"owner_uat":OWNER_UAT,"owner_acceptance":OWNER_ACCEPTANCE}:
         raise ValueError("exact accepted TEST proof")
 
 REMOTE=r'''
