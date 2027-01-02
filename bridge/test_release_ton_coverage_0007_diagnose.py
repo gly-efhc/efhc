@@ -17,6 +17,8 @@ class NumberedCoverageQueueTest(unittest.TestCase):
         self.assertIn(diag.INSTALLED_CONFIRMED_AT,sql)
         self.assertIn(diag.INSTALLED_CONFIRMED_AT,diag.QUEUE_SQL)
         self.assertIn("efhc_core.ton_verification_jobs",diag.QUEUE_SQL)
+        self.assertIn("provider_attested_windows",sql)
+        self.assertIn("accounting,unresolved",sql)
         self.assertNotIn("reference",diag.QUEUE_SQL)
         self.assertNotIn("lease_token",diag.QUEUE_SQL)
         self.assertNotIn("payload",diag.QUEUE_SQL.split("), latest AS",1)[0])
@@ -35,6 +37,11 @@ class NumberedCoverageQueueTest(unittest.TestCase):
                     wallet_efhc_shape="scoped_wallet_present",wallet_usdt_shape="absent",
                     native_count=10,native_reason="page_budget",
                     jetton_count=0,jetton_reason="end_of_history",recent_status="partial")
+        proof=dict.fromkeys(diag.ASSET_PROOF_FIELDS)
+        proof.update(present=True,anchor_present=True,zero_proof_present=False,accounting_present=True,
+                     matched_count=2,unresolved_count=1,accounted_count=2,accounting_unresolved_count=1,
+                     accounted_matches=True)
+        item["asset_proof"]={asset:copy.deepcopy(proof) for asset in ("native","EFHC","USDT")}
         coverage={"status":"READ_OK","observed_at":stamp,
             "installed_confirmed_at":diag.INSTALLED_CONFIRMED_AT,
             "providers":{"tonapi":{"passes":[item],"current_progress":{"native":progress,"jetton":progress}},
@@ -66,6 +73,9 @@ class NumberedCoverageQueueTest(unittest.TestCase):
             with self.assertRaises(ValueError):diag.validate_result(value)
         value=self.fixture()
         value["coverage"]["providers"]["tonapi"]["passes"][0]["wallet_efhc_error"]="secret value"
+        with self.assertRaises(ValueError):diag.validate_result(value)
+        value=self.fixture()
+        value["coverage"]["providers"]["tonapi"]["passes"][0]["asset_proof"]["USDT"]["account"]="confidential"
         with self.assertRaises(ValueError):diag.validate_result(value)
 
 if __name__=="__main__":

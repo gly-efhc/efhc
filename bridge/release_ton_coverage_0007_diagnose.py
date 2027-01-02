@@ -7,7 +7,7 @@ from . import release_apply_recovery as recovery
 from . import release_series_0007 as series
 from . import release_ton_health_diagnose as health
 
-ERRORS={"ValueError","JettonWalletNotIndexed","TypeError","KeyError","TimeoutError",
+ERRORS={"ValueError","JettonWalletNotIndexed","TypeError","KeyError","AttributeError","TimeoutError",
         "ProviderCooldownActive","ProviderAdmissionUnavailable","RequestAdmissionClosed",
         "TONAPIError","TONAPIValidationError","TONAPIHTTPError","TONAPINotFoundError",
         "TONAPIHTTPStatusError","ToncenterError","ToncenterValidationError",
@@ -27,7 +27,12 @@ PASS_FIELDS={"executed_at","duration_sec","status","coverage_proven","admission_
              "historical_zero_error","account_state_error","native_count","native_reason",
              "jetton_count","jetton_reason","native_transition","jetton_transition",
              "recent_status","recent_error_count","recent_native_count","recent_jetton_count",
-             "recent_window_seconds","zero_blocks","zero_operation_count"}
+             "recent_window_seconds","zero_blocks","zero_operation_count",
+             "asset_proof","native_exhausted","jetton_exhausted","native_scan_error","jetton_scan_error","masterchain_error",
+             "native_transition_covered","jetton_transition_covered"}
+ASSET_PROOF_FIELDS={"present","anchor_present","zero_proof_present","accounting_present",
+                    "matched_count","unresolved_count","accounted_count","accounting_unresolved_count",
+                    "accounted_matches","accounting_error"}
 PROGRESS_FIELDS={"window_seconds","has_cursor","has_coverage","revision","window_start","window_end","covered_until","last_completed_slot"}
 
 def enum_sql(expr,allowed):
@@ -52,6 +57,28 @@ def wallet_shape(asset):
         "ELSE 'scoped_wallet_missing' END ELSE 'other' END"
     )
 
+def array_count(expr):
+    return f"CASE WHEN jsonb_typeof({expr})='array' THEN jsonb_array_length({expr}) END"
+
+def bool_sql(expr):
+    return f"CASE WHEN jsonb_typeof({expr})='boolean' THEN ({expr})::boolean END"
+
+def asset_proof_sql(asset):
+    entry=f"(doc#>'{{provider_attested_windows,{asset}}}')"
+    fields={
+        "present":f"COALESCE(jsonb_typeof({entry})='object',false)",
+        "anchor_present":f"COALESCE({entry} ? 'provider_attested_anchor',false)",
+        "zero_proof_present":f"COALESCE({entry} ? 'zero_operation_evidence',false)",
+        "accounting_present":f"COALESCE(jsonb_typeof({entry}->'accounting')='object',false)",
+        "matched_count":array_count(f"{entry}->'matched'"),
+        "unresolved_count":array_count(f"{entry}->'unresolved'"),
+        "accounted_count":array_count(f"{entry}#>'{{accounting,accounted}}'"),
+        "accounting_unresolved_count":array_count(f"{entry}#>'{{accounting,unresolved}}'"),
+        "accounted_matches":f"CASE WHEN jsonb_typeof({entry}->'matched')='array' AND jsonb_typeof({entry}#>'{{accounting,accounted}}')='array' THEN ({entry}->'matched')=({entry}#>'{{accounting,accounted}}') END",
+        "accounting_error":enum_sql(f"{entry}->>'accounting_error'",ERRORS),
+    }
+    return "json_build_object("+",".join("'"+key+"',"+value for key,value in fields.items())+")"
+
 def coverage_sql():
     fields={
         "executed_at":"executed_at","duration_sec":"duration_sec","status":"status",
@@ -62,6 +89,14 @@ def coverage_sql():
         "wallet_usdt_error":enum_sql("doc#>>'{errors,wallet:USDT}'",ERRORS),
         "historical_zero_error":enum_sql("doc#>>'{errors,historical_zero:USDT}'",ERRORS),
         "account_state_error":enum_sql("doc#>>'{account_state_candidates,error,reason}'",ERRORS),
+        "masterchain_error":enum_sql("doc#>>'{errors,masterchain}'",ERRORS),
+        "native_scan_error":enum_sql("doc#>>'{errors,native}'",ERRORS),
+        "jetton_scan_error":enum_sql("doc#>>'{errors,jetton}'",ERRORS),
+        "native_exhausted":bool_sql("doc#>'{scans,native,exhausted}'"),
+        "jetton_exhausted":bool_sql("doc#>'{scans,jetton,exhausted}'"),
+        "native_transition_covered":bool_sql("doc#>'{progress_transitions,native,coverage_proven}'"),
+        "jetton_transition_covered":bool_sql("doc#>'{progress_transitions,jetton,coverage_proven}'"),
+        "asset_proof":"json_build_object("+",".join("'"+asset+"',"+asset_proof_sql(asset) for asset in ("native","EFHC","USDT"))+")",
         "native_count":int_sql("doc#>>'{scans,native,count}'"),
         "native_reason":enum_sql("doc#>>'{scans,native,reason}'",REASONS),
         "jetton_count":int_sql("doc#>>'{scans,jetton,count}'"),
@@ -160,9 +195,9 @@ def validate_coverage(data):
                 raise ValueError("pass")
             timestamp(item["executed_at"])
             if datetime.fromisoformat(item["executed_at"])<cutoff:raise ValueError("old pass")
-            for key in ("coverage_proven","admission_closed"):
+            for key in ("coverage_proven","admission_closed","native_exhausted","jetton_exhausted","native_transition_covered","jetton_transition_covered"):
                 if item[key] is not None and type(item[key]) is not bool:raise ValueError("flag")
-            for key in ("wallet_efhc_error","wallet_usdt_error","historical_zero_error","account_state_error"):
+            for key in ("wallet_efhc_error","wallet_usdt_error","historical_zero_error","account_state_error","native_scan_error","jetton_scan_error","masterchain_error"):
                 if item[key] is not None and item[key] not in ERRORS:raise ValueError("error class")
             for key in ("wallet_efhc_shape","wallet_usdt_shape"):
                 if item[key] not in WALLET_SHAPES:raise ValueError("wallet shape")
@@ -171,6 +206,17 @@ def validate_coverage(data):
             for key in ("native_transition","jetton_transition"):
                 if item[key] is not None and item[key] not in TRANSITIONS:raise ValueError("transition")
             if item["recent_status"] is not None and item["recent_status"] not in TAIL_STATUSES|{"other"}:raise ValueError("tail")
+            proof=item["asset_proof"]
+            if not isinstance(proof,dict) or set(proof)!={"native","EFHC","USDT"}:raise ValueError("asset proof")
+            for entry in proof.values():
+                if not isinstance(entry,dict) or set(entry)!=ASSET_PROOF_FIELDS:raise ValueError("asset shape")
+                for key in ("present","anchor_present","zero_proof_present","accounting_present"):
+                    if type(entry[key]) is not bool:raise ValueError("asset flag")
+                for key in ("matched_count","unresolved_count","accounted_count","accounting_unresolved_count"):
+                    if entry[key] is not None and (type(entry[key]) is not int or not 0<=entry[key]<=10**12):raise ValueError("asset count")
+                if entry["accounted_matches"] is not None and type(entry["accounted_matches"]) is not bool:raise ValueError("asset accounting")
+                if entry["accounting_error"] is not None and entry["accounting_error"] not in ERRORS:raise ValueError("asset error")
+
             for key in ("duration_sec","native_count","jetton_count","recent_error_count","recent_native_count",
                         "recent_jetton_count","recent_window_seconds","zero_blocks","zero_operation_count"):
                 if item[key] is not None and (type(item[key]) is not int or not 0<=item[key]<=10**12):raise ValueError("count")
@@ -345,7 +391,7 @@ def diagnose_combined():
         return {"status":"BLOCKED","reason":"READ_ONLY_PROOF_UNAVAILABLE"}
 '''
 def remote_program():
-    sets={k:globals()[k] for k in ("ERRORS","REASONS","WALLET_SHAPES","TAIL_STATUSES","TRANSITIONS","PASS_FIELDS","PROGRESS_FIELDS","QUEUE_KINDS","QUEUE_PROVIDERS","HTTP_OUTCOMES","HTTP_CLASSES","CREDENTIAL_STATES")}
+    sets={k:globals()[k] for k in ("ERRORS","REASONS","WALLET_SHAPES","TAIL_STATUSES","TRANSITIONS","PASS_FIELDS","PROGRESS_FIELDS","ASSET_PROOF_FIELDS","QUEUE_KINDS","QUEUE_PROVIDERS","HTTP_OUTCOMES","HTTP_CLASSES","CREDENTIAL_STATES")}
     return (REMOTE+"\n"+"".join(k+"=set("+repr(sorted(v))+")\n" for k,v in sets.items())
         +"COVERAGE_SQL="+repr(coverage_sql())+"\n"+inspect.getsource(timestamp)+"\n"+inspect.getsource(validate_coverage)
         +"\nQUEUE_SQL="+repr(QUEUE_SQL)+"\n"+"\n".join(inspect.getsource(fn) for fn in (count,nullable_stamp,validate_queue,validate_result))
