@@ -25,6 +25,26 @@ def test_canonical_direct_deposit_memo_is_not_bad() -> None:
     assert params["global_id"] == "0000000088"
 
 
+@pytest.mark.parametrize("memo", [
+    "efhc:GID:0000000088",
+    "EFHC:gid:0000000088",
+    "EFHC:GID:000000088",
+    "EFHC:GID:00000000088",
+    "EFHC:GID:00000000８８",
+    "EFHC:GID:0000000000",
+    "EFHC:GID: 0000000088",
+    "EFHC:GID:0000000088.extra",
+])
+def test_noncanonical_global_memo_is_bad(memo: str) -> None:
+    assert _parse_memo(memo) == ("bad", {})
+
+
+def test_canonical_memo_preserves_existing_outer_whitespace_normalization() -> None:
+    assert _parse_memo("  EFHC:GID:0000000088\n") == (
+        "simple_efhc", {"global_id": "0000000088"}
+    )
+
+
 def test_legacy_direct_deposit_memo_still_has_read_through_parser() -> None:
     kind, params = _parse_memo("EFHC123456789")
 
