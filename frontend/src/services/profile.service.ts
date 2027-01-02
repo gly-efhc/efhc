@@ -359,6 +359,7 @@ export type ProfileHistoryExportCategory = "all" | "purchases" | "exchange" | "w
 const profileExportGrantSchema = z.object({
   ticket: z.string().regex(/^[A-Za-z0-9_-]{43}$/).optional(),
   delivery: z.literal("telegram").optional(),
+  paid: z.boolean().optional(),
   filename: z.string().regex(/^EFHC_[a-z]+_\d{4}-\d{2}-\d{2}\.(csv(?:\.zip)?|xlsx)$/),
 });
 
@@ -372,6 +373,7 @@ export async function downloadProfileHistoryExport(
   format: "csv" | "xlsx",
   category: ProfileHistoryExportCategory,
   confirmPayment?: JournalExportConfirm,
+  onPaidGrant?: () => void,
 ): Promise<ProfileDownloadOutcome> {
   const actor = getAuthAuthorizationHeader();
   const revision = getAuthSessionRevision();
@@ -409,12 +411,19 @@ export async function downloadProfileHistoryExport(
       throw new Error("profile_history_export_invalid_filename");
     }
     verifyPreparedResponseOrigin(response.url, "/api/profile/history/export-ticket", "profile_history_export_invalid_origin");
+    const signalPaidGrant = () => {
+      if (pay && grant.paid === true && current()) {
+        try { onPaidGrant?.(); } catch { /* Confirmed grant remains valid. */ }
+      }
+    };
     if (delivery === "telegram" && grant.delivery === "telegram" && !grant.ticket) {
+      signalPaidGrant();
       return { telegram: true as const, filename: grant.filename };
     }
     if (delivery !== "browser" || grant.delivery || !grant.ticket) throw new Error("FILE_DOWNLOAD_GRANT_INVALID");
     const url = preparedDownloadUrl(response.url, "/api/profile/history/export-ticket",
       grant.ticket, "profile_history_export_invalid_origin");
+    signalPaidGrant();
     return { url, filename: grant.filename };
   });
 }

@@ -31,7 +31,7 @@ import React, {
   useState,
   useSyncExternalStore,
 } from "react";
-import { QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider, useQueryClient } from "@tanstack/react-query";
 import {
   AuthSessionProvider,
   useAuthOwnerGlobalId,
@@ -76,6 +76,8 @@ import { useExchangePreview } from "../queries/useExchange";
 import { usePanelsSummary } from "../queries/usePanels";
 import { useCurrentAccountBalances } from "../hooks/useCurrentAccountBalances";
 import { overlayVerifiedAccountBalances } from "../lib/accountBalancePresentation";
+import { subscribeShopBalanceSignal } from "../lib/shopBalanceSignal";
+import { refreshConfirmedAccountBalance } from "../queries/refreshConfirmedAccountBalance";
 import {
   DEFAULT_SETTINGS,
   loadSettings,
@@ -730,8 +732,25 @@ function AppInner(props: {
   const energyAvailablePreview = useExchangePreview(router.pathname === "/");
   const energyPanelsSummary = usePanelsSummary(router.pathname === "/");
   const currentAccountBalances = useCurrentAccountBalances();
+  const accountQueryClient = useQueryClient();
   const authSession = useAuthSessionController();
   const globalId = useAuthOwnerGlobalId();
+  const accountRevision = getAuthSessionRevision();
+  useEffect(() => {
+    // The separate Shop window emits a confirmed order signal. The
+    // authenticated app shell owns the balance on every page. Shop's
+    // own mutation hooks already refresh its account, so don't echo it.
+    if (isBrowserShop || !globalId || authSession.status !== "authenticated" ||
+        authSession.context?.global_id !== globalId) return;
+    let active = true;
+    const current = () => active && accountRevision === getAuthSessionRevision();
+    const stop = subscribeShopBalanceSignal(globalId, () => {
+      void refreshConfirmedAccountBalance(accountQueryClient, globalId,
+        accountRevision, current);
+    }, current);
+    return () => { active = false; stop(); };
+  }, [accountQueryClient, accountRevision, authSession.status,
+    authSession.context?.global_id, globalId, isBrowserShop]);
   const [adminAccessState, setAdminAccessState] = useState<
     "checking" | "allowed" | "readonly" | "denied"
   >("checking");

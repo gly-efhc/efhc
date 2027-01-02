@@ -19,7 +19,9 @@ test("only an explicit successful wallet submission signals the server", () => {
   const layout = file("../../../frontend/src/components/Layout.tsx");
   const service = file("../../../frontend/src/services/directDeposit.service.ts");
   assert.doesNotMatch(layout, /runSharedDepositCheck|notifyDirectDepositSubmitted/);
-  assert.match(modal, /void sendTransaction\(ready\.tx\)\.then\(result => \{[\s\S]*?void notifyDirectDepositSubmitted\(\)\.catch\(\(\) => undefined\);\s*\}\)\.catch/);
+  assert.match(modal, /void sendTransaction\(ready\.tx\)\.then\(result => \{[\s\S]*?void notifyDirectDepositSubmitted\(\)\.then\(check => \{/);
+  assert.match(modal, /if \(check\.state !== "checked"\) return;/);
+  assert.match(modal, /refreshConfirmedAccountBalance\(queryClient, globalId, revision,/);
   assert.equal((modal.match(/notifyDirectDepositSubmitted\(\)/g) || []).length, 1);
   assert.match(service, /body: \{ submitted: true \}/);
 });

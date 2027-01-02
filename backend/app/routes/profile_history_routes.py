@@ -613,7 +613,8 @@ async def profile_history_export_ticket(
                     "JOURNAL_EXPORT_TELEGRAM_UNCERTAIN"
                 )
             return JSONResponse(
-                {"delivery": "telegram", "filename": file.filename},
+                {"delivery": "telegram", "filename": file.filename,
+                 "paid": claim.paid},
                 headers=headers,
             )
         except (
@@ -645,7 +646,8 @@ async def profile_history_export_ticket(
             status_code=503, detail="PROFILE_HISTORY_EXPORT_UNAVAILABLE"
         ) from exc
     return JSONResponse(
-        {"ticket": ticket, "filename": file.filename}, headers=headers
+        {"ticket": ticket, "filename": file.filename,
+         "paid": claim.paid}, headers=headers
     )
 
 

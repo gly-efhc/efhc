@@ -219,7 +219,8 @@ test("profile and withdraw CSV/XLSX exports use the same server stream with dist
   assert.doesNotMatch(coordinator, /webApp\.downloadFile/);
   assert.doesNotMatch(coordinator, /URL\.createObjectURL/);
   assert.doesNotMatch(downloadExport, /URL\.createObjectURL/);
-  assert.match(query, /downloadProfileHistoryExport\(format, category, confirmPayment\)/);
+  assert.match(query, /downloadProfileHistoryExport\(format, category, confirmPayment,\s*\(\) => \{ void refreshConfirmedAccountBalance\(queryClient, globalId, revision\)/);
+  assert.match(downloadExport, /if \(pay && grant\.paid === true && current\(\)\)/);
   assert.match(profile, /mutateAsync\(\{ format, category: historyFilter \}\)/);
   assert.match(profile, /useState<HistoryFilter>\("all"\)/);
   assert.match(withdraw, /mutateAsync\(\{ format, category: "withdraw" \}\)/);

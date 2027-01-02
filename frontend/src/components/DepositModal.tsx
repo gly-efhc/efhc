@@ -3,6 +3,9 @@ import { publicRuntimeValue } from "../lib/public-runtime";
 import type { TonWalletRawTransaction } from "../lib/ton/tx";
 import { createDirectDepositReview, type DirectDepositReview } from "../lib/ton/direct-deposit-review";
 import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { getAuthSessionRevision } from "../lib/auth-session";
+import { refreshConfirmedAccountBalance } from "../queries/refreshConfirmedAccountBalance";
 
 import { useAuthSessionController } from "../auth/AuthSessionProvider";
 import { useT } from "../hooks/useT";
@@ -101,6 +104,7 @@ export function DepositModal(props: {
 }) {
   const t = useT();
   const authSession = useAuthSessionController();
+  const queryClient = useQueryClient();
   const globalId = authSession.status === "authenticated" ? authSession.context?.global_id ?? null : null;
   const amountOwner = useRef(globalId);
   const latestOwner = useRef(globalId);
@@ -344,19 +348,27 @@ export function DepositModal(props: {
       console.warn("EFHC_DIRECT_DEPOSIT_PREPARATION", "STALE_UNSIGNED_REQUEST");
       return;
     }
+    const revision = getAuthSessionRevision();
     sendInProgress.current = true;
     setTransactionPhase("signing");
     // Dispatch directly after the synchronous explicit-action/continuation guard.
     void sendTransaction(ready.tx).then(result => {
       // TonConnect may finish after leaving the original account. Never
       // apply the resulting UI state or wake-up to a different Global ID.
-      if (String(latestOwner.current || "") !== ready.ownerGlobalId) return;
+      if (String(latestOwner.current || "") !== ready.ownerGlobalId || revision !== getAuthSessionRevision()) return;
       recordTonConnectReceipt(ready.ownerGlobalId, "deposit", result);
       setPreparedDeposit(null);
       setTransactionPhase("signed");
       setWalletOpened(true);
       // Best-effort wake-up only after an official successful wallet response.
-      void notifyDirectDepositSubmitted().catch(() => undefined);
+      void notifyDirectDepositSubmitted().then(check => {
+        // "checked" completes the shared server scan, not proof this
+        // particular transfer credited. Only the signed balance GET can
+        // establish what is now true for this account.
+        if (check.state !== "checked") return;
+        return refreshConfirmedAccountBalance(queryClient, globalId, revision,
+          () => latestOwner.current === globalId);
+      }).catch(() => undefined);
     }).catch((caught: unknown) => {
       if (String(latestOwner.current || "") !== ready.ownerGlobalId) return;
       setPreparedDeposit(null);
@@ -385,7 +397,7 @@ export function DepositModal(props: {
     }).finally(() => {
       sendInProgress.current = false;
     });
-  }, [amount, creditAmount, globalId, verifiedSessionReady, sendTransaction, walletAddress]);
+  }, [amount, creditAmount, globalId, verifiedSessionReady, sendTransaction, walletAddress, queryClient]);
 
   async function sendDirectEfhcDeposit() {
     if (!transferActionEnabled || sendInProgress.current || walletRequestInProgress.current) return;

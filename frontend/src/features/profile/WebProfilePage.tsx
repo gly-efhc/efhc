@@ -221,12 +221,11 @@ export default function WebProfilePage(props: Props) {
     activeTab === "history",
   );
 
-  // One confirmed Shop event refreshes only this active signed Balance view.
-  // Hidden/closed/isolated contexts rely on existing entry freshness instead.
+  // The app shell owns balance truth. Only the visible Balance journal
+  // needs its own confirmed Shop invalidation.
   useEffect(() => {
     if (!hasSignedAccount || !globalId || !isBalanceTab) return;
     return subscribeShopBalanceSignal(globalId, () => {
-      void queryClient.invalidateQueries({ queryKey: queryKeys.account.current(globalId), exact: true, refetchType: "active" });
       void queryClient.invalidateQueries({ queryKey: queryKeys.profile.unifiedHistory(globalId), exact: true, refetchType: "active" });
     }, () => document.visibilityState === "visible" && navigator.onLine !== false);
   }, [globalId, hasSignedAccount, isBalanceTab, queryClient]);

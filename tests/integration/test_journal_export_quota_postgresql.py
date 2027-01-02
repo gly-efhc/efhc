@@ -87,6 +87,7 @@ async def test_user_download_owner_scope_and_shared_one_daily_checkpoint(
         response = await client.post(path, headers=owner_headers)
         assert response.status_code == 200, response.text
         assert calls == [(own_id, "all")]
+        assert response.json()["paid"] is False
         ticket = response.json()["ticket"]
         try:
             target = "/profile/history/export-download"
@@ -109,6 +110,7 @@ async def test_user_download_owner_scope_and_shared_one_daily_checkpoint(
             paid_headers = {**owner_headers, "Idempotency-Key":"confirmed-paid-export"}
             paid = await client.post(path + "&pay=true", headers=paid_headers)
             assert paid.status_code == 200, paid.text
+            assert paid.json()["paid"] is True
             async with integration_session_factory() as db:
                 user = await db.get(User, own_id)
                 assert user.bonus_balance == Decimal("0")
