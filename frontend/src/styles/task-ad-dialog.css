@@ -10,7 +10,7 @@ html body .efhc-modal-overlay[data-modal-presentation="short-notice"][data-inter
   padding: .8rem 1rem;
   border-radius: 1rem;
   background: color-mix(in srgb, #000000 95%, var(--efhc-ct-accent, var(--tg-button)) 5%) !important;
-  border: 1px solid var(--efhc-ct-border, rgba(var(--efhc-ct-accent-rgb), .24)) !important;
+  border: 1px solid rgba(var(--efhc-ct-accent-rgb), .24) !important;
   background-image: none !important;
   box-shadow: none !important;
 }
