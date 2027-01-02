@@ -9,8 +9,8 @@ from . import release_adsgram_sdk_0007 as sdk
 from . import release_adsgram_guard_0007 as guard
 
 PUBLIC_HEAD="654f3fbc5a693b824bdfd0a60d7369eb9539d332"
-PAGES_SHA=None  # exact published successor, pending native/Pages proof
-OWNER_ACCEPTANCE=None  # separate OWNER approval required before build/apply
+PAGES_SHA="d5796c776c1b9e00eecc7409d8cb268b445ab6ce"
+OWNER_ACCEPTANCE="Sentinel_76c3f702d4108191983119286fd9f64e"
 PRIOR_FRONTEND="sha256:f3fd13d049bc15669f34ecc0c991e583885664a7e93d31596af7ca13da67707f"
 PRIOR_BACKEND="sha256:9d1f6955989bde3950c5e07f92ffe97ceb7c1433b28194f0a2af745eef769132"
 PRIOR_PWA="eb3e8c00e1eb362b4ff73eb5"

@@ -1,16 +1,22 @@
 """Focused media overlay source guards, no live deployment."""
 import ast
 import hashlib
+import json
 import unittest
 from bridge import release_adsgram_media as media
 from bridge import release_adsgram_csp_0007 as csp
 
 class AdsMediaControllerTest(unittest.TestCase):
-    def test_policy_single_directive_and_disabled_authority(self):
+    def test_policy_single_directive_and_exact_authority(self):
         self.assertEqual(media.MEDIA_CSP.replace("; media-src 'self' https: blob:", ""), csp.CSP_AFTER)
         self.assertEqual(media.MEDIA_CSP.count("media-src "),1)
-        self.assertIsNone(media.OWNER_ACCEPTANCE)
+        proof={"public_head":media.PUBLIC_HEAD,"pages_build_sha":media.PAGES_SHA,
+            "native_pass":True,"test_publication_verified":True,"owner_acceptance":media.OWNER_ACCEPTANCE}
+        media.authorize(json.dumps(proof),media.OWNER_ACCEPTANCE)
         with self.assertRaises(ValueError):media.authorize("{}",None)
+        with self.assertRaises(ValueError):media.authorize(json.dumps(proof),"wrong")
+        with self.assertRaises(ValueError):media.authorize(json.dumps(dict(proof,native_pass=False)),media.OWNER_ACCEPTANCE)
+        with self.assertRaises(ValueError):media.authorize(json.dumps(dict(proof,pages_build_sha="wrong")),media.OWNER_ACCEPTANCE)
         compile(media.REMOTE,"<media>","exec")
 
     def test_source_hunks_exact_and_reject_changed_predecessors(self):
