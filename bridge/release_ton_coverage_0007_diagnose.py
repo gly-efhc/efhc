@@ -1,6 +1,8 @@
 """Read stored provider-pass facts only; no provider contact or payment data."""
 import inspect
 import json
+import base64
+import zlib
 from datetime import datetime, timezone
 from . import release_apply as prior
 from . import release_apply_recovery as recovery
@@ -231,22 +233,7 @@ def validate_coverage(data):
     return data
 
 INSTALLED_CONFIRMED_AT="2027-01-02T13:58:19+00:00"
-REMOTE=health.REMOTE+r'''
-def diagnose_coverage():
-    try:
-        _,engine=validate_install()
-        stable=prove_live(engine)
-        out=subprocess.run(["/usr/bin/docker","exec",stable["db_container"],"sh","-ceu",
-            'export PGUSER="$POSTGRES_USER" PGDATABASE="$POSTGRES_DB" PGOPTIONS="-c default_transaction_read_only=on -c statement_timeout=8000"; exec psql -X -q -v ON_ERROR_STOP=1 -Atc "$1"',
-            "efhc-read",COVERAGE_SQL],stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,
-            check=True,timeout=20,env=COMMAND_ENV,close_fds=True).stdout
-        if not 0<len(out)<=16384 or prove_live(engine)!=stable:raise ValueError()
-        return validate_coverage({"status":"READ_OK","observed_at":datetime.now(timezone.utc).isoformat(),
-            "installed_confirmed_at":INSTALLED_CONFIRMED_AT,"providers":json.loads(out),
-            "request_counts_measured":False,"exact_exception_text_stored":False})
-    except Exception:
-        return {"status":"BLOCKED","reason":"READ_ONLY_PROOF_UNAVAILABLE"}
-'''
+REMOTE=health.REMOTE
 
 QUEUE_KINDS={"shop_submission","deposit_submission","payout_verification","provider_recent",
              "provider_history","provider_reconcile","inbox_retry","http_request"}
@@ -365,41 +352,184 @@ def validate_queue(data):
     if seen!={"tonapi","toncenter"}:raise ValueError("missing credentials")
     return data
 
-def validate_result(data):
-    if data=={"status":"BLOCKED","reason":"READ_ONLY_PROOF_UNAVAILABLE"}:return data
-    if not isinstance(data,dict) or set(data)!={"status","coverage","queue_evidence","http_retention_hours"} or data["status"]!="READ_OK" or data["http_retention_hours"]!=48:
+PHASES={"CONFIG","PROGRAM","TRANSPORT","REMOTE_JSON","LOCAL_VALIDATE","NATIVE_INSTALL",
+        "LIVE_IDENTITY","COVERAGE_SQL","COVERAGE_JSON","COVERAGE_VALIDATE","QUEUE_SQL",
+        "QUEUE_JSON","QUEUE_VALIDATE","LIVE_RECHECK","OUTPUT_BOUND"}
+SAFE_ERRORS={"ValueError","KeyError","TypeError","AttributeError","FileNotFoundError","PermissionError",
+             "OSError","RuntimeError","TimeoutError","TimeoutExpired","CalledProcessError",
+             "JSONDecodeError","SyntaxError","NameError","OverflowError","BootstrapSSHError","other"}
+REASON_CODES={
+    "native worker pin":"WORKER_PIN","native config pin":"WORKER_CONFIG",
+    "native marker":"WORKER_MARKER","native lock identity":"WORKER_LOCK",
+    "native not successful":"JOURNAL_NOT_SUCCESS","numbered receipt":"NUMBERED_RECEIPT",
+    "numbered active identity":"ACTIVE_LINK","numbered metadata":"ACTIVE_METADATA",
+    "numbered retained package":"RETAINED_PACKAGE","stage identity":"STAGE_IDENTITY",
+    "database identity":"DB_IDENTITY","project":"PROJECT_IDENTITY",
+    "candidate envelope":"CANDIDATE_ENVELOPE","candidate pins":"CANDIDATE_PINS",
+    "response":"COVERAGE_RESPONSE","providers":"COVERAGE_PROVIDERS","row":"COVERAGE_ROW",
+    "passes":"COVERAGE_PASSES","pass":"COVERAGE_PASS","old pass":"COVERAGE_CUTOFF",
+    "flag":"COVERAGE_FLAG","error class":"COVERAGE_ERROR_ENUM","wallet shape":"WALLET_SHAPE",
+    "scan reason":"SCAN_REASON","transition":"TRANSITION","tail":"RECENT_TAIL",
+    "asset proof":"ASSET_PROOF","asset shape":"ASSET_SHAPE","asset flag":"ASSET_FLAG",
+    "asset count":"ASSET_COUNT","asset accounting":"ASSET_ACCOUNTING","asset error":"ASSET_ERROR",
+    "count":"COVERAGE_COUNT","progress":"PROGRESS","progress row":"PROGRESS_ROW",
+    "progress integer":"PROGRESS_INTEGER","progress flag":"PROGRESS_FLAG","timestamp":"TIMESTAMP",
+    "queue response":"QUEUE_RESPONSE","row bound":"QUEUE_ROW_BOUND","queue row":"QUEUE_ROW",
+    "queue enum":"QUEUE_ENUM","duplicate queue row":"QUEUE_DUPLICATE","queue counts":"QUEUE_COUNTS",
+    "aggregate count":"AGGREGATE_COUNT","HTTP row":"HTTP_ROW","HTTP enum":"HTTP_ENUM",
+    "duplicate HTTP row":"HTTP_DUPLICATE","HTTP interval":"HTTP_INTERVAL",
+    "UI row":"UI_ROW","UI enum":"UI_ENUM","duplicate UI row":"UI_DUPLICATE","UI coverage":"UI_COVERAGE",
+    "credential row":"CREDENTIAL_ROW","credential enum":"CREDENTIAL_ENUM",
+    "duplicate credential row":"CREDENTIAL_DUPLICATE","missing credentials":"MISSING_CREDENTIALS",
+    "read bound":"READ_BOUND","psql unavailable":"PSQL_UNAVAILABLE",
+    "live identity changed":"IDENTITY_CHANGED","result":"RESULT_SHAPE",
+    "coverage":"RESULT_COVERAGE","unproven numbered success":"NUMBERED_SUCCESS",
+    "receipt expired":"RECEIPT_EXPIRED","expired":"RECEIPT_EXPIRED",
+    "output limit":"SSH_OUTPUT_LIMIT","timeout":"SSH_TIMEOUT","unavailable":"SSH_UNAVAILABLE",
+    "host pin mismatch":"SSH_HOST_PIN","invalid pin":"SSH_INVALID_PIN","compressed bound":"WIRE_BOUND",
+}
+
+def failure(phase,exc,sqlstate=None):
+    name=type(exc).__name__
+    reason=REASON_CODES.get(str(exc),"OTHER") if type(exc) is ValueError else "OTHER"
+    # SQLSTATE is extracted from psql's sqlstate-only stderr, never copied raw.
+    return {"phase":phase,"exception":name if name in SAFE_ERRORS else "other",
+            "reason":reason,"sqlstate":sqlstate}
+
+def validate_failure(value):
+    if not isinstance(value,dict) or set(value)!={"phase","exception","reason","sqlstate"}:
         raise ValueError("result")
-    if validate_coverage(data["coverage"])["status"]!="READ_OK":raise ValueError("coverage")
-    validate_queue(data["queue_evidence"])
+    if value["phase"] not in PHASES or value["exception"] not in SAFE_ERRORS or value["reason"] not in set(REASON_CODES.values())|{"OTHER"}:
+        raise ValueError("result")
+    sqlstate=value["sqlstate"]
+    if sqlstate is not None and (not isinstance(sqlstate,str) or len(sqlstate)!=5 or not sqlstate.isascii() or any(ch not in "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ" for ch in sqlstate)):
+        raise ValueError("result")
+    return value
+
+def validate_result(data):
+    if not isinstance(data,dict):raise ValueError("result")
+    if data.get("status")=="BLOCKED":
+        if set(data)!={"status","failure"}:raise ValueError("result")
+        validate_failure(data["failure"])
+        return data
+    if set(data)!={"status","coverage","queue_evidence","http_retention_hours","failures"} or data["status"] not in {"READ_OK","READ_PARTIAL","READ_NO_EVIDENCE"} or data["http_retention_hours"]!=48:
+        raise ValueError("result")
+    failures=data["failures"]
+    if not isinstance(failures,dict) or set(failures)-{"coverage","queue"}:
+        raise ValueError("result")
+    for item in failures.values():validate_failure(item)
+    if data["coverage"] is not None:
+        if "coverage" in failures or validate_coverage(data["coverage"])["status"]!="READ_OK":
+            raise ValueError("coverage")
+    elif "coverage" not in failures:raise ValueError("result")
+    if data["queue_evidence"] is not None:
+        if "queue" in failures:raise ValueError("result")
+        validate_queue(data["queue_evidence"])
+    elif "queue" not in failures:raise ValueError("result")
+    if data["status"]!=("READ_NO_EVIDENCE" if len(failures)==2 else "READ_PARTIAL" if failures else "READ_OK"):
+        raise ValueError("result")
     return data
 
-REMOTE += r'''
-def diagnose_combined():
+
+def encode_wire(value):
+    validate_result(value)
+    raw=json.dumps(value,separators=(",",":"),ensure_ascii=True).encode("ascii")
+    if len(raw)>65536:raise ValueError("compressed bound")
+    encoded=base64.b64encode(zlib.compress(raw,9)).decode("ascii")
+    if len(encoded)>3900:raise ValueError("compressed bound")
+    return {"encoding":"zlib+base64","data":encoded}
+
+def decode_wire(raw):
+    if not 0<len(raw)<=4096:raise ValueError("compressed bound")
+    value=json.loads(raw)
+    if not isinstance(value,dict) or set(value)!={"encoding","data"} or value["encoding"]!="zlib+base64":
+        raise ValueError("result")
+    compressed=value["data"]
+    if not isinstance(compressed,str) or not 0<len(compressed)<=3900:
+        raise ValueError("compressed bound")
+    stream=zlib.decompressobj()
+    plain=stream.decompress(base64.b64decode(compressed,validate=True),65537)
+    if len(plain)>65536 or not stream.eof or stream.unconsumed_tail or stream.unused_data:
+        raise ValueError("compressed bound")
+    return validate_result(json.loads(plain))
+
+def wire_result(value):
     try:
-        coverage=diagnose_coverage()
-        if coverage["status"]!="READ_OK":raise ValueError()
+        return encode_wire(value)
+    except Exception as exc:
+        return encode_wire({"status":"BLOCKED","failure":failure("OUTPUT_BOUND",exc)})
+
+
+REMOTE += r'''
+def sql_read(stable,query,phase):
+    try:
+        result=subprocess.run(["/usr/bin/docker","exec",stable["db_container"],"sh","-ceu",
+            'export PGUSER="$POSTGRES_USER" PGDATABASE="$POSTGRES_DB" PGOPTIONS="-c default_transaction_read_only=on -c statement_timeout=8000"; exec psql -X -q -v ON_ERROR_STOP=1 -v VERBOSITY=sqlstate -Atc "$1"',
+            "efhc-read",query],stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.PIPE,
+            check=False,timeout=20,env=COMMAND_ENV,close_fds=True)
+        if result.returncode!=0:
+            # Exact SQLSTATE only; never expose stderr text.
+            hits=re.findall(rb"(?m)^ERROR:\\s+([A-Z0-9]{5})\\s*$",result.stderr[:8192])
+            state=hits[-1].decode("ascii") if hits else None
+            return None,failure(phase,ValueError("psql unavailable"),state)
+        if not 0<len(result.stdout)<=24576:
+            raise ValueError("read bound")
+        return result.stdout,None
+    except Exception as exc:
+        return None,failure(phase,exc)
+
+def diagnose_combined():
+    phase="NATIVE_INSTALL"
+    try:
         _,engine=validate_install()
+        phase="LIVE_IDENTITY"
         stable=prove_live(engine)
-        out=subprocess.run(["/usr/bin/docker","exec",stable["db_container"],"sh","-ceu",
-            'export PGUSER="$POSTGRES_USER" PGDATABASE="$POSTGRES_DB" PGOPTIONS="-c default_transaction_read_only=on -c statement_timeout=8000"; exec psql -X -q -v ON_ERROR_STOP=1 -Atc "$1"',
-            "efhc-read",QUEUE_SQL],stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,
-            check=True,timeout=20,env=COMMAND_ENV,close_fds=True).stdout
-        if not 0<len(out)<=16384 or prove_live(engine)!=stable:raise ValueError()
-        return validate_result({"status":"READ_OK","coverage":coverage,
-            "queue_evidence":json.loads(out),"http_retention_hours":48})
-    except Exception:
-        return {"status":"BLOCKED","reason":"READ_ONLY_PROOF_UNAVAILABLE"}
+        coverage=queue_data=None
+        failures={}
+        out,err=sql_read(stable,COVERAGE_SQL,"COVERAGE_SQL")
+        if err is not None:
+            failures["coverage"]=err
+        else:
+            phase="COVERAGE_JSON"
+            try:
+                records=json.loads(out)
+                phase="COVERAGE_VALIDATE"
+                coverage=validate_coverage({"status":"READ_OK","observed_at":datetime.now(timezone.utc).isoformat(),
+                    "installed_confirmed_at":INSTALLED_CONFIRMED_AT,"providers":records,
+                    "request_counts_measured":False,"exact_exception_text_stored":False})
+            except Exception as exc:
+                failures["coverage"]=failure(phase,exc)
+        out,err=sql_read(stable,QUEUE_SQL,"QUEUE_SQL")
+        if err is not None:
+            failures["queue"]=err
+        else:
+            phase="QUEUE_JSON"
+            try:
+                records=json.loads(out)
+                phase="QUEUE_VALIDATE"
+                queue_data=validate_queue(records)
+            except Exception as exc:
+                failures["queue"]=failure(phase,exc)
+        phase="LIVE_RECHECK"
+        if prove_live(engine)!=stable:raise ValueError("live identity changed")
+        return validate_result({"status":"READ_NO_EVIDENCE" if len(failures)==2 else "READ_PARTIAL" if failures else "READ_OK",
+            "coverage":coverage,"queue_evidence":queue_data,"http_retention_hours":48,
+            "failures":failures})
+    except Exception as exc:
+        return {"status":"BLOCKED","failure":failure(phase,exc)}
 '''
 def remote_program():
-    sets={k:globals()[k] for k in ("ERRORS","REASONS","WALLET_SHAPES","TAIL_STATUSES","TRANSITIONS","PASS_FIELDS","PROGRESS_FIELDS","ASSET_PROOF_FIELDS","QUEUE_KINDS","QUEUE_PROVIDERS","HTTP_OUTCOMES","HTTP_CLASSES","CREDENTIAL_STATES")}
+    sets={k:globals()[k] for k in ("ERRORS","REASONS","WALLET_SHAPES","TAIL_STATUSES","TRANSITIONS","PASS_FIELDS","PROGRESS_FIELDS","ASSET_PROOF_FIELDS","QUEUE_KINDS","QUEUE_PROVIDERS","HTTP_OUTCOMES","HTTP_CLASSES","CREDENTIAL_STATES","PHASES","SAFE_ERRORS")}
     return (REMOTE+"\n"+"".join(k+"=set("+repr(sorted(v))+")\n" for k,v in sets.items())
-        +"COVERAGE_SQL="+repr(coverage_sql())+"\n"+inspect.getsource(timestamp)+"\n"+inspect.getsource(validate_coverage)
-        +"\nQUEUE_SQL="+repr(QUEUE_SQL)+"\n"+"\n".join(inspect.getsource(fn) for fn in (count,nullable_stamp,validate_queue,validate_result))
-        +"\nprint(json.dumps(diagnose_combined(),separators=(\",\",\":\")))\n")
+        +"import base64,zlib\nREASON_CODES="+repr(REASON_CODES)+"\n"+"COVERAGE_SQL="+repr(coverage_sql())+"\n"+inspect.getsource(timestamp)+"\n"+inspect.getsource(validate_coverage)
+        +"\nQUEUE_SQL="+repr(QUEUE_SQL)+"\n"+"\n".join(inspect.getsource(fn) for fn in (count,nullable_stamp,validate_queue,failure,validate_failure,validate_result,encode_wire,wire_result))
+        +"\nprint(json.dumps(wire_result(diagnose_combined()),separators=(\",\",\":\")))\n")
 def start(control,raw):
     label="BRIDGE_RELEASE_TON_COVERAGE_0007_DIAGNOSE"
+    phase="CONFIG"
     try:
         c,receipt=series.configured_candidate(raw)
+        phase="PROGRAM"
         pins={"C":c,"RECEIPT":receipt,"ADDITIVE":False,"RECOVERY":False,
             "PRIOR_VERSION":series.PRIOR_IDENTITY,"PRIOR_SOURCE":series.PRIOR["source_sha"],
             "PRIOR_ARTIFACT":series.PRIOR["sfx_sha256"],
@@ -407,7 +537,12 @@ def start(control,raw):
             "WORKER_SHA":series.EXPECTED_WORKER,"TARGET_NUMBERED":True,"PREVIOUS":series.PRIOR,
             "INSTALLED_CONFIRMED_AT":INSTALLED_CONFIRMED_AT}
         prefix="".join(k+"="+repr(v)+"\n" for k,v in pins.items())
-        result=json.loads(prior.transport_for(control).call(recovery.fixed_command(prefix+remote_program()),b"",120))
+        command=recovery.fixed_command(prefix+remote_program())
+        phase="TRANSPORT"
+        raw_result=prior.transport_for(control).call(command,b"",120)
+        phase="REMOTE_JSON"
+        result=decode_wire(raw_result)
+        phase="LOCAL_VALIDATE"
         recovery.publish(label,validate_result(result))
-    except Exception:
-        recovery.publish(label,{"status":"BLOCKED","reason":"READ_ONLY_PROOF_UNAVAILABLE"})
+    except Exception as exc:
+        recovery.publish(label,{"status":"BLOCKED","failure":failure(phase,exc)})

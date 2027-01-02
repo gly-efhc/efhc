@@ -1,5 +1,6 @@
 """Synthetic shape, read-only SQL and .007 fixed program proof; no live calls."""
 import copy
+import json
 import unittest
 from bridge import release_ton_coverage_0007_diagnose as diag
 
@@ -56,7 +57,7 @@ class NumberedCoverageQueueTest(unittest.TestCase):
                 "executed_at":old,"coverage_proven":False,"last_verified_at":None}],
             "credentials":[{"provider":p,"status":"working","checked_at":stamp,"updated_at":stamp}
                 for p in ("tonapi","toncenter")]}
-        return {"status":"READ_OK","coverage":coverage,"queue_evidence":queue,"http_retention_hours":48}
+        return {"status":"READ_OK","coverage":coverage,"queue_evidence":queue,"http_retention_hours":48,"failures":{}}
 
     def test_aggregates_and_stale_ui_shape(self):
         value=self.fixture()
@@ -77,6 +78,33 @@ class NumberedCoverageQueueTest(unittest.TestCase):
         value=self.fixture()
         value["coverage"]["providers"]["tonapi"]["passes"][0]["asset_proof"]["USDT"]["account"]="confidential"
         with self.assertRaises(ValueError):diag.validate_result(value)
+
+    def test_wire_roundtrip_with_six_passes_and_strict_ssh_limit(self):
+        value=self.fixture()
+        row=value["coverage"]["providers"]["tonapi"]
+        row["passes"]=[copy.deepcopy(row["passes"][0]) for _ in range(3)]
+        value["coverage"]["providers"]["toncenter"]=copy.deepcopy(row)
+        plaintext=json.dumps(value,separators=(",",":")).encode("ascii")
+        self.assertGreater(len(plaintext),4096)
+        raw=json.dumps(diag.encode_wire(value),separators=(",",":")).encode("ascii")
+        self.assertLessEqual(len(raw),4096)
+        self.assertEqual(diag.decode_wire(raw),value)
+        with self.assertRaises(ValueError):diag.decode_wire(b"x"*4097)
+
+    def test_stage_classification_never_exposes_details(self):
+        value=diag.failure("LIVE_IDENTITY",ValueError("numbered metadata"))
+        self.assertEqual(value,{"phase":"LIVE_IDENTITY","exception":"ValueError","reason":"ACTIVE_METADATA","sqlstate":None})
+        value=diag.failure("COVERAGE_SQL",ValueError("secret raw error"),"42703")
+        self.assertEqual(value["reason"],"OTHER")
+        self.assertEqual(value["sqlstate"],"42703")
+        self.assertNotIn("secret",json.dumps(value))
+        data=self.fixture()
+        data["coverage"]=None
+        data["failures"]={"coverage":value}
+        data["status"]="READ_PARTIAL"
+        self.assertEqual(diag.validate_result(data),data)
+        blocked={"status":"BLOCKED","failure":diag.failure("TRANSPORT",ValueError("output limit"))}
+        self.assertEqual(diag.decode_wire(json.dumps(diag.encode_wire(blocked)).encode()),blocked)
 
 if __name__=="__main__":
     unittest.main()
