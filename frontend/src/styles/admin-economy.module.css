@@ -2,7 +2,7 @@
 .section {display:grid;gap:.65rem;min-width:0}
 .section h2 {margin:0;font-size:1rem;font-weight:600;color:var(--tg-text)}
 .hint {margin:0;font-size:.8125rem;color:var(--tg-hint);line-height:1.4;overflow-wrap:anywhere}
-.table {width:100%;min-width:0;table-layout:fixed;border-collapse:separate;border-spacing:0;border:1px solid color-mix(in srgb,var(--efhc-admin-canon-accent) 24%,transparent);border-radius:var(--efhc-admin-canon-radius,12px);font-size:.8125rem}
+.table {width:100%;min-width:0;table-layout:fixed;border-collapse:separate;border-spacing:0;border:1px solid var(--efhc-admin-canon-border);border-radius:var(--efhc-admin-canon-radius,12px);font-size:.8125rem}
 .table caption {text-align:start;padding:.35rem 0;font-weight:600;color:var(--tg-text)}
 .table :is(th,td) {min-width:0;padding:.32rem .4rem;border-bottom:1px solid color-mix(in srgb,var(--efhc-admin-canon-accent) 18%,transparent);vertical-align:middle;overflow-wrap:anywhere}
 .table :is(tbody,tfoot):last-child tr:last-child :is(th,td) {border-bottom:0}
@@ -23,10 +23,10 @@
 .monthSelect:focus-visible :global(.efhc-admin-themed-select-label) {text-decoration:underline}
 
 .overview {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem;min-width:0}
-.overview>div {display:grid;gap:.3rem;min-width:0;border:1px solid color-mix(in srgb,var(--efhc-admin-canon-accent) 24%,transparent);border-radius:var(--efhc-admin-canon-radius,12px);padding:.6rem}
+.overview>div {display:grid;gap:.3rem;min-width:0;border:1px solid var(--efhc-admin-canon-border);border-radius:var(--efhc-admin-canon-radius,12px);padding:.6rem}
 .overview>div>span:first-child {color:var(--tg-hint);font-size:.8rem}
 .overview .amount {font-size:1.05rem;text-align:start}
-.monthlyDetails {border:1px solid color-mix(in srgb,var(--efhc-admin-canon-accent) 24%,transparent);border-radius:var(--efhc-admin-canon-radius,12px);padding:.55rem .65rem;min-width:0}
+.monthlyDetails {border:1px solid var(--efhc-admin-canon-border);border-radius:var(--efhc-admin-canon-radius,12px);padding:.55rem .65rem;min-width:0}
 .monthlyDetails summary {cursor:pointer;color:var(--tg-text);font-size:.8125rem}
 .monthlyDetails[open] summary {margin-bottom:.45rem}
 

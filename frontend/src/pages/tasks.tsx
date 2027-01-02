@@ -481,10 +481,10 @@ export default function TasksPage(props: { snap: SyncSnapshot | null }) {
     }
   };
 
-  const closeAdResult = (): void => {
+  const closeAdResult = React.useCallback((): void => {
     setAdOpen(false);
     setMessage(null);
-  };
+  }, []);
 
   const visibleCatalog = catalog.flatMap((item) => {
     const template = publicTaskTemplate(item);
@@ -590,12 +590,10 @@ export default function TasksPage(props: { snap: SyncSnapshot | null }) {
         title={t("tasks.ad_modal_title")}
         portalColorThemeId={customization.colorThemeId}
         surface="task-ad"
+        shortNotice
       >
-        <div className="efhc-ad-countdown" data-ad-countdown="state" role="status">
+        <div className="efhc-short-notice-message" role="alert" aria-atomic="true">
           {message}
-        </div>
-        <div className="mt-4">
-          <Button onClick={closeAdResult} className="w-full">{t("common.close")}</Button>
         </div>
       </Modal>
     </GamePageShell>

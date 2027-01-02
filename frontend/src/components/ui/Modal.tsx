@@ -133,6 +133,8 @@ export function Modal(
     confirmationStyle?: "user" | "user-exchange" | "user-panels";
     confirmationPurpose?: "withdraw-create";
     sheetHeight?: number;
+    /** Opt-in for short notices only, never a form or confirmation. */
+    shortNotice?: boolean;
   }>,
 ) {
   const t = useT();
@@ -143,6 +145,13 @@ export function Modal(
   const wasOpenRef = React.useRef(false);
   const dragRef = React.useRef<ModalDragState | null>(null);
   const dragOffsetRef = React.useRef({ x: 0, y: 0 });
+
+  /* Short informational notices: one three-second lifetime, with cleanup. */
+  React.useEffect(() => {
+    if (!props.open || !props.shortNotice || props.closeDisabled) return;
+    const timer = window.setTimeout(props.onClose, 3000);
+    return () => window.clearTimeout(timer);
+  }, [props.open, props.shortNotice, props.closeDisabled, props.onClose]);
 
   // Lock only background scrolling. Long dialogs remain independently scrollable.
   React.useEffect(() => {
@@ -249,7 +258,7 @@ export function Modal(
       syncModalBackgroundInert();
       const initialTarget =
         sheetRef.current?.querySelector<HTMLElement>("[data-modal-initial-focus]") ??
-        closeButtonRef.current;
+        closeButtonRef.current ?? overlayRef.current;
       if (!officialWalletOwnsInteraction(document)) initialTarget?.focus({ preventScroll: true });
     }
 
@@ -336,10 +345,14 @@ export function Modal(
       data-modal-portal="body"
       data-modal-reference-layout={props.referenceLayout}
       data-modal-surface={props.surface}
+      data-modal-presentation={props.shortNotice ? "short-notice" : undefined}
       data-confirmation-style={props.surface === "confirmation" ? props.confirmationStyle : undefined}
       data-confirmation-purpose={props.surface === "confirmation" ? props.confirmationPurpose : undefined}
       tabIndex={-1}
-      onClick={() => { if (!props.closeDisabled) props.onClose(); }}
+      onClick={(event) => {
+        if (props.shortNotice) { event.preventDefault(); event.stopPropagation(); }
+        if (!props.closeDisabled) props.onClose();
+      }}
     >
       <div
         ref={sheetRef}
@@ -352,8 +365,9 @@ export function Modal(
           (props.referenceLayout === "deposit" ? " efhc-reference-deposit-dialog" : "") +
           (props.referenceLayout === "settings" ? " efhc-reference-settings-dialog" : "")
         }
-        onClick={(event) => event.stopPropagation()}
+        onClick={(event) => { if (!props.shortNotice) event.stopPropagation(); }}
       >
+        {props.shortNotice ? null : (
         <div
           className={props.referenceLayout === "settings"
             ? "efhc-settings-header"
@@ -376,6 +390,7 @@ export function Modal(
             ×
           </button>
         </div>
+        )}
         <div className="efhc-modal-body">{props.children}</div>
       </div>
     </div>,

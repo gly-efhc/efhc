@@ -17274,7 +17274,7 @@ html body .efhc-referrals-shell .efhc-referrals-share-grid button[data-referral-
 
 .efhc-panels-hero[data-ph="PH-08"]{border-color:rgba(143,134,255,.22);border-radius:8px;background:radial-gradient(320px 150px at 100% 0,rgba(124,92,255,.11),transparent 72%),rgba(22,25,44,.94);box-shadow:0 8px 22px rgba(0,0,0,.20);padding:.68rem;} .efhc-panels-hero[data-ph="PH-08"] .efhc-game-hero_icon{color:#b9b4ff;border-color:rgba(143,134,255,.22);background:rgba(143,134,255,.08)}
 .efhc-panels-activation-card[data-pa="PA-08"]{border-color:rgba(143,134,255,.22);border-radius:8px;background:rgba(14,17,30,.92);box-shadow:0 8px 22px rgba(0,0,0,.20);padding:.62rem;} .efhc-panels-activation-card[data-pa="PA-08"] .efhc-panels-activate{border-color:rgba(143,134,255,.22);border-radius:7px;background:rgba(143,134,255,.08);color:#b9b4ff}
-.efhc-exchange-hero[data-xh="XH-08"]{border-color:rgba(143,134,255,.22);border-radius:8px;background:radial-gradient(320px 150px at 100% 0,rgba(124,92,255,.11),transparent 72%),rgba(22,25,44,.94);box-shadow:0 8px 22px rgba(0,0,0,.20);padding:.66rem;border-radius:8px;} .efhc-exchange-hero[data-xh="XH-08"] .efhc-game-hero_icon{color:#b9b4ff;border-color:rgba(143,134,255,.22);background:rgba(143,134,255,.08)}
+.efhc-exchange-hero[data-xh="XH-08"]{border-color:rgba(143,134,255,.22);border-radius:8px;background:radial-gradient(320px 150px at 100% 0,rgba(124,92,255,.11),transparent 72%),rgba(22,25,44,.94);box-shadow:0 8px 22px rgba(0,0,0,.20);padding:.66rem;} .efhc-exchange-hero[data-xh="XH-08"] .efhc-game-hero_icon{color:#b9b4ff;border-color:rgba(143,134,255,.22);background:rgba(143,134,255,.08)}
 
 .efhc-ranks-shell[data-kg="KG-08"]{--efhc-theme-accent:#8f86ff;--efhc-theme-accent-soft:rgba(143,134,255,.08);--efhc-theme-edge:rgba(143,134,255,.22);border-radius:8px;background:radial-gradient(560px 230px at 100% 0,rgba(124,92,255,.11),transparent 72%)} .efhc-ranks-shell[data-kg="KG-08"] .efhc-game-hero,.efhc-ranks-shell[data-kg="KG-08"] .efhc-rank-card,.efhc-ranks-shell[data-kg="KG-08"] .efhc-rank-row,.efhc-ranks-shell[data-kg="KG-08"] .efhc-ranks-me-card{border-color:rgba(143,134,255,.22);background:radial-gradient(340px 140px at 100% 0,rgba(124,92,255,.11),transparent 72%),rgba(14,17,30,.92);box-shadow:0 8px 22px rgba(0,0,0,.20)}
 .efhc-ranks-shell[data-kg="KG-08"] .efhc-game-hero,.efhc-ranks-shell[data-kg="KG-08"] .efhc-rank-card,.efhc-ranks-shell[data-kg="KG-08"] .efhc-rank-row,.efhc-ranks-shell[data-kg="KG-08"] .efhc-ranks-me-card{border-radius:8px;box-shadow:none}
@@ -17353,7 +17353,7 @@ html body .efhc-referrals-shell .efhc-referrals-share-grid button[data-referral-
 .efhc-browser-shop-game-page[data-bs="BS-10"]{--efhc-theme-accent:#94a3b8;--efhc-theme-accent-soft:rgba(148,163,184,.05);--efhc-theme-edge:rgba(148,163,184,.20);border-radius:10px;background:radial-gradient(560px 230px at 100% 0,rgba(110,168,255,.055),transparent 72%)} .efhc-browser-shop-game-page[data-bs="BS-10"] .efhc-game-hero,.efhc-browser-shop-game-page[data-bs="BS-10"] .efhc-browser-shop-account-bar,.efhc-browser-shop-game-page[data-bs="BS-10"] .efhc-browser-shop-payment-strip,.efhc-browser-shop-game-page[data-bs="BS-10"] .efhc-browser-shop-payment-card{border-color:rgba(148,163,184,.20);background:radial-gradient(340px 140px at 100% 0,rgba(110,168,255,.055),transparent 72%),rgba(8,12,19,.96);}
 .efhc-browser-shop-game-page[data-bs="BS-10"] .efhc-game-hero,.efhc-browser-shop-game-page[data-bs="BS-10"] .efhc-browser-shop-account-bar,.efhc-browser-shop-game-page[data-bs="BS-10"] .efhc-browser-shop-payment-strip,.efhc-browser-shop-game-page[data-bs="BS-10"] .efhc-browser-shop-payment-card{border-radius:0;box-shadow:none;border-left-color:transparent;border-right-color:transparent}
 
-.efhc-panels-hero[data-ph="PH-11"]{border-color:rgba(167,139,250,.25);border-radius:22px;background:radial-gradient(320px 150px at 100% 0,rgba(124,92,255,.14),transparent 72%),rgba(30,24,54,.92);box-shadow:0 14px 34px rgba(0,0,0,.23);border-radius:22px;} .efhc-panels-hero[data-ph="PH-11"] .efhc-game-hero_icon{color:#c4b5fd;border-color:rgba(167,139,250,.25);background:rgba(167,139,250,.09)}
+.efhc-panels-hero[data-ph="PH-11"]{border-color:rgba(167,139,250,.25);border-radius:22px;background:radial-gradient(320px 150px at 100% 0,rgba(124,92,255,.14),transparent 72%),rgba(30,24,54,.92);box-shadow:0 14px 34px rgba(0,0,0,.23);} .efhc-panels-hero[data-ph="PH-11"] .efhc-game-hero_icon{color:#c4b5fd;border-color:rgba(167,139,250,.25);background:rgba(167,139,250,.09)}
 
 .efhc-ranks-shell[data-kg="KG-11"]{--efhc-theme-accent:#a78bfa;--efhc-theme-accent-soft:rgba(167,139,250,.09);--efhc-theme-edge:rgba(167,139,250,.25);border-radius:22px;background:radial-gradient(560px 230px at 100% 0,rgba(124,92,255,.14),transparent 72%)} .efhc-ranks-shell[data-kg="KG-11"] .efhc-game-hero,.efhc-ranks-shell[data-kg="KG-11"] .efhc-rank-card,.efhc-ranks-shell[data-kg="KG-11"] .efhc-rank-row,.efhc-ranks-shell[data-kg="KG-11"] .efhc-ranks-me-card{border-color:rgba(167,139,250,.25);background:radial-gradient(340px 140px at 100% 0,rgba(124,92,255,.14),transparent 72%),rgba(18,16,33,.90);box-shadow:0 14px 34px rgba(0,0,0,.23)}
 .efhc-ranks-shell[data-kg="KG-11"] .efhc-game-hero,.efhc-ranks-shell[data-kg="KG-11"] .efhc-rank-card,.efhc-ranks-shell[data-kg="KG-11"] .efhc-rank-row,.efhc-ranks-shell[data-kg="KG-11"] .efhc-ranks-me-card{border-radius:22px} .efhc-profile-page[data-wg="WG-11"] :is(.efhc-profile-hero,.efhc-profile-action-card,.efhc-profile-tabs,.efhc-profile-field,.efhc-profile-trust-grid > *){border-color:rgba(167,139,250,.25);background:radial-gradient(340px 140px at 100% 0,rgba(124,92,255,.14),transparent 72%),rgba(18,16,33,.90);box-shadow:0 14px 34px rgba(0,0,0,.23)}
@@ -19282,46 +19282,6 @@ html body .efhc-referrals-shell .efhc-referrals-share-grid button[data-referral-
   
   
 }
-[data-interface-app-mode="user"][data-global-theme-id="06"] :is(
-  [data-hs="HS-06"],[data-eg="EG-06"],[data-bn="BN-06"],[data-ph="PH-06"],[data-pt="PT-06"],
-  [data-pc="PC-06"],[data-pa="PA-06"],[data-xh="XH-06"],[data-xc="XC-06"],
-  [data-kg="KG-06"],[data-wg="WG-06"],[data-hu="HU-06"],[data-fq="FQ-06"],
-  [data-pm="PM-06"],[data-hi="HI-06"],[data-wd="WD-06"],[data-ad="AD-06"],[data-bs="BS-06"],[data-er="ER-06"]
-){
-  --efhc-theme-accent:var(--efhc-ct-accent);
-  --efhc-theme-accent-soft:var(--efhc-ct-accent-soft);
-  --efhc-theme-edge:var(--efhc-ct-border);
-  --efhc-rest-accent:var(--efhc-ct-accent);
-  --efhc-rest-accent-text:var(--efhc-ct-focus);
-  --efhc-rest-edge:var(--efhc-ct-border);
-  --wg-accent:var(--efhc-ct-accent);
-  --wg-edge:var(--efhc-ct-border);
-  --wd-accent:var(--efhc-ct-accent);
-  --wd-edge:var(--efhc-ct-border);
-  --efhc-energy-frame-accent:var(--efhc-ct-accent);
-  --efhc-energy-frame-accent-rgb:var(--efhc-ct-accent-rgb);
-  --efhc-energy-frame-edge:var(--efhc-ct-border);
-}
-[data-interface-app-mode="user"][data-global-theme-id="10"] :is(
-  [data-hs="HS-10"],[data-eg="EG-10"],[data-bn="BN-10"],[data-ph="PH-10"],[data-pt="PT-10"],
-  [data-pc="PC-10"],[data-pa="PA-10"],[data-xh="XH-10"],[data-xc="XC-10"],
-  [data-kg="KG-10"],[data-wg="WG-10"],[data-hu="HU-10"],[data-fq="FQ-10"],
-  [data-pm="PM-10"],[data-hi="HI-10"],[data-wd="WD-10"],[data-ad="AD-10"],[data-bs="BS-10"],[data-er="ER-10"]
-){
-  --efhc-theme-accent:var(--efhc-ct-accent);
-  --efhc-theme-accent-soft:var(--efhc-ct-accent-soft);
-  --efhc-theme-edge:var(--efhc-ct-border);
-  --efhc-rest-accent:var(--efhc-ct-accent);
-  --efhc-rest-accent-text:var(--efhc-ct-focus);
-  --efhc-rest-edge:var(--efhc-ct-border);
-  --wg-accent:var(--efhc-ct-accent);
-  --wg-edge:var(--efhc-ct-border);
-  --wd-accent:var(--efhc-ct-accent);
-  --wd-edge:var(--efhc-ct-border);
-  --efhc-energy-frame-accent:var(--efhc-ct-accent);
-  --efhc-energy-frame-accent-rgb:var(--efhc-ct-accent-rgb);
-  --efhc-energy-frame-edge:var(--efhc-ct-border);
-}
 /* Normal readable copy in the two monochrome themes is white. Gray remains
    available only to explicit disabled/inactive selectors owned by components. */
 [data-interface-app-mode="user"]:is([data-global-theme-id="06"],[data-global-theme-id="10"]) :is(
@@ -19331,14 +19291,6 @@ html body .efhc-referrals-shell .efhc-referrals-share-grid button[data-referral-
 ):not(:disabled):not([aria-disabled="true"]){color:#ffffff!important}
 /* Complete the white-active lock for legacy per-family variables still authored
    inside Theme 06/10. These are active-theme tokens, not disabled semantics. */
-[data-interface-app-mode="user"][data-global-theme-id="06"] :is([data-fq="FQ-06"],[data-hi="HI-06"],[data-wg="WG-06"]){
-  --fq-accent:var(--efhc-ct-accent);--fq-edge:var(--efhc-ct-border);--hi-edge:var(--efhc-ct-border);--wg-glow:var(--efhc-ct-glow);
-}
-[data-interface-app-mode="user"][data-global-theme-id="06"] :is(
-  .efhc-panels-tabs[data-pt="PT-06"] > .efhc-btn-primary,
-  .efhc-panels-activation-card[data-pa="PA-06"] .efhc-panels-activate,
-  .efhc-exchange-hero[data-xh="XH-06"] .efhc-game-hero_icon
-){color:var(--efhc-ct-accent)!important;border-color:var(--efhc-ct-border-strong)!important}
 [data-interface-app-mode="user"]:is([data-global-theme-id="06"],[data-global-theme-id="10"]) :is(
   :disabled,[aria-disabled="true"],[data-disabled="true"]
 ){color:#94a3b8!important;opacity:.62}
