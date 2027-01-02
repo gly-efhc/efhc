@@ -1,14 +1,18 @@
 """Exact installed-release TON credential health, read-only and redacted."""
 import hashlib
 import json
-from datetime import datetime
+from datetime import datetime, timezone
 from . import release_apply as prior
 from . import release_apply_recovery as recovery
 from . import release_update_next as update
 from . import release_update_post_diagnose as post
+from . import release_series_next as series
+from . import release_series_install as install
+
+INSTALLED_CONFIRMED_AT="2027-01-02T02:33:48+00:00"
 
 REMOTE=update.COMMON+post.NATIVE+r'''
-from datetime import datetime
+from datetime import datetime, timezone
 SQL="""
 BEGIN TRANSACTION READ ONLY;
 WITH providers(provider) AS (VALUES ('tonapi'), ('toncenter'))
@@ -55,6 +59,25 @@ LEFT JOIN efhc_core.ton_provider_credentials c
   ON c.provider=p.provider;
 ROLLBACK;
 """
+# Numbered RELEASE persists actual shared cooldown evidence; no request
+# counter exists. Null means no measured field, never zero or false.
+NUMBERED_SQL=SQL.replace(
+    "'failed_slot_updated_at',sl.updated_at,",
+    "'failed_slot_updated_at',sl.updated_at,"
+    "'cooldown_observed_ms',NULLIF((a.value::jsonb->>'cooldown_observed_ms')::bigint,0),"
+    "'cooldown_until_ms',NULLIF((a.value::jsonb->>'cooldown_until_ms')::bigint,0),"
+).replace(
+    "'coverage_proven',COALESCE(",
+    "'admission_closed',CASE WHEN jsonb_typeof(s.payload::jsonb->'admission_closed')='boolean' "
+    "THEN (s.payload::jsonb->>'admission_closed')::boolean ELSE NULL END,"
+    "'coverage_proven',COALESCE("
+).replace(
+    "LEFT JOIN efhc_core.ton_provider_credentials c",
+    "LEFT JOIN efhc_core.app_settings a ON a.key='ton.request.admission.'||p.provider\n"
+    "LEFT JOIN efhc_core.ton_provider_credentials c"
+)
+def numbered():
+    return globals().get("TARGET_NUMBERED",False) is True
 def db_identity():
     project_file=release/"shared/compose-project"
     safe(project_file)
@@ -85,7 +108,28 @@ def prove_live(engine):
         and row.get("observed_release_sha")==C["source_sha"]
         and row.get("health_ok") is True):
         raise ValueError("native not successful")
-    active_is(C["version"],C["source_sha"])
+    if numbered():
+        identity=C["version"]+"."+C["series"]
+        if row.get("observed_release_id")!=identity:
+            raise ValueError("numbered receipt")
+        link=release/"current"
+        if not link.is_symlink() or link.resolve(strict=True)!=release/"releases"/identity:
+            raise ValueError("numbered active identity")
+        actual=link.resolve(strict=True)
+        meta=json.loads((actual/"RELEASE_METADATA.json").read_bytes())
+        previous={"version":PREVIOUS["version"],"series":PREVIOUS["series"],
+            "source_commit":PREVIOUS["source_sha"],"zip_sha256":PREVIOUS["inner_zip_sha256"],
+            "manifest_sha256":PREVIOUS["manifest_sha256"],"signer_fingerprint":FINGERPRINT}
+        if (meta!={"version":C["version"],"series":C["series"],"source_commit":C["source_sha"],
+            "legacy_predecessor":previous} or (actual/"VERSION").read_text().strip()!=C["version"]):
+            raise ValueError("numbered metadata")
+        package=release/"packages"/("EFHC_Bot_v"+identity.replace(".","_")+".zip")
+        checksum=package.with_suffix(package.suffix+".sha256");safe(package);safe(checksum)
+        if (digest(package)!=C["inner_zip_sha256"] or
+            checksum.read_bytes()!=(C["inner_zip_sha256"]+"  "+package.name+"\n").encode()):
+            raise ValueError("numbered retained package")
+    else:
+        active_is(C["version"],C["source_sha"])
     report=read_metadata(stage_marker)
     if not (report.get("operation_id")==NEW_OP
         and report.get("artifact_sha256")==C["sfx_sha256"]
@@ -99,17 +143,21 @@ def prove_live(engine):
 def read_status(stable):
     out=subprocess.run(["/usr/bin/docker","exec",stable["db_container"],"sh","-ceu",
         'export PGUSER="$POSTGRES_USER" PGDATABASE="$POSTGRES_DB" PGOPTIONS="-c default_transaction_read_only=on -c statement_timeout=8000"; exec psql -X -q -v ON_ERROR_STOP=1 -Atc "$1"',
-        "efhc-read",SQL],stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,
+        "efhc-read",NUMBERED_SQL if numbered() else SQL],stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,
         check=True,timeout=20,env=COMMAND_ENV,close_fds=True).stdout
     if not 0<len(out)<=8192:raise ValueError("database response")
-    return validate_status(json.loads(out))
+    return validate_status(json.loads(out),numbered())
 def diagnose():
     try:
         _,engine=validate_install()
         stable=prove_live(engine)
         providers=read_status(stable)
         if prove_live(engine)!=stable:raise ValueError("database identity")
-        return {"status":"READ_OK","providers":providers}
+        result={"status":"READ_OK","providers":providers}
+        if numbered():
+            result.update(installed_confirmed_at=INSTALLED_CONFIRMED_AT,
+                observed_at=datetime.now(timezone.utc).isoformat(),request_counts_measured=False)
+        return result
     except Exception:
         return {"status":"BLOCKED","reason":"READ_ONLY_PROOF_UNAVAILABLE"}
 '''
@@ -128,11 +176,11 @@ def validate_timestamp(value):
         if datetime.fromisoformat(value).utcoffset() is None:
             raise ValueError("timezone")
 
-def validate_status(data):
+def validate_status(data,numbered=False):
     if not isinstance(data,dict) or set(data)!={"tonapi","toncenter"}:
         raise ValueError("providers")
     for row in data.values():
-        if (not isinstance(row,dict) or set(row)!=PROVIDER_KEYS
+        if (not isinstance(row,dict) or set(row)!=PROVIDER_KEYS | ({"cooldown_observed_ms","cooldown_until_ms"} if numbered else set())
             or (row["status"] is not None and row["status"] not in STATUSES)
             or type(row["override_present"]) is not bool
             or row["override_present"]!=(row["override_updated_at"] is not None)
@@ -142,8 +190,15 @@ def validate_status(data):
             raise ValueError("provider shape")
         for field in ("checked_at","health_updated_at","override_updated_at","failed_slot_updated_at"):
             validate_timestamp(row[field])
+        if numbered:
+            observed=row["cooldown_observed_ms"];until=row["cooldown_until_ms"]
+            for value in (observed,until):
+                if value is not None and (type(value) is not int or not 0<value<2**63):
+                    raise ValueError("cooldown timestamp")
+            if (observed is None)!=(until is None) or (observed is not None and until<observed):
+                raise ValueError("cooldown ordering")
         for entry in row["recent_passes"]:
-            if (not isinstance(entry,dict) or set(entry)!=PASS_KEYS
+            if (not isinstance(entry,dict) or set(entry)!=PASS_KEYS | ({"admission_closed"} if numbered else set())
                 or entry["status"] not in {"observed","partial","warning"}
                 or entry["executed_at"] is None
                 or (entry["duration_sec"] is not None and
@@ -151,7 +206,8 @@ def validate_status(data):
                 or (entry["slot"] is not None and
                     (not isinstance(entry["slot"],str) or not entry["slot"].isascii()
                      or not entry["slot"].isdecimal() or len(entry["slot"])>19))
-                or any(type(entry[flag]) is not bool for flag in PASS_FLAGS)):
+                or any(type(entry[flag]) is not bool for flag in PASS_FLAGS)
+                or (numbered and entry["admission_closed"] is not None and type(entry["admission_closed"]) is not bool)):
                 raise ValueError("pass shape")
             validate_timestamp(entry["executed_at"])
     return data
@@ -162,6 +218,28 @@ def validate(data):
     if not isinstance(data,dict) or set(data)!={"status","providers"} or data["status"]!="READ_OK":
         raise ValueError("response")
     return {"status":"READ_OK","providers":validate_status(data["providers"])}
+
+def validate_numbered(data):
+    if data=={"status":"BLOCKED","reason":"READ_ONLY_PROOF_UNAVAILABLE"}:
+        return data
+    if (not isinstance(data,dict) or set(data)!={"status","providers",
+        "installed_confirmed_at","observed_at","request_counts_measured"}
+        or data["status"]!="READ_OK" or data["installed_confirmed_at"]!=INSTALLED_CONFIRMED_AT
+        or data["request_counts_measured"] is not False):
+        raise ValueError("numbered response")
+    validate_timestamp(data["observed_at"])
+    cutoff=datetime.fromisoformat(INSTALLED_CONFIRMED_AT)
+    if datetime.fromisoformat(data["observed_at"])<cutoff:
+        raise ValueError("readback predates installation")
+    providers=validate_status(data["providers"],True)
+    for row in providers.values():
+        checked=row["checked_at"]
+        row["checked_after_install"]=None if checked is None else datetime.fromisoformat(checked)>=cutoff
+        value=row["cooldown_observed_ms"]
+        row["cooldown_after_install"]=None if value is None else value>=int(cutoff.timestamp()*1000)
+        for entry in row["recent_passes"]:
+            entry["executed_after_install"]=datetime.fromisoformat(entry["executed_at"])>=cutoff
+    return data
 
 def remote_program():
     import inspect
@@ -174,9 +252,20 @@ def remote_program():
 def start(control,raw):
     label="BRIDGE_RELEASE_TON_HEALTH_DIAGNOSE"
     try:
-        c,receipt=update.config(raw)
-        if not update.is_recovery(c):raise ValueError("exact target")
-        pins={"C":c,"RECEIPT":receipt,"ADDITIVE":True,"RECOVERY":True,
+        incoming=json.loads(raw)
+        numbered=incoming.get("expected",{}).get("series")=="0006"
+        if numbered:
+            c,receipt=series.configured_candidate(raw)
+            pins={"C":c,"RECEIPT":receipt,"ADDITIVE":False,"RECOVERY":False,
+                "PRIOR_VERSION":series.PRIOR["version"],"PRIOR_SOURCE":series.PRIOR["source_sha"],
+                "PRIOR_ARTIFACT":series.PRIOR["sfx_sha256"],
+                "PRIOR_OPERATION":series.operation_id(series.PRIOR["source_sha"],series.PRIOR["sfx_sha256"]),
+                "WORKER_SHA":install.NEW_WORKER_SHA,"TARGET_NUMBERED":True,
+                "PREVIOUS":series.PRIOR,"INSTALLED_CONFIRMED_AT":INSTALLED_CONFIRMED_AT}
+        else:
+            c,receipt=update.config(raw)
+            if not update.is_recovery(c):raise ValueError("exact target")
+            pins={"C":c,"RECEIPT":receipt,"ADDITIVE":True,"RECOVERY":True,
               "PRIOR_VERSION":update.PRIOR_VERSION,"PRIOR_SOURCE":update.PRIOR_SOURCE,
               "PRIOR_ARTIFACT":update.PRIOR_ARTIFACT,"PRIOR_OPERATION":update.PRIOR_OPERATION,
               "FAILED_OPERATION":update.FAILED_OPERATION,"FAILED_SOURCE":update.APPROVED_TARGET["source_sha"],
@@ -184,6 +273,6 @@ def start(control,raw):
               "WORKER_SHA":hashlib.sha256(recovery.worker_source().encode()).hexdigest()}
         prefix="".join(k+"="+repr(v)+"\n" for k,v in pins.items())
         raw_result=prior.transport_for(control).call(recovery.fixed_command(prefix+remote_program()),b"",120)
-        recovery.publish(label,validate(json.loads(raw_result)))
+        recovery.publish(label,(validate_numbered if numbered else validate)(json.loads(raw_result)))
     except Exception:
         recovery.publish(label,{"status":"BLOCKED","reason":"READ_ONLY_PROOF_UNAVAILABLE"})
