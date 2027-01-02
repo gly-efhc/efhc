@@ -24,12 +24,12 @@ from app.schemas.ranks_schemas import (
     TopPageOut,
 )
 from app.services.rank_avatar_service import read_rank_avatars
-from app.services.ranks_service import (
+from app.services.ranks_live_service import (
+    RankSnapshotUnavailable,
     get_my_plus_top,
     get_user_rank_context,
     list_top_page,
 )
-from app.utils.cursor_codec import encode_cursor
 from fastapi import (
     APIRouter,
     Depends,
@@ -124,24 +124,17 @@ async def _kwh_top_payload(
     max_age_minutes: int,
 ) -> TopPageOut:
     if around_me and exclude_global_id is not None:
-        items, meta = await get_user_rank_context(
-            db,
-            global_id=int(exclude_global_id),
-            radius=2,
-            force_refresh=bool(force_refresh),
-            max_age_minutes=int(max_age_minutes),
-        )
-        next_cursor = (
-            encode_cursor(
-                {
-                    "pos": items[-1].rank,
-                    "global_id": items[-1].global_id,
-                }
+        items, meta, next_cursor, previous_cursor = (
+            await get_user_rank_context(
+                db,
+                global_id=int(exclude_global_id),
+                radius=2,
+                force_refresh=bool(force_refresh),
+                max_age_minutes=int(max_age_minutes),
             )
-            if items
-            else None
         )
     else:
+        previous_cursor = None
         items, meta, next_cursor = await list_top_page(
             db,
             limit=int(limit),
@@ -168,15 +161,7 @@ async def _kwh_top_payload(
             for item in items
         ],
         next_cursor=next_cursor,
-        previous_cursor=encode_cursor(
-            {
-                "pos": items[0].rank,
-                "global_id": items[0].global_id,
-                "direction": "before",
-            }
-        )
-        if around_me and items
-        else None,
+        previous_cursor=previous_cursor,
     )
 
 
@@ -216,14 +201,19 @@ async def get_my_kwh_rank_me(
     ],
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> MyPlusTopOut:
-    out = await _kwh_my_plus_top_payload(
-        db=db,
-        owner=owner,
-        limit=limit,
-        cursor=cursor,
-        force_refresh=force_refresh,
-        max_age_minutes=max_age_minutes,
-    )
+    try:
+        out = await _kwh_my_plus_top_payload(
+            db=db,
+            owner=owner,
+            limit=limit,
+            cursor=cursor,
+            force_refresh=force_refresh,
+            max_age_minutes=max_age_minutes,
+        )
+    except RankSnapshotUnavailable as exc:
+        raise HTTPException(
+            status_code=503, detail="RANK_SNAPSHOT_UNAVAILABLE"
+        ) from exc
     _etag_or_304(
         response=response,
         if_none_match=if_none_match,
@@ -252,15 +242,20 @@ async def get_kwh_top_me(
     ],
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> TopPageOut:
-    out = await _kwh_top_payload(
-        db=db,
-        limit=limit,
-        cursor=cursor,
-        exclude_global_id=int(owner.global_id),
-        around_me=around_me,
-        force_refresh=force_refresh,
-        max_age_minutes=max_age_minutes,
-    )
+    try:
+        out = await _kwh_top_payload(
+            db=db,
+            limit=limit,
+            cursor=cursor,
+            exclude_global_id=int(owner.global_id),
+            around_me=around_me,
+            force_refresh=force_refresh,
+            max_age_minutes=max_age_minutes,
+        )
+    except RankSnapshotUnavailable as exc:
+        raise HTTPException(
+            status_code=503, detail="RANK_SNAPSHOT_UNAVAILABLE"
+        ) from exc
     _etag_or_304(
         response=response,
         if_none_match=if_none_match,

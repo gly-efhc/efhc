@@ -331,6 +331,22 @@ async def test_hourly_rank_claim_and_write_only_changed(db_session):
     await db_session.commit()
     after_energy = await rows()
     assert [r[1] for r in after_energy] == [1,2]  # individual changes don't move rank
+    # The new live read sees the same current score and dense rank without
+    # changing any hourly row, xmin, or financial checkpoint.
+    from app.crud.temporal_energy_projection import stream_live_rank_snapshot
+
+    live_rows = await stream_live_rank_snapshot(
+        db_session, as_of=first+timedelta(hours=1, minutes=1)
+    )
+    try:
+        live_values = [row async for row in live_rows]
+    finally:
+        await live_rows.close()
+    assert [(int(gid), Decimal(score), int(rank))
+            for valid, gid, score, rank in live_values if valid] == [
+        (991002, Decimal("20"), 1), (991001, Decimal("10"), 2),
+    ]
+    assert await rows() == after_energy
     _, ran, _ = await run_hourly_rank_update_if_due(db_session, now=first+timedelta(hours=2))
     assert ran and [r[1] for r in await rows()] == [2,1]
 

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from app.crud.temporal_energy_projection import (
     read_projected_live_rank,
+    stream_live_rank_snapshot,
     write_projected_daily_ranks,
 )
 from app.lib.time import utcnow
@@ -194,6 +195,21 @@ async def read_live_owner(
 ):
     return await read_projected_live_rank(
         db, as_of=as_of or utcnow(), global_id=global_id
+    )
+
+
+
+async def stream_current_rank_snapshot(db: AsyncSession, *, as_of):
+    return await stream_live_rank_snapshot(db, as_of=as_of)
+
+
+async def read_live_rank_profiles(db: AsyncSession, global_ids: list[int]):
+    return await db.execute(
+        text("""
+        SELECT global_id,username,is_vip FROM efhc_core.users
+        WHERE global_id=ANY(CAST(:global_ids AS bigint[]))
+        """),
+        {"global_ids": global_ids},
     )
 
 
