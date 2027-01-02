@@ -93,3 +93,14 @@ class AdsgramCspTest(unittest.TestCase):
         self.assertIn('image_config(built)!=existing_config',csp.REMOTE)
         self.assertIn('"--pull=false","--network=none"',csp.REMOTE)
         self.assertNotIn('docker("build","--pull=false","--file"',csp.REMOTE)
+
+    def test_release_launcher_required_compose_environment(self):
+        n=self.namespace()
+        n["COMMAND_ENV"]={"PATH":"/usr/bin"}
+        n["C"]={"source_sha":"a"*40,"version":"1.0.2"}
+        old=n["compose_environment"]("/opt/efhc/shared/release.env","efhc",legacy=True)
+        new=n["compose_environment"]("/opt/efhc/shared/release.env","efhc")
+        self.assertEqual(new,dict(old,EFHC_ENV_FILE="/opt/efhc/shared/release.env",COMPOSE_PROJECT_NAME="efhc"))
+        self.assertEqual(n["classify_compose_error"](1,b"required variable EFHC_ENV_FILE is missing"),"REQUIRED_ENV_FILE_MISSING")
+        self.assertEqual(n["classify_compose_error"](1,b"unclassified diagnostic"),"OTHER_CONFIG_ERROR")
+        self.assertEqual(n["classify_compose_error"](0,b""),"OK")

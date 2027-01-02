@@ -196,12 +196,35 @@ def image_overlay_dockerfile(rollback,files):
     return ("\n".join(lines)+"\n").encode("ascii")
 
 
-def compose_frontend(active,env,project):
+def compose_environment(env,project,*,legacy=False):
     environment=dict(COMMAND_ENV,EFHC_SOURCE_COMMIT=C["source_sha"],APP_VERSION=C["version"],
         EFHC_BACKEND_IMAGE="efhc-backend:"+C["source_sha"],EFHC_FRONTEND_IMAGE="efhc-frontend:"+C["source_sha"])
-    docker("compose","--project-name",project,"--project-directory",str(active),
-        "--file",str(active/"docker-compose.yml"),"--env-file",str(env),
-        "up","-d","--no-deps","--no-build","--force-recreate","frontend",seconds=120,environment=environment)
+    if not legacy:
+        environment.update(EFHC_ENV_FILE=str(env),COMPOSE_PROJECT_NAME=project)
+    return environment
+
+def compose_args(active,env,project):
+    return ["compose","--project-name",project,"--project-directory",str(active),
+        "--file",str(active/"docker-compose.yml"),"--env-file",str(env)]
+
+def classify_compose_error(returncode,stderr):
+    if returncode==0:return "OK"
+    if b"EFHC_ENV_FILE" in stderr or b"Set the release environment file" in stderr:
+        return "REQUIRED_ENV_FILE_MISSING"
+    return "OTHER_CONFIG_ERROR"
+
+def compose_config_status(active,env,project,*,legacy):
+    result=subprocess.run(["/usr/bin/docker",*compose_args(active,env,project),"config","--quiet"],
+        stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.PIPE,
+        env=compose_environment(env,project,legacy=legacy),timeout=30,check=False)
+    # No interpolated environment, token, stderr or raw config leaves the host.
+    return classify_compose_error(result.returncode,result.stderr)
+
+def compose_frontend(active,env,project):
+    if compose_config_status(active,env,project,legacy=False)!="OK":
+        raise ValueError("compose configuration")
+    docker(*compose_args(active,env,project),
+        "up","-d","--no-deps","--no-build","--force-recreate","frontend",seconds=120,environment=compose_environment(env,project))
 
 def wait_runtime(active,env,project,baseline,volume,env_hash,frontend_image,policy):
     end=time.monotonic()+120
@@ -229,23 +252,57 @@ def journal(data):
     else:put(RECEIPT_PATH,pure(data))
     sync_dir(root)
 
+def diag_frontend(project):
+    ids=docker("ps","-a","--filter","label=com.docker.compose.project="+project,
+        "--filter","label=com.docker.compose.service=frontend","--format","{{.ID}}").stdout.decode("ascii").splitlines()
+    if len(ids)>4:raise ValueError("unexpected frontend containers")
+    results=[]
+    for cid in ids:
+        if not re.fullmatch(r"[a-f0-9]{12,64}",cid):raise ValueError("container identity")
+        entry=json.loads(docker("inspect","--format","{{json .State}}",cid).stdout)
+        image=docker("inspect","--format","{{.Image}}",cid).stdout.decode("ascii").strip()
+        if not re.fullmatch(r"sha256:[0-9a-f]{64}",image):raise ValueError("container image")
+        status=entry.get("Status")
+        health=(entry.get("Health") or {}).get("Status")
+        results.append({"id":cid,"image":image,"running":entry.get("Running") is True,
+            "status":status if status in ("created","running","paused","restarting","removing","exited","dead") else "unknown",
+            "health":health if health in ("healthy","unhealthy","starting") else None})
+    return results
+
 def diagnose():
-    active,env,project=layout();services,volume=containers(project)
-    frontend=services["frontend"]
-    actual=live_csp();compiled=current_compiled(frontend["id"])
+    active,env,project=layout()
     record=read_metadata(RECEIPT_PATH) if RECEIPT_PATH.exists() else None
-    base=image_optional("node:24-slim")
-    layers=base_layers(base) if base else []
-    directives=[part.strip().split() for part in actual.split(";")]
-    allowed=any(row and row[0]=="script-src" and "https://sad.adsgram.ai" in row[1:] for row in directives)
-    return {"status":"READ_OK","source":C["source_sha"],"identity":IDENTITY,
-        "frontend_image":frontend["image"],"csp_sha256":hashlib.sha256(actual.encode()).hexdigest(),
-        "compiled_csp_sha256":hashlib.sha256(compiled.encode()).hexdigest(),
-        "compiled_matches_live":compiled==actual,
-        "policy_match":"BEFORE" if actual==CSP_BEFORE else "AFTER" if actual==CSP_AFTER else "OTHER",
-        "adsgram_allowed":allowed,"base_matches":bool(layers and base_layers(frontend["image"])[:len(layers)]==layers),
-        "direct_image_matches":frontend["image"]==APPROVED_OLD_IMAGE,
-        "overlay_status":record.get("status") if record else None}
+    frontend_rows=diag_frontend(project)
+    canonical=image_optional("efhc-frontend:"+C["source_sha"])
+    candidate=image_optional("efhc-frontend:adsgram-csp-"+PUBLIC_SHA[:12])
+    rollback=image_optional("efhc-frontend:adsgram-pre-"+PUBLIC_SHA[:12])
+    result={"status":"READ_OK","source":C["source_sha"],"identity":IDENTITY,
+        "frontend_containers":frontend_rows,"canonical_image":canonical,
+        "candidate_image":candidate,"rollback_image":rollback,
+        "legacy_compose_config":compose_config_status(active,env,project,legacy=True),
+        "corrected_compose_config":compose_config_status(active,env,project,legacy=False),
+        "overlay_status":record.get("status") if record else None,
+        "failure_stage":record.get("failure_stage") if record else None,
+        "receipt_old_image":record.get("old_image") if record else None,
+        "receipt_new_image":record.get("new_image") if record else None}
+    try:
+        services,volume=containers(project)
+        frontend=services["frontend"]
+        actual=live_csp();compiled=current_compiled(frontend["id"])
+        base=image_optional("node:24-slim")
+        layers=base_layers(base) if base else []
+        directives=[part.strip().split() for part in actual.split(";")]
+        allowed=any(row and row[0]=="script-src" and "https://sad.adsgram.ai" in row[1:] for row in directives)
+        result.update(all_services_healthy=True,frontend_image=frontend["image"],
+            csp_sha256=hashlib.sha256(actual.encode()).hexdigest(),
+            compiled_csp_sha256=hashlib.sha256(compiled.encode()).hexdigest(),
+            compiled_matches_live=compiled==actual,
+            policy_match="BEFORE" if actual==CSP_BEFORE else "AFTER" if actual==CSP_AFTER else "OTHER",
+            adsgram_allowed=allowed,base_matches=bool(layers and base_layers(frontend["image"])[:len(layers)]==layers),
+            direct_image_matches=frontend["image"]==APPROVED_OLD_IMAGE)
+    except (ValueError,OSError,subprocess.SubprocessError):
+        result.update(all_services_healthy=False)
+    return result
 
 def apply():
     safe(release/"update.lock");safe(state/"state.json");safe(state/"state.lock");safe(worker)
