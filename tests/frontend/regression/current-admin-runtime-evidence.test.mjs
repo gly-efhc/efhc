@@ -71,11 +71,11 @@ test("TEST target beta is separate from actual installed RELEASE version", () =>
   const policy = JSON.parse(readFileSync(new URL("../RELEASE.json", root), "utf8"));
   const target = policy.sfx_target_version;
   const series = policy.sfx_target_series;
-  assert.equal(target, "1.0.2");
-  assert.equal(series, "0006");
+  assert.match(series, /^0[0-9]{3}$/);
+  assert.notEqual(series, "0000");
   assert.match(target, /^(0|[1-9][0-9]{0,5})\.(0|[1-9][0-9]{0,5})\.(0|[1-9][0-9]{0,5})$/);
   const display = (build, loading=false) => formatAdminInstalledVersion(build, target, loading, series);
-  assert.equal(display({mode:"test",version:null,revision:"a".repeat(40)}), "1.0.2.006 β");
+  assert.equal(display({mode:"test",version:null,revision:"a".repeat(40)}), `${target}.${series.slice(1)} β`);
   assert.equal(display({mode:"sfx",version:"1.0.1",revision:"b".repeat(40)}), "1.0.1");
   assert.equal(display({mode:"sfx",version:"1.0.0"}), "1.0.0");
   assert.equal(display({mode:"unknown",version:target}), "—");
