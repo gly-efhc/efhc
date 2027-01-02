@@ -415,6 +415,7 @@ async def _refetch_exact_incoming_tx(
     *,
     tx_hash: str,
     utime: int,
+    provider_only=None,
 ) -> TonAPIEvent | None:
     (
         'Best-effort authoritative refetch for legacy rows lacking '
@@ -422,7 +423,11 @@ async def _refetch_exact_incoming_tx(
     )
     if not TON_MAIN_WALLET:
         return None
-    event = await lookup_exact_sdk_incoming(TON_MAIN_WALLET, tx_hash)
+    event = await lookup_exact_sdk_incoming(
+        TON_MAIN_WALLET, tx_hash, **(
+            {'provider_only': provider_only} if provider_only else {}
+        )
+    )
     if event is not None and utime and event.utime != utime:
         raise ValueError(
             "stored TON operation time does not match the receiver"
@@ -1286,7 +1291,10 @@ async def process_incoming_payments(
     *,
     limit: int = 1000,
     since_utime: int | None = None,
+    until_utime: int | None = None,
     provider_only: str | None = None,
+    work_budget=None,
+    positive_only: bool = False,
 ) -> dict[str, int]:
     (
         'Bounded reconcile or single-provider submission pass through '
@@ -1324,6 +1332,10 @@ async def process_incoming_payments(
     window_end = int(_now_utc().timestamp()) - (
         0 if provider_only else PHASE_RESERVE_SEC
     )
+    if until_utime is not None:
+        if type(until_utime) is not int or not 0 < until_utime <= window_end:
+            raise ValueError('invalid bounded incoming window')
+        window_end = until_utime
     window_start = (
         window_end - PERIOD_SEC
         if since_utime is None
@@ -1333,7 +1345,7 @@ async def process_incoming_payments(
         return {"error_network_retry": 1}
     page_limit = min(1000, max(1, int(limit)))
     max_pages = max(1, (int(limit) + page_limit - 1) // page_limit)
-    budget = ProviderPassBudget.start()
+    budget = work_budget or ProviderPassBudget.start()
     scopes = {
         cap: ProviderProgress(window_start, window_end)
         for cap in ("native", "jetton")
@@ -1369,7 +1381,8 @@ async def process_incoming_payments(
                 # only by the existing proof of zero operations for this
                 # window.
                 if (
-                    set(result.errors) == {"wallet:USDT"}
+                    not positive_only
+                    and set(result.errors) == {"wallet:USDT"}
                     and not result.admission_closed
                     and all(
                         scan.exhausted for scan in result.scans.values()
@@ -1415,7 +1428,18 @@ async def process_incoming_payments(
                 type(exc).__name__,
             )
             continue
-        complete = result.complete_scan or (
+        # A recent sweep is positive discovery, never coverage proof.
+        # An unindexed USDT wallet remains unknown for historical proof.
+        positive_read = (
+            positive_only and not result.admission_closed
+            and set(result.scans) == set(scopes)
+            and all(scan.exhausted for scan in result.scans.values())
+            and set(result.errors) <= {'wallet:USDT'}
+            and result.errors.get('wallet:USDT') in (
+                None, 'TONAPINotFoundError', 'JettonWalletNotIndexed'
+            )
+        )
+        complete = positive_read or result.complete_scan or (
             not result.admission_closed
             and set(result.provider_attested_windows)
             == {"native", "EFHC", "USDT"}
@@ -1439,6 +1463,11 @@ async def process_incoming_payments(
         session_factory=db_session,
         require_resolved=True,
     )
+    if positive_only and any(
+        scan.reason in {'page_budget', 'boundary_saturated'}
+        for scan in result.scans.values()
+    ):
+        stats['discovery_window_saturated'] = 1
     if not complete:
         stats["error_network_retry"] = (
             stats.get("error_network_retry", 0) + 1
@@ -1474,7 +1503,7 @@ class LegacyTransportRetryPending(RuntimeError):
 
 
 async def _retry_row_to_tx(
-    db: AsyncSession, row: Any
+    db: AsyncSession, row: Any, *, provider_only=None,
 ) -> IncomingTx | TonAPIEvent | None:
     meta = row[6] if len(row) > 6 else None
     if isinstance(meta, str):
@@ -1488,8 +1517,13 @@ async def _retry_row_to_tx(
             return reconstructed
     try:
         refetched = await _refetch_exact_incoming_tx(
-            tx_hash=str(row[0]), utime=int(row[5] or 0)
+            tx_hash=str(row[0]), utime=int(row[5] or 0), **(
+                {'provider_only': provider_only} if provider_only else {}
+            )
         )
+        if provider_only and refetched is None:
+            # One index miss cannot prove historical absence.
+            raise LegacyTransportRetryPending
     except Exception:
         logger.warning(
             "watcher legacy retry refetch failed tx=%s",
@@ -1529,6 +1563,7 @@ async def reprocess_unfinished_logs(
     db: AsyncSession,
     *,
     limit: int = 500,
+    provider_only=None,
 ) -> dict[str, int]:
     (
         'Повторить non-final rows, сохраняя exact transport '
@@ -1548,7 +1583,9 @@ async def reprocess_unfinished_logs(
     )
     for row in result.fetchall():
         try:
-            tx = await _retry_row_to_tx(db, row)
+            tx = await _retry_row_to_tx(db, row, **(
+                {'provider_only': provider_only} if provider_only else {}
+            ))
         except LegacyTransportRetryPending:
             stats[STATUS_ERROR_NET] = stats.get(STATUS_ERROR_NET, 0) + 1
             continue
@@ -1747,6 +1784,7 @@ async def run_sdk_candidate_pass(
     qualify_attested_window: bool = False,
     settlement_tx_hash: str | None = None,
     runtime: bool = False,
+    queued_history: bool = False,
 ):
     (
         'Explicit SDK qualification; optional isolated financial '
@@ -1794,6 +1832,8 @@ async def run_sdk_candidate_pass(
 
     if latest_due_slot(provider, slot) != slot:
         raise ValueError("invalid provider slot")
+    if queued_history and not runtime:
+        raise ValueError('queued history requires live runtime proof')
     if (
         account_state_snapshot_seqno is not None
         and not collect_state_candidates
@@ -1894,7 +1934,7 @@ async def run_sdk_candidate_pass(
                 async with db_session() as read_db:
                     try:
                         if (
-                            runtime
+                            runtime and not queued_history
                             and not await (
                                 maintenance
                                 .claim_provider_dispatch
@@ -1925,7 +1965,10 @@ async def run_sdk_candidate_pass(
                 and any(
                     (
                         state.last_completed_slot is not None
-                        and slot <= state.last_completed_slot
+                        and (slot < state.last_completed_slot or (
+                            slot == state.last_completed_slot
+                            and not queued_history
+                        ))
                     )
                     or (
                         account_state_snapshot_seqno is not None
@@ -1946,7 +1989,7 @@ async def run_sdk_candidate_pass(
             async with opener(
                 network=network, api_key=api_key, budget=budget
             ) as reader:
-                if runtime:
+                if runtime and not queued_history:
                     recent_tail = await _settle_recent_provider_tail(
                         reader,
                         provider=provider,
@@ -2116,6 +2159,8 @@ async def run_sdk_candidate_pass(
                         if qualify_attested_window or runtime
                         else None,
                         runtime=runtime,
+                        **({'queued_history': True, 'target_end': window_end}
+                           if queued_history else {}),
                     )
                     if not completed:
                         await _stage_sdk_qualification_progress(
@@ -2124,6 +2169,8 @@ async def run_sdk_candidate_pass(
                             scopes,
                             progress,
                             runtime=runtime,
+                            **({'queued_history': True}
+                               if queued_history else {}),
                         )
                     diagnostic = result.diagnostic_payload(
                         slot=slot,
@@ -2211,6 +2258,59 @@ async def run_scheduled_sdk_pass(provider, slot: int, budget):
         budget=budget,
         runtime=True,
     )
+
+
+async def run_queued_history_slice(
+    provider, target_slot: int,
+) -> tuple[bool, bool]:
+    """One bounded slice of a fixed daily target. Never claim absent proof."""
+    from app.core.database_core import db_session
+    from app.domain.ton_provider_schedule import (
+        PHASE_RESERVE_SEC, ProviderScope, VerificationSliceBudget,
+        latest_due_slot,
+    )
+    from app.services import scheduler_maintenance_service as maintenance
+
+    cfg = get_settings()
+    if not cfg.TON_MAIN_WALLET:
+        return False, False
+    target_end = target_slot - PHASE_RESERVE_SEC
+    current_slot = latest_due_slot(provider, int(_now_utc().timestamp()))
+    if current_slot is None or current_slot < target_slot:
+        return False, False
+    scopes = {
+        cap: ProviderScope(cfg.TON_NETWORK, provider, cfg.TON_MAIN_WALLET, cap)
+        for cap in ("native", "jetton")
+    }
+
+    async def read_progress():
+        async with db_session() as db:
+            return {
+                cap: (await maintenance.read_provider_progress(db, scope))[0]
+                for cap, scope in scopes.items()
+            }
+
+    def complete(states):
+        return all(
+            state is not None and state.covered_until is not None
+            and state.covered_until >= target_end
+            for state in states.values()
+        )
+
+    old = await read_progress()
+    if complete(old):
+        return True, False
+    start = max(0, target_end - 86400)
+    limit = min(1000, max(1, int(cfg.TON_WATCHER_POLL_LIMIT)))
+    await run_sdk_candidate_pass(
+        provider=provider, slot=current_slot, window_start=start,
+        window_end=target_end, limit=limit,
+        max_pages=min(100, max(1, 10_000 // limit)),
+        budget=VerificationSliceBudget.start(), runtime=True,
+        queued_history=True,
+    )
+    new = await read_progress()
+    return complete(new), new != old
 
 
 async def _annotate_sdk_historical_identity(
@@ -3130,6 +3230,8 @@ async def _stage_isolated_window_completion(
     slot: int,
     attested_masters: dict[str, str] | None = None,
     runtime: bool = False,
+    queued_history: bool = False,
+    target_end: int = 0,
 ) -> bool:
     (
         'Atomically complete both scopes from a fully accounted '
@@ -3262,10 +3364,14 @@ async def _stage_isolated_window_completion(
             cap: progress[cap].complete_window(
                 scope,
                 slot=slot,
-                next_window_end=max(
-                    progress[cap].window_end + PERIOD_SEC,
-                    slot - PHASE_RESERVE_SEC,
+                next_window_end=(
+                    progress[cap].queued_next_window_end(target_end)
+                    if queued_history else max(
+                        progress[cap].window_end + PERIOD_SEC,
+                        slot - PHASE_RESERVE_SEC,
+                    )
                 ),
+                queued_slice=queued_history,
             )
             for cap, scope in scopes.items()
         }
@@ -3287,6 +3393,8 @@ async def _stage_isolated_window_completion(
             expected=old.encode(scope),
             progress=candidate,
             slot=slot,
+            **({'queued_slice': True, 'target_end': target_end}
+               if queued_history else {}),
         ):
             raise RuntimeError(
                 "provider coverage CAS conflict"
@@ -3312,7 +3420,8 @@ async def _stage_isolated_window_completion(
 
 
 async def _stage_sdk_qualification_progress(
-    db: AsyncSession, result, scopes, progress, *, runtime: bool = False
+    db: AsyncSession, result, scopes, progress, *, runtime: bool = False,
+    queued_history: bool = False,
 ) -> None:
     (
         'Stage both scoped transitions together with existing '
@@ -3322,9 +3431,16 @@ async def _stage_sdk_qualification_progress(
         'back both progress and diagnostics; no new settlement is '
         'performed.\n    '
     )
-    if runtime and any(
-        scan.reason in {"page_budget", "boundary_saturated"}
-        for scan in result.scans.values()
+    if runtime and (
+        any(
+            scan.reason in {"page_budget", "boundary_saturated"}
+            for scan in result.scans.values()
+        )
+        or result.errors.get("historical_zero:USDT")
+        == "window_block_budget"
+        or (queued_history and result.admission_closed
+            and set(result.scans) == set(scopes)
+            and all(scan.exhausted for scan in result.scans.values()))
     ):
         from app.services import (
             scheduler_maintenance_service as maintenance,

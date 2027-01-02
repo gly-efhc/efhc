@@ -17,6 +17,7 @@ from typing import Any
 from app.core.config_core import get_settings
 from app.core.logging_core import get_logger
 from app.domain.ton_provider_schedule import (
+    Provider,
     ProviderPassBudget,
     RequestAdmissionClosed,
 )
@@ -232,6 +233,7 @@ async def resolve_external_payout_receiver(
     amount_atomic: Decimal,
     query_id: int | None = None,
     budget: ProviderPassBudget | None = None,
+    provider_only: Provider | None = None,
 ) -> str | None:
     (
         'Resolve only a complete, unique path from the reserved wallet '
@@ -413,6 +415,11 @@ async def resolve_external_payout_receiver(
                 root_id.hex(),
             )
             return receipt
+
+    if provider_only is not None:
+        if provider_only not in ("tonapi", "toncenter"):
+            raise ValueError("unsupported provider")
+        return await resolve(provider_only)
 
     # TonAPI explicitly documents normalized lookup; Ton Center's exact
     # endpoint may return no normalized results. Never infer a match on

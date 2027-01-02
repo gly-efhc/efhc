@@ -1457,15 +1457,18 @@ async def test_scheduled_history_default_batch_and_existing_bounds(
 
 
 @pytest.mark.parametrize("provider,auth,legacy,tonapi,center,expected", [
-    ("tonapi", True, 2500, None, None, 1250),
-    ("toncenter", True, 2500, None, None, 125),
+    ("tonapi", True, 2500, None, None, 2000),
+    ("toncenter", True, 2500, None, None, 2000),
     ("tonapi", False, 2500, None, None, 5000),
-    ("toncenter", False, 2500, None, None, 1250),
+    ("toncenter", False, 2500, None, None, 2000),
     ("tonapi", True, 3000, None, None, 3000),
     ("toncenter", True, 3000, None, None, 3000),
-    ("tonapi", True, 3000, 1500, None, 1500),
-    ("toncenter", True, 3000, None, 250, 250),
-    ("toncenter", False, 2500, None, 250, 1250),
+    ("tonapi", True, 3000, 1500, None, 2000),
+    ("toncenter", True, 3000, None, 250, 2000),
+    ("toncenter", False, 2500, None, 250, 2000),
+    ("tonapi", True, 2500, 2501, None, 2501),
+    ("toncenter", True, 2500, None, 3000, 3000),
+    ("tonapi", False, 2500, 2000, None, 5000),
 ])
 def test_provider_spacing_preserves_intentional_override(
     provider, auth, legacy, tonapi, center, expected,
@@ -1733,3 +1736,36 @@ async def test_block_batch_unsupported_once_but_rate_and_server_fail_closed(stat
             ) == {"transactions": [row]}
         assert reader.exact_transaction.await_count == 2
     reader.batch.assert_awaited_once_with(rows[0]["account"], ref)
+
+
+@pytest.mark.asyncio
+async def test_historical_zero_local_failure_records_fixed_reason(monkeypatch):
+    from app.integrations import ton_sdk_provider_pass as candidate
+    from app.integrations import ton_usdt_zero_window as zero
+    from app.integrations.ton_sdk_pagination import ProviderScan
+    from app.domain.ton_provider_schedule import ProviderPassBudget
+
+    async def capped(*_args, **_kwargs):
+        raise zero.HistoricalZeroEvidenceError(
+            "window_block_budget", "historical shard window exceeds the block budget"
+        )
+
+    monkeypatch.setattr(zero, "tonapi_usdt_zero_window", capped)
+    monkeypatch.setattr(candidate, "masterchain_head_seqno", lambda *_a, **_k: 100)
+    result = candidate.ProviderPass(
+        "tonapi", errors={"wallet:USDT": "TONAPINotFoundError"},
+        scans={
+            "native": ProviderScan((), True, "end_of_history"),
+            "jetton": ProviderScan((), True, "end_of_history"),
+        },
+    )
+    wallet = "0:" + "1" * 64
+    progress = {cap: ProviderProgress(100, 200) for cap in result.scans}
+    await candidate.collect_provider_attested_windows(
+        object(), result, network="mainnet", wallet=wallet,
+        masters={"EFHC": "0:" + "2" * 64, "USDT": "0:" + "3" * 64},
+        progress=progress, budget=ProviderPassBudget.start(), max_transactions=100,
+    )
+    assert result.errors["historical_zero:USDT"] == "window_block_budget"
+    assert result.zero_operation_windows == {}
+    assert not result.complete_scan

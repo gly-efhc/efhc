@@ -23,6 +23,7 @@ from app.domain.ton_provider_schedule import (
 
 logger = get_logger(__name__)
 MAX_WAIT_SEC = 8.0
+MIN_REQUEST_START_INTERVAL_MS = 2000
 PRIORITY_MS = 3000
 FAIRNESS_MS = 5000
 BACKGROUND_TTL_MS = 10000
@@ -129,17 +130,21 @@ def provider_interval_ms(
 ) -> int:
     if provider == "tonapi":
         configured = config.TON_API_REQUEST_INTERVAL_MS
-        default, anonymous_floor = 1250, 5000
+        default, anonymous_floor = MIN_REQUEST_START_INTERVAL_MS, 5000
     else:
         configured = config.TONCENTER_REQUEST_INTERVAL_MS
-        default, anonymous_floor = 125, 1250
+        default, anonymous_floor = MIN_REQUEST_START_INTERVAL_MS, 1250
     # Only a deliberately different legacy setting is inherited. The
     # old shared default of 2500 must not throttle independent accounts.
     legacy = config.TON_PROVIDER_REQUEST_INTERVAL_MS
     interval = configured if configured is not None else (
         legacy if legacy != 2500 else default
     )
-    return max(interval, default if authenticated else anonymous_floor)
+    return max(
+        MIN_REQUEST_START_INTERVAL_MS,
+        interval,
+        default if authenticated else anonymous_floor,
+    )
 
 
 async def _attempt(

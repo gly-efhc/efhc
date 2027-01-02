@@ -647,8 +647,16 @@ class SchedulerService:
         # semaphore.
         async with asyncio.TaskGroup() as group:
             group.create_task(self._loop())
-            for provider in self._ton_candidate_jobs:
-                group.create_task(self._ton_candidate_loop(provider))
+            if self._ton_runtime:
+                from app.services.ton_verification_dispatcher import (
+                    run_dispatch_loop,
+                )
+
+                group.create_task(run_dispatch_loop(self._stop))
+            else:
+                # Explicit isolated qualification retains its original pair.
+                for provider in self._ton_candidate_jobs:
+                    group.create_task(self._ton_candidate_loop(provider))
 
     # ------------------------- Жизненный цикл ------------------------
 
@@ -796,20 +804,13 @@ class SchedulerService:
                 
             )
         if self._ton_runtime:
-            now = int(_utcnow().timestamp())
-            provider: Provider = (
-                "toncenter"
-                if now % PERIOD_SEC >= PHASE_SEC["toncenter"]
-                else "tonapi"
+            from app.services.ton_verification_dispatcher import (
+                dispatch_scheduler_tick,
             )
-            slot = latest_due_slot(provider, now)
-            if slot is not None:
-                tick_task = asyncio.create_task(self._run_tick())
-                await asyncio.gather(
-                    tick_task,
-                    self._run_ton_candidate_slot(provider, slot),
-                )
-                return tick_task.result()
+
+            tick_task = asyncio.create_task(self._run_tick())
+            await asyncio.gather(tick_task, dispatch_scheduler_tick())
+            return tick_task.result()
         return await self._run_tick()
 
     # ------------------------------ Цикл -----------------------------

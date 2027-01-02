@@ -539,15 +539,24 @@ async def test_provider_http_admission_is_shared_by_independent_db_sessions(
             assert await crud.try_lock(db, "tonapi")
             now, raw = await crud.read_state(db, "tonapi")
             saved = gate.GateState.decode(raw)
-            assert now < saved.next_ms <= now + 1250
+            assert now < saved.next_ms <= now + 2000
             await db.rollback()
         next_start = await gate._attempt(
             "tonapi", interactive=True, authenticated=True,
         )
         assert next_start.wait_ms > 0
-        assert (await gate._attempt(
+        center = await gate._attempt(
             "toncenter", interactive=False, authenticated=True,
-        )).wait_ms == 0
+        )
+        assert center.wait_ms == 0
+        async with factory() as db:
+            assert await crud.try_lock(db, "toncenter")
+            now, raw = await crud.read_state(db, "toncenter")
+            assert now < gate.GateState.decode(raw).next_ms <= now + 2000
+            await db.rollback()
+        assert (await gate._attempt(
+            "toncenter", interactive=True, authenticated=True,
+        )).wait_ms > 0
         # Actual 429 evidence sets a cooldown, and further probes are
         # refused immediately without another HTTP attempt.
         await gate.record_provider_response("tonapi", 429, "40")
@@ -559,3 +568,49 @@ async def test_provider_http_admission_is_shared_by_independent_db_sessions(
             await gate.admit_provider_request("tonapi", interactive=True)
     finally:
         await cleanup()
+
+
+async def test_historical_zero_window_budget_narrows_without_claiming_coverage(
+    integration_session_factory,
+):
+    """Only the typed window-size failure narrows both uncovered scopes."""
+    from app.integrations.ton_sdk_provider_pass import ProviderPass
+    from app.services import watcher_service as watcher
+
+    factory = integration_session_factory
+    native, _ = scopes()
+    jetton = ProviderScope(native.network, native.provider, native.wallet, "jetton")
+    scope_map = {"native": native, "jetton": jetton}
+    initial = ProviderProgress(100, 200)
+    progress = {cap: initial for cap in scope_map}
+    try:
+        async with factory() as db, db.begin():
+            for scope in scope_map.values():
+                assert await maintenance.stage_provider_continuation(
+                    db, scope, expected=None, progress=initial)
+        ambiguous = ProviderPass(
+            "tonapi", errors={"wallet:USDT": "TONAPINotFoundError",
+                              "historical_zero:USDT": "ValueError"})
+        async with factory() as db, db.begin():
+            await watcher._stage_sdk_qualification_progress(
+                db, ambiguous, scope_map, progress, runtime=True)
+            assert ambiguous.progress_transitions == {}
+        capped = ProviderPass(
+            "tonapi", errors={"wallet:USDT": "TONAPINotFoundError",
+                              "historical_zero:USDT": "window_block_budget"})
+        async with factory() as db, db.begin():
+            await watcher._stage_sdk_qualification_progress(
+                db, capped, scope_map, progress, runtime=True)
+        async with factory() as db:
+            for cap, scope in scope_map.items():
+                stored, _ = await maintenance.read_provider_progress(db, scope)
+                assert stored == ProviderProgress(100, 150, revision=1)
+                assert stored.covered_until is None
+                assert capped.progress_transitions[cap]["coverage_proven"] is False
+                assert capped.progress_transitions[cap]["kind"] == "narrow_uncovered_window"
+    finally:
+        async with factory() as db, db.begin():
+            for scope in scope_map.values():
+                await db.execute(text(
+                    "DELETE FROM efhc_core.app_settings WHERE key = :key"),
+                    {"key": scope.key})

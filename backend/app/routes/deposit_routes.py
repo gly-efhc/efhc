@@ -35,8 +35,8 @@ from app.services.deposit_package_read_service import list_package_items
 from app.services.payment_intents_service import (
     create_intent_deposit_by_package,
 )
-from app.services.ton_inbox_service import (
-    run_once as run_ton_watcher_once,
+from app.services.ton_verification_dispatcher import (
+    enqueue_direct_submission,
 )
 from app.services.transactions_service import (
     IdempotencyPayloadConflictError,
@@ -157,10 +157,7 @@ async def open_direct_deposit(
 @router.post(
     "/direct-check",
     status_code=status.HTTP_200_OK,
-    summary=(
-        'Signal successful wallet submission for one optional Watcher '
-        'pass'
-    ),
+    summary="Queue owner-scoped direct EFHC verification",
 )
 async def check_direct_deposit(
     submitted: Annotated[Literal[True], Body(embed=True)],
@@ -179,19 +176,17 @@ async def check_direct_deposit(
         'settlement.\n'
         '    '
     )
-    # Verified server-side identity, not a client selector.
-    _ = owner.global_id
-    result = await run_ton_watcher_once(activity_trigger=True)
-    if result.get("status") in {"error", "timeout_error"}:
+    # A verified session determines the only owner scope allowed.
+    # Durable admission is a lookup request, never payment confirmation.
+    result = await enqueue_direct_submission(owner.global_id)
+    if result == "unavailable":
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="DIRECT_DEPOSIT_CHECK_UNAVAILABLE",
         )
-    if result.get("status") == "skipped":
-        reason = str(result.get("reason") or "")
-        state = "cooldown" if reason == "cooldown" else "busy"
-    else:
-        state = "checked"
+    # Preserve the existing response vocabulary: busy means the durable
+    # lookup is pending; checked is completed readback, not payment proof.
+    state = "checked" if result == "checked" else "busy"
     return {"ok": True, "state": state}
 
 
