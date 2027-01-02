@@ -1,6 +1,6 @@
 import { LoadingIndicator } from "../components/ui/LoadingIndicator";
 import { showReadLoading } from "../lib/readLoadingPresentation";
-import React, { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { useAuthOwnerGlobalId } from "../auth/AuthSessionProvider";
 import { Button } from "../components/ui/Button";
@@ -243,7 +243,7 @@ function RanksOwnerPage(props: RanksPageProps & { ownerGlobalId: string | null }
   }, [contextSnapshot, findMe, nextCursor, previousCursor]);
 
 
-  const refreshFocusedContext = async () => {
+  const refreshFocusedContext = useCallback(async () => {
     const context = await fetchRankContext();
     if (!context.items.some((item) => item.global_id === globalId && item.rank_pos > 0)) {
       throw new Error("Rank context is missing the authenticated owner");
@@ -253,15 +253,15 @@ function RanksOwnerPage(props: RanksPageProps & { ownerGlobalId: string | null }
     setContextSnapshot(context.snapshot_at);
     setPreviousCursor(context.previous_cursor ?? null);
     setNextCursor(context.next_cursor);
-  };
+  }, [fetchRankContext, globalId]);
 
-  const refresh = async () => {
+  const refresh = useCallback(async (feedback = true) => {
     if (!globalId || refreshLock.current || findingLock.current || pagingLock.current) return;
     refreshLock.current = true;
     setRefreshing(true);
     setFindError(null);
     setManualPaging(false);
-    hapticSelection(true);
+    if (feedback) hapticSelection(true);
     try {
       await refreshRanks(focusMode ? refreshFocusedContext : undefined);
     } catch (error) {
@@ -269,9 +269,20 @@ function RanksOwnerPage(props: RanksPageProps & { ownerGlobalId: string | null }
     } finally {
       refreshLock.current = false;
       setRefreshing(false);
-      hapticSoft(true);
+      if (feedback) hapticSoft(true);
     }
-  };
+  }, [globalId, focusMode, refreshRanks, refreshFocusedContext]);
+
+  // Old opaque cursors return the current epoch with no mixed rows.
+  // Reopen the shared snapshot once, not another pagination loop.
+  const stalePage = Boolean(rankQ.data && moreQ.data?.pages.some(
+    (page) => page.snapshot_at && page.snapshot_at !== rankQ.data?.snapshot_at,
+  ));
+  useEffect(() => {
+    if (!focusMode && manualPaging && stalePage && !moreQ.isFetching) {
+      void refresh(false);
+    }
+  }, [focusMode, manualPaging, stalePage, moreQ.isFetching, refresh]);
 
   const myMetric = `${format8(me.total_generated_kwh)} kWh`;
   const myMetricLabel = t("ranks.my_energy");

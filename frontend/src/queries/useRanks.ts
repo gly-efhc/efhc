@@ -1,3 +1,4 @@
+import { useCallback } from "react";
 import {
   useInfiniteQuery,
   useMutation,
@@ -57,7 +58,7 @@ export function useRankContext() {
 export function useRefreshRanks(_globalId: string | null) {
   const globalId = useAuthOwnerGlobalId();
   const queryClient = useQueryClient();
-  return async (refreshContext?: () => Promise<void>) => {
+  return useCallback(async (refreshContext?: () => Promise<void>) => {
     if (!globalId) return;
     const summaryKey = queryKeys.ranks.myPlusTop(globalId);
     const pagesKey = queryKeys.ranks.top(globalId);
@@ -73,5 +74,5 @@ export function useRefreshRanks(_globalId: string | null) {
     });
     discardRankTopSnapshot(queryClient, globalId);
     if (refreshContext) await refreshContext();
-  };
+  }, [globalId, queryClient]);
 }

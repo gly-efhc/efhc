@@ -1154,6 +1154,26 @@ async def read_projected_live_rank(
     )
 
 
+
+_LIVE_RANK_SNAPSHOT_SQL = text(f"""
+WITH {_RANK_SCORE_CTES}
+SELECT g.valid,r.global_id,r.score,r.rank_position
+FROM guard g LEFT JOIN ranked r ON g.valid
+ORDER BY r.rank_position,r.global_id
+""")
+
+
+async def stream_live_rank_snapshot(
+    db: AsyncSession, *, as_of: datetime
+):
+    """One qualified active-owner projection; invalid guard is explicit."""
+    return await db.stream(
+        _LIVE_RANK_SNAPSHOT_SQL,
+        {"as_of": as_of, **_rate_params()},
+        execution_options={"yield_per": 1000},
+    )
+
+
 async def reconcile_temporal_checkpoint_nocommit(
     db: AsyncSession,
     *,
