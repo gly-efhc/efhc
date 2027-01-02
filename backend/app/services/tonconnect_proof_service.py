@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import base64
 import json
 import re
@@ -13,6 +14,11 @@ from urllib.parse import urlsplit
 
 import httpx
 from app.core.config_core import get_settings
+from app.core.ton_request_admission import (
+    admit_provider_request, assert_http_ticket_current, httpx_header_fence,
+    record_provider_failure, record_provider_response,
+)
+from app.domain.ton_provider_schedule import Provider
 from app.core.ton_provider_credentials import resolve_ton_provider_key
 from app.core.logging_core import get_logger
 from app.core.security_core import _get_secret_key
@@ -388,11 +394,48 @@ def _candidate_api_bases() -> list[str]:
     return out
 
 
-async def _auth_headers() -> dict[str, str]:
-    key = await resolve_ton_provider_key("tonapi")
+async def _auth_headers(provider: Provider = "tonapi") -> dict[str, str]:
+    key = await resolve_ton_provider_key(provider)
     if not key:
         return {}
+    if provider == "toncenter":
+        return {"X-API-Key": key}
     return {"Authorization": f"Bearer {key}"}
+
+
+async def _queued_legacy_lookup(
+    provider: Provider, url: str, *,
+    payload: dict[str, str] | None = None,
+    params: dict[str, str] | None = None,
+) -> dict[str, object]:
+    """Keep legacy callers within the same physical queue and provider key."""
+    headers = await _auth_headers(provider)
+    ticket = await admit_provider_request(
+        provider, interactive=True, authenticated=bool(headers),
+    )
+
+    async def fence(request: httpx.Request) -> None:
+        await assert_http_ticket_current(ticket)
+        request.extensions["trace"] = httpx_header_fence(
+            ticket, check=assert_http_ticket_current,
+        )
+
+    try:
+        async with httpx.AsyncClient(
+            timeout=10.0, event_hooks={"request": [fence]},
+        ) as client:
+            if payload is not None:
+                resp = await client.post(url, json=payload, headers=headers)
+            else:
+                resp = await client.get(url, params=params, headers=headers)
+    except BaseException:
+        await asyncio.shield(record_provider_failure(ticket))
+        raise
+    await asyncio.shield(record_provider_response(
+        provider, resp.status_code, resp.headers.get("Retry-After"), ticket=ticket,
+    ))
+    resp.raise_for_status()
+    return cast(dict[str, object], resp.json())
 
 
 def _extract_nested(obj: object, keys: tuple[str, ...]) -> str | None:
@@ -467,14 +510,9 @@ async def _tonapi_stateinit_lookup(
     if not endpoint.endswith("/v2"):
         endpoint = endpoint + "/v2"
     url = endpoint + "/tonconnect/stateinit"
-    async with httpx.AsyncClient(timeout=10.0) as client:
-        resp = await client.post(
-            url,
-            json={"state_init": state_init},
-            headers=await _auth_headers(),
-        )
-        resp.raise_for_status()
-        data = resp.json()
+    data = await _queued_legacy_lookup(
+        "tonapi", url, payload={"state_init": state_init},
+    )
     return _parse_tonapi_stateinit(data)
 
 
@@ -491,11 +529,7 @@ async def _toncenter_get_public_key(
         "method": "get_public_key",
         "stack": "[]",
     }
-    headers = await _auth_headers()
-    async with httpx.AsyncClient(timeout=10.0) as client:
-        resp = await client.get(url, params=params, headers=headers)
-        resp.raise_for_status()
-        data = resp.json()
+    data = await _queued_legacy_lookup("toncenter", url, params=params)
     return _parse_toncenter_pubkey(data)
 
 

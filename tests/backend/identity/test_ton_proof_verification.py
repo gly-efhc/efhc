@@ -116,8 +116,9 @@ async def test_tonapi_resolver_проверяет_authoritative_address(
             }
 
     class FakeClient:
-        def __init__(self, *, timeout: float) -> None:
+        def __init__(self, *, timeout: float, event_hooks) -> None:
             captured["timeout"] = timeout
+            self.hooks = event_hooks
 
         async def __aenter__(self):
             return self
@@ -132,14 +133,23 @@ async def test_tonapi_resolver_проверяет_authoritative_address(
             json: dict[str, str],
             headers: dict[str, str],
         ) -> FakeResponse:
+            request = proof_module.httpx.Request("POST", url)
+            for hook in self.hooks['request']:
+                await hook(request)
+            await request.extensions["trace"](
+                "http11.send_request_headers.started", {},
+            )
             captured.update(
                 {"url": url, "json": json, "headers": headers}
             )
             return FakeResponse()
 
     from unittest.mock import AsyncMock
-    admit = AsyncMock()
+    ticket = object()
+    admit = AsyncMock(return_value=ticket)
+    fence = AsyncMock()
     observe = AsyncMock()
+    monkeypatch.setattr(proof_module, 'assert_http_ticket_current', fence)
     monkeypatch.setattr(proof_module, "admit_provider_request", admit)
     monkeypatch.setattr(proof_module, "record_provider_response", observe)
     monkeypatch.setattr(proof_module.httpx, "AsyncClient", FakeClient)
@@ -164,7 +174,9 @@ async def test_tonapi_resolver_проверяет_authoritative_address(
         network="mainnet",
     )
     admit.assert_awaited_once_with("tonapi", interactive=True, authenticated=True)
-    observe.assert_awaited_once_with("tonapi", 200, None)
+    observe.assert_awaited_once_with("tonapi", 200, None, ticket=ticket)
+    assert fence.await_count == 2
+    fence.assert_awaited_with(ticket)
     assert result.address == TON_PROOF_ADDRESS
     assert result.public_key == vector.public_key
     assert captured["url"] == (

@@ -14,6 +14,7 @@ from datetime import UTC, datetime
 from typing import Any, Literal
 
 from app.core.config_core import get_settings
+from app.core.database_core import db_session
 from app.core.ton_provider_credentials import resolve_ton_provider_key
 from app.crud.admin import admin_vip_nft_crud as crud
 from app.integrations.ton_sdk_transport import open_toncenter_reader
@@ -203,40 +204,43 @@ async def list_vip_nft_requests(
     }
 
 
-async def verify_nft_delivery_recipient(
-    db: AsyncSession,
-    *,
-    global_id: int,
-    extra: dict[str, Any],
-    transaction_id: str | None,
-) -> None:
-    (
-        "Compare the provider's actual NFT recipient to the order's "
-        'wallet.'
-    )
-    _, _, tx_hash = tx_hash_identity(transaction_id or "")
-    if tx_hash is None:
-        raise ValueError("NFT_REQUEST_TRANSACTION_ID_INVALID")
+async def _expected_nft_recipient(
+    db: AsyncSession | None, *, global_id: int, extra: dict[str, Any],
+) -> str:
     raw_wallet = str(
         extra.get("delivery_wallet_address")
         or extra.get("payer_wallet_address")
         or ""
     ).strip()
     if not raw_wallet:
+        if db is None:
+            raise ValueError("NFT_REQUEST_RECIPIENT_UNAVAILABLE")
         try:
-            raw_wallet = (
-                await shop_service.verified_vip_delivery_wallet(
-                    db, global_id=global_id
-                )
+            raw_wallet = await shop_service.verified_vip_delivery_wallet(
+                db, global_id=global_id,
             )
         except ValueError as exc:
-            raise ValueError(
-                "NFT_REQUEST_RECIPIENT_UNAVAILABLE"
-            ) from exc
+            raise ValueError("NFT_REQUEST_RECIPIENT_UNAVAILABLE") from exc
     try:
-        expected = canonicalize_ton_address(raw_wallet)
+        return canonicalize_ton_address(raw_wallet)
     except TonAddressError as exc:
         raise ValueError("NFT_REQUEST_RECIPIENT_UNAVAILABLE") from exc
+
+
+async def verify_nft_delivery_recipient(
+    db: AsyncSession | None,
+    *,
+    global_id: int,
+    extra: dict[str, Any],
+    transaction_id: str | None,
+) -> None:
+    """Compare the actual NFT recipient to a canonical expected wallet."""
+    _, _, tx_hash = tx_hash_identity(transaction_id or "")
+    if tx_hash is None:
+        raise ValueError("NFT_REQUEST_TRANSACTION_ID_INVALID")
+    expected = await _expected_nft_recipient(
+        db, global_id=global_id, extra=extra,
+    )
 
     settings = get_settings()
     if settings.TON_NETWORK != "mainnet":
@@ -274,6 +278,56 @@ async def verify_nft_delivery_recipient(
         raise ValueError("NFT_REQUEST_WRONG_RECIPIENT")
 
 
+def _order_identity(row: Any, expected: str) -> tuple[Any, ...]:
+    return (
+        int(row["id"]), int(row["global_id"]), str(row["type"]),
+        str(row["status"]), str(row.get("tx_hash") or ""), expected,
+    )
+
+
+def _decision_note(reason: str, decision: str) -> str:
+    note = str(reason or "").strip()
+    if decision == "issued":
+        note = re.sub(
+            r"(?:^|\s)\[VIP_NUMBER:[0-9]{4}\](?=\s|$)",
+            " ", note, flags=re.I,
+        ).strip()
+    return note
+
+
+async def _prepare_nft_issued(
+    order_id: int, reason: str, delivery_hash: str | None,
+) -> tuple[Any, ...] | None:
+    # Read canonical facts and close the read session before waiting
+    # for a physical provider ticket. No order row lock over HTTP.
+    async with db_session() as read_db:
+        row = (await crud.read_nft_order(
+            read_db, {"order_id": int(order_id)},
+        )).mappings().first()
+        if (row is None or row["type"] != "NFT"
+                or row["status"] != "PAID_PENDING_MANUAL"
+                or not await crud.has_nft_order_payment_proof(read_db, order_id)):
+            return None
+        if not _decision_note(reason, "issued"):
+            raise ValueError("NFT_REQUEST_REASON_REQUIRED")
+        _, _, parsed = tx_hash_identity(delivery_hash or "")
+        if parsed is None:
+            raise ValueError("NFT_REQUEST_TRANSACTION_ID_INVALID")
+        extra = row.get("extra") or {}
+        extra = extra if isinstance(extra, dict) else {}
+        gid = int(row["global_id"])
+        expected = await _expected_nft_recipient(
+            read_db, global_id=gid, extra=extra,
+        )
+        identity = _order_identity(row, expected)
+    await verify_nft_delivery_recipient(
+        None, global_id=gid,
+        extra={"delivery_wallet_address": expected},
+        transaction_id=delivery_hash,
+    )
+    return identity
+
+
 async def decide_vip_nft_request(
     db: AsyncSession,
     *,
@@ -290,6 +344,10 @@ async def decide_vip_nft_request(
         'причиной.'
     )
 
+    delivery_hash = str(delivery_tx_hash or '').strip() or None
+    prepared = await _prepare_nft_issued(
+        order_id, reason, delivery_hash,
+    ) if decision == 'issued' else None
     row = (
         (
             await crud.lock_nft_order(
@@ -319,17 +377,9 @@ async def decide_vip_nft_request(
     if not await crud.has_nft_order_payment_proof(db, order_id):
         raise ValueError("NFT_REQUEST_PAYMENT_UNPROVEN")
 
-    note = str(reason or "").strip()
-    if decision == "issued":
-        note = re.sub(
-            r"(?:^|\s)\[VIP_NUMBER:[0-9]{4}\](?=\s|$)",
-            " ",
-            note,
-            flags=re.I,
-        ).strip()
+    note = _decision_note(reason, decision)
     if not note:
         raise ValueError("NFT_REQUEST_REASON_REQUIRED")
-    delivery_hash = str(delivery_tx_hash or "").strip() or None
     if decision == "rejected" and delivery_hash:
         raise ValueError("NFT_REQUEST_REJECTED_DELIVERY_HASH_FORBIDDEN")
 
@@ -337,12 +387,11 @@ async def decide_vip_nft_request(
     if not isinstance(extra, dict):
         extra = {}
     if decision == "issued":
-        await verify_nft_delivery_recipient(
-            db,
-            global_id=int(row["global_id"]),
-            extra=extra,
-            transaction_id=delivery_hash,
+        expected = await _expected_nft_recipient(
+            db, global_id=int(row["global_id"]), extra=extra,
         )
+        if prepared is None or prepared != _order_identity(row, expected):
+            raise ValueError("NFT_REQUEST_TRANSACTION_UNAVAILABLE")
     now = datetime.now(UTC).isoformat()
     extra = dict(extra)
     extra["nft_delivery"] = {

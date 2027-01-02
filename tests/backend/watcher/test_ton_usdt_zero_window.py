@@ -108,7 +108,21 @@ async def test_toncenter_usdt_zero_window_requires_exact_binding_and_full_shard_
             assert result.admission_closed
             reader.historical_masterchain_blocks.assert_not_awaited()
         else:
-            assert result.errors["historical_zero:USDT"] == "ValueError"
+            assert result.errors["historical_zero:USDT"] == {
+                "owner_index": "owner_transfer_present",
+                "resume": "whole_window_required",
+                "wrong_masterchain": "getter_snapshot_conflict",
+                "wallet_changed": "master_wallet_changed",
+                "master_changed": "master_wallet_changed",
+                "present": "wallet_or_timestamp_conflict",
+                "truncated": "block_transactions_incomplete",
+                "duplicate": "transaction_identity_conflict",
+                "wrong_block": "transaction_identity_conflict",
+                "timestamp": "wallet_or_timestamp_conflict",
+                "predecessor": "shard_predecessor_discontinuous",
+                "split": "shard_topology_conflict",
+                "interval": "shard_interval_conflict",
+            }[conflict]
     else:
         evidence = result.zero_operation_windows["USDT"]
         assert evidence["account"] == WALLET and evidence["operation_count"] == 0
@@ -195,7 +209,12 @@ async def test_tonapi_usdt_zero_uses_its_pinned_minter_and_full_block_lists(monk
         if conflict == "cutoff":
             assert result.admission_closed
         else:
-            assert result.errors["historical_zero:USDT"] == "ValueError"
+            assert result.errors["historical_zero:USDT"] == {
+                "master_changed": "master_wallet_changed",
+                "index": "owner_transfer_present",
+                "truncated": "block_transactions_incomplete",
+                "membership": "transaction_identity_conflict",
+            }[conflict]
     else:
         evidence = result.zero_operation_windows["USDT"]
         assert evidence["provider"] == "tonapi" and evidence["account"] == WALLET

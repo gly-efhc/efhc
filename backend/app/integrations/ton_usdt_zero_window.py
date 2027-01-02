@@ -39,6 +39,14 @@ _MAX_SHARD_BLOCKS = 64
 _MAX_BLOCK_TRANSACTIONS = 128
 
 
+class HistoricalZeroEvidenceError(ValueError):
+    """Fixed categorical local evidence failure; never upstream text."""
+
+    def __init__(self, code: str, message: str) -> None:
+        super().__init__(message)
+        self.code = code
+
+
 @dataclass(frozen=True, slots=True)
 class _Block:
     seqno: int
@@ -60,7 +68,10 @@ class _Block:
             hash_bytes(row.get("file_hash")),
         )
         if not utime or not any(root) or not any(file):
-            raise ValueError("invalid historical block")
+            raise HistoricalZeroEvidenceError(
+                "block_invalid",
+                "invalid historical block",
+            )
         return cls(seqno, utime, root.hex(), file.hex())
 
     @classmethod
@@ -80,10 +91,16 @@ def _full_shard_seqno(row: dict[str, Any], workchain: int) -> int:
         or row["workchain"] != workchain
         or str(row.get("shard")).lower() not in _FULL_SHARD_IDS
     ):
-        raise ValueError("unsupported historical shard")
+        raise HistoricalZeroEvidenceError(
+            "shard_unsupported",
+            "unsupported historical shard",
+        )
     seqno = unsigned_int(row.get("seqno"))
     if not seqno:
-        raise ValueError("invalid historical block sequence")
+        raise HistoricalZeroEvidenceError(
+            "block_sequence_invalid",
+            "invalid historical block sequence",
+        )
     return seqno
 
 
@@ -116,7 +133,10 @@ def _wallet_at_snapshot(
         or not isinstance(stack, list)
         or len(stack) != 1
     ):
-        raise ValueError("historical Jetton getter snapshot conflict")
+        raise HistoricalZeroEvidenceError(
+            "getter_snapshot_conflict",
+            "historical Jetton getter snapshot conflict",
+        )
     entry = stack[0]
     if (
         not isinstance(entry, list)
@@ -124,7 +144,10 @@ def _wallet_at_snapshot(
         or entry[0] != "cell"
         or not isinstance(entry[1], dict)
     ):
-        raise ValueError("invalid Jetton getter address")
+        raise HistoricalZeroEvidenceError(
+            "getter_address_invalid",
+            "invalid Jetton getter address",
+        )
     cell = _Slice(_toncenter_account_boc(entry[1].get("bytes")))
     wallet = cell.address()
     if (
@@ -133,16 +156,25 @@ def _wallet_at_snapshot(
         or cell.bits
         or cell.refs
     ):
-        raise ValueError("unsupported historical Jetton wallet address")
+        raise HistoricalZeroEvidenceError(
+            "wallet_address_unsupported",
+            "unsupported historical Jetton wallet address",
+        )
     last = response.get("last_transaction_id")
     if not isinstance(last, dict):
-        raise ValueError("missing historical master transaction")
+        raise HistoricalZeroEvidenceError(
+            "master_transaction_missing",
+            "missing historical master transaction",
+        )
     last_hash, last_lt = (
         hash_bytes(last.get("hash")),
         unsigned_int(last.get("lt")),
     )
     if not any(last_hash) or not 0 < last_lt < 2**64:
-        raise ValueError("invalid historical master transaction")
+        raise HistoricalZeroEvidenceError(
+            "master_transaction_invalid",
+            "invalid historical master transaction",
+        )
     return wallet, last_hash, last_lt
 
 
@@ -156,7 +188,10 @@ def _prove_block_absence(
     seen: set[bytes],
 ) -> None:
     if len(rows) != expected_count:
-        raise ValueError("incomplete historical block transactions")
+        raise HistoricalZeroEvidenceError(
+            "block_transactions_incomplete",
+            "incomplete historical block transactions",
+        )
     for row in rows:
         if provider == "tonapi":
             member = _block_id_matches(
@@ -177,18 +212,18 @@ def _prove_block_absence(
             or tx in seen
             or not 0 < unsigned_int(row.get("lt")) < 2**64
         ):
-            raise ValueError(
-                "historical block transaction identity conflict"
+            raise HistoricalZeroEvidenceError(
+                "transaction_identity_conflict",
+                "historical block transaction identity conflict",
             )
         if (
             unsigned_int(timestamp) != block.utime
             or _address(row.get("account")) == wallet
         ):
-            raise ValueError(
-                
-                    'historical block contains the wallet or a '
-                    'conflicting timestamp'
-                
+            raise HistoricalZeroEvidenceError(
+                "wallet_or_timestamp_conflict",
+                "historical block contains the wallet or a conflicting "
+                "timestamp",
             )
         seen.add(tx)
 
@@ -227,8 +262,9 @@ async def _zero_window(
                 "blocks",
             )
             if len(values) != 1:
-                raise ValueError(
-                    "missing or ambiguous historical shard block"
+                raise HistoricalZeroEvidenceError(
+                    "shard_block_ambiguous",
+                    "missing or ambiguous historical shard block",
                 )
             row = values[0]
             block = _Block.read(row, network=network, workchain=0)
@@ -246,13 +282,15 @@ async def _zero_window(
                 )
             )
         ):
-            raise ValueError(
-                "historical shard block or topology conflict"
+            raise HistoricalZeroEvidenceError(
+                "shard_topology_conflict",
+                "historical shard block or topology conflict",
             )
         if start <= block.utime <= end:
             if tx_count > _MAX_BLOCK_TRANSACTIONS:
-                raise ValueError(
-                    "historical block transaction budget exceeded"
+                raise HistoricalZeroEvidenceError(
+                    "block_transactions_budget",
+                    "historical block transaction budget exceeded",
                 )
             if provider == "tonapi":
                 page = await admitted(
@@ -299,16 +337,15 @@ async def _zero_window(
                 and _full_shard_seqno(refs[0], 0) == seqno - 1
             )
         if not linked:
-            raise ValueError(
-                
-                    'historical shard predecessor is missing or '
-                    'discontinuous'
-                
+            raise HistoricalZeroEvidenceError(
+                "shard_predecessor_discontinuous",
+                "historical shard predecessor is missing or discontinuous",
             )
         seqno, latest_utime = seqno - 1, block.utime
     else:
-        raise ValueError(
-            "historical shard window exceeds the block budget"
+        raise HistoricalZeroEvidenceError(
+            "window_block_budget",
+            "historical shard window exceeds the block budget",
         )
     return {
         "provider": provider,
@@ -355,15 +392,17 @@ async def toncenter_usdt_zero_window(
         or scan.reason != "end_of_history"
         or scan.next_before_lt is not None
     ):
-        raise ValueError(
-            "USDT proof requires an entire historical window"
+        raise HistoricalZeroEvidenceError(
+            "whole_window_required",
+            "USDT proof requires an entire historical window",
         )
     if any(
         _address(row.get("jetton_master")) == master
         for row in scan.records
     ):
-        raise ValueError(
-            "USDT owner index contains a transfer in the window"
+        raise HistoricalZeroEvidenceError(
+            "owner_transfer_present",
+            "USDT owner index contains a transfer in the window",
         )
 
     async def admitted(call, *args, **kwargs):
@@ -386,11 +425,15 @@ async def toncenter_usdt_zero_window(
         len(lower_rows) != 1
         or not 1 <= len(upper_rows) <= _MASTERCHAIN_LOOKAHEAD
     ):
-        raise ValueError("incomplete historical masterchain boundaries")
+        raise HistoricalZeroEvidenceError(
+            "masterchain_boundaries_incomplete",
+            "incomplete historical masterchain boundaries",
+        )
     lower = _Block.read(lower_rows[0], network=network, workchain=-1)
     if lower.utime >= start:
-        raise ValueError(
-            "historical masterchain lower boundary conflict"
+        raise HistoricalZeroEvidenceError(
+            "lower_boundary_conflict",
+            "historical masterchain lower boundary conflict",
         )
 
     previous = lower
@@ -401,8 +444,9 @@ async def toncenter_usdt_zero_window(
             or upper.utime <= end
             or upper.utime < previous.utime
         ):
-            raise ValueError(
-                "historical masterchain upper boundary conflict"
+            raise HistoricalZeroEvidenceError(
+                "upper_boundary_conflict",
+                "historical masterchain upper boundary conflict",
             )
         previous = upper
         page = await admitted(
@@ -412,8 +456,9 @@ async def toncenter_usdt_zero_window(
         )
         state = _rows(page, "blocks")
         if len(state) > _MAX_INTERVAL_BLOCKS:
-            raise ValueError(
-                "historical masterchain interval exceeds block budget"
+            raise HistoricalZeroEvidenceError(
+                "masterchain_interval_budget",
+                "historical masterchain interval exceeds block budget",
             )
         interval = {}
         for candidate in state:
@@ -425,11 +470,10 @@ async def toncenter_usdt_zero_window(
                 or block.seqno in interval
                 or block.utime > upper.utime
             ):
-                raise ValueError(
-                    
-                        'historical shard interval conflicts with its '
-                        'masterchain block'
-                    
+                raise HistoricalZeroEvidenceError(
+                    "shard_interval_conflict",
+                    "historical shard interval conflicts with its masterchain "
+                    "block",
                 )
             interval[block.seqno] = block
         if interval:
@@ -437,8 +481,9 @@ async def toncenter_usdt_zero_window(
             if shard_tip.utime > end:
                 break
     else:
-        raise ValueError(
-            "missing shard snapshot after the historical window"
+        raise HistoricalZeroEvidenceError(
+            "shard_snapshot_missing",
+            "missing shard snapshot after the historical window",
         )
 
     argument = _owner_slice(owner)
@@ -456,15 +501,16 @@ async def toncenter_usdt_zero_window(
     )
     binding = _wallet_at_snapshot(after, snapshot=upper)
     if _wallet_at_snapshot(before, snapshot=lower) != binding:
-        raise ValueError(
-            
-                'historical Jetton master or wallet changed across the '
-                'window'
-            
+        raise HistoricalZeroEvidenceError(
+            "master_wallet_changed",
+            "historical Jetton master or wallet changed across the window",
         )
     wallet, master_transaction, master_lt = binding
     if wallet in (owner, master):
-        raise ValueError("ambiguous historical Jetton wallet")
+        raise HistoricalZeroEvidenceError(
+            "wallet_ambiguous",
+            "ambiguous historical Jetton wallet",
+        )
 
     return await _zero_window(
         reader,
@@ -489,8 +535,9 @@ def _tonapi_masterchain_candidates(
 ) -> list[tuple[int, int]]:
     blocks = _rows(page, "blocks")
     if len(blocks) > 96:
-        raise ValueError(
-            "TonAPI historical block lookup exceeds budget"
+        raise HistoricalZeroEvidenceError(
+            "historical_lookup_budget",
+            "TonAPI historical block lookup exceeds budget",
         )
     candidates = []
     for block in blocks:
@@ -499,8 +546,9 @@ def _tonapi_masterchain_candidates(
         _, shard, seqno = _block_identity(block, provider="tonapi")
         timestamp = unsigned_int(block.get("utime"))
         if shard != "8000000000000000" or not 0 < seqno <= head_seqno:
-            raise ValueError(
-                "invalid TonAPI historical masterchain candidate"
+            raise HistoricalZeroEvidenceError(
+                "masterchain_candidate_invalid",
+                "invalid TonAPI historical masterchain candidate",
             )
         if min_utime <= timestamp <= max_utime:
             candidates.append((seqno, timestamp))
@@ -511,7 +559,10 @@ def _tonapi_masterchain_candidates(
             candidates, candidates[1:], strict=False
         )
     ):
-        raise ValueError("conflicting TonAPI historical block order")
+        raise HistoricalZeroEvidenceError(
+            "historical_block_order_conflict",
+            "conflicting TonAPI historical block order",
+        )
     return candidates
 
 
@@ -523,8 +574,9 @@ def _verify_tonapi_snapshot(response: dict, snapshot: _Block) -> None:
         or hash_bytes(ref.get("root_hash")).hex() != snapshot.root_hash
         or hash_bytes(ref.get("file_hash")).hex() != snapshot.file_hash
     ):
-        raise ValueError(
-            "TonAPI historical masterchain snapshot conflict"
+        raise HistoricalZeroEvidenceError(
+            "masterchain_snapshot_conflict",
+            "TonAPI historical masterchain snapshot conflict",
         )
 
 
@@ -552,15 +604,17 @@ async def tonapi_usdt_zero_window(
         or scan.reason != "end_of_history"
         or scan.next_before_lt is not None
     ):
-        raise ValueError(
-            "USDT proof requires an entire historical window"
+        raise HistoricalZeroEvidenceError(
+            "whole_window_required",
+            "USDT proof requires an entire historical window",
         )
     if any(
         _address(row["jetton"]["address"]) == master
         for row in scan.records
     ):
-        raise ValueError(
-            "USDT owner index contains a transfer in the window"
+        raise HistoricalZeroEvidenceError(
+            "owner_transfer_present",
+            "USDT owner index contains a transfer in the window",
         )
 
     async def admitted(call, *args, **kwargs):
@@ -573,8 +627,9 @@ async def tonapi_usdt_zero_window(
         )
         parsed = _Block.read_tonapi(row, network=network, workchain=-1)
         if parsed.seqno != seqno or parsed.utime != timestamp:
-            raise ValueError(
-                "TonAPI historical masterchain lookup conflict"
+            raise HistoricalZeroEvidenceError(
+                "masterchain_lookup_conflict",
+                "TonAPI historical masterchain lookup conflict",
             )
         return parsed
 
@@ -598,21 +653,24 @@ async def tonapi_usdt_zero_window(
         after, min_utime=end + 1, max_utime=high, head_seqno=head_seqno
     )
     if not lowers or not uppers:
-        raise ValueError(
-            "missing TonAPI historical masterchain boundaries"
+        raise HistoricalZeroEvidenceError(
+            "masterchain_boundaries_missing",
+            "missing TonAPI historical masterchain boundaries",
         )
     lower = await snapshot(*lowers[-1])
     for seqno, timestamp in uppers[:_MASTERCHAIN_LOOKAHEAD]:
         if seqno <= lower.seqno:
-            raise ValueError(
-                "TonAPI historical masterchain sequence conflict"
+            raise HistoricalZeroEvidenceError(
+                "masterchain_sequence_conflict",
+                "TonAPI historical masterchain sequence conflict",
             )
         upper = await snapshot(seqno, timestamp)
         page = await admitted(reader.masterchain_blocks, seqno)
         state = _rows(page, "blocks")
         if len(state) > _MAX_INTERVAL_BLOCKS:
-            raise ValueError(
-                "TonAPI masterchain interval exceeds block budget"
+            raise HistoricalZeroEvidenceError(
+                "masterchain_interval_budget",
+                "TonAPI masterchain interval exceeds block budget",
             )
         interval = {}
         for row in state:
@@ -622,8 +680,9 @@ async def tonapi_usdt_zero_window(
                 row, network=network, workchain=0
             )
             if block.seqno in interval or block.utime > upper.utime:
-                raise ValueError(
-                    "conflicting TonAPI historical shard interval"
+                raise HistoricalZeroEvidenceError(
+                    "shard_interval_conflict",
+                    "conflicting TonAPI historical shard interval",
                 )
             interval[block.seqno] = block
         if interval:
@@ -631,8 +690,9 @@ async def tonapi_usdt_zero_window(
             if shard_tip.utime > end:
                 break
     else:
-        raise ValueError(
-            "missing TonAPI shard block after the historical window"
+        raise HistoricalZeroEvidenceError(
+            "shard_snapshot_missing",
+            "missing TonAPI shard block after the historical window",
         )
 
     witnesses = []
@@ -660,15 +720,16 @@ async def tonapi_usdt_zero_window(
             )
         )
     if witnesses[0] != witnesses[1]:
-        raise ValueError(
-            
-                'TonAPI historical minter or wallet changed across the '
-                'window'
-            
+        raise HistoricalZeroEvidenceError(
+            "master_wallet_changed",
+            "TonAPI historical minter or wallet changed across the window",
         )
     wallet, master_hash, master_lt = witnesses[0]
     if wallet in (owner, master):
-        raise ValueError("ambiguous historical Jetton wallet")
+        raise HistoricalZeroEvidenceError(
+            "wallet_ambiguous",
+            "ambiguous historical Jetton wallet",
+        )
 
     return await _zero_window(
         reader,

@@ -575,7 +575,8 @@ async def list_pending_payout_claims(
     return await db.execute(
         text(
             '\n'
-            '        SELECT w.id, w.payout_ref FROM '
+            '        SELECT w.id, w.payout_ref, (w.tx_hash IS NOT NULL)\n'
+            '               AS has_tx_hash FROM '
             f"""{SCHEMA_CORE}"""
             '.withdraw_requests w\n'
             "         WHERE w.status = 'PENDING' AND w.payout_ref IS "

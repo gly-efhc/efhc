@@ -700,7 +700,8 @@ async def test_nft_issuance_requires_proven_payment_and_keeps_history(
                 RETURNING id
             """), {"owner": owner, "status": status,
                    "key": label, "extra": ('{"payment_method":"EFHC",'
-                    '"sku":"EFHC_VIP_NFT","request_quantity":1}')})).scalar_one())
+                    '"sku":"EFHC_VIP_NFT","request_quantity":1,'
+                    '"delivery_wallet_address":"0:' + "a"*64 + '"}')})).scalar_one())
         for balance, amount in (("bonus", 200), ("main", 600)):
             await db.execute(text("""
                 INSERT INTO efhc_core.efhc_transfers_log
@@ -711,6 +712,7 @@ async def test_nft_issuance_requires_proven_payment_and_keeps_history(
             """), {"owner": owner, "amount": amount,
                    "balance": balance, "key": "proven:" + balance,
                    "meta": '{"item_code":"EFHC_VIP_NFT","qty":1}'})
+        await db.commit()  # committed proof before outside-lock lookup
         page = await service.list_vip_nft_requests(
             db, global_id=owner,
         )

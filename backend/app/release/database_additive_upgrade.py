@@ -23,11 +23,15 @@ from app.release.economy_monthly_schema_upgrade import (
 from app.release.ton_provider_credentials_schema_upgrade import (
     ensure_ton_credentials_schema,
 )
+from app.release.ton_verification_jobs_schema_upgrade import (
+    ensure_ton_verification_jobs_schema,
+)
 
 _ALLOWED = frozenset({
     ("efhc_core", "economy_monthly_snapshot"),
     ("efhc_core", "economy_daily_snapshot"),
     ("efhc_core", "ton_provider_credentials"),
+    ("efhc_core", "ton_verification_jobs"),
 })
 _CREDENTIAL = ("efhc_core", "ton_provider_credentials")
 _LOCK = 386924107651
@@ -83,7 +87,7 @@ def verify_credential_master(conn: Connection) -> None:
 
 
 def upgrade(conn: Connection) -> bool:
-    """Only known additions; one transaction for all three contracts."""
+    """Only known additions; one transaction for all additive contracts."""
     conn.execute(sa.text(
         "SELECT pg_advisory_xact_lock(:key)"
     ), {"key": _LOCK})
@@ -93,6 +97,7 @@ def upgrade(conn: Connection) -> bool:
     changed = ensure_monthly_schema(conn)
     changed = ensure_daily_schema(conn) or changed
     changed = ensure_ton_credentials_schema(conn) or changed
+    changed = ensure_ton_verification_jobs_schema(conn) or changed
     if inventory(conn) != expected_tables():
         raise RuntimeError("RELEASE_ADDITIVE_INCOMPLETE")
     verify_credential_master(conn)

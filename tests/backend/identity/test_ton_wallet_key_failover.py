@@ -145,8 +145,8 @@ def _toncenter(monkeypatch: pytest.MonkeyPatch, reader: FakeReader):
 
 def _primary(monkeypatch: pytest.MonkeyPatch, status: int, response: object):
     class FakeClient:
-        def __init__(self, **_kwargs):
-            pass
+        def __init__(self, **kwargs):
+            self.hooks = kwargs['event_hooks']
 
         async def __aenter__(self):
             return self
@@ -155,13 +155,22 @@ def _primary(monkeypatch: pytest.MonkeyPatch, status: int, response: object):
             return None
 
         async def post(self, endpoint, **kwargs):
+            request = proof_module.httpx.Request("POST", endpoint)
+            for hook in self.hooks["request"]:
+                await hook(request)
+            await request.extensions["trace"](
+                "http11.send_request_headers.started", {},
+            )
             assert kwargs["headers"] == {"Authorization": "Bearer fixture-primary"}
             request = httpx.Request("POST", endpoint)
             return httpx.Response(status, request=request, json=response)
 
     monkeypatch.setattr(proof_module.httpx, "AsyncClient", FakeClient)
-    monkeypatch.setattr(proof_module, "admit_provider_request", AsyncMock())
+    ticket = object()
+    monkeypatch.setattr(proof_module, "admit_provider_request", AsyncMock(return_value=ticket))
+    monkeypatch.setattr(proof_module, "assert_http_ticket_current", AsyncMock())
     observe = AsyncMock()
+    observe.fixture_ticket = ticket
     monkeypatch.setattr(proof_module, "record_provider_response", observe)
     return observe
 
@@ -197,7 +206,7 @@ async def test_transport_failure_uses_verified_subwallet(
     )
     assert reader.calls == [("head",), ("account", address, 123)]
     key_loader.assert_awaited_once_with("toncenter")
-    observed.assert_awaited_once_with("tonapi", status, None)
+    observed.assert_awaited_once_with("tonapi", status, None, ticket=observed.fixture_ticket)
 
 
 @pytest.mark.asyncio

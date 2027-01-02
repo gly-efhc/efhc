@@ -800,11 +800,11 @@ class Settings(BaseSettings):
     )
     TON_API_REQUEST_INTERVAL_MS: int | None = Field(
         default=None, ge=1250, le=10000,
-        description="Authenticated TonAPI spacing; default 1250 ms",
+        description="TonAPI start spacing; minimum/default 2000 ms",
     )
     TONCENTER_REQUEST_INTERVAL_MS: int | None = Field(
         default=None, ge=125, le=10000,
-        description="Authenticated TON Center spacing; default 125 ms",
+        description="TON Center start spacing; minimum/default 2000 ms",
     )
     TON_PROVIDER_REQUEST_INTERVAL_MS: int = Field(
         default=2500, ge=1250, le=10000,

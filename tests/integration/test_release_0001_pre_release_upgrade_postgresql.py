@@ -385,10 +385,11 @@ def test_0001_создаёт_exact_greenfield_schema() -> None:
             assert revision == "0001"
 
             physical = _physical_tables(connection)
-            assert len(physical) == EXPECTED_TABLE_COUNT - 2
+            assert len(physical) == EXPECTED_TABLE_COUNT - 3
             assert physical == expected_tables() - {
                 ("efhc_core", "economy_daily_snapshot"),
                 ("efhc_core", "ton_provider_credentials"),
+                ("efhc_core", "ton_verification_jobs"),
             }
             assert not {
                 table
@@ -462,6 +463,7 @@ def test_0001_second_upgrade_остаётся_idempotent_noop() -> None:
             assert _physical_tables(connection) == expected_tables() - {
                 ("efhc_core", "economy_daily_snapshot"),
                 ("efhc_core", "ton_provider_credentials"),
+                ("efhc_core", "ton_verification_jobs"),
             }
             revision = connection.execute(
                 "SELECT version_num FROM efhc_core.alembic_version"
@@ -566,6 +568,7 @@ def test_signed_additive_upgrade_preserves_rows_and_master(monkeypatch) -> None:
                 ("efhc_core", "economy_monthly_snapshot"),
                 ("efhc_core", "economy_daily_snapshot"),
                 ("efhc_core", "ton_provider_credentials"),
+                ("efhc_core", "ton_verification_jobs"),
             }
             assert upgrade(conn) is True
             assert inventory(conn) == expected_tables()
@@ -612,6 +615,85 @@ def test_signed_additive_upgrade_preserves_rows_and_master(monkeypatch) -> None:
                 "SELECT balance FROM efhc_core.bank_balance "
                 "WHERE key='EFHC_MAIN'"
             )).scalar_one() == Decimal("123.45678901")
+    finally:
+        engine.dispose()
+        _drop_database(admin_url, database)
+
+
+def test_ton_verification_queue_additive_contract_and_drift() -> None:
+    from app.release.ton_verification_jobs_schema_upgrade import (
+        _frozen_table, _signature, ensure_ton_verification_jobs_schema,
+    )
+    base = _base_url_or_skip()
+    database = f"efhc_verify_queue_{uuid.uuid4().hex[:12]}"
+    admin_url, sqlalchemy_url, _ = _urls(base, database)
+    _create_database(admin_url, database)
+    engine = sa.create_engine(sqlalchemy_url)
+    try:
+        command.upgrade(_config(sqlalchemy_url), "head")
+        with engine.begin() as conn:
+            assert ensure_ton_verification_jobs_schema(conn) is True
+            assert ensure_ton_verification_jobs_schema(conn) is False
+            # PG18+ names NOT NULL constraints from the relation name.
+            # Probe and durable table must compare by columns/semantics,
+            # not these generated names. Older supported PG has no rows.
+            version = int(conn.exec_driver_sql(
+                "SHOW server_version_num"
+            ).scalar_one())
+            if version >= 180000:
+                _frozen_table(probe=True).create(conn, checkfirst=False)
+                sql = sa.text("""
+                    SELECT conname,conkey,convalidated
+                    FROM pg_constraint WHERE contype='n'
+                    AND conrelid=to_regclass(:qualified)
+                    ORDER BY conkey
+                """)
+                actual = conn.execute(sql, {
+                    "qualified": "efhc_core.ton_verification_jobs"
+                }).all()
+                probe = conn.execute(sql, {
+                    "qualified": "pg_temp.efhc_ton_verify_probe"
+                }).all()
+                assert actual and probe
+                assert [row[0] for row in actual] != [row[0] for row in probe]
+                assert [tuple(row[1:]) for row in actual] == [
+                    tuple(row[1:]) for row in probe
+                ]
+                assert _signature(
+                    conn, "efhc_core.ton_verification_jobs"
+                ) == _signature(conn, "pg_temp.efhc_ton_verify_probe")
+                conn.exec_driver_sql("DROP TABLE pg_temp.efhc_ton_verify_probe")
+            conn.exec_driver_sql(
+                "INSERT INTO efhc_core.ton_verification_jobs(kind,reference) "
+                "VALUES ('shop_submission','1')"
+            )
+        with engine.begin() as conn:
+            conn.exec_driver_sql(
+                "ALTER TABLE efhc_core.ton_verification_jobs "
+                "ALTER COLUMN priority DROP NOT NULL"
+            )
+        with pytest.raises(RuntimeError, match="TON_VERIFY_SCHEMA_MISMATCH"):
+            with engine.begin() as conn:
+                ensure_ton_verification_jobs_schema(conn)
+        with engine.begin() as conn:
+            conn.exec_driver_sql(
+                "ALTER TABLE efhc_core.ton_verification_jobs "
+                "ALTER COLUMN priority SET NOT NULL"
+            )
+            assert ensure_ton_verification_jobs_schema(conn) is False
+            conn.exec_driver_sql(
+                "DROP INDEX efhc_core.uq_ton_verify_one_provider_lease"
+            )
+        with pytest.raises(RuntimeError, match="TON_VERIFY_SCHEMA_MISMATCH"):
+            with engine.begin() as conn:
+                ensure_ton_verification_jobs_schema(conn)
+        with engine.begin() as conn:
+            assert conn.exec_driver_sql(
+                "SELECT count(*) FROM efhc_core.ton_verification_jobs"
+            ).scalar_one() == 1
+            assert conn.exec_driver_sql(
+                "SELECT to_regclass('efhc_core.uq_ton_verify_one_provider_lease')"
+            ).scalar_one() is None
     finally:
         engine.dispose()
         _drop_database(admin_url, database)

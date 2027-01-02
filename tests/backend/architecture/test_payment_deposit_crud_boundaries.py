@@ -27,7 +27,7 @@ def test_service_has_no_direct_persistence(module):
 
 
 @pytest.mark.parametrize("module, count", [
-    ("payment_intents", 12), ("payment_reconciliation", 9), ("efhc_deposits", 8),
+    ("payment_intents", 13), ("payment_reconciliation", 9), ("efhc_deposits", 9),
     ("shop_prepayment", 10),
 ])
 def test_crud_owns_queries_not_transactions(module, count):

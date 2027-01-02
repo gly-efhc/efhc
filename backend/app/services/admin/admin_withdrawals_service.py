@@ -49,7 +49,6 @@ from app.contracts.ton_watcher_contract import TonAPIEvent
 from app.core.config_core import get_settings
 from app.core.database_core import db_session
 from app.core.logging_core import get_logger
-from app.core.scheduler_config import SchedulerSettings
 from app.core.sql_aliases_core import canon_schema
 from app.core.utils_core import (
     format_decimal_str,
@@ -59,7 +58,10 @@ from app.crud.admin import admin_withdrawals_crud as crud
 from app.domain.finance.efhc_amounts import (
     EFHC_DECIMALS as EFHC_DECIMALS,
 )
-from app.domain.ton_provider_schedule import ProviderPassBudget
+from app.domain.ton_provider_schedule import (
+    Provider,
+    ProviderPassBudget,
+)
 from app.identity.api_contract import ApiExternalGlobalId
 from app.integrations.ton_sdk_incoming import lookup_exact_sdk_incoming
 from app.integrations.ton_sdk_payout_receipt import (
@@ -179,6 +181,7 @@ async def _verify_withdrawal_tx_onchain(
     amount_efhc: Decimal,
     expected_sender: str | None = None,
     budget: ProviderPassBudget | None = None,
+    provider_only: Provider | None = None,
 ) -> TonAPIEvent:
     (
         'Verify one EFHC Jetton payout against recipient-side TON '
@@ -191,15 +194,21 @@ async def _verify_withdrawal_tx_onchain(
     if not recipient:
         raise EfhcConflictError("WITHDRAWAL_RECIPIENT_ADDRESS_REQUIRED")
 
-    event = (
-        await lookup_exact_sdk_incoming(
-            recipient, tx, efhc_only=True, budget=budget
+    if provider_only is not None:
+        event = await lookup_exact_sdk_incoming(
+            recipient, tx, efhc_only=True, budget=budget,
+            provider_only=provider_only,
         )
-        if budget is not None
-        else await lookup_exact_sdk_incoming(
-            recipient, tx, efhc_only=True
+    else:
+        event = (
+            await lookup_exact_sdk_incoming(
+                recipient, tx, efhc_only=True, budget=budget
+            )
+            if budget is not None
+            else await lookup_exact_sdk_incoming(
+                recipient, tx, efhc_only=True
+            )
         )
-    )
     if event is None:
         raise EfhcConflictError("WITHDRAWAL_TX_NOT_CONFIRMED_ONCHAIN")
     if not _withdraw_event_matches_amount(event, amount_efhc):
@@ -1133,6 +1142,7 @@ class WithdrawalsService:
         *,
         withdrawal_id: int,
         budget: ProviderPassBudget | None = None,
+        provider_only: Provider | None = None,
     ) -> dict[str, Any]:
         (
             'Scheduler-only positive settlement, attributed to the '
@@ -1205,6 +1215,13 @@ class WithdrawalsService:
             and not parsed.external_message_hash
             and ref.startswith(("wpr1:", "wpr2:"))
         ):
+            if provider_only == "tonapi":
+                return {
+                    "ok": True,
+                    "status": WithdrawalStatus.PENDING,
+                    "reserved": True,
+                    "request_id": withdrawal_id,
+                }
             # A historical claim has no immutable nonce/expiry. A legacy
             # self-payout
             # cannot satisfy the existing distinct-wallet payout
@@ -1585,31 +1602,61 @@ class WithdrawalsService:
             >= int(intent["issued_at"]) + _PAYOUT_RECOVERY_SECONDS
         )
         if legacy_receipt_authorized:
-            await _verify_withdrawal_tx_onchain(
-                tx_hash=str(persisted_hash),
-                recipient_address=recipient,
-                amount_efhc=amount,
-                expected_sender=sender,
-                budget=budget,
-            )
+            if provider_only is None:
+                await _verify_withdrawal_tx_onchain(
+                    tx_hash=str(persisted_hash),
+                    recipient_address=recipient,
+                    amount_efhc=amount,
+                    expected_sender=sender,
+                    budget=budget,
+                )
+            else:
+                await _verify_withdrawal_tx_onchain(
+                    tx_hash=str(persisted_hash),
+                    recipient_address=recipient,
+                    amount_efhc=amount,
+                    expected_sender=sender,
+                    budget=budget,
+                    provider_only=provider_only,
+                )
             tx_hash = persisted_hash
         if not tx_hash:
             if reservation.get("external_message_hash"):
                 try:
-                    tx_hash = await resolve_external_payout_receiver(
-                        message_hash=reservation[
-                            "external_message_hash"
-                        ],
-                        sender=sender,
-                        recipient=recipient,
-                        amount_atomic=amount
-                        * (Decimal(10) ** EFHC_DECIMALS),
-                        query_id=nonce,
-                        budget=budget,
-                    )
+                    resolve_external = resolve_external_payout_receiver
+                    if provider_only is None:
+                        tx_hash = await resolve_external(
+                            message_hash=reservation[
+                                "external_message_hash"
+                            ],
+                            sender=sender,
+                            recipient=recipient,
+                            amount_atomic=amount
+                            * (Decimal(10) ** EFHC_DECIMALS),
+                            query_id=nonce,
+                            budget=budget,
+                        )
+                    else:
+                        tx_hash = await resolve_external(
+                            message_hash=reservation[
+                                "external_message_hash"
+                            ],
+                            sender=sender,
+                            recipient=recipient,
+                            amount_atomic=amount
+                            * (Decimal(10) ** EFHC_DECIMALS),
+                            query_id=nonce,
+                            budget=budget,
+                            provider_only=provider_only,
+                        )
                 except Exception:
                     if nonce is None:
                         raise
+            if not tx_hash and provider_only == "tonapi":
+                # Historical receiver/sender discovery is Center-only.
+                # Do not call it, persist expiry, or claim absence while
+                # this job owns the TonAPI lease.
+                return reservation
             if not tx_hash and nonce is not None and intent is not None:
                 try:
                     (
@@ -3222,100 +3269,128 @@ _LOCK_KEYS = (
 )
 
 
+async def _eligible_payout_claims(
+    db: AsyncSession, after: int, limit: int,
+) -> list[Any]:
+    return list((
+        await crud.list_pending_payout_claims(
+            db, {"after_id": after, "limit": limit},
+            SCHEMA_CORE=SCHEMA_CORE, SCHEMA_ADMIN=SCHEMA_ADMIN,
+        )
+    ).fetchall())
+
+
+async def enqueue_pending_payouts(db: AsyncSession) -> int:
+    """Persist unresolved withdrawal IDs; no provider reads."""
+    from app.crud.ton_verification_jobs_crud import enqueue
+
+    raw = (
+        await progress_crud.read_ton_provider_progress(
+            db, _DISPATCH_KEY
+        )
+    ).scalar_one_or_none()
+    after = int(raw or "0")
+    if after < 0:
+        raise ValueError("invalid payout dispatch cursor")
+    rows = await _eligible_payout_claims(db, after, 1000)
+    if not rows and after:
+        rows = await _eligible_payout_claims(db, 0, 1000)
+    inserted = 0
+    for row in rows:
+        withdrawal_id = int(row.id)
+        reservation = _parse_payout_reservation_ref(str(row.payout_ref))
+        if (
+            reservation is None
+            or reservation.withdrawal_id != withdrawal_id
+        ):
+            continue
+        required: Provider | None = (
+            None
+            if reservation.external_message_hash or row.has_tx_hash
+            else "toncenter"
+        )
+        inserted += int(await enqueue(
+            db,
+            kind="payout_verification",
+            reference=str(withdrawal_id),
+            required_provider=required,
+        ))
+    if rows and not await (
+        progress_crud.compare_set_ton_provider_progress(
+            db, _DISPATCH_KEY, raw, str(int(rows[-1].id))
+        )
+    ):
+        await db.rollback()
+        return 0
+    await db.commit()
+    return inserted
+
+
+async def verify_queued_payout(
+    withdrawal_id: int, provider: Provider,
+) -> bool:
+    """A lease is a read opportunity, never payout authorization."""
+    if type(withdrawal_id) is not int or withdrawal_id <= 0:
+        raise ValueError("invalid queued withdrawal ID")
+    if provider not in ("tonapi", "toncenter"):
+        raise ValueError("invalid queued payout provider")
+    async with db_session() as db:
+        row = (
+            await crud.read_payout_reservation(
+                db, {"wid": withdrawal_id}, SCHEMA_CORE=SCHEMA_CORE
+            )
+        ).fetchone()
+        if row is None or row.status in {
+            WithdrawalStatus.PAID, WithdrawalStatus.REJECTED,
+            WithdrawalStatus.CANCELED,
+        }:
+            return True
+        if row.status != WithdrawalStatus.PENDING:
+            return False
+        # Preserve existing expiry/cancellation eligibility and avoid
+        # provider reads for a released reservation.
+        eligible = await _eligible_payout_claims(
+            db, withdrawal_id - 1, 1,
+        )
+        if not eligible or int(eligible[0].id) != withdrawal_id:
+            return False
+        parsed = _parse_payout_reservation_ref(
+            str(eligible[0].payout_ref)
+        )
+        if parsed is None or parsed.withdrawal_id != withdrawal_id:
+            return False
+        if (provider == "tonapi" and not parsed.external_message_hash
+                and not eligible[0].has_tx_hash):
+            return False
+        budget = PayoutReadBudget(monotonic()).for_claim(60.0)
+        try:
+            result = await asyncio.wait_for(
+                WithdrawalsService.reconcile_payout(
+                    db, withdrawal_id=withdrawal_id, budget=budget,
+                    provider_only=provider,
+                ),
+                timeout=60.0,
+            )
+        finally:
+            await db.rollback()
+        # Still-pending requests may be re-reserved under the same ID.
+        return result.get("status") in {
+            WithdrawalStatus.PAID, WithdrawalStatus.REJECTED,
+            WithdrawalStatus.CANCELED,
+        }
+
+
 async def run_network_reconciliation_once() -> dict[str, int]:
-    (
-        'Existing scheduler task only: bounded positive settlement, no '
-        'wallet Send.'
-    )
-    # Keep the transaction-scoped scheduling guard in a separate
-    # session:
-    # each work transaction is free to checkpoint or settle
-    # independently.
+    """Enqueue unresolved claims and review cancellations, DB only."""
     async with db_session() as guard:
         if not (
             await progress_crud.try_ton_advisory_lock(
                 guard, *_LOCK_KEYS
             )
         ).scalar_one():
-            return {"checked": 0, "settled": 0}
+            return {"checked": 0, "settled": 0, "enqueued": 0}
         async with db_session() as db:
-            raw = (
-                await progress_crud.read_ton_provider_progress(
-                    db, _DISPATCH_KEY
-                )
-            ).scalar_one_or_none()
-            after = int(raw or "0")
-            if after < 0:
-                raise ValueError("invalid payout dispatch cursor")
-
-            async def eligible(cursor):
-                return (
-                    await crud.list_pending_payout_claims(
-                        db,
-                        {"after_id": cursor, "limit": 6},
-                        SCHEMA_CORE=SCHEMA_CORE,
-                        SCHEMA_ADMIN=SCHEMA_ADMIN,
-                    )
-                ).fetchall()
-
-            rows = await eligible(after)
-            if not rows and after:
-                rows = await eligible(0)
-            claims = [
-                (int(row.id), str(row.payout_ref)) for row in rows
-            ]
-            await db.rollback()
-            checked = settled = 0
-            deadline = min(
-                180.0,
-                float(SchedulerSettings().TASK_TIMEOUT_SEC) * 0.75,
-            )
-            budget = PayoutReadBudget(
-                monotonic(), deadline_sec=deadline
-            )
-            for claim_id, claim_ref in claims:
-                remaining = deadline - budget.elapsed
-                if not budget.admission_open or remaining <= 22:
-                    break
-                per_claim_timeout = min(60.0, remaining)
-                claim_budget = budget.for_claim(per_claim_timeout)
-                try:
-                    reservation = _parse_payout_reservation_ref(
-                        claim_ref
-                    )
-                    if reservation is not None:
-                        result = await asyncio.wait_for(
-                            WithdrawalsService.reconcile_payout(
-                                db,
-                                withdrawal_id=claim_id,
-                                budget=claim_budget,
-                            ),
-                            timeout=per_claim_timeout,
-                        )
-                        settled += int(result.get("status") == "PAID")
-                except Exception as exc:
-                    await db.rollback()
-                    logger.warning(
-                        (
-                            'withdrawal network reconciliation '
-                            'deferred (%s)'
-                        ),
-                        type(exc).__name__,
-                    )
-                await db.rollback()
-                # Dispatch fairness only, never a statement of chain
-                # coverage.
-                if not await (
-                    progress_crud
-                    .compare_set_ton_provider_progress
-                )(
-                    db, _DISPATCH_KEY, raw, str(claim_id)
-                ):
-                    await db.rollback()
-                    break
-                await db.commit()
-                raw = str(claim_id)
-                checked += 1
+            enqueued = await enqueue_pending_payouts(db)
             from app.services.withdraw_service import (
                 finalize_ready_cancellations,
                 read_pending_payout_cancel_review,
@@ -3373,7 +3448,7 @@ async def run_network_reconciliation_once() -> dict[str, int]:
                     await db.rollback()
             else:
                 await db.rollback()
-            return {"checked": checked, "settled": settled}
+            return {"checked": 0, "settled": 0, "enqueued": enqueued}
 
 
 __all__ = [

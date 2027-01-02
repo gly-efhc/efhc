@@ -263,6 +263,8 @@ async def stage_provider_window_completion(
     expected: str,
     progress: ProviderProgress,
     slot: int,
+    queued_slice: bool = False,
+    target_end: int = 0,
 ) -> bool:
     (
         'Persist a runtime completion transition after Watcher proves '
@@ -274,11 +276,14 @@ async def stage_provider_window_completion(
     )
 
     old = ProviderProgress.decode(scope, expected)
-    next_end = max(
-        old.window_end + PERIOD_SEC, slot - PHASE_RESERVE_SEC
+    next_end = (
+        old.queued_next_window_end(target_end) if queued_slice else max(
+            old.window_end + PERIOD_SEC, slot - PHASE_RESERVE_SEC
+        )
     )
     if progress != old.complete_window(
-        scope, slot=slot, next_window_end=next_end
+        scope, slot=slot, next_window_end=next_end,
+        queued_slice=queued_slice,
     ):
         raise ValueError("invalid provider window completion")
     return await crud.compare_set_ton_provider_progress(

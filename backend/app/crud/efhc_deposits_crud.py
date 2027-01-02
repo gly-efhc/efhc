@@ -135,6 +135,12 @@ async def read_verified_wallet_global_id(
     )
 
 
+async def read_materialized_deposit(db: AsyncSession, tx_hash: str):
+    return await db.execute(
+        select(TonInboxLog).where(TonInboxLog.tx_hash == tx_hash)
+    )
+
+
 async def lock_materialized_deposit(db: AsyncSession, tx_hash: str):
     return await db.execute(
         select(TonInboxLog)

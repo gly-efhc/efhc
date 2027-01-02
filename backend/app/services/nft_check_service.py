@@ -14,6 +14,8 @@
 
 from __future__ import annotations
 
+import asyncio
+
 import json
 import re
 from collections.abc import Sequence
@@ -24,7 +26,8 @@ from typing import Any, cast
 from app.core.config_core import get_settings
 from app.core.ton_provider_credentials import resolve_ton_provider_key
 from app.core.ton_request_admission import (
-    admit_provider_request, record_provider_response,
+    admit_provider_request, assert_http_ticket_current,
+    httpx_header_fence, record_provider_failure, record_provider_response,
 )
 from app.core.database_core import get_session_factory
 from app.core.logging_core import get_logger
@@ -162,22 +165,34 @@ async def _http_get_json(
         raise NftCheckError(msg) from exc
 
     try:
-        async with httpx.AsyncClient(
-            timeout=15.0,
-            http2=True,
-        ) as client:
-            await admit_provider_request(
-                "tonapi",
-                authenticated=bool((headers or {}).get("Authorization")),
+        ticket = await admit_provider_request(
+            "tonapi",
+            authenticated=bool((headers or {}).get("Authorization")),
+        )
+
+        async def fence(request: Any) -> None:
+            await assert_http_ticket_current(ticket)
+            request.extensions["trace"] = httpx_header_fence(
+                ticket, check=assert_http_ticket_current,
             )
-            r = await client.get(url, headers=headers, params=params)
-            await record_provider_response(
-                "tonapi", r.status_code, r.headers.get("Retry-After"),
-            )
-            r.raise_for_status()
-            return r.json()  # type: ignore[no-any-return]
+
+        try:
+            async with httpx.AsyncClient(
+                timeout=15.0, http2=True,
+                event_hooks={"request": [fence]},
+            ) as client:
+                r = await client.get(url, headers=headers, params=params)
+        except BaseException:
+            await asyncio.shield(record_provider_failure(ticket))
+            raise
+        await record_provider_response(
+            "tonapi", r.status_code, r.headers.get("Retry-After"),
+            ticket=ticket,
+        )
+        r.raise_for_status()
+        return r.json()  # type: ignore[no-any-return]
     except Exception as exc:  # noqa: BLE001
-        raise NftCheckError(f"Ошибка TON API: {exc}") from exc
+        raise NftCheckError(f"Ошибка TON API: {type(exc).__name__}") from exc
 
 
 # ======================================================================

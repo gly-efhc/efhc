@@ -23,6 +23,14 @@ async def test_nft_decision_compares_actual_provider_recipient_and_does_not_rese
     locked = MagicMock()
     locked.mappings.return_value.first.return_value = row
     monkeypatch.setattr(service.crud, "lock_nft_order", AsyncMock(return_value=locked))
+    read_db = MagicMock()
+    monkeypatch.setattr(service.crud, "read_nft_order", AsyncMock(return_value=locked))
+
+    @asynccontextmanager
+    async def read_session():
+        yield read_db
+
+    monkeypatch.setattr(service, "db_session", read_session)
     proof = AsyncMock(return_value=False)
     monkeypatch.setattr(service.crud, "has_nft_order_payment_proof", proof)
     write = AsyncMock()

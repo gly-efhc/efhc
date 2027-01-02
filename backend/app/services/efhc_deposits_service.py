@@ -44,6 +44,8 @@
 
 from __future__ import annotations
 
+from copy import deepcopy
+
 import hashlib
 import json
 from dataclasses import dataclass
@@ -51,6 +53,7 @@ from decimal import Decimal, InvalidOperation
 from typing import Any
 
 from app.core.config_core import get_settings
+from app.core.database_core import db_session
 from app.core.logging_core import get_logger
 from app.crud import efhc_deposits_crud as crud
 from app.deps import d8  # Decimal с 8 знаками, округление вниз
@@ -286,8 +289,7 @@ async def _refetch_legacy_efhc_transport_meta(
         )
     except Exception as exc:
         logger.warning(
-            "EFHC emergency deposit refetch failed for %s: %s",
-            tx_hash,
+            "EFHC emergency deposit refetch failed: %s",
             type(exc).__name__,
         )
         return None
@@ -445,6 +447,39 @@ async def _resolve_deposit_user(
 # ----------------------------------------------------------------------
 
 
+def _materialized_identity(inbox: Any) -> tuple[Any, ...]:
+    return (
+        inbox.id, inbox.tx_hash, inbox.memo, inbox.from_address,
+        inbox.to_address, inbox.created_at, inbox.trusted_operation_at,
+        inbox.resolved_global_id, inbox.last_error, deepcopy(inbox.meta),
+    )
+
+
+async def _prepare_legacy_materialized_deposit(
+    tx_hash: str,
+) -> tuple[tuple[Any, ...], dict[str, Any]] | None:
+    # Use a separate read snapshot and release it before any queue wait.
+    # No arbitrary hash can cause a provider request without a materialized
+    # canonical Inbox row eligible under the existing time contract.
+    async with db_session() as read_db:
+        row = (await crud.read_materialized_deposit(
+            read_db, tx_hash,
+        )).scalar_one_or_none()
+        if row is None:
+            return None
+        meta = row.meta if isinstance(row.meta, dict) else None
+        if meta and int(meta.get("transport_version") or 0) >= 2:
+            return None
+        if not validate_external_financial_execution(
+            trusted_operation_at=row.trusted_operation_at,
+            server_first_seen_at=row.created_at,
+        ).allowed:
+            return None
+        identity = _materialized_identity(row)
+    refetched = await _refetch_legacy_efhc_transport_meta(tx_hash=tx_hash)
+    return (identity, refetched) if refetched is not None else None
+
+
 async def process_efhc_deposit(
     db: AsyncSession,
     *,
@@ -465,6 +500,7 @@ async def process_efhc_deposit(
     if not tx_hash:
         raise DepositError("tx_hash обязателен для идемпотентности")
 
+    prepared = await _prepare_legacy_materialized_deposit(tx_hash)
     inbox_result = await crud.lock_materialized_deposit(db, tx_hash)
     inbox = inbox_result.scalar_one_or_none()
     if inbox is None:
@@ -504,14 +540,13 @@ async def process_efhc_deposit(
         }
 
     if not raw_tx or int(raw_tx.get("transport_version") or 0) < 2:
-        refetched_meta = await _refetch_legacy_efhc_transport_meta(
-            tx_hash=tx_hash
-        )
-        if refetched_meta is None:
+        # Revalidate exact canonical facts under the original write lock.
+        # A stale or missing proof cannot authorize any ledger mutation.
+        if prepared is None or prepared[0] != _materialized_identity(inbox):
             raise DepositError(
                 "EFHC_DEPOSIT_TRANSPORT_EVIDENCE_REQUIRED"
             )
-        raw_tx = refetched_meta
+        raw_tx = prepared[1]
 
     dec_amount, raw_external_efhc, rounding_dust = (
         _external_efhc_from_transport_meta(raw_tx)

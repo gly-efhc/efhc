@@ -36,6 +36,14 @@ async def has_nft_order_payment_proof(
 
 
 
+async def read_nft_order(db: AsyncSession, params: dict[str, Any]):
+    return await db.execute(
+        text('SELECT id, global_id, type, status, tx_hash, extra '
+             'FROM efhc_core.shop_orders WHERE id = :order_id'),
+        params,
+    )
+
+
 async def lock_nft_order(db: AsyncSession, params: dict[str, Any]):
     return await db.execute(
         text(
