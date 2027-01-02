@@ -20,6 +20,10 @@ class NumberedCoverageQueueTest(unittest.TestCase):
         self.assertIn("efhc_core.ton_verification_jobs",diag.QUEUE_SQL)
         self.assertIn("provider_attested_windows",sql)
         self.assertIn("accounting,unresolved",sql)
+        self.assertIn("historical_wallet_binding_error",sql)
+        self.assertIn("wallet_address,address",sql)
+        self.assertIn("snapshot_utime",sql)
+        self.assertIn("exotic or levelled cell in ordinary commitment",sql)
         self.assertNotIn("reference",diag.QUEUE_SQL)
         self.assertNotIn("lease_token",diag.QUEUE_SQL)
         self.assertNotIn("payload",diag.QUEUE_SQL.split("), latest AS",1)[0])
@@ -41,7 +45,11 @@ class NumberedCoverageQueueTest(unittest.TestCase):
         proof=dict.fromkeys(diag.ASSET_PROOF_FIELDS)
         proof.update(present=True,anchor_present=True,zero_proof_present=False,accounting_present=True,
                      matched_count=2,unresolved_count=1,accounted_count=2,accounting_unresolved_count=1,
-                     accounted_matches=True)
+                     accounted_matches=True,candidate_present=True,binding_present=False,
+                     node_anchor_present=True,candidate_kind="node_reported_state_unverified",
+                     candidate_authenticated=False,candidate_scope_match=True,
+                     binding_error="historical Jetton wallet owner/master mismatch",
+                     node_state="active",node_last_positive=True,node_anchor_scope_match=True)
         item["asset_proof"]={asset:copy.deepcopy(proof) for asset in ("native","EFHC","USDT")}
         coverage={"status":"READ_OK","observed_at":stamp,
             "installed_confirmed_at":diag.INSTALLED_CONFIRMED_AT,
@@ -79,6 +87,12 @@ class NumberedCoverageQueueTest(unittest.TestCase):
         with self.assertRaises(ValueError):diag.validate_result(value)
         value=self.fixture()
         value["coverage"]["providers"]["tonapi"]["passes"][0]["asset_proof"]["USDT"]["account"]="confidential"
+        with self.assertRaises(ValueError):diag.validate_result(value)
+        value=self.fixture()
+        value["coverage"]["providers"]["tonapi"]["passes"][0]["asset_proof"]["USDT"]["binding_error"]="confidential upstream value"
+        with self.assertRaises(ValueError):diag.validate_result(value)
+        value=self.fixture()
+        value["coverage"]["providers"]["tonapi"]["passes"][0]["asset_proof"]["USDT"]["candidate_scope_match"]="confidential"
         with self.assertRaises(ValueError):diag.validate_result(value)
 
     def test_wire_roundtrip_with_six_passes_and_strict_ssh_limit(self):

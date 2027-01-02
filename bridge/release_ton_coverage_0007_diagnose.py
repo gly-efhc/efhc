@@ -50,6 +50,10 @@ ZERO_CODES={"block_invalid",
     "wallet_or_timestamp_conflict",
     "whole_window_required",
     "window_block_budget"}
+# Fixed signed ValueError messages only; never output arbitrary provider text.
+BINDING_ERRORS={"exotic or levelled cell in ordinary commitment","historical wallet state conflicts with pinned account leaf","historical Jetton wallet owner/master mismatch","historical Jetton wallet code mismatch","historical Jetton wallet StateInit address mismatch","missing historical TON Center wallet BoC","invalid TON Center wallet BoC encoding","unsupported historical wallet state init","unsupported historical account storage info","invalid historical account storage size","missing extra currency dictionary","unsupported TON provider","invalid pinned account block metadata","invalid pinned account snapshot scope","TonAPI state conflicts with absent account path","TonAPI account state address mismatch","invalid pinned ShardAccount last transaction","invalid pruned Account reference","pinned state path is pruned or exotic","TonAPI declared proof root mismatch","invalid TonAPI state proof encoding","unsupported BoC","invalid cell references","truncated TL-B","unsupported TL-B address","other"}
+CANDIDATE_KINDS={"raw_proof_unverified","node_reported_state_unverified","other"}
+ACCOUNT_STATES={"active","uninitialized","frozen","nonexist","other"}
 REASONS={"admission_cutoff","invalid_row","empty_with_cursor","end_of_history",
          "invalid_cursor","nondecreasing_cursor","page_budget","boundary_saturated",
          "other"}
@@ -65,10 +69,14 @@ PASS_FIELDS={"executed_at","duration_sec","status","coverage_proven","admission_
              "recent_status","recent_error_count","recent_native_count","recent_jetton_count",
              "recent_window_seconds","zero_blocks","zero_operation_count",
              "asset_proof","native_exhausted","jetton_exhausted","native_scan_error","jetton_scan_error","masterchain_error",
-             "native_transition_covered","jetton_transition_covered"}
+             "native_transition_covered","jetton_transition_covered",
+             "snapshot_utime","native_scan_cursor","jetton_scan_cursor"}
 ASSET_PROOF_FIELDS={"present","anchor_present","zero_proof_present","accounting_present",
                     "matched_count","unresolved_count","accounted_count","accounting_unresolved_count",
-                    "accounted_matches","accounting_error"}
+                    "accounted_matches","accounting_error","candidate_present","candidate_kind",
+                    "candidate_authenticated","candidate_scope_match","binding_present","binding_error",
+                    "binding_scope_match","binding_master_match","raw_state_present","node_state",
+                    "node_last_positive","node_anchor_present","node_anchor_scope_match"}
 PROGRESS_FIELDS={"window_seconds","has_cursor","has_coverage","revision","window_start","window_end","covered_until","last_completed_slot"}
 
 def enum_sql(expr,allowed):
@@ -89,7 +97,8 @@ def wallet_shape(asset):
         f"WHEN jsonb_typeof({rows})='array' THEN CASE jsonb_array_length({rows}) "
         "WHEN 0 THEN 'indexed_empty' WHEN 1 THEN 'indexed_single' ELSE 'indexed_multiple' END "
         f"WHEN jsonb_typeof(({wallet})->'jetton')='object' THEN CASE WHEN "
-        f"jsonb_typeof(({wallet})->'wallet_address')='string' THEN 'scoped_wallet_present' "
+        f"(jsonb_typeof(({wallet})->'wallet_address')='string' OR "
+        f"jsonb_typeof(({wallet})#>'{{wallet_address,address}}')='string') THEN 'scoped_wallet_present' "
         "ELSE 'scoped_wallet_missing' END ELSE 'other' END"
     )
 
@@ -101,7 +110,26 @@ def bool_sql(expr):
 
 def asset_proof_sql(asset):
     entry=f"(doc#>'{{provider_attested_windows,{asset}}}')"
+    candidate=f"(doc#>'{{account_state_candidates,{asset}}}')"
+    binding=f"({candidate}->'historical_wallet_binding')"
+    node_anchor=f"({candidate}->'provider_attested_anchor')"
+    selected_seq="COALESCE(doc#>>'{account_state_masterchain,last,seqno}',doc#>>'{account_state_masterchain,seqno}',doc#>>'{masterchain,last,seqno}',doc#>>'{masterchain,seqno}')"
+    lookup=f"(doc->'wallets'->'{asset}')"
+    master=f"COALESCE({lookup}#>>'{{jetton,address,address}}',{lookup}#>>'{{jetton,address}}',{lookup}#>>'{{jetton_wallets,0,jetton}}')"
     fields={
+        "candidate_present":f"COALESCE(jsonb_typeof({candidate})='object',false)",
+        "candidate_kind":enum_sql(f"{candidate}->>'kind'",CANDIDATE_KINDS),
+        "candidate_authenticated":bool_sql(f"{candidate}->'authenticated'"),
+        "candidate_scope_match":f"CASE WHEN jsonb_typeof({candidate})='object' THEN ({candidate}->>'provider')=doc->>'provider' AND ({candidate}->>'network')=doc->>'network' AND ({candidate}->>'masterchain_seqno')=({selected_seq}) END",
+        "binding_present":f"COALESCE(jsonb_typeof({binding})='object',false)",
+        "binding_error":enum_sql(f"{candidate}->>'historical_wallet_binding_error'",BINDING_ERRORS),
+        "binding_scope_match":f"CASE WHEN jsonb_typeof({binding})='object' THEN ({binding}->>'account')=({candidate}->>'account') AND ({binding}->>'owner')=doc->>'wallet' END",
+        "binding_master_match":f"CASE WHEN jsonb_typeof({binding})='object' AND ({master}) ~ '^-?[0-9]{{1,3}}:[0-9a-f]{{64}}$' THEN ({binding}->>'master')=({master}) END",
+        "raw_state_present":f"CASE WHEN {candidate}->>'kind'='raw_proof_unverified' THEN COALESCE(jsonb_typeof({candidate}#>'{{response,state}}')='string' AND length({candidate}#>>'{{response,state}}')>0,false) END",
+        "node_state":enum_sql(f"CASE WHEN {candidate}->>'kind'='node_reported_state_unverified' THEN {candidate}#>>'{{response,state}}' END",ACCOUNT_STATES),
+        "node_last_positive":f"CASE WHEN {candidate}->>'kind'='node_reported_state_unverified' THEN COALESCE(({candidate}#>>'{{response,last_transaction_id,lt}}') ~ '^[1-9][0-9]{{0,19}}$',false) END",
+        "node_anchor_present":f"COALESCE(jsonb_typeof({node_anchor})='object',false)",
+        "node_anchor_scope_match":f"CASE WHEN jsonb_typeof({node_anchor})='object' THEN ({node_anchor}->>'account')=({candidate}->>'account') AND ({node_anchor}->>'provider')=doc->>'provider' AND ({node_anchor}->>'network')=doc->>'network' END",
         "present":f"COALESCE(jsonb_typeof({entry})='object',false)",
         "anchor_present":f"COALESCE({entry} ? 'provider_attested_anchor',false)",
         "zero_proof_present":f"COALESCE({entry} ? 'zero_operation_evidence',false)",
@@ -120,6 +148,9 @@ def coverage_sql():
         "executed_at":"executed_at","duration_sec":"duration_sec","status":"status",
         "coverage_proven":"CASE WHEN jsonb_typeof(doc->'coverage_proven')='boolean' THEN (doc->>'coverage_proven')::boolean END",
         "admission_closed":"CASE WHEN jsonb_typeof(doc->'admission_closed')='boolean' THEN (doc->>'admission_closed')::boolean END",
+        "snapshot_utime":int_sql("COALESCE(doc#>>'{account_state_masterchain,last,gen_utime}',doc#>>'{account_state_masterchain,gen_utime}',doc#>>'{masterchain,last,gen_utime}',doc#>>'{masterchain,gen_utime}')"),
+        "native_scan_cursor":"COALESCE(jsonb_typeof(doc#>'{scans,native,next_before_lt}')='number',false)",
+        "jetton_scan_cursor":"COALESCE(jsonb_typeof(doc#>'{scans,jetton,next_before_lt}')='number',false)",
         "wallet_efhc_shape":wallet_shape("EFHC"),"wallet_usdt_shape":wallet_shape("USDT"),
         "wallet_efhc_error":enum_sql("doc#>>'{errors,wallet:EFHC}'",ERRORS),
         "wallet_usdt_error":enum_sql("doc#>>'{errors,wallet:USDT}'",ERRORS),
@@ -231,7 +262,7 @@ def validate_coverage(data):
                 raise ValueError("pass")
             timestamp(item["executed_at"])
             if datetime.fromisoformat(item["executed_at"])<cutoff:raise ValueError("old pass")
-            for key in ("coverage_proven","admission_closed","native_exhausted","jetton_exhausted","native_transition_covered","jetton_transition_covered"):
+            for key in ("coverage_proven","admission_closed","native_exhausted","jetton_exhausted","native_transition_covered","jetton_transition_covered","native_scan_cursor","jetton_scan_cursor"):
                 if item[key] is not None and type(item[key]) is not bool:raise ValueError("flag")
             for key in ("wallet_efhc_error","wallet_usdt_error","account_state_error","native_scan_error","jetton_scan_error","masterchain_error"):
                 if item[key] is not None and item[key] not in ERRORS:raise ValueError("error class")
@@ -247,15 +278,19 @@ def validate_coverage(data):
             if not isinstance(proof,dict) or set(proof)!={"native","EFHC","USDT"}:raise ValueError("asset proof")
             for entry in proof.values():
                 if not isinstance(entry,dict) or set(entry)!=ASSET_PROOF_FIELDS:raise ValueError("asset shape")
-                for key in ("present","anchor_present","zero_proof_present","accounting_present"):
+                for key in ("present","anchor_present","zero_proof_present","accounting_present","candidate_present","binding_present","node_anchor_present"):
                     if type(entry[key]) is not bool:raise ValueError("asset flag")
                 for key in ("matched_count","unresolved_count","accounted_count","accounting_unresolved_count"):
                     if entry[key] is not None and (type(entry[key]) is not int or not 0<=entry[key]<=10**12):raise ValueError("asset count")
                 if entry["accounted_matches"] is not None and type(entry["accounted_matches"]) is not bool:raise ValueError("asset accounting")
                 if entry["accounting_error"] is not None and entry["accounting_error"] not in ERRORS:raise ValueError("asset error")
+                for key in ("candidate_authenticated","candidate_scope_match","binding_scope_match","binding_master_match","raw_state_present","node_last_positive","node_anchor_scope_match"):
+                    if entry[key] is not None and type(entry[key]) is not bool:raise ValueError("asset flag")
+                for key,allowed in (("candidate_kind",CANDIDATE_KINDS),("binding_error",BINDING_ERRORS),("node_state",ACCOUNT_STATES)):
+                    if entry[key] is not None and entry[key] not in allowed:raise ValueError("asset error")
 
             for key in ("duration_sec","native_count","jetton_count","recent_error_count","recent_native_count",
-                        "recent_jetton_count","recent_window_seconds","zero_blocks","zero_operation_count"):
+                        "recent_jetton_count","recent_window_seconds","zero_blocks","zero_operation_count","snapshot_utime"):
                 if item[key] is not None and (type(item[key]) is not int or not 0<=item[key]<=10**12):raise ValueError("count")
         current=row["current_progress"]
         if not isinstance(current,dict) or set(current) not in (set(),{"native","jetton"}):raise ValueError("progress")
@@ -571,7 +606,7 @@ def diagnose_combined():
         return {"status":"BLOCKED","failure":failure(phase,exc)}
 '''
 def remote_program():
-    sets={k:globals()[k] for k in ("ERRORS","ZERO_CODES","REASONS","WALLET_SHAPES","TAIL_STATUSES","TRANSITIONS","PASS_FIELDS","PROGRESS_FIELDS","ASSET_PROOF_FIELDS","QUEUE_KINDS","QUEUE_PROVIDERS","HTTP_OUTCOMES","HTTP_CLASSES","CREDENTIAL_STATES","PHASES","SAFE_ERRORS")}
+    sets={k:globals()[k] for k in ("ERRORS","ZERO_CODES","BINDING_ERRORS","CANDIDATE_KINDS","ACCOUNT_STATES","REASONS","WALLET_SHAPES","TAIL_STATUSES","TRANSITIONS","PASS_FIELDS","PROGRESS_FIELDS","ASSET_PROOF_FIELDS","QUEUE_KINDS","QUEUE_PROVIDERS","HTTP_OUTCOMES","HTTP_CLASSES","CREDENTIAL_STATES","PHASES","SAFE_ERRORS")}
     return (REMOTE+"\n"+"".join(k+"=set("+repr(sorted(v))+")\n" for k,v in sets.items())
         +"import base64,zlib\nREASON_CODES="+repr(REASON_CODES)+"\n"+"COVERAGE_SQL="+repr(coverage_sql())+"\n"+inspect.getsource(timestamp)+"\n"+inspect.getsource(validate_coverage)
         +"\nQUEUE_SQL="+repr(QUEUE_SQL)+"\n"+"\n".join(inspect.getsource(fn) for fn in (count,nullable_stamp,validate_queue,failure,validate_failure,validate_result,encode_wire,wire_result))
