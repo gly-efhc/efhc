@@ -138,8 +138,9 @@ def main():
     PHASE="HEAD_TREE"
     source=env("EXPECTED_SHA");tree=env("EXPECTED_TREE")
     if not valid(source,40) or not valid(tree,40) or git("rev-parse","HEAD")!=source or git("rev-parse","HEAD^{tree}")!=tree:raise ValueError()
-    PHASE="CLEAN_CHECKOUT"
-    if git("status","--porcelain","--untracked-files=all"):raise ValueError()
+    PHASE="ORIGINAL_CHECKOUT_STATE"
+    original_dirty=bool(git("status","--porcelain","--untracked-files=all"))
+    print("EFHC_BUILD_ORIGINAL_CHECKOUT_DIRTY",str(original_dirty).lower(),flush=True)
     PHASE="ORIGIN"
     if not canonical_origin(git("remote","get-url","origin")):raise ValueError()
     PHASE="RELEASE_SERIES"
@@ -168,6 +169,46 @@ def main():
             or source_lock["provenance"]["release_semver_transition"]["release_version"]!=version
             or not valid(source_lock.get("public_sha"),40) or not valid(source_lock.get("backend_projection_sha"),40)
             or source_lock["provenance"]["release_semver_transition"]["official_series"]!=series):raise ValueError()
+    # Never use or clean the Render-populated original working directory.
+    original=root
+    output=original/".efhc-official-encrypted"
+    PHASE="OUTPUT_LAYOUT"
+    if output.exists() or output.is_symlink():raise ValueError()
+    PHASE="PRISTINE_WORKTREE_CREATE"
+    with tempfile.TemporaryDirectory(prefix="efhc-pristine-source-") as location:
+        checkout=Path(location)/"src"
+        registered=False
+        try:
+            command(["git","-C",str(original),"worktree","add","--detach",str(checkout),source],timeout=90)
+            registered=True
+            os.chdir(checkout)
+            PHASE="PRISTINE_HEAD_TREE"
+            if (Path(git("rev-parse","--show-toplevel"))!=checkout
+                    or git("rev-parse","HEAD")!=source or git("rev-parse","HEAD^{tree}")!=tree):
+                raise ValueError()
+            PHASE="PRISTINE_CLEAN_CHECKOUT"
+            if git("status","--porcelain","--untracked-files=all"):raise ValueError()
+            # Exact critical executed scripts and markers, independent of Git
+            # checkout filters. All remaining payload comes from git archive.
+            PHASE="PRISTINE_EXECUTED_BYTES"
+            paths=("VERSION","backend/EFHC_PACKAGE_SERIES","scripts/release/series_predecessor.json",
+                   "RELEASE_SOURCE.json",".env.example","scripts/release/release_package.py",
+                   "scripts/release/sfx_manifest.py","scripts/release/sfx_verify.py")
+            for relative in paths:
+                actual=checkout/relative
+                if not stat.S_ISREG(actual.lstat().st_mode) or actual.read_bytes()!=capture(["git","show","HEAD:"+relative]):
+                    raise ValueError()
+            sys.dont_write_bytecode=True
+            package_from_pristine(checkout,output,source,tree,version,series,patch,commit,source_lock)
+        finally:
+            os.chdir(original)
+            if registered:
+                # The path was exclusively created by this invocation; never
+                # reset, clean, delete or prune the original checkout.
+                command(["git","-C",str(original),"worktree","remove","--force",str(checkout)],timeout=30)
+
+def package_from_pristine(root,output,source,tree,version,series,patch,commit,source_lock):
+    global PHASE
     PHASE="BAKED_SERIES_PREDECESSOR"
     if (root/"VERSION").read_bytes()!=(version+"\n").encode() or (root/"backend/EFHC_PACKAGE_SERIES").read_bytes()!=(series+"\n").encode() or json.loads((root/"scripts/release/series_predecessor.json").read_bytes())!=PREDECESSOR:raise ValueError()
     PHASE="PACKAGE_IMPORTS"
@@ -175,9 +216,6 @@ def main():
     from release_package import build,verify
     from sfx_manifest import expected
     print("EFHC_BUILD_SOURCE_READY",source,tree,flush=True)
-    PHASE="OUTPUT_LAYOUT"
-    output=root/".efhc-official-encrypted"
-    if output.exists() or output.is_symlink():raise ValueError()
     with tempfile.TemporaryDirectory(prefix="efhc-official-build-") as name:
         work=Path(name);stage=work/"stage";bundle=work/"bundle"
         stage.mkdir(mode=0o700);bundle.mkdir(mode=0o700)
@@ -223,6 +261,8 @@ def main():
         (bundle/"SOURCE_PROVENANCE.json").write_bytes(serial({"patch":patch,"source_commit_raw":commit.decode("utf8"),"source_tree":tree,"build_evidence":evidence}))
         names={run.name,run.name+".sha256",checksum.name,"SFX_MANIFEST.json","PACKAGING_EVIDENCE.json","SOURCE_PROVENANCE.json","sfx_verify.py"}
         if set(p.name for p in bundle.iterdir())!=names:raise ValueError()
+        PHASE="PRISTINE_POST_CHECK"
+        if git("rev-parse","HEAD")!=source or git("rev-parse","HEAD^{tree}")!=tree or git("status","--porcelain","--untracked-files=all"):raise ValueError()
         archive=work/"unsigned.tar.gz"
         with archive.open("wb") as raw,gzip.GzipFile(fileobj=raw,mtime=0) as zipped,tarfile.open(fileobj=zipped,mode="w|") as tar:
             for item in sorted(bundle.iterdir()):
