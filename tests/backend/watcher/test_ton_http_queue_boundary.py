@@ -166,11 +166,14 @@ async def test_legacy_proof_lookup_uses_separate_provider_keys_and_tickets(monke
             })
 
     monkeypatch.setattr(proof.httpx, "AsyncClient", Client)
+    bases = proof._candidate_api_bases()
+    api_base = next(base for base in bases if base.startswith("https://tonapi.io/"))
+    center_base = next(base for base in bases if base.startswith("https://toncenter.com/"))
     assert await proof._tonapi_stateinit_lookup(
-        base="https://tonapi.io/v2", state_init="synthetic",
+        base=api_base, state_init="synthetic",
     ) == ("synthetic", "aa")
     assert await proof._toncenter_get_public_key(
-        base="https://toncenter.com/api/v2", address="synthetic",
+        base=center_base, address="synthetic",
     ) == "1".zfill(64)
     assert [call.args[0] for call in keys.await_args_list] == ["tonapi", "toncenter"]
     assert [call.args[0] for call in admit.await_args_list] == ["tonapi", "toncenter"]
