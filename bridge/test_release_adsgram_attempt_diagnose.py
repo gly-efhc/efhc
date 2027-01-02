@@ -1,8 +1,9 @@
 """AdsGram diagnostic output contracts; no database or network execution."""
 import ast
+import hashlib
 import json
 import unittest
-from bridge.release_adsgram_attempt_diagnose import PROBE,OBSERVE
+from bridge.release_adsgram_attempt_diagnose import PROBE,OBSERVE,PACK,decode_result
 
 
 class AdsGramAttemptReadOnlyTest(unittest.TestCase):
@@ -12,7 +13,10 @@ class AdsGramAttemptReadOnlyTest(unittest.TestCase):
         self.assertIn("readonly=True",PROBE)
         self.assertIn("conn.rollback()",PROBE)
         self.assertNotIn("conn.commit()",PROBE)
-        self.assertIn("CLIENT_TELEMETRY_EVENTS",PROBE)
+        self.assertIn("client_failure",PROBE)
+        self.assertIn("READ_BLOCKED",OBSERVE)
+        self.assertIn("EFHC_ADSGRAM_PROBE",PROBE)
+        self.assertIn("jsonb_typeof",PROBE)
         self.assertIn("metadata_json->>'reason'",PROBE)
         self.assertNotIn("secret_config",PROBE)
         self.assertNotIn("global_id",PROBE)
@@ -25,3 +29,18 @@ class AdsGramAttemptReadOnlyTest(unittest.TestCase):
         self.assertEqual(namespace["block"]("69370"),{"present":True,"expected":True,"numeric":True})
         self.assertEqual(namespace["block"]("not-published"),{"present":True,"expected":False,"numeric":False})
         self.assertEqual(namespace["category"]("private unknown",{"NO_FILL"}),"OTHER")
+
+    def test_transport_envelope_preserves_latest_failure_under_cap(self):
+        namespace={"json":json}
+        exec(compile(PACK,"<pack>","exec"),namespace)
+        failure={"event":"client_failure","reason":"SDK_LOAD_FAILED","at":"2027-01-02T14:24:00Z"}
+        sessions=[{"status":"loading","latest_failure_event":failure,
+            "events":[{"fixture":hashlib.sha256(f"{i}:{j}".encode()).hexdigest()} for j in range(50)]}
+            for i in range(8)]
+        encoded=json.dumps(namespace["pack_result"]({"status":"READ_OK","recent":sessions}),separators=(",",":")).encode()
+        self.assertLess(len(encoded),4096)
+        recovered=decode_result(encoded)
+        self.assertTrue(recovered["bounded_history"])
+        self.assertEqual(recovered["recent"][0]["latest_failure_event"],failure)
+        with self.assertRaises(ValueError):
+            decode_result(json.dumps({"encoding":"zlib-base64","payload":"A"*3501}))
