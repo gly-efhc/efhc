@@ -7,6 +7,8 @@ import {
 } from "@tanstack/react-query";
 
 import { useAuthOwnerGlobalId } from "../auth/AuthSessionProvider";
+import { getAuthSessionRevision } from "../lib/auth-session";
+import { refreshConfirmedAccountBalance } from "./refreshConfirmedAccountBalance";
 import {
   deleteWallet,
   downloadProfileHistoryExport,
@@ -191,11 +193,17 @@ export function useProfilePhotoSources(enabled = true) {
 }
 
 export function useProfileHistoryExport(confirmPayment?: JournalExportConfirm) {
+  const globalId = useAuthOwnerGlobalId();
+  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({ format, category }: {
       format: "csv" | "xlsx";
       category: ProfileHistoryExportCategory;
-    }) => downloadProfileHistoryExport(format, category, confirmPayment),
+    }) => {
+      const revision = getAuthSessionRevision();
+      return downloadProfileHistoryExport(format, category, confirmPayment,
+        () => { void refreshConfirmedAccountBalance(queryClient, globalId, revision); });
+    },
   });
 }
 

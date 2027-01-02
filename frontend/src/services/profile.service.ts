@@ -372,6 +372,7 @@ export async function downloadProfileHistoryExport(
   format: "csv" | "xlsx",
   category: ProfileHistoryExportCategory,
   confirmPayment?: JournalExportConfirm,
+  onPaidGrant?: () => void,
 ): Promise<ProfileDownloadOutcome> {
   const actor = getAuthAuthorizationHeader();
   const revision = getAuthSessionRevision();
@@ -409,12 +410,19 @@ export async function downloadProfileHistoryExport(
       throw new Error("profile_history_export_invalid_filename");
     }
     verifyPreparedResponseOrigin(response.url, "/api/profile/history/export-ticket", "profile_history_export_invalid_origin");
+    const signalPaidGrant = () => {
+      if (pay && current()) {
+        try { onPaidGrant?.(); } catch { /* Confirmed grant remains valid. */ }
+      }
+    };
     if (delivery === "telegram" && grant.delivery === "telegram" && !grant.ticket) {
+      signalPaidGrant();
       return { telegram: true as const, filename: grant.filename };
     }
     if (delivery !== "browser" || grant.delivery || !grant.ticket) throw new Error("FILE_DOWNLOAD_GRANT_INVALID");
     const url = preparedDownloadUrl(response.url, "/api/profile/history/export-ticket",
       grant.ticket, "profile_history_export_invalid_origin");
+    signalPaidGrant();
     return { url, filename: grant.filename };
   });
 }

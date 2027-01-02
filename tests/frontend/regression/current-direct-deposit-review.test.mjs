@@ -231,13 +231,17 @@ test("official cancellation re-arms only unsigned preparation; unknown outcome l
       this.adapterId = adapterId;
     }
   }
-  const exercise = async (outcome, currentOwner = "0000001001") => {
+  const exercise = async (outcome, currentOwner = "0000001001", checkState = "checked", switchSession = false) => {
     const calls = [], state = {}, busy = {current:false};
+    let revision = 1;
     const ready = {senderAddress:"owner", ownerGlobalId:"0000001001", amount:"100", tx:{validUntil:Math.floor(Date.now()/1000)+600}};
     const handler = new Function("scope", `with(scope){${code}; return sendPreparedDirectDeposit;}`)({
       useCallback:fn=>fn, verifiedSessionReady:true, sameTonAddress:(a,b)=>a===b,
       globalId:"0000001001", latestOwner:{current:currentOwner}, walletAddress:"owner", amount:"100", creditAmount:"100",
-      sendInProgress:busy,
+      sendInProgress:busy, queryClient:{}, getAuthSessionRevision:()=>revision,
+      refreshConfirmedAccountBalance:(_client,owner,started,current)=>{
+        if (owner==="0000001001" && started===revision && current()) calls.push("account-refresh");
+      },
       isUserRejected:error=>error.message.includes("USER REJECTED"),
       WalletUserRejectedError, TonConnectNotDispatchedError, WalletAdapterUnavailableError,
       directDepositFailureCode:error=>error.message,
@@ -246,7 +250,7 @@ test("official cancellation re-arms only unsigned preparation; unknown outcome l
       setManualStatusRequested:value=>{state.unknown=value},
       sendTransaction:()=>{calls.push("send");return outcome==="signed"?Promise.resolve({boc:"signed"}):Promise.reject(outcome);},
       recordTonConnectReceipt:()=>{calls.push("receipt");},
-      notifyDirectDepositSubmitted:()=>{calls.push("watcher");return Promise.resolve()},
+      notifyDirectDepositSubmitted:()=>{calls.push("watcher");if(switchSession) revision++;return Promise.resolve({state:checkState})},
     });
     handler(ready); handler(ready);
     await new Promise(resolve=>setImmediate(resolve));
@@ -278,9 +282,13 @@ test("official cancellation re-arms only unsigned preparation; unknown outcome l
     assert.equal(ambiguous.state.unknown,true);
   }
   const signed=await exercise("signed");
-  assert.deepEqual(signed.calls,["send","receipt","watcher"]);
+  assert.deepEqual(signed.calls,["send","receipt","watcher","account-refresh"]);
   assert.equal(signed.state.opened,true);
   assert.equal(signed.state.phase,"signed");
+  for (const checkState of ["busy","cooldown"]) {
+    assert.deepEqual((await exercise("signed","0000001001",checkState)).calls,["send","receipt","watcher"]);
+  }
+  assert.deepEqual((await exercise("signed","0000001001","checked",true)).calls,["send","receipt","watcher"]);
   const switched=await exercise("signed","0000001002");
   assert.deepEqual(switched.calls,["send"]);
 });
