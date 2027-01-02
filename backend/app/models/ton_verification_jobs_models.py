@@ -52,7 +52,7 @@ class TonVerificationJobRow(Base):
             "AND reference ~ '^(tonapi|toncenter):[1-9][0-9]{0,18}$' "
             "AND split_part(reference, ':', 1) = required_provider) OR "
             "(kind = 'deposit_submission' AND reference ~ "
-            "'^[1-9][0-9]{0,18}:[1-9][0-9]{0,18}$') OR "
+            "'^[1-9][0-9]{0,18}:([1-9][0-9]{0,18}|[0-9a-f]{32})$') OR "
             "(kind NOT IN ('provider_history','deposit_submission') "
             "AND reference ~ '^[1-9][0-9]{0,18}$' "
             "AND (kind NOT IN ('provider_recent','provider_reconcile','inbox_retry') "

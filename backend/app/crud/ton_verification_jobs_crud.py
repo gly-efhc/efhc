@@ -21,6 +21,7 @@ KINDS = {
     "provider_recent", "provider_history", "provider_reconcile", "inbox_retry",
 }
 _ID = re.compile(r"[1-9][0-9]{0,18}", re.ASCII)
+_SUBMISSION_REF = re.compile(r"[0-9a-f]{32}", re.ASCII)
 _MAX_ID = 2**63 - 1
 
 
@@ -35,6 +36,7 @@ class TonVerificationJob:
     attempt_count: int
     priority: int
     lease_until: datetime
+    created_at: datetime
 
 
 def _provider(provider: str) -> None:
@@ -63,7 +65,8 @@ def _validate_job(
             raise ValueError("invalid provider-history reference")
     elif kind == "deposit_submission":
         owner, separator, slot = reference.partition(":")
-        if separator != ":" or not _numeric_reference(owner) or not _numeric_reference(slot):
+        if (separator != ":" or not _numeric_reference(owner)
+                or not (_numeric_reference(slot) or _SUBMISSION_REF.fullmatch(slot))):
             raise ValueError("invalid deposit reference")
     elif (not _numeric_reference(reference)
           or (kind in ("provider_recent", "provider_reconcile", "inbox_retry")
@@ -184,7 +187,7 @@ async def claim_next(
         FROM candidate
         WHERE q.id=candidate.id
         RETURNING q.id,q.kind,q.reference,q.required_provider,q.leased_provider,
-                  q.lease_token,q.attempt_count,q.priority,q.lease_until
+                  q.lease_token,q.attempt_count,q.priority,q.lease_until,q.created_at
     """), {"provider": provider, "token": token, "seconds": lease_seconds,
            "all_kinds": kinds is None, "kinds": list(kinds or ())})
     row = result.mappings().one_or_none()
@@ -198,6 +201,7 @@ async def claim_next(
         lease_token=UUID(str(row["lease_token"])),
         attempt_count=int(row["attempt_count"]), priority=int(row["priority"]),
         lease_until=cast(datetime, row["lease_until"]),
+        created_at=cast(datetime, row["created_at"]),
     )
 
 

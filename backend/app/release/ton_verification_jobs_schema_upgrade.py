@@ -77,7 +77,7 @@ def _frozen_table(*, probe: bool = False) -> sa.Table:
             "AND reference ~ '^(tonapi|toncenter):[1-9][0-9]{0,18}$' "
             "AND split_part(reference, ':', 1) = required_provider) OR "
             "(kind = 'deposit_submission' AND reference ~ "
-            "'^[1-9][0-9]{0,18}:[1-9][0-9]{0,18}$') OR "
+            "'^[1-9][0-9]{0,18}:([1-9][0-9]{0,18}|[0-9a-f]{32})$') OR "
             "(kind NOT IN ('provider_history','deposit_submission') "
             "AND reference ~ '^[1-9][0-9]{0,18}$' "
             "AND (kind NOT IN ('provider_recent','provider_reconcile','inbox_retry') "
@@ -118,11 +118,17 @@ def _signature(conn: Connection, qualified: str) -> tuple[Any, ...]:
            AND NOT a.attisdropped
          ORDER BY a.attnum
     """), args).all()
+    # PG18+ catalogs unnamed NOT NULL constraints with generated names
+    # derived from the table name. Compare their exact column/semantics,
+    # not the generated name; explicit check/unique names remain strict.
     constraints = conn.execute(sa.text("""
-        SELECT contype, CASE WHEN contype='p' THEN '' ELSE conname::text END,
-               pg_get_constraintdef(oid),convalidated
+        SELECT contype, CASE WHEN contype IN ('p','n')
+                             THEN '' ELSE conname::text END,
+               pg_get_constraintdef(oid),conkey,convalidated,
+               COALESCE((to_jsonb(pg_constraint)->>'conenforced')::boolean,true),
+               connoinherit,condeferrable,condeferred
           FROM pg_constraint WHERE conrelid=to_regclass(:qualified)
-         ORDER BY 1,2,3
+         ORDER BY 1,2,3,4
     """), args).all()
     indexes = conn.execute(sa.text("""
         SELECT CASE WHEN i.indisprimary THEN '' ELSE c.relname::text END,
@@ -158,8 +164,14 @@ def ensure_ton_verification_jobs_schema(conn: Connection) -> bool:
     if not present:
         _frozen_table().create(conn, checkfirst=False)
     _frozen_table(probe=True).create(conn, checkfirst=False)
-    if _signature(conn, f"{_SCHEMA}.{_TABLE}") != _signature(conn, f"pg_temp.{_PROBE}"):
-        raise RuntimeError("TON_VERIFY_SCHEMA_MISMATCH")
+    actual = _signature(conn, f"{_SCHEMA}.{_TABLE}")
+    expected = _signature(conn, f"pg_temp.{_PROBE}")
+    for label, observed, reference in zip(
+        ("columns", "constraints", "indexes", "sequence"),
+        actual, expected, strict=True,
+    ):
+        if observed != reference:
+            raise RuntimeError(f"TON_VERIFY_SCHEMA_MISMATCH:{label}")
     conn.exec_driver_sql(f"DROP TABLE pg_temp.{_PROBE}")
     return not present
 

@@ -622,7 +622,7 @@ def test_signed_additive_upgrade_preserves_rows_and_master(monkeypatch) -> None:
 
 def test_ton_verification_queue_additive_contract_and_drift() -> None:
     from app.release.ton_verification_jobs_schema_upgrade import (
-        ensure_ton_verification_jobs_schema,
+        _frozen_table, _signature, ensure_ton_verification_jobs_schema,
     )
     base = _base_url_or_skip()
     database = f"efhc_verify_queue_{uuid.uuid4().hex[:12]}"
@@ -634,11 +634,53 @@ def test_ton_verification_queue_additive_contract_and_drift() -> None:
         with engine.begin() as conn:
             assert ensure_ton_verification_jobs_schema(conn) is True
             assert ensure_ton_verification_jobs_schema(conn) is False
+            # PG18+ names NOT NULL constraints from the relation name.
+            # Probe and durable table must compare by columns/semantics,
+            # not these generated names. Older supported PG has no rows.
+            version = int(conn.exec_driver_sql(
+                "SHOW server_version_num"
+            ).scalar_one())
+            if version >= 180000:
+                _frozen_table(probe=True).create(conn, checkfirst=False)
+                sql = sa.text("""
+                    SELECT conname,conkey,convalidated
+                    FROM pg_constraint WHERE contype='n'
+                    AND conrelid=to_regclass(:qualified)
+                    ORDER BY conkey
+                """)
+                actual = conn.execute(sql, {
+                    "qualified": "efhc_core.ton_verification_jobs"
+                }).all()
+                probe = conn.execute(sql, {
+                    "qualified": "pg_temp.efhc_ton_verify_probe"
+                }).all()
+                assert actual and probe
+                assert [row[0] for row in actual] != [row[0] for row in probe]
+                assert [tuple(row[1:]) for row in actual] == [
+                    tuple(row[1:]) for row in probe
+                ]
+                assert _signature(
+                    conn, "efhc_core.ton_verification_jobs"
+                ) == _signature(conn, "pg_temp.efhc_ton_verify_probe")
+                conn.exec_driver_sql("DROP TABLE pg_temp.efhc_ton_verify_probe")
             conn.exec_driver_sql(
                 "INSERT INTO efhc_core.ton_verification_jobs(kind,reference) "
                 "VALUES ('shop_submission','1')"
             )
         with engine.begin() as conn:
+            conn.exec_driver_sql(
+                "ALTER TABLE efhc_core.ton_verification_jobs "
+                "ALTER COLUMN priority DROP NOT NULL"
+            )
+        with pytest.raises(RuntimeError, match="TON_VERIFY_SCHEMA_MISMATCH"):
+            with engine.begin() as conn:
+                ensure_ton_verification_jobs_schema(conn)
+        with engine.begin() as conn:
+            conn.exec_driver_sql(
+                "ALTER TABLE efhc_core.ton_verification_jobs "
+                "ALTER COLUMN priority SET NOT NULL"
+            )
+            assert ensure_ton_verification_jobs_schema(conn) is False
             conn.exec_driver_sql(
                 "DROP INDEX efhc_core.uq_ton_verify_one_provider_lease"
             )

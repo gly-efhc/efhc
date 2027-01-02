@@ -268,3 +268,31 @@ async def test_generic_provider_fallback_grace_and_fixed_scope(queue_factory):
     assert await claim(factory,"tonapi") is None
     fixed_again=await claim(factory,"toncenter")
     assert fixed_again is not None and fixed_again.required_provider=="toncenter"
+
+async def test_direct_deposit_distinct_technical_callbacks_and_created_at(queue_factory):
+    factory=queue_factory
+    first_ref="88:"+"a"*32
+    second_ref="88:"+"b"*32
+    async with factory() as db, db.begin():
+        assert await queue.enqueue(db,kind="deposit_submission",reference=first_ref)
+        assert not await queue.enqueue(db,kind="deposit_submission",reference=first_ref)
+        for invalid in ("88:"+"A"*32,"88:"+"a"*31,"88:0","088:"+"b"*32):
+            with pytest.raises(ValueError):
+                await queue.enqueue(db,kind="deposit_submission",reference=invalid)
+    first=await claim(factory);assert first is not None
+    async with factory() as db, db.begin():
+        stored=(await db.execute(text("""
+            SELECT created_at FROM efhc_core.ton_verification_jobs WHERE id=:id
+        """),{"id":first.id})).scalar_one()
+        assert first.created_at==stored
+        assert first.created_at.tzinfo is not None
+    assert await finish(factory,first)
+    async with factory() as db, db.begin():
+        # Same owner, distinct server-computed technical callback reference;
+        # terminal prior work does not suppress a new legitimate callback.
+        assert await queue.enqueue(db,kind="deposit_submission",reference=second_ref)
+        assert not await queue.enqueue(db,kind="deposit_submission",reference=first_ref)
+        assert not await queue.enqueue(db,kind="deposit_submission",reference=second_ref)
+    second=await claim(factory);assert second is not None
+    assert second.reference==second_ref and second.id!=first.id
+    assert first.created_at<=second.created_at
