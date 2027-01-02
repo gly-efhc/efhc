@@ -6,17 +6,19 @@ import {runInNewContext} from "node:vm";
 import {createRequire} from "node:module";
 const read=p=>readFileSync(new URL("../../../"+p,import.meta.url),"utf8");
 const js=p=>compileTestSnippet(read(p).replace(/^import[\s\S]*?;\s*$/gm,"").replace(/^export /gm,""));
-function fakeSdk({loader=async()=>{}}={}){
-  let now=0,seq=0, timers=new Map(), calls=[], controllerResolve, controllerReject, destroyed=0; const listeners=new Map();
+function fakeSdk({loader=async()=>{},deferCompletion=false}={}){
+  let now=0,seq=0, timers=new Map(), calls=[], controllerResolve, controllerReject, finishCompletion, destroyed=0, holds=0; const listeners=new Map(), docListeners=new Map();
   const flush=async()=>{for(let i=0;i<40;i++)await Promise.resolve()};
   const window={setTimeout(fn,ms){const id=++seq;timers.set(id,{at:now+ms,fn});return id},clearTimeout(id){timers.delete(id)},Adsgram:{init(){return {show(){return new Promise((resolve,reject)=>{controllerResolve=resolve;controllerReject=reject})},destroy(){destroyed++},addEventListener(name,cb){listeners.set(name,cb)},removeEventListener(name,cb){if(listeners.get(name)===cb)listeners.delete(name)}}}}};
   const advance=async ms=>{const target=now+ms;while(true){const next=[...timers].filter(([,v])=>v.at<=target).sort((a,b)=>a[1].at-b[1].at)[0];if(!next)break;now=next[1].at;timers.delete(next[0]);next[1].fn();await flush()}now=target;await flush()};
   const base={session_id:"s1",provider:{code:"adsgram",public_config:{block_id:"68274",efhc_timeout_sec:8}},reward_efhcb:"0.01000000",rewarded:false,status:"provider_selected",verification_level:"C"};
   class ApiError extends Error{}
-  const apiRequest=async (path,method,opts)=>{calls.push({path,body:opts?.body});if(path==="/ads/session")return base;if(path.endsWith("/fallback"))return {...base,status:"no_fill"};if(path.endsWith("/client-complete"))return {...base,rewarded:true,status:"rewarded"};return base};
-  const context={window,ApiError,apiRequest,cmp8:()=>0,loadProviderScript:loader,console,Date,Error};
+  const apiRequest=async (path,method,opts)=>{calls.push({path,body:opts?.body});if(path==="/ads/session")return base;if(path.endsWith("/fallback"))return {...base,status:"no_fill"};if(path.endsWith("/client-complete"))return deferCompletion?await new Promise(resolve=>{finishCompletion=()=>resolve({...base,rewarded:true,status:"rewarded"})}):{...base,rewarded:true,status:"rewarded"};return base};
+  const document={addEventListener(name,cb){docListeners.set(name,cb)},removeEventListener(name,cb){if(docListeners.get(name)===cb)docListeners.delete(name)}};
+  const holdPwaActivationDuringAd=()=>{holds++;return ()=>{holds--}};
+  const context={window,document,ApiError,apiRequest,cmp8:()=>0,loadProviderScript:loader,console,Date,Error,holdPwaActivationDuringAd};
   const manager=runInNewContext(js("frontend/src/lib/ads/providers/adsgram.ts")+"\nconst getClientAdProvider=()=>adsgramClientAdapter;\n"+js("frontend/src/lib/ads/AdManager.ts")+"\nAdManager",context);
-  return {manager,calls,advance,flush,get destroyed(){return destroyed},complete:()=>controllerResolve({done:true,error:false,state:"destroy"}),skip:()=>controllerReject({done:false,error:false,state:"destroy"}),event:name=>listeners.get(name)?.(),get listeners(){return listeners.size}};
+  return {manager,calls,advance,flush,finishCompletion:()=>finishCompletion?.(),get destroyed(){return destroyed},get holds(){return holds},mediaViolation:()=>docListeners.get("securitypolicyviolation")?.({effectiveDirective:"media-src",disposition:"enforce"}),fail:()=>controllerReject({done:false,error:true,state:"playing",description:"not retained"}),complete:()=>controllerResolve({done:true,error:false,state:"destroy"}),skip:()=>controllerReject({done:false,error:false,state:"destroy"}),event:name=>listeners.get(name)?.(),get listeners(){return listeners.size}};
 }
 
 test("server CSP permits the official AdsGram SDK without granting arbitrary script origins", async () => {
@@ -99,4 +101,36 @@ test("AdsGram SDK load stage is diagnostic only; no shown or reward request",asy
   assert.equal(h.calls.filter(x=>/\/(shown|fallback|client-complete)$/.test(x.path)).length,0);
   assert.ok(h.calls.some(x=>x.path.endsWith("/event")&&x.body.event_type==="client_failure"&&
     x.body.metadata.reason==="SDK_LOAD_FAILED"&&x.body.metadata.sdk_stage==="csp"));
+});
+
+test("active ad hold spans actual SDK and server completion; diagnostic categories cannot complete an ad",async()=>{
+  const h=fakeSdk({deferCompletion:true}), p=h.manager.runRewardedAd({taskCode:"task",appLanguage:"ru"});
+  p.catch(()=>{});await h.flush();assert.equal(h.holds,1);
+  h.event("onStart");h.mediaViolation();h.event("onError");h.event("onReward");await h.flush();
+  assert.equal(h.holds,1);assert.equal(h.calls.filter(x=>x.path.endsWith("/client-complete")).length,0);
+  h.complete();await h.flush();assert.equal(h.holds,1);h.finishCompletion();await p;assert.equal(h.holds,0);
+  const diag=h.calls.find(x=>x.path.endsWith("/client-complete")).body.payload.sdk_lifecycle;
+  assert.equal(diag.started,true);assert.equal(diag.sdk_error_event,true);assert.equal(diag.media_csp_blocked,true);
+  assert.equal(diag.state,"destroy");assert.equal(diag.done,true);assert.equal(diag.error,false);
+  assert.equal(diag.sdk_reward_event,true);assert.equal(diag.sdk_skip_event,false);
+  assert.equal(diag.description,undefined);
+  const f=fakeSdk(), rejected=f.manager.runRewardedAd({taskCode:"task",appLanguage:"ru"});
+  rejected.catch(()=>{});await f.flush();f.event("onStart");f.event("onSkip");f.fail();
+  await assert.rejects(rejected,/PLAYBACK_FAILED/);await f.flush();assert.equal(f.holds,0);
+  const failure=f.calls.find(x=>x.body?.event_type==="client_failure").body.metadata.sdk_lifecycle;
+  assert.equal(failure.state,"playing");assert.equal(failure.error,true);assert.equal(failure.description,undefined);
+  assert.equal(failure.sdk_skip_event,true);assert.equal(failure.sdk_reward_event,false);
+  assert.equal(f.calls.filter(x=>x.path.endsWith("/client-complete")).length,0);
+});
+
+test("PWA active-ad hold is independent of short maintenance timeout and reference-counted",()=>{
+  const raw=js("frontend/src/lib/pwaUpdateRequest.ts");
+  const {holdPwaActivationDuringAd,isPwaAdActive}=runInNewContext(raw+"\n({holdPwaActivationDuringAd,isPwaAdActive})");
+  assert.equal(isPwaAdActive(),false);
+  const a=holdPwaActivationDuringAd(),b=holdPwaActivationDuringAd();
+  assert.equal(isPwaAdActive(),true);a();a();assert.equal(isPwaAdActive(),true);
+  b();assert.equal(isPwaAdActive(),false);
+  const component=read("frontend/src/components/PwaRuntimeStatus.tsx");
+  assert.match(component,/safeForMaintenance = \(\) => !disposed && !isPwaAdActive\(\)/);
+  assert.match(component,/safeForUpgrade = \(\) =>[\s\S]*?safeForMaintenance\(\)/);
 });

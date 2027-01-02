@@ -18,6 +18,27 @@ from app.integrations.ads.common import (
     normalized_provider_error,
 )
 
+def sanitize_adsgram_lifecycle(value: object) -> dict[str, Any] | None:
+    """Diagnostic categories only; never evidence of completion or reward."""
+    if not isinstance(value, dict) or value.get("source") != "adsgram_sdk":
+        return None
+    duration = value.get("elapsed_ms")
+    if type(duration) is not int or not 0 <= duration <= 180_000:
+        return None
+    flags = ("started", "sdk_error_event", "media_csp_blocked", "sdk_skip_event", "sdk_reward_event")
+    if any(type(value.get(key)) is not bool for key in flags):
+        return None
+    state = value.get("state")
+    if state not in (None, "load", "render", "playing", "destroy"):
+        return None
+    if any(value.get(key) is not None and type(value.get(key)) is not bool for key in ("done", "error")):
+        return None
+    return {
+        "source": "adsgram_sdk", "elapsed_ms": duration,
+        **{key: value[key] for key in flags}, "state": state,
+        "done": value.get("done"), "error": value.get("error"),
+    }
+
 
 class AdsGramAdapter:
     code = "adsgram"
@@ -81,13 +102,17 @@ class AdsGramAdapter:
         event_id = str(
             payload.get("event_id") or f"adsgram-client:{session_id}"
         )
+        lifecycle = sanitize_adsgram_lifecycle(payload.get("sdk_lifecycle"))
         return ProviderVerification(
             provider=self.code,
             provider_event_id=event_id,
             verified=completed,
             completed=completed,
             valued=None,
-            metadata={"source": "sdk_completion"},
+            metadata={
+                "source": "sdk_completion",
+                **({"sdk_lifecycle": lifecycle} if lifecycle is not None else {}),
+            },
         )
 
     def normalize_error(self, error: object) -> str:

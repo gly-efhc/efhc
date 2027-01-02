@@ -2,7 +2,7 @@ import React, {useEffect, useRef} from "react";
 import Router from "next/router";
 import {useQueryClient} from "@tanstack/react-query";
 import {appBasePath} from "../lib/appBasePath";
-import {getPwaPublicCacheRevision, isPwaMaintenancePending, requestPwaUpdate} from "../lib/pwaUpdateRequest";
+import {getPwaPublicCacheRevision, isPwaAdActive, isPwaMaintenancePending, requestPwaUpdate} from "../lib/pwaUpdateRequest";
 import {getTelegramWebApp} from "../lib/telegram";
 import {useWalletProvider} from "../lib/wallet-provider";
 
@@ -42,7 +42,7 @@ export function PwaRuntimeStatus(props: {
     const activeEditor = () => Boolean(document.querySelector(
       "input:focus,textarea:focus,select:focus,[contenteditable='true']:focus",
     ));
-    const safeForMaintenance = () => !disposed &&
+    const safeForMaintenance = () => !disposed && !isPwaAdActive() &&
       !walletModalRef.current && !handoffPending &&
       !document.querySelector('[data-modal-reference-layout="deposit"][data-modal-portal="body"]') &&
       queryClient.isMutating() === 0 && !activeEditor();

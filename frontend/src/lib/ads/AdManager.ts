@@ -1,10 +1,12 @@
 import { ApiError, apiRequest } from "../api";
 import { cmp8 } from "../format";
+import { holdPwaActivationDuringAd } from "../pwaUpdateRequest";
 import { getClientAdProvider } from "./providers";
 import type {
   AdRunPhase,
   AdRunResult,
   AdSessionState,
+  AdsSdkLifecycle,
   NormalizedAdError,
   ProviderShowResult,
 } from "./types";
@@ -164,76 +166,83 @@ export class AdManager {
     onPhase?: (phase: AdRunPhase) => void;
     requireZeroReward?: boolean;
   }): Promise<AdRunResult> {
-    args.onPhase?.("loading");
-    let session: AdSessionState;
+    const releaseAdHold = holdPwaActivationDuringAd();
     try {
-      session = await createSession(args.taskCode, args.appLanguage);
-    } catch (error) {
-      const code = normalizedError(error);
-      args.onPhase?.(code === "DAILY_LIMIT_REACHED" ? "daily_limit" : "failed");
-      throw new AdManagerClientError(code);
-    }
+      args.onPhase?.("loading");
+      let session: AdSessionState;
+      try {
+        session = await createSession(args.taskCode, args.appLanguage);
+      } catch (error) {
+        const code = normalizedError(error);
+        args.onPhase?.(code === "DAILY_LIMIT_REACHED" ? "daily_limit" : "failed");
+        throw new AdManagerClientError(code);
+      }
 
-    if (args.requireZeroReward && cmp8(session.reward_efhcb, "0.00000000") !== 0) {
-      args.onPhase?.("failed");
-      throw new AdManagerClientError("REWARD_NOT_ALLOWED", session);
-    }
+      if (args.requireZeroReward && cmp8(session.reward_efhcb, "0.00000000") !== 0) {
+        args.onPhase?.("failed");
+        throw new AdManagerClientError("REWARD_NOT_ALLOWED", session);
+      }
 
-    if (noFill(session) || !session.provider?.code) {
-      args.onPhase?.("no_fill");
-      throw new AdManagerClientError("NO_FILL", session);
-    }
-    const adapter = getClientAdProvider(session.provider.code);
-    const publicConfig = session.provider.public_config || {};
-    let result: ProviderShowResult;
-    if (publicConfig.preload === true) await clientTelemetry(session, "preload_started");
-    try {
-      args.onPhase?.("viewing");
-      result = adapter.code === "adsgram"
-        ? await adapter.show(publicConfig)
-        : await withProviderTimeout(adapter.show(publicConfig), publicConfig.efhc_timeout_sec);
-      if (publicConfig.preload === true) await clientTelemetry(session, "preload_success");
-    } catch (error) {
-      const code = normalizedError(error);
-      // One assigned provider per task. Client failures are diagnostic only.
-      const sdkStage = error instanceof Error && "sdkStage" in error
-        && typeof error.sdkStage === "string"
-        && ["script_error", "timeout", "missing_global", "csp"].includes(error.sdkStage)
-        ? error.sdkStage : undefined;
-      void clientTelemetry(session, "client_failure", {
-        reason: code, ...(code === "SDK_LOAD_FAILED" && sdkStage ? { sdk_stage: sdkStage } : {}),
-      });
-      args.onPhase?.(code === "NO_FILL" ? "no_fill" : "failed");
-      throw new AdManagerClientError(code, session);
-    }
-    if (result.noFill || result.skipped || !result.completed) {
-      const code = result.noFill ? "NO_FILL" : "USER_SKIPPED";
-      void clientTelemetry(session, "client_failure", { reason: code });
-      throw new AdManagerClientError(code, session);
-    }
+      if (noFill(session) || !session.provider?.code) {
+        args.onPhase?.("no_fill");
+        throw new AdManagerClientError("NO_FILL", session);
+      }
+      const adapter = getClientAdProvider(session.provider.code);
+      const publicConfig = session.provider.public_config || {};
+      let result: ProviderShowResult;
+      let sdkLifecycle: AdsSdkLifecycle | undefined;
+      if (publicConfig.preload === true) await clientTelemetry(session, "preload_started");
+      try {
+        args.onPhase?.("viewing");
+        result = adapter.code === "adsgram"
+          ? await adapter.show(publicConfig, value => { sdkLifecycle = value; })
+          : await withProviderTimeout(adapter.show(publicConfig), publicConfig.efhc_timeout_sec);
+        if (publicConfig.preload === true) await clientTelemetry(session, "preload_success");
+      } catch (error) {
+        const code = normalizedError(error);
+        // One assigned provider per task. Client failures are diagnostic only.
+        const sdkStage = error instanceof Error && "sdkStage" in error
+          && typeof error.sdkStage === "string"
+          && ["script_error", "timeout", "missing_global", "csp"].includes(error.sdkStage)
+          ? error.sdkStage : undefined;
+        void clientTelemetry(session, "client_failure", {
+          reason: code, ...(code === "SDK_LOAD_FAILED" && sdkStage ? { sdk_stage: sdkStage } : {}),
+          ...(sdkLifecycle ? { sdk_lifecycle: sdkLifecycle } : {}),
+        });
+        args.onPhase?.(code === "NO_FILL" ? "no_fill" : "failed");
+        throw new AdManagerClientError(code, session);
+      }
+      if (result.noFill || result.skipped || !result.completed) {
+        const code = result.noFill ? "NO_FILL" : "USER_SKIPPED";
+        void clientTelemetry(session, "client_failure", { reason: code, ...(sdkLifecycle ? { sdk_lifecycle: sdkLifecycle } : {}) });
+        throw new AdManagerClientError(code, session);
+      }
 
-    if (result.shown !== false) {
-      session = await markShown(session);
-    }
-    args.onPhase?.("verifying");
-    try {
-      session = await clientComplete(session, result);
-    } catch (error) {
-      const code = normalizedError(error);
-      throw new AdManagerClientError(code, session);
-    }
+      if (result.shown !== false) {
+        session = await markShown(session);
+      }
+      args.onPhase?.("verifying");
+      try {
+        session = await clientComplete(session, result);
+      } catch (error) {
+        const code = normalizedError(error);
+        throw new AdManagerClientError(code, session);
+      }
 
-    if (!session.rewarded && session.verification_level === "B") {
-      session = await waitForServerVerification(session, args.onPhase);
+      if (!session.rewarded && session.verification_level === "B") {
+        session = await waitForServerVerification(session, args.onPhase);
+      }
+      if (session.rewarded) {
+        args.onPhase?.("rewarded");
+      } else if (session.status === "no_fill") {
+        args.onPhase?.("no_fill");
+      } else if (["failed", "fraud_rejected", "expired"].includes(session.status)) {
+        args.onPhase?.("failed");
+      }
+      return { session, rewardEfhcb: session.reward_efhcb };
+    } finally {
+      releaseAdHold();
     }
-    if (session.rewarded) {
-      args.onPhase?.("rewarded");
-    } else if (session.status === "no_fill") {
-      args.onPhase?.("no_fill");
-    } else if (["failed", "fraud_rejected", "expired"].includes(session.status)) {
-      args.onPhase?.("failed");
-    }
-    return { session, rewardEfhcb: session.reward_efhcb };
   }
 }
 
