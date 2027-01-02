@@ -359,6 +359,7 @@ export type ProfileHistoryExportCategory = "all" | "purchases" | "exchange" | "w
 const profileExportGrantSchema = z.object({
   ticket: z.string().regex(/^[A-Za-z0-9_-]{43}$/).optional(),
   delivery: z.literal("telegram").optional(),
+  paid: z.boolean().optional(),
   filename: z.string().regex(/^EFHC_[a-z]+_\d{4}-\d{2}-\d{2}\.(csv(?:\.zip)?|xlsx)$/),
 });
 
@@ -411,7 +412,7 @@ export async function downloadProfileHistoryExport(
     }
     verifyPreparedResponseOrigin(response.url, "/api/profile/history/export-ticket", "profile_history_export_invalid_origin");
     const signalPaidGrant = () => {
-      if (pay && current()) {
+      if (pay && grant.paid === true && current()) {
         try { onPaidGrant?.(); } catch { /* Confirmed grant remains valid. */ }
       }
     };

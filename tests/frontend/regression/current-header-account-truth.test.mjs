@@ -211,7 +211,7 @@ test("Confirmed Shop balance signal is owner-scoped, deduplicated and consumed b
 });
 
 test("Only a verified paid journal grant emits the account refresh signal", async () => {
-  let signals=0,free=false,accept=true,responseOk=true,revision=2,changeAfterGrant=false,delivery="telegram";
+  let signals=0,free=false,accept=true,responseOk=true,revision=2,changeAfterGrant=false,delivery="telegram",paidMarker=true;
   const h=sourceRuntime({overrides:{
     "../lib/auth-session":{getAuthAuthorizationHeader:()=>"Bearer fixture",getAuthSessionRevision:()=>revision},
     "../lib/api":{apiRequest:async()=>{throw Error("unexpected request");}},
@@ -224,8 +224,8 @@ test("Only a verified paid journal grant emits the account refresh signal", asyn
       assert.match(path,/export-ticket/);
       if(changeAfterGrant) revision++;
       return {ok:responseOk,headers:{get:()=>"application/json"},url:"https://fixture/api/profile/history/export-ticket",
-        json:async()=> delivery==="telegram" ? {delivery:"telegram",filename:"EFHC_all_2027-01-02.xlsx"} :
-          {ticket:"A".repeat(43),filename:"EFHC_all_2027-01-02.xlsx"}};
+        json:async()=> delivery==="telegram" ? {delivery:"telegram",filename:"EFHC_all_2027-01-02.xlsx",paid:paidMarker} :
+          {ticket:"A".repeat(43),filename:"EFHC_all_2027-01-02.xlsx",paid:paidMarker}};
     }},
     "../lib/preparedFileDownload":{
       runPreparedDownload:async(_key,current,prepare)=>{
@@ -243,9 +243,13 @@ test("Only a verified paid journal grant emits the account refresh signal", asyn
   assert.equal(await download(),"telegram_sent");assert.equal(signals,1);
   delivery="browser";
   assert.equal(await download(),"requested");assert.equal(signals,2);
-  free=true;
+  paidMarker=false;
+  assert.equal(await download(),"requested");assert.equal(signals,2,"quota boundary grant was actually free");
+  paidMarker=undefined;
+  assert.equal(await download(),"requested");assert.equal(signals,2,"legacy grant does not prove debit");
+  free=true;paidMarker=false;
   assert.equal(await download(),"requested");assert.equal(signals,2);
-  free=false;accept=false;
+  free=false;accept=false;paidMarker=true;
   assert.equal(await download(),"cancelled");assert.equal(signals,2);
   accept=true;responseOk=false;
   await assert.rejects(download());assert.equal(signals,2);
