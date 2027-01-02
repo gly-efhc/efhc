@@ -1159,6 +1159,14 @@ def main() -> None:
         start(sys.modules[__name__], os.environ.get("BRIDGE_RELEASE_UPDATE_EXPECTED", ""),
               apply=mode == "release-update-approved")
         handler = PreflightHandler
+    elif mode in {"release-adsgram-csp-diagnose-readonly","release-adsgram-csp-patch-approved"}:
+        import sys
+        from bridge.release_adsgram_csp_0007 import start
+        start(sys.modules[__name__], os.environ.get("BRIDGE_RELEASE_UPDATE_EXPECTED", ""),
+              os.environ.get("BRIDGE_ADSGRAM_PATCH_APPROVAL", ""),
+              os.environ.get("BRIDGE_ADSGRAM_PATCH_TEST_PROOF", ""),
+              apply=mode == "release-adsgram-csp-patch-approved")
+        handler = PreflightHandler
     elif mode == "release-ads-task-diagnose-readonly":
         import sys
         from bridge.release_shop_gram_readonly import start
