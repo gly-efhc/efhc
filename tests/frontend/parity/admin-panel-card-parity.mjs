@@ -472,6 +472,50 @@ export async function verifyAdminPanelCardParity({browser, base, settingsKey, ow
     assert.equal(await current.locator('time[datetime="2026-12-01T00:00:01Z"]').count(),1);
     assert.match(await statement.innerText(),/Кредит\s*7 EFHC/);
     assert.match(await statement.innerText(),/Дебет\s*5 EFHC/);
+    // Canon role A/B: real monthly Economy DOM, all CT and pre-restoration
+    // default, comparing rendered pixels rather than color serialization.
+    const palette=JSON.parse(readFileSync(new URL("../../../frontend/src/design-system/color-theme-registry.json",import.meta.url),"utf8")).themes;
+    const outlines=await screen.evaluate((node,themes)=>{
+      const root=document.documentElement, attr=root.getAttribute("data-admin-active-color-theme-id");
+      const prior=root.style.getPropertyValue("--efhc-admin-palette-accent"), priority=root.style.getPropertyPriority("--efhc-admin-palette-accent");
+      const targets=[node.querySelector("table"),node.querySelector('[aria-label="Банковское состояние"] > div'),node.querySelector('[data-admin-economy-monthly] > details') || node.querySelector('[data-admin-economy-monthly] details')];
+      if(targets.some(el=>!el)) throw Error("Economy three canonical outline roles must exist");
+      const ctx=document.createElement("canvas").getContext("2d",{willReadFrequently:true});
+      const pixel=color=>{
+        ctx.clearRect(0,0,1,1);ctx.fillStyle=color;ctx.fillRect(0,0,1,1);
+        return [...ctx.getImageData(0,0,1,1).data];
+      };
+      const capture=el=>{const s=getComputedStyle(el);return ["Top","Right","Bottom","Left"].map(side=>[s["border"+side+"Width"],s["border"+side+"Style"],pixel(s["border"+side+"Color"])]);};
+      const result=[];
+      try {
+        for(const theme of [null,...themes]){
+          if(theme){root.setAttribute("data-admin-active-color-theme-id",theme.id);root.style.setProperty("--efhc-admin-palette-accent",theme.accent);}
+          else {root.removeAttribute("data-admin-active-color-theme-id");root.style.removeProperty("--efhc-admin-palette-accent");}
+          for(const [index,el] of targets.entries()){
+            const original=el.getAttribute("style");
+            try {
+              const actual=capture(el);
+              el.style.border="1px solid color-mix(in srgb,var(--efhc-admin-canon-accent) 24%,transparent)";
+              const before=capture(el);
+              el.style.border="1px solid var(--efhc-admin-canon-border)";
+              const after=capture(el);
+              result.push({theme:theme?.id??"default",role:index,actual,before,after});
+            }finally{if(original===null)el.removeAttribute("style");else el.setAttribute("style",original);}
+          }
+        }
+      }finally{
+        if(attr===null)root.removeAttribute("data-admin-active-color-theme-id");else root.setAttribute("data-admin-active-color-theme-id",attr);
+        if(prior)root.style.setProperty("--efhc-admin-palette-accent",prior,priority);else root.style.removeProperty("--efhc-admin-palette-accent");
+      }
+      return result;
+    },palette);
+    assert.equal(outlines.length,33);
+    for(const row of outlines){
+      assert.deepEqual(row.before,row.after,JSON.stringify(row));
+      assert.deepEqual(row.actual,row.after,JSON.stringify(row));
+      if(row.theme!=="default")assert.ok(row.actual.every(side=>side[0]==="1px"&&side[1]==="solid"&&side[2][3]>0),JSON.stringify(row));
+    }
+    console.log("ADMIN_ECONOMY_CANON_OUTLINE_AB_PASS cases="+outlines.length);
     for (const width of [320,390,1280]) {
       await checkEconomyGeometry(width,8);
       picker=await openYear();

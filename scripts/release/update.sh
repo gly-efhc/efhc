@@ -134,6 +134,15 @@ if "$additive"; then
   mv -T -- "$scratch/next-release.env" "$release_home/shared/release.env"
   use_managed_env
 fi
+# The same protected HUB repair runs even on schema-identical updates.
+# Old writers are stopped and a verified backup exists. A failed or
+# uncertain repair follows the existing recovery state, not a restart.
+release_config "$identity"
+if [[ "$phase" != MIGRATING ]]; then
+  write_state MIGRATING
+  phase=MIGRATING
+fi
+"${compose[@]}" run --rm --no-deps -T migrate python -m app.release.hub_links_reconcile --apply
 write_state COMMITTED
 phase=COMMITTED
 mv -T -- "$root" "$target"

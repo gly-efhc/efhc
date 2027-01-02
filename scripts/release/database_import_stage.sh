@@ -177,6 +177,11 @@ stage_database_import() (
     "${isolated[@]}" run --rm --no-deps -T \
     -e TON_PROVIDER_SECRETS_ENCRYPTION_KEY --entrypoint python validator \
     -m app.release.database_additive_upgrade --verify-credentials
+  # Repair only missing required HUB identities in the isolated signed
+  # staging database. Existing rows, ordinary deletion and all other
+  # data remain unchanged; fingerprint the exact exported result.
+  "${isolated[@]}" run --rm --no-deps -T --entrypoint python validator \
+    -m app.release.hub_links_reconcile --apply
   capture_database_import_fingerprint "$fingerprint" \
     "${isolated[@]}" run --rm --no-deps -T --entrypoint python validator \
     -m app.release.initial_import_validation
