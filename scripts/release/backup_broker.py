@@ -41,6 +41,23 @@ JOB_LIMIT = 128
 JOB_TTL = 48 * 3600
 EXPORT_TTL = 3600
 TIMEOUT = 2 * 3600
+_DRIVE_RELOAD_MARKER = Path("/run/efhc-storage/.drive-reload")
+
+
+def drive_reload_requested(marker=_DRIVE_RELOAD_MARKER, *, owner=0):
+    """Root-authored PID/starttime lease; no client-supplied shutdown command."""
+    try:
+        info = marker.lstat()
+        if (not stat.S_ISREG(info.st_mode) or info.st_uid != owner
+                or info.st_mode & 0o077 or info.st_nlink != 1 or info.st_size > 80):
+            return False
+        fd = os.open(marker, os.O_RDONLY | os.O_NOFOLLOW)
+        with os.fdopen(fd, "r", encoding="ascii") as handle:
+            value = handle.read(81)
+        start = Path("/proc/self/stat").read_text().rsplit(")", 1)[1].split()[19]
+        return value == f"{os.getpid()}:{start}\n"
+    except (OSError, ValueError, IndexError, UnicodeError):
+        return False
 
 
 class Rejected(Exception):
@@ -777,6 +794,8 @@ class Jobs:
         if target is not None:
             timestamp(target)
         with self.lock:
+            if drive_reload_requested():
+                reject(409, "BACKUP_MAINTENANCE")
             self.clean()
             existing = self.jobs.get(identifier)
             if existing:
@@ -991,8 +1010,11 @@ class Handler(BaseHTTPRequestHandler):
                 from backup_drive_relay import DriveRelayError, request_worker
                 try:
                     payload = self.parse_body()
-                    if self.path == "/backup/drive/status" and not Path("/etc/efhc-drive-enabled").exists():
-                        self.send_json(200, {"state": "not_configured"})
+                    if not Path("/etc/efhc-drive-enabled").exists():
+                        if self.path == "/backup/drive/status":
+                            self.send_json(200, {"state": "not_configured"})
+                        else:
+                            self.send_json(503, {"error_code": "DRIVE_WORKER_UNAVAILABLE"})
                         return
                     response = request_worker(self.path.rsplit("/", 1)[1], payload)
                     if self.path == "/backup/drive/confirm" and response.get("state") == "connected":
@@ -1104,6 +1126,10 @@ class Broker(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
     def service_actions(self):
         # Periodic retention even when no browser is open.
         self.jobs.clean()
+        # Explicit signed Drive setup can request a graceful idle restart.
+        # The PID/starttime marker never matches the replacement process.
+        if drive_reload_requested() and self.jobs.active() is None:
+            raise OSError("approved idle broker reload")
         # A recreated container is never trusted through an old socket.
         # Finish an existing bounded job, then exit for the systemd restart.
         if not self.backend_current() and self.jobs.active() is None:

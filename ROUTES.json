@@ -84,6 +84,18 @@
     "/admin/backups/export-download": [
       "GET"
     ],
+    "/admin/backups/google-drive": [
+      "GET"
+    ],
+    "/admin/backups/google-drive/confirm": [
+      "POST"
+    ],
+    "/admin/backups/google-drive/disconnect": [
+      "POST"
+    ],
+    "/admin/backups/google-drive/start": [
+      "POST"
+    ],
     "/admin/backups/jobs": [
       "POST"
     ],

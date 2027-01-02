@@ -14,7 +14,7 @@ from collections.abc import Callable
 from typing import Any, BinaryIO
 from urllib.parse import urlencode, urlsplit
 
-from app.services.admin.backup_drive_worker import DriveError, OAuthClient
+from backup_drive_contract import DriveError, OAuthClient
 
 _TOKEN_HOST = "oauth2.googleapis.com"
 _DRIVE_HOST = "www.googleapis.com"

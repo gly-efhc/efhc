@@ -16,8 +16,7 @@ import sys
 from http.server import BaseHTTPRequestHandler
 from threading import Lock, Thread
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "backend"))
-from app.services.admin.backup_drive_worker import (  # noqa: E402
+from backup_drive_contract import (
     BackupDriveWorker, DriveError, EncryptedStateStore, OAuthClient, SealedArtifact,
 )
 from backup_drive_google import GoogleDriveProvider  # noqa: E402
@@ -57,7 +56,7 @@ class Service:
             response = dict(self.snapshot)
             response["upload_in_progress"] = self.active
             response["queued_local_copies"] = sum(1 for path in self.inbox.iterdir() if _NAME.fullmatch(path.name))
-            response["worker_error_code"] = self.last_error or ("DRIVE_PREVIOUS_SPOOL_FAILURE" if (_HOME / "spool-error").is_file() else None)
+            response["worker_error_code"] = self.last_error or ("DRIVE_PREVIOUS_SPOOL_FAILURE" if (_HOME / "status" / "spool-error").is_file() else None)
             return response
 
     def wake(self):
@@ -257,7 +256,8 @@ def main():
         raise DriveError("DRIVE_SOCKET_ALREADY_EXISTS")
     with Server(str(_SOCKET), service) as server:
         _SOCKET.chmod(0o600)
-        service.wake()
+        if Path("/etc/efhc-drive-enabled").exists():
+            service.wake()
         try:
             server.serve_forever()
         finally:

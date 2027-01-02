@@ -156,7 +156,7 @@ def main() -> int:
     # A failed local enqueue is not erased by a later successful generation.
     # This non-secret, root-owned marker requires operator reconciliation.
     try:
-        fd = os.open(_HOME / "spool-error", os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o644)
+        fd = os.open(_HOME / "status" / "spool-error", os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o644)
         with os.fdopen(fd, "w") as flag:
             flag.write("DRIVE_PREVIOUS_SPOOL_FAILURE\\n")
             flag.flush()

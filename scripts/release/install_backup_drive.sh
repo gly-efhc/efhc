@@ -12,6 +12,8 @@ case "$1" in
     [[ ! -L "$home" && "$(id -u efhc-drive)" != 0 && "$(id -gn efhc-drive)" == efhc-drive ]] || exit 1
     [[ "$(getent passwd efhc-drive | cut -d: -f6,7)" == "$home:/usr/sbin/nologin" ]] || exit 1
     install -d -m 755 -o root -g root "$home"
+    [[ ! -L "$home/status" ]] || exit 1
+    install -d -m 755 -o root -g root "$home/status"
     for child in config state inbox; do
       [[ ! -L "$home/$child" ]] || exit 1
       install -d -m 700 -o efhc-drive -g efhc-drive "$home/$child"
@@ -39,11 +41,29 @@ case "$1" in
     else
       install -m 644 -o root -g root "$unit" "$target"
     fi
+    [[ -d "$home/status" && ! -L "$home/status" && -O "$home/status" ]] || exit 1
+    mode="$(stat -c '%a' -- "$home/status")"
+    (( (8#$mode & 8#022) == 0 )) || exit 1
+    [[ ! -L /etc/efhc-drive-enabled ]] || exit 1
+    previously_active=0
+    previously_enabled=0
+    systemctl is-active --quiet efhc-backup-drive.service && previously_active=1
+    systemctl is-enabled --quiet efhc-backup-drive.service && previously_enabled=1
+    rollback_worker() {
+      code=$?
+      trap - EXIT
+      if (( code != 0 )) && [[ ! -e /etc/efhc-drive-enabled ]]; then
+        if (( ! previously_active )); then systemctl stop efhc-backup-drive.service || true; fi
+        if (( ! previously_enabled )); then systemctl disable efhc-backup-drive.service || true; fi
+      fi
+      exit "$code"
+    }
+    trap rollback_worker EXIT
     systemctl daemon-reload
     systemctl enable --now efhc-backup-drive.service
     systemctl is-active efhc-backup-drive.service
-    [[ ! -L /etc/efhc-drive-enabled ]] || exit 1
-    install -m 600 -o root -g root /dev/null /etc/efhc-drive-enabled
+    /usr/bin/bash "$script_dir/backup_drive_migrate_units.sh" --confirm-drive-spool
+    trap - EXIT
     ;;
   *) exit 2 ;;
 esac

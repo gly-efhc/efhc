@@ -88,6 +88,13 @@ Only after signed SFX and separate OWNER approval, from the active release:
    client secret and exact registered HTTPS callback. Configuration and
    refresh state are encrypted with the worker's independent GPG key.
 3. `sudo /opt/efhc/current/scripts/release/install_backup_drive.sh --enable`
+   This verifies the exact active signed base backup/broker units and installs
+   only the signed optional Drive spool drop-ins; it does not replace the
+   canonical units or change the backup timer. The broker drains an active
+   backup then restarts through its existing systemd policy using a root-only
+   PID/start-time marker. If it cannot become idle, setup fails closed and
+   removes only its own newly installed drop-ins. The enable marker appears
+   only after the exact effective unit access and active worker are verified.
 4. Open Admin Backup, authorize Google Drive in the external browser,
    personally consent with the intended Google account, return to EFHC
    and confirm the exact displayed account. The callback does not grant
@@ -100,7 +107,7 @@ queued. The local routine performs its existing GPG verification first.
 A root-only spool copy checks source ownership/mode, exact SHA-256 and
 size, and keeps a 1 GiB free-disk reserve. Network failures, quota or
 missing credentials never fail local backup creation. A failed spool handoff
-leaves a visible persistent operator reconciliation marker rather than
+leaves a visible persistent root-owned status marker rather than
 silently reporting success. No independent polling or backup schedule is
 added; the worker attempts pending copies on startup or verified generation
 handoff, and immediately after confirmed connection. Confirmation also seeds exactly
@@ -128,3 +135,16 @@ authorization and storage are not enabled in TEST. This does not qualify
 physical OAuth consent, server installation, actual off-site delivery or
 restoration. Those are separate verified steps after real owner consent
 and credential setup.
+
+
+The host loads the exact shared stdlib coordinator directly from the active signed
+release, without importing FastAPI or installing another host dependency.
+The signed optional drop-in grants the existing root backup service and
+root broker write access only to `/var/lib/efhc-drive/inbox` and
+`/var/lib/efhc-drive/status`. Config/state/key remain explicitly inaccessible
+in these service sandboxes, and the broker retains AF_UNIX only. The exact
+base unit SHA256 values are pinned in `backup_drive_migrate_units.sh`;
+any existing unexpected drop-in, unit digest or FragmentPath is a setup
+blocker. No existing base unit is replaced and the timer is not restarted.
+The same exact signed drop-in SHA is verified before installation into both
+unit directories; a failed setup does not create the host enable marker.
