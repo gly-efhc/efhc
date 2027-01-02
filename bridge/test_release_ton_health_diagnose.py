@@ -68,6 +68,7 @@ class TonHealthDiagnoseTest(unittest.TestCase):
 
     def numbered_snapshot(self):
         data=self.snapshot()
+        data["toncenter"]=json.loads(json.dumps(data["toncenter"]))
         threshold=int(datetime.fromisoformat(diag.INSTALLED_CONFIRMED_AT).timestamp()*1000)
         for row in data.values():
             row["cooldown_observed_ms"]=threshold-60000
