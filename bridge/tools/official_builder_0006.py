@@ -98,13 +98,13 @@ def recipient(work):
 def canonical_origin(origin):
     if not isinstance(origin,str) or any(ord(c)<32 for c in origin):
         return False
-    if re.fullmatch(r"git@github\.com:EFHC-Project/EFHC(?:\.git)?",origin,re.I):
+    if re.fullmatch(r"git@github\.com:EFHC-Project/EFHC(?:\.git)?/?",origin,re.I):
         return True
     try:
         p=urlsplit(origin)
         if p.hostname!="github.com" or p.query or p.fragment:
             return False
-        if not re.fullmatch(r"/EFHC-Project/EFHC(?:\.git)?",p.path,re.I):
+        if not re.fullmatch(r"/EFHC-Project/EFHC(?:\.git)?/?",p.path,re.I):
             return False
         if p.scheme=="https":
             # Render may inject auth userinfo; host/path remain the identity.
@@ -114,6 +114,56 @@ def canonical_origin(origin):
     except ValueError:
         return False
     return False
+EXPECTED_REPO="https://github.com/EFHC-Project/EFHC"
+def origin_kind(origin):
+    if not isinstance(origin,str) or not origin or len(origin)>4096 or any(ord(c)<32 for c in origin):
+        return "invalid"
+    if canonical_origin(origin):
+        return "canonical"
+    # Explicit direct source conflicts are not mirror metadata.
+    scp=re.fullmatch(r"(?:[^/@:]+@)?([^/:]+):.+",origin)
+    try:
+        p=urlsplit(origin)
+        host=(p.hostname or (scp.group(1) if scp else "")).lower()
+        if p.scheme in {"https","http","ssh","git"}:
+            if not p.hostname:return "invalid"
+            _=p.port
+    except ValueError:
+        return "invalid"
+    direct_hosts={"github.com","gitlab.com","bitbucket.org","codeberg.org"}
+    if host.rstrip(".") in direct_hosts or "github.com" in host:
+        return "conflict"
+    if (p.scheme in {"https","http","ssh","git","file"} or scp
+            or (not p.scheme and not host)):
+        return "mirror"
+    return "invalid"
+def origin_proof(configured,origins):
+    kinds=[origin_kind(value) for value in origins]
+    flags={
+        "configured_repo_exact":configured==EXPECTED_REPO,
+        "origin_metadata_present":bool(kinds),
+        "canonical_origin_present":"canonical" in kinds,
+        "mirror_metadata_present":"mirror" in kinds,
+        "direct_repo_conflict":"conflict" in kinds,
+        "invalid_origin_metadata":"invalid" in kinds or len(kinds)>8,
+    }
+    # Render's independently checked service repo/clone and exact signed
+    # source pins identify the authorized source. A local mirror or omitted
+    # origin is not authority to select a different commit/repository.
+    accepted=(flags["configured_repo_exact"] and not flags["direct_repo_conflict"]
+              and not flags["invalid_origin_metadata"])
+    return accepted,flags
+def origin_metadata():
+    values=[]
+    for args in (("config","--get-all","remote.origin.url"),
+                 ("remote","get-url","origin")):
+        try:
+            result=capture(["git",*args]).decode("utf8")
+        except subprocess.CalledProcessError as exc:
+            if exc.returncode not in {1,2}:raise
+            continue
+        values.extend(result.splitlines())
+    return values
 def pinned_parent(commit,source,tree,base):
     if git_hash("commit",commit)!=source:
         raise ValueError()
@@ -142,7 +192,9 @@ def main():
     original_dirty=bool(git("status","--porcelain","--untracked-files=all"))
     print("EFHC_BUILD_ORIGINAL_CHECKOUT_DIRTY",str(original_dirty).lower(),flush=True)
     PHASE="ORIGIN"
-    if not canonical_origin(git("remote","get-url","origin")):raise ValueError()
+    accepted,flags=origin_proof(os.environ.get(PREFIX+"EXPECTED_REPO",""),origin_metadata())
+    print("EFHC_BUILD_ORIGIN_PROOF",json.dumps(flags,separators=(",",":")),flush=True)
+    if not accepted:raise ValueError()
     PHASE="RELEASE_SERIES"
     version=env("RELEASE_VERSION");series=env("SERIES")
     if (version,series)!=("1.0.2","0006"):raise ValueError()

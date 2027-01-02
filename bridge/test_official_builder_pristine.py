@@ -78,7 +78,8 @@ class PristineBuilderTest(unittest.TestCase):
                 env={"EFHC_BUILD_EXPECTED_SHA":source,"EFHC_BUILD_EXPECTED_TREE":tree,
                     "EFHC_BUILD_RELEASE_VERSION":"1.0.2","EFHC_BUILD_SERIES":"0006",
                     "EFHC_BUILD_PATCH_SPEC":patch_data.decode(),"EFHC_BUILD_PATCH_SHA256":sha(patch_data),
-                    "EFHC_BUILD_SOURCE_LOCK_SHA256":sha(lock)}
+                    "EFHC_BUILD_SOURCE_LOCK_SHA256":sha(lock),
+                    "EFHC_BUILD_EXPECTED_REPO":"https://github.com/EFHC-Project/EFHC"}
                 os.chdir(original)
                 with patch.dict(os.environ,env):
                     namespace["main"]()
@@ -92,5 +93,21 @@ class PristineBuilderTest(unittest.TestCase):
                 self.assertEqual(len([x for x in git(original,"worktree","list","--porcelain").splitlines() if x.startswith("worktree ")]),1)
                 self.assertTrue(namespace["canonical_origin"]("https://synthetic:synthetic@github.com/EFHC-Project/EFHC.git"))
                 self.assertFalse(namespace["canonical_origin"]("https://github.com.evil.invalid/EFHC-Project/EFHC"))
+                proof=namespace["origin_proof"]
+                configured="https://github.com/EFHC-Project/EFHC"
+                self.assertTrue(proof(configured,namespace["origin_metadata"]())[0])
+                git(original,"remote","remove","origin")
+                self.assertEqual(namespace["origin_metadata"](),[])
+                self.assertTrue(proof(configured,namespace["origin_metadata"]())[0])
+                git(original,"remote","add","origin","file:///opt/render/cache/fixture")
+                mirrored=proof(configured,namespace["origin_metadata"]())
+                self.assertTrue(mirrored[0]);self.assertTrue(mirrored[1]["mirror_metadata_present"])
+                git(original,"remote","set-url","origin","https://github.com/other/repository")
+                contradicted=proof(configured,namespace["origin_metadata"]())
+                self.assertFalse(contradicted[0]);self.assertTrue(contradicted[1]["direct_repo_conflict"])
+                self.assertFalse(proof(configured,["https://gitlab.com/other/repository"])[0])
+                self.assertFalse(proof(configured,["https://github.com.evil.invalid/EFHC-Project/EFHC"])[0])
+                self.assertFalse(proof("https://github.com/other/repository",[])[0])
+
         finally:
             os.chdir(previous)
