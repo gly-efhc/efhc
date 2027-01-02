@@ -34,16 +34,14 @@ from app.lib.ton_address import parse_ton_address
 
 # Official code hashes and data layouts:
 # https://docs.ton.org/contracts/standard/wallets/history
-# https://docs.ton.org/contracts/standard/wallets/v4
-# https://docs.ton.org/contracts/standard/wallets/v5
 # https://docs.ton.org/contracts/standard/wallets/telegram/integrate
 _REVIEWED_CODES = {
-    "b61041a58a7980b946e8fb9e198e3c904d24799ffa36574ea4251c41a566f581": "v3",
-    "84dafa449f98a6987789ba232358072bc0f76dc4524002a5d0918b9a75d2d599": "v3",
-    "64dd54805522c5be8a9db59cea0105ccf0d08786ca79beb8cb79e880a8d7322d": "v4",
-    "feb5ff6820e2ff0d9483e7e0d62c817d846789fb4ae580c878866d959dabd5c0": "v4",
-    "20834b7b72b112147e1b2fb457b84e74d1a30f04f737d4f62a668e9552d2b72f": "v5",
-    "9149ae51c1e4689710cebf7830297b16acfbadb363a920a537893e7ffeeca768": "tg",
+    "b61041a58a7980b946e8fb9e198e3c904d24799ffa36574ea4251c41a566f581": "fixed_subwallet",
+    "84dafa449f98a6987789ba232358072bc0f76dc4524002a5d0918b9a75d2d599": "fixed_subwallet",
+    "64dd54805522c5be8a9db59cea0105ccf0d08786ca79beb8cb79e880a8d7322d": "fixed_plugins",
+    "feb5ff6820e2ff0d9483e7e0d62c817d846789fb4ae580c878866d959dabd5c0": "fixed_plugins",
+    "20834b7b72b112147e1b2fb457b84e74d1a30f04f737d4f62a668e9552d2b72f": "fixed_extensions",
+    "9149ae51c1e4689710cebf7830297b16acfbadb363a920a537893e7ffeeca768": "rotating",
 }
 _MAX_CELLS = 1024
 
@@ -72,12 +70,12 @@ def _fixed_key(
     cells: list[_Cell], index: int, layout: str,
 ) -> tuple[int, bytes]:
     view = _Slice(cells, index)
-    if layout == "v5":
+    if layout == "fixed_extensions":
         view.uint(1)  # is_signature_allowed
     view.uint(32)  # seqno
     wallet_id = view.uint(32)
     key = view.uint(256).to_bytes(32, "big")
-    if layout in {"v4", "v5"}:
+    if layout in {"fixed_plugins", "fixed_extensions"}:
         dictionary = view.uint(1)
     else:
         dictionary = 0
@@ -102,7 +100,7 @@ def _initial_wallet(state_init: str, address: str) -> _WalletState:
         layout = _REVIEWED_CODES.get(code_hash.hex())
         if layout is None:
             raise TonProofVerificationError("STATE_INIT_WALLET_UNSUPPORTED")
-        if layout == "tg":
+        if layout == "rotating":
             view = _Slice(cells, data_index)
             if view.uint(8) != 0 or view.uint(32) != 0:
                 raise ValueError("unsupported WalletTg initial revision")
@@ -205,7 +203,7 @@ class TonCenterWalletKeyResolver:
                         address, seqno=seqno,
                     )
                     _active_wallet_code(account, wallet)
-                    if wallet.layout == "tg":
+                    if wallet.layout == "rotating":
                         key = _getter_key(
                             await reader.wallet_proof_public_key(
                                 address, seqno=seqno,
