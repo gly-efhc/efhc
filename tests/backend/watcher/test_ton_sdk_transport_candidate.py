@@ -1432,3 +1432,304 @@ async def test_ton_admission_never_admits_after_pass_budget(monkeypatch):
     with pytest.raises(RequestAdmissionClosed):
         await gate.admit_provider_request("tonapi", budget=budget)
     attempt.assert_awaited_once()
+
+
+@pytest.mark.parametrize("configured,page,pages", [
+    (1000, 1000, 10), (10000, 1000, 10), (200, 200, 50), (50, 50, 100),
+])
+@pytest.mark.asyncio
+async def test_scheduled_history_default_batch_and_existing_bounds(
+    monkeypatch, configured, page, pages,
+):
+    from app.domain.ton_provider_schedule import ProviderPassBudget
+    from app.services import watcher_service as watcher
+    monkeypatch.setattr(watcher, "get_settings", lambda: SimpleNamespace(
+        TON_MAIN_WALLET="0:" + "a" * 64, TON_WATCHER_POLL_LIMIT=configured,
+        TON_RECONCILE_HOURS=24,
+    ))
+    run = AsyncMock()
+    monkeypatch.setattr(watcher, "run_sdk_candidate_pass", run)
+    budget = ProviderPassBudget.start()
+    await watcher.run_scheduled_sdk_pass("toncenter", 86400, budget)
+    assert run.await_args.kwargs["limit"] == page
+    assert run.await_args.kwargs["max_pages"] == pages
+    assert run.await_args.kwargs["budget"] is budget
+
+
+@pytest.mark.parametrize("provider,auth,legacy,tonapi,center,expected", [
+    ("tonapi", True, 2500, None, None, 1250),
+    ("toncenter", True, 2500, None, None, 125),
+    ("tonapi", False, 2500, None, None, 5000),
+    ("toncenter", False, 2500, None, None, 1250),
+    ("tonapi", True, 3000, None, None, 3000),
+    ("toncenter", True, 3000, None, None, 3000),
+    ("tonapi", True, 3000, 1500, None, 1500),
+    ("toncenter", True, 3000, None, 250, 250),
+    ("toncenter", False, 2500, None, 250, 1250),
+])
+def test_provider_spacing_preserves_intentional_override(
+    provider, auth, legacy, tonapi, center, expected,
+):
+    from app.core.ton_request_admission import provider_interval_ms
+    config = SimpleNamespace(
+        TON_PROVIDER_REQUEST_INTERVAL_MS=legacy,
+        TON_API_REQUEST_INTERVAL_MS=tonapi,
+        TONCENTER_REQUEST_INTERVAL_MS=center,
+    )
+    assert provider_interval_ms(
+        provider, authenticated=auth, config=config,
+    ) == expected
+
+
+@pytest.mark.asyncio
+async def test_trace_batch_partial_count_and_exact_membership():
+    from app.integrations.ton_sdk_provider_pass import _TraceEvidenceReader
+
+    hashes = [f"{i:064x}" for i in range(1, 24)]
+    def trace(identity):
+        return {"is_incomplete": False, "transactions": {
+            identity: {"hash": identity},
+        }}
+
+    class Reader:
+        def __init__(self):
+            self.bulk = AsyncMock(return_value={"traces": [
+                trace(identity) for identity in hashes[:-1]
+            ]})
+            self.single = AsyncMock(return_value={"traces": [
+                trace(hashes[-1]),
+            ]})
+
+        async def traces_by_transactions(self, values):
+            return await self.bulk(values)
+
+        async def trace_by_transaction(self, identity):
+            return await self.single(identity)
+
+    async def admitted(call, *args):
+        return await call(*args)
+
+    reader = Reader()
+    evidence = _TraceEvidenceReader(reader, admitted, "toncenter")
+    evidence.add_candidates(hashes)
+    for identity in hashes:
+        page = await evidence.get(identity)
+        assert identity in page["traces"][0]["transactions"]
+    reader.bulk.assert_awaited_once_with(hashes)
+    # Missing row has no batch proof; normal singleton verifies it.
+    reader.single.assert_awaited_once_with(hashes[-1])
+
+
+def test_trace_batch_duplicate_and_incomplete_never_supply_proof():
+    from app.integrations.ton_sdk_provider_pass import _map_complete_traces
+    identity = "11" * 32
+    trace = {"is_incomplete": False, "transactions": {
+        identity: {"hash": identity},
+    }}
+    with pytest.raises(ValueError, match="ambiguous"):
+        _map_complete_traces({"traces": [trace, trace]}, {identity})
+    with pytest.raises(ValueError, match="incomplete"):
+        _map_complete_traces({"traces": [
+            {**trace, "is_incomplete": True},
+        ]}, {identity})
+    assert _map_complete_traces({"traces": []}, {identity}) == {}
+
+
+@pytest.mark.asyncio
+async def test_toncenter_finality_reuses_block_but_verifies_every_hash():
+    from app.integrations.ton_sdk_provider_pass import _finality_for_transaction
+    ref = {"workchain": 0, "shard": "8000000000000000", "seqno": 55}
+    rows = [{"hash": value * 64, "account": "0:" + "a" * 64,
+             "lt": 101 + i, "now": 100, "block_ref": ref,
+             "finality": "finalized", "mc_block_seqno": 90}
+            for i, value in enumerate("123")]
+    by_hash = {row["hash"]: row for row in rows}
+    async def exact(identity):
+        return {"transactions": [by_hash[identity]]}
+
+    reader = SimpleNamespace(
+        exact_transaction=AsyncMock(side_effect=exact),
+        masterchain_member_block=AsyncMock(return_value={"blocks": [{
+            **ref, "global_id": -239, "root_hash": "11" * 32,
+            "file_hash": "22" * 32,
+        }]}),
+    )
+
+    async def admitted(call, *args):
+        return await call(*args)
+
+    cache = {}
+    for row in rows[:2]:
+        assert await _finality_for_transaction(
+            admitted, reader, "toncenter", "mainnet", 100,
+            row, row["hash"], block_evidence=cache,
+        ) == 90
+    assert reader.exact_transaction.await_count == 2
+    reader.masterchain_member_block.assert_awaited_once()
+    with pytest.raises(ValueError, match="transaction conflict"):
+        await _finality_for_transaction(
+            admitted, reader, "toncenter", "mainnet", 100,
+            {**rows[2], "lt": 999}, rows[2]["hash"],
+            block_evidence=cache,
+        )
+    assert reader.exact_transaction.await_count == 3
+    reader.masterchain_member_block.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_full_block_batch_reduces_exact_reads_without_skipping_hashes():
+    from app.integrations.ton_sdk_provider_pass import _finality_for_transaction
+    ref = {"workchain": 0, "shard": "8000000000000000", "seqno": 55}
+    rows = [{"hash": f"{i:064x}", "account": "0:" + "a" * 64,
+             "lt": 100 + i, "now": 100, "block_ref": ref,
+             "finality": "finalized", "mc_block_seqno": 90}
+            for i in range(1, 24)]
+
+    class Reader:
+        def __init__(self):
+            self.batch = AsyncMock(return_value={"transactions": rows})
+            self.exact_transaction = AsyncMock(return_value={
+                "transactions": [rows[-1]],
+            })
+            self.masterchain_member_block = AsyncMock(return_value={
+                "blocks": [{**ref, "global_id": -239,
+                            "root_hash": "11" * 32,
+                            "file_hash": "22" * 32}],
+            })
+
+        async def transactions_in_account_block(self, account, block):
+            return await self.batch(account, block)
+
+    async def admitted(call, *args):
+        return await call(*args)
+
+    reader = Reader()
+    cache = {}
+    for row in rows:
+        assert await _finality_for_transaction(
+            admitted, reader, "toncenter", "mainnet", 100, row,
+            row["hash"], block_evidence=cache,
+        ) == 90
+    reader.batch.assert_awaited_once_with(rows[0]["account"], ref)
+    reader.exact_transaction.assert_not_awaited()
+    reader.masterchain_member_block.assert_awaited_once()
+    with pytest.raises(ValueError, match="transaction conflict"):
+        await _finality_for_transaction(
+            admitted, reader, "toncenter", "mainnet", 100,
+            {**rows[-1], "now": 99}, rows[-1]["hash"],
+            block_evidence=cache,
+        )
+
+
+@pytest.mark.asyncio
+async def test_block_batch_saturation_and_missing_fall_back_to_exact():
+    from app.integrations.ton_sdk_provider_pass import _center_exact_in_block
+    ref = {"workchain": 0, "shard": "8000000000000000", "seqno": 55}
+    row = {"hash": "11" * 32, "account": "0:" + "a" * 64,
+           "lt": 12, "now": 100, "block_ref": ref,
+           "finality": "finalized", "mc_block_seqno": 90}
+
+    class Reader:
+        def __init__(self, values):
+            self.batch = AsyncMock(return_value={"transactions": values})
+            self.exact_transaction = AsyncMock(return_value={
+                "transactions": [row],
+            })
+
+        async def transactions_in_account_block(self, account, block):
+            return await self.batch(account, block)
+
+    async def admitted(call, *args):
+        return await call(*args)
+
+    for values in ([row] * 1000, [{**row, "hash": "22" * 32}], []):
+        reader = Reader(values)
+        result = await _center_exact_in_block(
+            admitted, reader, row, row["hash"], "mainnet", {},
+        )
+        assert result == {"transactions": [row]}
+        reader.exact_transaction.assert_awaited_once_with(row["hash"])
+
+
+@pytest.mark.parametrize("status", [400, 404, 405, 422, 429, 503])
+@pytest.mark.asyncio
+async def test_trace_batch_unsupported_once_but_rate_and_server_fail_closed(status):
+    from app.integrations.ton_sdk_provider_pass import _TraceEvidenceReader
+
+    hashes = ["11" * 32, "22" * 32]
+    failure = RuntimeError("provider status")
+    failure.status = status
+
+    class Reader:
+        def __init__(self):
+            self.bulk = AsyncMock(side_effect=failure)
+            self.single = AsyncMock(side_effect=lambda identity: {
+                "traces": [{"is_incomplete": False, "transactions": {
+                    identity: {"hash": identity},
+                }}],
+            })
+
+        async def traces_by_transactions(self, values):
+            return await self.bulk(values)
+
+        async def trace_by_transaction(self, identity):
+            return await self.single(identity)
+
+    async def admitted(call, *args):
+        return await call(*args)
+
+    reader = Reader()
+    evidence = _TraceEvidenceReader(reader, admitted, "toncenter")
+    evidence.add_candidates(hashes)
+    if status in (429, 503):
+        with pytest.raises(RuntimeError, match="provider status"):
+            await evidence.get(hashes[0])
+        reader.single.assert_not_awaited()
+    else:
+        for identity in hashes:
+            assert identity in (await evidence.get(identity))["traces"][0]["transactions"]
+        assert reader.single.await_count == 2
+    reader.bulk.assert_awaited_once_with(hashes)
+
+
+@pytest.mark.parametrize("status", [400, 404, 405, 422, 429, 503])
+@pytest.mark.asyncio
+async def test_block_batch_unsupported_once_but_rate_and_server_fail_closed(status):
+    from app.integrations.ton_sdk_provider_pass import _center_exact_in_block
+    ref = {"workchain": 0, "shard": "8000000000000000", "seqno": 55}
+    rows = [{"hash": value * 64, "account": "0:" + "a" * 64,
+             "lt": 12, "now": 100, "block_ref": ref,
+             "finality": "finalized", "mc_block_seqno": 90}
+            for value in "12"]
+    by_hash = {row["hash"]: row for row in rows}
+    failure = RuntimeError("provider status")
+    failure.status = status
+
+    class Reader:
+        def __init__(self):
+            self.batch = AsyncMock(side_effect=failure)
+            self.exact_transaction = AsyncMock(side_effect=lambda identity: {
+                "transactions": [by_hash[identity]],
+            })
+
+        async def transactions_in_account_block(self, account, block):
+            return await self.batch(account, block)
+
+    async def admitted(call, *args):
+        return await call(*args)
+
+    reader = Reader()
+    cache = {}
+    if status in (429, 503):
+        with pytest.raises(RuntimeError, match="provider status"):
+            await _center_exact_in_block(
+                admitted, reader, rows[0], rows[0]["hash"], "mainnet", cache,
+            )
+        reader.exact_transaction.assert_not_awaited()
+    else:
+        for row in rows:
+            assert await _center_exact_in_block(
+                admitted, reader, row, row["hash"], "mainnet", cache,
+            ) == {"transactions": [row]}
+        assert reader.exact_transaction.await_count == 2
+    reader.batch.assert_awaited_once_with(rows[0]["account"], ref)

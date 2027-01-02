@@ -444,3 +444,46 @@ async def test_initial_credit_requires_independent_reference(provider, conflict)
         tx = _sdk_verified_incoming(item, legacy_reference=refs[0])
         assert tx.tx_hash == obs.hash_binary.hex()
         assert tx.memo == "ORDER_TEST"
+
+
+@pytest.mark.asyncio
+async def test_tonapi_full_and_partial_pages_preserve_all_rows():
+    rows = [{"lt": i, "utime": 100} for i in range(1023, 0, -1)]
+    fetch = AsyncMock(side_effect=[
+        {"transactions": rows[:1000]},
+        {"transactions": rows[1000:]},
+        {"transactions": []},
+    ])
+    result = await scan_tonapi(
+        fetch, jetton=False, since_utime=0, limit=1000, max_pages=3,
+    )
+    assert result.exhausted and result.records == tuple(rows)
+    assert [call.kwargs["before_lt"] for call in fetch.await_args_list] == [
+        None, 24, 1,
+    ]
+    assert all(call.kwargs["limit"] == 1000 for call in fetch.await_args_list)
+
+
+@pytest.mark.asyncio
+async def test_toncenter_full_page_tie_and_partial_page_are_complete():
+    rows = [{"lt": i, "now": 100, "hash": str(i)}
+            for i in range(1023, 0, -1)]
+    tie = {**rows[999], "hash": "boundary-tie"}
+    fetch = AsyncMock(side_effect=[
+        {"transactions": rows[:1000]},
+        {"transactions": [tie, rows[999]]},
+        {"transactions": rows[1000:]},
+        {"transactions": [rows[-1]]},
+        {"transactions": []},
+    ])
+    result = await scan_toncenter(
+        fetch, jetton=False, start_utime=90, end_utime=120,
+        limit=1000, max_pages=3,
+    )
+    assert result.exhausted
+    assert result.records == tuple(rows[:1000] + [tie] + rows[1000:])
+    assert len({row["hash"] for row in result.records}) == 1024
+    assert all(call.kwargs["limit"] == 1000 for call in fetch.await_args_list)
+    assert [call.kwargs.get("end_lt") for call in fetch.await_args_list] == [
+        None, 24, 23, 1, 0,
+    ]

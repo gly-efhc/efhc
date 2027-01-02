@@ -458,6 +458,14 @@ class ToncenterSdkReader:
             offset=0,
         )
 
+    async def transactions_in_account_block(
+        self, account: str, ref: dict[str, Any]
+    ) -> dict[str, Any]:
+        return await self._indexed_transactions(
+            account=[account], workchain=ref["workchain"],
+            shard=ref["shard"], seqno=ref["seqno"], limit=1000, offset=0,
+        )
+
     async def _indexed_transactions(
         self, **filters: Any
     ) -> dict[str, Any]:
@@ -483,15 +491,34 @@ class ToncenterSdkReader:
     async def trace_by_transaction(
         self, tx_hash: str, *, include_actions: bool = False
     ) -> dict[str, Any]:
+        return await self._trace_request(
+            [tx_hash], include_actions=include_actions, limit=2,
+        )
+
+    async def traces_by_transactions(
+        self, tx_hashes: list[str]
+    ) -> dict[str, Any]:
+        return await self._trace_request(
+            tx_hashes, include_actions=False, limit=1000,
+        )
+
+    async def _trace_request(
+        self, hashes: list[str], *, include_actions: bool, limit: int
+    ) -> dict[str, Any]:
         import base64
 
         from app.integrations.ton_sdk_evidence import hash_bytes
 
-        encoded = base64.b64encode(hash_bytes(tx_hash)).decode("ascii")
+        encoded = list(dict.fromkeys(
+            base64.b64encode(hash_bytes(value)).decode("ascii")
+            for value in hashes
+        ))
+        if not 1 <= len(encoded) <= 1000:
+            raise ValueError("invalid trace batch")
         response = await self._client.v3.actions.get_traces(
-            tx_hash=[encoded],
+            tx_hash=encoded,
             include_actions=include_actions,
-            limit=2,
+            limit=limit,
             offset=0,
         )
         return _raw_page(response)

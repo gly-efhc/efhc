@@ -515,6 +515,8 @@ async def test_provider_http_admission_is_shared_by_independent_db_sessions(
     monkeypatch.setattr(gate, "db_session", factory)
     monkeypatch.setattr(gate, "get_settings", lambda: SimpleNamespace(
         TON_PROVIDER_REQUEST_INTERVAL_MS=2500,
+        TON_API_REQUEST_INTERVAL_MS=None,
+        TONCENTER_REQUEST_INTERVAL_MS=None,
     ))
     keys = ("ton.request.admission.tonapi", "ton.request.admission.toncenter")
 
@@ -537,7 +539,7 @@ async def test_provider_http_admission_is_shared_by_independent_db_sessions(
             assert await crud.try_lock(db, "tonapi")
             now, raw = await crud.read_state(db, "tonapi")
             saved = gate.GateState.decode(raw)
-            assert now < saved.next_ms <= now + 2500
+            assert now < saved.next_ms <= now + 1250
             await db.rollback()
         next_start = await gate._attempt(
             "tonapi", interactive=True, authenticated=True,

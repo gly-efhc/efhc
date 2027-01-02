@@ -339,10 +339,10 @@ class Settings(BaseSettings):
         description="TON inbox task timeout in seconds",
     )
     TON_WATCHER_POLL_LIMIT: int = Field(
-        default=200,
+        default=1000,
         ge=1,
         le=10_000,
-        description="Maximum new TON transactions per scan",
+        description="Maximum new TON transactions per reconciliation scan",
     )
     TON_WATCHER_RETRY_LIMIT: int = Field(
         default=500,
@@ -798,11 +798,17 @@ class Settings(BaseSettings):
             'Independent TON Center credential; never reuse TonAPI key'
         ),
     )
+    TON_API_REQUEST_INTERVAL_MS: int | None = Field(
+        default=None, ge=1250, le=10000,
+        description="Authenticated TonAPI spacing; default 1250 ms",
+    )
+    TONCENTER_REQUEST_INTERVAL_MS: int | None = Field(
+        default=None, ge=125, le=10000,
+        description="Authenticated TON Center spacing; default 125 ms",
+    )
     TON_PROVIDER_REQUEST_INTERVAL_MS: int = Field(
         default=2500, ge=1250, le=10000,
-        description=(
-            "Minimum shared request spacing per TON provider and deployment"
-        ),
+        description="Legacy non-default spacing override only",
     )
     TON_PROVIDER_SECRETS_ENCRYPTION_KEY: str = Field(
         default="", repr=False,
