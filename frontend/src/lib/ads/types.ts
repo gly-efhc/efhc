@@ -39,6 +39,13 @@ export type AdSessionState = {
   test_mode: boolean;
 };
 
+export type AdsSdkLifecycle = {
+  source: "adsgram_sdk"; elapsed_ms: number; started: boolean; sdk_error_event: boolean;
+  media_csp_blocked: boolean; sdk_skip_event: boolean; sdk_reward_event: boolean;
+  state: "load" | "render" | "playing" | "destroy" | null;
+  done: boolean | null; error: boolean | null;
+};
+
 export type ProviderShowResult = {
   completed: boolean;
   shown?: boolean;
@@ -49,7 +56,7 @@ export type ProviderShowResult = {
 
 export type AdProviderClientAdapter = {
   code: string;
-  show(publicConfig: Record<string, unknown>): Promise<ProviderShowResult>;
+  show(publicConfig: Record<string, unknown>, onLifecycle?: (value: AdsSdkLifecycle) => void): Promise<ProviderShowResult>;
 };
 
 export type AdRunPhase =

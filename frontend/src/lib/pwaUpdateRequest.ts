@@ -9,6 +9,16 @@ let inFlight: Promise<void> | null = null;
 let startedOffline = false;
 let trailingWake: ReturnType<typeof setTimeout> | undefined;
 const maintenanceHolds = new Set<symbol>();
+const activeAdHolds = new Set<symbol>();
+
+// An official rewarded flow owns its hold until its existing SDK/API path
+// settles. A short maintenance timeout must not interrupt a long video.
+export function holdPwaActivationDuringAd(): () => void {
+  const hold = Symbol();
+  activeAdHolds.add(hold);
+  return () => { activeAdHolds.delete(hold); };
+}
+export function isPwaAdActive(): boolean { return activeAdHolds.size !== 0; }
 // In-memory notification only: Serwist still owns every cached response.
 let publicCacheRevision = 0;
 export function notePwaPublicCacheCleared(): void { publicCacheRevision += 1; }

@@ -36,6 +36,7 @@ from app.identity.types import (
     global_id_to_database,
     parse_global_id,
 )
+from app.integrations.ads.adsgram import sanitize_adsgram_lifecycle
 from app.integrations.ads.base import AdContext, ProviderVerification
 from app.integrations.ads.registry import get_provider_adapter
 from app.lib.time import utcnow
@@ -1426,12 +1427,18 @@ async def record_client_telemetry(
     _require_session_status(
         session, frozenset({"provider_selected", "loading", "shown"})
     )
+    diagnostic = dict(metadata or {})
+    lifecycle = diagnostic.pop("sdk_lifecycle", None)
+    if session.actual_provider == "adsgram":
+        clean = sanitize_adsgram_lifecycle(lifecycle)
+        if clean is not None:
+            diagnostic["sdk_lifecycle"] = clean
     await _append_event(
         db,
         session,
         normalized,
         provider=session.actual_provider,
-        metadata=metadata,
+        metadata=diagnostic,
     )
     if (
         normalized in {"ad_requested", "preload_started"}
