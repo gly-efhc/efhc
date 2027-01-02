@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import { compileTestSnippet } from "../helpers/test-compiler.mjs";
 import {runInNewContext} from "node:vm";
+import {createRequire} from "node:module";
 const read=p=>readFileSync(new URL("../../../"+p,import.meta.url),"utf8");
 const js=p=>compileTestSnippet(read(p).replace(/^import[\s\S]*?;\s*$/gm,"").replace(/^export /gm,""));
 function fakeSdk(){
@@ -17,6 +18,36 @@ function fakeSdk(){
   const manager=runInNewContext(js("frontend/src/lib/ads/providers/adsgram.ts")+"\nconst getClientAdProvider=()=>adsgramClientAdapter;\n"+js("frontend/src/lib/ads/AdManager.ts")+"\nAdManager",context);
   return {manager,calls,advance,flush,get destroyed(){return destroyed},complete:()=>controllerResolve({done:true,error:false,state:"destroy"}),skip:()=>controllerReject({done:false,error:false,state:"destroy"}),event:name=>listeners.get(name)?.(),get listeners(){return listeners.size}};
 }
+
+test("server CSP permits the official AdsGram SDK without granting arbitrary script origins", async () => {
+  // Evaluate the actual Next server configuration in an isolated environment.
+  // GitHub Pages' static export intentionally does not emit these headers.
+  const module = { exports: {} };
+  runInNewContext(read("frontend/next.config.js"), {
+    module, require: createRequire(import.meta.url),
+    process: { env: {} }, __dirname: "/efhc/frontend",
+  });
+  const routes = await module.exports.headers();
+  const policy = routes.find(row => row.source === "/:path*").headers
+    .find(header => header.key === "Content-Security-Policy").value;
+  const directives = Object.fromEntries(policy.split(";").map(value => {
+    const [name, ...tokens] = value.trim().split(/\s+/);
+    return [name, tokens];
+  }));
+  const sdk = read("frontend/src/lib/ads/providers/adsgram.ts")
+    .match(/const ADSGRAM_SDK = "([^"]+)"/)?.[1];
+  assert.equal(sdk, "https://sad.adsgram.ai/js/sad.min.js");
+  assert.deepEqual(directives["script-src"], [
+    "'self'", "'unsafe-inline'", "'unsafe-eval'",
+    "https://telegram.org", new URL(sdk).origin,
+  ]);
+  assert.equal(directives["script-src"].includes("https://unrelated.example"), false);
+  assert.equal("script-src-elem" in directives, false);
+  assert.deepEqual(directives["default-src"], ["'self'"]);
+  assert.deepEqual(directives["connect-src"], ["'self'", "https:", "wss:"]);
+  assert.deepEqual(directives["frame-src"], ["'self'", "https:"]);
+});
+
 test("AdsGram completes a long rewarded playback once; timeout or skip never credits or falls back",async()=>{
   const h=fakeSdk(), p=h.manager.runRewardedAd({taskCode:"task",appLanguage:"ru"});p.catch(()=>{});
   await h.flush();await h.advance(170000);
