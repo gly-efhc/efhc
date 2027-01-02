@@ -213,7 +213,7 @@ def package_from_pristine(root,output,source,tree,version,series,patch,commit,so
     if (root/"VERSION").read_bytes()!=(version+"\n").encode() or (root/"backend/EFHC_PACKAGE_SERIES").read_bytes()!=(series+"\n").encode() or json.loads((root/"scripts/release/series_predecessor.json").read_bytes())!=PREDECESSOR:raise ValueError()
     PHASE="PACKAGE_IMPORTS"
     sys.path.insert(0,str(root/"scripts/release"))
-    from release_package import build,verify
+    from release_package import build,verify,package_name
     from sfx_manifest import expected
     print("EFHC_BUILD_SOURCE_READY",source,tree,flush=True)
     with tempfile.TemporaryDirectory(prefix="efhc-official-build-") as name:
@@ -225,7 +225,7 @@ def package_from_pristine(root,output,source,tree,version,series,patch,commit,so
         PHASE="PACKAGE"
         print("EFHC_BUILD_PHASE PACKAGE",flush=True)
         build(stage)
-        zip_name="EFHC_Bot_v1_0_2_0006.zip";package=stage/zip_name
+        zip_name=package_name(version,series);package=stage/zip_name
         checksum=stage/(zip_name+".sha256")
         if set(p.name for p in stage.iterdir())!={zip_name,zip_name+".sha256"}:raise ValueError()
         metadata,files=verify(package,checksum)
