@@ -39,6 +39,24 @@ COMMAND_ENV = {"PATH": "/usr/bin:/bin", "LC_ALL": "C"}
 MIGRATION_CLASSES = {"NO_DATABASE_CHANGE", "ADDITIVE_APPROVED_TABLES"}
 
 
+def numbered_bundle(series):
+    # Series 0001–0005 used a legacy, unnumbered inner ZIP. New signed
+    # releases use the canonical four-part release identity.
+    return int(series) >= 6
+
+
+def legacy_predecessor(c):
+    if (c.get("version"), c.get("series")) != ("1.0.2", "0006"):
+        raise ValueError()
+    return {
+        "version": "1.0.2", "series": "0005",
+        "source_commit": "25ea6bc3c41f45a7c0150e5a5bea912e6f3228a7",
+        "zip_sha256": "341a332eca5cf685326c0777600cbaaa4a5e5da4f9ad95a4bdc803b4bcf2fbc2",
+        "manifest_sha256": "aaa59ad16e1fa26ebdae855b36331d37f763c90dff0ff07169ac2b056266c7b0",
+        "signer_fingerprint": c["fingerprint"],
+    }
+
+
 def release_names(c):
     explicit = ("version" in c, "series" in c)
     if explicit[0] != explicit[1]:
@@ -47,10 +65,11 @@ def release_names(c):
     series = c.get("series", "0001")
     if (not isinstance(version, str) or not isinstance(series, str)
             or not re.fullmatch(r"(0|[1-9][0-9]{0,5})\.(0|[1-9][0-9]{0,5})\.(0|[1-9][0-9]{0,5})", version, re.ASCII)
-            or not re.fullmatch(r"[0-9]{4}", series, re.ASCII) or series == "0000"):
+            or not re.fullmatch(r"0[0-9]{3}", series, re.ASCII) or series == "0000"):
         raise ValueError()
     sfx = "SFX_EFHC_" + series + ".run"
-    zip_name = "EFHC_Bot_v" + version.replace(".", "_") + ".zip"
+    identity = version + ("." + series if numbered_bundle(series) else "")
+    zip_name = "EFHC_Bot_v" + identity.replace(".", "_") + ".zip"
     bundle_names = {sfx, sfx + ".sha256", "SFX_MANIFEST.json", zip_name + ".sha256",
                     "PACKAGING_EVIDENCE.json", "SOURCE_PROVENANCE.json", "sfx_verify.py"}
     return version, series, sfx, zip_name, bundle_names
@@ -141,6 +160,10 @@ def check_bundle(bundle, c):
         "zip_bytes": c["inner_zip_bytes"],
         "update_policy": {"database_migration_class": migration_class(c)},
     }
+    if numbered_bundle(series):
+        expected_manifest["series"] = series
+        if (version, series) == ("1.0.2", "0006"):
+            expected_manifest["legacy_predecessor"] = legacy_predecessor(c)
     if (set(manifest) != set(expected_manifest) | {"platform"}
             or any(manifest[k] != v for k, v in expected_manifest.items())
             or not isinstance(manifest["platform"], str) or not manifest["platform"]):

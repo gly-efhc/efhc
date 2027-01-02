@@ -28,6 +28,24 @@ HEX40 = re.compile(r"[a-f0-9]{40}", re.ASCII)
 FPR = re.compile(r"[A-F0-9]{40}", re.ASCII)
 
 
+def numbered_bundle(series):
+    # Series 0001–0005 used a legacy, unnumbered inner ZIP. New signed
+    # releases use the canonical four-part release identity.
+    return int(series) >= 6
+
+
+def legacy_predecessor(c):
+    if (c.get("version"), c.get("series")) != ("1.0.2", "0006"):
+        raise ValueError()
+    return {
+        "version": "1.0.2", "series": "0005",
+        "source_commit": "25ea6bc3c41f45a7c0150e5a5bea912e6f3228a7",
+        "zip_sha256": "341a332eca5cf685326c0777600cbaaa4a5e5da4f9ad95a4bdc803b4bcf2fbc2",
+        "manifest_sha256": "aaa59ad16e1fa26ebdae855b36331d37f763c90dff0ff07169ac2b056266c7b0",
+        "signer_fingerprint": c["fingerprint"],
+    }
+
+
 def release_names(c):
     explicit = ("version" in c, "series" in c)
     if explicit[0] != explicit[1]:
@@ -36,10 +54,11 @@ def release_names(c):
     series = c.get("series", "0001")
     if (not isinstance(version, str) or not isinstance(series, str)
             or not re.fullmatch(r"(0|[1-9][0-9]{0,5})\.(0|[1-9][0-9]{0,5})\.(0|[1-9][0-9]{0,5})", version, re.ASCII)
-            or not re.fullmatch(r"[0-9]{4}", series, re.ASCII) or series == "0000"):
+            or not re.fullmatch(r"0[0-9]{3}", series, re.ASCII) or series == "0000"):
         raise ValueError()
     sfx = "SFX_EFHC_" + series + ".run"
-    zip_name = "EFHC_Bot_v" + version.replace(".", "_") + ".zip"
+    identity = version + ("." + series if numbered_bundle(series) else "")
+    zip_name = "EFHC_Bot_v" + identity.replace(".", "_") + ".zip"
     bundle_names = {sfx, sfx + ".sha256", "SFX_MANIFEST.json", zip_name + ".sha256",
                     "PACKAGING_EVIDENCE.json", "SOURCE_PROVENANCE.json", "sfx_verify.py"}
     return version, series, sfx, zip_name, bundle_names | {sfx + ".sig", "RELEASE-trusted.gpg", "RELEASE-fingerprint.txt", "SIGNING_EVIDENCE.json"}
@@ -113,13 +132,22 @@ def extract(source, target, gid, c=None):
 
 
 def validate_inputs(path, c):
-    _, _, sfx, _, _ = release_names(c)
+    version, series, sfx, zip_name, _ = release_names(c)
     if (digest(path / sfx) != c["sfx_sha256"]
             or (path / sfx).stat().st_size != c["sfx_bytes"]
             or digest(path / "SFX_MANIFEST.json") != c["manifest_sha256"]
             or blob(path / "sfx_verify.py") != c["verifier_blob_sha"]
             or (path / "RELEASE-fingerprint.txt").read_text("ascii") != c["fingerprint"] + "\n"):
         raise ValueError()
+    if numbered_bundle(series):
+        manifest = json.loads((path / "SFX_MANIFEST.json").read_bytes())
+        pins = {"version": version, "series": series, "release_sha": c["source_sha"],
+                "zip_name": zip_name, "zip_sha256": c["inner_zip_sha256"],
+                "zip_bytes": c["inner_zip_bytes"]}
+        if (version, series) == ("1.0.2", "0006"):
+            pins["legacy_predecessor"] = legacy_predecessor(c)
+        if any(manifest.get(key) != value for key, value in pins.items()):
+            raise ValueError()
     receipt = json.loads((path / "SIGNING_EVIDENCE.json").read_bytes())
     expected = {"status": "SIGNED_CANDIDATE", "fingerprint": c["fingerprint"],
                 "sfx_sha256": c["sfx_sha256"], "signature_sha256": digest(path / (sfx + ".sig")),
@@ -149,7 +177,9 @@ c = json.loads(sys.argv[3])
 if os.geteuid() == 0:
     raise SystemExit(1)
 name = "SFX_EFHC_" + c.get("series", "0001") + ".run"
-zip_name = "EFHC_Bot_v" + c.get("version", "1.0.0").replace(".", "_") + ".zip"
+series = c.get("series", "0001")
+identity = c.get("version", "1.0.0") + ("." + series if int(series) >= 6 else "")
+zip_name = "EFHC_Bot_v" + identity.replace(".", "_") + ".zip"
 artifact = root / name
 def digest(path):
     with path.open("rb") as source:

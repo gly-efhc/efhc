@@ -57,4 +57,72 @@ class ReleaseSeriesTest(unittest.TestCase):
             with self.assertRaises(ValueError):signer.release_names(invalid)
 
 
+    def test_numbered_0006_pins_legacy_predecessor_and_inner_name(self):
+        with tempfile.TemporaryDirectory() as path:
+            bundle = Path(path)
+            c = signer_test.ArtifactSignerTest().fixture(bundle)
+            legacy = dict(c, version="1.0.2", series="0005")
+            self.assertEqual(signer.release_names(legacy)[3], "EFHC_Bot_v1_0_2.zip")
+            self.assertEqual(worker.release_names(legacy)[3], "EFHC_Bot_v1_0_2.zip")
+            c.update(version="1.0.2", series="0006")
+            version, series, sfx, zip_name, names = signer.release_names(c)
+            self.assertEqual(zip_name, "EFHC_Bot_v1_0_2_0006.zip")
+            self.assertEqual(worker.release_names(c)[3], zip_name)
+            self.assertNotIn("EFHC_Bot_v1_0_2.zip.sha256", names)
+            (bundle / signer.SFX).rename(bundle / sfx)
+            for previous, current in ((signer.SFX, sfx), (signer.ZIP, zip_name)):
+                (bundle / (previous + ".sha256")).unlink()
+                digest = c["sfx_sha256"] if current == sfx else c["inner_zip_sha256"]
+                (bundle / (current + ".sha256")).write_text(
+                    digest + "  " + current + "\n", encoding="ascii")
+            manifest = json.loads((bundle / "SFX_MANIFEST.json").read_bytes())
+            manifest.update(version=version, series=series, zip_name=zip_name,
+                            legacy_predecessor=signer.legacy_predecessor(c))
+            self.assertEqual(manifest["legacy_predecessor"], worker.legacy_predecessor(c))
+            self.assertEqual(manifest["legacy_predecessor"]["zip_sha256"],
+                             "341a332eca5cf685326c0777600cbaaa4a5e5da4f9ad95a4bdc803b4bcf2fbc2")
+            manifest_path = bundle / "SFX_MANIFEST.json"
+            signer_test.json_file(manifest_path, manifest)
+            c["manifest_sha256"] = signer.sha(manifest_path)
+            evidence = json.loads((bundle / "PACKAGING_EVIDENCE.json").read_bytes())
+            evidence.update(version=version, series=series, inner_zip=zip_name,
+                            inventory={zip_name: c["inner_zip_sha256"]})
+            signer_test.json_file(bundle / "PACKAGING_EVIDENCE.json", evidence)
+            provenance = json.loads((bundle / "SOURCE_PROVENANCE.json").read_bytes())
+            provenance["build_evidence"] = evidence
+            signer_test.json_file(bundle / "SOURCE_PROVENANCE.json", provenance)
+            signer.check_bundle(bundle, signer.config(json.dumps(c)))
+
+            # Signed verifier pins the same manifest and sidecar without
+            # executing an artifact or accessing a real key.
+            (bundle / (sfx + ".sig")).write_bytes(b"synthetic signature")
+            (bundle / "RELEASE-trusted.gpg").write_bytes(b"synthetic keyring")
+            (bundle / "RELEASE-fingerprint.txt").write_text(c["fingerprint"] + "\n")
+            receipt = {"status": "SIGNED_CANDIDATE", "fingerprint": c["fingerprint"],
+                       "sfx_sha256": c["sfx_sha256"],
+                       "signature_sha256": worker.digest(bundle / (sfx + ".sig")),
+                       "keyring_sha256": worker.digest(bundle / "RELEASE-trusted.gpg"),
+                       "source_sha": c["source_sha"], "verification": "DETACHED_VALID",
+                       "inspect": "AFTER_SIGNATURE_NOT_RUN", "runtime": "NOT_RUN",
+                       "publication": "NOT_PUBLISHED", "version": version, "series": series}
+            signer_test.json_file(bundle / "SIGNING_EVIDENCE.json", receipt)
+            worker.validate_inputs(bundle, c)
+            for bad in (
+                dict(manifest, series="0005"),
+                dict(manifest, zip_name="EFHC_Bot_v1_0_2.zip"),
+                dict(manifest, zip_sha256="f" * 64),
+                dict(manifest, legacy_predecessor=dict(manifest["legacy_predecessor"],
+                                                      zip_sha256="f" * 64)),
+                dict(manifest, legacy_predecessor=dict(manifest["legacy_predecessor"],
+                                                      source_commit="f" * 40)),
+                {key: value for key, value in manifest.items() if key != "legacy_predecessor"},
+            ):
+                signer_test.json_file(manifest_path, bad)
+                pinned = dict(c, manifest_sha256=signer.sha(manifest_path))
+                with self.assertRaises(ValueError):
+                    signer.check_bundle(bundle, pinned)
+                with self.assertRaises(ValueError):
+                    worker.validate_inputs(bundle, pinned)
+
+
 if __name__=="__main__":unittest.main()
