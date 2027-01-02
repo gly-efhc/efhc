@@ -115,3 +115,64 @@ async def test_nft_legacy_tonapi_request_enters_physical_queue(monkeypatch):
     admit.assert_awaited_once_with("tonapi", authenticated=True)
     assert fence.await_count == 2
     observe.assert_awaited_once_with("tonapi", 200, None, ticket=ticket)
+
+
+
+@pytest.mark.asyncio
+async def test_legacy_proof_lookup_uses_separate_provider_keys_and_tickets(monkeypatch):
+    from unittest.mock import AsyncMock
+    import httpx
+    from app.services import tonconnect_proof_service as proof
+
+    tickets = [object(), object()]
+    admit = AsyncMock(side_effect=tickets)
+    check = AsyncMock()
+    observe = AsyncMock()
+    keys = AsyncMock(side_effect=["synthetic-api", "synthetic-center"])
+    monkeypatch.setattr(proof, "resolve_ton_provider_key", keys)
+    monkeypatch.setattr(proof, "admit_provider_request", admit)
+    monkeypatch.setattr(proof, "assert_http_ticket_current", check)
+    monkeypatch.setattr(proof, "record_provider_response", observe)
+
+    class Client:
+        def __init__(self, **kwargs):
+            self.hooks = kwargs["event_hooks"]
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *_args):
+            pass
+
+        async def response(self, method, url, headers, data):
+            request = httpx.Request(method, url, headers=headers)
+            for hook in self.hooks["request"]:
+                await hook(request)
+            await request.extensions["trace"](
+                "http11.send_request_headers.started", {},
+            )
+            return httpx.Response(200, request=request, json=data)
+
+        async def post(self, url, *, json, headers):
+            assert headers == {"Authorization": "Bearer synthetic-api"}
+            return await self.response("POST", url, headers, {
+                "address": "synthetic", "public_key": "aa",
+            })
+
+        async def get(self, url, *, params, headers):
+            assert headers == {"X-API-Key": "synthetic-center"}
+            return await self.response("GET", url, headers, {
+                "result": {"stack": [["num", "0x01"]]},
+            })
+
+    monkeypatch.setattr(proof.httpx, "AsyncClient", Client)
+    assert await proof._tonapi_stateinit_lookup(
+        base="https://tonapi.io/v2", state_init="synthetic",
+    ) == ("synthetic", "aa")
+    assert await proof._toncenter_get_public_key(
+        base="https://toncenter.com/api/v2", address="synthetic",
+    ) == "1".zfill(64)
+    assert [call.args[0] for call in keys.await_args_list] == ["tonapi", "toncenter"]
+    assert [call.args[0] for call in admit.await_args_list] == ["tonapi", "toncenter"]
+    assert check.await_count == 4
+    assert [call.kwargs["ticket"] for call in observe.await_args_list] == tickets
