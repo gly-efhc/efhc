@@ -1,4 +1,4 @@
-"""Bounded official unsigned SFX0006 producer; never signs or deploys."""
+"""Bounded official unsigned SFX producer for explicitly pinned series."""
 import gzip
 import hashlib
 import json
@@ -21,6 +21,23 @@ PREDECESSOR={"version":"1.0.2","series":"0005",
     "zip_sha256":"341a332eca5cf685326c0777600cbaaa4a5e5da4f9ad95a4bdc803b4bcf2fbc2",
     "manifest_sha256":"aaa59ad16e1fa26ebdae855b36331d37f763c90dff0ff07169ac2b056266c7b0",
     "signer_fingerprint":"E736775540D72A4F455D1E57C19722803B9A1687"}
+PREDECESSORS={("1.0.2","0006"):PREDECESSOR,("1.0.2","0007"):{"version":"1.0.2","series":"0006","source_commit":"9f22b22bbb2627f68b0b39e7b2bda2c2db53be2a","zip_sha256":"2ffe76b511655701a4541c728f743616a4fd34842290115a2c2ef34b61885244","manifest_sha256":"8c25f988aec4d48067cce5d3efaf51d604c7bd1da82aa779ce98407f19c0745a","signer_fingerprint":"E736775540D72A4F455D1E57C19722803B9A1687"}}
+def release_predecessor(version,series):
+    return PREDECESSORS[(version,series)]
+def verify_prior_signed_source(source_lock,version,series):
+    if series=="0007":
+        predecessor=release_predecessor(version,series)
+        prior=source_lock["provenance"]["prior_signed_source"]
+        prior_expected={
+            "version":predecessor["version"],"series":predecessor["series"],
+            "release_sha":predecessor["source_commit"],
+            "release_tree":"66979638962e9186e15cd6cf569d6fa6a627337e",
+            "signed_inner_zip_sha256":predecessor["zip_sha256"],
+            "signed_outer_manifest_sha256":predecessor["manifest_sha256"],
+            "signed_run_sha256":"83ba5453fef15a7ba218ec9b8b80767c1a4ff6a1b3145a83257e3eb9965dcd3c",
+            "signer_fingerprint":predecessor["signer_fingerprint"],
+        }
+        if any(prior.get(key)!=value for key,value in prior_expected.items()):raise ValueError()
 def env(key):return os.environ[PREFIX+key]
 def command(args,**kw):
     return subprocess.run(args,check=True,timeout=kw.pop("timeout",60),
@@ -197,7 +214,7 @@ def main():
     if not accepted:raise ValueError()
     PHASE="RELEASE_SERIES"
     version=env("RELEASE_VERSION");series=env("SERIES")
-    if (version,series)!=("1.0.2","0006"):raise ValueError()
+    release_predecessor(version,series)
     PHASE="PATCH_SPEC"
     patch_raw=env("PATCH_SPEC").encode();patch=json.loads(patch_raw)
     if rawsha(patch_raw)!=env("PATCH_SHA256") or set(patch)!={"base","changes","target_release_version"} or patch["changes"]!=[] or patch["target_release_version"]!=version or not valid(patch["base"],40):raise ValueError()
@@ -221,6 +238,7 @@ def main():
             or source_lock["provenance"]["release_semver_transition"]["release_version"]!=version
             or not valid(source_lock.get("public_sha"),40) or not valid(source_lock.get("backend_projection_sha"),40)
             or source_lock["provenance"]["release_semver_transition"]["official_series"]!=series):raise ValueError()
+    verify_prior_signed_source(source_lock,version,series)
     # Never use or clean the Render-populated original working directory.
     original=root
     output=original/".efhc-official-encrypted"
@@ -261,8 +279,9 @@ def main():
 
 def package_from_pristine(root,output,source,tree,version,series,patch,commit,source_lock):
     global PHASE
+    predecessor=release_predecessor(version,series)
     PHASE="BAKED_SERIES_PREDECESSOR"
-    if (root/"VERSION").read_bytes()!=(version+"\n").encode() or (root/"backend/EFHC_PACKAGE_SERIES").read_bytes()!=(series+"\n").encode() or json.loads((root/"scripts/release/series_predecessor.json").read_bytes())!=PREDECESSOR:raise ValueError()
+    if (root/"VERSION").read_bytes()!=(version+"\n").encode() or (root/"backend/EFHC_PACKAGE_SERIES").read_bytes()!=(series+"\n").encode() or json.loads((root/"scripts/release/series_predecessor.json").read_bytes())!=predecessor:raise ValueError()
     PHASE="PACKAGE_IMPORTS"
     sys.path.insert(0,str(root/"scripts/release"))
     from release_package import build,verify,package_name
@@ -281,17 +300,17 @@ def package_from_pristine(root,output,source,tree,version,series,patch,commit,so
         checksum=stage/(zip_name+".sha256")
         if set(p.name for p in stage.iterdir())!={zip_name,zip_name+".sha256"}:raise ValueError()
         metadata,files=verify(package,checksum)
-        if metadata!={"source_commit":source,"version":version,"series":series,"legacy_predecessor":PREDECESSOR} or files[".env.example"]!=(root/".env.example").read_bytes():raise ValueError()
+        if metadata!={"source_commit":source,"version":version,"series":series,"legacy_predecessor":predecessor} or files[".env.example"]!=(root/".env.example").read_bytes():raise ValueError()
         manifest=expected(package,checksum,source_lock["public_sha"],source_lock["backend_projection_sha"])
-        if manifest["series"]!=series or manifest["zip_name"]!=zip_name or manifest["legacy_predecessor"]!=PREDECESSOR:raise ValueError()
+        if manifest["series"]!=series or manifest["zip_name"]!=zip_name or manifest["legacy_predecessor"]!=predecessor:raise ValueError()
         manifest_file=stage/"SFX_MANIFEST.json";manifest_file.write_bytes(serial(manifest))
         for filename in ("sfx_setup.sh","release_package.py","sfx_manifest.py"):
             path=stage/filename;path.write_bytes(files["scripts/release/"+filename]);path.chmod(0o700 if filename.endswith(".sh") else 0o600)
         (stage/"README.txt").write_text("EFHC RELEASE numbered unsigned candidate. Verify final signature and fingerprint before explicit installation.\n",encoding="utf8")
         before=inventory(stage)
         if set(before)!={zip_name,zip_name+".sha256","SFX_MANIFEST.json","README.txt","sfx_setup.sh","release_package.py","sfx_manifest.py"}:raise ValueError()
-        run=bundle/"SFX_EFHC_0006.run"
-        command(maker+["--nocomp","--sha256","--nochown","--nox11","--noprogress",str(stage),str(run),"EFHC SFX 1.0.2.006","./sfx_setup.sh"],timeout=120)
+        run=bundle/("SFX_EFHC_"+series+".run")
+        command(maker+["--nocomp","--sha256","--nochown","--nox11","--noprogress",str(stage),str(run),"EFHC SFX "+version+"."+series[1:],"./sfx_setup.sh"],timeout=120)
         PHASE="CHECK_EXTRACT"
         print("EFHC_BUILD_PHASE CHECK_EXTRACT",flush=True)
         command(["bash",str(run),"--check"],timeout=90)

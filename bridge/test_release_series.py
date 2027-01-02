@@ -57,7 +57,14 @@ class ReleaseSeriesTest(unittest.TestCase):
             with self.assertRaises(ValueError):signer.release_names(invalid)
 
 
-    def test_numbered_0006_pins_legacy_predecessor_and_inner_name(self):
+    def test_numbered_series_pins_exact_predecessor_and_inner_name(self):
+        for series,prior,inner_sha in (("0006","0005",
+            "341a332eca5cf685326c0777600cbaaa4a5e5da4f9ad95a4bdc803b4bcf2fbc2"),
+            ("0007","0006","2ffe76b511655701a4541c728f743616a4fd34842290115a2c2ef34b61885244")):
+            with self.subTest(series=series):
+                self._numbered_fixture(series,prior,inner_sha)
+
+    def _numbered_fixture(self,target_series,prior_series,prior_inner_sha):
         with tempfile.TemporaryDirectory() as path:
             bundle = Path(path)
             c = signer_test.ArtifactSignerTest().fixture(bundle)
@@ -66,10 +73,12 @@ class ReleaseSeriesTest(unittest.TestCase):
             # no real versioned archive is added to the repository.
             stem = "_".join(("EFHC", "Bot", "v" + str(1), str(0), str(2)))
             legacy_zip = stem + ".zip"
-            numbered_zip = stem + "_0006.zip"
+            numbered_zip = stem + "_" + target_series + ".zip"
             self.assertEqual(signer.release_names(legacy)[3], legacy_zip)
             self.assertEqual(worker.release_names(legacy)[3], legacy_zip)
-            c.update(version="1.0.2", series="0006")
+            c.update(version="1.0.2", series=target_series)
+            if target_series=="0007":
+                c["migration_class"]="ADDITIVE_APPROVED_TABLES"
             version, series, sfx, zip_name, names = signer.release_names(c)
             self.assertEqual(zip_name, numbered_zip)
             self.assertEqual(worker.release_names(c)[3], zip_name)
@@ -82,10 +91,16 @@ class ReleaseSeriesTest(unittest.TestCase):
                     digest + "  " + current + "\n", encoding="ascii")
             manifest = json.loads((bundle / "SFX_MANIFEST.json").read_bytes())
             manifest.update(version=version, series=series, zip_name=zip_name,
-                            legacy_predecessor=signer.legacy_predecessor(c))
+                            legacy_predecessor=signer.legacy_predecessor(c),
+                            update_policy={"database_migration_class":signer.migration_class(c)})
             self.assertEqual(manifest["legacy_predecessor"], worker.legacy_predecessor(c))
-            self.assertEqual(manifest["legacy_predecessor"]["zip_sha256"],
-                             "341a332eca5cf685326c0777600cbaaa4a5e5da4f9ad95a4bdc803b4bcf2fbc2")
+            self.assertEqual(manifest["legacy_predecessor"]["zip_sha256"],prior_inner_sha)
+            self.assertEqual(manifest["legacy_predecessor"]["series"],prior_series)
+            if target_series=="0007":
+                self.assertEqual(manifest["legacy_predecessor"]["source_commit"],
+                                 "9f22b22bbb2627f68b0b39e7b2bda2c2db53be2a")
+                self.assertEqual(manifest["legacy_predecessor"]["manifest_sha256"],
+                                 "8c25f988aec4d48067cce5d3efaf51d604c7bd1da82aa779ce98407f19c0745a")
             manifest_path = bundle / "SFX_MANIFEST.json"
             signer_test.json_file(manifest_path, manifest)
             c["manifest_sha256"] = signer.sha(manifest_path)
@@ -113,7 +128,7 @@ class ReleaseSeriesTest(unittest.TestCase):
             signer_test.json_file(bundle / "SIGNING_EVIDENCE.json", receipt)
             worker.validate_inputs(bundle, c)
             for bad in (
-                dict(manifest, series="0005"),
+                dict(manifest, series=prior_series),
                 dict(manifest, zip_name=legacy_zip),
                 dict(manifest, zip_sha256="f" * 64),
                 dict(manifest, legacy_predecessor=dict(manifest["legacy_predecessor"],
@@ -122,6 +137,8 @@ class ReleaseSeriesTest(unittest.TestCase):
                                                       source_commit="f" * 40)),
                 dict(manifest, legacy_predecessor=dict(manifest["legacy_predecessor"],
                                                       signer_fingerprint="F" * 40)),
+                dict(manifest, legacy_predecessor=dict(manifest["legacy_predecessor"],
+                                                      manifest_sha256="f" * 64)),
                 {key: value for key, value in manifest.items() if key != "legacy_predecessor"},
             ):
                 signer_test.json_file(manifest_path, bad)

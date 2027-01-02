@@ -40,9 +40,12 @@ def main():
     print("EFHC_BUILD_TRANSFER_PASS",meta["sha256"],meta["size"],flush=True)
 try:main()
 except Exception:print("EFHC_BUILD_TRANSFER_UNKNOWN_NO_RETRY",flush=True)
+def health_status(path):
+    return 200 if path in {"/health", "/healthz"} else 404
+
 class Health(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
-        self.send_response(200 if self.path=="/health" else 404);self.end_headers()
+        self.send_response(health_status(self.path));self.end_headers()
     def log_message(self,*args):pass
 with http.server.HTTPServer(("0.0.0.0",int(os.environ["PORT"])),Health) as server:
     server.serve_forever()

@@ -46,6 +46,15 @@ def numbered_bundle(series):
 
 
 def legacy_predecessor(c):
+    if (c.get("version"), c.get("series")) == ("1.0.2", "0007"):
+        return {
+            "version": "1.0.2",
+            "series": "0006",
+            "source_commit": "9f22b22bbb2627f68b0b39e7b2bda2c2db53be2a",
+            "zip_sha256": "2ffe76b511655701a4541c728f743616a4fd34842290115a2c2ef34b61885244",
+            "manifest_sha256": "8c25f988aec4d48067cce5d3efaf51d604c7bd1da82aa779ce98407f19c0745a",
+            "signer_fingerprint": "E736775540D72A4F455D1E57C19722803B9A1687"
+        }
     if (c.get("version"), c.get("series")) != ("1.0.2", "0006"):
         raise ValueError()
     return {
@@ -162,7 +171,7 @@ def check_bundle(bundle, c):
     }
     if numbered_bundle(series):
         expected_manifest["series"] = series
-        if (version, series) == ("1.0.2", "0006"):
+        if (version, series) in {("1.0.2", "0006"), ("1.0.2", "0007")}:
             expected_manifest["legacy_predecessor"] = legacy_predecessor(c)
     if (set(manifest) != set(expected_manifest) | {"platform"}
             or any(manifest[k] != v for k, v in expected_manifest.items())

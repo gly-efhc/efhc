@@ -1,4 +1,5 @@
 """Synthetic dirty/shallow clone qualification of the official build controller."""
+import ast
 import hashlib
 import json
 import os
@@ -20,6 +21,11 @@ def sha(data):
 
 class PristineBuilderTest(unittest.TestCase):
     def test_dirty_shallow_clone_uses_only_exact_pristine_worktree(self):
+        for series in ("0006","0007"):
+            with self.subTest(series=series):
+                self._run_pristine_fixture(series)
+
+    def _run_pristine_fixture(self,series):
         raw=CONTROLLER.read_text()
         namespace={}
         exec(compile(raw.rsplit("try:main()",1)[0],"<fixture>","exec"),namespace)
@@ -40,10 +46,29 @@ class PristineBuilderTest(unittest.TestCase):
                     "backend_render_live_sha":"b"*40,"backend_projection_sha":"b"*40,"backend_verified_blob_count":2,
                     "backend_source_blob_count":2,"release_projection":{},"public_sha":"a"*40,
                     "provenance":{"release_semver_transition":{"base_commit":base,"patch_sha256":sha(patch_data),
-                    "release_version":"1.0.2","official_series":"0006"}}}
+                    "release_version":"1.0.2","official_series":series}}}
+                predecessor=namespace["release_predecessor"]("1.0.2",series)
+                if series=="0007":
+                    source_lock["provenance"]["prior_signed_source"]={
+                        "version":"1.0.2","series":"0006",
+                        "release_sha":"9f22b22bbb2627f68b0b39e7b2bda2c2db53be2a",
+                        "release_tree":"66979638962e9186e15cd6cf569d6fa6a627337e",
+                        "signed_inner_zip_sha256":"2ffe76b511655701a4541c728f743616a4fd34842290115a2c2ef34b61885244",
+                        "signed_outer_manifest_sha256":"8c25f988aec4d48067cce5d3efaf51d604c7bd1da82aa779ce98407f19c0745a",
+                        "signed_run_sha256":"83ba5453fef15a7ba218ec9b8b80767c1a4ff6a1b3145a83257e3eb9965dcd3c",
+                        "signer_fingerprint":"E736775540D72A4F455D1E57C19722803B9A1687",
+                    }
+                namespace["verify_prior_signed_source"](source_lock,"1.0.2",series)
+                if series=="0007":
+                    prior=source_lock["provenance"]["prior_signed_source"]
+                    for key in tuple(prior):
+                        bad=dict(source_lock,provenance=dict(source_lock["provenance"],
+                                 prior_signed_source=dict(prior,**{key:"rejected"})))
+                        with self.assertRaises(ValueError):
+                            namespace["verify_prior_signed_source"](bad,"1.0.2",series)
                 lock=json.dumps(source_lock,separators=(",",":")).encode()+b"\n"
-                trusted={"VERSION":b"1.0.2\n","backend/EFHC_PACKAGE_SERIES":b"0006\n",
-                    "scripts/release/series_predecessor.json":json.dumps(namespace["PREDECESSOR"]).encode(),
+                trusted={"VERSION":b"1.0.2\n","backend/EFHC_PACKAGE_SERIES":(series+"\n").encode(),
+                    "scripts/release/series_predecessor.json":json.dumps(predecessor).encode(),
                     "RELEASE_SOURCE.json":lock,".env.example":b"SYNTHETIC=example\n",
                     "scripts/release/release_package.py":b"fixture release package\n",
                     "scripts/release/sfx_manifest.py":b"fixture manifest\n",
@@ -76,11 +101,14 @@ class PristineBuilderTest(unittest.TestCase):
                     output.mkdir(mode=0o700);(output/"fixture").write_bytes(b"synthetic only")
                 namespace["package_from_pristine"]=only_verified_checkout
                 env={"EFHC_BUILD_EXPECTED_SHA":source,"EFHC_BUILD_EXPECTED_TREE":tree,
-                    "EFHC_BUILD_RELEASE_VERSION":"1.0.2","EFHC_BUILD_SERIES":"0006",
+                    "EFHC_BUILD_RELEASE_VERSION":"1.0.2","EFHC_BUILD_SERIES":series,
                     "EFHC_BUILD_PATCH_SPEC":patch_data.decode(),"EFHC_BUILD_PATCH_SHA256":sha(patch_data),
                     "EFHC_BUILD_SOURCE_LOCK_SHA256":sha(lock),
                     "EFHC_BUILD_EXPECTED_REPO":"https://github.com/EFHC-Project/EFHC"}
                 os.chdir(original)
+                with patch.dict(os.environ,dict(env,EFHC_BUILD_SERIES="0008")):
+                    with self.assertRaises((ValueError,KeyError)):
+                        namespace["main"]()
                 with patch.dict(os.environ,env):
                     namespace["main"]()
                 self.assertEqual(len(worktree_dirs),1)
@@ -111,3 +139,15 @@ class PristineBuilderTest(unittest.TestCase):
 
         finally:
             os.chdir(previous)
+
+    def test_health_route_supports_render_config_and_existing_alias(self):
+        transfer=CONTROLLER.with_name("official_builder_transfer_0006.py")
+        module=ast.parse(transfer.read_text())
+        function=next(node for node in module.body
+                      if isinstance(node,ast.FunctionDef) and node.name=="health_status")
+        namespace={}
+        exec(compile(ast.Module(body=[function],type_ignores=[]),"<fixture>","exec"),namespace)
+        health=namespace["health_status"]
+        self.assertEqual(health("/health"),200)
+        self.assertEqual(health("/healthz"),200)
+        self.assertEqual(health("/artifact-receive"),404)

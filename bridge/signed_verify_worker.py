@@ -35,6 +35,15 @@ def numbered_bundle(series):
 
 
 def legacy_predecessor(c):
+    if (c.get("version"), c.get("series")) == ("1.0.2", "0007"):
+        return {
+            "version": "1.0.2",
+            "series": "0006",
+            "source_commit": "9f22b22bbb2627f68b0b39e7b2bda2c2db53be2a",
+            "zip_sha256": "2ffe76b511655701a4541c728f743616a4fd34842290115a2c2ef34b61885244",
+            "manifest_sha256": "8c25f988aec4d48067cce5d3efaf51d604c7bd1da82aa779ce98407f19c0745a",
+            "signer_fingerprint": "E736775540D72A4F455D1E57C19722803B9A1687"
+        }
     if (c.get("version"), c.get("series")) != ("1.0.2", "0006"):
         raise ValueError()
     return {
@@ -144,7 +153,7 @@ def validate_inputs(path, c):
         pins = {"version": version, "series": series, "release_sha": c["source_sha"],
                 "zip_name": zip_name, "zip_sha256": c["inner_zip_sha256"],
                 "zip_bytes": c["inner_zip_bytes"]}
-        if (version, series) == ("1.0.2", "0006"):
+        if (version, series) in {("1.0.2", "0006"), ("1.0.2", "0007")}:
             pins["legacy_predecessor"] = legacy_predecessor(c)
         if any(manifest.get(key) != value for key, value in pins.items()):
             raise ValueError()
