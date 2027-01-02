@@ -6,7 +6,7 @@ import {runInNewContext} from "node:vm";
 import {createRequire} from "node:module";
 const read=p=>readFileSync(new URL("../../../"+p,import.meta.url),"utf8");
 const js=p=>compileTestSnippet(read(p).replace(/^import[\s\S]*?;\s*$/gm,"").replace(/^export /gm,""));
-function fakeSdk(){
+function fakeSdk({loader=async()=>{}}={}){
   let now=0,seq=0, timers=new Map(), calls=[], controllerResolve, controllerReject, destroyed=0; const listeners=new Map();
   const flush=async()=>{for(let i=0;i<40;i++)await Promise.resolve()};
   const window={setTimeout(fn,ms){const id=++seq;timers.set(id,{at:now+ms,fn});return id},clearTimeout(id){timers.delete(id)},Adsgram:{init(){return {show(){return new Promise((resolve,reject)=>{controllerResolve=resolve;controllerReject=reject})},destroy(){destroyed++},addEventListener(name,cb){listeners.set(name,cb)},removeEventListener(name,cb){if(listeners.get(name)===cb)listeners.delete(name)}}}}};
@@ -14,7 +14,7 @@ function fakeSdk(){
   const base={session_id:"s1",provider:{code:"adsgram",public_config:{block_id:"68274",efhc_timeout_sec:8}},reward_efhcb:"0.01000000",rewarded:false,status:"provider_selected",verification_level:"C"};
   class ApiError extends Error{}
   const apiRequest=async (path,method,opts)=>{calls.push({path,body:opts?.body});if(path==="/ads/session")return base;if(path.endsWith("/fallback"))return {...base,status:"no_fill"};if(path.endsWith("/client-complete"))return {...base,rewarded:true,status:"rewarded"};return base};
-  const context={window,ApiError,apiRequest,cmp8:()=>0,loadProviderScript:async()=>{},console,Date};
+  const context={window,ApiError,apiRequest,cmp8:()=>0,loadProviderScript:loader,console,Date,Error};
   const manager=runInNewContext(js("frontend/src/lib/ads/providers/adsgram.ts")+"\nconst getClientAdProvider=()=>adsgramClientAdapter;\n"+js("frontend/src/lib/ads/AdManager.ts")+"\nAdManager",context);
   return {manager,calls,advance,flush,get destroyed(){return destroyed},complete:()=>controllerResolve({done:true,error:false,state:"destroy"}),skip:()=>controllerReject({done:false,error:false,state:"destroy"}),event:name=>listeners.get(name)?.(),get listeners(){return listeners.size}};
 }
@@ -90,4 +90,13 @@ test("Remaining ad views reflect only current UTC server reward counts and actua
   const css=read("frontend/src/styles/globals.css");
   assert.match(css,/data-ad-daily-counter="true"[^{}]*\.efhc-task-card_bottom\s*\{[^}]*grid-column:\s*3/);
   assert.match(css,/data-ad-daily-counter="true"[^{}]*\.efhc-task-card_daily-remaining\s*\{[^}]*grid-column:\s*2/);
+});
+
+test("AdsGram SDK load stage is diagnostic only; no shown or reward request",async()=>{
+  const h=fakeSdk({loader:async()=>{const e=new Error("SDK_LOAD_FAILED");e.sdkStage="csp";throw e;}});
+  const p=h.manager.runRewardedAd({taskCode:"task",appLanguage:"ru"});
+  p.catch(()=>{});await h.flush();await assert.rejects(p,/SDK_LOAD_FAILED/);
+  assert.equal(h.calls.filter(x=>/\/(shown|fallback|client-complete)$/.test(x.path)).length,0);
+  assert.ok(h.calls.some(x=>x.path.endsWith("/event")&&x.body.event_type==="client_failure"&&
+    x.body.metadata.reason==="SDK_LOAD_FAILED"&&x.body.metadata.sdk_stage==="csp"));
 });

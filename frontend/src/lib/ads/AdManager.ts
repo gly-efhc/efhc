@@ -196,7 +196,13 @@ export class AdManager {
     } catch (error) {
       const code = normalizedError(error);
       // One assigned provider per task. Client failures are diagnostic only.
-      void clientTelemetry(session, "client_failure", { reason: code });
+      const sdkStage = error instanceof Error && "sdkStage" in error
+        && typeof error.sdkStage === "string"
+        && ["script_error", "timeout", "missing_global", "csp"].includes(error.sdkStage)
+        ? error.sdkStage : undefined;
+      void clientTelemetry(session, "client_failure", {
+        reason: code, ...(code === "SDK_LOAD_FAILED" && sdkStage ? { sdk_stage: sdkStage } : {}),
+      });
       args.onPhase?.(code === "NO_FILL" ? "no_fill" : "failed");
       throw new AdManagerClientError(code, session);
     }

@@ -41,9 +41,13 @@ async function adsgramDeadline<T>(
 export const adsgramClientAdapter: AdProviderClientAdapter = {
   code: "adsgram",
   async show(publicConfig): Promise<ProviderShowResult> {
-    await adsgramDeadline(loadProviderScript(ADSGRAM_SDK), 8_000, "SDK_LOAD_FAILED");
     const blockId = String(publicConfig.block_id || "").trim();
-    if (!blockId || !window.Adsgram?.init) throw new Error("NOT_CONFIGURED");
+    if (!blockId) throw new Error("NOT_CONFIGURED");
+    await loadProviderScript(ADSGRAM_SDK, {}, {
+      timeoutMs: 8_000,
+      isReady: () => typeof window.Adsgram?.init === "function",
+    });
+    if (!window.Adsgram?.init) throw new Error("SDK_LOAD_FAILED");
     const controller = window.Adsgram.init({
       blockId,
       debug: Boolean(publicConfig.debug),
