@@ -304,6 +304,73 @@ def diagnose():
         result.update(all_services_healthy=False)
     return result
 
+def resume_activation(active,env,project,record):
+    old_image=APPROVED_OLD_IMAGE
+    built="sha256:1711e1e4f7930fd2cca202c9ef56168052213e3171b1db54493bc3e20283b690"
+    old_manifest="8c585725b2e645006dc86026f0091211cc9fcd4734b47fff31fcbb3b07e76776"
+    new_manifest="0340f772660ac51ca0b47aaf4f6884a29514d57eb882d01fbb5114b0eb98dba6"
+    canonical="efhc-frontend:"+C["source_sha"]
+    candidate="efhc-frontend:adsgram-csp-"+PUBLIC_SHA[:12]
+    rollback="efhc-frontend:adsgram-pre-"+PUBLIC_SHA[:12]
+    required={"status":"RECONCILE_REQUIRED","failure_stage":"FRONTEND_ACTIVATION",
+        "source":C["source_sha"],"public_sha":PUBLIC_SHA,"old_image":old_image,"new_image":built,
+        "old_manifest_sha256":old_manifest,"new_manifest_sha256":new_manifest,
+        "old_csp_sha256":hashlib.sha256(CSP_BEFORE.encode()).hexdigest(),"patch_sha256":AFTER_SHA,
+        "old_layers_preserved":True,"image_config_unchanged":True,"exact_two_file_delta":True}
+    if any(record.get(key)!=value for key,value in required.items()):
+        raise ValueError("interrupted activation receipt")
+    baseline,volume=containers(project);env_hash=digest(env)
+    if (baseline["frontend"]["image"]!=old_image or image_id(canonical)!=old_image
+            or image_id(candidate)!=built or image_id(rollback)!=old_image or live_csp()!=CSP_BEFORE
+            or current_compiled(baseline["frontend"]["id"])!=CSP_BEFORE):
+        raise ValueError("interrupted activation not reconciled")
+    if (compose_config_status(active,env,project,legacy=True)!="REQUIRED_ENV_FILE_MISSING"
+            or compose_config_status(active,env,project,legacy=False)!="OK"):
+        raise ValueError("activation failure not reproduced/resolved")
+    old_files=read_files_image(old_image)
+    patched_files=[(*old_files[0][:3],patch_config(old_files[0][3])),
+        (*old_files[1][:3],patch_manifest(old_files[1][3]))]
+    old_layers=base_layers(old_image);new_layers=base_layers(built)
+    if (read_files_running(baseline["frontend"]["id"])!=old_files
+            or hashlib.sha256(old_files[1][3]).hexdigest()!=old_manifest
+            or hashlib.sha256(patched_files[1][3]).hexdigest()!=new_manifest
+            or new_layers[:len(old_layers)]!=old_layers or len(new_layers)!=len(old_layers)+2
+            or image_config(built)!=image_config(old_image) or read_files_image(built)!=patched_files
+            or candidate_compiled(built)!=CSP_AFTER):
+        raise ValueError("interrupted candidate evidence changed")
+    package=release/"packages"/("EFHC_Bot_v"+IDENTITY.replace(".","_")+".zip")
+    checksum=package.with_suffix(package.suffix+".sha256");safe(package);safe(checksum)
+    if (digest(package)!=C["inner_zip_sha256"] or
+            checksum.read_bytes()!=(C["inner_zip_sha256"]+"  "+package.name+"\n").encode()):
+        raise ValueError("retained signed package")
+    if containers(project)!=(baseline,volume) or digest(env)!=env_hash or layout()!=(active,env,project):
+        raise ValueError("concurrent runtime change")
+    record.update(status="RESUMING_ACTIVATION",prior_failure_stage=record.pop("failure_stage"),
+        legacy_compose_config="REQUIRED_ENV_FILE_MISSING",corrected_compose_config="OK")
+    journal(record)
+    phase="FRONTEND_ACTIVATION"
+    try:
+        docker("tag",built,canonical)
+        if image_id(canonical)!=built:raise ValueError("candidate tag")
+        compose_frontend(active,env,project)
+        phase="POST_VERIFY"
+        frontend_id=wait_runtime(active,env,project,baseline,volume,env_hash,built,CSP_AFTER)
+        if read_files_running(frontend_id)!=patched_files:raise ValueError("running frontend overlay files")
+        record.update(status="SUCCESS",frontend_id=frontend_id,environment_preserved=True,
+            nonfrontend_runtime_preserved=True,db_volume_preserved=True,signed_source_preserved=True,
+            resumed_existing_candidate=True,csp_sha256=hashlib.sha256(CSP_AFTER.encode()).hexdigest())
+        journal(record);return record
+    except Exception:
+        record["failure_stage"]=phase
+        try:
+            docker("tag",old_image,canonical)
+            if image_id(canonical)!=old_image:raise ValueError("rollback tag")
+            compose_frontend(active,env,project)
+            wait_runtime(active,env,project,baseline,volume,env_hash,old_image,CSP_BEFORE)
+            record.update(status="ROLLED_BACK");journal(record);return record
+        except Exception:
+            record.update(status="RECONCILE_REQUIRED");journal(record);return record
+
 def apply():
     safe(release/"update.lock");safe(state/"state.json");safe(state/"state.lock");safe(worker)
     with os.fdopen(os.open(release/"update.lock",os.O_RDONLY|os.O_NOFOLLOW),"rb") as guard, \
@@ -312,82 +379,12 @@ def apply():
         fcntl.flock(journal_guard,fcntl.LOCK_SH|fcntl.LOCK_NB)
         if (digest(worker)!=EXPECTED_WORKER or json.loads((state/"state.json").read_bytes()).get("active") is not None):
             raise ValueError("release worker busy or changed")
+        active,env,project=layout()
         if RECEIPT_PATH.exists():
-            raise ValueError("existing patch receipt, reconcile read-only")
-        active,env,project=layout();baseline,volume=containers(project);env_hash=digest(env)
-        old_image=baseline["frontend"]["image"]
-        canonical="efhc-frontend:"+C["source_sha"]
-        candidate="efhc-frontend:adsgram-csp-"+PUBLIC_SHA[:12]
-        rollback="efhc-frontend:adsgram-pre-"+PUBLIC_SHA[:12]
-        if (old_image!=APPROVED_OLD_IMAGE or image_id(canonical)!=old_image or image_optional(candidate) or image_optional(rollback)
-                or live_csp()!=CSP_BEFORE or current_compiled(baseline["frontend"]["id"])!=CSP_BEFORE):
-            raise ValueError("unqualified predecessor")
-        existing_layers=base_layers(old_image)
-        existing_config=image_config(old_image)
-        old_files=read_files_running(baseline["frontend"]["id"])
-        if old_files!=read_files_image(old_image):raise ValueError("running image differs from immutable image")
-        patched_files=[
-            (*old_files[0][:3],patch_config(old_files[0][3])),
-            (*old_files[1][:3],patch_manifest(old_files[1][3])),
-        ]
-        package=release/"packages"/("EFHC_Bot_v"+IDENTITY.replace(".","_")+".zip")
-        checksum=package.with_suffix(package.suffix+".sha256");safe(package);safe(checksum)
-        if (digest(package)!=C["inner_zip_sha256"] or
-            checksum.read_bytes()!=(C["inner_zip_sha256"]+"  "+package.name+"\n").encode()):
-            raise ValueError("retained signed package")
-        record={"status":"PREPARING","source":C["source_sha"],"public_sha":PUBLIC_SHA,
-            "old_image":old_image,"old_csp_sha256":hashlib.sha256(CSP_BEFORE.encode()).hexdigest(),
-            "patch_sha256":AFTER_SHA,"old_manifest_sha256":hashlib.sha256(old_files[1][3]).hexdigest(),
-            "new_manifest_sha256":hashlib.sha256(patched_files[1][3]).hexdigest()}
-        journal(record);retagged=False;phase="LOCAL_BASE_TAG"
-        try:
-            docker("tag",old_image,rollback)
-            if image_id(rollback)!=old_image:raise ValueError("rollback image")
-            phase="IMAGE_BUILD"
-            with tempfile.TemporaryDirectory(prefix=".adsgram-csp-derived-",dir=root) as name:
-                staged=Path(name)
-                for filename,metadata in zip(("next.config.js","routes-manifest.json"),patched_files):
-                    (staged/filename).write_bytes(metadata[3])
-                (staged/"Dockerfile").write_bytes(image_overlay_dockerfile(rollback,patched_files))
-                docker("build","--pull=false","--network=none","--file",str(staged/"Dockerfile"),
-                    "--tag",candidate,str(staged),seconds=180,maxbytes=2*1024*1024)
-            phase="IMAGE_CHECK"
-            built=image_id(candidate)
-            layers=base_layers(built)
-            if (built==old_image or image_id(rollback)!=old_image
-                    or layers[:len(existing_layers)]!=existing_layers or len(layers)!=len(existing_layers)+2
-                    or image_config(built)!=existing_config or read_files_image(built)!=patched_files
-                    or candidate_compiled(built)!=CSP_AFTER):
-                raise ValueError("candidate derived image CSP/layers/config")
-            if containers(project)!=(baseline,volume) or digest(env)!=env_hash or layout()!=(active,env,project):
-                raise ValueError("concurrent runtime change")
-            record.update(status="BUILT",new_image=built,old_layers_preserved=True,
-                image_config_unchanged=True,exact_two_file_delta=True);journal(record)
-            phase="FRONTEND_ACTIVATION"
-            record.update(status="ACTIVATING");journal(record)
-            retagged=True  # even an uncertain tag attempt requires rollback/reconciliation
-            docker("tag",built,canonical)
-            if image_id(canonical)!=built:raise ValueError("candidate tag")
-            compose_frontend(active,env,project)
-            phase="POST_VERIFY"
-            frontend_id=wait_runtime(active,env,project,baseline,volume,env_hash,built,CSP_AFTER)
-            if read_files_running(frontend_id)!=patched_files:raise ValueError("running frontend overlay files")
-            record.update(status="SUCCESS",frontend_id=frontend_id,environment_preserved=True,
-                nonfrontend_runtime_preserved=True,db_volume_preserved=True,signed_source_preserved=True,
-                csp_sha256=hashlib.sha256(CSP_AFTER.encode()).hexdigest())
-            journal(record);return record
-        except Exception:
-            record["failure_stage"]=phase
-            if retagged:
-                try:
-                    docker("tag",old_image,canonical)
-                    if image_id(canonical)!=old_image:raise ValueError("rollback tag")
-                    compose_frontend(active,env,project)
-                    wait_runtime(active,env,project,baseline,volume,env_hash,old_image,CSP_BEFORE)
-                    record.update(status="ROLLED_BACK");journal(record);return record
-                except Exception:
-                    record.update(status="RECONCILE_REQUIRED");journal(record);return record
-            record.update(status="FAILED_BEFORE_ACTIVATION");journal(record);return record
+            safe(RECEIPT_PATH)
+            return resume_activation(active,env,project,read_metadata(RECEIPT_PATH))
+        raise ValueError("resume-only controller requires exact interrupted receipt")
+
 '''
 
 def start(control,raw,approval=None,test_proof=None,apply=False):

@@ -88,11 +88,13 @@ class AdsgramCspTest(unittest.TestCase):
             n["image_overlay_dockerfile"]("external.example/node",files)
         with self.assertRaises(ValueError):
             n["decode_files"](json.dumps([dict(data[0],mode=0o777),data[1]]).encode())
-        self.assertIn('old_image!=APPROVED_OLD_IMAGE',csp.REMOTE)
-        self.assertIn('len(layers)!=len(existing_layers)+2',csp.REMOTE)
-        self.assertIn('image_config(built)!=existing_config',csp.REMOTE)
-        self.assertIn('"--pull=false","--network=none"',csp.REMOTE)
-        self.assertNotIn('docker("build","--pull=false","--file"',csp.REMOTE)
+        self.assertIn('old_image=APPROVED_OLD_IMAGE',csp.REMOTE)
+        self.assertIn('len(new_layers)!=len(old_layers)+2',csp.REMOTE)
+        self.assertIn('image_config(built)!=image_config(old_image)',csp.REMOTE)
+        self.assertNotIn('docker("build"',csp.REMOTE)
+        self.assertIn('resume-only controller requires exact interrupted receipt',csp.REMOTE)
+        self.assertIn('legacy=True)!="REQUIRED_ENV_FILE_MISSING"',csp.REMOTE)
+        self.assertIn('legacy=False)!="OK"',csp.REMOTE)
 
     def test_release_launcher_required_compose_environment(self):
         n=self.namespace()
