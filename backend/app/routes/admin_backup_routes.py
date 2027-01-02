@@ -764,6 +764,146 @@ async def _stream_artifact(artifact: Artifact, headers: dict[str, str]) -> Respo
     )
 
 
+
+
+class DriveStatus(StrictModel):
+    state: Literal["not_configured", "unavailable", "disconnected", "authorizing", "awaiting_confirmation",
+                   "connected", "quota_full", "reauthorize", "revocation_required"]
+    account: str | None = None
+    saved_copies: int = 0
+    pending_copies: int = 0
+    queued_local_copies: int = 0
+    state_capacity_bytes: int = 0
+    state_used_bytes: int = 0
+    confirmation_id: Annotated[str, Field(pattern=r"^[A-Za-z0-9_-]{43}$")] | None = None
+    last_upload_at: str | None = None
+    last_sha256: Digest | None = None
+    quota_limit_bytes: str | None = None
+    quota_used_bytes: str | None = None
+    quota_checked_at: str | None = None
+    error_code: str | None = None
+    worker_error_code: str | None = None
+    upload_in_progress: bool = False
+
+
+_DRIVE_AUTHORIZATION_PATH = "/o/oauth2/v2/auth"
+
+
+class DriveAuthorization(StrictModel):
+    authorization_url: str | None
+
+
+class DriveConfirmation(StrictModel):
+    confirmation_id: Annotated[str, Field(pattern=r"^[A-Za-z0-9_-]{43}$")]
+
+
+class DriveAccepted(StrictModel):
+    accepted: Literal[True]
+
+
+def _drive_headers(response: Response) -> None:
+    for name, value in _SAFE_HEADERS.items():
+        response.headers[name] = value
+    if _demo_backup_enabled():
+        response.headers["X-EFHC-Backup-Demo"] = "1"
+
+
+@admin_router.get("/google-drive", response_model=DriveStatus)
+async def admin_drive_status(admin: Owner, response: Response) -> DriveStatus:
+    _drive_headers(response)
+    try:
+        return await _broker_json(DriveStatus, "POST", "/backup/drive/status",
+                                  {"owner": str(admin.global_id)})
+    except BrokerUnavailable:
+        return DriveStatus(state="unavailable")
+
+
+@admin_router.post("/google-drive/start", response_model=DriveAuthorization)
+async def admin_drive_start(admin: Owner, db: Db, response: Response) -> DriveAuthorization:
+    await _audit(db, admin, "backup_drive_authorization_requested", "google_drive")
+    _drive_headers(response)
+    try:
+        result = await _broker_json(DriveAuthorization, "POST", "/backup/drive/start",
+                                    {"owner": str(admin.global_id)})
+    except BrokerUnavailable as exc:
+        raise _error(503, "DRIVE_WORKER_UNAVAILABLE") from exc
+    if _demo_backup_enabled():
+        if result.authorization_url is not None:
+            raise _error(502, "DRIVE_AUTHORIZATION_INVALID")
+    else:
+        if result.authorization_url is None:
+            raise _error(502, "DRIVE_AUTHORIZATION_INVALID")
+        parsed = urlsplit(result.authorization_url)
+        # Fixed provider HTTPS authorization only; no user-controlled origin.
+        if (parsed.scheme != "https" or parsed.netloc != "accounts.google.com"
+                or parsed.path != _DRIVE_AUTHORIZATION_PATH or parsed.fragment
+                or not parsed.query or len(result.authorization_url) > 4096):
+            raise _error(502, "DRIVE_AUTHORIZATION_INVALID")
+    return result
+
+
+@admin_router.post("/google-drive/confirm", response_model=DriveStatus)
+async def admin_drive_confirm(body: DriveConfirmation, admin: Owner, db: Db,
+                              response: Response) -> DriveStatus:
+    await _audit(db, admin, "backup_drive_confirmation_requested", "google_drive")
+    _drive_headers(response)
+    try:
+        return await _broker_json(DriveStatus, "POST", "/backup/drive/confirm",
+                                  {"owner": str(admin.global_id), **body.model_dump()})
+    except BrokerUnavailable as exc:
+        raise _error(503, "DRIVE_WORKER_UNAVAILABLE") from exc
+
+
+@admin_router.post("/google-drive/disconnect", response_model=DriveStatus)
+async def admin_drive_disconnect(admin: Owner, db: Db, response: Response) -> DriveStatus:
+    await _audit(db, admin, "backup_drive_disconnect_requested", "google_drive")
+    _drive_headers(response)
+    try:
+        return await _broker_json(DriveStatus, "POST", "/backup/drive/disconnect",
+                                  {"owner": str(admin.global_id)})
+    except BrokerUnavailable as exc:
+        raise _error(503, "DRIVE_WORKER_UNAVAILABLE") from exc
+
+
+_drive_callback_attempts: dict[str, tuple[float, int]] = {}
+_drive_callback_lock = Lock()
+
+
+def _drive_callback_allowed(peer: str) -> bool:
+    with _drive_callback_lock:
+        now = time.monotonic()
+        for key in tuple(_drive_callback_attempts):
+            if _drive_callback_attempts[key][0] <= now:
+                del _drive_callback_attempts[key]
+        cutoff, count = _drive_callback_attempts.get(peer, (now + 60, 0))
+        if count >= 12 or (peer not in _drive_callback_attempts and len(_drive_callback_attempts) >= 256):
+            return False
+        _drive_callback_attempts[peer] = (cutoff, count + 1)
+        return True
+
+
+@router.get("/backup-drive/oauth-callback", include_in_schema=False, response_class=HTMLResponse)
+async def drive_oauth_callback(request: Request) -> HTMLResponse:
+    # Provider redirect only. No EFHC session, bearer, cookies or account
+    # data are issued. Do not echo the code/state in any response or exception.
+    headers = {**_SAFE_HEADERS, "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'"}
+    result = False
+    if (not _demo_backup_enabled()
+            and _drive_callback_allowed(request.client.host if request.client else "unknown")):
+        states, codes = request.query_params.getlist("state"), request.query_params.getlist("code")
+        if (len(states) == len(codes) == 1 and re.fullmatch(r"[A-Za-z0-9_-]{43}", states[0])
+                and 1 <= len(codes[0]) <= 2000 and not request.query_params.get("error")):
+            try:
+                await _broker_json(DriveAccepted, "POST", "/backup/drive/callback",
+                                   {"state": states[0], "code": codes[0]})
+                result = True
+            except (BrokerUnavailable, HTTPException):
+                pass
+    message = ("Google authorization received. Return to EFHC to confirm the selected account."
+               if result else "Authorization was not completed. Return to EFHC and try again.")
+    return HTMLResponse("<!doctype html><html lang='en'><meta charset='utf-8'><title>EFHC</title><p>" +
+                        message + "</p></html>", status_code=200 if result else 400, headers=headers)
+
 # The unauthenticated form redeems only an owner-minted file capability.
 # Keep it outside the monetary /admin prefix instead of weakening middleware.
 router.include_router(admin_router)

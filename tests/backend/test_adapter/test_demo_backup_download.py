@@ -258,3 +258,40 @@ async def test_demo_both_browser_downloads_keep_marker_and_hash(demo_app):
             assert downloaded.headers["Content-Disposition"] == f'attachment; filename="{name}"'
             assert (await client.post("/api/backup-delivery/browser-download", data=form, headers=headers)).status_code == 404
         assert audit.await_count == 3 and db.commit.await_count == 3
+
+
+@pytest.mark.asyncio
+async def test_drive_demo_reuses_worker_and_preserves_local_copy_flow(demo_app):
+    app, principal, audit, db = demo_app
+    base = "/api/admin/backups/google-drive"
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app),
+                                 base_url="http://fixture") as client:
+        first = await client.get(base, headers={"Origin": PAGES_ORIGIN})
+        assert first.status_code == 200 and first.json()["state"] == "disconnected"
+        assert first.headers["X-EFHC-Backup-Demo"] == "1"
+        assert "x-efhc-backup-demo" in first.headers["Access-Control-Expose-Headers"].lower()
+        principal.global_id += 1
+        assert (await client.post(base + "/start")).status_code == 403
+        principal.global_id = EFHC_SUPERADMIN_GLOBAL_ID
+        start = await client.post(base + "/start")
+        assert start.status_code == 200 and start.json() == {"authorization_url": None}
+        pending = (await client.get(base)).json()
+        assert pending["state"] == "awaiting_confirmation"
+        assert pending["account"] == "backup-owner@example.invalid"
+        assert pending["saved_copies"] == 0
+        assert (await client.post(base + "/confirm", json={"confirmation_id": "X" * 43})).status_code == 409
+        confirm = await client.post(base + "/confirm", json={"confirmation_id": pending["confirmation_id"]})
+        assert confirm.status_code == 200 and confirm.json()["saved_copies"] == 1
+        assert confirm.json()["last_sha256"]
+        assert (await client.post(base + "/confirm", json={"confirmation_id": pending["confirmation_id"]})).status_code == 409
+        created = await client.post("/api/admin/backups/jobs",
+                                    json={"kind": "full", "backup_id": None},
+                                    headers={"Idempotency-Key": FULL_KEY})
+        assert created.status_code == 200 and created.json()["state"] == "ready"
+        after = (await client.get(base)).json()
+        assert after["saved_copies"] == 2
+        disconnect = await client.post(base + "/disconnect")
+        assert disconnect.status_code == 200 and disconnect.json()["state"] == "disconnected"
+        assert disconnect.json()["saved_copies"] == 2
+        assert "refresh" not in disconnect.text
+        assert (await client.get("/api/backup-drive/oauth-callback?state=" + "X" * 43 + "&code=synthetic")).status_code == 400

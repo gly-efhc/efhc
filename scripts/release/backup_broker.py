@@ -18,6 +18,7 @@ import socketserver
 import stat
 import struct
 import subprocess
+import sys
 import tarfile
 import tempfile
 import threading
@@ -843,6 +844,21 @@ class Jobs:
         return self.repo.open_full(identifier_backup)
 
 
+def seed_latest_drive_backup(repository):
+    """Queue only the newest already verified full generation after consent."""
+    try:
+        items = repository.history()
+        if not items:
+            return
+        run_output(
+            ["/usr/bin/python3", str(repository.script("backup_drive_enqueue.py")), items[0]["id"]],
+            limit=2048,
+        )
+    except (Rejected, OSError, ValueError, subprocess.TimeoutExpired):
+        # No account/credential/path/exception value in logs.
+        print("[EFHC] Google Drive initial copy pending; local backup preserved.", file=sys.stderr)
+
+
 class Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
     server_version = "EFHC"
@@ -968,6 +984,27 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         try:
+            if self.path in {
+                "/backup/drive/status", "/backup/drive/start", "/backup/drive/callback",
+                "/backup/drive/confirm", "/backup/drive/disconnect",
+            }:
+                from backup_drive_relay import DriveRelayError, request_worker
+                try:
+                    payload = self.parse_body()
+                    if self.path == "/backup/drive/status" and not Path("/etc/efhc-drive-enabled").exists():
+                        self.send_json(200, {"state": "not_configured"})
+                        return
+                    response = request_worker(self.path.rsplit("/", 1)[1], payload)
+                    if self.path == "/backup/drive/confirm" and response.get("state") == "connected":
+                        # A single confirmed account seeds only the latest
+                        # verified local artifact without holding the UI or
+                        # admitting an arbitrary file/path parameter.
+                        threading.Thread(target=seed_latest_drive_backup,
+                                         args=(self.server.jobs.repo,), daemon=True).start()
+                    self.send_json(200, response)
+                except DriveRelayError as exc:
+                    self.send_json(exc.status, {"error_code": exc.code})
+                return
             if self.path != "/backup/jobs":
                 reject(404, "NOT_FOUND")
             self.send_json(202, self.server.jobs.submit(self.parse_body()))

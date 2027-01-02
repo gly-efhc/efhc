@@ -57,3 +57,74 @@ Portable runtime verifies the actual unprivileged backend's read-only
 mount, no Docker socket, successful credential/cgroup-bound request and
 rejection of a wrong-UID request. Unit fixtures separately exercise job
 idempotency, paths, restart cleanup, and encrypted derivation.
+
+
+## Optional Google Drive off-site encrypted copies
+
+This is a separate OWNER-authorized capability, not part of automatic SFX
+installation. The local daily timer, verified full backup, database-only
+downloads and last-10 retention remain unchanged. The Drive worker has its
+own unprivileged host UID and local root-only Unix socket. The existing
+backup broker remains AF_UNIX-only and relays only the fixed Drive owner
+commands from the exact authenticated backend peer. No Docker/DB/recovery key
+or release.env is available to the Drive worker.
+
+Google setup requires the OWNER's own Google Cloud project, enabled Drive
+API, External OAuth consent in production (Testing refresh tokens expire
+after seven days), and a Web application OAuth client with the exact
+registered HTTPS API callback `/api/backup-drive/oauth-callback` on the
+verified project domain. The only requested scope is
+`https://www.googleapis.com/auth/drive.file`. Configure the homepage,
+privacy and verified domain as Google requires. Never paste a client secret,
+refresh token, OAuth code or recovery key into ChatGPT, GitHub, release.env,
+database, or a recovery archive.
+
+Only after signed SFX and separate OWNER approval, from the active release:
+
+1. `sudo /opt/efhc/current/scripts/release/install_backup_drive.sh --prepare`
+2. In a private interactive SSH terminal, run
+   `sudo -u efhc-drive /usr/bin/python3 /opt/efhc/current/scripts/release/backup_drive_daemon.py --configure`.
+   Enter the confirmed OWNER Global ID, Google OAuth web client ID, hidden
+   client secret and exact registered HTTPS callback. Configuration and
+   refresh state are encrypted with the worker's independent GPG key.
+3. `sudo /opt/efhc/current/scripts/release/install_backup_drive.sh --enable`
+4. Open Admin Backup, authorize Google Drive in the external browser,
+   personally consent with the intended Google account, return to EFHC
+   and confirm the exact displayed account. The callback does not grant
+   EFHC authentication or an Admin session.
+
+The worker stores its config/state, independent key and disposable encrypted
+spool in `/var/lib/efhc-drive`, outside the recovery archive and database.
+Only complete canonical generated ciphertext and matching sidecar are
+queued. The local routine performs its existing GPG verification first.
+A root-only spool copy checks source ownership/mode, exact SHA-256 and
+size, and keeps a 1 GiB free-disk reserve. Network failures, quota or
+missing credentials never fail local backup creation. A failed spool handoff
+leaves a visible persistent operator reconciliation marker rather than
+silently reporting success. No independent polling or backup schedule is
+added; the worker attempts pending copies on startup or verified generation
+handoff, and immediately after confirmed connection. Confirmation also seeds exactly
+the newest already verified local generation, if one exists; never exports
+the entire retained history. Older generations require separate explicit
+verified export approval.
+
+The owner folder is app-created, pinned to the verified Google permission
+identity and owner-only ACL. The encrypted artifact and canonical checksum
+sidecar use pre-generated persisted Drive IDs; retries verify existing
+remote object identity, size, parent, SHA-256 and ACL rather than create
+duplicates. A confirmed receipt is durable before the disposable spool
+copy is removed. The UI's total saved is historical, not a live folder
+count. No Drive deletion, trash, automatic expiry, public sharing or
+remote overwrite is available. Manually deleted files with a historical
+receipt are not recreated. The worker's local encrypted state has an
+explicit bounded capacity; if exhausted, further remote work fails
+actionably without deleting old receipts or affecting local backup.
+Disconnect revokes the grant, retains all copies and historical receipts;
+changing Google storage account requires separate OWNER approval.
+
+TEST uses the same coordinator with a deliberately synthetic in-memory
+provider and the existing synthetic encrypted backup adapter; real Google
+authorization and storage are not enabled in TEST. This does not qualify
+physical OAuth consent, server installation, actual off-site delivery or
+restoration. Those are separate verified steps after real owner consent
+and credential setup.

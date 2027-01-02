@@ -1,5 +1,6 @@
 """Synthetic backup broker; tests never touch a database or VPS."""
 import hashlib
+import json
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
@@ -42,8 +43,10 @@ def setup(monkeypatch):
 
     db.commit.side_effect = commit
     monkeypatch.setattr(routes.AdminLogger, "write", audit)
+    monkeypatch.setattr(routes, "_demo_broker_factory", None)
     monkeypatch.setattr(routes, "_tickets", routes.TicketRegistry())
     monkeypatch.setattr(routes, "_browser_tickets", routes.BrowserTicketRegistry())
+    monkeypatch.setattr(routes, "_drive_callback_attempts", {})
     principal = SimpleNamespace(
         id=36, admin_id=36, role="SuperAdmin",
         global_id=EFHC_SUPERADMIN_GLOBAL_ID,
@@ -52,6 +55,8 @@ def setup(monkeypatch):
         events=events, principal=principal,
         unavailable=False, malformed=False,
         bad_digest=False,
+        drive_phase="disconnected",
+        drive_state_used=False,
     )
 
     def handler(request):
@@ -59,6 +64,31 @@ def setup(monkeypatch):
             raise httpx.ConnectError("unavailable", request=request)
         path = request.url.path
         events.append((request.method, path))
+        if path.startswith("/backup/drive/"):
+            body = json.loads(request.content)
+            command = path.rsplit("/", 1)[1]
+            if command == "callback":
+                if state.drive_state_used or body != {"state": "X" * 43, "code": "fixture-code"}:
+                    return httpx.Response(409, json={"error_code": "DRIVE_STATE_REJECTED"})
+                state.drive_state_used = True
+                state.drive_phase = "awaiting_confirmation"
+                return httpx.Response(200, json={"accepted": True})
+            assert body["owner"] == str(EFHC_SUPERADMIN_GLOBAL_ID)
+            if command == "start":
+                assert events[-3:-1] == ["audit", "commit"]
+                state.drive_phase = "authorizing"
+                return httpx.Response(200, json={"authorization_url":
+                    "https://accounts.google.com" + routes._DRIVE_AUTHORIZATION_PATH + "?state=" + "X" * 43})
+            if command == "confirm":
+                assert events[-3:-1] == ["audit", "commit"]
+                if body["confirmation_id"] != "Y" * 43 or state.drive_phase != "awaiting_confirmation":
+                    return httpx.Response(409, json={"error_code": "DRIVE_CONFIRMATION_REJECTED"})
+                state.drive_phase = "connected"
+            if command == "disconnect":
+                assert events[-3:-1] == ["audit", "commit"]
+                state.drive_phase = "disconnected"
+            return httpx.Response(200, json={"state": state.drive_phase,
+                "confirmation_id": "Y" * 43 if state.drive_phase == "awaiting_confirmation" else None})
         if path == "/backup/status":
             return httpx.Response(
                 200, json={"available": True, "active_job": None},
@@ -334,3 +364,35 @@ def test_browser_code_expiry_rate_and_atomic_redeem(monkeypatch):
     with pytest.raises(routes.HTTPException) as exc:
         registry.redeem_browser(another, "https://example.invalid", "new")
     assert exc.value.status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_drive_owner_routes_callback_no_auth_or_code_echo(setup):
+    async with browser(setup) as client:
+        base = "/admin/backups/google-drive"
+        setup.principal.global_id += 1
+        assert (await client.get(base)).status_code == 403
+        assert (await client.post(base + "/start")).status_code == 403
+        setup.principal.global_id = EFHC_SUPERADMIN_GLOBAL_ID
+        status = await client.get(base)
+        assert status.status_code == 200 and status.json()["state"] == "disconnected"
+        assert (await client.post(base + "/start")).status_code == 200
+        # Provider callback is intentionally not an Admin session grant.
+        setup.principal.global_id += 1
+        callback = await client.get("/backup-drive/oauth-callback",
+                                    params={"state": "X" * 43, "code": "fixture-code"})
+        assert callback.status_code == 200
+        assert "fixture-code" not in callback.text and "X" * 43 not in callback.text
+        assert "set-cookie" not in callback.headers
+        assert callback.headers["Cache-Control"] == "private, no-store"
+        assert callback.headers["Referrer-Policy"] == "no-referrer"
+        assert (await client.get("/backup-drive/oauth-callback",
+                                 params={"state": "X" * 43, "code": "fixture-code"})).status_code == 400
+        assert (await client.post(base + "/confirm", json={"confirmation_id": "Y" * 43})).status_code == 403
+        setup.principal.global_id = EFHC_SUPERADMIN_GLOBAL_ID
+        assert (await client.post(base + "/confirm", json={"confirmation_id": "Z" * 43})).status_code == 409
+        confirmed = await client.post(base + "/confirm", json={"confirmation_id": "Y" * 43})
+        assert confirmed.status_code == 200 and confirmed.json()["state"] == "connected"
+        assert (await client.post(base + "/disconnect")).json()["state"] == "disconnected"
+        setup.unavailable = True
+        assert (await client.get(base)).json()["state"] == "unavailable"
