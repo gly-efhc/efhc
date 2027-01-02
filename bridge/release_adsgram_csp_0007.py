@@ -9,6 +9,7 @@ from . import release_series_0007 as series
 
 APPROVAL = "Sentinel_6bb658bf9b5c8191be773fa7b24ea7bb"
 PUBLIC_SHA = "9e9829df20c4d3206b4ffc5e24a5ac2a8617219e"
+APPROVED_OLD_IMAGE = "sha256:d6079d71acb4c7953e764dc9f459d18e7b28e54871121753011f6903e9b9f115"
 BEFORE_SHA = "0467fa55a4eddc1bd110e2f2b9adb4ae0ec73261d6abd87cd9b0c89d4e7530f2"
 AFTER_SHA = "6348b1df011ba363ec3f665c153bcdf69646f0376d0289561b9b2c6b85055ad6"
 CSP_BEFORE = "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'self' https://web.telegram.org https://*.telegram.org; form-action 'self'; img-src 'self' data: blob: https:; font-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://telegram.org; connect-src 'self' https: wss:; frame-src 'self' https:; upgrade-insecure-requests"
@@ -27,7 +28,7 @@ def authorized_test(raw):
         raise ValueError("qualified TEST required")
 
 REMOTE = r'''
-import fcntl,tempfile,time,shutil
+import base64,fcntl,tempfile,time,shutil
 def blob(path):
     info=path.lstat()
     if not stat.S_ISREG(info.st_mode) or info.st_uid!=0 or info.st_mode&0o022:
@@ -135,6 +136,66 @@ def patch_config(raw):
     if hashlib.sha256(updated).hexdigest()!=AFTER_SHA:raise ValueError("exact config overlay")
     return updated
 
+def image_config(name):
+    return json.loads(docker("image","inspect","--format","{{json .Config}}",name).stdout)
+
+def patch_manifest(raw):
+    if not 0<len(raw)<=2*1024*1024:raise ValueError("routes manifest bound")
+    original=json.loads(raw)
+    matches=[header for route in original["headers"] for header in route["headers"]
+             if header["key"].lower()=="content-security-policy"]
+    if len(matches)!=1 or matches[0]["value"]!=CSP_BEFORE:raise ValueError("compiled CSP predecessor")
+    before=json.dumps(CSP_BEFORE,ensure_ascii=False).encode("utf8")
+    after=json.dumps(CSP_AFTER,ensure_ascii=False).encode("utf8")
+    if raw.count(before)!=1:raise ValueError("compiled CSP representation")
+    patched=raw.replace(before,after)
+    matches[0]["value"]=CSP_AFTER
+    if json.loads(patched)!=original:raise ValueError("manifest changed outside CSP")
+    return patched
+
+NODE_FILES=r"""
+const fs=require('node:fs');
+const files=['/app/frontend/next.config.js','/app/frontend/.next/routes-manifest.json'];
+const result=files.map(p=>{const st=fs.lstatSync(p);
+ if(!st.isFile())process.exit(1);
+ const bytes=fs.readFileSync(p);
+ if(bytes.length<1||bytes.length>2*1024*1024)process.exit(1);
+ return {uid:st.uid,gid:st.gid,mode:st.mode&511,data:bytes.toString('base64')};
+});
+process.stdout.write(JSON.stringify(result));
+"""
+def decode_files(raw):
+    values=json.loads(raw)
+    if type(values) is not list or len(values)!=2:raise ValueError("image file inventory")
+    result=[]
+    for row in values:
+        if (type(row) is not dict or set(row)!={"uid","gid","mode","data"}
+                or any(type(row[k]) is not int or not 0<=row[k]<=65535 for k in ("uid","gid"))
+                or row["mode"] not in (0o600,0o640,0o644)):
+            raise ValueError("image file metadata")
+        data=base64.b64decode(row["data"],validate=True)
+        if not 0<len(data)<=2*1024*1024:raise ValueError("image file bound")
+        result.append((row["uid"],row["gid"],row["mode"],data))
+    return result
+
+def read_files_running(container):
+    return decode_files(docker("exec",container,"node","-e",NODE_FILES,maxbytes=6*1024*1024).stdout)
+
+def read_files_image(image):
+    return decode_files(docker("run","--rm","--network","none","--entrypoint","node",image,
+        "-e",NODE_FILES,seconds=60,maxbytes=6*1024*1024).stdout)
+
+def image_overlay_dockerfile(rollback,files):
+    if not re.fullmatch(r"efhc-frontend:adsgram-pre-[0-9a-f]{12}",rollback) or len(files)!=2:
+        raise ValueError("local base tag")
+    lines=["FROM "+rollback]
+    for source,dest,metadata in zip(("next.config.js","routes-manifest.json"),
+            ("/app/frontend/next.config.js","/app/frontend/.next/routes-manifest.json"),files):
+        uid,gid,mode,_=metadata
+        lines.append("COPY --chown="+str(uid)+":"+str(gid)+" --chmod="+format(mode,"04o")+" "+source+" "+dest)
+    return ("\n".join(lines)+"\n").encode("ascii")
+
+
 def compose_frontend(active,env,project):
     environment=dict(COMMAND_ENV,EFHC_SOURCE_COMMIT=C["source_sha"],APP_VERSION=C["version"],
         EFHC_BACKEND_IMAGE="efhc-backend:"+C["source_sha"],EFHC_FRONTEND_IMAGE="efhc-frontend:"+C["source_sha"])
@@ -183,6 +244,7 @@ def diagnose():
         "compiled_matches_live":compiled==actual,
         "policy_match":"BEFORE" if actual==CSP_BEFORE else "AFTER" if actual==CSP_AFTER else "OTHER",
         "adsgram_allowed":allowed,"base_matches":bool(layers and base_layers(frontend["image"])[:len(layers)]==layers),
+        "direct_image_matches":frontend["image"]==APPROVED_OLD_IMAGE,
         "overlay_status":record.get("status") if record else None}
 
 def apply():
@@ -200,12 +262,17 @@ def apply():
         canonical="efhc-frontend:"+C["source_sha"]
         candidate="efhc-frontend:adsgram-csp-"+PUBLIC_SHA[:12]
         rollback="efhc-frontend:adsgram-pre-"+PUBLIC_SHA[:12]
-        if (image_id(canonical)!=old_image or image_optional(candidate) or image_optional(rollback)
+        if (old_image!=APPROVED_OLD_IMAGE or image_id(canonical)!=old_image or image_optional(candidate) or image_optional(rollback)
                 or live_csp()!=CSP_BEFORE or current_compiled(baseline["frontend"]["id"])!=CSP_BEFORE):
             raise ValueError("unqualified predecessor")
-        existing_base=base_layers("node:24-slim")
-        if base_layers(old_image)[:len(existing_base)]!=existing_base:
-            raise ValueError("frontend base image differs")
+        existing_layers=base_layers(old_image)
+        existing_config=image_config(old_image)
+        old_files=read_files_running(baseline["frontend"]["id"])
+        if old_files!=read_files_image(old_image):raise ValueError("running image differs from immutable image")
+        patched_files=[
+            (*old_files[0][:3],patch_config(old_files[0][3])),
+            (*old_files[1][:3],patch_manifest(old_files[1][3])),
+        ]
         package=release/"packages"/("EFHC_Bot_v"+IDENTITY.replace(".","_")+".zip")
         checksum=package.with_suffix(package.suffix+".sha256");safe(package);safe(checksum)
         if (digest(package)!=C["inner_zip_sha256"] or
@@ -213,32 +280,32 @@ def apply():
             raise ValueError("retained signed package")
         record={"status":"PREPARING","source":C["source_sha"],"public_sha":PUBLIC_SHA,
             "old_image":old_image,"old_csp_sha256":hashlib.sha256(CSP_BEFORE.encode()).hexdigest(),
-            "patch_sha256":AFTER_SHA}
-        journal(record);retagged=False;phase="PACKAGE_VERIFY"
+            "patch_sha256":AFTER_SHA,"old_manifest_sha256":hashlib.sha256(old_files[1][3]).hexdigest(),
+            "new_manifest_sha256":hashlib.sha256(patched_files[1][3]).hexdigest()}
+        journal(record);retagged=False;phase="LOCAL_BASE_TAG"
         try:
-            with tempfile.TemporaryDirectory(prefix=".adsgram-csp-build-",dir=root) as name:
-                staged=Path(name)/"source"
-                bounded(["/usr/bin/python3",str(active/"scripts/release/release_package.py"),
-                    "verify",str(package),str(checksum),"--extract",str(staged)],seconds=60)
-                for path,expected in SOURCE_BLOBS.items():
-                    if blob(staged/path)!=expected:raise ValueError("extracted source pin")
-                config=staged/"frontend/next.config.js"
-                config.write_bytes(patch_config(config.read_bytes()))
-                phase="IMAGE_BUILD"
-                docker("build","--pull=false","--file",str(staged/"Dockerfile.frontend"),
-                    "--build-arg","EFHC_SOURCE_COMMIT="+C["source_sha"],"--tag",candidate,str(staged),
-                    seconds=360,maxbytes=8*1024*1024)
-            phase="IMAGE_CHECK"
-            built=image_id(candidate)
-            if (built==old_image or base_layers(built)[:len(existing_base)]!=existing_base
-                    or base_layers("node:24-slim")!=existing_base or candidate_compiled(built)!=CSP_AFTER):
-                raise ValueError("candidate image CSP/base")
-            if containers(project)!=(baseline,volume) or digest(env)!=env_hash or layout()!=(active,env,project):
-                raise ValueError("concurrent runtime change")
-            record.update(status="BUILT",new_image=built);journal(record)
-            phase="ROLLBACK_TAG"
             docker("tag",old_image,rollback)
             if image_id(rollback)!=old_image:raise ValueError("rollback image")
+            phase="IMAGE_BUILD"
+            with tempfile.TemporaryDirectory(prefix=".adsgram-csp-derived-",dir=root) as name:
+                staged=Path(name)
+                for filename,metadata in zip(("next.config.js","routes-manifest.json"),patched_files):
+                    (staged/filename).write_bytes(metadata[3])
+                (staged/"Dockerfile").write_bytes(image_overlay_dockerfile(rollback,patched_files))
+                docker("build","--pull=false","--network=none","--file",str(staged/"Dockerfile"),
+                    "--tag",candidate,str(staged),seconds=180,maxbytes=2*1024*1024)
+            phase="IMAGE_CHECK"
+            built=image_id(candidate)
+            layers=base_layers(built)
+            if (built==old_image or image_id(rollback)!=old_image
+                    or layers[:len(existing_layers)]!=existing_layers or len(layers)!=len(existing_layers)+2
+                    or image_config(built)!=existing_config or read_files_image(built)!=patched_files
+                    or candidate_compiled(built)!=CSP_AFTER):
+                raise ValueError("candidate derived image CSP/layers/config")
+            if containers(project)!=(baseline,volume) or digest(env)!=env_hash or layout()!=(active,env,project):
+                raise ValueError("concurrent runtime change")
+            record.update(status="BUILT",new_image=built,old_layers_preserved=True,
+                image_config_unchanged=True,exact_two_file_delta=True);journal(record)
             phase="FRONTEND_ACTIVATION"
             record.update(status="ACTIVATING");journal(record)
             retagged=True  # even an uncertain tag attempt requires rollback/reconciliation
@@ -247,6 +314,7 @@ def apply():
             compose_frontend(active,env,project)
             phase="POST_VERIFY"
             frontend_id=wait_runtime(active,env,project,baseline,volume,env_hash,built,CSP_AFTER)
+            if read_files_running(frontend_id)!=patched_files:raise ValueError("running frontend overlay files")
             record.update(status="SUCCESS",frontend_id=frontend_id,environment_preserved=True,
                 nonfrontend_runtime_preserved=True,db_volume_preserved=True,signed_source_preserved=True,
                 csp_sha256=hashlib.sha256(CSP_AFTER.encode()).hexdigest())
@@ -273,7 +341,7 @@ def start(control,raw,approval=None,test_proof=None,apply=False):
             authorized_test(test_proof)
         pins={"C":c,"IDENTITY":series.TARGET_IDENTITY,"PUBLIC_SHA":PUBLIC_SHA,
             "SOURCE_BLOBS":SOURCE_BLOBS,"BEFORE_SHA":BEFORE_SHA,"AFTER_SHA":AFTER_SHA,
-            "EXPECTED_WORKER":series.EXPECTED_WORKER,
+            "EXPECTED_WORKER":series.EXPECTED_WORKER,"APPROVED_OLD_IMAGE":APPROVED_OLD_IMAGE,
             "CSP_BEFORE":CSP_BEFORE,"CSP_AFTER":CSP_AFTER}
         prefix="".join(k+"="+repr(v)+"\n" for k,v in pins.items())
         suffix="\nprint(json.dumps("+("apply()" if apply else "diagnose()")+",separators=(\",\",\":\")))\n"

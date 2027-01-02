@@ -1,6 +1,8 @@
 """Synthetic scope and exact CSP image overlay contract (no Docker/SSH)."""
+import base64
 import hashlib
 import json
+import re
 import unittest
 from unittest.mock import patch
 
@@ -12,7 +14,8 @@ class AdsgramCspTest(unittest.TestCase):
         import ast
         tree=ast.parse(csp.REMOTE)
         nodes=[node for node in tree.body if isinstance(node,ast.FunctionDef)]
-        namespace={"hashlib":hashlib}
+        namespace={"hashlib":hashlib,"json":json,"base64":base64,"re":re,
+            "CSP_BEFORE":csp.CSP_BEFORE,"CSP_AFTER":csp.CSP_AFTER}
         exec(compile(ast.Module(body=nodes,type_ignores=[]),"<csp-fixture>","exec"),namespace)
         return namespace
 
@@ -51,3 +54,42 @@ class AdsgramCspTest(unittest.TestCase):
             csp.start(object(),"{}",approval="wrong",test_proof=json.dumps(proof),apply=True)
             transport.assert_not_called()
         compile(csp.REMOTE,"<remote>","exec")
+
+
+    def test_compiled_manifest_changes_one_exact_header_only(self):
+        n=self.namespace()
+        original={"headers":[{"source":"/:path*","headers":[
+            {"key":"Content-Security-Policy","value":csp.CSP_BEFORE},
+            {"key":"X-Content-Type-Options","value":"nosniff"}]}],"redirects":[]}
+        raw=json.dumps(original,indent=2).encode()
+        patched=n["patch_manifest"](raw)
+        self.assertEqual(patched,raw.replace(csp.CSP_BEFORE.encode(),csp.CSP_AFTER.encode()))
+        new=json.loads(patched)
+        self.assertEqual(new["headers"][0]["headers"][1],original["headers"][0]["headers"][1])
+        for bad in (
+            dict(original,headers=[]),
+            dict(original,headers=original["headers"]+original["headers"]),
+            dict(original,unrelated=csp.CSP_BEFORE),
+        ):
+            with self.assertRaises(ValueError):
+                n["patch_manifest"](json.dumps(bad).encode())
+
+    def test_immutable_derived_image_two_file_recipe_and_modes(self):
+        n=self.namespace()
+        data=[{"uid":1000,"gid":1000,"mode":0o644,"data":base64.b64encode(x).decode()} for x in (b"config",b"manifest")]
+        files=n["decode_files"](json.dumps(data).encode())
+        recipe=n["image_overlay_dockerfile"]("efhc-frontend:adsgram-pre-"+"a"*12,files).decode().splitlines()
+        self.assertEqual(recipe,[
+            "FROM efhc-frontend:adsgram-pre-"+"a"*12,
+            "COPY --chown=1000:1000 --chmod=0644 next.config.js /app/frontend/next.config.js",
+            "COPY --chown=1000:1000 --chmod=0644 routes-manifest.json /app/frontend/.next/routes-manifest.json",
+        ])
+        with self.assertRaises(ValueError):
+            n["image_overlay_dockerfile"]("external.example/node",files)
+        with self.assertRaises(ValueError):
+            n["decode_files"](json.dumps([dict(data[0],mode=0o777),data[1]]).encode())
+        self.assertIn('old_image!=APPROVED_OLD_IMAGE',csp.REMOTE)
+        self.assertIn('len(layers)!=len(existing_layers)+2',csp.REMOTE)
+        self.assertIn('image_config(built)!=existing_config',csp.REMOTE)
+        self.assertIn('"--pull=false","--network=none"',csp.REMOTE)
+        self.assertNotIn('docker("build","--pull=false","--file"',csp.REMOTE)
