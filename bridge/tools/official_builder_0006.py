@@ -12,6 +12,7 @@ import sys
 import tarfile
 import tempfile
 import urllib.request
+from urllib.parse import urlsplit
 
 LIMIT=128*1024*1024
 PREFIX="EFHC_BUILD_"
@@ -94,22 +95,66 @@ def recipient(work):
              "/CN=EFHC build encryption recipient","-days","1","-out",str(cert)])
     if capture(["openssl","x509","-in",str(cert),"-pubkey","-noout"])!=spki:raise ValueError()
     return cert
+def canonical_origin(origin):
+    if not isinstance(origin,str) or any(ord(c)<32 for c in origin):
+        return False
+    if re.fullmatch(r"git@github\.com:EFHC-Project/EFHC(?:\.git)?",origin,re.I):
+        return True
+    try:
+        p=urlsplit(origin)
+        if p.hostname!="github.com" or p.query or p.fragment:
+            return False
+        if not re.fullmatch(r"/EFHC-Project/EFHC(?:\.git)?",p.path,re.I):
+            return False
+        if p.scheme=="https":
+            # Render may inject auth userinfo; host/path remain the identity.
+            return p.port in (None,443)
+        if p.scheme=="ssh":
+            return p.username=="git" and p.password is None and p.port in (None,22)
+    except ValueError:
+        return False
+    return False
+def pinned_parent(commit,source,tree,base):
+    if git_hash("commit",commit)!=source:
+        raise ValueError()
+    header=commit.partition(b"\n\n")[0].splitlines()
+    if not header or header[0]!=("tree "+tree).encode() or [x for x in header if x.startswith(b"parent ")]!=[("parent "+base).encode()]:
+        raise ValueError()
+    try:
+        if git("rev-parse","HEAD^")!=base:raise ValueError()
+    except subprocess.CalledProcessError:
+        # A shallow clone omits parent objects, not the raw commit's parent
+        # identity. The exact raw commit SHA above is authoritative.
+        if git("rev-parse","--is-shallow-repository")!="true":raise ValueError()
+        shallow=Path(git("rev-parse","--git-path","shallow"))
+        if source not in shallow.read_text("ascii").splitlines():raise ValueError()
+PHASE="START"
 def main():
+    global PHASE
+    PHASE="GIT_ROOT"
     os.umask(0o077)
     root=Path(git("rev-parse","--show-toplevel"))
     os.chdir(root)
+    PHASE="HEAD_TREE"
     source=env("EXPECTED_SHA");tree=env("EXPECTED_TREE")
     if not valid(source,40) or not valid(tree,40) or git("rev-parse","HEAD")!=source or git("rev-parse","HEAD^{tree}")!=tree:raise ValueError()
+    PHASE="CLEAN_CHECKOUT"
     if git("status","--porcelain","--untracked-files=all"):raise ValueError()
-    if not re.fullmatch(r"(?:https://github\.com/|git@github\.com:|ssh://git@github\.com/)EFHC-Project/EFHC(?:\.git)?",git("remote","get-url","origin"),re.I):raise ValueError()
+    PHASE="ORIGIN"
+    if not canonical_origin(git("remote","get-url","origin")):raise ValueError()
+    PHASE="RELEASE_SERIES"
     version=env("RELEASE_VERSION");series=env("SERIES")
     if (version,series)!=("1.0.2","0006"):raise ValueError()
+    PHASE="PATCH_SPEC"
     patch_raw=env("PATCH_SPEC").encode();patch=json.loads(patch_raw)
     if rawsha(patch_raw)!=env("PATCH_SHA256") or set(patch)!={"base","changes","target_release_version"} or patch["changes"]!=[] or patch["target_release_version"]!=version or not valid(patch["base"],40):raise ValueError()
+    PHASE="RAW_COMMIT_PARENT"
     commit=capture(["git","cat-file","commit","HEAD"])
-    if git_hash("commit",commit)!=source or not commit.startswith(("tree "+tree+"\nparent "+patch["base"]+"\n").encode()) or git("rev-parse","HEAD^")!=patch["base"]:raise ValueError()
+    pinned_parent(commit,source,tree,patch["base"])
+    PHASE="SOURCE_LOCK_HASH"
     lock=capture(["git","show","HEAD:RELEASE_SOURCE.json"])
     if rawsha(lock)!=env("SOURCE_LOCK_SHA256"):raise ValueError()
+    PHASE="SOURCE_LOCK_PROJECTION"
     source_lock=json.loads(lock)
     if (source_lock.get("public_repo")!="gly-efhc/efhc"
             or source_lock.get("backend_projection_repo")!="EFHC-Project/EFHC_cod"
@@ -123,18 +168,23 @@ def main():
             or source_lock["provenance"]["release_semver_transition"]["release_version"]!=version
             or not valid(source_lock.get("public_sha"),40) or not valid(source_lock.get("backend_projection_sha"),40)
             or source_lock["provenance"]["release_semver_transition"]["official_series"]!=series):raise ValueError()
+    PHASE="BAKED_SERIES_PREDECESSOR"
     if (root/"VERSION").read_bytes()!=(version+"\n").encode() or (root/"backend/EFHC_PACKAGE_SERIES").read_bytes()!=(series+"\n").encode() or json.loads((root/"scripts/release/series_predecessor.json").read_bytes())!=PREDECESSOR:raise ValueError()
+    PHASE="PACKAGE_IMPORTS"
     sys.path.insert(0,str(root/"scripts/release"))
     from release_package import build,verify
     from sfx_manifest import expected
     print("EFHC_BUILD_SOURCE_READY",source,tree,flush=True)
+    PHASE="OUTPUT_LAYOUT"
     output=root/".efhc-official-encrypted"
     if output.exists() or output.is_symlink():raise ValueError()
     with tempfile.TemporaryDirectory(prefix="efhc-official-build-") as name:
         work=Path(name);stage=work/"stage";bundle=work/"bundle"
         stage.mkdir(mode=0o700);bundle.mkdir(mode=0o700)
+        PHASE="MAKESELF"
         print("EFHC_BUILD_PHASE MAKESELF",flush=True)
         maker=makeself(work)
+        PHASE="PACKAGE"
         print("EFHC_BUILD_PHASE PACKAGE",flush=True)
         build(stage)
         zip_name="EFHC_Bot_v1_0_2_0006.zip";package=stage/zip_name
@@ -152,6 +202,7 @@ def main():
         if set(before)!={zip_name,zip_name+".sha256","SFX_MANIFEST.json","README.txt","sfx_setup.sh","release_package.py","sfx_manifest.py"}:raise ValueError()
         run=bundle/"SFX_EFHC_0006.run"
         command(maker+["--nocomp","--sha256","--nochown","--nox11","--noprogress",str(stage),str(run),"EFHC SFX 1.0.2.006","./sfx_setup.sh"],timeout=120)
+        PHASE="CHECK_EXTRACT"
         print("EFHC_BUILD_PHASE CHECK_EXTRACT",flush=True)
         command(["bash",str(run),"--check"],timeout=90)
         extracted=work/"extracted"
@@ -177,6 +228,7 @@ def main():
             for item in sorted(bundle.iterdir()):
                 info=tarfile.TarInfo(item.name);info.size=item.stat().st_size;info.mode=0o600
                 with item.open("rb") as inp:tar.addfile(info,inp)
+        PHASE="CMS"
         print("EFHC_BUILD_PHASE CMS",flush=True)
         cert=recipient(work)
         cipher=work/"artifact.cms"
@@ -191,4 +243,4 @@ def main():
         print("EFHC_BUILD_UNSIGNED_READY",json.dumps({**{k:v for k,v in evidence.items() if k!="inventory"},"manifest_sha256":sha(manifest_file),"verifier_blob_sha":git_hash("blob",verifier)},separators=(",",":")),flush=True)
         print("EFHC_BUILD_CIPHERTEXT_READY",json.dumps(sealed,separators=(",",":")),flush=True)
 try:main()
-except Exception:raise SystemExit("BUILD_CONTROLLER_REJECTED") from None
+except Exception:raise SystemExit("BUILD_CONTROLLER_REJECTED "+PHASE) from None
