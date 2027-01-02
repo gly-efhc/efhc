@@ -55,6 +55,7 @@ async def scan_tonapi(
     max_pages: int,
     resume_before_lt: int | None = None,
     end_utime: int | None = None,
+    confirm_empty_after_budget: bool = False,
 ) -> ProviderScan:
     (
         'Follow Jetton next_from or native transaction LT, not '
@@ -148,6 +149,47 @@ async def scan_tonapi(
                 tuple(records), False, "nondecreasing_cursor"
             )
         before = next_lt
+    # Positive-discovery callers preserve their data-page budget while
+    # allowing one explicit empty continuation confirmation. A nonempty
+    # probe cannot be consumed or mark this window complete.
+    if confirm_empty_after_budget:
+        try:
+            page = await fetch(limit=1, before_lt=before)
+            rows = _rows(
+                page, "operations" if jetton else "transactions"
+            )
+            if len(rows) > 1:
+                raise ValueError("provider exceeded requested limit")
+            if not rows:
+                if jetton and page.get("next_from") is not None:
+                    return ProviderScan(
+                        tuple(records), False, "empty_with_cursor"
+                    )
+                return ProviderScan(
+                    tuple(records), True, "end_of_history"
+                )
+            try:
+                lt = unsigned_int(rows[0].get("lt"))
+                unsigned_int(rows[0].get("utime"))
+            except ValueError:
+                return ProviderScan(
+                    tuple(records), False, "invalid_row"
+                )
+            if before is None or lt >= before:
+                return ProviderScan(
+                    tuple(records), False, "nondecreasing_cursor"
+                )
+        except RequestAdmissionClosed:
+            return ProviderScan(
+                tuple(records), False, "admission_cutoff"
+            )
+        except Exception as exc:
+            if not records:
+                raise
+            return ProviderScan(
+                tuple(records), False,
+                "page_error:" + type(exc).__name__,
+            )
     # This cursor is a continuation candidate, not a coverage watermark.
     # Persist only with durable handling of all returned records.
     return ProviderScan(tuple(records), False, "page_budget", before)
@@ -162,6 +204,7 @@ async def scan_toncenter(
     limit: int,
     max_pages: int,
     resume_before_lt: int | None = None,
+    confirm_empty_after_budget: bool = False,
 ) -> ProviderScan:
     (
         'Seek by exclusive LT, never persist a moving offset.\n\n    '
@@ -298,6 +341,43 @@ async def scan_toncenter(
             return ProviderScan(
                 tuple(records),
                 False,
+                "page_error:" + type(exc).__name__,
+            )
+    # An explicit empty continuation is required even after a short
+    # data page. This one-row probe leaves the data-page budget intact.
+    if confirm_empty_after_budget:
+        try:
+            if before is None:
+                raise ValueError("missing continuation")
+            rows = _rows(await fetch(
+                limit=1, offset=0, start_utime=start_utime,
+                end_utime=end_utime, end_lt=before - 1,
+            ), key)
+            if len(rows) > 1:
+                raise ValueError("provider exceeded requested limit")
+            if not rows:
+                return ProviderScan(
+                    tuple(records), True, "end_of_history"
+                )
+            try:
+                ident = identity(rows[0])
+            except ValueError:
+                return ProviderScan(
+                    tuple(records), False, "invalid_row"
+                )
+            if ident in seen or ident[1] >= before:
+                return ProviderScan(
+                    tuple(records), False, "unstable_window"
+                )
+        except RequestAdmissionClosed:
+            return ProviderScan(
+                tuple(records), False, "admission_cutoff"
+            )
+        except Exception as exc:
+            if not records:
+                raise
+            return ProviderScan(
+                tuple(records), False,
                 "page_error:" + type(exc).__name__,
             )
     return ProviderScan(tuple(records), False, "page_budget", before)

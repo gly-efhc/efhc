@@ -325,6 +325,7 @@ async def run_provider_pass(
     incoming_filter: Callable[
         [NativeObservation | TransferObservation], bool
     ] | None = None,
+    confirm_empty_after_budget: bool = False,
 ) -> ProviderPass:
     (
         'Both providers perform the same functional sequence in one '
@@ -389,6 +390,9 @@ async def run_provider_pass(
                     limit=limit,
                     max_pages=max_pages,
                     resume_before_lt=state.before_lt,
+                    confirm_empty_after_budget=(
+                        confirm_empty_after_budget
+                    ),
                     end_utime=state.window_end,
                 )
             else:
@@ -400,6 +404,9 @@ async def run_provider_pass(
                     limit=limit,
                     max_pages=max_pages,
                     resume_before_lt=state.before_lt,
+                    confirm_empty_after_budget=(
+                        confirm_empty_after_budget
+                    ),
                 )
             result.scans[capability] = scan
             if scan.reason == "admission_cutoff":
