@@ -1,7 +1,7 @@
 FROM node:26.15.1-slim AS build
 
 RUN node --version && npm --version \
-    && test "$(node --version)" = "v26.15.1" \
+    && test "$(node -p process.versions.node)" = "26.15.1" \
     && test "$(npm --version)" = "11.21.3"
 
 WORKDIR /app/frontend
@@ -20,7 +20,7 @@ RUN printf '%s\n' "$EFHC_SOURCE_COMMIT" | grep -Eq '^[0-9a-f]{40}$' \
 FROM node:26.15.1-slim
 
 RUN node --version && npm --version \
-    && test "$(node --version)" = "v26.15.1" \
+    && test "$(node -p process.versions.node)" = "26.15.1" \
     && test "$(npm --version)" = "11.21.3"
 
 WORKDIR /app/frontend

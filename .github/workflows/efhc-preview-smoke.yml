@@ -192,7 +192,7 @@ jobs:
         run: |
           node --version
           npm --version
-          test "$(node --version)" = "v26.15.1"
+          test "$(node -p process.versions.node)" = "26.15.1"
           test "$(npm --version)" = "11.21.3"
       - name: Verify guest pages and denied Admin in Chrome
         timeout-minutes: 12
